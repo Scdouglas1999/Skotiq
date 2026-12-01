@@ -142,109 +142,69 @@ db.DbEquipmentProfile profileRowFromWire(
   db.DbEquipmentProfile? existing,
   DateTime? now,
 }) {
-  final id = json['id'] as String;
-  final name = json['name'] as String;
-  final description = json['description'] as String?;
-  final cameraId = json['cameraId'] as String?;
-  final mountId = json['mountId'] as String?;
-  final focuserId = json['focuserId'] as String?;
-  final filterWheelId = json['filterWheelId'] as String?;
-  final guiderId = json['guiderId'] as String?;
-  final guideCameraId = json['guideCameraId'] as String?;
-  final guideFocalLength = (json['guideFocalLength'] as num?)?.toDouble();
-  final rotatorId = json['rotatorId'] as String?;
-  final domeId = json['domeId'] as String?;
-  final weatherId = json['weatherId'] as String?;
-  final safetyMonitorId = json['safetyMonitorId'] as String?;
-  final switchId = json['switchId'] as String?;
-  final coverCalibratorId = json['coverCalibratorId'] as String?;
-  final focalLength = (json['focalLength'] as num?)?.toDouble() ?? 0.0;
-  final aperture = (json['aperture'] as num?)?.toDouble() ?? 0.0;
-  final focalRatio = (json['focalRatio'] as num?)?.toDouble();
-  final defaultGain = (json['defaultGain'] as num?)?.toInt();
-  final defaultOffset = (json['defaultOffset'] as num?)?.toInt();
-  final defaultReadoutMode = json['defaultReadoutMode'] as String?;
-  final defaultBinX = (json['defaultBinX'] as num?)?.toInt() ?? 1;
-  final defaultBinY = (json['defaultBinY'] as num?)?.toInt() ?? 1;
-  final defaultCoolingTemp = (json['defaultCoolingTemp'] as num?)?.toDouble();
-  final coolOnConnect = json['coolOnConnect'] as bool? ?? false;
-  final defaultCenteringExposure = (json['defaultCenteringExposure'] as num?)?.toDouble();
-  final filterNames = json['filterNames'] as String?;
-  final filterFocusOffsets = json['filterFocusOffsets'] as String?;
-  final meridianFlipOverrides = json['meridianFlipOverrides'] as String?;
-  final cameraName = json['cameraName'] as String?;
-  final mountName = json['mountName'] as String?;
-  final focuserName = json['focuserName'] as String?;
-  final filterWheelName = json['filterWheelName'] as String?;
-  final guiderName = json['guiderName'] as String?;
-  final guideCameraName = json['guideCameraName'] as String?;
-  final rotatorName = json['rotatorName'] as String?;
-  final safetyMonitorName = json['safetyMonitorName'] as String?;
-  final switchName = json['switchName'] as String?;
-  final telescopeName = json['telescopeName'] as String?;
-  final telescopeFocalLength = (json['telescopeFocalLength'] as num?)?.toDouble() ?? 0.0;
-  final telescopeAperture = (json['telescopeAperture'] as num?)?.toDouble() ?? 0.0;
-  final profileIcon = json['profileIcon'] as String?;
-  final profileColor = (json['profileColor'] as num?)?.toInt();
-  final sortOrder = (json['sortOrder'] as num?)?.toInt() ?? 0;
-  final isDefault = json['isDefault'] as bool? ?? false;
-  final createdAt = json['createdAt'] == null ? null : parseInstant(json['createdAt'] as String, offsetless: Offsetless.local);
-  final updatedAt = json['updatedAt'] == null ? null : parseInstant(json['updatedAt'] as String, offsetless: Offsetless.local);
-  final isActive = json['isActive'] as bool? ?? false;
   final writeStamp = now ?? DateTime.now().toUtc();
-  return db.DbEquipmentProfile(
-    id: int.tryParse(id) ?? 0,
-    name: name,
-    description: description,
-    cameraId: cameraId,
-    mountId: mountId,
-    focuserId: focuserId,
-    filterWheelId: filterWheelId,
-    guiderId: guiderId,
-    guideCameraId: guideCameraId,
-    guideFocalLength: guideFocalLength,
-    rotatorId: rotatorId,
-    domeId: domeId,
-    weatherId: weatherId,
-    safetyMonitorId: safetyMonitorId,
-    switchId: switchId,
-    coverCalibratorId: coverCalibratorId,
-    focalLength: focalLength,
-    aperture: aperture,
-    focalRatio: focalRatio,
-    defaultGain: defaultGain,
-    defaultOffset: defaultOffset,
-    defaultReadoutMode: defaultReadoutMode,
-    defaultBinX: defaultBinX,
-    defaultBinY: defaultBinY,
-    defaultCoolingTemp: defaultCoolingTemp,
-    coolOnConnect: coolOnConnect,
-    defaultCenteringExposure: defaultCenteringExposure,
-    filterNames: filterNames,
-    filterFocusOffsets: filterFocusOffsets,
-    meridianFlipOverrides: meridianFlipOverrides ?? existing?.meridianFlipOverrides,
-    cameraName: cameraName,
-    mountName: mountName,
-    focuserName: focuserName,
-    filterWheelName: filterWheelName,
-    guiderName: guiderName,
-    guideCameraName: guideCameraName,
-    rotatorName: rotatorName,
-    safetyMonitorName: safetyMonitorName,
-    switchName: switchName,
-    telescopeName: telescopeName,
-    telescopeFocalLength: telescopeFocalLength,
-    telescopeAperture: telescopeAperture,
-    profileIcon: profileIcon,
-    profileColor: profileColor,
-    sortOrder: existing?.sortOrder ?? sortOrder,
-    isDefault: existing?.isDefault ?? isDefault,
-    isActive: existing?.isActive ?? isActive,
-    createdAt:
-        existing?.createdAt ??
-        createdAt ??
-        DateTime.fromMillisecondsSinceEpoch(0),
-    updatedAt: updatedAt ?? writeStamp,
+  final body = db.DbEquipmentProfile(
+    id: int.tryParse(json['id'] as String) ?? 0,
+    name: json['name'] as String,
+    description: json['description'] as String?,
+    cameraId: json['cameraId'] as String?,
+    mountId: json['mountId'] as String?,
+    focuserId: json['focuserId'] as String?,
+    filterWheelId: json['filterWheelId'] as String?,
+    guiderId: json['guiderId'] as String?,
+    guideCameraId: json['guideCameraId'] as String?,
+    guideFocalLength: (json['guideFocalLength'] as num?)?.toDouble(),
+    rotatorId: json['rotatorId'] as String?,
+    domeId: json['domeId'] as String?,
+    weatherId: json['weatherId'] as String?,
+    safetyMonitorId: json['safetyMonitorId'] as String?,
+    switchId: json['switchId'] as String?,
+    coverCalibratorId: json['coverCalibratorId'] as String?,
+    focalLength: (json['focalLength'] as num?)?.toDouble() ?? 0.0,
+    aperture: (json['aperture'] as num?)?.toDouble() ?? 0.0,
+    focalRatio: (json['focalRatio'] as num?)?.toDouble(),
+    defaultGain: (json['defaultGain'] as num?)?.toInt(),
+    defaultOffset: (json['defaultOffset'] as num?)?.toInt(),
+    defaultReadoutMode: json['defaultReadoutMode'] as String?,
+    defaultBinX: (json['defaultBinX'] as num?)?.toInt() ?? 1,
+    defaultBinY: (json['defaultBinY'] as num?)?.toInt() ?? 1,
+    defaultCoolingTemp: (json['defaultCoolingTemp'] as num?)?.toDouble(),
+    coolOnConnect: json['coolOnConnect'] as bool? ?? false,
+    defaultCenteringExposure: (json['defaultCenteringExposure'] as num?)?.toDouble(),
+    filterNames: json['filterNames'] as String?,
+    filterFocusOffsets: json['filterFocusOffsets'] as String?,
+    meridianFlipOverrides: json['meridianFlipOverrides'] as String?,
+    cameraName: json['cameraName'] as String?,
+    mountName: json['mountName'] as String?,
+    focuserName: json['focuserName'] as String?,
+    filterWheelName: json['filterWheelName'] as String?,
+    guiderName: json['guiderName'] as String?,
+    guideCameraName: json['guideCameraName'] as String?,
+    rotatorName: json['rotatorName'] as String?,
+    safetyMonitorName: json['safetyMonitorName'] as String?,
+    switchName: json['switchName'] as String?,
+    telescopeName: json['telescopeName'] as String?,
+    telescopeFocalLength: (json['telescopeFocalLength'] as num?)?.toDouble() ?? 0.0,
+    telescopeAperture: (json['telescopeAperture'] as num?)?.toDouble() ?? 0.0,
+    profileIcon: json['profileIcon'] as String?,
+    profileColor: (json['profileColor'] as num?)?.toInt(),
+    sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+    isDefault: json['isDefault'] as bool? ?? false,
+    createdAt: json['createdAt'] == null
+        ? DateTime.fromMillisecondsSinceEpoch(0)
+        : parseInstant(json['createdAt'] as String, offsetless: Offsetless.local),
+    updatedAt: json['updatedAt'] == null
+        ? writeStamp
+        : parseInstant(json['updatedAt'] as String, offsetless: Offsetless.local),
+    isActive: json['isActive'] as bool? ?? false,
+  );
+  if (existing == null) return body;
+  return body.copyWith(
+    meridianFlipOverrides: Value(body.meridianFlipOverrides ?? existing.meridianFlipOverrides),
+    sortOrder: existing.sortOrder,
+    isDefault: existing.isDefault,
+    isActive: existing.isActive,
+    createdAt: existing.createdAt,
   );
 }
 // dart format on

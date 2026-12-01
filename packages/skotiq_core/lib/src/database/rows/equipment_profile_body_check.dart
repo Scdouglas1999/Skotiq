@@ -12,17 +12,16 @@ String? postedProfileError(DbEquipmentProfile p, {double? pixelSize}) {
   final nameResult = ProfileValidator.parseName(p.name);
   if (!nameResult.isValid) return nameResult.error;
 
-  // 0 is "not set"; the body cannot tell a typed 0 from a blank field.
-  final telescopeFocalLength = p.telescopeFocalLength ?? 0;
-  final telescopeAperture = p.telescopeAperture ?? 0;
-  for (final entry in <String, double>{
-    'Focal length': p.focalLength,
-    'Aperture': p.aperture,
-    'Telescope focal length': telescopeFocalLength,
-    'Telescope aperture': telescopeAperture,
-  }.entries) {
-    if (!entry.value.isFinite || entry.value < 0) {
-      return '${entry.key} must be a non-negative number';
+  final telescopeFocalLength = p.telescopeFocalLength;
+  final telescopeAperture = p.telescopeAperture;
+  for (final (label, value) in <(String, double?)>[
+    ('Focal length', p.focalLength),
+    ('Aperture', p.aperture),
+    ('Telescope focal length', telescopeFocalLength),
+    ('Telescope aperture', telescopeAperture),
+  ]) {
+    if (value != null && (!value.isFinite || value < 0)) {
+      return '$label must be a non-negative number';
     }
   }
 
@@ -44,11 +43,24 @@ String? postedProfileError(DbEquipmentProfile p, {double? pixelSize}) {
   );
   if (trainError != null) return trainError;
 
-  // The editor fills the form's focal length from the telescope pair.
-  final telescopeError = ProfileValidator.validateOpticalTrain(
-    focalLengthMm: telescopeFocalLength,
-    apertureMm: telescopeAperture,
-  );
+  // The editor fills the form's focal length from the telescope pair; an
+  // absent value is "not set", like 0.
+  final telescopeError = switch ((telescopeFocalLength, telescopeAperture)) {
+    (null, null) => null,
+    (final double focal, null) => ProfileValidator.validateOpticalTrain(
+      focalLengthMm: focal,
+      apertureMm: 0,
+    ),
+    (null, final double aperture) => ProfileValidator.validateOpticalTrain(
+      focalLengthMm: 0,
+      apertureMm: aperture,
+    ),
+    (final double focal, final double aperture) =>
+      ProfileValidator.validateOpticalTrain(
+        focalLengthMm: focal,
+        apertureMm: aperture,
+      ),
+  };
   if (telescopeError != null) return 'Telescope: $telescopeError';
 
   if (focalRatio != null &&

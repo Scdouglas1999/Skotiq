@@ -244,32 +244,6 @@ String _rows() {
   return o.toString();
 }
 
-/// The REST body's own fields after the profile's: the stored row's flags
-/// and timestamps.
-const List<(String, String, String?)> _wireTail = [
-  ('sortOrder', 'int', '0'),
-  ('isDefault', 'bool', 'false'),
-  ('createdAt', 'DateTime?', null),
-  ('updatedAt', 'DateTime?', null),
-  ('isActive', 'bool', 'false'),
-];
-
-/// The REST body's key, value type and the value an absent key reads as,
-/// in body order.
-List<(String, String, String?)> get _wireFields => [
-  ('id', 'String', null),
-  for (final f in _fields) (f.name, _wireType(f), _wireDefault(f)),
-  ..._wireTail,
-];
-
-String _wireRead((String, String, String?) field) {
-  final (name, type, fallback) = field;
-  return type.startsWith('DateTime')
-      ? "json['$name'] == null ? null : parseInstant(json['$name'] as String, "
-            'offsetless: Offsetless.local)'
-      : _jsonRead(type, name, fallback);
-}
-
 String _remote() {
   final o = StringBuffer()
     ..writeln('/// The REST body of a stored row: GET /api/profiles, the')
@@ -336,28 +310,41 @@ String _remote() {
     ..writeln('  db.DbEquipmentProfile? existing,')
     ..writeln('  DateTime? now,')
     ..writeln('}) {');
-  for (final field in _wireFields) {
-    o.writeln('  final ${field.$1} = ${_wireRead(field)};');
-  }
   o
     ..writeln('  final writeStamp = now ?? DateTime.now().toUtc();')
-    ..writeln('  return db.DbEquipmentProfile(')
-    ..writeln('    id: int.tryParse(id) ?? 0,');
+    ..writeln('  final body = db.DbEquipmentProfile(')
+    ..writeln("    id: int.tryParse(json['id'] as String) ?? 0,");
   for (final f in _fields) {
-    final n = f.name;
     o.writeln(
-      f.keptWhenBodyOmits ? '    $n: $n ?? existing?.$n,' : '    $n: $n,',
+      '    ${f.name}: ${_jsonRead(_wireType(f), f.name, _wireDefault(f))},',
     );
   }
   o
-    ..writeln('    sortOrder: existing?.sortOrder ?? sortOrder,')
-    ..writeln('    isDefault: existing?.isDefault ?? isDefault,')
-    ..writeln('    isActive: existing?.isActive ?? isActive,')
-    ..writeln('    createdAt:')
-    ..writeln('        existing?.createdAt ??')
-    ..writeln('        createdAt ??')
-    ..writeln('        DateTime.fromMillisecondsSinceEpoch(0),')
-    ..writeln('    updatedAt: updatedAt ?? writeStamp,')
+    ..writeln("    sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,")
+    ..writeln("    isDefault: json['isDefault'] as bool? ?? false,")
+    ..writeln("    createdAt: json['createdAt'] == null")
+    ..writeln('        ? DateTime.fromMillisecondsSinceEpoch(0)')
+    ..writeln(
+      "        : parseInstant(json['createdAt'] as String, offsetless: Offsetless.local),",
+    )
+    ..writeln("    updatedAt: json['updatedAt'] == null")
+    ..writeln('        ? writeStamp')
+    ..writeln(
+      "        : parseInstant(json['updatedAt'] as String, offsetless: Offsetless.local),",
+    )
+    ..writeln("    isActive: json['isActive'] as bool? ?? false,")
+    ..writeln('  );')
+    ..writeln('  if (existing == null) return body;')
+    ..writeln('  return body.copyWith(');
+  for (final f in _fields.where((f) => f.keptWhenBodyOmits)) {
+    final n = f.name;
+    o.writeln('    $n: Value(body.$n ?? existing.$n),');
+  }
+  o
+    ..writeln('    sortOrder: existing.sortOrder,')
+    ..writeln('    isDefault: existing.isDefault,')
+    ..writeln('    isActive: existing.isActive,')
+    ..writeln('    createdAt: existing.createdAt,')
     ..writeln('  );')
     ..writeln('}');
   return o.toString();
