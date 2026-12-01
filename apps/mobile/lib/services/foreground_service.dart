@@ -174,15 +174,12 @@ class ImagingTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, SendPort? sendPort) async {
     ImagingForegroundService().setRunning(true);
-    // The notification text is written from the main isolate only; a
-    // placeholder from here would race it.
   }
 
+  /// The notification text is the main isolate's alone: a write from this
+  /// isolate would overwrite the run's progress.
   @override
-  Future<void> onRepeatEvent(DateTime timestamp, SendPort? sendPort) async {
-    // The main isolate writes the run's progress; a periodic write from here
-    // would overwrite it.
-  }
+  Future<void> onRepeatEvent(DateTime timestamp, SendPort? sendPort) async {}
 
   @override
   Future<void> onDestroy(DateTime timestamp, SendPort? sendPort) async {

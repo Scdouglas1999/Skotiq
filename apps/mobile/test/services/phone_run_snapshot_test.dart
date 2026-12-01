@@ -28,7 +28,10 @@ void main() {
       ).target,
       'M74 Plan',
     );
-    expect(PhoneRunSnapshot.of(running, const SequenceProgress()).target, '');
+    expect(
+      PhoneRunSnapshot.of(running, const SequenceProgress()).target,
+      isNull,
+    );
   });
 
   test('the voice status carries the run as the snapshot has it', () {

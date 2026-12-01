@@ -64,10 +64,10 @@ class WatchComplicationLifecycleController {
     final run = _ref.read(phoneRunSnapshotProvider);
     final safety = _ref.read(weatherSafetyProvider);
     return WatchComplicationSnapshot(
-      targetName: run.target,
+      targetName: PhoneRunSnapshot.nativeText(run.target),
       framesCompleted: run.framesCompleted,
       framesTotal: run.framesTotal,
-      currentFilter: run.filter,
+      currentFilter: PhoneRunSnapshot.nativeText(run.filter),
       jobState: run.jobState,
       weatherSafe: safety.isSafe,
       weatherLabel: _alertLabel(safety.currentAlertLevel),

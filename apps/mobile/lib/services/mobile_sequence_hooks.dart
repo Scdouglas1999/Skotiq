@@ -379,11 +379,12 @@ class MobileSequenceHooks {
     switch (imagingSessionChange(held: _sessionHeld, exec: run.exec)) {
       case ImagingSessionChange.start:
         _sessionHeld = true;
+        final planned = run.planFrames;
         await _startImagingSession(
           name: run.planName ?? run.currentTarget ?? 'Skotiq run',
-          totalExposures: run.framesTotal > 0 || run.planId == null
+          totalExposures: run.framesTotal > 0 || planned == null
               ? run.framesTotal
-              : run.planFrames,
+              : planned,
         );
       case ImagingSessionChange.finish:
         _sessionHeld = false;

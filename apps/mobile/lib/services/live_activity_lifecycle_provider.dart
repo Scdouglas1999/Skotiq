@@ -111,7 +111,7 @@ class LiveActivityLifecycleController {
     try {
       final id = await _service.start(
         sequenceId: sequenceId,
-        targetName: run.target,
+        targetName: PhoneRunSnapshot.nativeText(run.target),
         state: liveActivityState(run, hfr: _ref.read(phoneRunHfrProvider)),
       );
       _activityId = id;
@@ -223,9 +223,9 @@ LiveActivityState liveActivityState(PhoneRunSnapshot run, {double? hfr}) =>
       framesTotal: run.framesTotal,
       elapsedSeconds: run.elapsedSeconds,
       estimatedRemainingSeconds: run.remainingSeconds,
-      currentFilter: run.filter,
+      currentFilter: PhoneRunSnapshot.nativeText(run.filter),
       currentHfr: hfr,
-      currentNodeName: run.nodeName,
+      currentNodeName: PhoneRunSnapshot.nativeText(run.nodeName),
       jobState: run.jobState,
     );
 

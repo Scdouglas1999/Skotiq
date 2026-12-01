@@ -124,16 +124,16 @@ class SequenceStatusSnapshot {
     PhoneRunSnapshot run, {
     required int updatedAtMillis,
   }) => SequenceStatusSnapshot(
-    sequenceId: run.planId ?? '',
-    sequenceName: run.planName ?? '',
-    targetName: run.target,
+    sequenceId: PhoneRunSnapshot.nativeText(run.planId),
+    sequenceName: PhoneRunSnapshot.nativeText(run.planName),
+    targetName: PhoneRunSnapshot.nativeText(run.target),
     executionState: run.stateWord,
     framesCompleted: run.framesCompleted,
     framesTotal: run.framesTotal,
     elapsedSeconds: run.elapsedSeconds,
     estimatedRemainingSeconds: run.remainingSeconds,
-    currentFilter: run.filter,
-    currentNodeName: run.nodeName,
+    currentFilter: PhoneRunSnapshot.nativeText(run.filter),
+    currentNodeName: PhoneRunSnapshot.nativeText(run.nodeName),
     spokenSummary: run.spokenSummary,
     updatedAtMillis: updatedAtMillis,
   );

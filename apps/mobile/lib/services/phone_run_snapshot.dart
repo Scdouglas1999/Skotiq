@@ -23,14 +23,14 @@ class PhoneRunSnapshot {
     required this.exec,
     this.planId,
     this.planName,
-    this.planFrames = 0,
+    this.planFrames,
     this.currentTarget,
     this.framesCompleted = 0,
     this.framesTotal = 0,
     this.elapsedSeconds = 0,
     this.remainingSeconds,
-    this.filter = '',
-    this.nodeName = '',
+    this.filter,
+    this.nodeName,
     this.step = RunningStepKind.other,
     this.pausedFor,
   });
@@ -46,14 +46,14 @@ class PhoneRunSnapshot {
     exec: exec,
     planId: plan?.id,
     planName: plan?.name,
-    planFrames: plan?.totalExposures ?? 0,
+    planFrames: plan?.totalExposures,
     currentTarget: _nonBlank(progress.currentTarget),
     framesCompleted: progress.completedExposures,
     framesTotal: progress.totalExposures,
     elapsedSeconds: progress.elapsedSecs.round(),
     remainingSeconds: progress.estimatedRemainingSecs?.round(),
-    filter: progress.currentFilter?.trim() ?? '',
-    nodeName: progress.currentNodeName?.trim() ?? '',
+    filter: _nonBlank(progress.currentFilter),
+    nodeName: _nonBlank(progress.currentNodeName),
     step: runningStepKind(progress, plan: plan),
     pausedFor: pausedFor,
   );
@@ -64,8 +64,9 @@ class PhoneRunSnapshot {
   final String? planId;
   final String? planName;
 
-  /// The frames the plan takes, for a run whose progress has no total yet.
-  final int planFrames;
+  /// The frames the plan takes, for a run whose progress has no total yet;
+  /// null without a plan.
+  final int? planFrames;
 
   /// The target the run reports, null until it reports one.
   final String? currentTarget;
@@ -74,11 +75,11 @@ class PhoneRunSnapshot {
   final int elapsedSeconds;
   final int? remainingSeconds;
 
-  /// The filter in use, empty when none is.
-  final String filter;
+  /// The filter in use, null when none is.
+  final String? filter;
 
-  /// The running step's name, empty when none runs.
-  final String nodeName;
+  /// The running step's name, null when none runs.
+  final String? nodeName;
 
   /// What the running step does, while the run is running.
   final RunningStepKind step;
@@ -87,7 +88,11 @@ class PhoneRunSnapshot {
   final String? pausedFor;
 
   /// The target the run images, else the plan's name.
-  String get target => currentTarget ?? planName ?? '';
+  String? get target => currentTarget ?? planName;
+
+  /// [value] as the native surfaces (the Live Activity's ContentState, the
+  /// watch payload, the voice status JSON) spell it: none is an empty string.
+  static String nativeText(String? value) => value ?? '';
 
   /// The run's state in the words the Live Activity and the watch
   /// complication read (`ContentState.jobState` on the Swift side). A running
@@ -151,7 +156,7 @@ class PhoneRunSnapshot {
   /// What the voice assistants say about the run, word for word: Siri reads
   /// it from the App Group cache, Assistant from the status shortcut's label.
   String get spokenSummary {
-    final on = target.isEmpty ? 'the current target' : target;
+    final on = target ?? 'the current target';
     final frames = '$framesCompleted of $framesTotal frames';
     return switch (exec) {
       SequenceExecutionState.idle => 'No sequence is active.',
@@ -187,11 +192,11 @@ class PhoneRunSnapshot {
 
   String get _stepText => switch (step) {
     RunningStepKind.exposing =>
-      filter.isEmpty ? 'Exposing' : 'Exposing $filter',
+      filter == null ? 'Exposing' : 'Exposing $filter',
     RunningStepKind.centering => 'Centering',
     RunningStepKind.focusing => 'Autofocus',
     RunningStepKind.guiding => 'Guiding',
-    RunningStepKind.other => nodeName.isEmpty ? 'Running' : nodeName,
+    RunningStepKind.other => nodeName ?? 'Running',
   };
 
   List<Object?> get _fields => [
