@@ -727,6 +727,7 @@ class SequenceExecutor {
     Future<void> Function()? admit,
   }) async {
     _ensureBackendAuthority();
+    ensureRigFreeForStart();
     final admissionState = _ref.read(sequenceExecutionStateProvider);
     if (_lifecycle.launch.isHeld ||
         !admissionState.canStart ||

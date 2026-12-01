@@ -711,6 +711,19 @@ void main() {
       );
     });
 
+    test('a manual capture holding the camera refuses the start', () async {
+      await load(_wireSequence());
+      container.read(rawCameraExposureInFlightProvider.notifier).state = true;
+
+      final response = await start();
+      expect(response.statusCode, 409);
+      final body = jsonDecode(await response.readAsString()) as Map;
+      expect(body['error'], 'rig_busy');
+      expect(body['activity'], 'manualCapture');
+      verifyNever(() => sequencer.sequencerStart());
+      expect(container.read(sessionStateProvider).isActive, isFalse);
+    });
+
     test('a failed load drops the previous sequence summary', () async {
       // The other half of the rig case: the summary that labelled the phantom
       // session came from a load twenty minutes earlier, because the FAILED

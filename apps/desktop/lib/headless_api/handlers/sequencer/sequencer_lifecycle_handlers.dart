@@ -179,14 +179,8 @@ extension _SequencerLifecycle on SequencerHandlers {
         'message': 'A sequence is already running.',
       });
     }
-    if (container.read(flatWizardProvider.notifier).isBusy ||
-        container.read(isFlipInProgressProvider)) {
-      return jsonConflict({
-        'error': 'rig_busy',
-        'message':
-            'Finish or cancel the active flat capture or meridian flip first.',
-      });
-    }
+    final held = rigHeldBy(container.read, starting: RigActivity.sequence);
+    if (held != null) throw rigBusy(held);
     final sequenceId = container.read(currentSequenceProvider)?.databaseId;
     for (final entry in handoff.entries) {
       container
@@ -264,6 +258,8 @@ extension _SequencerLifecycle on SequencerHandlers {
       }
     } on _StartRefused catch (e) {
       return e.response;
+    } on RigHeld catch (e) {
+      throw rigBusy(e.activity);
     } on RunConfigSeedFailed catch (e) {
       return _runConfigSeedRefusal(e.cause);
     } on SequenceValidationException catch (e) {
