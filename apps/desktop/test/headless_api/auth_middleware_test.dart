@@ -436,6 +436,12 @@ void main() {
         '/dashboard/css/dashboard.css': 'text/css',
         '/dashboard/js/api.js': 'application/javascript',
         '/dashboard/js/app.js': 'application/javascript',
+        // The shared client, which /pair loads before anyone has paired.
+        '/dashboard/js/routes.js': 'application/javascript',
+        '/dashboard/js/client.js': 'application/javascript',
+        '/run-watch/js/routes.js': 'application/javascript',
+        '/run-watch/js/client.js': 'application/javascript',
+        '/pair': 'text/html',
       };
 
       for (final entry in cases.entries) {
