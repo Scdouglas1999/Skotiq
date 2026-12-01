@@ -55,6 +55,7 @@ export 'src/models/sequence/exposure_trigger.dart';
 export 'src/models/sequence/sequence_run_status.dart';
 // Active-plan ownership of the editor/executor slot (manual vs automated).
 export 'src/models/sequence/active_plan_owner.dart';
+export 'src/models/sequence/continuable_run.dart';
 // Sky-brightness adaptive exposure event surface.
 export 'src/models/sequence/adaptive_exposure_event.dart';
 export 'src/models/sequence/instruction_progress_detail.dart';

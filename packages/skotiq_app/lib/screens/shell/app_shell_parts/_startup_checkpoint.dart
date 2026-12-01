@@ -87,7 +87,7 @@ Widget buildCheckpointRecoveryDialog({
       : 'This checkpoint can no longer be restored. Discard it to clear the '
           'prompt.';
   final colors = SkotiqColors.of(context);
-  final ageMinutes = checkpointAgeSeconds(info) ~/ 60;
+  final ageMinutes = ContinuableRun(info).ageSeconds() ~/ 60;
   final ageStr = ageMinutes < 60
       ? '${ageMinutes}m ago'
       : '${ageMinutes ~/ 60}h ${ageMinutes % 60}m ago';

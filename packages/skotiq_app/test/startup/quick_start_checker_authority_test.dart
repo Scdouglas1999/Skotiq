@@ -414,16 +414,18 @@ void main() {
           ),
         );
     final sessions = [session(1, 'Smart Night'), session(2, 'Old plan')];
-    final checkpoint = CheckpointInfo(
-      sequenceName: 'Smart Night',
-      timestamp: DateTime.utc(2026, 11, 1, 17),
-      completedExposures: 1,
-      completedIntegrationSecs: 30,
-      canResume: true,
-      ageSeconds: 60,
+    final run = ContinuableRun(
+      CheckpointInfo(
+        sequenceName: 'Smart Night',
+        timestamp: DateTime.utc(2026, 11, 1, 17),
+        completedExposures: 1,
+        completedIntegrationSecs: 30,
+        canResume: true,
+        ageSeconds: 60,
+      ),
     );
     expect(
-      withoutCheckpointedRun(sessions, checkpoint).map((s) => s.sessionId),
+      withoutCheckpointedRun(sessions, run).map((s) => s.sessionId),
       [2],
     );
     expect(withoutCheckpointedRun(sessions, null), sessions);

@@ -137,7 +137,7 @@ void main() {
       (tester) async {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
-    when(hostA.hasCheckpoint).thenAnswer((_) async => false);
+    when(hostA.getCheckpointInfo).thenAnswer((_) async => null);
 
     await _expectClosesOnHostSwitch(
       tester,
@@ -171,12 +171,12 @@ void main() {
   });
 
   testWidgets(
-      'an interrupted-mosaic probe the old host answers after a switch asks '
-      'it nothing more', (tester) async {
+      'an interrupted-mosaic probe the old host answers after a switch shows '
+      'nothing', (tester) async {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
-    final hasCheckpoint = Completer<bool>();
-    when(hostA.hasCheckpoint).thenAnswer((_) => hasCheckpoint.future);
+    final checkpoint = Completer<CheckpointInfo?>();
+    when(hostA.getCheckpointInfo).thenAnswer((_) => checkpoint.future);
 
     final notifier = await _pumpLauncher(
       tester,
@@ -184,16 +184,24 @@ void main() {
       hostA: hostA,
     );
     await tester.pump();
-    verify(hostA.hasCheckpoint).called(1);
+    verify(hostA.getCheckpointInfo).called(1);
 
     // The old host answers in the same turn as the switch, before the closed
     // dialog has left the tree.
     notifier.switchTo(hostB);
-    hasCheckpoint.complete(true);
+    checkpoint.complete(
+      CheckpointInfo(
+        sequenceName: 'Mosaic 12.00h 30.0°',
+        timestamp: DateTime.now().toUtc(),
+        completedExposures: 4,
+        completedIntegrationSecs: 240,
+        canResume: true,
+        ageSeconds: 30,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Mosaic wizard'), findsNothing);
-    verifyNever(hostA.getCheckpointInfo);
     verifyNever(hostB.getCheckpointInfo);
     expect(tester.takeException(), isNull);
   });

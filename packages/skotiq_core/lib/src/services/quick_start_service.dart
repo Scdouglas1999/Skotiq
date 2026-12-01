@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import '../database/database.dart' as db;
+import '../models/sequence/continuable_run.dart';
 import '../models/sequence/sequence_run_status.dart';
 import '../database/daos/equipment_profiles_dao.dart';
 import '../database/daos/sequence_checkpoints_dao.dart';
@@ -11,7 +12,6 @@ import '../database/daos/sessions_dao.dart';
 import '../database/daos/targets_dao.dart';
 import '../models/equipment/equipment_models.dart';
 import '../utils/json_validation.dart';
-import '../models/backend/backend_types.dart';
 import '../utils/logging_service.dart';
 import '../database/rows/imaging_session_status.dart';
 import '../database/stores/host_records.dart';
@@ -257,9 +257,6 @@ bool isContinuableSessionStatus(String status) =>
 /// resume point kept.
 bool isOperatorStoppedSessionStatus(String status) =>
     SequenceRunStatus.tryParse(status) == SequenceRunStatus.stoppedResumable;
-
-/// How long a run stays on offer after it ended.
-const Duration kContinueSessionMaxAge = Duration(days: 7);
 
 /// How long a run that captured nothing stays on offer: the night it ran.
 const Duration kContinueEmptySessionMaxAge = Duration(hours: 18);

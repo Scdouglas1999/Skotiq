@@ -35,8 +35,6 @@ import 'widgets/startup_splash_gate.dart';
 import 'widgets/window_chrome.dart';
 import 'widgets/side_navigation.dart';
 import 'shell_chrome.dart';
-import 'checkpoint_recovery_rule.dart';
-export 'checkpoint_recovery_rule.dart';
 import 'shell_navigation.dart';
 import 'phone_bar_status.dart';
 import 'widgets/skotiq_bottom_navigation.dart';
@@ -280,16 +278,11 @@ class _AppShellState extends ConsumerState<AppShell> {
         return AppStartupCheckpointOutcome.deferred;
       }
 
-      final hasCheckpoint = await backend.hasCheckpoint();
-      if (!hasCheckpoint) return AppStartupCheckpointOutcome.noRecovery;
-
-      final info = await backend.getCheckpointInfo();
-      // Only a run the app died under is offered here. A run that was
-      // stopped, failed or ended early keeps its checkpoint and is continued
-      // from History, not raised as an interruption at every launch.
-      if (info == null || !offersCheckpointRecovery(info)) {
+      final run = await readContinuableRun(backend);
+      if (run == null || !run.offersRecoveryAtLaunch()) {
         return AppStartupCheckpointOutcome.noRecovery;
       }
+      final info = run.checkpoint;
 
       if (!mounted) return AppStartupCheckpointOutcome.failed;
 
@@ -368,10 +361,8 @@ class _AppShellState extends ConsumerState<AppShell> {
               canRecover: () async =>
                   (await backend.sequencerGetStatus()).isIdle &&
                   ref.read(sequenceExecutionStateProvider).canStart,
-              checkpointStillResumable: () async {
-                final current = await backend.getCheckpointInfo();
-                return current?.canResume ?? false;
-              },
+              checkpointStillResumable: () async =>
+                  await readContinuableRun(backend) != null,
               // Restore only: the run is loaded with its progress and waits
               // for the operator's Start. Nothing executes from this dialog.
               resume: () =>

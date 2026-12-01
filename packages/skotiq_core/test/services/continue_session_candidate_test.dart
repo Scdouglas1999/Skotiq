@@ -90,15 +90,17 @@ void main() {
           sequenceName: 'Heart core SHO all night (rotating)',
           completedFrames: 2,
           lastSessionDate: DateTime(2026, 11, 8, 1, 4),
-        ).withCheckpointInfo(
-          CheckpointInfo(
-            sequenceName: 'Heart core SHO all night (rotating)',
-            timestamp: DateTime.utc(2026, 11, 8, 6, 4),
-            completedExposures: 27,
-            completedIntegrationSecs: 27 * 180.0,
-            canResume: true,
-            ageSeconds: 0,
-            ended: 'stopped',
+        ).withContinuableRun(
+          ContinuableRun(
+            CheckpointInfo(
+              sequenceName: 'Heart core SHO all night (rotating)',
+              timestamp: DateTime.utc(2026, 11, 8, 6, 4),
+              completedExposures: 27,
+              completedIntegrationSecs: 27 * 180.0,
+              canResume: true,
+              ageSeconds: 0,
+              ended: 'stopped',
+            ),
           ),
         );
     expect(context.canResumeFromCheckpoint, isTrue);

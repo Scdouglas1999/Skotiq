@@ -106,7 +106,7 @@ Future<void> _pumpMosaicWizard(
       ),
     ),
   );
-  // Let the async probe complete (hasCheckpoint + getCheckpointInfo).
+  // Let the async checkpoint read complete.
   await tester.pumpAndSettle();
 }
 
@@ -142,9 +142,7 @@ void main() {
 
     testWidgets('hides banner when no checkpoint exists', (tester) async {
       final backend = mockBackend();
-      when(() => backend.hasCheckpoint()).thenAnswer((_) async => false);
-      // getCheckpointInfo must NOT be called when hasCheckpoint is
-      // false — the cheap probe gates the heavier call.
+      when(() => backend.getCheckpointInfo()).thenAnswer((_) async => null);
 
       await _pumpMosaicWizard(tester, backend: backend);
 
@@ -152,7 +150,6 @@ void main() {
         find.byKey(const ValueKey('mosaic_resume_banner')),
         findsNothing,
       );
-      verifyNever(() => backend.getCheckpointInfo());
     });
 
     testWidgets('hides banner when checkpoint is for a non-mosaic sequence',

@@ -11,21 +11,6 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
 
-/// The run checkpoint that can be continued, or null. A run that was stopped,
-/// failed or ended early keeps its checkpoint; History offers to continue it
-/// rather than raising it as an interruption at every launch.
-final continuableCheckpointProvider =
-    FutureProvider.autoDispose<CheckpointInfo?>((ref) async {
-  ref.watch(sequenceExecutionStateProvider);
-  final backend = ref.watch(backendProvider);
-  try {
-    final info = await backend.getCheckpointInfo();
-    return info != null && info.canResume ? info : null;
-  } catch (_) {
-    return null;
-  }
-});
-
 /// The id of the run [info] was saved from, or null when that run is not one
 /// that can be continued.
 ///
@@ -63,7 +48,7 @@ class ContinueRunButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final info = ref.watch(continuableCheckpointProvider).valueOrNull;
+    final info = ref.watch(continuableRunProvider).valueOrNull?.checkpoint;
     final runs = ref.watch(sequenceRunsProvider).valueOrNull;
     if (info == null ||
         runs == null ||
