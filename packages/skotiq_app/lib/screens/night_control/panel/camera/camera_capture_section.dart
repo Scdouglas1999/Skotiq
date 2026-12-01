@@ -13,6 +13,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
+import '../../../../widgets/device_lists.dart';
 import '../../../../widgets/sensitivity_field.dart';
 import '../../../../services/night_actions/night_action_controller.dart';
 import '../../night_control_contracts.dart';
@@ -29,8 +30,8 @@ const List<FrameType> kNightCaptureFrameTypes = <FrameType>[
   FrameType.bias,
 ];
 
-/// N×N binnings the block offers.
-const List<int> kNightCaptureBinnings = <int>[1, 2, 3, 4];
+/// N×N binnings the block offers while the camera has not reported its own.
+const List<int> kNightCaptureBinnings = kFallbackBinFactors;
 
 String _frameTypeKey(FrameType type) => switch (type) {
       FrameType.light => 'nightPanelFrameLight',
@@ -175,6 +176,23 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
       trailing = l10n.text('nightPanelCaptureManual');
     }
 
+    // The camera's own N×N list; a binning it does not offer stays shown,
+    // marked, so a value saved earlier is never swapped behind the
+    // operator's back. A camera that cannot bin gets no row.
+    final reportedBins = cameraSquareBinFactors(
+      ref.watch(
+        connectedCameraCapabilitiesProvider(
+          ref.watch(cameraStateProvider.select((c) => c.deviceId)),
+        ),
+      ),
+    );
+    final binnings = withCurrent(
+      reportedBins,
+      values?.binning,
+      fallback: kNightCaptureBinnings,
+    );
+    final showBinning = binnings.length > 1;
+
     final sensitivity = ref.watch(cameraSensitivityProvider);
     final gainLabel = switch (sensitivity) {
       GainSensitivity() => l10n.text('nightPanelGain'),
@@ -269,23 +287,37 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
               ),
           ],
         ),
-        NightPanelLabel(l10n.text('nightPanelBinning')),
-        NightPanelGrid(
-          columns: 4,
-          children: <Widget>[
-            for (final bin in kNightCaptureBinnings)
-              NightPanelButton(
-                label: '$bin×$bin',
-                selected: values?.binning == bin,
-                disabledReason: choiceBlocked,
-                onPressed: editable && values?.binning != bin
-                    ? () => _update(
-                          manual.copyWith(binningX: bin, binningY: bin),
-                        )
-                    : null,
-              ),
-          ],
-        ),
+        if (showBinning) ...<Widget>[
+          NightPanelLabel(l10n.text('nightPanelBinning')),
+          NightPanelGrid(
+            columns: 4,
+            children: <Widget>[
+              for (final bin in binnings)
+                if (reportedBins != null && !reportedBins.contains(bin))
+                  NightPanelButton(
+                    label: '$bin×$bin',
+                    selected: values?.binning == bin,
+                    disabledReason: l10n.text(
+                      'nightPanelBinningNotOffered',
+                      params: <String, String>{
+                        'max': '${reportedBins.last}×${reportedBins.last}',
+                      },
+                    ),
+                  )
+                else
+                  NightPanelButton(
+                    label: '$bin×$bin',
+                    selected: values?.binning == bin,
+                    disabledReason: choiceBlocked,
+                    onPressed: editable && values?.binning != bin
+                        ? () => _update(
+                              manual.copyWith(binningX: bin, binningY: bin),
+                            )
+                        : null,
+                  ),
+            ],
+          ),
+        ],
         NightPanelGrid(
           columns: 2,
           children: <Widget>[

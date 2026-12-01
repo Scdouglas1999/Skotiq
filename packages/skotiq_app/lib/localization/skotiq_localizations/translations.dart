@@ -1027,6 +1027,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightActivityFlipVerifySide': 'Verifying pier side',
 
     'nightPanelBinning': 'Binning',
+    'nightPanelBinningNotOffered': 'This camera bins up to {max}',
     'nightPanelCancelAutofocus': 'Cancel',
     'nightPanelCancelAutofocusSemantics': 'Cancel autofocus',
     'nightPanelRunAutofocus': 'Run',
@@ -2917,6 +2918,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightActivityFlipVerifySide': 'Verificando lado de la montura',
 
     'nightPanelBinning': 'Binning',
+    'nightPanelBinningNotOffered': 'Esta cámara agrupa hasta {max}',
     'nightPanelCancelAutofocus': 'Cancelar',
     'nightPanelCancelAutofocusSemantics': 'Cancelar el enfoque automático',
     'nightPanelRunAutofocus': 'Iniciar',
