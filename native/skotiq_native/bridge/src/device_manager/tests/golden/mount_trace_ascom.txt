@@ -334,5 +334,6 @@
 > disconnect
   connection.disconnect
 < ok ()
+  connection.disconnect
 > status
 < err ASCOM mount not connected

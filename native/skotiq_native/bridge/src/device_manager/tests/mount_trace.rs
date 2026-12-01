@@ -54,7 +54,16 @@ fn status_line(status: MountStatus) -> String {
 
 /// Every mount operation once, in an order a night uses them. The mount starts
 /// parked, of date, at RA 5.5 h / Dec 22 degrees.
-async fn drive(manager: &DeviceManager, id: &str, driver_type: DriverType, trace: &Trace) {
+/// `pump` is held by the device's ASCOM STA pump and dropped when that pump
+/// ends; with it, the script waits after disconnecting until the pump's own
+/// shutdown disconnect is in the trace.
+async fn drive(
+    manager: &DeviceManager,
+    id: &str,
+    driver_type: DriverType,
+    trace: &Trace,
+    pump: Option<std::sync::Weak<()>>,
+) {
     macro_rules! op {
         ($name:expr, $call:expr) => {{
             push(trace, format!("> {}", $name));
@@ -133,6 +142,16 @@ async fn drive(manager: &DeviceManager, id: &str, driver_type: DriverType, trace
     op!("park", manager.mount_park(id));
     status!();
     op!("disconnect", manager.disconnect_device(id));
+    if let Some(pump) = pump {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while pump.strong_count() > 0 {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the ASCOM STA pump never ended"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+    }
     status!();
 }
 
@@ -376,7 +395,7 @@ async fn an_alpaca_mount_is_sent_the_recorded_commands() {
     let id = "alpaca:mount-trace";
     register_mount(&manager, id, DriverType::Alpaca).await;
     install_alpaca_mount(&manager, id, &base_url).await;
-    drive(&manager, id, DriverType::Alpaca, &trace).await;
+    drive(&manager, id, DriverType::Alpaca, &trace, None).await;
     check(
         "mount_trace_alpaca.txt",
         include_str!("golden/mount_trace_alpaca.txt"),
@@ -620,7 +639,7 @@ async fn a_vendor_mount_is_sent_the_recorded_calls() {
         }),
     )
     .await;
-    drive(&manager, id, DriverType::Native, &trace).await;
+    drive(&manager, id, DriverType::Native, &trace, None).await;
     check(
         "mount_trace_vendor.txt",
         include_str!("golden/mount_trace_vendor.txt"),
@@ -636,12 +655,17 @@ async fn ascom_trace(refuse: &'static [&'static str]) -> Trace {
     let id = "ascom:Trace.Telescope";
     register_mount(&manager, id, DriverType::Ascom).await;
     let recorder = Arc::clone(&trace);
+    let pump = Arc::new(());
+    let pump_alive = Arc::downgrade(&pump);
     let wrapper = crate::ascom_wrapper::mount::test_support::build_recording_mount_wrapper(
         refuse,
-        move |command| push(&recorder, format!("  {command}")),
+        move |command| {
+            let _ = &pump;
+            push(&recorder, format!("  {command}"))
+        },
     );
     install_ascom_mount(&manager, id, wrapper).await;
-    drive(&manager, id, DriverType::Ascom, &trace).await;
+    drive(&manager, id, DriverType::Ascom, &trace, Some(pump_alive)).await;
     trace
 }
 
