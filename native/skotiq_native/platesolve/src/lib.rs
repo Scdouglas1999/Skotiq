@@ -1341,7 +1341,7 @@ fn parse_wcs_file_with_image_size(
     // That convention assumes the sky's own parity (east left of north,
     // det(CD) < 0). A frame through one mirror — the owner's Newtonian — has
     // det(CD) > 0, and the same formula then reads 180° minus the angle: his
-    // 2026-09-14 NGC 7380 solve parsed here as -158.58° while ASTAP's own
+    // NGC 7380 solve parsed here as -158.58° while ASTAP's own
     // CROTA2 for it, and this module's `.ini` parse of the same solve, say
     // -21.41°. ASTAP defines CROTA "E of N if not flipped", which for a
     // mirrored frame is atan2(cd2_1, cd1_1).
@@ -3610,10 +3610,10 @@ mod fits_naxis2_tests {
     }
 }
 
-/// The owner's NGC 7380 solve of 2026-09-14, parsed from the files ASTAP
+/// The owner's NGC 7380 solve, parsed from the files ASTAP
 /// itself wrote on the rig (`astap.exe ... -fov 0.75 -z 2 -wcs`), not from
 /// hand-built cards: a `.wcs` that is one unterminated card stream, a minimal
-/// header with `NAXIS = 0`, and an `.ini` with Windows line ends. That night
+/// header with `NAXIS = 0`, and an `.ini` with Windows line ends. On the rig
 /// the app's own solve and this direct run agreed to 0.17", and the scale
 /// implied 995 mm at the camera's 3.8 um pitch.
 #[cfg(test)]
