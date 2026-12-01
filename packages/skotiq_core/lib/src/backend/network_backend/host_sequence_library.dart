@@ -160,25 +160,6 @@ mixin HostSequenceLibrary on NetworkBackendTransport {
     return value;
   }
 
-  Future<int> createSequence(Map<String, dynamic> sequence) async {
-    final response = await _post(
-      SequenceManagementApi.createSequence,
-      body: sequence,
-    );
-    return _domainId(response, 'POST /api/sequence-management');
-  }
-
-  Future<void> createSequenceNode(
-    int sequenceId,
-    Map<String, dynamic> node,
-  ) async {
-    await _post(
-      SequenceManagementApi.createNode,
-      path: {'id': sequenceId},
-      body: node,
-    );
-  }
-
   Future<List<Map<String, dynamic>>> getSequenceTemplates() async {
     final response = await _get(SequenceManagementApi.getAllTemplates);
     return _domainObjectRows(
