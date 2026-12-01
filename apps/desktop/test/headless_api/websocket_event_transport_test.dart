@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api_server.dart';
 
 import 'handler_test_helpers.dart';
@@ -30,7 +30,7 @@ void main() {
       container: container,
       bindLocalOnly: true,
       authToken: 'admin-token',
-      scopedAuthTokens: const {'control-token': HeadlessTokenScope.control},
+      scopedAuthTokens: const {'control-token': ApiScope.control},
       webSocketHeartbeatInterval: const Duration(hours: 1),
       webSocketHeartbeatTimeout: const Duration(hours: 2),
     );

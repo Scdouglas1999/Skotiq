@@ -14,6 +14,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api/handlers/profile_handlers.dart';
 import 'package:skotiq_desktop/headless_api/request_context.dart';
 import 'package:shelf/shelf.dart';
@@ -54,13 +55,13 @@ void main() {
     await db.close();
   });
 
-  Map<String, Object> grantOf(HeadlessTokenScope scope) => {
+  Map<String, Object> grantOf(ApiScope scope) => {
     authGrantContextKey: HeadlessAuthGrant.fromCoarse(scope),
   };
 
   Future<Response> post(
     Map<String, Object?> body, {
-    HeadlessTokenScope scope = HeadlessTokenScope.control,
+    ApiScope scope = ApiScope.control,
   }) => translateHandlerErrors(
     handlers.handleUpdateSettingsStore(
       Request(
@@ -73,7 +74,7 @@ void main() {
   );
 
   Future<Map<String, dynamic>> getStoreBody({
-    HeadlessTokenScope scope = HeadlessTokenScope.control,
+    ApiScope scope = ApiScope.control,
   }) async {
     final response = await handlers.handleGetSettingsStore(
       Request(
@@ -297,10 +298,7 @@ void main() {
   test('says whether the asking link has admin access', () async {
     await container.read(appSettingsProvider.future);
     expect((await getStoreBody())['adminAccess'], isFalse);
-    expect(
-      (await getStoreBody(scope: HeadlessTokenScope.admin))['adminAccess'],
-      isTrue,
-    );
+    expect((await getStoreBody(scope: ApiScope.admin))['adminAccess'], isTrue);
   });
 
   test('a link without admin access reads whether a credential row is set, '
@@ -316,8 +314,7 @@ void main() {
     expect(control['pushover_user'], '');
 
     final admin =
-        (await getStoreBody(scope: HeadlessTokenScope.admin))['settings']
-            as Map;
+        (await getStoreBody(scope: ApiScope.admin))['settings'] as Map;
     expect(
       admin['discord_webhook'],
       'https://discord.com/api/webhooks/1/secret',
@@ -364,7 +361,7 @@ void main() {
 
     final response = await post({
       'settings': {mail: '{"host":"smtp.new.example"}'},
-    }, scope: HeadlessTokenScope.admin);
+    }, scope: ApiScope.admin);
     expect(response.statusCode, HttpStatus.ok);
     expect(
       await db.settingsDao.getSetting(mail),
@@ -392,10 +389,7 @@ void main() {
         'remove': [plugins],
       },
     ]) {
-      for (final scope in const [
-        HeadlessTokenScope.control,
-        HeadlessTokenScope.view,
-      ]) {
+      for (final scope in const [ApiScope.control, ApiScope.view]) {
         final response = await post(body, scope: scope);
         expect(response.statusCode, HttpStatus.forbidden, reason: '$body');
         final error = jsonDecode(await response.readAsString()) as Map;
@@ -411,7 +405,7 @@ void main() {
 
     final response = await post({
       'settings': {plugins: '{"com.example.plugin":true}'},
-    }, scope: HeadlessTokenScope.admin);
+    }, scope: ApiScope.admin);
     expect(response.statusCode, HttpStatus.ok);
     expect(
       await db.settingsDao.getSetting(plugins),

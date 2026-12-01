@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_core/providers.dart';
 
@@ -36,7 +36,7 @@ void main() {
         container: container,
         bindLocalOnly: true,
         authToken: 'admin-token',
-        scopedAuthTokens: const {'view-token': HeadlessTokenScope.view},
+        scopedAuthTokens: const {'view-token': ApiScope.view},
       );
       await server.start();
       client = HttpClient();

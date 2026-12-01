@@ -34,8 +34,8 @@ void main() {
         bindLocalOnly: true,
         authToken: 'admin-token',
         scopedAuthTokens: const {
-          'view-token': HeadlessTokenScope.view,
-          'control-token': HeadlessTokenScope.control,
+          'view-token': ApiScope.view,
+          'control-token': ApiScope.control,
         },
         webSocketHeartbeatInterval: const Duration(milliseconds: 50),
         webSocketHeartbeatTimeout: const Duration(milliseconds: 500),

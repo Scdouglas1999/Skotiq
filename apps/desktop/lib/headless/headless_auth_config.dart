@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:skotiq_remote_protocol/wire.dart' show kDefaultHeadlessPort;
+import 'package:skotiq_remote_protocol/wire.dart'
+    show ApiScope, kDefaultHeadlessPort;
 
 import '../headless_api/auth_policy.dart';
 import '../launch_arguments.dart' show LaunchOption;
@@ -25,7 +26,7 @@ class HeadlessAuthConfig {
   final bool allowUnauthenticated;
   final bool bindLocalOnly;
   final int port;
-  final Map<String, HeadlessTokenScope> scopedTokens;
+  final Map<String, ApiScope> scopedTokens;
 
   /// Fine-grained tokens, each carrying a per-resource [HeadlessAuthGrant]
   /// (e.g. "control camera but not mount"). Sourced from
@@ -69,7 +70,7 @@ HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
     LaunchOption.allowUnauthenticatedLan.env!,
   );
   var port = kDefaultHeadlessPort;
-  final scopedTokens = <String, HeadlessTokenScope>{};
+  final scopedTokens = <String, ApiScope>{};
   final fineGrainedTokens = <String, HeadlessAuthGrant>{};
   final corsAllowedOrigins = <String>[];
   var pairingPrintCodes = envFlag(LaunchOption.pairingPrintCodes.env!);
@@ -89,12 +90,12 @@ HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
   _addScopedTokenFromEnv(
     scopedTokens,
     LaunchOption.viewToken.env!,
-    HeadlessTokenScope.view,
+    ApiScope.view,
   );
   _addScopedTokenFromEnv(
     scopedTokens,
     LaunchOption.controlToken.env!,
-    HeadlessTokenScope.control,
+    ApiScope.control,
   );
   // Fine-grained tokens: SKOTIQ_SCOPED_TOKEN carries one or more
   // `<token>=<grant-spec>` entries separated by `;`, e.g.
@@ -137,9 +138,9 @@ HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
       case LaunchOption.allowUnauthenticatedLan:
         allowUnauthenticatedLan = true;
       case LaunchOption.viewToken:
-        _addScopedToken(scopedTokens, value!, HeadlessTokenScope.view);
+        _addScopedToken(scopedTokens, value!, ApiScope.view);
       case LaunchOption.controlToken:
-        _addScopedToken(scopedTokens, value!, HeadlessTokenScope.control);
+        _addScopedToken(scopedTokens, value!, ApiScope.control);
       case LaunchOption.scopedToken:
         _addFineGrainedToken(fineGrainedTokens, value!);
       case LaunchOption.port:
@@ -196,17 +197,17 @@ HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
 }
 
 void _addScopedTokenFromEnv(
-  Map<String, HeadlessTokenScope> scopedTokens,
+  Map<String, ApiScope> scopedTokens,
   String envName,
-  HeadlessTokenScope scope,
+  ApiScope scope,
 ) {
   _addScopedToken(scopedTokens, Platform.environment[envName], scope);
 }
 
 void _addScopedToken(
-  Map<String, HeadlessTokenScope> scopedTokens,
+  Map<String, ApiScope> scopedTokens,
   String? token,
-  HeadlessTokenScope scope,
+  ApiScope scope,
 ) {
   final normalizedToken = token?.trim();
   if (normalizedToken == null || normalizedToken.isEmpty) {

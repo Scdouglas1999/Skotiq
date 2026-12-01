@@ -7,7 +7,6 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_desktop/headless_api/auth_policy.dart';
 import 'package:skotiq_desktop/headless_api/handlers/depthlock_handlers.dart';
 import 'package:shelf/shelf.dart';
 
@@ -904,11 +903,7 @@ void main() {
         '/api/depthlock/goals/<goalId>/curve',
       ]) {
         expect(
-          allowsPath(
-            actual: HeadlessTokenScope.view,
-            method: 'GET',
-            path: read,
-          ),
+          allowsPath(actual: ApiScope.view, method: 'GET', path: read),
           isTrue,
           reason: 'GET $read is a read and must not require control',
         );
@@ -924,17 +919,13 @@ void main() {
         ('POST', '/api/depthlock/reference/anchor'),
       ]) {
         expect(
-          allowsPath(
-            actual: HeadlessTokenScope.view,
-            method: probe.$1,
-            path: probe.$2,
-          ),
+          allowsPath(actual: ApiScope.view, method: probe.$1, path: probe.$2),
           isFalse,
           reason: '${probe.$1} ${probe.$2} must require control',
         );
         expect(
           allowsPath(
-            actual: HeadlessTokenScope.control,
+            actual: ApiScope.control,
             method: probe.$1,
             path: probe.$2,
           ),

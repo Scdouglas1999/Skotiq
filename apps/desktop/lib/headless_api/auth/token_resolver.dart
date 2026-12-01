@@ -33,10 +33,6 @@ class TokenResolver {
        ),
        _now = now ?? DateTime.now;
 
-  bool get isEmpty => _tokensByValue.isEmpty;
-  bool get isNotEmpty => _tokensByValue.isNotEmpty;
-  int get tokenCount => _tokensByValue.length;
-
   /// Resolve [presented] to a grant using constant-time comparison.
   /// Returns `null` if the token is missing, empty, or no match found.
   HeadlessAuthGrant? resolve(String? presented) {
@@ -78,19 +74,6 @@ class TokenResolver {
   /// Clears failure tracking for [clientKey] (e.g. after a success).
   void clearFailures(String clientKey) {
     _failureBuckets.remove(clientKey);
-  }
-
-  /// Distinct coarse-scope names across all configured grants, in stable
-  /// order. Surfaced on `/api/info` for back-compat — a fine-grained grant
-  /// reports as its [HeadlessAuthGrant.coarseScope] projection.
-  List<String> distinctCoarseScopeNames() {
-    final seen = <HeadlessTokenScope>{};
-    for (final grant in _tokensByValue.values) {
-      seen.add(grant.coarseScope);
-    }
-    return (seen.toList()..sort((a, b) => a.index.compareTo(b.index)))
-        .map(headlessTokenScopeName)
-        .toList();
   }
 }
 

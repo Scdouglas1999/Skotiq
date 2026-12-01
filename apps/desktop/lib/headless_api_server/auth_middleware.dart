@@ -237,10 +237,10 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
           final requiredScope = HeadlessAuthPolicy.requiredScopeFor(route);
           _logWarning(
             '[AUTH][$requestId] Rejected request to $path - '
-            'scope=${headlessTokenScopeName(grant.coarseScope)} '
-            'required=${headlessTokenScopeName(requiredScope)} '
+            'scope=${grant.coarseScope.name} '
+            'required=${requiredScope.name} '
             'resource=${requiredCapability.resource.wireName} '
-            'level=${headlessAccessLevelName(requiredCapability.level)}',
+            'level=${requiredCapability.level.name}',
           );
           return _scopeDenied(requestId, grant, route);
         }
@@ -463,7 +463,7 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   /// Coarse projection of [_grantForToken], kept for the AuthHandlers
   /// recognised-token check (`POST /api/auth/cookie`). Returns null iff the
   /// token is unknown.
-  HeadlessTokenScope? _scopeForToken(String? token) {
+  ApiScope? _scopeForToken(String? token) {
     return _grantForToken(token)?.coarseScope;
   }
 

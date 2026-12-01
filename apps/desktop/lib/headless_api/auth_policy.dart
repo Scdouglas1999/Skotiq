@@ -2,75 +2,28 @@ import 'dart:collection';
 
 import 'package:skotiq_remote_protocol/wire.dart';
 
-enum HeadlessTokenScope { view, control, admin }
+const Set<String> _viewAliases = {'view', 'view-only', 'readonly', 'read-only'};
 
-HeadlessTokenScope? parseHeadlessTokenScope(String? value) {
-  switch (value?.trim().toLowerCase()) {
-    case 'view':
-    case 'view-only':
-    case 'readonly':
-    case 'read-only':
-      return HeadlessTokenScope.view;
-    case 'control':
-    case 'imaging-control':
-    case 'imaging':
-      return HeadlessTokenScope.control;
-    case 'admin':
-      return HeadlessTokenScope.admin;
-    default:
-      return null;
-  }
-}
-
-String headlessTokenScopeName(HeadlessTokenScope scope) {
-  switch (scope) {
-    case HeadlessTokenScope.view:
-      return 'view';
-    case HeadlessTokenScope.control:
-      return 'control';
-    case HeadlessTokenScope.admin:
-      return 'admin';
-  }
+/// The coarse scope a token spec names: view, control or admin. Never
+/// [ApiScope.public], which no credential holds.
+ApiScope? parseTokenScope(String? value) {
+  final name = value?.trim().toLowerCase();
+  if (_viewAliases.contains(name)) return ApiScope.view;
+  return switch (name) {
+    'control' || 'imaging-control' || 'imaging' => ApiScope.control,
+    'admin' => ApiScope.admin,
+    _ => null,
+  };
 }
 
 /// Access level on a single [ApiResource]. `view` reads state, `control`
 /// reads + mutates. `none` is the absence of any grant for the resource.
 enum HeadlessAccessLevel { none, view, control }
 
-String headlessAccessLevelName(HeadlessAccessLevel level) {
-  switch (level) {
-    case HeadlessAccessLevel.none:
-      return 'none';
-    case HeadlessAccessLevel.view:
-      return 'view';
-    case HeadlessAccessLevel.control:
-      return 'control';
-  }
-}
-
 HeadlessAccessLevel? parseHeadlessAccessLevel(String? value) {
-  switch (value?.trim().toLowerCase()) {
-    case 'view':
-    case 'view-only':
-    case 'readonly':
-    case 'read-only':
-      return HeadlessAccessLevel.view;
-    case 'control':
-      return HeadlessAccessLevel.control;
-    default:
-      return null;
-  }
-}
-
-int _accessRank(HeadlessAccessLevel level) {
-  switch (level) {
-    case HeadlessAccessLevel.none:
-      return 0;
-    case HeadlessAccessLevel.view:
-      return 1;
-    case HeadlessAccessLevel.control:
-      return 2;
-  }
+  final name = value?.trim().toLowerCase();
+  if (_viewAliases.contains(name)) return HeadlessAccessLevel.view;
+  return name == 'control' ? HeadlessAccessLevel.control : null;
 }
 
 /// The access a single endpoint demands. Produced by
@@ -144,22 +97,22 @@ class HeadlessAuthGrant {
   }
 
   /// Back-compat bridge: expand a coarse scope to a grant with identical reach.
-  factory HeadlessAuthGrant.fromCoarse(HeadlessTokenScope scope) {
-    switch (scope) {
-      case HeadlessTokenScope.admin:
-        return HeadlessAuthGrant.admin();
-      case HeadlessTokenScope.control:
-        return HeadlessAuthGrant._(
-          _everyResourceAt(HeadlessAccessLevel.control),
-          false,
-        );
-      case HeadlessTokenScope.view:
-        return HeadlessAuthGrant._(
-          _everyResourceAt(HeadlessAccessLevel.view),
-          false,
-        );
-    }
-  }
+  factory HeadlessAuthGrant.fromCoarse(ApiScope scope) => switch (scope) {
+    ApiScope.admin => HeadlessAuthGrant.admin(),
+    ApiScope.control => HeadlessAuthGrant._(
+      _everyResourceAt(HeadlessAccessLevel.control),
+      false,
+    ),
+    ApiScope.view => HeadlessAuthGrant._(
+      _everyResourceAt(HeadlessAccessLevel.view),
+      false,
+    ),
+    ApiScope.public => throw ArgumentError.value(
+      scope,
+      'scope',
+      'no credential holds the public scope',
+    ),
+  };
 
   static Map<ApiResource, HeadlessAccessLevel> _everyResourceAt(
     HeadlessAccessLevel level,
@@ -175,19 +128,18 @@ class HeadlessAuthGrant {
   bool permits(RouteCapability capability) {
     if (capability.public) return true;
     if (capability.adminOnly) return isAdmin;
-    return _accessRank(levelFor(capability.resource)) >=
-        _accessRank(capability.level);
+    return levelFor(capability.resource).index >= capability.level.index;
   }
 
   /// Best-effort coarse projection for the legacy `/api/info` scope list and
   /// the back-compat 403 fields. A fine-grained grant that mutates any resource
   /// reports as `control`; a read-only one as `view`.
-  HeadlessTokenScope get coarseScope {
-    if (isAdmin) return HeadlessTokenScope.admin;
+  ApiScope get coarseScope {
+    if (isAdmin) return ApiScope.admin;
     if (levels.values.contains(HeadlessAccessLevel.control)) {
-      return HeadlessTokenScope.control;
+      return ApiScope.control;
     }
-    return HeadlessTokenScope.view;
+    return ApiScope.view;
   }
 
   /// Canonical text form. Coarse grants round-trip to `admin`/`control`/`view`;
@@ -205,9 +157,7 @@ class HeadlessAuthGrant {
         entries.length == ApiResource.values.length &&
         entries.every((e) => e.value == HeadlessAccessLevel.view);
     if (everyView) return 'view';
-    return entries
-        .map((e) => '${e.key.wireName}:${headlessAccessLevelName(e.value)}')
-        .join(',');
+    return entries.map((e) => '${e.key.wireName}:${e.value.name}').join(',');
   }
 
   /// Parse the canonical text form. Returns null on a malformed spec so the
@@ -218,7 +168,7 @@ class HeadlessAuthGrant {
     final trimmed = raw?.trim();
     if (trimmed == null || trimmed.isEmpty) return null;
 
-    final coarse = parseHeadlessTokenScope(trimmed);
+    final coarse = parseTokenScope(trimmed);
     if (coarse != null) return HeadlessAuthGrant.fromCoarse(coarse);
 
     final map = <ApiResource, HeadlessAccessLevel>{};
@@ -242,12 +192,8 @@ class HeadlessAuthPolicy {
 
   /// The coarse scope [route] needs. A public route needs none; it reports
   /// `view` for the callers that compare scopes.
-  static HeadlessTokenScope requiredScopeFor(ApiRoute route) =>
-      switch (route.scope) {
-        ApiScope.public || ApiScope.view => HeadlessTokenScope.view,
-        ApiScope.control => HeadlessTokenScope.control,
-        ApiScope.admin => HeadlessTokenScope.admin,
-      };
+  static ApiScope requiredScopeFor(ApiRoute route) =>
+      route.scope == ApiScope.public ? ApiScope.view : route.scope;
 
   static RouteCapability requiredCapabilityFor(ApiRoute route) =>
       switch (route.scope) {
@@ -282,10 +228,10 @@ class HeadlessAuthPolicy {
     final resourceName = capability.resource.wireName;
     final requiredLevelName = capability.adminOnly
         ? 'admin'
-        : headlessAccessLevelName(capability.level);
+        : capability.level.name;
     final heldLevelName = grant.isAdmin
         ? 'admin'
-        : headlessAccessLevelName(grant.levelFor(capability.resource));
+        : grant.levelFor(capability.resource).name;
     return ApiErrorBody(
       code: ApiErrorBody.insufficientScope,
       message:
@@ -297,13 +243,11 @@ class HeadlessAuthPolicy {
         'requiredResource': resourceName,
         'requiredLevel': requiredLevelName,
         'tokenLevel': heldLevelName,
-        if (_rank(grant.coarseScope) < _rank(requiredScope)) ...{
-          'requiredScope': headlessTokenScopeName(requiredScope),
-          'tokenScope': headlessTokenScopeName(grant.coarseScope),
+        if (grant.coarseScope.index < requiredScope.index) ...{
+          'requiredScope': requiredScope.name,
+          'tokenScope': grant.coarseScope.name,
         },
       },
     ).toJson();
   }
-
-  static int _rank(HeadlessTokenScope scope) => scope.index;
 }

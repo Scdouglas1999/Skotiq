@@ -62,7 +62,7 @@ bool isOwnershipRequired({required String method, required String path}) =>
     routeFor(method, path).sessionOwner;
 
 bool allowsPath({
-  required HeadlessTokenScope actual,
+  required ApiScope actual,
   required String method,
   required String path,
 }) => HeadlessAuthPolicy.permits(
@@ -81,10 +81,8 @@ RouteCapability capabilityForPath({
   required String path,
 }) => HeadlessAuthPolicy.requiredCapabilityFor(routeFor(method, path));
 
-HeadlessTokenScope scopeForPath({
-  required String method,
-  required String path,
-}) => HeadlessAuthPolicy.requiredScopeFor(routeFor(method, path));
+ApiScope scopeForPath({required String method, required String path}) =>
+    HeadlessAuthPolicy.requiredScopeFor(routeFor(method, path));
 
 Map<String, Object?> scopeDenialBodyForPath({
   required HeadlessAuthGrant grant,

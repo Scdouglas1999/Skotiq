@@ -24,18 +24,17 @@ import 'package:shelf/shelf.dart';
 
 import '../auth/auth_cookie.dart';
 import '../auth/ws_ticket_manager.dart';
-import '../auth_policy.dart';
 import '../request_context.dart';
 import '../response_helpers.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
 import 'package:skotiq_core/utils.dart';
 
-/// Resolves a bearer token to its [HeadlessTokenScope], or null if the
+/// Resolves a bearer token to its [ApiScope], or null if the
 /// token is unknown. The auth middleware uses a constant-time
 /// implementation; we accept any function with the same signature so
 /// tests can substitute a deterministic resolver.
-typedef TokenScopeResolver = HeadlessTokenScope? Function(String? token);
+typedef TokenScopeResolver = ApiScope? Function(String? token);
 
 /// HTTP handlers for the headless API's WebSocket-ticket and
 /// dashboard-cookie endpoints. Stateless beyond the two injected

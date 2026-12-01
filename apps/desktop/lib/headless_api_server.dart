@@ -118,7 +118,7 @@ class HeadlessApiServer {
   /// token. Each entry is bridged to a [HeadlessAuthGrant] via
   /// [HeadlessAuthGrant.fromCoarse] so coarse and fine-grained tokens share one
   /// resolution path.
-  final Map<String, HeadlessTokenScope> scopedAuthTokens;
+  final Map<String, ApiScope> scopedAuthTokens;
 
   /// Fine-grained tokens carrying a per-resource [HeadlessAuthGrant] (e.g.
   /// "control camera but not mount"). Merged into the same constant-time token
@@ -504,7 +504,7 @@ class HeadlessApiServer {
   /// /api/self-test without re-reading server state.
   List<String> _availableAuthScopes() {
     final scopes = _effectiveAuthTokensByValue.values
-        .map((grant) => headlessTokenScopeName(grant.coarseScope))
+        .map((grant) => grant.coarseScope.name)
         .toSet()
         .toList();
     scopes.sort();
@@ -739,7 +739,7 @@ class _RequestBodyLimitResult {
 }
 
 /// Insertion-ordered map of paired-session bearer tokens to their granted
-/// [HeadlessTokenScope] that evicts the least-recently-written entry once it
+/// [ApiScope] that evicts the least-recently-written entry once it
 /// exceeds [maxEntries].
 ///
 /// Pairing and one-tap LAN claim mint long-lived session tokens into this map,

@@ -12,6 +12,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api/handlers/profile_handlers.dart';
 import 'package:skotiq_desktop/headless_api/request_context.dart';
 import 'package:shelf/shelf.dart';
@@ -455,9 +456,7 @@ void main() {
             }),
             headers: {'content-type': 'application/json'},
             context: {
-              authGrantContextKey: HeadlessAuthGrant.fromCoarse(
-                HeadlessTokenScope.admin,
-              ),
+              authGrantContextKey: HeadlessAuthGrant.fromCoarse(ApiScope.admin),
             },
           ),
         ),
@@ -497,9 +496,7 @@ void main() {
             }),
             headers: {'content-type': 'application/json'},
             context: {
-              authGrantContextKey: HeadlessAuthGrant.fromCoarse(
-                HeadlessTokenScope.admin,
-              ),
+              authGrantContextKey: HeadlessAuthGrant.fromCoarse(ApiScope.admin),
             },
           ),
         );
@@ -561,20 +558,20 @@ void main() {
     );
 
     group('credential settings', () {
-      Future<Response> postAs(
-        HeadlessTokenScope scope,
-        Map<String, dynamic> settings,
-      ) => translateHandlerErrors(
-        handlers.handleUpdateSettings(
-          Request(
-            'POST',
-            Uri.parse('http://localhost/api/settings'),
-            body: jsonEncode({'settings': settings}),
-            headers: {'content-type': 'application/json'},
-            context: {authGrantContextKey: HeadlessAuthGrant.fromCoarse(scope)},
-          ),
-        ),
-      );
+      Future<Response> postAs(ApiScope scope, Map<String, dynamic> settings) =>
+          translateHandlerErrors(
+            handlers.handleUpdateSettings(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/settings'),
+                body: jsonEncode({'settings': settings}),
+                headers: {'content-type': 'application/json'},
+                context: {
+                  authGrantContextKey: HeadlessAuthGrant.fromCoarse(scope),
+                },
+              ),
+            ),
+          );
 
       Future<AppSettingsState> stored() =>
           container.read(appSettingsProvider.future);
@@ -583,13 +580,11 @@ void main() {
 
       test('a link without admin access changes ordinary settings but not '
           'a credential, and is told which and why', () async {
-        var response = await postAs(HeadlessTokenScope.control, {
-          'ditherEnabled': false,
-        });
+        var response = await postAs(ApiScope.control, {'ditherEnabled': false});
         expect(response.statusCode, HttpStatus.ok);
         expect((await stored()).ditherEnabled, isFalse);
 
-        response = await postAs(HeadlessTokenScope.control, {
+        response = await postAs(ApiScope.control, {
           'ditherEnabled': true,
           'discordWebhook': 'https://discord.com/api/webhooks/1/attacker',
         });
@@ -609,7 +604,7 @@ void main() {
 
       test('a full document that carries the credentials back unchanged is '
           'accepted from a link without admin access', () async {
-        await postAs(HeadlessTokenScope.admin, {
+        await postAs(ApiScope.admin, {
           'pushoverKey': 'app-token',
           'pushoverUser': 'user-key',
         });
@@ -620,7 +615,7 @@ void main() {
                 .copyWith(parkOnUnsafeWeather: false)
                 .toJson();
 
-        final response = await postAs(HeadlessTokenScope.control, full);
+        final response = await postAs(ApiScope.control, full);
 
         expect(response.statusCode, HttpStatus.ok);
         final after = await stored();
@@ -629,7 +624,7 @@ void main() {
       });
 
       test('a link with admin access changes a credential', () async {
-        final response = await postAs(HeadlessTokenScope.admin, {
+        final response = await postAs(ApiScope.admin, {
           'discordWebhook': 'https://discord.com/api/webhooks/1/abc',
         });
         expect(response.statusCode, HttpStatus.ok);
@@ -641,7 +636,7 @@ void main() {
 
       test('the path of a program the host runs changes only with admin '
           'access', () async {
-        var response = await postAs(HeadlessTokenScope.control, {
+        var response = await postAs(ApiScope.control, {
           'phd2Path': '/tmp/not-phd2',
         });
         expect(response.statusCode, HttpStatus.forbidden);
@@ -651,13 +646,11 @@ void main() {
         expect(body['message'], contains('link with admin access'));
         expect((await stored()).phd2Path, isEmpty);
 
-        response = await postAs(HeadlessTokenScope.admin, {
-          'phd2Path': '/usr/bin/phd2',
-        });
+        response = await postAs(ApiScope.admin, {'phd2Path': '/usr/bin/phd2'});
         expect(response.statusCode, HttpStatus.ok);
         expect((await stored()).phd2Path, '/usr/bin/phd2');
 
-        response = await postAs(HeadlessTokenScope.control, {
+        response = await postAs(ApiScope.control, {
           'phd2Path': '/usr/bin/phd2',
           'phd2Port': 4401,
         });
@@ -669,7 +662,7 @@ void main() {
         expect((await stored()).phd2Port, 4401);
       });
 
-      Future<Map<String, dynamic>> getAs(HeadlessTokenScope scope) async {
+      Future<Map<String, dynamic>> getAs(ApiScope scope) async {
         final response = await translateHandlerErrors(
           handlers.handleGetSettings(
             Request(
@@ -688,15 +681,15 @@ void main() {
 
       test('a link without admin access reads whether a credential is set, '
           'never its value', () async {
-        await postAs(HeadlessTokenScope.admin, {
+        await postAs(ApiScope.admin, {
           'discordWebhook': 'https://discord.com/api/webhooks/1/abc',
         });
 
-        final control = await getAs(HeadlessTokenScope.control);
+        final control = await getAs(ApiScope.control);
         expect(control['discordWebhook'], credentialSetMarker);
         expect(control['pushoverKey'], '', reason: 'not set reads as empty');
 
-        final admin = await getAs(HeadlessTokenScope.admin);
+        final admin = await getAs(ApiScope.admin);
         expect(
           admin['discordWebhook'],
           'https://discord.com/api/webhooks/1/abc',
@@ -710,12 +703,12 @@ void main() {
 
       test('the settings a link without admin access read come back as a '
           'save that keeps every credential', () async {
-        await postAs(HeadlessTokenScope.admin, {
+        await postAs(ApiScope.admin, {
           'discordWebhook': 'https://discord.com/api/webhooks/1/abc',
           'pushoverKey': 'app-token',
         });
         // This rig has no site, which a settings save cannot post back.
-        final read = (await getAs(HeadlessTokenScope.control))
+        final read = (await getAs(ApiScope.control))
           ..removeWhere(
             (key, _) => const {
               'location',
@@ -726,7 +719,7 @@ void main() {
             }.contains(key),
           );
 
-        final response = await postAs(HeadlessTokenScope.control, {
+        final response = await postAs(ApiScope.control, {
           ...read,
           'ditherEnabled': false,
         });

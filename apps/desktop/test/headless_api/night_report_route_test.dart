@@ -15,7 +15,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api_server.dart';
 
 class _MockProfileSettingsBackend extends Mock
@@ -77,8 +77,8 @@ void main() {
       bindLocalOnly: true,
       authToken: 'admin-token',
       scopedAuthTokens: const {
-        'control-token': HeadlessTokenScope.control,
-        'view-token': HeadlessTokenScope.view,
+        'control-token': ApiScope.control,
+        'view-token': ApiScope.view,
       },
       webSocketHeartbeatInterval: const Duration(hours: 1),
       webSocketHeartbeatTimeout: const Duration(hours: 2),

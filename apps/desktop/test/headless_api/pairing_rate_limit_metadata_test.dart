@@ -60,7 +60,7 @@ void main() {
   });
 
   group('BoundedTokenGrantMap', () {
-    final control = HeadlessAuthGrant.fromCoarse(HeadlessTokenScope.control);
+    final control = HeadlessAuthGrant.fromCoarse(ApiScope.control);
     test('evicts the least-recently-written entry past the cap', () {
       final map = BoundedTokenGrantMap(maxEntries: 3);
       map['a'] = control;

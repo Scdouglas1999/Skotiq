@@ -20,7 +20,7 @@ import 'package:skotiq_desktop/headless_api/auth_policy.dart';
 import 'package:skotiq_desktop/headless_api/display_buffer_jpeg.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_remote_protocol/host.dart' show PairingDatabase;
-import 'package:skotiq_remote_protocol/wire.dart' show ApiResource;
+import 'package:skotiq_remote_protocol/wire.dart' show ApiResource, ApiScope;
 
 import 'handler_test_helpers.dart';
 
@@ -185,8 +185,8 @@ void main() {
         }),
       },
       scopedAuthTokens: const {
-        'control-token': HeadlessTokenScope.control,
-        'view-token': HeadlessTokenScope.view,
+        'control-token': ApiScope.control,
+        'view-token': ApiScope.view,
       },
     );
     client = HttpClient();
