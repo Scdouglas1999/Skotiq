@@ -73,7 +73,7 @@ List<Override> _readyRig({
           const MountState(
             connectionState: DeviceConnectionState.connected,
             deviceName: 'EQ6-R',
-            sideOfPier: 'West',
+            sideOfPier: PierSide.west,
             isParked: false,
           ),
         ),
@@ -764,7 +764,7 @@ void main() {
               connectionState: DeviceConnectionState.connected,
               deviceId: 'ascom:NYX',
               deviceName: 'NYX-101',
-              sideOfPier: 'East',
+              sideOfPier: PierSide.east,
               isTracking: true,
               isParked: false,
             ),

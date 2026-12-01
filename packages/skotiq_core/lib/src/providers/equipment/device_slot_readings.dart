@@ -7,6 +7,7 @@
 /// from its row in the device table.
 library;
 
+import '../../models/backend/device_types.dart' show PierSide;
 import '../../models/equipment/equipment_models.dart';
 import '../runtime_mirror/runtime_mirror_codec.dart';
 
@@ -102,7 +103,7 @@ Map<String, dynamic> _encodeMount(MountState s) => {
   'isAtHome': s.isAtHome,
   'isHoming': s.isHoming,
   'homeUnconfirmed': s.homeUnconfirmed,
-  'sideOfPier': s.sideOfPier,
+  'sideOfPier': s.sideOfPier.name,
   'trackingRate': s.trackingRate?.name,
   'canSetTrackingRate': s.canSetTrackingRate,
   'canPark': s.canPark,
@@ -126,7 +127,9 @@ MountState _decodeMount(MountState current, Map<String, dynamic> json) {
     isAtHome: _flag(json['isAtHome']),
     isHoming: _flag(json['isHoming']),
     homeUnconfirmed: _flag(json['homeUnconfirmed']),
-    sideOfPier: jsonString(json['sideOfPier']),
+    sideOfPier:
+        PierSide.values.asNameMap()[jsonString(json['sideOfPier'])] ??
+        PierSide.unknown,
     trackingRate: TrackingRate.values
         .where((value) => value.name == rate)
         .firstOrNull,

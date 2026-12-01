@@ -31,29 +31,32 @@ void main() {
       backend.next = _status(PierSide.east);
       async.elapse(const Duration(seconds: 2));
       async.flushMicrotasks();
-      expect(container.read(mountStateProvider).sideOfPier, 'East');
+      expect(container.read(mountStateProvider).sideOfPier, PierSide.east);
 
       // The flip happened.
       backend.next = _status(PierSide.west);
       async.elapse(const Duration(seconds: 5));
       async.flushMicrotasks();
-      expect(container.read(mountStateProvider).sideOfPier, 'West');
+      expect(container.read(mountStateProvider).sideOfPier, PierSide.west);
 
       // The driver stops saying: the last side must not linger as if live.
       backend.next = _status(PierSide.unknown);
       async.elapse(const Duration(seconds: 5));
       async.flushMicrotasks();
-      expect(container.read(mountStateProvider).sideOfPier, isNull);
+      expect(container.read(mountStateProvider).sideOfPier, PierSide.unknown);
 
       container.dispose();
       async.flushMicrotasks();
     });
   });
 
-  test('copyWith keeps the side of pier unless told to clear it', () {
-    const before = MountState(sideOfPier: 'East');
-    expect(before.copyWith(isTracking: true).sideOfPier, 'East');
-    expect(before.copyWith(clearSideOfPier: true).sideOfPier, isNull);
+  test('copyWith keeps the side of pier unless given another', () {
+    const before = MountState(sideOfPier: PierSide.east);
+    expect(before.copyWith(isTracking: true).sideOfPier, PierSide.east);
+    expect(
+      before.copyWith(sideOfPier: PierSide.unknown).sideOfPier,
+      PierSide.unknown,
+    );
   });
 }
 

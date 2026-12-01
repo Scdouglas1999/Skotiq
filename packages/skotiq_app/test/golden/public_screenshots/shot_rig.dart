@@ -231,7 +231,7 @@ class _Mount extends MountStateNotifier {
     setTracking(true);
     // Past the meridian, after the run's flip.
     // ignore: invalid_use_of_protected_member
-    state = state.copyWith(sideOfPier: 'East');
+    state = state.copyWith(sideOfPier: PierSide.east);
   }
 }
 

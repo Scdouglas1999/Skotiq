@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/equipment/equipment_models.dart'
     show DeviceConnectionState, MountState;
+import '../models/backend/device_types.dart' show PierSide;
 import '../models/meridian_flip_settings.dart';
 import '../models/sequence/sequence_models.dart' show SequenceExecutionState;
 import 'clock_provider.dart';
@@ -69,9 +70,8 @@ class MeridianCountdownState extends Equatable {
   /// the target is west of the meridian (already crossed). Zero when unknown.
   final double hourAngleHours;
 
-  /// Mount-reported side of pier, when the driver advertises it. Lets the banner
-  /// hint at flip direction. `null` when unknown.
-  final String? sideOfPier;
+  /// Mount-reported side of pier. Lets the banner hint at flip direction.
+  final PierSide sideOfPier;
 
   /// The target is past the meridian and the mount already points at it from
   /// the post-flip side (pier East, looking West): no flip is pending. A run
@@ -108,15 +108,6 @@ class MeridianCountdownState extends Equatable {
     onPostFlipSide,
   ];
 }
-
-/// Whether [sideOfPier], as a mount state reports it, is pier East: the
-/// mount on the east side of the pier looking West, where a meridian flip
-/// lands. Unknown reads false.
-bool isPostFlipPierSide(String? sideOfPier) =>
-    switch (sideOfPier?.trim().toLowerCase()) {
-      'east' || 'pierside_east' || 'piereast' => true,
-      _ => false,
-    };
 
 /// Refresh cadence for the countdown stream.
 ///
@@ -192,10 +183,10 @@ MeridianCountdownState computeMeridianCountdown({
   );
   final ha = AstronomyCalculations.hourAngleHours(mount.ra!, lst);
 
-  // Pier East past the meridian is the post-flip side, the runtime's
-  // `on_pre_flip_side` rule: the flip trigger will not fire there, so no
-  // countdown runs. Unknown pier proves nothing and falls through.
-  if (ha > 0 && isPostFlipPierSide(sideOfPier)) {
+  // Pier East (looking West) past the meridian is the post-flip side, the
+  // runtime's `on_pre_flip_side` rule: the flip trigger will not fire there,
+  // so no countdown runs. Unknown pier proves nothing and falls through.
+  if (ha > 0 && sideOfPier == PierSide.east) {
     return MeridianCountdownState(
       isArmed: false,
       timeToFlip: null,

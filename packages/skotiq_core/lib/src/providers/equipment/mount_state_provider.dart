@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/equipment/equipment_models.dart';
-import '../../models/backend/device_types.dart' show DeviceType, PierSide;
+import '../../models/backend/device_types.dart' show DeviceType;
 import 'device_read_health_provider.dart';
 import 'device_connection_notifier.dart';
 import '../backend_provider.dart';
@@ -205,16 +205,7 @@ class MountStateNotifier extends DeviceSlotNotifier<MountState> {
         status.azimuth,
       );
 
-      // Also sync tracking/slewing/parked state and the side of pier from
-      // hardware. The side of pier was read on every poll and dropped here, so
-      // every panel that shows it (Imaging → Mount, the flip countdown's pier
-      // hint and its new-cycle reset) only ever saw null.
       final wasSlewing = state.isSlewing;
-      final pierSide = switch (status.sideOfPier) {
-        PierSide.east => 'East',
-        PierSide.west => 'West',
-        PierSide.unknown => null,
-      };
       state = state.copyWith(
         isTracking: status.tracking,
         isSlewing: status.slewing,
@@ -229,8 +220,7 @@ class MountStateNotifier extends DeviceSlotNotifier<MountState> {
             ? false
             : null,
         canPark: status.canPark,
-        sideOfPier: pierSide,
-        clearSideOfPier: pierSide == null,
+        sideOfPier: status.sideOfPier,
         trackingRate: status.trackingRate,
         clearTrackingRate: status.trackingRate == null,
       );

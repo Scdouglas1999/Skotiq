@@ -134,7 +134,7 @@ extension _ImagingServicePersistence on ImagingService {
       mountDec: mountState.dec,
       mountAltitude: mountState.altitude,
       mountAzimuth: mountState.azimuth,
-      pierSide: mountState.sideOfPier,
+      pierSide: mountState.sideOfPier.label,
       focuserPosition: focuserState.position,
       focuserTemp: focuserState.temperature,
       rotatorAngle: rotatorState.position,

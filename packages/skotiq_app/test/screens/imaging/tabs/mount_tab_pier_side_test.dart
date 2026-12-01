@@ -9,7 +9,7 @@ import 'package:skotiq_core/providers.dart';
 import '../../../harness/harness.dart';
 
 class _TrackingMountNotifier extends MountStateNotifier {
-  _TrackingMountNotifier(super.ref, String? sideOfPier) {
+  _TrackingMountNotifier(super.ref, PierSide sideOfPier) {
     // ignore: invalid_use_of_protected_member
     state = MountState(
       connectionState: DeviceConnectionState.connected,
@@ -22,7 +22,7 @@ class _TrackingMountNotifier extends MountStateNotifier {
   }
 }
 
-Future<void> _pump(WidgetTester tester, String? sideOfPier) async {
+Future<void> _pump(WidgetTester tester, PierSide sideOfPier) async {
   await pumpAppScreen(
     tester,
     const MountTab(),
@@ -37,7 +37,7 @@ Future<void> _pump(WidgetTester tester, String? sideOfPier) async {
 
 void main() {
   testWidgets('a reported side of pier is shown', (tester) async {
-    await _pump(tester, 'West');
+    await _pump(tester, PierSide.west);
 
     expect(find.text('PIER'), findsOneWidget);
     expect(find.text('West'), findsOneWidget);
@@ -45,7 +45,7 @@ void main() {
 
   testWidgets('an unreported side of pier leaves no dash behind',
       (tester) async {
-    await _pump(tester, null);
+    await _pump(tester, PierSide.unknown);
 
     expect(find.text('PIER'), findsNothing);
     // The status readout beside it still renders.

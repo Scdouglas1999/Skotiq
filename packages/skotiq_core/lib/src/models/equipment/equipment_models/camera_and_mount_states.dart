@@ -217,7 +217,10 @@ class MountState extends Equatable implements DeviceSlotState<MountState> {
   /// report `AtHome`, so being at home is unconfirmed. Cleared as soon as the
   /// mount moves again or parks.
   final bool homeUnconfirmed;
-  final String? sideOfPier;
+
+  /// The side of the pier the mount reports; unknown when its driver cannot
+  /// say.
+  final PierSide sideOfPier;
 
   /// The rate the mount last reported; null when its driver cannot say.
   final TrackingRate? trackingRate;
@@ -245,7 +248,7 @@ class MountState extends Equatable implements DeviceSlotState<MountState> {
     this.isAtHome = false,
     this.isHoming = false,
     this.homeUnconfirmed = false,
-    this.sideOfPier,
+    this.sideOfPier = PierSide.unknown,
     this.trackingRate,
     this.canSetTrackingRate = false,
     this.canPark = true,
@@ -271,7 +274,7 @@ class MountState extends Equatable implements DeviceSlotState<MountState> {
     bool? isAtHome,
     bool? isHoming,
     bool? homeUnconfirmed,
-    String? sideOfPier,
+    PierSide? sideOfPier,
     TrackingRate? trackingRate,
     bool? canSetTrackingRate,
     bool? canPark,
@@ -279,7 +282,6 @@ class MountState extends Equatable implements DeviceSlotState<MountState> {
     bool? autoReconnectEnabled,
     bool clearError = false,
     bool clearHorizonFrame = false,
-    bool clearSideOfPier = false,
     bool clearTrackingRate = false,
   }) {
     return MountState(
@@ -300,9 +302,7 @@ class MountState extends Equatable implements DeviceSlotState<MountState> {
       isAtHome: isAtHome ?? this.isAtHome,
       isHoming: isHoming ?? this.isHoming,
       homeUnconfirmed: homeUnconfirmed ?? this.homeUnconfirmed,
-      // Like the horizon frame, a mount that stops reporting its side of pier
-      // needs [clearSideOfPier]: a null argument means "leave unchanged".
-      sideOfPier: clearSideOfPier ? null : (sideOfPier ?? this.sideOfPier),
+      sideOfPier: sideOfPier ?? this.sideOfPier,
       trackingRate: clearTrackingRate
           ? null
           : (trackingRate ?? this.trackingRate),

@@ -15,6 +15,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/database.dart';
+import 'package:skotiq_core/src/models/backend/device_types.dart' show PierSide;
 import 'package:skotiq_core/src/models/equipment/equipment_models.dart';
 import 'package:skotiq_core/src/models/meridian_flip_settings.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart'
@@ -41,7 +42,7 @@ MountState _mountAtHourAngle(
   DeviceConnectionState connectionState = DeviceConnectionState.connected,
   bool isTracking = true,
   bool isParked = false,
-  String? sideOfPier = 'east',
+  PierSide sideOfPier = PierSide.east,
   DateTime? nowUtc,
 }) {
   final lst = AstronomyCalculations.localSiderealTime(
@@ -210,7 +211,7 @@ void main() {
         reason: 'expected ~11 minutes, got ${result.timeToFlip}',
       );
       expect(result.method, MeridianTriggerMethod.minutesPastMeridian);
-      expect(result.sideOfPier, 'east');
+      expect(result.sideOfPier, PierSide.east);
       expect(result.isSequencerOwned, isFalse);
     });
 
@@ -218,7 +219,7 @@ void main() {
       // HA = +0.5h (30 min past meridian), well past the 5-minute threshold,
       // on the pre-flip side (pier West, looking East).
       final result = computeMeridianCountdown(
-        mount: _mountAtHourAngle(0.5, sideOfPier: 'west'),
+        mount: _mountAtHourAngle(0.5, sideOfPier: PierSide.west),
         longitude: _longitude,
         latitude: _latitude,
         settings: const MeridianFlipSettings(
@@ -239,7 +240,7 @@ void main() {
     test('hourAngleThreshold method computes against HA hours directly', () {
       // HA = +0.2h, threshold 0.5h => (0.5 - 0.2) * 60 = 18 minutes.
       final result = computeMeridianCountdown(
-        mount: _mountAtHourAngle(0.2, sideOfPier: 'west'),
+        mount: _mountAtHourAngle(0.2, sideOfPier: PierSide.west),
         longitude: _longitude,
         latitude: _latitude,
         settings: const MeridianFlipSettings(
@@ -267,7 +268,7 @@ void main() {
       minutesPastMeridian: 20.0,
     );
 
-    MeridianCountdownState at(double ha, String? pier) =>
+    MeridianCountdownState at(double ha, PierSide pier) =>
         computeMeridianCountdown(
           mount: _mountAtHourAngle(ha, sideOfPier: pier),
           longitude: _longitude,
@@ -282,27 +283,26 @@ void main() {
       // The run homed through the meridian and slewed to the target from
       // the west-pointing side: no flip was done and none is due.
       for (final ha in [0.1, 0.55, 4.5]) {
-        final result = at(ha, 'east');
+        final result = at(ha, PierSide.east);
         expect(result.onPostFlipSide, isTrue, reason: 'HA $ha');
         expect(result.isArmed, isFalse);
         expect(result.timeToFlip, isNull);
         expect(result.isFlipImminent, isFalse);
       }
-      expect(at(0.55, 'pierside_east').onPostFlipSide, isTrue);
     });
 
     test('pier West past the threshold is still due, unknown counts down', () {
-      final west = at(0.55, 'west');
+      final west = at(0.55, PierSide.west);
       expect(west.onPostFlipSide, isFalse);
       expect(west.isFlipImminent, isTrue);
 
-      final unknown = at(0.55, null);
+      final unknown = at(0.55, PierSide.unknown);
       expect(unknown.onPostFlipSide, isFalse);
       expect(unknown.isFlipImminent, isTrue);
     });
 
     test('east of the meridian counts down whatever the pier says', () {
-      final result = at(-0.5, 'east');
+      final result = at(-0.5, PierSide.east);
       expect(result.onPostFlipSide, isFalse);
       expect(result.timeToFlip, isNotNull);
       expect(result.timeToFlip! > Duration.zero, isTrue);
@@ -431,7 +431,7 @@ void main() {
         disabledReason: null,
         method: MeridianTriggerMethod.minutesPastMeridian,
         hourAngleHours: -0.1,
-        sideOfPier: 'east',
+        sideOfPier: PierSide.east,
       );
       const b = MeridianCountdownState(
         isArmed: true,
@@ -441,7 +441,7 @@ void main() {
         disabledReason: null,
         method: MeridianTriggerMethod.minutesPastMeridian,
         hourAngleHours: -0.1,
-        sideOfPier: 'east',
+        sideOfPier: PierSide.east,
       );
       expect(a, equals(b));
 
@@ -453,7 +453,7 @@ void main() {
         disabledReason: 'Mount not connected',
         method: MeridianTriggerMethod.minutesPastMeridian,
         hourAngleHours: 0.0,
-        sideOfPier: null,
+        sideOfPier: PierSide.unknown,
       );
       expect(a == c, isFalse);
     });
@@ -524,7 +524,7 @@ void main() {
       container = makeContainer(
         mount: _mountAtHourAngle(
           -2.0,
-          sideOfPier: 'west',
+          sideOfPier: PierSide.west,
           nowUtc: DateTime.now().toUtc(),
         ),
       );

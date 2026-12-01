@@ -34,7 +34,7 @@ DateTime _pastMeridian(TargetHeaderNode target, double hours, DateTime from) {
 
 /// A tracking mount pointing at [target], in the equinox of date.
 MountState _mountOn(TargetHeaderNode target, DateTime now,
-    {String? sideOfPier}) {
+    {PierSide sideOfPier = PierSide.unknown}) {
   final (ra, dec) = AstronomyCalculations.precessFromJ2000ToDate(
     raDeg: target.raHours * 15.0,
     decDeg: target.decDegrees,
@@ -217,7 +217,7 @@ void main() {
               // Five hours east of the meridian, near the pole.
               ra: (lst + 5.08) % 24,
               dec: 80,
-              sideOfPier: 'West',
+              sideOfPier: PierSide.west,
             ),
           ),
         ),
@@ -257,7 +257,8 @@ void main() {
           ),
         ),
         mountStateProvider.overrideWith(
-          (ref) => _Mount(ref, _mountOn(plan.m74, now, sideOfPier: 'East')),
+          (ref) =>
+              _Mount(ref, _mountOn(plan.m74, now, sideOfPier: PierSide.east)),
         ),
         nightFlipProvider.overrideWith(_MovedAcrossPier.new),
       ],
@@ -271,7 +272,7 @@ void main() {
 class _MovedAcrossPier extends NightFlipTracker {
   @override
   NightFlipState build() => NightFlipState(
-        pierAtStart: 'west',
+        pierAtStart: PierSide.west,
         pierChanged: true,
         failure: (at: DateTime(2026, 11, 3, 22, 51), attempts: 4),
       );

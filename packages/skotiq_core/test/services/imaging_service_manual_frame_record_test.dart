@@ -172,7 +172,7 @@ void main() {
           (ref) => _Mount(
             const MountState(
               connectionState: DeviceConnectionState.connected,
-              sideOfPier: 'West',
+              sideOfPier: PierSide.west,
             ),
           ),
         ),

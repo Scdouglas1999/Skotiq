@@ -366,11 +366,11 @@ class _VerticalLayout extends StatelessWidget {
                 label: 'Alt',
                 value: '${mount.altitude!.toStringAsFixed(1)}°',
               ),
-            if (mount.sideOfPier != null && mount.sideOfPier!.isNotEmpty)
+            if (mount.sideOfPier.label case final pier?)
               _TelemetryRow(
                 colors: colors,
                 label: 'Pier',
-                value: mount.sideOfPier!,
+                value: pier,
               ),
           ],
         ),

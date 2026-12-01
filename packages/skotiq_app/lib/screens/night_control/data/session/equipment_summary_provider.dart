@@ -37,11 +37,11 @@ NightText nightGuideStopReason(String reason) =>
           );
 
 /// The translations key for a reported side of pier, or null when the mount
-/// reports something else.
-String? nightPierKey(String? side) => switch (side?.trim().toLowerCase()) {
-      'east' || 'pierside_east' => 'nightSessionPierEast',
-      'west' || 'pierside_west' => 'nightSessionPierWest',
-      _ => null,
+/// does not say.
+String? nightPierKey(PierSide side) => switch (side) {
+      PierSide.east => 'nightSessionPierEast',
+      PierSide.west => 'nightSessionPierWest',
+      PierSide.unknown => null,
     };
 
 /// The lead detail of a connected device whose readouts are stale: how old

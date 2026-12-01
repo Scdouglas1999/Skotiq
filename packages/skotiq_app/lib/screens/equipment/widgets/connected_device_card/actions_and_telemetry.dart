@@ -692,7 +692,7 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
                 ? state.azimuth!.toStringAsFixed(2)
                 : kReadoutUnknown
           ),
-          ('Side of pier', state.sideOfPier ?? 'Unknown'),
+          ('Side of pier', state.sideOfPier.label ?? 'Unknown'),
           (
             'Tracking rate',
             state.trackingRate?.name.toUpperCase() ?? kReadoutUnknown,

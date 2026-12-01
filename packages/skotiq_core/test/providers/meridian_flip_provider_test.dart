@@ -522,7 +522,7 @@ void main() {
             isTracking: true,
             isParked: false,
             ra: ra,
-            sideOfPier: 'west',
+            sideOfPier: PierSide.west,
           ),
         );
         await container.read(appSettingsProvider.future);
