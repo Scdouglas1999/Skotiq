@@ -45,33 +45,28 @@ void main() {
   tearDown(() => FileSelectorPlatform.instance = original);
 
   group('desktop', () {
-    test(
-      'uses the native save dialog and reports the chosen path',
-      () async {
-        final selector = _RecordingFileSelector(savePath: '/tmp/chosen.json');
-        FileSelectorPlatform.instance = selector;
+    setUp(() => DeviceTraits.debugOverride = DeviceTraits.desktop);
+    tearDown(() => DeviceTraits.debugOverride = null);
 
-        final target = await chooseExportTarget(suggestedName: 'M31.skeq.json');
+    test('uses the native save dialog and reports the chosen path', () async {
+      final selector = _RecordingFileSelector(savePath: '/tmp/chosen.json');
+      FileSelectorPlatform.instance = selector;
 
-        expect(selector.getSaveLocationCalls, 1);
-        expect(selector.lastSuggestedName, 'M31.skeq.json');
-        expect(target, isNotNull);
-        expect(target!.path, '/tmp/chosen.json');
-        // The user picked the location, so it is already reachable.
-        expect(target.needsShareSheet, isFalse);
-      },
-      skip: Platform.isAndroid || Platform.isIOS,
-    );
+      final target = await chooseExportTarget(suggestedName: 'M31.skeq.json');
 
-    test(
-      'a canceled dialog yields no target',
-      () async {
-        FileSelectorPlatform.instance = _RecordingFileSelector();
+      expect(selector.getSaveLocationCalls, 1);
+      expect(selector.lastSuggestedName, 'M31.skeq.json');
+      expect(target, isNotNull);
+      expect(target!.path, '/tmp/chosen.json');
+      // The user picked the location, so it is already reachable.
+      expect(target.needsShareSheet, isFalse);
+    });
 
-        expect(await chooseExportTarget(suggestedName: 'x.json'), isNull);
-      },
-      skip: Platform.isAndroid || Platform.isIOS,
-    );
+    test('a canceled dialog yields no target', () async {
+      FileSelectorPlatform.instance = _RecordingFileSelector();
+
+      expect(await chooseExportTarget(suggestedName: 'x.json'), isNull);
+    });
   });
 
   group('touch platforms', () {

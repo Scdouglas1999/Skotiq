@@ -6,7 +6,7 @@
 // The catalogs step has no row here: annotation catalogs do not stop a run.
 //
 // The dawn row states the policy the weather-safety evaluator and SafeRig
-// actually apply (commits 196685ed0 and ce865087e):
+// actually apply:
 //  * no site on record: there is no dawn rule at all;
 //  * "Park before dawn" off: nothing parks the mount at dawn;
 //  * on, with a site: 30 minutes before astronomical dawn a running run is
@@ -173,7 +173,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
   final solver = ref.watch(nightSolverStatusProvider);
   final projection = ref.watch(nightDiskProjectionProvider);
   final freeBytes = ref.watch(nightCaptureFreeBytesProvider);
-  final folderMissing = ref.watch(captureFolderMissingProvider);
+  final folder = ref.watch(captureFolderReadinessProvider);
   final conditions = ref.watch(nightConditionsSourceProvider);
   final safety = ref.watch(nightSafetyReadingProvider);
   final planUnparks = ref.watch(nightPlanUnparksMountProvider);
@@ -337,7 +337,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
   }
 
   // Disk: the capture folder first (a setup step), then the plan's needs.
-  if (settings != null && settings.imageOutputPath.trim().isEmpty) {
+  if (folder == CaptureFolderReadiness.notSet) {
     rows.add(
       _row(
         ChecklistItemId.disk,
@@ -348,7 +348,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
         route: _folderRoute,
       ),
     );
-  } else if (folderMissing) {
+  } else if (folder == CaptureFolderReadiness.notOnHost) {
     rows.add(
       _row(
         ChecklistItemId.disk,

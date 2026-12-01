@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_core/models.dart' show captureFolderIsSet;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -21,7 +22,7 @@ typedef OnboardingDefaultCaptureDirectory = Future<String?> Function();
 ///
 /// Returns [path] unchanged when there is no tilde to expand or no home to
 /// expand it against — a guess is worse than the honest "does not exist".
-/// Exported so the onboarding tests can pin the behaviour without reaching into
+/// Exported so the onboarding tests can pin the behavior without reaching into
 /// the step's private state.
 String expandCaptureDirHome(String path) {
   if (path != '~' && !path.startsWith('~/')) return path;
@@ -175,11 +176,11 @@ class _OnboardingCaptureDirStepState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final path = ref.read(onboardingDraftProvider).captureDirectory;
-      if (path == null || path.trim().isEmpty) {
+      if (!captureFolderIsSet(path)) {
         unawaited(_suggestDefault());
         return;
       }
-      unawaited(_verify(path.trim()));
+      unawaited(_verify(path!.trim()));
     });
   }
 
@@ -202,8 +203,8 @@ class _OnboardingCaptureDirStepState
     }
     if (suggested == null || !mounted) return;
     final current = ref.read(onboardingDraftProvider).captureDirectory;
-    if ((current ?? '').trim().isNotEmpty ||
-        _pathController.text.trim().isNotEmpty) {
+    if (captureFolderIsSet(current) ||
+        captureFolderIsSet(_pathController.text)) {
       return;
     }
     await _commitTypedPath(suggested);

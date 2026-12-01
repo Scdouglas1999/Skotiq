@@ -1,11 +1,10 @@
 import 'startup/fujifilm_notice_after_connect.dart';
 import 'startup/mount_site_reconciliation_card.dart';
-import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/utils.dart' show DeviceTraits;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_app/router/app_router.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
@@ -63,9 +62,8 @@ class SkotiqApp extends ConsumerWidget {
             Widget result = StartupPrompts(child: scaledChild);
 
             // Desktop and Android both install Skotiq from its GitHub
-            // releases (the APK is sideloaded, not from a store), so both
-            // can update in place. iOS cannot sideload an update.
-            if (isDesktop || (!kIsWeb && Platform.isAndroid)) {
+            // releases, so both can update in place.
+            if (isDesktop || DeviceTraits.current.systemInstallsUpdates) {
               result = UpdateManagerWidget(child: result);
             }
             return skotiqAppFrame(result);
