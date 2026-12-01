@@ -63,6 +63,7 @@ export 'src/services/import/ics_calendar_importer.dart';
 export 'src/services/import/generic_csv_importer.dart';
 export 'src/services/import/target_library_importer.dart';
 export 'src/services/frame_header.dart';
+export 'src/services/frame_registrar.dart';
 export 'src/services/wcs/master_wcs.dart';
 export 'src/services/wcs/plate_solve_data_from_result.dart';
 export 'src/services/hips/healpix_nested.dart';

@@ -105,9 +105,9 @@ extension _SequencerLifecycle on SequencerHandlers {
     final replacesLocalEdits =
         editor.isDirty &&
         currentFingerprint != incomingFingerprint &&
-        currentFingerprint != _lastPeerEditorFingerprint;
+        currentFingerprint != _state.lastPeerEditorFingerprint;
     editor.applyPeerEdit(incoming, dirty: isDirty);
-    _lastPeerEditorFingerprint = incomingFingerprint;
+    _state.lastPeerEditorFingerprint = incomingFingerprint;
     _logInfo(
       '[API] PUT /api/sequencer/editor-sequence: '
       '${incoming == null ? 'closed the plan' : 'opened "${incoming.name}"'}'
@@ -179,14 +179,8 @@ extension _SequencerLifecycle on SequencerHandlers {
         'message': 'A sequence is already running.',
       });
     }
-    if (container.read(flatWizardProvider.notifier).isBusy ||
-        container.read(isFlipInProgressProvider)) {
-      return jsonConflict({
-        'error': 'rig_busy',
-        'message':
-            'Finish or cancel the active flat capture or meridian flip first.',
-      });
-    }
+    final held = rigHeldBy(container.read, starting: RigActivity.sequence);
+    if (held != null) throw rigBusy(held);
     final sequenceId = container.read(currentSequenceProvider)?.databaseId;
     for (final entry in handoff.entries) {
       container
@@ -232,7 +226,7 @@ extension _SequencerLifecycle on SequencerHandlers {
         // into the runtime config, the guider/dome/cover gate (the native
         // pre-flight cannot see those three, so this is the only gate they
         // have), the session and run rows, the event subscription, the start.
-        final summary = _lastLoadedWire;
+        final summary = _state.lastLoadedWire;
         if (summary == null) {
           _logInfo(
             '[API] POST /api/sequencer/start: no loaded-wire summary; the run '
@@ -264,6 +258,8 @@ extension _SequencerLifecycle on SequencerHandlers {
       }
     } on _StartRefused catch (e) {
       return e.response;
+    } on RigHeld catch (e) {
+      throw rigBusy(e.activity);
     } on RunConfigSeedFailed catch (e) {
       return _runConfigSeedRefusal(e.cause);
     } on SequenceValidationException catch (e) {
@@ -692,8 +688,8 @@ extension _SequencerLifecycle on SequencerHandlers {
     // last successful sequence's name and targets behind for the next start to
     // label a run with — a `load` that fails on a missing field followed by a
     // `start` would open a session named after the previous sequence.
-    _lastLoadedWire = null;
-    _forgetLoadedWirePlan();
+    _state.lastLoadedWire = null;
+    _state.forgetLoadedWirePlan();
 
     final rejection = _rejectInvalidWireSequence(json);
     if (rejection != null) return rejection;
@@ -713,7 +709,7 @@ extension _SequencerLifecycle on SequencerHandlers {
     // executor owns the tree from here on and exposes no way to ask it for the
     // sequence name or its targets, so if this is dropped the headless run has
     // nothing to label a session with. See `SequenceExecutor.startLoadedRun`.
-    _lastLoadedWire = _WireSequenceSummary.parse(
+    _state.lastLoadedWire = _WireSequenceSummary.parse(
       json,
       onError: (error) => _logWarning(
         '[API] POST /api/sequencer/load: could not summarize the loaded wire '
@@ -758,12 +754,12 @@ extension _SequencerLifecycle on SequencerHandlers {
       container.read(currentSequenceProvider),
     );
     if (fingerprint == null) return;
-    _loadedWirePlanFingerprint = fingerprint;
-    _loadedWirePlanWatch = container.listen<Sequence?>(
+    _state.loadedWirePlanFingerprint = fingerprint;
+    _state.loadedWirePlanWatch = container.listen<Sequence?>(
       currentSequenceProvider,
       (_, next) {
         if (next == null || !_editorHoldsLoadedWirePlan(next)) {
-          _forgetLoadedWirePlan();
+          _state.forgetLoadedWirePlan();
         }
       },
     );
@@ -782,14 +778,8 @@ extension _SequencerLifecycle on SequencerHandlers {
   }
 
   bool _editorHoldsLoadedWirePlan(Sequence sequence) {
-    final loaded = _loadedWirePlanFingerprint;
+    final loaded = _state.loadedWirePlanFingerprint;
     return loaded != null && _editorFingerprint(sequence) == loaded;
-  }
-
-  void _forgetLoadedWirePlan() {
-    _loadedWirePlanWatch?.close();
-    _loadedWirePlanWatch = null;
-    _loadedWirePlanFingerprint = null;
   }
 
   /// Load a persisted sequence through the canonical Dart editor and start it.

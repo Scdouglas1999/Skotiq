@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/models.dart' show AltitudeFloor;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_desktop/headless_api/handlers/scheduler_handlers.dart';
@@ -140,4 +141,41 @@ void main() {
       }
     });
   }
+
+  test('rise-set naming no altitude answers against the site floor', () async {
+    final floored = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        altitudeFloorProvider.overrideWithValue(
+          const AltitudeFloor(horizon: null, minimumDeg: 30),
+        ),
+      ],
+    );
+    addTearDown(floored.dispose);
+    final handlers = SchedulerHandlers(
+      floored,
+      now: () => DateTime.utc(2026, 11, 22, 2).toLocal(),
+    );
+    Future<Map<String, Object?>> riseSet(String query) async {
+      final response = await translateHandlerErrors(
+        handlers.handleCalculateRiseSet(
+          Request(
+            'GET',
+            Uri.parse('http://localhost/api/scheduler/rise-set?$query'),
+          ),
+        ),
+      );
+      return jsonDecode(await response.readAsString()) as Map<String, Object?>;
+    }
+
+    final site = await riseSet('ra=5.59&dec=-5.39');
+    final named = await riseSet('ra=5.59&dec=-5.39&minAltitude=30');
+    final horizon = await riseSet('ra=5.59&dec=-5.39&minAltitude=0');
+    expect(site['minAltitude'], 30);
+    expect(site['riseTimeEpoch'], named['riseTimeEpoch']);
+    expect(
+      site['riseTimeEpoch']! as int,
+      greaterThan(horizon['riseTimeEpoch']! as int),
+    );
+  });
 }

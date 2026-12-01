@@ -22,6 +22,7 @@ import '../sequence_wire_validation.dart';
 import '../validation.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
+import 'rig_busy.dart';
 import 'sequencer_status_body.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -34,6 +35,7 @@ part 'sequencer/sequencer_conditions_handlers.dart';
 part 'sequencer/sequencer_secondary_rig_handlers.dart';
 part 'sequencer/wire_sequence_summary.dart';
 part 'sequencer/sequencer_scheduled_start_handlers.dart';
+part 'sequencer/host_sequencer_state.dart';
 
 class SequencerHandlers implements RouteSource {
   @override
@@ -88,16 +90,7 @@ class SequencerHandlers implements RouteSource {
 
   SequencerHandlers(this.container);
 
-  /// Device ids a caller assigned on purpose through
-  /// `POST /api/sequencer/devices`, keyed by type. `null` records an explicit
-  /// clear, which is why absence and `null` are kept distinct.
-  ///
-  /// Only that endpoint writes here — never the start-time wiring below. The
-  /// map therefore holds *instructions*, not observations: "use this camera",
-  /// not "this camera happened to be connected last time". Feeding wiring
-  /// results back in would let a camera the operator has since unplugged
-  /// survive as a phantom assignment.
-  final Map<DeviceType, String?> _explicitlyAssignedDeviceIds = {};
+  _HostSequencerState get _state => container.read(_hostSequencerStateProvider);
 
   LoggingService get _logger => container.read(loggingServiceProvider);
 
@@ -106,21 +99,6 @@ class SequencerHandlers implements RouteSource {
 
   void _logWarning(String message) =>
       _logger.warning(message, source: 'SequencerHandlers');
-
-  /// Metadata from the most recent `POST /api/sequencer/load`, used to open the
-  /// `imaging_sessions` row for a headless run. Null before the first load.
-  _WireSequenceSummary? _lastLoadedWire;
-
-  /// The plan a remote client last wrote into the editor, serialized, so a
-  /// later client write can tell whether it replaces edits made on this host.
-  String? _lastPeerEditorFingerprint;
-
-  /// The app's reading of the plan `POST /api/sequencer/load` loaded, as it
-  /// sits in the editor, serialized. While the editor holds that plan a start
-  /// runs the tree the caller loaded, not the app's reading of it; any other
-  /// plan in the editor (an edit, another plan opened) forgets it.
-  String? _loadedWirePlanFingerprint;
-  ProviderSubscription<Sequence?>? _loadedWirePlanWatch;
 
   // Routed entry points. Each forwards to the implementation in the part
   // file named above; the public method must live on the class itself

@@ -318,12 +318,12 @@ class SequenceManagementHandlers implements RouteSource {
     final parsed = fileService.parseFromMap(
       Map<String, dynamic>.from(sequenceMap),
     );
-    final snapshotJson = jsonEncode(fileService.sequenceToMap(parsed));
-    final versionId = await database.sequenceVersionsDao.appendVersion(
-      sequenceId: sequenceId,
-      snapshotJson: snapshotJson,
-      label: label,
-    );
+    final versionId = await container
+        .read(sequenceRepositoryProvider)
+        .snapshotVersionOnSave(
+          parsed.copyWith(databaseId: sequenceId),
+          label: label,
+        );
     return jsonOk({'id': versionId});
   }
 
@@ -334,11 +334,19 @@ class SequenceManagementHandlers implements RouteSource {
     if (await database.sequencesDao.getSequenceById(sequenceId) == null) {
       return jsonNotFound({'error': 'Sequence not found: $id'});
     }
-    final versions = await database.sequenceVersionsDao.listVersions(
-      sequenceId,
-    );
+    final versions = await container
+        .read(sequenceRepositoryProvider)
+        .listVersions(sequenceId);
     return jsonOk({
-      'versions': versions.map(_versionSummaryToJson).toList(growable: false),
+      'versions': [
+        for (final version in versions)
+          RemoteSequenceVersionSummary(
+            id: version.id,
+            sequenceId: version.sequenceId,
+            label: version.label,
+            createdAt: version.createdAt,
+          ).toJson(),
+      ],
     });
   }
 
@@ -458,9 +466,7 @@ class SequenceManagementHandlers implements RouteSource {
   Future<Response> handleDeleteSequence(Request request, String id) async {
     _logInfo('[API] DELETE /api/sequence-management/$id');
     final sequenceId = _parsePathId(id, 'id');
-    final database = container.read(databaseProvider);
-
-    await database.sequencesDao.deleteSequence(sequenceId);
+    await container.read(sequenceRepositoryProvider).deleteSequence(sequenceId);
 
     notifySequenceCatalogChangedFromContainer(
       container,
@@ -693,14 +699,6 @@ class SequenceManagementHandlers implements RouteSource {
         id: version.id,
         sequenceId: version.sequenceId,
         snapshotJson: version.snapshotJson,
-        label: version.label,
-        createdAt: version.createdAt,
-      ).toJson();
-
-  Map<String, dynamic> _versionSummaryToJson(SequenceVersion version) =>
-      RemoteSequenceVersionSummary(
-        id: version.id,
-        sequenceId: version.sequenceId,
         label: version.label,
         createdAt: version.createdAt,
       ).toJson();

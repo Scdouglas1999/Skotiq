@@ -203,18 +203,10 @@ extension MountDeviceHandlers on DeviceHandlers {
   Future<Response> handleMountGetStatus(Request request) async {
     final backend = container.read(deviceBackendProvider);
 
-    // Resolve the target mount. When the caller omits `deviceId` (the common
-    // case for a tablet that just wants "the" mount), fall back to the single
-    // connected mount instead of passing an empty id straight to the backend,
-    // which the backend answers with an opaque 500 ("Device not found:"). Only
-    // when no mount is connected do we surface a clean 400.
     var deviceId = request.url.queryParameters['deviceId'] ?? '';
     if (deviceId.isEmpty) {
-      final connected = await backend.getConnectedDevices();
-      final mounts = connected
-          .where((d) => d.deviceType == DeviceType.mount)
-          .toList();
-      if (mounts.isEmpty) {
+      final mountId = await resolveMount(container);
+      if (mountId == null) {
         throw BadRequestError(
           field: 'deviceId',
           expected: 'string',
@@ -222,7 +214,7 @@ extension MountDeviceHandlers on DeviceHandlers {
               'deviceId query parameter is required (no mount is connected)',
         );
       }
-      deviceId = mounts.first.id;
+      deviceId = mountId;
     }
 
     // Use getMountStatus (returns the domain MountStatus with a real toJson())

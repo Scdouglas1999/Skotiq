@@ -184,6 +184,7 @@ export 'src/models/notes/journal_note.dart';
 export 'src/models/forensics/frame_forensics.dart';
 // Replay Debug (retrospective decision-tree scrubber).
 export 'src/models/replay_decision.dart';
+export 'src/models/rig_activity.dart';
 export 'src/models/collaboration/collaboration_models.dart';
 // Darkroom (v58): the non-destructive recipe stack + branch graph, the durable
 // dawn-job queue, and the delivery destinations + journal.

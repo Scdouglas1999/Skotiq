@@ -66,6 +66,7 @@ export 'src/database/stores/observing_lists_store.dart';
 export 'src/database/stores/polar_alignment_log.dart';
 export 'src/database/stores/science_products.dart';
 export 'src/database/rows/frame_gain.dart';
+export 'src/database/rows/frame_row.dart';
 export 'src/database/rows/frame_type_record.dart';
 export 'src/database/rows/frame_row.dart';
 export 'src/database/rows/link_rows.dart';

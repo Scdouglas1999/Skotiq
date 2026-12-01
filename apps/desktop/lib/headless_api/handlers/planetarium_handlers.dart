@@ -11,6 +11,7 @@ import '../response_helpers.dart';
 import 'host_site.dart';
 import '../validation.dart';
 import 'centering_request.dart';
+import 'host_mount.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
 import 'package:skotiq_core/utils.dart';
@@ -62,11 +63,12 @@ class PlanetariumHandlers implements RouteSource {
     final backend = container.read(deviceBackendProvider);
 
     final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
-
-    if (mount == null) {
+    final mountId = rigDeviceAmong(
+      container.read,
+      connectedDevices,
+      DeviceType.mount,
+    )?.id;
+    if (mountId == null) {
       return jsonOk({
         'connected': false,
         'ra': null,
@@ -80,25 +82,27 @@ class PlanetariumHandlers implements RouteSource {
       });
     }
 
-    final status = await backend.getMountStatus(mount.id);
+    final status = await backend.getMountStatus(mountId);
 
     // Get rotator angle if connected. Why a localized try/catch: rotator
     // angle is optional metadata for the FOV overlay; the rest of the mount
     // status must still be returned even if the rotator driver fails.
     double? rotatorAngle;
-    final rotator = connectedDevices
-        .where((d) => d.deviceType == DeviceType.rotator)
-        .firstOrNull;
-    if (rotator != null) {
+    final rotatorId = rigDeviceAmong(
+      container.read,
+      connectedDevices,
+      DeviceType.rotator,
+    )?.id;
+    if (rotatorId != null) {
       try {
-        rotatorAngle = await backend.rotatorGetAngle(rotator.id);
+        rotatorAngle = await backend.rotatorGetAngle(rotatorId);
       } on Object catch (e, stackTrace) {
         // Why: rotator angle is optional metadata for the FOV overlay. A
         // rotator driver failure here must not blank out the mount status
         // the caller actually requested, so we surface `rotatorAngle: null`
         // and log the detail for operator triage.
         _logger.warning(
-          'rotatorGetAngle failed for ${rotator.id}: $e',
+          'rotatorGetAngle failed for $rotatorId: $e',
           source: 'PlanetariumHandlers',
           fields: {'stack': stackTrace.toString()},
         );
@@ -133,9 +137,11 @@ class PlanetariumHandlers implements RouteSource {
     final profile = await backend.getActiveProfile();
 
     final connectedDevices = await backend.getConnectedDevices();
-    final camera = connectedDevices
-        .where((d) => d.deviceType == DeviceType.camera)
-        .firstOrNull;
+    final camera = rigDeviceAmong(
+      container.read,
+      connectedDevices,
+      DeviceType.camera,
+    );
 
     CameraCapabilities? cameraCapabilities;
     if (camera != null) {
@@ -213,19 +219,13 @@ class PlanetariumHandlers implements RouteSource {
 
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
-
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
     final guider = await mountMoveFields(
       'GoTo',
       () => backend.mountSlewToCoordinates(
-        mount.id,
+        mountId,
         ra,
         dec,
         guiderSilentOk: guiderSilentOk(payload),
@@ -272,16 +272,10 @@ class PlanetariumHandlers implements RouteSource {
 
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
-
-    await backend.mountSync(mount.id, ra, dec);
+    await backend.mountSync(mountId, ra, dec);
 
     return jsonOk({'status': 'synced', 'ra': ra, 'dec': dec});
   }

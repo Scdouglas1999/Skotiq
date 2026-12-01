@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/models.dart' show RigActivity;
 import 'package:skotiq_core/providers.dart';
 
 import '../../mocks/mock_backend.dart';
@@ -226,6 +227,31 @@ void main() {
     expect(run.endedAt, isNotNull);
     expect(container.read(currentRunIdProvider), isNull);
   });
+
+  test(
+    'a loaded start is refused while a manual capture holds the camera',
+    () async {
+      final container = buildContainer();
+      final executor = container.read(sequenceExecutorProvider);
+      container.read(rawCameraExposureInFlightProvider.notifier).state = true;
+
+      await expectLater(
+        executor.startLoadedRun(label: const LoadedRunLabel(name: 'held')),
+        throwsA(
+          isA<RigHeld>().having(
+            (e) => e.activity,
+            'activity',
+            RigActivity.manualCapture,
+          ),
+        ),
+      );
+      verifyNever(() => backend.sequencerStart());
+      expect(
+        await container.read(sequenceRunsDaoProvider).getAllRuns(),
+        isEmpty,
+      );
+    },
+  );
 
   test('a delayed duplicate start leaves the active run row intact', () async {
     final container = buildContainer();

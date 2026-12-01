@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/handlers/backup_handlers.dart';
 import 'package:shelf/shelf.dart';
 import 'package:uuid/uuid.dart';
@@ -18,7 +17,7 @@ void main() {
     late BackupHandlers handlers;
 
     setUp(() {
-      container = ProviderContainer();
+      container = createHeadlessTestContainer();
       handlers = BackupHandlers(container);
     });
 
@@ -123,6 +122,28 @@ void main() {
       expect(body['code'], 'imaging_active');
     });
 
+    test('restore is rejected while a raw exposure owns the camera', () async {
+      container.read(rawCameraExposureInFlightProvider.notifier).state = true;
+
+      final response = await handlers.handleRestoreBackup(
+        Request(
+          'POST',
+          Uri.parse('http://localhost/api/backup/restore'),
+          body: jsonEncode({'id': 'backup-id'}),
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.conflict);
+      final body = jsonDecode(await response.readAsString()) as Map;
+      expect(body['code'], 'imaging_active');
+      expect(body['activity'], 'manualCapture');
+      expect(
+        body['error'],
+        'A manual capture is using the camera. Wait for it to end before '
+        'restoring a backup.',
+      );
+    });
+
     test('upload restore is rejected during a standalone capture', () async {
       container.read(sessionStateProvider.notifier).setCapturing(true);
 
@@ -157,11 +178,8 @@ void main() {
       container = createHeadlessTestContainer(
         overrides: [
           backupServiceProvider.overrideWith(
-            (ref) => BackupService(
-              database: ref.watch(databaseProvider),
-              logger: ref.watch(loggingServiceProvider),
-              backupDirectoryProvider: () async => backupDir,
-            ),
+            (ref) =>
+                backupServiceFor(ref, backupDirectory: () async => backupDir),
           ),
         ],
       );

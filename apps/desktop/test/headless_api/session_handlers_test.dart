@@ -422,6 +422,18 @@ void main() {
       expect(rows.single.frameType, 'darkflat');
     });
 
+    test(
+      'a dark a linked client saved here joins the host dark library',
+      () async {
+        expect((await post('dark')).statusCode, HttpStatus.ok);
+        expect((await post('light')).statusCode, HttpStatus.ok);
+        final library = await db.darkLibraryDao.getAllEntries();
+        expect(library.map((e) => (e.filePath, e.frameType, e.exposureTime)), [
+          ('/nowhere/frame.fits', 'dark', 60.0),
+        ]);
+      },
+    );
+
     Future<Response> postFrame({
       required String path,
       required DateTime capturedAt,

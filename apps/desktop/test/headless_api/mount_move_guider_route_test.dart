@@ -27,6 +27,7 @@ void main() {
     backend = _MoveBackend();
     container = ProviderContainer(
       overrides: [
+        activeEquipmentProfileProvider.overrideWithValue(null),
         backendProvider.overrideWith(
           (ref) => _TestBackendNotifier(ref, backend),
         ),

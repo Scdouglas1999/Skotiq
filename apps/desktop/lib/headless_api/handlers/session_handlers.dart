@@ -334,6 +334,33 @@ class SessionHandlers implements RouteSource {
 
     await _addToSessionFrames(database, id);
 
+    // A linked client's dark or bias was saved here, so it is filed here.
+    final frameType = FrameType.fromRecord(_frameTypeRecord(payload))!;
+    if (FrameRegistrar.joinsDarkLibrary(frameType)) {
+      await FrameRegistrar(
+        darkLibrary: container.read(darkLibraryServiceProvider),
+        logger: _logger,
+      ).fileCalibrationFrame(
+        FrameRow(
+          filePath: postedPath,
+          frameType: frameType,
+          exposureDuration: requireDouble(payload, 'exposureDuration', min: 0),
+          capturedAt: capturedAt,
+          sensorTemp: optionalDouble(
+            payload,
+            'sensorTemp',
+            min: -100,
+            max: 100,
+          ),
+          gain: optionalInt(payload, 'gain', min: 0),
+          offset: optionalInt(payload, 'offset', min: 0),
+          binX: optionalInt(payload, 'binX', min: 1, max: 16) ?? 1,
+          binY: optionalInt(payload, 'binY', min: 1, max: 16) ?? 1,
+        ),
+        source: 'SessionHandlers',
+      );
+    }
+
     // schedule fire-and-forget sidecar generation for the new row.
     // Skips when filePath is empty (no FITS to encode) or the file isn't
     // on disk — the service logs both cases at warning severity. The

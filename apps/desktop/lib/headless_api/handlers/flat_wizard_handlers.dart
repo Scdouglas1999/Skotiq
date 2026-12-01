@@ -12,7 +12,7 @@ import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
 import 'package:skotiq_core/utils.dart';
 import '../display_buffer_jpeg.dart';
-import 'filesystem_handlers.dart';
+import '../allowed_roots.dart';
 
 part 'flat_wizard_run_handlers.dart';
 

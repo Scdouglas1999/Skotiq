@@ -28,11 +28,11 @@ extension _SequencerConfig on SequencerHandlers {
     // endpoint a no-op that still answers `{"status":"ok"}`. Recorded only
     // after the backend accepted the call, so a failed assignment leaves no
     // phantom behind.
-    _explicitlyAssignedDeviceIds[DeviceType.camera] = cameraId;
-    _explicitlyAssignedDeviceIds[DeviceType.mount] = mountId;
-    _explicitlyAssignedDeviceIds[DeviceType.focuser] = focuserId;
-    _explicitlyAssignedDeviceIds[DeviceType.filterWheel] = filterwheelId;
-    _explicitlyAssignedDeviceIds[DeviceType.rotator] = rotatorId;
+    _state.explicitlyAssignedDeviceIds[DeviceType.camera] = cameraId;
+    _state.explicitlyAssignedDeviceIds[DeviceType.mount] = mountId;
+    _state.explicitlyAssignedDeviceIds[DeviceType.focuser] = focuserId;
+    _state.explicitlyAssignedDeviceIds[DeviceType.filterWheel] = filterwheelId;
+    _state.explicitlyAssignedDeviceIds[DeviceType.rotator] = rotatorId;
     return jsonOk({'status': 'ok'});
   }
 

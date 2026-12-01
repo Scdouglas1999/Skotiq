@@ -94,7 +94,7 @@ extension _SequencerStartPreflight on SequencerHandlers {
   /// returns null: this gate exists to convert a mid-run death into an
   /// up-front refusal, and it must never become a new way to lose a night.
   Future<Response?> _refuseUnassignableRoles() async {
-    final required = _lastLoadedWire?.unassignableRoleRequirements;
+    final required = _state.lastLoadedWire?.unassignableRoleRequirements;
     if (required == null || required.isEmpty) return null;
 
     final Set<DeviceType> connected;
@@ -263,12 +263,9 @@ extension _SequencerStartPreflight on SequencerHandlers {
       return;
     }
 
-    String? idFor(DeviceType type) {
-      for (final device in connected) {
-        if (device.deviceType == type) return device.id;
-      }
-      return _explicitlyAssignedDeviceIds[type];
-    }
+    String? idFor(DeviceType type) =>
+        rigDeviceAmong(container.read, connected, type)?.id ??
+        _state.explicitlyAssignedDeviceIds[type];
 
     final cameraId = idFor(DeviceType.camera);
     _logInfo(

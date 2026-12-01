@@ -255,6 +255,19 @@ void main() {
       },
     );
 
+    test(
+      'a server rebuilt between load and start still labels the run',
+      () async {
+        await load(_wireSequence());
+        handlers = SequencerHandlers(container);
+        expect((await start()).statusCode, 200);
+
+        final session = container.read(sessionStateProvider);
+        expect(session.dbSessionId, isNotNull);
+        expect(session.targetName, 'M42 Overnight');
+      },
+    );
+
     Future<Map<String, dynamic>> editorSequence() async {
       final response = await translateHandlerErrors(
         handlers.handleSequencerEditorSequence(
@@ -709,6 +722,19 @@ void main() {
             'a run the executor refused must not appear in the session list '
             'as a night that happened',
       );
+    });
+
+    test('a manual capture holding the camera refuses the start', () async {
+      await load(_wireSequence());
+      container.read(rawCameraExposureInFlightProvider.notifier).state = true;
+
+      final response = await start();
+      expect(response.statusCode, 409);
+      final body = jsonDecode(await response.readAsString()) as Map;
+      expect(body['error'], 'rig_busy');
+      expect(body['activity'], 'manualCapture');
+      verifyNever(() => sequencer.sequencerStart());
+      expect(container.read(sessionStateProvider).isActive, isFalse);
     });
 
     test('a failed load drops the previous sequence summary', () async {

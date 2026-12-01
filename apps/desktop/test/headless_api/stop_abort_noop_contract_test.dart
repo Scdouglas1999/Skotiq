@@ -29,6 +29,7 @@ void main() {
     backend = _AbortBackend();
     final container = ProviderContainer(
       overrides: [
+        activeEquipmentProfileProvider.overrideWithValue(null),
         backendProvider.overrideWith(
           (ref) => _TestBackendNotifier(ref, backend),
         ),
@@ -139,6 +140,7 @@ void main() {
       slewBackend = _SlewBackend();
       final container = ProviderContainer(
         overrides: [
+          activeEquipmentProfileProvider.overrideWithValue(null),
           backendProvider.overrideWith(
             (ref) => _TestBackendNotifier(ref, slewBackend),
           ),

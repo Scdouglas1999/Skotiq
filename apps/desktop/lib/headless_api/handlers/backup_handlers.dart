@@ -170,8 +170,9 @@ class BackupHandlers implements RouteSource {
     final result = await _restore(service, resolvedPath, mode);
 
     if (result.success) {
-      return jsonOk(await _restoredBody(result));
+      return jsonOk(_restoredBody(result));
     }
+    if (result.heldBy case final held?) return _restoreBlockedResponse(held)!;
     // Restore-from-disk failures aren't necessarily caused by a bad request
     // body (the file path was valid syntactically). The most common cause is a
     // corrupted/missing backup or a db write failure, both 500-class.
@@ -328,7 +329,7 @@ class BackupHandlers implements RouteSource {
       final result = await _restore(service, file.path, mode);
 
       if (result.success) {
-        return jsonOk(await _restoredBody(result));
+        return jsonOk(_restoredBody(result));
       }
 
       // A failed restore from an uploaded file means the file just written
@@ -346,6 +347,9 @@ class BackupHandlers implements RouteSource {
           'Failed to clean up uploaded backup after restore failure at '
           '${file.path}: $cleanupError',
         );
+      }
+      if (result.heldBy case final held?) {
+        return _restoreBlockedResponse(held)!;
       }
       // HandlerFailure gives the wire body a stable machine code.
       _logError('[API] Upload restore failed: ${result.errorMessage}');
@@ -438,12 +442,8 @@ class BackupHandlers implements RouteSource {
   /// The body of a restore that succeeded: [RestoreResult.toWire], `status`
   /// (`restored` for a merge, `staged` for a replace that waits for this
   /// host's next start) and the outcome in words.
-  ///
-  /// A merge wrote to the database under this process's cached settings
-  /// snapshot. `POST /api/settings` merges the posted keys onto that snapshot
-  /// and persists the whole map, so the snapshot is read again here, and the
-  /// body says whether that worked.
-  Future<Map<String, Object?>> _restoredBody(RestoreResult result) async {
+  /// `reloaded` says whether this host reloaded its cached settings.
+  Map<String, Object?> _restoredBody(RestoreResult result) {
     if (result.pendingRestart) {
       return {
         'status': 'staged',
@@ -453,7 +453,7 @@ class BackupHandlers implements RouteSource {
             'finish.',
       };
     }
-    final reloaded = await _reloadRestoredState();
+    final reloaded = result.reloaded;
     return {
       'status': 'restored',
       ...result.toWire(),
@@ -466,23 +466,6 @@ class BackupHandlers implements RouteSource {
                   'before the next run.',
       ].join(' '),
     };
-  }
-
-  Future<bool> _reloadRestoredState() async {
-    container.invalidate(appSettingsProvider);
-    container.invalidate(equipmentProfilesProvider);
-    container.invalidate(savedSequencesProvider);
-    try {
-      await container.read(appSettingsProvider.future);
-      return true;
-    } on Object catch (error) {
-      _logError(
-        'Restore succeeded but the settings cache could not be reloaded: '
-        '$error. Restart before the next run — a settings write would '
-        'otherwise persist the pre-restore snapshot.',
-      );
-      return false;
-    }
   }
 
   String? _sanitizeUploadedBackupFileName(String requestedFileName) {
@@ -600,13 +583,13 @@ class BackupHandlers implements RouteSource {
     return contained;
   }
 
-  Response? _restoreBlockedResponse() {
-    final execution = container.read(sequenceExecutionStateProvider);
-    final capturing = container.read(sessionStateProvider).isCapturing;
-    if (!execution.isBusy && !capturing) return null;
+  Response? _restoreBlockedResponse([RigActivity? heldBy]) {
+    final held = heldBy ?? restoreHeldBy(container.read);
+    if (held == null) return null;
     return jsonConflict({
-      'error': 'Stop the active capture or sequence before restoring a backup.',
+      'error': restoreHeldMessage(held),
       'code': 'imaging_active',
+      'activity': held.name,
     });
   }
 

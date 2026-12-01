@@ -111,7 +111,7 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
   }
 
   Future<String> _resolveRunFolder(String? chosen) async {
-    final files = FileSystemHandlers(container);
+    final files = AllowedRoots(container);
     Future<String> check(String path, {required bool mustExist}) async {
       final verdict = await files.checkHostDirectory(
         path,

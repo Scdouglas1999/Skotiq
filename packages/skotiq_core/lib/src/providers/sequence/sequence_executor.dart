@@ -443,7 +443,7 @@ class SequenceExecutor {
   /// refused plan never replaces the operator's sequence.
   void ensureRigFreeForStart() {
     final held = rigHeldBy(_ref.read, starting: RigActivity.sequence);
-    if (held != null) throw StateError('Cannot start: ${held.busy}.');
+    if (held != null) throw RigHeld(held);
   }
 
   Future<void> start() async {
@@ -727,6 +727,7 @@ class SequenceExecutor {
     Future<void> Function()? admit,
   }) async {
     _ensureBackendAuthority();
+    ensureRigFreeForStart();
     final admissionState = _ref.read(sequenceExecutionStateProvider);
     if (_lifecycle.launch.isHeld ||
         !admissionState.canStart ||
