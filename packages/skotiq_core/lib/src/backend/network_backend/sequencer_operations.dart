@@ -86,14 +86,16 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<PlateSolverInfo> verifyPlateSolver(String executablePath) async {
-    final response = await _post(
-      ImagingApi.verifyPlateSolver,
-      body: {'executablePath': executablePath},
+    final version = PlateSolverVersion.fromJson(
+      await _post(
+        ImagingApi.verifyPlateSolver,
+        body: {'executablePath': executablePath},
+      ),
     );
     return PlateSolverInfo(
-      path: response['path'] as String,
-      flavour: response['flavour'] as String,
-      versionLine: response['versionLine'] as String,
+      path: version.path,
+      flavour: version.flavour,
+      versionLine: version.versionLine,
     );
   }
 

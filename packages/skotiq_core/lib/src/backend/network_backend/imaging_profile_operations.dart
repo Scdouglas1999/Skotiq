@@ -587,14 +587,17 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
       }
 
       final reply = jsonDecode(await response.transform(utf8.decoder).join());
-      final saved = reply is Map ? reply['path'] : null;
-      if (saved is! String || saved.isEmpty) {
-        throw const IoException(
-          message: 'imaging/save-fits-from-capture returned no saved path',
-          userMessage: 'The host saved the frame but did not say where',
-        );
+      try {
+        if (reply is Map<String, dynamic>) {
+          return FitsSaved.fromJson(reply).path!;
+        }
+      } on FormatException {
+        // Refused below.
       }
-      return saved;
+      throw const IoException(
+        message: 'imaging/save-fits-from-capture returned no saved path',
+        userMessage: 'The host saved the frame but did not say where',
+      );
     });
   }
 

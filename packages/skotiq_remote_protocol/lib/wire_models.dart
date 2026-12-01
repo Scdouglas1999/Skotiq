@@ -6,6 +6,7 @@ library;
 export 'src/rest/auxiliary.dart';
 export 'src/rest/devices.dart';
 export 'src/rest/guiding.dart';
+export 'src/rest/imaging.dart';
 export 'src/push/push_token_store.dart' show DevicePushPreferences;
 export 'src/rest/push.dart';
 export 'src/rest/sequencer.dart';

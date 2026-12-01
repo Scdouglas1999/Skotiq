@@ -111,22 +111,10 @@ mixin HostScience on NetworkBackendTransport implements FrameReview {
   /// has no such file.
   Future<({int width, int height})?> getFitsDimensions(String hostPath) async {
     try {
-      final response = await _get(
-        ImagingApi.getFitsDimensions,
-        query: {'path': hostPath},
+      final dimensions = FitsDimensions.fromJson(
+        await _get(ImagingApi.getFitsDimensions, query: {'path': hostPath}),
       );
-      return (
-        width: _sessionScienceNumber(
-          response,
-          'width',
-          'GET /api/imaging/fits-dimensions',
-        ).toInt(),
-        height: _sessionScienceNumber(
-          response,
-          'height',
-          'GET /api/imaging/fits-dimensions',
-        ).toInt(),
-      );
+      return (width: dimensions.width, height: dimensions.height);
     } on ServerError catch (error) {
       if (error.httpStatus == 404 || error.code == 'fits_not_found') {
         return null;
