@@ -267,7 +267,7 @@ class DeviceService {
        mount = MountController(backend: _backend, ports: ports),
        rotator = RotatorController(backend: _backend, ports: ports) {
     _temperaturePoller = CameraTemperaturePoller(
-      ref: _ref,
+      ports: ports,
       backend: _backend,
       hostLink: hostLink,
     );

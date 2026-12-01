@@ -3,6 +3,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../models/equipment_profile_model.dart';
+import '../../models/imaging/imaging_models.dart' show CoolingStatus;
 import '../../models/notification/notification_categories.dart'
     show NotificationCategory;
 import '../../models/operation_type.dart';
@@ -183,6 +184,50 @@ abstract interface class HeartbeatPorts {
   HeartbeatHealthSink get heartbeatHealth;
 }
 
+/// Where the camera's own state is written.
+abstract interface class CameraStateSink {
+  void updateReadout({
+    required int? gain,
+    required int? offset,
+    required int binX,
+    required int binY,
+  });
+  void updateTemperature(double temp, [double? power]);
+  void setCooling(bool? coolerOn);
+  void setExposing(bool isExposing, {double? progress});
+}
+
+/// Where a device's reads are recorded as fresh or failed.
+abstract interface class DeviceReadHealthSink {
+  void recordSuccess(DeviceType type, String deviceId);
+  void recordFailure(DeviceType type, String deviceId, Object error);
+  void clear(DeviceType type);
+}
+
+/// Where each camera temperature reading is kept for the cooling chart.
+abstract interface class TemperatureHistorySink {
+  void addPoint(
+    double temperature, {
+    double? targetTemp,
+    double? coolerPower,
+    DateTime? at,
+  });
+}
+
+/// What `CameraTemperaturePoller` reads and writes.
+abstract interface class CameraTemperaturePorts {
+  void log(void Function(LoggingService logger) emit);
+  CameraStateSnapshot get camera;
+  CameraStateSink get cameraSink;
+
+  /// Whether a run could start now (none is going).
+  bool get runCanStart;
+
+  DeviceReadHealthSink get readHealth;
+  TemperatureHistorySink get temperatureHistory;
+  set coolingStatus(CoolingStatus status);
+}
+
 /// Every port the device controllers take.
 abstract interface class DeviceControlPorts
     implements
@@ -190,4 +235,5 @@ abstract interface class DeviceControlPorts
         RotatorPorts,
         FocuserPorts,
         FilterWheelPorts,
-        HeartbeatPorts {}
+        HeartbeatPorts,
+        CameraTemperaturePorts {}

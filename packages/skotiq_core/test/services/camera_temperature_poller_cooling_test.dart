@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart'
     as device_types;
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
+import 'package:skotiq_core/src/providers/device_control_ports.dart';
 import 'package:skotiq_core/src/providers/equipment/camera_state_provider.dart';
 import 'package:skotiq_core/src/providers/imaging_provider.dart';
 import 'package:skotiq_core/src/services/camera_temperature_poller.dart';
@@ -55,7 +56,7 @@ void main() {
     mockBackend = MockBackend();
     container = ProviderContainer();
     poller = CameraTemperaturePoller(
-      ref: container.read(_refProbeProvider),
+      ports: deviceControlPortsOf(container.read(_refProbeProvider)),
       backend: mockBackend,
       // Long interval: each test drives a single immediate poll on start().
       interval: const Duration(hours: 1),

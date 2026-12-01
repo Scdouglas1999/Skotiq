@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/backend/backend_types.dart';
 import '../models/equipment/equipment_models.dart';
 import '../models/equipment_profile_model.dart';
+import '../models/imaging/imaging_models.dart' show CoolingStatus;
+import '../models/sequence/sequence_models.dart'
+    show SequenceExecutionStateCapabilities;
 import '../models/operation_type.dart';
 import '../services/device_service/device_ports.dart';
 import '../services/mount_home_watcher.dart';
@@ -13,6 +16,11 @@ import 'equipment/device_slots.dart';
 import 'equipment/guider_silent_move.dart';
 import 'equipment/mount_state_provider.dart';
 import 'equipment/rotator_state_provider.dart';
+import 'equipment/camera_state_provider.dart';
+import 'equipment/device_read_health_provider.dart';
+import 'imaging_provider.dart'
+    show coolingStatusProvider, temperatureHistoryProvider;
+import 'sequence/sequence_progress.dart' show sequenceExecutionStateProvider;
 import 'device_heartbeat_health_provider.dart';
 import 'equipment/filter_wheel_state_provider.dart';
 import 'equipment/focuser_state_provider.dart';
@@ -122,4 +130,25 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
   @override
   HeartbeatHealthSink get heartbeatHealth =>
       _ref.read(deviceHeartbeatHealthProvider.notifier);
+
+  @override
+  CameraStateSnapshot get camera => _ref.read(cameraStateProvider);
+
+  @override
+  CameraStateSink get cameraSink => _ref.read(cameraStateProvider.notifier);
+
+  @override
+  bool get runCanStart => _ref.read(sequenceExecutionStateProvider).canStart;
+
+  @override
+  DeviceReadHealthSink get readHealth =>
+      _ref.read(deviceReadHealthProvider.notifier);
+
+  @override
+  TemperatureHistorySink get temperatureHistory =>
+      _ref.read(temperatureHistoryProvider.notifier);
+
+  @override
+  set coolingStatus(CoolingStatus status) =>
+      _ref.read(coolingStatusProvider.notifier).state = status;
 }

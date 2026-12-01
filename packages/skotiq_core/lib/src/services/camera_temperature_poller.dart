@@ -1,19 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../backend/skotiq_backend.dart';
 import '../models/imaging/imaging_models.dart' show CoolingStatus;
-import '../providers/equipment_provider.dart';
-import '../providers/imaging_provider.dart'
-    show coolingStatusProvider, temperatureHistoryProvider;
-import '../models/sequence/sequence_models.dart'
-    show SequenceExecutionStateCapabilities;
-import '../providers/sequence/sequence_progress.dart'
-    show sequenceExecutionStateProvider;
 import '../backend/roles/host_data/host_link.dart';
 import '../models/backend/backend_types.dart';
-import '../providers/logging_service_provider.dart';
+import 'device_service/device_ports.dart';
 
 /// Maximum absolute deviation, in degrees Celsius, between the live sensor
 /// temperature and the cooling target at which the cooler is considered to
@@ -34,18 +25,18 @@ const double _atTargetToleranceC = 1.0;
 /// when the user swaps cameras without explicitly disconnecting first.
 class CameraTemperaturePoller {
   CameraTemperaturePoller({
-    required Ref ref,
+    required CameraTemperaturePorts ports,
     required SkotiqBackend backend,
     HostLink? hostLink,
     Duration interval = const Duration(seconds: 5),
     Duration idleInterval = const Duration(seconds: 30),
-  }) : _ref = ref,
+  }) : _ports = ports,
        _backend = backend,
        _hostLink = hostLink,
        _interval = interval,
        _idleInterval = idleInterval;
 
-  final Ref _ref;
+  final CameraTemperaturePorts _ports;
   final SkotiqBackend _backend;
 
   /// The link to the camera's host, or null where the camera is this
@@ -106,8 +97,8 @@ class CameraTemperaturePoller {
   /// readings in a row of an idle camera end it; one could be the gap before
   /// a capture this app just asked for.
   void _settleStaleExposure(CameraState reported) {
-    final exposing = _ref.read(cameraStateProvider).isExposing;
-    final runActive = !_ref.read(sequenceExecutionStateProvider).canStart;
+    final exposing = _ports.camera.isExposing;
+    final runActive = !_ports.runCanStart;
     if (!exposing || runActive || reported != CameraState.idle) {
       _idleReadsWhileExposing = 0;
       return;
@@ -115,7 +106,7 @@ class CameraTemperaturePoller {
     _idleReadsWhileExposing++;
     if (_idleReadsWhileExposing >= 2) {
       _idleReadsWhileExposing = 0;
-      _ref.read(cameraStateProvider.notifier).setExposing(false);
+      _ports.cameraSink.setExposing(false);
     }
   }
 
@@ -150,27 +141,22 @@ class CameraTemperaturePoller {
       if (_connectedCameraId != deviceId || _generation != generation) {
         return;
       }
-      _ref
-          .read(deviceReadHealthProvider.notifier)
-          .recordSuccess(DeviceType.camera, deviceId);
+      _ports.readHealth.recordSuccess(DeviceType.camera, deviceId);
 
       _settleStaleExposure(status.state);
 
-      _ref
-          .read(cameraStateProvider.notifier)
-          .updateReadout(
-            gain: status.gain,
-            offset: status.offset,
-            binX: status.binX,
-            binY: status.binY,
-          );
+      _ports.cameraSink.updateReadout(
+        gain: status.gain,
+        offset: status.offset,
+        binX: status.binX,
+        binY: status.binY,
+      );
 
       final temp = status.sensorTemp;
       final power = status.coolerPower;
       final targetTemp = status.targetTemp;
 
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.debug(
           'Camera temp: ${temp?.toStringAsFixed(1) ?? "null"}°C, '
           'power: ${power?.toStringAsFixed(0) ?? "null"}%, '
@@ -180,18 +166,16 @@ class CameraTemperaturePoller {
       );
 
       if (temp != null) {
-        _ref.read(cameraStateProvider.notifier).updateTemperature(temp, power);
-        _ref.read(cameraStateProvider.notifier).setCooling(status.coolerOn);
+        _ports.cameraSink.updateTemperature(temp, power);
+        _ports.cameraSink.setCooling(status.coolerOn);
 
         // A cooler that is off holds no set-point, whatever value the driver
         // still reports for one.
-        _ref
-            .read(temperatureHistoryProvider.notifier)
-            .addPoint(
-              temp,
-              targetTemp: status.coolerOn == false ? null : targetTemp,
-              coolerPower: power,
-            );
+        _ports.temperatureHistory.addPoint(
+          temp,
+          targetTemp: status.coolerOn == false ? null : targetTemp,
+          coolerPower: power,
+        );
 
         // Publish a live cooling snapshot derived from this reading. We only
         // do this inside the `temp != null` branch: with no live sensor value
@@ -201,8 +185,7 @@ class CameraTemperaturePoller {
         // when the driver reports one; otherwise we fall back to the
         // user-configured setpoint held in camera state so the UI can still
         // show what the camera is being asked to reach.
-        final effectiveTarget =
-            targetTemp ?? _ref.read(cameraStateProvider).targetTemp;
+        final effectiveTarget = targetTemp ?? _ports.camera.targetTemp;
         final coolerPower = power ?? 0.0;
         // Cooler power is duty cycle, not the on/off authority. A regulated
         // cooler legitimately reports 0% while holding its target, and some
@@ -217,7 +200,7 @@ class CameraTemperaturePoller {
         final isAtTarget =
             isCooling && (temp - effectiveTarget).abs() <= _atTargetToleranceC;
 
-        _ref.read(coolingStatusProvider.notifier).state = CoolingStatus(
+        _ports.coolingStatus = CoolingStatus(
           currentTemp: temp,
           targetTemp: effectiveTarget,
           coolerPower: coolerPower,
@@ -231,11 +214,8 @@ class CameraTemperaturePoller {
       }
       // The temperature, cooler and settings the camera slot shows are now
       // older than this poll; say so wherever they are shown.
-      _ref
-          .read(deviceReadHealthProvider.notifier)
-          .recordFailure(DeviceType.camera, deviceId, e);
-      logSafely(
-        _ref,
+      _ports.readHealth.recordFailure(DeviceType.camera, deviceId, e);
+      _ports.log(
         (logger) => logger.warning(
           'Temperature polling error: $e',
           source: 'CameraTemperaturePoller',

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../errors/error_text.dart';
 import '../../models/backend/device_types.dart';
+import '../../services/device_service/device_ports.dart';
 import '../device_heartbeat_health_provider.dart';
 
 /// Failed reads in a row after which a slot's values count as stale.
@@ -49,7 +50,8 @@ class DeviceReadHealth {
 }
 
 class DeviceReadHealthNotifier
-    extends StateNotifier<Map<DeviceType, DeviceReadHealth>> {
+    extends StateNotifier<Map<DeviceType, DeviceReadHealth>>
+    implements DeviceReadHealthSink {
   DeviceReadHealthNotifier({DateTime Function()? now})
     : _now = now ?? DateTime.now,
       super(const {});
@@ -61,6 +63,7 @@ class DeviceReadHealthNotifier
   final _lastGoodRead = <DeviceType, ({String deviceId, DateTime at})>{};
 
   /// A read of [deviceId] in the [type] slot succeeded.
+  @override
   void recordSuccess(DeviceType type, String deviceId) {
     _lastGoodRead[type] = (deviceId: deviceId, at: _now());
     final previous = state[type];
@@ -73,6 +76,7 @@ class DeviceReadHealthNotifier
   }
 
   /// A read of [deviceId] in the [type] slot failed with [error].
+  @override
   void recordFailure(DeviceType type, String deviceId, Object error) {
     final previous = state[type];
     final sameDevice = previous != null && previous.deviceId == deviceId;
@@ -102,6 +106,7 @@ class DeviceReadHealthNotifier
   }
 
   /// Forget the [type] slot (its device disconnected).
+  @override
   void clear(DeviceType type) {
     _lastGoodRead.remove(type);
     if (!state.containsKey(type)) return;
