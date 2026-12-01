@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:skotiq_astro/skotiq_astro.dart' show MosaicStartCorner;
 
 import '../backend/network_backend.dart' show HostMosaics;
+import '../utils/logging_service.dart';
 import '../database/daos/integrated_masters_dao.dart';
 import '../database/daos/mosaic_panels_dao.dart';
 import '../database/daos/mosaic_projects_dao.dart';
@@ -253,11 +254,17 @@ class LocalMosaicProjectWorkflow implements MosaicProjectWorkflow {
 class LinkedMosaicProjectWorkflow implements MosaicProjectWorkflow {
   LinkedMosaicProjectWorkflow({
     required HostMosaics host,
+    required String hostIdentity,
     required Future<String> Function() previewCacheDir,
   }) : _host = host,
+       _hostFolder = hostIdentity.replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_'),
        _previewCacheDir = previewCacheDir;
 
   final HostMosaics _host;
+
+  /// One preview folder per host, so two hosts' master ids never share a
+  /// copy.
+  final String _hostFolder;
   final Future<String> Function() _previewCacheDir;
 
   @override
@@ -269,6 +276,7 @@ class LinkedMosaicProjectWorkflow implements MosaicProjectWorkflow {
   @override
   Future<MosaicProjectSnapshot> load(int projectId) async {
     final json = await _host.mosaicGetProject(projectId);
+    if (json == null) return const MosaicProjectSnapshot();
     final cacheDir = await _previewCacheDir();
     Future<Object?> local(Object? master) async {
       if (master is! Map) return master;
@@ -281,18 +289,24 @@ class LinkedMosaicProjectWorkflow implements MosaicProjectWorkflow {
     }
 
     final panelMasters = json['panelMasters'];
+    final [stitched, ...masters] = await Future.wait([
+      local(json['stitchedMaster']),
+      if (panelMasters is List) ...panelMasters.map(local),
+    ]);
     return MosaicProjectWire.snapshotFrom({
       ...json,
-      'panelMasters': panelMasters is List
-          ? [for (final m in panelMasters) await local(m)]
-          : panelMasters,
-      'stitchedMaster': await local(json['stitchedMaster']),
+      'panelMasters': panelMasters is List ? masters : panelMasters,
+      'stitchedMaster': stitched,
     });
   }
 
+  /// How long one preview may take before the grid shows that panel without
+  /// it; the next load fetches it again.
+  static const previewTimeout = Duration(seconds: 15);
+
   /// The local copy of a master's host preview, or null when the host has
-  /// none. A copy is named by the master's id and last update, so a master
-  /// that changes is fetched again.
+  /// none or it did not arrive. A copy is named by the host, the master's id
+  /// and its last update, so a master that changes is fetched again.
   Future<String?> _cachedPreview(
     String cacheDir,
     int projectId,
@@ -303,12 +317,25 @@ class LinkedMosaicProjectWorkflow implements MosaicProjectWorkflow {
     final updated = master['updatedAt'];
     if (masterId is! int || updated is! String) return null;
     final stamp = updated.replaceAll(RegExp(r'[^0-9]'), '');
-    final file = File(p.join(cacheDir, 'master_${masterId}_$stamp.png'));
+    final file = File(
+      p.join(cacheDir, _hostFolder, 'master_${masterId}_$stamp.png'),
+    );
     if (await file.exists()) return file.path;
-    final bytes = await _host.mosaicMasterPreview(projectId, masterId);
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(bytes, flush: true);
-    return file.path;
+    try {
+      final bytes = await _host
+          .mosaicMasterPreview(projectId, masterId)
+          .timeout(previewTimeout);
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } on Exception catch (e) {
+      Log.warning(
+        'Mosaic project $projectId: the preview of master $masterId did not '
+        'arrive from the host: $e',
+        source: 'LinkedMosaicProjectWorkflow',
+      );
+      return null;
+    }
   }
 
   @override

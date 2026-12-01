@@ -87,6 +87,7 @@ void main() {
     cache = Directory.systemTemp.createTempSync('linked_mosaic_');
     workflow = LinkedMosaicProjectWorkflow(
       host: host,
+      hostIdentity: 'http://host.local:8080|',
       previewCacheDir: () async => cache.path,
     );
   });
@@ -144,10 +145,39 @@ void main() {
     },
   );
 
+  test(
+    'a preview the host cannot send leaves only that master without one',
+    () async {
+      final snapshot = MosaicProjectSnapshot(
+        project: _project(),
+        panels: [_panel(0, 55), _panel(1, 56)],
+        panelMasters: {
+          55: _master(55, preview: '/host/gone.png'),
+          56: _master(56, preview: '/host/panel_56.png'),
+        },
+      );
+      when(
+        () => host.mosaicGetProject(7),
+      ).thenAnswer((_) async => MosaicProjectWire.snapshot(snapshot));
+      when(
+        () => host.mosaicMasterPreview(7, 55),
+      ).thenThrow(Exception('404 mosaic_preview_not_found'));
+      when(
+        () => host.mosaicMasterPreview(7, 56),
+      ).thenAnswer((_) async => Uint8List.fromList([5]));
+
+      final read = await workflow.load(7);
+
+      expect(read.project, isNotNull);
+      expect(read.panelMasters[55]!.previewPngPath, isNull);
+      expect(File(read.panelMasters[56]!.previewPngPath!).readAsBytesSync(), [
+        5,
+      ]);
+    },
+  );
+
   test('a project the host does not have reads as no project', () async {
-    when(() => host.mosaicGetProject(8)).thenAnswer(
-      (_) async => MosaicProjectWire.snapshot(const MosaicProjectSnapshot()),
-    );
+    when(() => host.mosaicGetProject(8)).thenAnswer((_) async => null);
     expect((await workflow.load(8)).project, isNull);
   });
 

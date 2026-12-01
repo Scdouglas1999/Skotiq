@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'constellation_provider.dart';
 import 'database_provider.dart';
 import 'host_role.dart';
+import '../backend/remote_host.dart' show HostLinkIdentity;
 import '../services/mosaic/collaborative_mosaic_service.dart';
 import '../services/mosaic_project_service.dart';
 import '../services/mosaic_project_workflow.dart';
@@ -51,6 +52,7 @@ final mosaicProjectWorkflowProvider = hostRoleProvider<MosaicProjectWorkflow>(
   ),
   linked: (ref, host) => LinkedMosaicProjectWorkflow(
     host: host.mosaics,
+    hostIdentity: host.link.identity,
     previewCacheDir: () async => p.join(
       await ref.read(mosaicArtifactsBaseDirProvider.future),
       'host_previews',

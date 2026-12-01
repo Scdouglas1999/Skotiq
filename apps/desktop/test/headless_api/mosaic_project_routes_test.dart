@@ -168,6 +168,41 @@ void main() {
       );
     });
 
+    test('capture of a missing or unready project is refused', () async {
+      final missing = await translateHandlerErrors(
+        handlers.handleCaptureRequest(
+          _get('/api/mosaic/projects/99/capture'),
+          '99',
+        ),
+      );
+      expect(missing.statusCode, HttpStatus.notFound);
+      expect(
+        (jsonDecode(await missing.readAsString()) as Map)['code'],
+        'mosaic_project_not_found',
+      );
+
+      final id = await container
+          .read(mosaicProjectsDaoProvider)
+          .create(
+            name: 'Empty',
+            rows: 1,
+            cols: 1,
+            overlapPct: 10,
+            positionAngleDeg: 0,
+          );
+      final unready = await translateHandlerErrors(
+        handlers.handleMarkCapturing(
+          _post('/api/mosaic/projects/$id/capture', const {}),
+          '$id',
+        ),
+      );
+      expect(unready.statusCode, HttpStatus.conflict);
+      expect(
+        (jsonDecode(await unready.readAsString()) as Map)['code'],
+        'mosaic_capture_not_ready',
+      );
+    });
+
     test('a project the host does not have is a 404', () async {
       final response = await translateHandlerErrors(
         handlers.handleGetProject(_get('/api/mosaic/projects/99'), '99'),
@@ -259,6 +294,22 @@ void main() {
       );
       expect(outcome.integratedMasterId, 55);
       expect(outcome.subCount, 9);
+    });
+
+    test('an integration cancelled while it runs ends cancelled', () async {
+      final started = await _json(
+        handlers.handleIntegrateProject(
+          _post('/api/mosaic/projects/7/integrate', const {}),
+          '7',
+        ),
+      );
+      final jobId = started['jobId'] as String;
+      jobs.cancel(jobId);
+      workflow.integrated.complete(const []);
+
+      final job = await _settled(jobs, jobId);
+      expect(job.state, JobState.cancelled);
+      expect(job.result, isNull);
     });
 
     test('stitching runs as a job', () async {

@@ -4,6 +4,10 @@ part of '../network_backend.dart';
 /// (`/api/mosaic/projects`). Bodies are the `MosaicProjectWire` shapes; the
 /// host integrates and stitches as jobs.
 mixin HostMosaics on NetworkBackendTransport, HostPostSession {
+  /// A whole project's panels integrate in one job, so its wait is longer
+  /// than one integration's.
+  static const Duration _projectJobTimeout = Duration(hours: 6);
+
   Future<List<Map<String, dynamic>>> mosaicListProjects() async {
     final response = await _get(MosaicApi.listProjects);
     final projects = response['projects'];
@@ -17,8 +21,16 @@ mixin HostMosaics on NetworkBackendTransport, HostPostSession {
     ];
   }
 
-  Future<Map<String, dynamic>> mosaicGetProject(int projectId) =>
-      _get(MosaicApi.getProject, path: {'projectId': projectId});
+  /// The project, its panels and masters; null when the host has no project
+  /// [projectId].
+  Future<Map<String, dynamic>?> mosaicGetProject(int projectId) async {
+    try {
+      return await _get(MosaicApi.getProject, path: {'projectId': projectId});
+    } on ServerError catch (error) {
+      if (error.httpStatus == 404) return null;
+      rethrow;
+    }
+  }
 
   Future<int> mosaicCreateProject(Map<String, dynamic> design) async {
     final response = await _post(
@@ -54,7 +66,7 @@ mixin HostMosaics on NetworkBackendTransport, HostPostSession {
     MosaicApi.integrateProject,
     {'settings': settings},
     path: {'projectId': projectId},
-    timeout: HostPostSession._postSessionLongTimeout,
+    timeout: _projectJobTimeout,
   );
 
   Future<void> mosaicStitch(int projectId) async {
@@ -62,7 +74,7 @@ mixin HostMosaics on NetworkBackendTransport, HostPostSession {
       MosaicApi.stitchProject,
       const {},
       path: {'projectId': projectId},
-      timeout: HostPostSession._postSessionLongTimeout,
+      timeout: _projectJobTimeout,
     );
   }
 

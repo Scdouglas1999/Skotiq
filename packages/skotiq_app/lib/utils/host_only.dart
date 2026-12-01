@@ -3,9 +3,13 @@
 /// A host-only feature works on the host's own database and files, so whether
 /// this machine may use it is a fact about what this process IS: a client (the
 /// phone app, a `--remote-host` desktop, the phone's demo rig) owns none of the
-/// host's rows, linked or not. The gate asks [isRemoteClientProvider], never
-/// the link: before a client's first handshake and after every drop the link
-/// reads "not remote" about a machine whose own database no host reads.
+/// host's rows, linked or not. The gate asks [isRemoteClientProvider] first,
+/// never the link alone: before a client's first handshake and after every
+/// drop the link reads "not remote" about a machine whose own database no
+/// host reads.
+///
+/// A feature the host serves over the link ([HostOnlyFeature.linkedHostServes])
+/// opens on a client only while it is linked: then its calls go to the host.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';

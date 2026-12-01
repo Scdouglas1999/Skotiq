@@ -704,7 +704,7 @@ class MosaicHandlers implements RouteSource {
     String projectId,
   ) async {
     final id = requirePathInt(projectId, 'projectId', positive: true);
-    final capture = await _projectService.captureRequest(id);
+    final capture = await _captureRequest(id);
     return jsonOk(MosaicProjectWire.captureRequest(capture));
   }
 
@@ -715,7 +715,7 @@ class MosaicHandlers implements RouteSource {
     String projectId,
   ) async {
     final id = requirePathInt(projectId, 'projectId', positive: true);
-    final capture = await _projectService.captureRequest(id);
+    final capture = await _captureRequest(id);
     await _projectService.markCapturing(id, capture.panels);
     return jsonOk({'projectId': id});
   }
@@ -791,6 +791,30 @@ class MosaicHandlers implements RouteSource {
     );
   }
 
+  /// The capture targets of project [id]: 404 when there is no such
+  /// project, 409 when it has no panels or two panels share a target.
+  Future<MosaicCaptureRequest> _captureRequest(int id) async {
+    try {
+      return await _projectService.captureRequest(id);
+    } on ArgumentError catch (e, stackTrace) {
+      throw HandlerFailure(
+        code: 'mosaic_project_not_found',
+        message: 'No mosaic project with id $id.',
+        statusCode: 404,
+        cause: e,
+        stackTrace: stackTrace,
+      );
+    } on StateError catch (e, stackTrace) {
+      throw HandlerFailure(
+        code: 'mosaic_capture_not_ready',
+        message: e.message,
+        statusCode: 409,
+        cause: e,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   Response _projectNotFound(int id) => jsonError(
     code: 'mosaic_project_not_found',
     message: 'No mosaic project with id $id.',
@@ -806,6 +830,8 @@ class MosaicHandlers implements RouteSource {
       deviceId: null,
       work: (sink, cancellation) async {
         sink.update(null, operation.wire);
+        // The work has no cancellation hook: it runs to its end, and the job
+        // manager honors a cancellation asked for meanwhile.
         return work();
       },
     );
