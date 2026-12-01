@@ -211,7 +211,10 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
     try {
       final String id;
       if (savedServerId != null) {
-        await saved.touchLastConnected(savedServerId);
+        await saved.touchLastConnected(
+          savedServerId,
+          authToken: server.authToken,
+        );
         id = savedServerId;
       } else {
         final tailscaleHost = server.tailscaleHost;

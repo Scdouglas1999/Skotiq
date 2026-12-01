@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_mobile/services/phone_rig_connection.dart';
 import 'package:skotiq_mobile/services/saved_servers_service.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 
 void main() {
   late SavedServersService saved;
@@ -67,5 +68,27 @@ void main() {
   test('a relay row is never answered', () async {
     await addRow(host: '127.0.0.1', relayUrl: 'wss://relay.example');
     expect(await lookUp(host: '127.0.0.1'), isNull);
+  });
+
+  test('a saved row that paired again on tap keeps the new token, for this '
+      'link and the next start-up search', () async {
+    await addRow(token: null);
+    final row = (await saved.loadAll()).single;
+
+    await device.rememberLinked(
+      DiscoveredServer(
+        host: '10.0.0.5',
+        webPort: 8080,
+        name: 'NYX',
+        authToken: 'paired-on-tap',
+      ),
+      savedServerId: row.id,
+    );
+
+    expect(await saved.tokenFor(row.id), 'paired-on-tap');
+    expect((await saved.current())?.authToken, 'paired-on-tap');
+    final after = (await saved.loadAll()).single;
+    expect(after.displayName, 'Rig');
+    expect(after.lastConnectedAt, isNotNull);
   });
 }

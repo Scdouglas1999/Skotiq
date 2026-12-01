@@ -871,23 +871,28 @@ class SavedServersService {
     throw StateError('SavedServersService.setNotes: no row with id $id');
   }
 
-  /// Stamp `lastConnectedAt` to `DateTime.now()` for [id]. Called by
-  /// the screen after a successful `/api/info` ping or after the user
-  /// taps a row and the backend connect completes.
-  Future<void> touchLastConnected(String id) =>
-      _serializeMutation(() => _touchLastConnectedUnqueued(id));
+  /// Stamps row [id] as connected now and, when [authToken] is given, keeps
+  /// it as the row's token (a row that paired again when it was opened). A
+  /// removed row is not brought back.
+  Future<void> touchLastConnected(String id, {String? authToken}) =>
+      _serializeMutation(
+        () => _touchLastConnectedUnqueued(id, authToken: authToken),
+      );
 
-  Future<void> _touchLastConnectedUnqueued(String id) async {
+  Future<void> _touchLastConnectedUnqueued(
+    String id, {
+    String? authToken,
+  }) async {
     final all = await loadAll();
     for (var i = 0; i < all.length; i++) {
       if (all[i].id == id) {
-        final updated = all[i].copyWith(lastConnectedAt: DateTime.now());
-        await _persistList(_replaceAt(all, i, updated));
+        await _writeRow(
+          all[i].copyWith(lastConnectedAt: DateTime.now()),
+          authToken: authToken,
+        );
         return;
       }
     }
-    // No-op if the row was removed underneath us — touching a deleted
-    // entry shouldn't resurrect it.
   }
 
   /// Delete a row + its bearer token from secure storage. Idempotent.
