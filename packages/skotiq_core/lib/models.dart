@@ -217,6 +217,7 @@ export 'src/models/notification/home_assistant_discovery_config.dart';
 export 'src/models/notification/home_assistant_host_settings.dart';
 export 'src/models/notification/host_transport_config.dart';
 export 'src/models/backup/restore_mode.dart';
+export 'src/models/capture_folder.dart';
 export 'src/models/disk_space.dart';
 export 'src/models/science/period_analysis_models.dart';
 export 'src/models/imaging/live_stacking_models.dart';

@@ -87,8 +87,9 @@ final shouldRunFirstRunSetupProvider = FutureProvider<FirstRunSetupNeeds>((
   final (missingPath, missingProfiles, missingCatalogs) = await (
     missing(
       'the capture folder',
-      () async =>
-          (await hostSettings.getSettings()).imageOutputPath.trim().isEmpty,
+      () async => !captureFolderIsSet(
+        (await hostSettings.getSettings()).imageOutputPath,
+      ),
     ),
     missing(
       'equipment profiles',

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/backend/device_types.dart';
+import '../models/capture_folder.dart';
 import '../models/equipment/equipment_models.dart';
 import '../models/readiness/readiness_models.dart';
 import 'dark_library_provider.dart';
@@ -50,11 +51,8 @@ final readinessReportProvider = Provider<ReadinessReport>((ref) {
   // valid observatory locations and must not fail readiness independently.
   final locationSet = settings?.isLocationSet ?? false;
 
-  // The capture output directory is persisted via
-  // `SettingsDao.setDefaultImageDirectory`, surfaced here as
-  // `imageOutputPath`. Onboarding's `complete()` writes the same field.
   final outputPathSet =
-      settings != null && settings.imageOutputPath.trim().isNotEmpty;
+      settings != null && captureFolderIsSet(settings.imageOutputPath);
 
   // Plate solver
   // Readiness must reflect the selected solver, not merely some other solver

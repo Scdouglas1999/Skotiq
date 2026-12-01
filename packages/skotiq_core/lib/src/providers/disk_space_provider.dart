@@ -12,6 +12,7 @@ import 'equipment_provider.dart';
 import 'sequence_provider.dart';
 import 'settings_provider.dart';
 import 'logging_service_provider.dart';
+import '../models/capture_folder.dart';
 import '../models/disk_space.dart';
 import '../utils/logging_service.dart';
 import '../models/notification/notification_categories.dart';
@@ -55,6 +56,19 @@ final captureFolderMissingProvider = Provider<bool>((ref) {
   final error = ref.watch(captureDirDiskSpaceProvider).error;
   return error is DiskSpaceException &&
       error.kind == DiskSpaceFailureKind.pathMissing;
+});
+
+/// The capture folder setting as a run would find it; null while the settings
+/// load and nothing says the folder is missing.
+final captureFolderReadinessProvider = Provider<CaptureFolderReadiness?>((ref) {
+  final missing = ref.watch(captureFolderMissingProvider);
+  final settings = ref.watch(appSettingsProvider).valueOrNull;
+  if (settings == null)
+    return missing ? CaptureFolderReadiness.notOnHost : null;
+  return CaptureFolderReadiness.of(
+    settings.imageOutputPath,
+    missingOnHost: missing,
+  );
 });
 
 Stream<T> _cancellablePollStream<T>({

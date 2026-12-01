@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../backend/device_types.dart';
+import '../capture_folder.dart';
 import '../settings/app_settings_values.dart' show ObserverLocation;
 import 'package:skotiq_astro/skotiq_astro.dart';
 
@@ -370,7 +371,7 @@ class OnboardingDraft {
             defaultBinY != null ||
             defaultCoolingTempC != null;
       case OnboardingStep.captureDir:
-        return (captureDirectory ?? '').trim().isNotEmpty;
+        return captureFolderIsSet(captureDirectory);
       case OnboardingStep.site:
         return siteConfigured;
       case OnboardingStep.summary:

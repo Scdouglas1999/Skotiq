@@ -446,8 +446,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // individually editable. There is nothing here the user must supply.
         return null;
       case OnboardingStep.captureDir:
-        if (draft.captureDirectory == null ||
-            draft.captureDirectory!.trim().isEmpty) {
+        if (!captureFolderIsSet(draft.captureDirectory)) {
           return 'Pick a capture folder.';
         }
         return null;

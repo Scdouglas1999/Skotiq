@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_core/models.dart' show captureFolderIsSet;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -175,11 +176,11 @@ class _OnboardingCaptureDirStepState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final path = ref.read(onboardingDraftProvider).captureDirectory;
-      if (path == null || path.trim().isEmpty) {
+      if (!captureFolderIsSet(path)) {
         unawaited(_suggestDefault());
         return;
       }
-      unawaited(_verify(path.trim()));
+      unawaited(_verify(path!.trim()));
     });
   }
 
@@ -202,8 +203,8 @@ class _OnboardingCaptureDirStepState
     }
     if (suggested == null || !mounted) return;
     final current = ref.read(onboardingDraftProvider).captureDirectory;
-    if ((current ?? '').trim().isNotEmpty ||
-        _pathController.text.trim().isNotEmpty) {
+    if (captureFolderIsSet(current) ||
+        captureFolderIsSet(_pathController.text)) {
       return;
     }
     await _commitTypedPath(suggested);
