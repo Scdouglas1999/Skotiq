@@ -21,6 +21,11 @@ class FakeDarkroomNative {
   double retained = .9;
   List<Map<String, dynamic>> limiting = const [];
 
+  /// The composite color role of a filter the native export reads in a
+  /// longer name (`Baader_R` -> `R`). The bare `L`, `R`, `G` and `B` need no
+  /// entry.
+  Map<String, String> colorRoles = const {};
+
   /// File names the pre-pass reports as under the overlap minimum, so the
   /// build leaves them out.
   Set<String> underOverlap = const {};
@@ -119,22 +124,31 @@ class FakeDarkroomNative {
           });
         }
         // The native export writes the RGB composite when R, G and B are all
-        // built, and the LRGB one when L is too. Each master's filter arrives
-        // as a file-safe key, `<filter>-<hash>`.
-        final filters = {
-          for (final m in args['masters'] as List)
-            '${m['filter']}'.split('-').first,
-        };
+        // built, and the LRGB one when L is too, from the first master of
+        // each role, and names the masters each one combines. Each master's
+        // filter arrives as a file-safe key, `<filter>-<hash>`.
+        final byRole = <String, String>{};
+        for (final m in args['masters'] as List) {
+          final key = '${m['filter']}';
+          final name = key.split('-').first;
+          final role =
+              colorRoles[name] ??
+              (const {'L', 'R', 'G', 'B'}.contains(name) ? name : null);
+          if (role != null) byRole.putIfAbsent(role, () => key);
+        }
         Map<String, dynamic>? composites;
-        if (filters.containsAll(['R', 'G', 'B'])) {
+        if (byRole.keys.toSet().containsAll(['R', 'G', 'B'])) {
           composites = {};
-          for (final kind in ['RGB', if (filters.contains('L')) 'LRGB']) {
+          for (final kind in ['RGB', if (byRole.containsKey('L')) 'LRGB']) {
             final stem = '${args['outputDir']}/${kind}_linear';
             await File('$stem.fits').writeAsString('linear rgb');
             final key = kind.toLowerCase();
             composites['${key}Path'] = '$stem.fits';
             composites['${key}XisfPath'] = '$stem.xisf';
             composites['${key}PreviewPath'] = '$stem.png';
+            composites['${key}Filters'] = [
+              for (final role in kind.split('')) byRole[role],
+            ];
           }
         }
         return {

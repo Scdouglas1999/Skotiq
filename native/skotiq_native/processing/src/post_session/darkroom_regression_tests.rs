@@ -681,6 +681,14 @@ fn delivery_writes_linear_masters_and_composites() {
             .unwrap_or_else(|| panic!("{key}: {r}"));
         assert!(Path::new(path).exists(), "{path}");
     }
+    assert_eq!(
+        r["composites"]["rgbFilters"],
+        serde_json::json!(["R-1", "G-2", "B-3"])
+    );
+    assert_eq!(
+        r["composites"]["lrgbFilters"],
+        serde_json::json!(["L-0", "R-1", "G-2", "B-3"])
+    );
     let (rgb, rgb_header) =
         read_frame(Path::new(r["composites"]["rgbPath"].as_str().unwrap())).unwrap();
     assert_eq!(rgb.channels, 3);

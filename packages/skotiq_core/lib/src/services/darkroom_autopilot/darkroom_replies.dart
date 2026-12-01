@@ -223,6 +223,14 @@ extension type DarkroomUniformDelivery(Map<String, dynamic> json) {
     final Map composites => composites,
     _ => null,
   };
+
+  /// The filters (as the build sent them) of the masters the [kind]
+  /// composite (`rgb` or `lrgb`) combines, or null when it was not made.
+  List<String>? compositeFilters(String kind) =>
+      switch (composites?['${kind}Filters']) {
+        final List filters => filters.cast<String>(),
+        _ => null,
+      };
 }
 
 /// One master of a [DarkroomUniformDelivery].

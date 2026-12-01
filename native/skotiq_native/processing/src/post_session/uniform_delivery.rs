@@ -96,6 +96,13 @@ pub(super) struct UniformComposites {
     pub(super) lrgb_preview_path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) lrgb_xisf_path: Option<String>,
+    /// The filters of the L, R, G and B masters the LRGB composite combines,
+    /// as the request named them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) lrgb_filters: Option<Vec<String>>,
+    /// The filters of the R, G and B masters the RGB composite combines, as
+    /// the request named them.
+    pub(super) rgb_filters: Vec<String>,
     pub(super) rgb_path: String,
     pub(super) rgb_preview_path: String,
     pub(super) rgb_xisf_path: String,
@@ -199,8 +206,9 @@ pub(super) fn deliver(json: &str) -> Result<UniformDelivery, String> {
         }
     }
     let mut results = Vec::new();
-    // Cropped mono planes by color role, for the composites.
-    let mut planes: std::collections::HashMap<&'static str, (Vec<f32>, FitsHeader)> =
+    // Cropped mono planes by color role, for the composites: the first master
+    // of each role.
+    let mut planes: std::collections::HashMap<&'static str, ColorPlane> =
         std::collections::HashMap::new();
     for (input, mut header) in args.masters.iter().zip(loaded) {
         let (image, _) = read_frame(Path::new(&input.path)).map_err(|e| e.to_string())?;
@@ -271,7 +279,11 @@ pub(super) fn deliver(json: &str) -> Result<UniformDelivery, String> {
                 _ => None,
             };
             if let Some(role) = role.filter(|_| args.composites) {
-                planes.entry(role).or_insert((samples, header));
+                planes.entry(role).or_insert(ColorPlane {
+                    samples,
+                    header,
+                    filter: input.filter.clone(),
+                });
             }
         }
     }
@@ -289,6 +301,14 @@ pub(super) fn deliver(json: &str) -> Result<UniformDelivery, String> {
         scale: if per_filter { "perFilter" } else { "adu" },
         width: cw,
     })
+}
+
+/// One mono master cropped for the composites.
+struct ColorPlane {
+    samples: Vec<f32>,
+    header: FitsHeader,
+    /// The master's filter as the request named it.
+    filter: String,
 }
 
 /// Header for a composite: the optics, site and WCS of one of its masters.
@@ -345,16 +365,21 @@ fn write_rgb(
 /// by noise.
 fn write_composites(
     out: &Path,
-    planes: &std::collections::HashMap<&'static str, (Vec<f32>, FitsHeader)>,
+    planes: &std::collections::HashMap<&'static str, ColorPlane>,
     width: u32,
     height: u32,
     per_filter: bool,
 ) -> Result<Option<UniformComposites>, String> {
-    let (Some((r, rh)), Some((g, _)), Some((b, _))) =
-        (planes.get("R"), planes.get("G"), planes.get("B"))
+    let (Some(red), Some(green), Some(blue)) = (planes.get("R"), planes.get("G"), planes.get("B"))
     else {
         return Ok(None);
     };
+    let (r, g, b, rh) = (&red.samples, &green.samples, &blue.samples, &red.header);
+    let rgb_filters = vec![
+        red.filter.clone(),
+        green.filter.clone(),
+        blue.filter.clone(),
+    ];
     let n = r.len();
     let mut rgb = Vec::with_capacity(n * 3);
     for i in 0..n {
@@ -378,12 +403,15 @@ fn write_composites(
         lrgb_path: None,
         lrgb_preview_path: None,
         lrgb_xisf_path: None,
+        lrgb_filters: None,
+        rgb_filters: rgb_filters.clone(),
         rgb_path: rgb_fits,
         rgb_preview_path: rgb_png,
         rgb_xisf_path: rgb_xisf,
     };
 
-    if let Some((l, lh)) = planes.get("L") {
+    if let Some(luminance) = planes.get("L") {
+        let (l, lh) = (&luminance.samples, &luminance.header);
         let (w, h) = (width as usize, height as usize);
         let smooth = |plane: &[f32]| -> Vec<f32> {
             (0..w * h)
@@ -436,6 +464,11 @@ fn write_composites(
         result.lrgb_path = Some(fits);
         result.lrgb_xisf_path = Some(xisf);
         result.lrgb_preview_path = Some(png);
+        result.lrgb_filters = Some(
+            std::iter::once(luminance.filter.clone())
+                .chain(rgb_filters)
+                .collect(),
+        );
     }
     Ok(Some(result))
 }

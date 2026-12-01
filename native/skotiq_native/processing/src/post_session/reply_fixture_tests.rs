@@ -345,6 +345,14 @@ fn deliver_uniform_reply_fixture() {
                 lrgb_path: Some("/out/LRGB_linear.fits".to_string()),
                 lrgb_preview_path: Some("/out/LRGB_linear.png".to_string()),
                 lrgb_xisf_path: Some("/out/LRGB_linear.xisf".to_string()),
+                lrgb_filters: Some(
+                    ["L-3f2a", "Baader_R-9c01", "G-1b7d", "B-77e0"]
+                        .map(str::to_string)
+                        .to_vec(),
+                ),
+                rgb_filters: ["Baader_R-9c01", "G-1b7d", "B-77e0"]
+                    .map(str::to_string)
+                    .to_vec(),
                 rgb_path: "/out/RGB_linear.fits".to_string(),
                 rgb_preview_path: "/out/RGB_linear.png".to_string(),
                 rgb_xisf_path: "/out/RGB_linear.xisf".to_string(),
