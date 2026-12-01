@@ -10,7 +10,7 @@ import 'package:skotiq_desktop/headless_api/handlers/pairing_handlers.dart'
 import 'package:skotiq_remote_protocol/wire.dart';
 
 void main() {
-  group('parseHeadlessAuthConfig — defaults (no CLI args)', () {
+  group('HostServerConfig.fromCommandLine — defaults (no CLI args)', () {
     final config = HostServerConfig.fromCommandLine(const []);
 
     test('default port is 8080', () {
