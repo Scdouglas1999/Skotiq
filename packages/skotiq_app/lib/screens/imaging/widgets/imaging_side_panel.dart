@@ -30,33 +30,42 @@ enum ImagingSection {
 
   /// The strip button. Tooltips are sentence case (06 "Copy rules").
   SidePanelSection get strip => switch (this) {
-        capture =>
-          const SidePanelSection(icon: SkotiqIcons.camera, tooltip: 'Capture'),
+        capture => const SidePanelSection(
+            icon: SkotiqIcons.camera, tooltip: 'Capture', label: 'Capture'),
         camera => const SidePanelSection(
-            icon: SkotiqIcons.temperature, tooltip: 'Camera'),
+            icon: SkotiqIcons.temperature, tooltip: 'Camera', label: 'Camera'),
         focus => SidePanelSection(
             icon: SkotiqIcons.focuser,
             tooltip: 'Focus',
+            label: 'Focus',
             buttonKey: TourTarget.imagingFocusTab.key,
           ),
-        guiding =>
-          const SidePanelSection(icon: SkotiqIcons.guider, tooltip: 'Guiding'),
+        guiding => const SidePanelSection(
+            icon: SkotiqIcons.guider, tooltip: 'Guiding', label: 'Guiding'),
         mount => SidePanelSection(
             icon: SkotiqIcons.mount,
             tooltip: 'Mount',
+            label: 'Mount',
             buttonKey: TourTarget.imagingMountTab.key,
           ),
         filterWheel => const SidePanelSection(
-            icon: SkotiqIcons.filterWheel, tooltip: 'Filter wheel'),
-        rotator =>
-          const SidePanelSection(icon: SkotiqIcons.rotator, tooltip: 'Rotator'),
-        annotations =>
-          const SidePanelSection(icon: SkotiqIcons.tag, tooltip: 'Annotations'),
-        // A target reticle says nothing about what DepthLock is, so the
+            icon: SkotiqIcons.filterWheel,
+            tooltip: 'Filter wheel',
+            label: 'Filters',
+          ),
+        rotator => const SidePanelSection(
+            icon: SkotiqIcons.rotator, tooltip: 'Rotator', label: 'Rotator'),
+        annotations => const SidePanelSection(
+            icon: SkotiqIcons.tag,
+            tooltip: 'Annotations',
+            label: 'Annotate',
+          ),
+        // The name alone says nothing about what DepthLock is, so the
         // tooltip introduces it.
         depthLock => const SidePanelSection(
             icon: SkotiqIcons.target,
             tooltip: 'DepthLock: goals for faint detail',
+            label: 'DepthLock',
           ),
       };
 }

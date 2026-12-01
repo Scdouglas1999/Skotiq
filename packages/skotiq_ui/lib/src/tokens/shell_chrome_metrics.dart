@@ -79,6 +79,9 @@ abstract final class ShellChromeMetrics {
   /// The vertical icon strip that selects a side panel's sections.
   static const double sidePanelStripWidth = 44.0;
 
+  /// The same strip when each button names its section under the glyph.
+  static const double sidePanelLabeledStripWidth = 60.0;
+
   /// One rail destination: a 40x40 square when collapsed, 40 high when
   /// expanded.
   static const double railItemSize = 40.0;
