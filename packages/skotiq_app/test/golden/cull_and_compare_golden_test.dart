@@ -6,7 +6,7 @@ library;
 //
 // Both panels are controller-backed, so this seeds a real
 // [SessionReviewController] over an in-memory database + a fake post-session
-// seam (mirroring `test/screens/session_review/session_review_smart_data_test`)
+// seam (mirroring `test/screens/analytics/session_review/session_review_smart_data_test`)
 // and captures each panel mounted under that provider scope. These are review
 // artifacts a reviewer eyeballs, not pixel-diff guards: the assertions only
 // check a real, non-empty image was produced.
