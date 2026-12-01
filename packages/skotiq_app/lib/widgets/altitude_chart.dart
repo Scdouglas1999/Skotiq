@@ -172,11 +172,11 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
     final raDeg = widget.raHours * 15.0;
     final decDeg = widget.decDegrees;
 
-    final night = _night = planningNight(
-      now: now,
-      latitudeDeg: lat,
-      longitudeDeg: lon,
-    );
+    // The planners' own night. Read through the shared provider, a planner
+    // full of candidate cards solves it once rather than once per card.
+    final night = _night = widget.nowOverride == null
+        ? ref.read(tonightDarkWindowProvider)
+        : planningNight(now: now, latitudeDeg: lat, longitudeDeg: lon);
     final sunset = night?.twilight.sunset;
     final sunrise = night?.twilight.sunrise;
     if (sunset != null && sunrise != null) {
@@ -603,6 +603,8 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
       semanticLabel: _showAirmass
           ? 'Airmass tonight'
           : 'Altitude tonight with the site altitude floor',
+      // Altitude and the floor are two lines; airmass is one.
+      legend: !_showAirmass && _floorData.isNotEmpty,
       series: <ChartSeries>[
         if (!_showAirmass)
           ChartSeries(
