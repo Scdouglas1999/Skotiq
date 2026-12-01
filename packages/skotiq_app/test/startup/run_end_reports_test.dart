@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/app.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/session_report_dialog.dart';
+import 'package:skotiq_app/startup/run_end_reports.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
@@ -116,5 +117,32 @@ void main() {
     );
 
     expect(handle.container.read(pendingSessionReportsProvider), hasLength(1));
+  });
+
+  testWidgets('a run that starts and ends within one frame is reported',
+      (tester) async {
+    final handle =
+        await _pumpOffSequencer(tester, SessionReportPresentation.queued);
+    final run = handle.container.read(runRecordProvider.notifier);
+    run.setLifecycle(SequenceExecutionState.running);
+    run.setLifecycle(SequenceExecutionState.completed);
+    run.seed((record) => record.copyWith(terminal: _ended));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(handle.container.read(pendingSessionReportsProvider), hasLength(1));
+  });
+
+  test("another host's run with the same ids is its own run", () {
+    final watch = RunEndWatch();
+    watch.runIs(SequenceExecutionState.running);
+    expect(watch.takes(_ended), isTrue);
+
+    watch.hostChanged();
+    watch.runIs(SequenceExecutionState.running);
+    expect(watch.takes(_ended), isTrue);
+
+    watch.runIs(SequenceExecutionState.running);
+    expect(watch.takes(_ended), isFalse, reason: 'the same run, again');
   });
 }

@@ -24,8 +24,12 @@ class RunEndWatch {
   }
 
   /// The host serving this window changed: a run seen under way on the old
-  /// one says nothing about the new one's last run end.
-  void hostChanged() => _sawRunUnderWay = false;
+  /// one says nothing about the new one's last run end, and the new one's
+  /// run and session ids are its own.
+  void hostChanged() {
+    _sawRunUnderWay = false;
+    _reported.clear();
+  }
 
   /// Whether [result] is a run end to report now. Marks it reported.
   bool takes(SequenceTerminalRunResult result) {
