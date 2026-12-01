@@ -3,6 +3,9 @@
 //!
 //! Reference: https://github.com/OpenPHDGuiding/phd2/wiki/EventMonitoring
 
+mod graph_rms;
+
+pub use graph_rms::{GraphRms, GuideRmsWindow, PHD2_DEFAULT_GRAPH_LENGTH};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
@@ -130,15 +133,18 @@ pub enum Phd2State {
 
 #[derive(Debug, Clone, Default)]
 pub struct GuideStats {
-    /// RMS error in RA (arcseconds)
+    /// Root mean square of `RADistanceRaw` over the guiding session's last
+    /// steps, guide-camera pixels: how far the star sits from the lock
+    /// position, which settle and recovery judgments need. Not the RMS PHD2
+    /// shows; that is [`Phd2Client::graph_rms`].
     pub rms_ra: f64,
-    /// RMS error in Dec (arcseconds)
+    /// The same for `DECDistanceRaw`, pixels.
     pub rms_dec: f64,
-    /// Total RMS error (arcseconds)
+    /// `hypot(rms_ra, rms_dec)`, pixels.
     pub rms_total: f64,
-    /// Peak RA error (arcseconds)
+    /// Peak RA error, pixels.
     pub peak_ra: f64,
-    /// Peak Dec error (arcseconds)
+    /// Peak Dec error, pixels.
     pub peak_dec: f64,
     pub frame_count: u32,
     pub snr: f64,
@@ -295,6 +301,16 @@ impl RollingGuideStats {
     pub fn sample_count(&self) -> usize {
         self.ra_samples.len()
     }
+}
+
+/// The two statistics the reader thread keeps from PHD2's guide steps.
+#[derive(Clone, Default)]
+struct GuideStatSinks {
+    /// Distance from the lock position over the current guiding session, for
+    /// settle and recovery judgments.
+    rolling: Arc<Mutex<RollingGuideStats>>,
+    /// The RMS PHD2 shows, for display and frame records.
+    graph: Arc<Mutex<GuideRmsWindow>>,
 }
 
 /// Connection configuration for auto-reconnect
@@ -654,7 +670,7 @@ pub struct Phd2Client {
     request_id: u32,
     running: Arc<AtomicBool>,
     event_callback: Option<Phd2EventCallback>,
-    rolling_stats: Arc<Mutex<RollingGuideStats>>,
+    stats: GuideStatSinks,
     config: Phd2ConnectionConfig,
     state: Arc<Mutex<Phd2State>>,
     reconnect_attempts: Arc<std::sync::atomic::AtomicU32>,
@@ -680,7 +696,7 @@ impl Phd2Client {
             request_id: 0,
             running: Arc::new(AtomicBool::new(false)),
             event_callback: None,
-            rolling_stats: Arc::new(Mutex::new(RollingGuideStats::default())),
+            stats: GuideStatSinks::default(),
             config: Phd2ConnectionConfig::default(),
             state: Arc::new(Mutex::new(Phd2State::Disconnected)),
             reconnect_attempts: Arc::new(std::sync::atomic::AtomicU32::new(0)),
@@ -701,7 +717,7 @@ impl Phd2Client {
             request_id: 0,
             running: Arc::new(AtomicBool::new(false)),
             event_callback: None,
-            rolling_stats: Arc::new(Mutex::new(RollingGuideStats::default())),
+            stats: GuideStatSinks::default(),
             config,
             state: Arc::new(Mutex::new(Phd2State::Disconnected)),
             reconnect_attempts: Arc::new(std::sync::atomic::AtomicU32::new(0)),
@@ -725,7 +741,7 @@ impl Phd2Client {
         // occur the runtime is already in an unrecoverable state; returning
         // default zeroed stats keeps the UI from crashing while the warning
         // emitted at the poison site (reader thread) surfaces the cause.
-        match self.rolling_stats.lock() {
+        match self.stats.rolling.lock() {
             Ok(mut s) => s.get_stats(),
             Err(poison) => {
                 tracing::error!(
@@ -737,8 +753,16 @@ impl Phd2Client {
         }
     }
 
+    /// The guide RMS as PHD2's graph shows it (see [`GuideRmsWindow`]).
+    pub fn graph_rms(&self) -> GraphRms {
+        match self.stats.graph.lock() {
+            Ok(window) => window.rms(),
+            Err(poison) => poison.into_inner().rms(),
+        }
+    }
+
     pub fn reset_stats(&self) {
-        if let Ok(mut stats) = self.rolling_stats.lock() {
+        if let Ok(mut stats) = self.stats.rolling.lock() {
             stats.reset();
         }
     }
@@ -886,7 +910,7 @@ impl Phd2Client {
             tracker.recovering = false;
         }
         self.looping = Arc::new(LoopingFrames::default());
-        self.rolling_stats = Arc::new(Mutex::new(RollingGuideStats::default()));
+        self.stats = GuideStatSinks::default();
         self.received_lines = Arc::new(std::sync::atomic::AtomicU64::new(0));
         self.write_stream = Some(stream);
 
@@ -941,7 +965,7 @@ impl Phd2Client {
     fn start_event_listener(&self, read_stream: TcpStream) {
         let running = Arc::clone(&self.running);
         let callback = self.event_callback.clone();
-        let rolling_stats = Arc::clone(&self.rolling_stats);
+        let stats = self.stats.clone();
         let state = Arc::clone(&self.state);
         let response_registry = Arc::clone(&self.response_registry);
         let suppress_disconnect_events = Arc::clone(&self.suppress_disconnect_events);
@@ -1014,7 +1038,7 @@ impl Phd2Client {
                         Self::process_line(
                             json,
                             &response_registry,
-                            &rolling_stats,
+                            &stats,
                             &state,
                             &callback,
                             &settle_tracker,
@@ -1076,7 +1100,7 @@ impl Phd2Client {
     fn process_line(
         json: &str,
         response_registry: &Arc<Mutex<HashMap<u32, mpsc::Sender<String>>>>,
-        rolling_stats: &Arc<Mutex<RollingGuideStats>>,
+        stats: &GuideStatSinks,
         state: &Arc<Mutex<Phd2State>>,
         callback: &Option<Phd2EventCallback>,
         settle_tracker: &Arc<Mutex<SettleTracker>>,
@@ -1132,14 +1156,25 @@ impl Phd2Client {
                 // re-acquired guider over the recovery settle bound for the
                 // next hundred frames.
                 if event_msg.event == "StartGuiding" {
-                    if let Ok(mut stats) = rolling_stats.lock() {
-                        stats.reset();
+                    if let Ok(mut rolling) = stats.rolling.lock() {
+                        rolling.reset();
+                    }
+                }
+                if let Ok(mut graph) = stats.graph.lock() {
+                    match event_msg.event.as_str() {
+                        "GuidingDithered" => graph.dithered(),
+                        "SettleBegin" => graph.settle_began(),
+                        "SettleDone" => graph.settle_done(),
+                        _ => {}
                     }
                 }
                 if let Some(event) = parse_phd2_event(&event_msg) {
                     if let Phd2Event::GuideStep(ref frame) = event {
-                        if let Ok(mut stats) = rolling_stats.lock() {
-                            stats.add_frame(frame);
+                        if let Ok(mut rolling) = stats.rolling.lock() {
+                            rolling.add_frame(frame);
+                        }
+                        if let Ok(mut graph) = stats.graph.lock() {
+                            graph.guide_step(frame.ra_distance, frame.dec_distance);
                         }
                     }
 
@@ -2313,8 +2348,13 @@ mod tests {
     /// Feed PHD2 event lines through the reader's own line handler and
     /// return the rolling stats it keeps.
     fn feed_lines(lines: &[String]) -> GuideStats {
+        let result = feed_sinks(lines).rolling.lock().unwrap().get_stats();
+        result
+    }
+
+    fn feed_sinks(lines: &[String]) -> GuideStatSinks {
         let registry = Arc::new(Mutex::new(HashMap::new()));
-        let stats = Arc::new(Mutex::new(RollingGuideStats::default()));
+        let stats = GuideStatSinks::default();
         let state = Arc::new(Mutex::new(Phd2State::Connected));
         let settle = Arc::new(Mutex::new(SettleTracker::default()));
         for line in lines {
@@ -2328,8 +2368,44 @@ mod tests {
                 &LoopingFrames::default(),
             );
         }
-        let result = stats.lock().unwrap().get_stats();
-        result
+        stats
+    }
+
+    /// The RMS Skotiq shows is the one PHD2 shows under its graph for the
+    /// same event stream: per-axis population standard deviation over the
+    /// last 100 steps, the dither step and settling steps left out, kept
+    /// across a stop and restart.
+    #[test]
+    fn graph_rms_matches_phd2s_graph_for_the_shared_cases() {
+        let doc: serde_json::Value =
+            skotiq_wire_fixtures::fixture_json("guide_rms/phd2_graph_window.json");
+        for case in doc["cases"].as_array().expect("cases") {
+            let name = case["name"].as_str().unwrap();
+            let lines: Vec<String> = case["lines"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|line| line.to_string())
+                .collect();
+            let rms = feed_sinks(&lines).graph.lock().unwrap().rms();
+            let expected = &case["expected"];
+            for (got, key) in [
+                (rms.ra_px, "raPx"),
+                (rms.dec_px, "decPx"),
+                (rms.total_px, "totalPx"),
+            ] {
+                let want = expected[key].as_f64().unwrap();
+                assert!(
+                    (got - want).abs() < 1e-5,
+                    "{name}: {key} {got:.6} px, PHD2 shows {want:.6} px"
+                );
+            }
+            assert_eq!(
+                rms.samples as u64,
+                expected["samples"].as_u64().unwrap(),
+                "{name}"
+            );
+        }
     }
 
     /// The guide-star distance PHD2 reports with each step is the one the
@@ -2667,7 +2743,7 @@ mod tests {
             Phd2Client::process_line(
                 event,
                 &client.response_registry,
-                &client.rolling_stats,
+                &client.stats,
                 state,
                 &None,
                 &client.settle_tracker,
