@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
-import 'package:skotiq_astro/skotiq_astro.dart' show DsoKind, DsoType, DsoTypeExtension;
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show DsoKind, DsoType, DsoTypeExtension;
 
 enum TargetType {
   galaxy,
