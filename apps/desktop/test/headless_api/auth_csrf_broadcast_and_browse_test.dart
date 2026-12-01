@@ -172,7 +172,7 @@ void main() {
           port: 0,
           bindLocalOnly: true,
           pairingService: pairingService,
-          scopedAuthTokens: const {'viewer-tok': HeadlessTokenScope.view},
+          scopedAuthTokens: const {'viewer-tok': ApiScope.view},
         );
         await server.start();
         addTearDown(server.stop);
@@ -266,7 +266,7 @@ void main() {
           container: container,
           port: 0,
           bindLocalOnly: true,
-          scopedAuthTokens: const {'viewer-tok': HeadlessTokenScope.view},
+          scopedAuthTokens: const {'viewer-tok': ApiScope.view},
         );
         await server.start();
         addTearDown(server.stop);

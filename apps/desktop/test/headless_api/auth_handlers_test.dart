@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_desktop/headless_api/auth/auth_cookie.dart';
 import 'package:skotiq_desktop/headless_api/auth/ws_ticket_manager.dart';
-import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api/handlers/auth_handlers.dart';
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_core/utils.dart';
@@ -13,8 +13,7 @@ void main() {
     handlers = AuthHandlers(
       wsTicketManager: WsTicketManager(),
       authCookieManager: AuthCookieManager(),
-      scopeForToken: (token) =>
-          token == 'valid' ? HeadlessTokenScope.admin : null,
+      scopeForToken: (token) => token == 'valid' ? ApiScope.admin : null,
       logger: LoggingService(),
     );
   });

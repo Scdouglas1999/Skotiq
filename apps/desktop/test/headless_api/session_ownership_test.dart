@@ -18,11 +18,6 @@ class _MutableClock {
   void advance(Duration d) => _now = _now.add(d);
 }
 
-/// Identity-style digest function for tests: the digest is a stable
-/// prefix on the raw token so test code can reason about which "owner"
-/// is which without dragging SHA-256 into every assertion.
-String _testDigest(String token) => 'digest:$token';
-
 SessionOwnershipManager _build({
   void Function(SkotiqEvent)? onEvent,
   DateTime Function()? now,
@@ -30,7 +25,6 @@ SessionOwnershipManager _build({
 }) {
   return SessionOwnershipManager(
     emitEvent: onEvent ?? (_) {},
-    digestToken: _testDigest,
     heartbeatTimeout: heartbeatTimeout,
     now: now,
   );
@@ -44,12 +38,12 @@ void main() {
       addTearDown(manager.dispose);
 
       final owner = manager.claim(
-        token: 'token-a',
+        identity: 'token-a',
         clientId: 'phone',
         clientName: 'Pixel 7',
       );
       expect(owner, isNotNull);
-      expect(owner!.tokenDigest, 'digest:token-a');
+      expect(owner!.identity, 'token-a');
       expect(owner.clientName, 'Pixel 7');
       expect(manager.current, isNotNull);
       expect(
@@ -70,10 +64,10 @@ void main() {
       final manager = _build(onEvent: recorder.record);
       addTearDown(manager.dispose);
 
-      manager.claim(token: 'token-a', clientName: 'A');
+      manager.claim(identity: 'token-a', clientName: 'A');
       recorder.events.clear();
 
-      final result = manager.claim(token: 'token-b', clientName: 'B');
+      final result = manager.claim(identity: 'token-b', clientName: 'B');
       expect(result, isNull);
       expect(recorder.events, isEmpty);
       // Original owner is still the operator.
@@ -84,9 +78,9 @@ void main() {
       final manager = _build();
       addTearDown(manager.dispose);
 
-      final first = manager.claim(token: 'token-a', clientName: 'Old');
+      final first = manager.claim(identity: 'token-a', clientName: 'Old');
       expect(first, isNotNull);
-      final second = manager.claim(token: 'token-a', clientName: 'New');
+      final second = manager.claim(identity: 'token-a', clientName: 'New');
       expect(second, isNotNull);
       expect(second!.clientName, 'New');
       expect(second.claimedAt, first!.claimedAt); // claimedAt stable
@@ -99,9 +93,9 @@ void main() {
       final manager = _build(onEvent: recorder.record);
       addTearDown(manager.dispose);
 
-      manager.claim(token: 'token-a', clientName: 'A');
+      manager.claim(identity: 'token-a', clientName: 'A');
       final newOwner = manager.takeOver(
-        token: 'token-b',
+        identity: 'token-b',
         reason: 'taking over for B',
         clientName: 'B',
       );
@@ -125,7 +119,7 @@ void main() {
       addTearDown(manager.dispose);
 
       final owner = manager.takeOver(
-        token: 'token-x',
+        identity: 'token-x',
         reason: 'no previous owner',
         clientName: 'X',
       );
@@ -140,7 +134,7 @@ void main() {
       final manager = _build(onEvent: recorder.record);
       addTearDown(manager.dispose);
 
-      manager.claim(token: 'token-a', clientName: 'A');
+      manager.claim(identity: 'token-a', clientName: 'A');
       final ok = manager.release('token-a');
       expect(ok, isTrue);
       expect(manager.current, isNull);
@@ -156,10 +150,10 @@ void main() {
         final manager = _build();
         addTearDown(manager.dispose);
 
-        manager.claim(token: 'token-a', clientName: 'A');
+        manager.claim(identity: 'token-a', clientName: 'A');
         final ok = manager.release('token-b');
         expect(ok, isFalse);
-        expect(manager.current!.tokenDigest, 'digest:token-a');
+        expect(manager.current!.identity, 'token-a');
       },
     );
 
@@ -181,7 +175,7 @@ void main() {
       );
       addTearDown(manager.dispose);
 
-      manager.claim(token: 'token-a', clientName: 'A');
+      manager.claim(identity: 'token-a', clientName: 'A');
       // Sanity-check: sweep before the timeout does nothing.
       manager.sweepIdle();
       expect(manager.current, isNotNull);
@@ -204,7 +198,7 @@ void main() {
       );
       addTearDown(manager.dispose);
 
-      manager.claim(token: 'token-a', clientName: 'A');
+      manager.claim(identity: 'token-a', clientName: 'A');
       clock.advance(const Duration(minutes: 4));
       manager.touchHeartbeat('token-a');
       clock.advance(const Duration(minutes: 4));
@@ -224,7 +218,7 @@ void main() {
       );
       addTearDown(manager.dispose);
 
-      manager.claim(token: 'token-a', clientName: 'A');
+      manager.claim(identity: 'token-a', clientName: 'A');
       manager.touchHeartbeat('token-b'); // non-owner, no-op
       clock.advance(const Duration(minutes: 6));
       manager.sweepIdle();
@@ -241,7 +235,7 @@ void main() {
       final manager = _build();
       addTearDown(manager.dispose);
 
-      manager.claim(token: 'token-a', clientName: 'A');
+      manager.claim(identity: 'token-a', clientName: 'A');
       expect(manager.isOwner('token-a'), isTrue);
       expect(manager.isOwner('token-b'), isFalse);
       expect(manager.isOwner(''), isFalse);
@@ -322,8 +316,8 @@ void main() {
       final sub = manager.changes.listen(snapshots.add);
       addTearDown(sub.cancel);
 
-      manager.claim(token: 'token-a', clientName: 'A');
-      manager.takeOver(token: 'token-b', reason: 'switch', clientName: 'B');
+      manager.claim(identity: 'token-a', clientName: 'A');
+      manager.takeOver(identity: 'token-b', reason: 'switch', clientName: 'B');
       manager.release('token-b');
 
       expect(snapshots, hasLength(3));

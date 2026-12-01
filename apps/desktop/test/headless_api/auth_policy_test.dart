@@ -3,30 +3,27 @@ import 'package:skotiq_desktop/headless_api/auth_policy.dart';
 
 import '../support/route_policy.dart';
 
+/// The scopes a credential can hold.
+const tokenScopes = [ApiScope.view, ApiScope.control, ApiScope.admin];
+
 void main() {
   group('headless token scope parsing', () {
     test('accepts documented scope aliases', () {
-      expect(parseHeadlessTokenScope('view-only'), HeadlessTokenScope.view);
-      expect(
-        parseHeadlessTokenScope('imaging-control'),
-        HeadlessTokenScope.control,
-      );
-      expect(parseHeadlessTokenScope('admin'), HeadlessTokenScope.admin);
+      expect(parseTokenScope('view-only'), ApiScope.view);
+      expect(parseTokenScope('imaging-control'), ApiScope.control);
+      expect(parseTokenScope('admin'), ApiScope.admin);
     });
 
     test('rejects unknown scopes', () {
-      expect(parseHeadlessTokenScope('operator'), isNull);
-      expect(parseHeadlessTokenScope(null), isNull);
+      expect(parseTokenScope('operator'), isNull);
+      expect(parseTokenScope(null), isNull);
     });
   });
 
   group('headless required-scope fail-closed default', () {
     test('public endpoints resolve to the lowest scope', () {
       // GET /api/info is the only public endpoint; any token rank may pass.
-      expect(
-        scopeForPath(method: 'GET', path: '/api/info'),
-        HeadlessTokenScope.view,
-      );
+      expect(scopeForPath(method: 'GET', path: '/api/info'), ApiScope.view);
     });
 
     test(
@@ -35,11 +32,11 @@ void main() {
         // Regression pin for the fail-closed default in requiredScopeFor:
         // route metadata only emits public/view/control/admin today, so an
         // unknown name can only appear through a future drift between
-        // route_metadata.dart and parseHeadlessTokenScope. If that happens
+        // route_metadata.dart and parseTokenScope. If that happens
         // the route must lock up to admin rather than silently degrade to
-        // view. parseHeadlessTokenScope is the seam both share — proving it
+        // view. parseTokenScope is the seam both share — proving it
         // rejects the name plus this policy test pins the admin fallback.
-        expect(parseHeadlessTokenScope('superuser'), isNull);
+        expect(parseTokenScope('superuser'), isNull);
         // Every real route still resolves to a parseable scope.
         for (final probe in [
           ('GET', '/api/status'),
@@ -49,7 +46,7 @@ void main() {
         ]) {
           expect(
             scopeForPath(method: probe.$1, path: probe.$2),
-            isA<HeadlessTokenScope>(),
+            isA<ApiScope>(),
           );
         }
       },
@@ -59,19 +56,11 @@ void main() {
   group('headless auth policy', () {
     test('view tokens can read ordinary status endpoints and events', () {
       expect(
-        allowsPath(
-          actual: HeadlessTokenScope.view,
-          method: 'GET',
-          path: '/api/status',
-        ),
+        allowsPath(actual: ApiScope.view, method: 'GET', path: '/api/status'),
         isTrue,
       );
       expect(
-        allowsPath(
-          actual: HeadlessTokenScope.view,
-          method: 'WS',
-          path: '/events',
-        ),
+        allowsPath(actual: ApiScope.view, method: 'WS', path: '/events'),
         isTrue,
       );
     });
@@ -79,7 +68,7 @@ void main() {
     test('view tokens cannot issue control commands or browse files', () {
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.view,
+          actual: ApiScope.view,
           method: 'POST',
           path: '/api/camera/expose',
         ),
@@ -87,7 +76,7 @@ void main() {
       );
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.view,
+          actual: ApiScope.view,
           method: 'GET',
           path: '/api/files/browse',
         ),
@@ -98,7 +87,7 @@ void main() {
     test('control tokens can operate devices but not administer backups', () {
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.control,
+          actual: ApiScope.control,
           method: 'POST',
           path: '/api/mount/slew',
         ),
@@ -106,7 +95,7 @@ void main() {
       );
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.control,
+          actual: ApiScope.control,
           method: 'POST',
           path: '/api/backup/restore',
         ),
@@ -118,7 +107,7 @@ void main() {
         'folders', () {
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.control,
+          actual: ApiScope.control,
           method: 'POST',
           path: '/api/files/validate',
         ),
@@ -126,7 +115,7 @@ void main() {
       );
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.view,
+          actual: ApiScope.view,
           method: 'POST',
           path: '/api/files/validate',
         ),
@@ -134,7 +123,7 @@ void main() {
       );
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.control,
+          actual: ApiScope.control,
           method: 'GET',
           path: '/api/files/browse',
         ),
@@ -152,20 +141,12 @@ void main() {
         '/api/settings/location',
       ]) {
         expect(
-          allowsPath(
-            actual: HeadlessTokenScope.control,
-            method: 'POST',
-            path: path,
-          ),
+          allowsPath(actual: ApiScope.control, method: 'POST', path: path),
           isTrue,
           reason: path,
         );
         expect(
-          allowsPath(
-            actual: HeadlessTokenScope.view,
-            method: 'POST',
-            path: path,
-          ),
+          allowsPath(actual: ApiScope.view, method: 'POST', path: path),
           isFalse,
           reason: path,
         );
@@ -180,11 +161,7 @@ void main() {
         ('GET', '/api/pairing/active'),
       ]) {
         expect(
-          allowsPath(
-            actual: HeadlessTokenScope.control,
-            method: method,
-            path: path,
-          ),
+          allowsPath(actual: ApiScope.control, method: method, path: path),
           isFalse,
           reason: '$method $path',
         );
@@ -194,7 +171,7 @@ void main() {
     test('admin tokens can access administrative endpoints', () {
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.admin,
+          actual: ApiScope.admin,
           method: 'POST',
           path: '/api/backup/restore',
         ),
@@ -202,7 +179,7 @@ void main() {
       );
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.admin,
+          actual: ApiScope.admin,
           method: 'GET',
           path: '/api/self-test',
         ),
@@ -219,16 +196,12 @@ void main() {
       const forceRelease = '/api/mosaic/projects/7/panels/3/force-release';
       const claim = '/api/mosaic/projects/7/panels/3/claim';
       expect(
-        allowsPath(
-          actual: HeadlessTokenScope.view,
-          method: 'POST',
-          path: forceRelease,
-        ),
+        allowsPath(actual: ApiScope.view, method: 'POST', path: forceRelease),
         isFalse,
       );
       expect(
         allowsPath(
-          actual: HeadlessTokenScope.control,
+          actual: ApiScope.control,
           method: 'POST',
           path: forceRelease,
         ),
@@ -250,7 +223,7 @@ void main() {
     test('fromCoarse(scope).permits == legacy allows over every endpoint', () {
       final endpoints = advertisedApiEndpoints;
       expect(endpoints, isNotEmpty);
-      for (final scope in HeadlessTokenScope.values) {
+      for (final scope in tokenScopes) {
         final grant = HeadlessAuthGrant.fromCoarse(scope);
         for (final route in endpoints) {
           final parts = route.split(' ');
@@ -272,7 +245,7 @@ void main() {
     });
 
     test('the bridge also agrees on the WS event stream', () {
-      for (final scope in HeadlessTokenScope.values) {
+      for (final scope in tokenScopes) {
         final grant = HeadlessAuthGrant.fromCoarse(scope);
         expect(
           permitsPath(grant: grant, method: 'WS', path: '/events'),
@@ -409,9 +382,9 @@ void main() {
 
     test('a fine-grained mutating grant projects to control coarse', () {
       final grant = HeadlessAuthGrant.parseSpec('camera:control')!;
-      expect(grant.coarseScope, HeadlessTokenScope.control);
+      expect(grant.coarseScope, ApiScope.control);
       final readOnly = HeadlessAuthGrant.parseSpec('camera:view')!;
-      expect(readOnly.coarseScope, HeadlessTokenScope.view);
+      expect(readOnly.coarseScope, ApiScope.view);
     });
   });
 
@@ -437,7 +410,7 @@ void main() {
     });
 
     test('emits the coarse pair when it explains the refusal', () {
-      final grant = HeadlessAuthGrant.fromCoarse(HeadlessTokenScope.view);
+      final grant = HeadlessAuthGrant.fromCoarse(ApiScope.view);
       final body = scopeDenialBodyForPath(
         grant: grant,
         method: 'POST',
@@ -452,7 +425,7 @@ void main() {
     });
 
     test('the message names what is held and what is required', () {
-      final grant = HeadlessAuthGrant.fromCoarse(HeadlessTokenScope.view);
+      final grant = HeadlessAuthGrant.fromCoarse(ApiScope.view);
       final body = scopeDenialBodyForPath(
         grant: grant,
         method: 'POST',
@@ -471,7 +444,7 @@ void main() {
     });
 
     test('an admin-only route reports admin as the requirement', () {
-      final grant = HeadlessAuthGrant.fromCoarse(HeadlessTokenScope.control);
+      final grant = HeadlessAuthGrant.fromCoarse(ApiScope.control);
       final body = scopeDenialBodyForPath(
         grant: grant,
         method: 'GET',
@@ -489,8 +462,8 @@ void main() {
       // wherever the body still carries the coarse pair, the pair must rank
       // as a genuine shortfall rather than as two equal words.
       final grants = <HeadlessAuthGrant>[
-        HeadlessAuthGrant.fromCoarse(HeadlessTokenScope.view),
-        HeadlessAuthGrant.fromCoarse(HeadlessTokenScope.control),
+        HeadlessAuthGrant.fromCoarse(ApiScope.view),
+        HeadlessAuthGrant.fromCoarse(ApiScope.control),
         HeadlessAuthGrant.parseSpec('camera:view,mount:view')!,
         HeadlessAuthGrant.parseSpec('camera:control')!,
         HeadlessAuthGrant.parseSpec('sequencer:view')!,

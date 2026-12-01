@@ -68,8 +68,8 @@ void main() {
       bindLocalOnly: true,
       authToken: 'admin-token',
       scopedAuthTokens: const {
-        'view-token': HeadlessTokenScope.view,
-        'control-token': HeadlessTokenScope.control,
+        'view-token': ApiScope.view,
+        'control-token': ApiScope.control,
       },
       fineGrainedAuthTokens: {
         // A token that holds `system` and nothing else.

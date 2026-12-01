@@ -42,17 +42,6 @@ class TargetHandlers implements RouteSource {
   // throws FormatException, which the generic trap renders as a 500 with a
   // stack trace in the body. BadRequestError becomes a structured 400 through
   // errorTranslationMiddleware.
-  int _parsePathId(String value, String field) {
-    final parsed = int.tryParse(value);
-    if (parsed == null) {
-      throw BadRequestError(
-        field: field,
-        expected: 'integer',
-        message: 'Path segment "$value" is not a valid integer id',
-      );
-    }
-    return parsed;
-  }
 
   Future<Response> handleGetAllTargets(Request request) async {
     final database = container.read(databaseProvider);
@@ -62,7 +51,7 @@ class TargetHandlers implements RouteSource {
   }
 
   Future<Response> handleGetTargetById(Request request, String id) async {
-    final targetId = _parsePathId(id, 'id');
+    final targetId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     final target = await database.targetsDao.getTargetById(targetId);
 
@@ -140,7 +129,7 @@ class TargetHandlers implements RouteSource {
 
   Future<Response> handleUpdateTarget(Request request, String id) async {
     _logInfo('[API] PUT /api/targets/$id');
-    final targetId = _parsePathId(id, 'id');
+    final targetId = requirePathInt(id, 'id');
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
 
@@ -212,7 +201,7 @@ class TargetHandlers implements RouteSource {
 
   Future<Response> handleDeleteTarget(Request request, String id) async {
     _logInfo('[API] DELETE /api/targets/$id');
-    final targetId = _parsePathId(id, 'id');
+    final targetId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
 
     final deleted = await database.targetsDao.deleteTarget(targetId);
@@ -231,7 +220,7 @@ class TargetHandlers implements RouteSource {
 
   Future<Response> handleToggleFavorite(Request request, String id) async {
     _logInfo('[API] POST /api/targets/$id/favorite');
-    final targetId = _parsePathId(id, 'id');
+    final targetId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
 
     await database.targetsDao.toggleFavorite(targetId);
@@ -241,7 +230,7 @@ class TargetHandlers implements RouteSource {
 
   Future<Response> handleUpdateProgress(Request request, String id) async {
     _logInfo('[API] PUT /api/targets/$id/progress');
-    final targetId = _parsePathId(id, 'id');
+    final targetId = requirePathInt(id, 'id');
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
 

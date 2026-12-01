@@ -4,11 +4,9 @@
 // ignore_for_file: avoid_print
 
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
@@ -21,6 +19,7 @@ import 'package:skotiq_updater/skotiq_updater.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_web_socket/shelf_web_socket.dart';
+import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'headless_api/auth/auth_cookie.dart';
@@ -40,13 +39,12 @@ import 'headless_api/route_table.dart';
 import 'headless_api/job_manager.dart';
 import 'headless_api/request_context.dart' as ctx;
 import 'headless_api/response_helpers.dart';
-import 'headless_api/body_limits.dart';
+import 'headless_api/bounded_window.dart';
 import 'headless_api/rate_limiting.dart';
 import 'headless_api/session_ownership.dart';
-import 'headless_api/validation.dart';
+import 'headless_api_server/http_middleware.dart';
 import 'package:skotiq_core/utils.dart';
 
-part 'headless_api_server/http_middleware.dart';
 part 'headless_api_server/auth_middleware.dart';
 part 'headless_api_server/rate_limit_middleware.dart';
 part 'headless_api_server/websocket_sessions.dart';
@@ -117,7 +115,7 @@ class HeadlessApiServer {
   /// token. Each entry is bridged to a [HeadlessAuthGrant] via
   /// [HeadlessAuthGrant.fromCoarse] so coarse and fine-grained tokens share one
   /// resolution path.
-  final Map<String, HeadlessTokenScope> scopedAuthTokens;
+  final Map<String, ApiScope> scopedAuthTokens;
 
   /// Fine-grained tokens carrying a per-resource [HeadlessAuthGrant] (e.g.
   /// "control camera but not mount"). Merged into the same constant-time token
@@ -218,7 +216,6 @@ class HeadlessApiServer {
   final StreamController<int> _connectedClientCountController =
       StreamController<int>.broadcast();
   Timer? _webSocketHeartbeatTimer;
-  int _requestCounter = 0;
   StreamSubscription? _eventSubscription;
   StreamSubscription? _collaborationSubscription;
   StreamSubscription? _catalogUpdateSubscription;
@@ -271,7 +268,8 @@ class HeadlessApiServer {
   // request linearly scans this map in [_scopeForToken]. The mint routes are
   // rate-limited (see `_rateLimitedPairingPaths`); the cap is the backstop,
   // and its ceiling is far above any realistic paired-device count.
-  final BoundedTokenGrantMap _pairedSessionTokens = BoundedTokenGrantMap();
+  final RecencyBoundedMap<String, HeadlessAuthGrant> _pairedSessionTokens =
+      RecencyBoundedMap(maxEntries: 1024);
 
   /// Pending while `start()` is still loading [_pairedSessionTokens] from the
   /// pairing database, null once it has finished. Requests wait on it (see
@@ -352,13 +350,6 @@ class HeadlessApiServer {
 
   LoggingService get _logger => container.read(loggingServiceProvider);
 
-  String _nextRequestId() {
-    _requestCounter = (_requestCounter + 1) % 0xFFFFF;
-    final ts = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
-    final seq = _requestCounter.toRadixString(36);
-    return '$ts-$seq';
-  }
-
   String _requestIdFrom(Request request) =>
       request.context[_requestIdContextKey] as String? ?? 'unknown';
 
@@ -370,6 +361,7 @@ class HeadlessApiServer {
       _logger.error(message, source: 'HeadlessApiServer', fields: fields);
 
   late final RouteTable _routeTable;
+  late final HostHttpMiddleware _http;
 
   // The handler classes the server itself calls into, beyond routing.
   late final EquipmentHandlers _equipmentHandlers;
@@ -427,10 +419,7 @@ class HeadlessApiServer {
     _lanPushBroadcaster = lanPushBroadcaster;
     _remotePushDelivery = remotePushDelivery;
     _pairingService = pairingService;
-    // fix the server-instance UUID at construction time so unit
-    // tests that exercise the /api/info endpoint can observe it
-    // synchronously without waiting for start().
-    _serverInstanceId = serverInstanceId ?? _generateUuidV4();
+    _serverInstanceId = serverInstanceId ?? const Uuid().v4();
     _eventReplayBuffer = EventReplayBuffer(capacity: eventReplayBufferSize);
     final tokensByValue = <String, HeadlessAuthGrant>{};
 
@@ -498,6 +487,11 @@ class HeadlessApiServer {
     _pairingAttempts = PairingAttemptTracker();
 
     _routeTable = RouteTable(_initializeHandlers());
+    _http = HostHttpMiddleware(
+      container: container,
+      corsAllowList: _corsAllowList,
+      forgetSharedStatus: () => _equipmentHandlers.forgetSharedStatus(),
+    );
   }
 
   /// Sorted, deduplicated list of scope names present in the configured
@@ -506,7 +500,7 @@ class HeadlessApiServer {
   /// /api/self-test without re-reading server state.
   List<String> _availableAuthScopes() {
     final scopes = _effectiveAuthTokensByValue.values
-        .map((grant) => headlessTokenScopeName(grant.coarseScope))
+        .map((grant) => grant.coarseScope.name)
         .toSet()
         .toList();
     scopes.sort();
@@ -560,21 +554,6 @@ class HeadlessApiServer {
       length,
       (_) => chars[random.nextInt(chars.length)],
     ).join();
-  }
-
-  /// inline UUID v4 generator used for the server-instance id. We
-  /// deliberately avoid `package:uuid` so the server has no extra
-  /// dependency for this single call site. RFC 4122 §4.4.
-  static String _generateUuidV4() {
-    final rng = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0F) | 0x40;
-    bytes[8] = (bytes[8] & 0x3F) | 0x80;
-    String hex(int n) => n.toRadixString(16).padLeft(2, '0');
-    final h = bytes.map(hex).join();
-    return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
-        '${h.substring(12, 16)}-${h.substring(16, 20)}-'
-        '${h.substring(20)}';
   }
 
   /// Redact a bearer/auth token for structured-log output. Shows the first
@@ -725,76 +704,4 @@ class HeadlessApiServer {
     if (_connectedClientCountController.isClosed) return;
     _connectedClientCountController.add(_sockets.length);
   }
-}
-
-class _RequestBodyLimitResult {
-  final bool accepted;
-  final Uint8List bytes;
-  final int receivedBytes;
-
-  const _RequestBodyLimitResult._({
-    required this.accepted,
-    required this.bytes,
-    required this.receivedBytes,
-  });
-
-  factory _RequestBodyLimitResult.accepted(Uint8List bytes, int receivedBytes) {
-    return _RequestBodyLimitResult._(
-      accepted: true,
-      bytes: bytes,
-      receivedBytes: receivedBytes,
-    );
-  }
-
-  factory _RequestBodyLimitResult.rejected(int receivedBytes) {
-    return _RequestBodyLimitResult._(
-      accepted: false,
-      bytes: Uint8List(0),
-      receivedBytes: receivedBytes,
-    );
-  }
-}
-
-/// Insertion-ordered map of paired-session bearer tokens to their granted
-/// [HeadlessTokenScope] that evicts the least-recently-written entry once it
-/// exceeds [maxEntries].
-///
-/// Pairing and one-tap LAN claim mint long-lived session tokens into this map,
-/// and [HeadlessApiServer._scopeForToken] scans it in constant time on every
-/// authenticated request that isn't a configured static token. Without a
-/// ceiling a LAN flood (or a multi-year appliance) grows it without bound. Re-writing an existing key refreshes its recency (remove-then-insert)
-/// so an actively re-paired token survives eviction longest; otherwise the
-/// oldest entry is dropped. [maxEntries] defaults far above any realistic
-/// paired-device count, so it is a backstop rather than a routine eviction
-/// path — the per-endpoint rate limit on the pairing routes is the first line
-/// of defence.
-class BoundedTokenGrantMap extends MapBase<String, HeadlessAuthGrant> {
-  BoundedTokenGrantMap({this.maxEntries = 1024})
-    : assert(maxEntries > 0, 'maxEntries must be positive');
-
-  final int maxEntries;
-  final Map<String, HeadlessAuthGrant> _entries = <String, HeadlessAuthGrant>{};
-
-  @override
-  HeadlessAuthGrant? operator [](Object? key) => _entries[key];
-
-  @override
-  void operator []=(String key, HeadlessAuthGrant value) {
-    // remove-then-insert so the most-recently-written key moves to the tail of
-    // the insertion order and is therefore evicted last.
-    _entries.remove(key);
-    _entries[key] = value;
-    while (_entries.length > maxEntries) {
-      _entries.remove(_entries.keys.first);
-    }
-  }
-
-  @override
-  HeadlessAuthGrant? remove(Object? key) => _entries.remove(key);
-
-  @override
-  void clear() => _entries.clear();
-
-  @override
-  Iterable<String> get keys => _entries.keys;
 }

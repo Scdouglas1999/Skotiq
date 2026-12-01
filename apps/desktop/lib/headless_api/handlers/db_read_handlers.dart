@@ -563,25 +563,6 @@ class DbReadHandlers implements RouteSource {
     };
   }
 
-  // Replay scrubber endpoints (single run + per-run events/frames).
-
-  /// Parse a path-segment integer with translation to a structured 400.
-  /// The existing `_parseOptionalInt` returns null for invalid input,
-  /// which is fine for query params (the handler treats null as "filter
-  /// not requested"); a missing/garbled path param is a client bug and
-  /// must surface as a Bad Request rather than a silent no-op.
-  int _parseRunId(String raw) {
-    final parsed = int.tryParse(raw);
-    if (parsed == null || parsed <= 0) {
-      throw BadRequestError(
-        field: 'runId',
-        expected: 'positive integer',
-        message: '"$raw" is not a valid sequence-run id',
-      );
-    }
-    return parsed;
-  }
-
   bool _parseIncludeDiffContext(Request request) {
     final raw = request.url.queryParameters['includeDiffContext'];
     if (raw == null) return false;
@@ -611,7 +592,7 @@ class DbReadHandlers implements RouteSource {
     Request request,
     String runIdRaw,
   ) async {
-    final runId = _parseRunId(runIdRaw);
+    final runId = requirePathInt(runIdRaw, 'runId', positive: true);
     final includeDiffContext = _parseIncludeDiffContext(request);
 
     final run = await _database.sequenceRunsDao.getRunById(runId);
@@ -711,7 +692,7 @@ class DbReadHandlers implements RouteSource {
     Request request,
     String runIdRaw,
   ) async {
-    final runId = _parseRunId(runIdRaw);
+    final runId = requirePathInt(runIdRaw, 'runId', positive: true);
 
     final run = await _database.sequenceRunsDao.getRunById(runId);
     if (run == null) {
@@ -814,7 +795,7 @@ class DbReadHandlers implements RouteSource {
     Request request,
     String runIdRaw,
   ) async {
-    final runId = _parseRunId(runIdRaw);
+    final runId = requirePathInt(runIdRaw, 'runId', positive: true);
 
     final run = await _database.sequenceRunsDao.getRunById(runId);
     if (run == null) {

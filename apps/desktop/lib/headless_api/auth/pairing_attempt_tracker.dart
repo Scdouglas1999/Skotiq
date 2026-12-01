@@ -1,11 +1,9 @@
-import 'dart:collection';
+import '../bounded_window.dart';
 
-/// Per-client failed-pairing tracker with bounded LRU eviction.
+/// Failed pairing attempts per client, with a lockout after too many.
 ///
-/// Why LRU: An unauthenticated attacker can pair-attempt from any source IP.
-/// Without eviction, the underlying map would grow unbounded under attack
-/// (one entry per spoofed source). The LinkedHashMap recency order gives us
-/// O(1) eviction of the least-recently-touched client when the cap is hit.
+/// An unauthenticated caller can pair from any source address, so the clients
+/// are held in a [RecencyBoundedMap] of [maxClients].
 class PairingAttemptTracker {
   final int maxClients;
   final int maxFailuresPerWindow;
@@ -13,10 +11,7 @@ class PairingAttemptTracker {
   final Duration lockoutDuration;
   final DateTime Function() _now;
 
-  // LinkedHashMap preserves insertion/touch order so we can evict the
-  // least-recently-used client when [maxClients] is exceeded.
-  final LinkedHashMap<String, _PairingAttemptState> _attempts =
-      LinkedHashMap<String, _PairingAttemptState>();
+  final RecencyBoundedMap<String, _PairingAttemptState> _attempts;
 
   PairingAttemptTracker({
     this.maxClients = 1024,
@@ -24,7 +19,8 @@ class PairingAttemptTracker {
     this.failureWindow = const Duration(minutes: 10),
     this.lockoutDuration = const Duration(minutes: 10),
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now,
+       _attempts = RecencyBoundedMap(maxEntries: maxClients);
 
   /// Returns the [Duration] until [clientKey] may attempt again, or `null`
   /// if it is currently allowed.
@@ -35,14 +31,14 @@ class PairingAttemptTracker {
     }
 
     final now = _now();
-    state.prune(now, failureWindow);
+    state.prune(now);
 
     final lockedUntil = state.lockedUntil;
     if (lockedUntil == null) {
       if (state.isEmpty) {
         _attempts.remove(clientKey);
       } else {
-        _touch(clientKey, state);
+        _attempts[clientKey] = state;
       }
       return null;
     }
@@ -52,7 +48,7 @@ class PairingAttemptTracker {
       return null;
     }
 
-    _touch(clientKey, state);
+    _attempts[clientKey] = state;
     return lockedUntil.difference(now);
   }
 
@@ -61,18 +57,17 @@ class PairingAttemptTracker {
   /// locked out for [lockoutDuration].
   void recordFailure(String clientKey) {
     final now = _now();
-    var state = _attempts.remove(clientKey);
-    state ??= _PairingAttemptState();
-    state.prune(now, failureWindow);
+    final state =
+        _attempts.remove(clientKey) ?? _PairingAttemptState(failureWindow);
+    state.prune(now);
     state.failures.add(now);
 
-    if (state.failures.length >= maxFailuresPerWindow) {
+    if (state.failures.count >= maxFailuresPerWindow) {
       state.lockedUntil = now.add(lockoutDuration);
       state.failures.clear();
     }
 
-    _attempts[clientKey] = state; // Re-insert at MRU position.
-    _evictIfOverCapacity();
+    _attempts[clientKey] = state;
   }
 
   /// Clears all failure history for [clientKey] (e.g. after a success).
@@ -82,28 +77,17 @@ class PairingAttemptTracker {
 
   /// Visible for testing.
   int get clientCount => _attempts.length;
-
-  void _touch(String clientKey, _PairingAttemptState state) {
-    // Re-insert to move to MRU end of the LinkedHashMap.
-    _attempts.remove(clientKey);
-    _attempts[clientKey] = state;
-  }
-
-  void _evictIfOverCapacity() {
-    while (_attempts.length > maxClients) {
-      // LinkedHashMap.keys is iteration order; first key is LRU.
-      final lru = _attempts.keys.first;
-      _attempts.remove(lru);
-    }
-  }
 }
 
 class _PairingAttemptState {
-  final List<DateTime> failures = [];
+  _PairingAttemptState(Duration failureWindow)
+    : failures = SlidingWindow(failureWindow);
+
+  final SlidingWindow failures;
   DateTime? lockedUntil;
 
-  void prune(DateTime now, Duration window) {
-    failures.removeWhere((attempt) => now.difference(attempt) > window);
+  void prune(DateTime now) {
+    failures.prune(now);
     final until = lockedUntil;
     if (until != null && now.isAfter(until)) {
       lockedUntil = null;

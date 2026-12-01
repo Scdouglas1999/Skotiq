@@ -244,8 +244,8 @@ class _Server {
       bindLocalOnly: true,
       authToken: _tokens['admin'],
       scopedAuthTokens: {
-        _tokens['view']!: HeadlessTokenScope.view,
-        _tokens['control']!: HeadlessTokenScope.control,
+        _tokens['view']!: ApiScope.view,
+        _tokens['control']!: ApiScope.control,
       },
       fineGrainedAuthTokens: {
         _tokens['mount']!: HeadlessAuthGrant.forResources({

@@ -554,7 +554,6 @@ test('retryAfterSecsFrom prefers the body, then the header, then one second',
       headers: new Headers(header ? { 'retry-after': String(header) } : {}),
     });
     assert.equal(await api.retryAfterSecsFrom(res({ retryAfterSecs: 7 }, 2)), 7);
-    assert.equal(await api.retryAfterSecsFrom(res({ retryAfterSeconds: 4 })), 4);
     assert.equal(await api.retryAfterSecsFrom(res(null, 9)), 9);
     assert.equal(await api.retryAfterSecsFrom(res(null)), 1);
     // A hostile window cannot park the page for hours.

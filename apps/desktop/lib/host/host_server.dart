@@ -50,7 +50,7 @@ class HostServerConfig {
   final SkotiqHostMode hostMode;
   final bool bindLocalOnly;
   final String? authToken;
-  final Map<String, HeadlessTokenScope> scopedAuthTokens;
+  final Map<String, ApiScope> scopedAuthTokens;
   final Map<String, HeadlessAuthGrant> fineGrainedAuthTokens;
   final bool requireAuth;
   final bool allowUnauthenticated;

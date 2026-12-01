@@ -60,17 +60,6 @@ class SequenceManagementHandlers implements RouteSource {
   /// bad segment, which the errorTranslationMiddleware would map to 500 +
   /// requestId. That's wrong — a non-numeric path segment is a client-side
   /// error, so we raise BadRequestError and the middleware emits a clean 400.
-  int _parsePathId(String value, String field) {
-    final parsed = int.tryParse(value);
-    if (parsed == null) {
-      throw BadRequestError(
-        field: field,
-        expected: 'integer',
-        message: 'Path segment "$value" is not a valid integer id',
-      );
-    }
-    return parsed;
-  }
 
   void _validateNodeWireType(String nodeType, String specificType) {
     final expectedCategory = NodeKind.forDatabaseName(
@@ -146,7 +135,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   /// GET `/api/sequence-management/<id>/full`
   Future<Response> handleGetFullSequence(Request request, String id) async {
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     final fileService = container.read(sequenceFileServiceProvider);
     final sequence = await container
         .read(sequenceRepositoryProvider)
@@ -246,7 +235,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   /// PUT `/api/sequence-management/<id>/tags`
   Future<Response> handleSetTags(Request request, String id) async {
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     _logInfo('[API] PUT /api/sequence-management/$sequenceId/tags');
     final payload = await readJsonObject(request);
     final tags = requireList<String>(payload, 'tags');
@@ -269,7 +258,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   /// POST `/api/sequence-management/<id>/favorite`
   Future<Response> handleToggleFavorite(Request request, String id) async {
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     _logInfo('[API] POST /api/sequence-management/$sequenceId/favorite');
     final database = container.read(databaseProvider);
     final existing = await database.sequencesDao.getSequenceById(sequenceId);
@@ -296,7 +285,7 @@ class SequenceManagementHandlers implements RouteSource {
   /// through `save-full`, so it does not consume version rows every 1.5
   /// seconds; the Save dialog calls this route after a meaningful save.
   Future<Response> handleSnapshotVersion(Request request, String id) async {
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     _logInfo('[API] POST /api/sequence-management/$sequenceId/versions');
     final payload = await readJsonObject(request);
     final sequenceMap = requireObject(payload, 'sequence');
@@ -329,7 +318,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   /// GET `/api/sequence-management/<id>/versions`
   Future<Response> handleListVersions(Request request, String id) async {
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     if (await database.sequencesDao.getSequenceById(sequenceId) == null) {
       return jsonNotFound({'error': 'Sequence not found: $id'});
@@ -352,7 +341,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   /// GET `/api/sequence-management/versions/<versionId>`
   Future<Response> handleGetVersion(Request request, String versionId) async {
-    final parsedId = _parsePathId(versionId, 'versionId');
+    final parsedId = requirePathInt(versionId, 'versionId');
     final version = await container
         .read(databaseProvider)
         .sequenceVersionsDao
@@ -382,7 +371,7 @@ class SequenceManagementHandlers implements RouteSource {
   }
 
   Future<Response> handleGetSequenceById(Request request, String id) async {
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     final sequence = await database.sequencesDao.getSequenceById(sequenceId);
 
@@ -394,7 +383,7 @@ class SequenceManagementHandlers implements RouteSource {
   }
 
   Future<Response> handleGetNodesForSequence(Request request, String id) async {
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     final nodes = await database.sequencesDao.getNodesForSequence(sequenceId);
 
@@ -427,7 +416,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   Future<Response> handleUpdateSequence(Request request, String id) async {
     _logInfo('[API] PUT /api/sequence-management/$id');
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
 
@@ -465,7 +454,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   Future<Response> handleDeleteSequence(Request request, String id) async {
     _logInfo('[API] DELETE /api/sequence-management/$id');
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     await container.read(sequenceRepositoryProvider).deleteSequence(sequenceId);
 
     notifySequenceCatalogChangedFromContainer(
@@ -479,7 +468,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   Future<Response> handleDuplicateSequence(Request request, String id) async {
     _logInfo('[API] POST /api/sequence-management/$id/duplicate');
-    final sequenceId = _parsePathId(id, 'id');
+    final sequenceId = requirePathInt(id, 'id');
     final payload = await readJsonObject(request);
     final newName =
         optionalString(payload, 'newName') ??
@@ -504,7 +493,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   Future<Response> handleCreateNode(Request request, String sequenceId) async {
     _logInfo('[API] POST /api/sequence-management/$sequenceId/nodes');
-    final seqId = _parsePathId(sequenceId, 'sequenceId');
+    final seqId = requirePathInt(sequenceId, 'sequenceId');
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
 
@@ -542,7 +531,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   Future<Response> handleUpdateNode(Request request, String nodeId) async {
     _logInfo('[API] PUT /api/sequence-management/nodes/$nodeId');
-    final nid = _parsePathId(nodeId, 'nodeId');
+    final nid = requirePathInt(nodeId, 'nodeId');
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
 
@@ -588,7 +577,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   Future<Response> handleDeleteNode(Request request, String nodeId) async {
     _logInfo('[API] DELETE /api/sequence-management/nodes/$nodeId');
-    final nid = _parsePathId(nodeId, 'nodeId');
+    final nid = requirePathInt(nodeId, 'nodeId');
     final database = container.read(databaseProvider);
 
     final existing = await database.sequencesDao.getNodeById(nid);
@@ -612,7 +601,7 @@ class SequenceManagementHandlers implements RouteSource {
     String sequenceId,
   ) async {
     _logInfo('[API] POST /api/sequence-management/$sequenceId/reorder');
-    final seqId = _parsePathId(sequenceId, 'sequenceId');
+    final seqId = requirePathInt(sequenceId, 'sequenceId');
     final payload = await readJsonObject(request);
     final nodeIds = requireList<String>(payload, 'nodeIds');
     final database = container.read(databaseProvider);
@@ -629,7 +618,7 @@ class SequenceManagementHandlers implements RouteSource {
 
   Future<Response> handleSetNodeEnabled(Request request, String nodeId) async {
     _logInfo('[API] POST /api/sequence-management/nodes/$nodeId/enabled');
-    final nid = _parsePathId(nodeId, 'nodeId');
+    final nid = requirePathInt(nodeId, 'nodeId');
     final payload = await readJsonObject(request);
     final enabled = requireBool(payload, 'enabled');
     final database = container.read(databaseProvider);
@@ -655,7 +644,7 @@ class SequenceManagementHandlers implements RouteSource {
     _logInfo(
       '[API] GET /api/sequence-management/$sequenceId/nodes/$parentNodeId/children',
     );
-    final seqId = _parsePathId(sequenceId, 'sequenceId');
+    final seqId = requirePathInt(sequenceId, 'sequenceId');
     final database = container.read(databaseProvider);
     final nodes = await database.sequencesDao.getChildNodes(
       seqId,

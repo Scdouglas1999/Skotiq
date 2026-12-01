@@ -15,7 +15,6 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_desktop/headless_api/auth_policy.dart';
 import 'package:skotiq_desktop/headless_api/handlers/darkroom_delivery_handlers.dart';
 import 'package:skotiq_desktop/headless_api/request_context.dart';
 import 'package:path/path.dart' as p;
@@ -435,25 +434,14 @@ void main() {
       // credential — the phone by the bed, a shared run-watch link — must not
       // reach either.
       for (final path in paths.take(2)) {
+        expect(scopeForPath(method: 'GET', path: path), ApiScope.control);
         expect(
-          scopeForPath(method: 'GET', path: path),
-          HeadlessTokenScope.control,
-        );
-        expect(
-          allowsPath(
-            actual: HeadlessTokenScope.view,
-            method: 'GET',
-            path: path,
-          ),
+          allowsPath(actual: ApiScope.view, method: 'GET', path: path),
           isFalse,
           reason: 'a read-only credential cannot pull the published masters',
         );
         expect(
-          allowsPath(
-            actual: HeadlessTokenScope.control,
-            method: 'GET',
-            path: path,
-          ),
+          allowsPath(actual: ApiScope.control, method: 'GET', path: path),
           isTrue,
           reason: 'the paired desktop collecting its night still can',
         );
@@ -463,12 +451,9 @@ void main() {
     test('acknowledging is a write and needs control', () {
       const path = '/api/darkroom/delivery/ack/<jobId>';
 
+      expect(scopeForPath(method: 'POST', path: path), ApiScope.control);
       expect(
-        scopeForPath(method: 'POST', path: path),
-        HeadlessTokenScope.control,
-      );
-      expect(
-        allowsPath(actual: HeadlessTokenScope.view, method: 'POST', path: path),
+        allowsPath(actual: ApiScope.view, method: 'POST', path: path),
         isFalse,
         reason: 'a view-only phone cannot close a delivery it did not make',
       );

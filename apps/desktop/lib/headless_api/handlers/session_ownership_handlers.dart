@@ -28,15 +28,10 @@ class SessionOwnershipHandlers implements RouteSource {
 
   final SessionOwnershipManager manager;
 
-  /// Resolver the handler uses to read the caller's bearer token off the
-  /// request. The auth middleware has already validated the token; we
-  /// need the raw value to derive the digest the manager keyed on.
-  final String? Function(Request request) tokenResolver;
+  /// The caller's identity, which the manager keys the slot on.
+  final String Function(Request request) identityOf;
 
-  SessionOwnershipHandlers({
-    required this.manager,
-    required this.tokenResolver,
-  });
+  SessionOwnershipHandlers({required this.manager, required this.identityOf});
 
   /// `POST /api/session/claim` — `{clientName, clientId?}`.
   ///
@@ -47,10 +42,10 @@ class SessionOwnershipHandlers implements RouteSource {
     final payload = await readJsonObject(request);
     final clientName = optionalString(payload, 'clientName', maxLength: 120);
     final clientId = optionalString(payload, 'clientId', maxLength: 120);
-    final token = _requireToken(request);
+    final identity = identityOf(request);
 
     final claimed = manager.claim(
-      token: token,
+      identity: identity,
       clientId: clientId,
       clientName: clientName,
     );
@@ -80,10 +75,10 @@ class SessionOwnershipHandlers implements RouteSource {
     final reason = requireString(payload, 'reason', maxLength: 240);
     final clientName = optionalString(payload, 'clientName', maxLength: 120);
     final clientId = optionalString(payload, 'clientId', maxLength: 120);
-    final token = _requireToken(request);
+    final identity = identityOf(request);
 
     final owner = manager.takeOver(
-      token: token,
+      identity: identity,
       reason: reason,
       clientId: clientId,
       clientName: clientName,
@@ -101,8 +96,7 @@ class SessionOwnershipHandlers implements RouteSource {
   /// only the operator may voluntarily release. Idempotent: releasing
   /// an already-empty slot succeeds.
   Future<Response> handleRelease(Request request) async {
-    final token = _requireToken(request);
-    final ok = manager.release(token);
+    final ok = manager.release(identityOf(request));
     if (!ok) {
       return jsonForbidden({
         'error': 'not_owner',
@@ -125,8 +119,7 @@ class SessionOwnershipHandlers implements RouteSource {
   /// caller-relative view (`isYouTheOwner`, `mode`).
   Future<Response> handleGetStatus(Request request) async {
     final owner = manager.current;
-    final token = tokenResolver(request);
-    final isOwner = token != null && manager.isOwner(token);
+    final isOwner = manager.isOwner(identityOf(request));
     final mode = owner == null
         ? 'unowned'
         : isOwner
@@ -138,21 +131,5 @@ class SessionOwnershipHandlers implements RouteSource {
       'mode': mode,
       'heartbeatTimeoutSeconds': manager.heartbeatTimeout.inSeconds,
     });
-  }
-
-  String _requireToken(Request request) {
-    final token = tokenResolver(request);
-    if (token == null || token.isEmpty) {
-      // The auth middleware already filtered unauthenticated requests, so
-      // reaching this branch is a wiring bug (e.g. tests constructing the
-      // handler without a tokenResolver). Surface loudly.
-      throw HandlerFailure(
-        code: 'auth_required',
-        message:
-            'Session ownership endpoints require an authenticated bearer token.',
-        statusCode: 401,
-      );
-    }
-    return token;
   }
 }

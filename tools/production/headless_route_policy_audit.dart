@@ -139,7 +139,7 @@ Map<String, bool> _readServerMiddlewareTests() {
     'high_risk_control_rate_limit':
         text.contains('rate limits repeated high-risk control requests') &&
         text.contains('HttpStatus.tooManyRequests') &&
-        text.contains('Rate limit exceeded') &&
+        text.contains("blocked.body['code'], 'rate_limited'") &&
         text.contains("blocked.body['requestId']") &&
         text.contains("blocked.headers['x-request-id']"),
     'websocket_release_before_auth':

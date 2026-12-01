@@ -156,7 +156,7 @@ class SkotiqApi {
     let secs = null;
     try {
       const body = JSON.parse(text);
-      const raw = body && (body.retryAfterSecs ?? body.retryAfterSeconds);
+      const raw = body && body.retryAfterSecs;
       if (typeof raw === 'number' && isFinite(raw) && raw > 0) secs = raw;
     } catch (_) { /* not the JSON shape we know */ }
     if (secs == null) {

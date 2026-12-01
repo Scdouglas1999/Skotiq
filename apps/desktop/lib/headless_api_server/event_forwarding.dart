@@ -260,7 +260,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
         ? DateTime.fromMillisecondsSinceEpoch(timestamp)
         : DateTime.now();
     return PushNotificationFrame(
-      id: HeadlessApiServer._generateUuidV4(),
+      id: const Uuid().v4(),
       severity: severity,
       title: title,
       body: body,

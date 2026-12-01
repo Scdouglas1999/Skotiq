@@ -80,7 +80,7 @@ void main() {
 
     test('a scoped token alone counts as authentication and opens the LAN', () {
       final config = parseHeadlessAuthConfig(const ['--view-token=v1']);
-      expect(config.scopedTokens, containsPair('v1', HeadlessTokenScope.view));
+      expect(config.scopedTokens, containsPair('v1', ApiScope.view));
       expect(config.bindLocalOnly, isFalse);
     });
   });
@@ -157,14 +157,8 @@ void main() {
         '--view-token=viewer',
         '--control-token=operator',
       ]);
-      expect(
-        config.scopedTokens,
-        containsPair('viewer', HeadlessTokenScope.view),
-      );
-      expect(
-        config.scopedTokens,
-        containsPair('operator', HeadlessTokenScope.control),
-      );
+      expect(config.scopedTokens, containsPair('viewer', ApiScope.view));
+      expect(config.scopedTokens, containsPair('operator', ApiScope.control));
     });
 
     test('a blank scoped token is ignored', () {
@@ -175,7 +169,7 @@ void main() {
     test('scopedTokens is unmodifiable', () {
       final config = parseHeadlessAuthConfig(const ['--view-token=v']);
       expect(
-        () => config.scopedTokens['x'] = HeadlessTokenScope.admin,
+        () => config.scopedTokens['x'] = ApiScope.admin,
         throwsUnsupportedError,
       );
     });

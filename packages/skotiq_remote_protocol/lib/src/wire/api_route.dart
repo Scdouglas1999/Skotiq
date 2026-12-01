@@ -281,6 +281,11 @@ class ApiRoute {
   /// `METHOD /path`, as listed by `GET /api/info`.
   String get signature => '${method.wireName} $path';
 
+  /// The names of the path parameters, in path order.
+  List<String> get paramNames => [
+    for (final match in _parameter.allMatches(path)) match.group(1)!,
+  ];
+
   /// The path with each `<name>` replaced by its value from [params],
   /// percent-encoded as one segment.
   String fill(Map<String, Object> params) {

@@ -1,19 +1,197 @@
-part of '../headless_api_server.dart';
+/// The host's HTTP middleware outside auth: the request id and request log,
+/// error translation, CORS, body limits, the release rule, the linked-window
+/// refusal and the reset of shared status reads after a command.
+library;
 
-extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
-  Middleware _requestTrackingMiddleware() {
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shelf/shelf.dart';
+import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
+
+import '../headless_api/auth/cors_policy.dart';
+import '../headless_api/body_limits.dart';
+import '../headless_api/request_context.dart' as ctx;
+import '../headless_api/response_helpers.dart';
+import '../headless_api/route_table.dart';
+import '../headless_api/validation.dart';
+
+/// Translates uncaught exceptions into structured error responses.
+///
+/// No handler may ship `e.toString()` to the wire — that leaks stack traces
+/// and Dart type names. This middleware catches [BadRequestError] (-> 400 with
+/// a structured body) and any other exception (-> 500 with `internal_error` +
+/// `requestId`). Full exception detail goes to the structured log only: a
+/// [HandlerFailure] below 500 to [logWarning] (to [logError] when none is
+/// given), everything else to [logError].
+Middleware errorTranslationMiddleware({
+  required void Function(String message, {Map<String, Object?>? fields})
+  logError,
+  void Function(String message, {Map<String, Object?>? fields})? logWarning,
+  required String Function(Request request) requestIdFor,
+  bool Function(Request request)? shouldBypass,
+}) {
+  return (innerHandler) {
+    return (request) async {
+      if (shouldBypass?.call(request) ?? false) {
+        return innerHandler(request);
+      }
+      try {
+        return await innerHandler(request);
+      } on BadRequestError catch (e) {
+        return jsonBadRequest(e.toJsonBody());
+      } on SecretsUnavailableException catch (e) {
+        // The host has no keyring it can unlock: a state of the host the
+        // client can only report, said in plain words.
+        (logWarning ?? logError)(
+          '[REQ][${requestIdFor(request)}] ${request.method} '
+          '/${request.url.path}: ${e.cause}',
+        );
+        return jsonResponse(
+          ApiErrorBody(
+            code: 'secrets_unavailable',
+            message: SecretsUnavailableException.message,
+            requestId: requestIdFor(request),
+          ).toJson(),
+          statusCode: 409,
+        );
+      } on HandlerFailure catch (e, stackTrace) {
+        final requestId = requestIdFor(request);
+        // The full detail (cause + stack) stays on the server side; the wire
+        // body only carries the curated code/message/details. A 4xx is a
+        // refusal the caller can act on, logged as a warning; a 5xx is an
+        // error.
+        final log = e.statusCode < 500 ? logWarning ?? logError : logError;
+        log(
+          '[HANDLER-FAIL][$requestId] ${e.code}: ${e.message}',
+          fields: {
+            'requestId': requestId,
+            'code': e.code,
+            'statusCode': e.statusCode,
+            if (e.cause != null) 'cause': e.cause.toString(),
+            if (e.stackTrace != null) 'cause_stack': e.stackTrace.toString(),
+            'handler_stack': stackTrace.toString(),
+          },
+        );
+        return jsonResponse(
+          e.toJsonBody(requestId: requestId),
+          statusCode: e.statusCode,
+        );
+      } catch (e, stackTrace) {
+        final requestId = requestIdFor(request);
+        final backend = backendErrorReply(e);
+        if (backend == null) {
+          return _internalError(e, stackTrace, requestId, logError);
+        }
+        // A bridge error gets the status its kind maps to.
+        final (statusCode, message) = backend;
+        if (statusCode >= 500) {
+          logError(
+            '[ERR][$requestId] Backend error: $message',
+            fields: {
+              'requestId': requestId,
+              'error': message,
+              'stack': stackTrace.toString(),
+            },
+          );
+        }
+        return jsonResponse({
+          'error': backendErrorCode(statusCode),
+          'message': message,
+          'requestId': requestId,
+        }, statusCode: statusCode);
+      }
+    };
+  };
+}
+
+Response _internalError(
+  Object e,
+  StackTrace stackTrace,
+  String requestId,
+  void Function(String message, {Map<String, Object?>? fields}) logError,
+) {
+  logError(
+    '[ERR][$requestId] Unhandled error: $e',
+    fields: {
+      'requestId': requestId,
+      'error': e.toString(),
+      'stack': stackTrace.toString(),
+    },
+  );
+  // Surface a sanitized, truncated message even for unanticipated
+  // exceptions. This is a self-hosted appliance accessed by its owner, so
+  // "PHD2 launch failed: ..." / "session 1 not found" is far more useful
+  // than a bare `internal_error` — and it turns the many precondition /
+  // environment failures (a guider not running, no report data, a feature
+  // not configured) into something a remote client can actually act on.
+  // The full cause + stack stay server-side (logged above). Auth failures
+  // never reach here (they're BadRequestError / HandlerFailure above).
+  final detail = _sanitizeErrorDetail(e);
+  return jsonInternalServerError({
+    'error': 'internal_error',
+    if (detail.isNotEmpty) 'message': detail,
+    'requestId': requestId,
+  });
+}
+
+/// Produce a short, single-line message from an arbitrary thrown object for the
+/// generic-500 wire body. Strips the `Exception:`/`StateError:` prefixes, keeps
+/// only the first line (so a multi-line message can't smuggle a stack trace),
+/// and caps the length.
+String _sanitizeErrorDetail(Object e) {
+  var msg = e.toString().trim();
+  for (final prefix in const ['Exception: ', 'StateError: ', 'Bad state: ']) {
+    if (msg.startsWith(prefix)) {
+      msg = msg.substring(prefix.length).trim();
+    }
+  }
+  final firstLine = msg.split('\n').first.trim();
+  const maxLen = 300;
+  return firstLine.length > maxLen
+      ? '${firstLine.substring(0, maxLen)}…'
+      : firstLine;
+}
+
+class HostHttpMiddleware {
+  HostHttpMiddleware({
+    required this.container,
+    required CorsAllowList corsAllowList,
+    required void Function() forgetSharedStatus,
+  }) : _corsAllowList = corsAllowList,
+       _forgetSharedStatus = forgetSharedStatus;
+
+  final ProviderContainer container;
+  final CorsAllowList _corsAllowList;
+  final void Function() _forgetSharedStatus;
+  int _requestCounter = 0;
+
+  LoggingService get _logger => container.read(loggingServiceProvider);
+
+  void _logWarning(String message, {Map<String, Object?>? fields}) =>
+      _logger.warning(message, source: 'HeadlessApiServer', fields: fields);
+
+  String _nextRequestId() {
+    _requestCounter = (_requestCounter + 1) % 0xFFFFF;
+    final ts = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final seq = _requestCounter.toRadixString(36);
+    return '$ts-$seq';
+  }
+
+  Middleware requestTracking() {
     return (innerHandler) {
       return (request) async {
         final requestId =
-            request.headers[HeadlessApiServer._requestIdHeader] ??
-            _nextRequestId();
+            request.headers[ctx.requestIdHeader] ?? _nextRequestId();
         final path = '/${request.url.path}';
         final startedAt = DateTime.now();
         final scopedRequest = request.change(
-          context: {
-            ...request.context,
-            HeadlessApiServer._requestIdContextKey: requestId,
-          },
+          context: {...request.context, ctx.requestIdContextKey: requestId},
         );
 
         // The request log is written beside the handler, never in front of
@@ -62,10 +240,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
             return response;
           }
           return response.change(
-            headers: {
-              ...response.headers,
-              HeadlessApiServer._requestIdHeader: requestId,
-            },
+            headers: {...response.headers, ctx.requestIdHeader: requestId},
           );
         } on HijackException {
           // WebSocket upgrades intentionally hijack the shelf request stream.
@@ -95,7 +270,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
     };
   }
 
-  Middleware _corsMiddleware() {
+  Middleware cors() {
     return (innerHandler) {
       return (request) async {
         final corsHeaders = _buildCorsHeaders(request);
@@ -130,10 +305,10 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
   /// header (never the body), so a declared over-limit upload is rejected with
   /// 413 (or 400 for a malformed header) cheaply and regardless of credentials.
   /// The expensive part — buffering a chunked body that omits `Content-Length`
-  /// — is split into [_chunkedBodyLimitMiddleware], which runs AFTER auth so an
+  /// — is split into [chunkedBodyLimit], which runs AFTER auth so an
   /// unauthenticated client cannot force the server to buffer a body up to the
   /// per-path cap (≤1 GiB for catalog uploads) before its token is checked.
-  Middleware _contentLengthLimitMiddleware() {
+  Middleware contentLengthLimit() {
     return (innerHandler) {
       return (request) {
         final validation = validateContentLength(
@@ -156,10 +331,10 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
   ///
   /// Only requests that (a) use a body-bearing method and (b) omit
   /// `Content-Length` (i.e. `Transfer-Encoding: chunked`) reach the streaming
-  /// cap here. Installed AFTER [_authMiddleware] in the pipeline so an
+  /// cap here. Installed after the auth middleware in the pipeline so an
   /// unauthenticated request to a protected path is rejected (401) before any
   /// of its body is read, which closes the pre-auth buffering vector.
-  Middleware _chunkedBodyLimitMiddleware() {
+  Middleware chunkedBodyLimit() {
     return (innerHandler) {
       return (request) async {
         if (!methodCanHaveBody(request.method)) {
@@ -176,7 +351,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
         final limit = RouteTable.of(request).policy.maxBodyBytes;
         final body = await _readRequestBodyWithinLimit(request, limit);
         if (!body.accepted) {
-          final requestId = _requestIdFrom(request);
+          final requestId = ctx.requestIdFrom(request);
           _logWarning(
             '[REQ][$requestId] ${request.method} $path body too large '
             'received=${body.receivedBytes} max=$limit',
@@ -227,13 +402,13 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
   /// After a command (any non-GET request), forget the shared device status
   /// reads: a read from before the command must not answer a read after it.
   /// See [EquipmentHandlers.forgetSharedStatus].
-  Middleware _statusShareMiddleware() {
+  Middleware statusShare() {
     return (innerHandler) {
       return (request) async {
         final response = await innerHandler(request);
         final method = request.method;
         if (method != 'GET' && method != 'HEAD' && method != 'OPTIONS') {
-          _equipmentHandlers.forgetSharedStatus();
+          _forgetSharedStatus();
         }
         return response;
       };
@@ -247,7 +422,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
   /// this machine's paths. The server keeps running (the Remote Access
   /// setting is unchanged), and the identity, version and update routes stay
   /// open.
-  Middleware _linkedWindowMiddleware() {
+  Middleware linkedWindow() {
     return (innerHandler) {
       return (request) {
         final link = container.read(linkedHostLinkProvider);
@@ -266,9 +441,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
             layout: ApiErrorLayout.codeAsError,
             details: {'host': host},
           ).toJson(),
-          headers: {
-            HeadlessApiServer._requestIdHeader: _requestIdFrom(request),
-          },
+          headers: {ctx.requestIdHeader: ctx.requestIdFrom(request)},
         );
       };
     };
@@ -289,7 +462,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
   /// ([LinkVersion.openToOtherReleases]): the host's identity and its update
   /// routes, so a newer client can update this host. `/api/info` is answered
   /// to everyone: it is how a client learns the host's release.
-  Middleware _linkVersionMiddleware() {
+  Middleware linkVersion() {
     return (innerHandler) {
       return (request) async {
         final path = '/${request.url.path}';
@@ -306,7 +479,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
         final hostRelease = container.read(appVersionProvider).version;
         if (clientRelease == null) {
           if (_isFromThisHostsPage(request)) return innerHandler(request);
-          final requestId = _requestIdFrom(request);
+          final requestId = ctx.requestIdFrom(request);
           _logWarning(
             '[API][$requestId] Refused $path: the request does not name its '
             'Skotiq release',
@@ -322,7 +495,7 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
               'hostVersion': hostRelease,
               'requestId': requestId,
             },
-            headers: {HeadlessApiServer._requestIdHeader: requestId},
+            headers: {ctx.requestIdHeader: requestId},
           );
         }
         final mismatch = LinkVersion.check(
@@ -332,14 +505,14 @@ extension _HeadlessApiServerHttpMiddleware on HeadlessApiServer {
         if (mismatch == null || LinkVersion.openToOtherReleases(path)) {
           return innerHandler(request);
         }
-        final requestId = _requestIdFrom(request);
+        final requestId = ctx.requestIdFrom(request);
         _logWarning(
           '[API][$requestId] Refused $path from Skotiq $clientRelease: '
           '${mismatch.message}',
         );
         return jsonUpgradeRequired(
           mismatch.toErrorBody(requestId: requestId).toJson(),
-          headers: {HeadlessApiServer._requestIdHeader: requestId},
+          headers: {ctx.requestIdHeader: requestId},
         );
       };
     };
@@ -409,3 +582,31 @@ bool requestCompletionIsRoutine({
     (method == 'GET' || method == 'HEAD') &&
     statusCode < 400 &&
     elapsedMs < 2000;
+
+class _RequestBodyLimitResult {
+  final bool accepted;
+  final Uint8List bytes;
+  final int receivedBytes;
+
+  const _RequestBodyLimitResult._({
+    required this.accepted,
+    required this.bytes,
+    required this.receivedBytes,
+  });
+
+  factory _RequestBodyLimitResult.accepted(Uint8List bytes, int receivedBytes) {
+    return _RequestBodyLimitResult._(
+      accepted: true,
+      bytes: bytes,
+      receivedBytes: receivedBytes,
+    );
+  }
+
+  factory _RequestBodyLimitResult.rejected(int receivedBytes) {
+    return _RequestBodyLimitResult._(
+      accepted: false,
+      bytes: Uint8List(0),
+      receivedBytes: receivedBytes,
+    );
+  }
+}

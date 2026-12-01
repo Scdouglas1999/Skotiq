@@ -13,7 +13,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api/handlers/update_handlers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
@@ -605,8 +605,8 @@ void main() {
         bindLocalOnly: true,
         authToken: 'admin-token',
         scopedAuthTokens: const {
-          'view-token': HeadlessTokenScope.view,
-          'control-token': HeadlessTokenScope.control,
+          'view-token': ApiScope.view,
+          'control-token': ApiScope.control,
         },
       );
       server.setUpdateController(fakeController);

@@ -911,6 +911,11 @@ such as slew, park/unpark, device connect/disconnect, sequence start/stop, dome
 movement, and backup restore are limited more tightly. A rejected request
 returns `429` with a `Retry-After` header.
 
+Every `429` the host sends (these limits, the per-token budgets, the bad-token
+lockout and the pairing lockout) has one body:
+`{code: "rate_limited", message, retryAfterSecs, requestId}`, with the same
+wait in `Retry-After`. The control limits add `bucket` and `maxRequests`.
+
 ## Audit Logging
 
 High-risk remote commands are logged through `HeadlessApiAudit` with the request

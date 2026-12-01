@@ -400,7 +400,7 @@ class StackingHandlers implements RouteSource {
 
   /// `GET /api/stacking/results/<resultId>` -> one durable result record.
   Future<Response> handleSavedResult(Request request, String resultId) async {
-    final id = _parseSavedResultId(resultId);
+    final id = requirePathInt(resultId, 'resultId', positive: true);
     final result = await _resultsDao.getResultById(id);
     if (result == null) {
       return jsonError(
@@ -420,7 +420,7 @@ class StackingHandlers implements RouteSource {
     Request request,
     String resultId,
   ) async {
-    final id = _parseSavedResultId(resultId);
+    final id = requirePathInt(resultId, 'resultId', positive: true);
     final result = await _resultsDao.getResultById(id);
     if (result == null) {
       return jsonError(
@@ -601,18 +601,6 @@ class StackingHandlers implements RouteSource {
       'filterKey': filterKey,
       kWasRunningField: stopped,
     });
-  }
-
-  int _parseSavedResultId(String raw) {
-    final parsed = int.tryParse(raw);
-    if (parsed == null || parsed <= 0) {
-      throw BadRequestError(
-        field: 'resultId',
-        expected: 'positive integer',
-        message: 'resultId must be a positive integer.',
-      );
-    }
-    return parsed;
   }
 
   Response _previewUnavailable(int id) {

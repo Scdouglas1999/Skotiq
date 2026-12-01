@@ -360,19 +360,10 @@ class PairingHandlers implements RouteSource {
         '[PAIR][$requestId] start rate-limited from $clientKey '
         'retry=${lockedFor.inSeconds}s',
       );
-      return jsonRateLimited(
-        {
-          'error': 'Pairing attempts temporarily locked',
-          'retryAfterSeconds': lockedFor.inSeconds < 1
-              ? 1
-              : lockedFor.inSeconds,
-          'requestId': requestId,
-        },
-        headers: {
-          requestIdHeader: requestId,
-          'retry-after': (lockedFor.inSeconds < 1 ? 1 : lockedFor.inSeconds)
-              .toString(),
-        },
+      return rateLimited(
+        message: 'Pairing attempts temporarily locked',
+        retryAfterSecs: lockedFor.inSeconds,
+        requestId: requestId,
       );
     }
 
@@ -461,17 +452,10 @@ class PairingHandlers implements RouteSource {
 
     final lockedFor = pairingAttempts.retryAfter(clientKey);
     if (lockedFor != null) {
-      final retryAfter = lockedFor.inSeconds < 1 ? 1 : lockedFor.inSeconds;
-      return jsonRateLimited(
-        {
-          'error': 'Pairing attempts temporarily locked',
-          'retryAfterSeconds': retryAfter,
-          'requestId': requestId,
-        },
-        headers: {
-          requestIdHeader: requestId,
-          'retry-after': retryAfter.toString(),
-        },
+      return rateLimited(
+        message: 'Pairing attempts temporarily locked',
+        retryAfterSecs: lockedFor.inSeconds,
+        requestId: requestId,
       );
     }
 
@@ -647,19 +631,10 @@ class PairingHandlers implements RouteSource {
         '[PAIR][$requestId] verify rate-limited from $clientKey '
         'retry=${lockedFor.inSeconds}s',
       );
-      return jsonRateLimited(
-        {
-          'error': 'Pairing attempts temporarily locked',
-          'retryAfterSeconds': lockedFor.inSeconds < 1
-              ? 1
-              : lockedFor.inSeconds,
-          'requestId': requestId,
-        },
-        headers: {
-          requestIdHeader: requestId,
-          'retry-after': (lockedFor.inSeconds < 1 ? 1 : lockedFor.inSeconds)
-              .toString(),
-        },
+      return rateLimited(
+        message: 'Pairing attempts temporarily locked',
+        retryAfterSecs: lockedFor.inSeconds,
+        requestId: requestId,
       );
     }
 

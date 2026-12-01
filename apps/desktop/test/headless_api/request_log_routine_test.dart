@@ -2,7 +2,7 @@
 // (qa-rig RIG-04/RIG-20: 68 to 80 MB a day). Prompt successful reads are not
 // logged; writes, failures and slow requests are.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_desktop/headless_api_server.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 
 void main() {
   test('a prompt successful read is routine', () {

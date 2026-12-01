@@ -237,10 +237,10 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
           final requiredScope = HeadlessAuthPolicy.requiredScopeFor(route);
           _logWarning(
             '[AUTH][$requestId] Rejected request to $path - '
-            'scope=${headlessTokenScopeName(grant.coarseScope)} '
-            'required=${headlessTokenScopeName(requiredScope)} '
+            'scope=${grant.coarseScope.name} '
+            'required=${requiredScope.name} '
             'resource=${requiredCapability.resource.wireName} '
-            'level=${headlessAccessLevelName(requiredCapability.level)}',
+            'level=${requiredCapability.level.name}',
           );
           return _scopeDenied(requestId, grant, route);
         }
@@ -294,16 +294,10 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   );
 
   /// 429 for a client whose bad tokens tripped the failure limiter.
-  Response _authenticationRateLimited(String requestId) => jsonRateLimited(
-    {
-      'error': 'Rate limit exceeded',
-      'message': 'Too many authentication failures',
-      'requestId': requestId,
-    },
-    headers: {
-      HeadlessApiServer._requestIdHeader: requestId,
-      'retry-after': '60',
-    },
+  Response _authenticationRateLimited(String requestId) => rateLimited(
+    message: 'Too many authentication failures',
+    retryAfterSecs: _tokenResolver.failureWindow.inSeconds,
+    requestId: requestId,
   );
 
   /// stash the authenticated principal's digest + the
@@ -343,35 +337,14 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
     return value is ApiBucket ? value : null;
   }
 
-  /// extract the raw bearer token (or cookie-backed session token)
-  /// from [request]. The auth middleware has already validated whatever
-  /// we resolve here; we re-extract because the validated value is not
-  /// currently propagated into the request context.
-  ///
-  /// Returns null when no token is present — callers must treat that as
-  /// an unauthenticated request even though the auth middleware should
-  /// have rejected it first.
-  String? _extractBearerToken(Request request) {
-    final authHeader = request.headers['authorization'];
-    if (authHeader != null && authHeader.startsWith('Bearer ')) {
-      return authHeader.substring(7);
-    }
-    final cookieHeader = request.headers['cookie'];
-    final sessionCookie = AuthCookieManager.extractCookie(cookieHeader);
-    if (sessionCookie != null) {
-      final cookieBearer = _authCookieManager.resolveBearer(sessionCookie);
-      if (cookieBearer != null) {
-        return cookieBearer;
-      }
-    }
-    return null;
-  }
+  /// The identity the operator slot knows [request]'s client by: the one the
+  /// auth middleware let it in with, or, on a server that asks for no token,
+  /// one name for every client ([ctx.actionHolderFor]).
+  String _sessionIdentityOf(Request request) =>
+      ctx.actionHolderFor(_authIdentityFrom(request));
 
-  /// gate destructive POSTs on the operator slot. Read-only and
-  /// status endpoints fall through unchanged. The middleware also
-  /// refreshes the owner's heartbeat on every authenticated mutating
-  /// request so a phone polling the rig stays the owner without an
-  /// explicit WS frame.
+  /// While a client holds the operator slot, a `sessionOwner` route answers
+  /// 409 to everyone else; the holder's own call refreshes its heartbeat.
   Middleware _sessionOwnershipMiddleware() {
     return createMiddleware(
       requestHandler: (request) {
@@ -384,16 +357,8 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
         if (owner == null) {
           return null;
         }
-        final token = _extractBearerToken(request);
-        if (token == null) {
-          // Auth middleware should have caught this; defensive.
-          return jsonForbidden({
-            'error': 'auth_required',
-            'message':
-                'Session-ownership-gated endpoints require a bearer token.',
-          });
-        }
-        if (!_sessionOwnership.isOwner(token)) {
+        final identity = _sessionIdentityOf(request);
+        if (!_sessionOwnership.isOwner(identity)) {
           return jsonConflict({
             'error': 'not_session_owner',
             'message':
@@ -403,9 +368,7 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
             'retryWithTakeOver': true,
           });
         }
-        // Heartbeat refresh so an actively-driving client never auto-
-        // releases under the 5-minute idle timeout.
-        _sessionOwnership.touchHeartbeat(token);
+        _sessionOwnership.touchHeartbeat(identity);
         return null;
       },
     );
@@ -463,7 +426,7 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   /// Coarse projection of [_grantForToken], kept for the AuthHandlers
   /// recognised-token check (`POST /api/auth/cookie`). Returns null iff the
   /// token is unknown.
-  HeadlessTokenScope? _scopeForToken(String? token) {
+  ApiScope? _scopeForToken(String? token) {
     return _grantForToken(token)?.coarseScope;
   }
 

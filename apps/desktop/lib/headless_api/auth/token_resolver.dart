@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import '../auth_policy.dart';
+import '../bounded_window.dart';
 import 'timing.dart';
 
 /// Resolves bearer tokens to their [HeadlessAuthGrant] using constant-time
@@ -17,11 +18,9 @@ class TokenResolver {
   final Duration failureWindow;
   final DateTime Function() _now;
 
-  // Per-client failure counters. Kept small (LRU-evicted) since it grows on
-  // bad-token attempts only.
-  final LinkedHashMap<String, _FailureBucket> _failureBuckets =
-      LinkedHashMap<String, _FailureBucket>();
-  static const int _maxFailureBuckets = 1024;
+  final RecencyBoundedMap<String, SlidingWindow> _failures = RecencyBoundedMap(
+    maxEntries: 1024,
+  );
 
   TokenResolver({
     required Map<String, HeadlessAuthGrant> tokensByValue,
@@ -32,10 +31,6 @@ class TokenResolver {
          tokensByValue,
        ),
        _now = now ?? DateTime.now;
-
-  bool get isEmpty => _tokensByValue.isEmpty;
-  bool get isNotEmpty => _tokensByValue.isNotEmpty;
-  int get tokenCount => _tokensByValue.length;
 
   /// Resolve [presented] to a grant using constant-time comparison.
   /// Returns `null` if the token is missing, empty, or no match found.
@@ -57,47 +52,24 @@ class TokenResolver {
   /// Returns true iff [clientKey] is currently rate-limited from making
   /// further token-comparison attempts.
   bool isRateLimited(String clientKey) {
-    final bucket = _failureBuckets[clientKey];
-    if (bucket == null) return false;
-    bucket.prune(_now(), failureWindow);
-    return bucket.failures.length >= maxFailuresPerWindow;
+    final failures = _failures[clientKey];
+    if (failures == null) return false;
+    failures.prune(_now());
+    return failures.count >= maxFailuresPerWindow;
   }
 
   void recordFailure(String clientKey) {
     final now = _now();
-    var bucket = _failureBuckets.remove(clientKey);
-    bucket ??= _FailureBucket();
-    bucket.prune(now, failureWindow);
-    bucket.failures.add(now);
-    _failureBuckets[clientKey] = bucket;
-    while (_failureBuckets.length > _maxFailureBuckets) {
-      _failureBuckets.remove(_failureBuckets.keys.first);
-    }
+    final failures =
+        _failures.remove(clientKey) ?? SlidingWindow(failureWindow);
+    failures
+      ..prune(now)
+      ..add(now);
+    _failures[clientKey] = failures;
   }
 
   /// Clears failure tracking for [clientKey] (e.g. after a success).
   void clearFailures(String clientKey) {
-    _failureBuckets.remove(clientKey);
-  }
-
-  /// Distinct coarse-scope names across all configured grants, in stable
-  /// order. Surfaced on `/api/info` for back-compat — a fine-grained grant
-  /// reports as its [HeadlessAuthGrant.coarseScope] projection.
-  List<String> distinctCoarseScopeNames() {
-    final seen = <HeadlessTokenScope>{};
-    for (final grant in _tokensByValue.values) {
-      seen.add(grant.coarseScope);
-    }
-    return (seen.toList()..sort((a, b) => a.index.compareTo(b.index)))
-        .map(headlessTokenScopeName)
-        .toList();
-  }
-}
-
-class _FailureBucket {
-  final List<DateTime> failures = [];
-
-  void prune(DateTime now, Duration window) {
-    failures.removeWhere((t) => now.difference(t) > window);
+    _failures.remove(clientKey);
   }
 }

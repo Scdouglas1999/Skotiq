@@ -23,12 +23,12 @@
 // a signal to abandon their cached job ids.
 
 import 'dart:async';
-import 'dart:math';
 
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_remote_protocol/wire_models.dart'
     show JobOperation, JobState;
+import 'package:uuid/uuid.dart';
 
 /// Snapshot of a single long-running operation. Instances are immutable;
 /// mutation goes through [JobManager] which builds a new snapshot on each
@@ -252,9 +252,6 @@ class JobManager {
   /// to every WebSocket subscriber.
   final void Function(SkotiqEvent event) _emitEvent;
 
-  /// Random source for UUID v4 generation. We avoid `package:uuid` so
-  /// this module has no new dependency — RFC 4122 §4.4 is small enough
-  /// to inline.
   final String Function() _generateJobId;
 
   final StreamController<Job> _changes = StreamController<Job>.broadcast(
@@ -271,7 +268,7 @@ class JobManager {
     String Function()? generateJobId,
   }) : _emitEvent = emitEvent,
        _now = now ?? DateTime.now,
-       _generateJobId = generateJobId ?? _defaultUuidV4Generator;
+       _generateJobId = generateJobId ?? const Uuid().v4;
 
   /// Stream of [Job] snapshots emitted on every state change. Internal to
   /// the server (event broadcast is the public API); exposed for tests.
@@ -588,18 +585,3 @@ class JobManager {
     _emitEvent(event);
   }
 }
-
-/// Default RFC 4122 §4.4 UUID v4 generator.
-String _defaultUuidV4Generator() {
-  final rng = _secureRng;
-  final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-  bytes[6] = (bytes[6] & 0x0F) | 0x40;
-  bytes[8] = (bytes[8] & 0x3F) | 0x80;
-  String hex(int n) => n.toRadixString(16).padLeft(2, '0');
-  final h = bytes.map(hex).join();
-  return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
-      '${h.substring(12, 16)}-${h.substring(16, 20)}-'
-      '${h.substring(20)}';
-}
-
-final Random _secureRng = Random.secure();

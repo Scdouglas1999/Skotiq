@@ -14,6 +14,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_desktop/headless_api/auth_policy.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api/handlers/imaging_handlers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
 import 'package:skotiq_desktop/headless_api/request_context.dart';
@@ -84,7 +85,7 @@ void main() {
                 'catalogPath': '/opt/astap/catalogs',
                 'solverChoice': 'astap',
               }),
-              context: _grant(HeadlessTokenScope.admin),
+              context: _grant(ApiScope.admin),
             ),
           ),
         );
@@ -154,7 +155,7 @@ void main() {
       });
 
       Future<Response> saveConfig(
-        HeadlessTokenScope scope, {
+        ApiScope scope, {
         required String astapPath,
         String catalogPath = '',
         String solverChoice = 'astap',
@@ -174,7 +175,7 @@ void main() {
         ),
       );
 
-      Future<Response> verify(HeadlessTokenScope scope, String path) =>
+      Future<Response> verify(ApiScope scope, String path) =>
           translateHandlerErrors(
             localHandlers.handleVerifyPlateSolver(
               Request(
@@ -189,7 +190,7 @@ void main() {
       test('a link without admin access keeps the solver path but changes '
           'the rest of the solver setup', () async {
         var response = await saveConfig(
-          HeadlessTokenScope.control,
+          ApiScope.control,
           astapPath: '/tmp/not-astap',
         );
         expect(response.statusCode, HttpStatus.forbidden);
@@ -199,7 +200,7 @@ void main() {
         expect(backend.saved?.astapPath, '/opt/astap/astap');
 
         response = await saveConfig(
-          HeadlessTokenScope.control,
+          ApiScope.control,
           astapPath: '/opt/astap/astap',
           catalogPath: '/opt/astap/d50',
           solverChoice: 'auto',
@@ -209,7 +210,7 @@ void main() {
         expect(backend.saved?.choice, PlateSolverChoice.auto);
 
         response = await saveConfig(
-          HeadlessTokenScope.admin,
+          ApiScope.admin,
           astapPath: '/usr/local/bin/astap',
         );
         expect(response.statusCode, HttpStatus.ok);
@@ -218,15 +219,15 @@ void main() {
 
       test('a link without admin access verifies only the solvers the host '
           'is set to use', () async {
-        var response = await verify(HeadlessTokenScope.control, '/usr/bin/id');
+        var response = await verify(ApiScope.control, '/usr/bin/id');
         expect(response.statusCode, HttpStatus.forbidden);
         expect(backend.verified, isEmpty);
 
-        response = await verify(HeadlessTokenScope.control, '/opt/astap/astap');
+        response = await verify(ApiScope.control, '/opt/astap/astap');
         expect(response.statusCode, HttpStatus.ok);
-        response = await verify(HeadlessTokenScope.control, '/detected/solve');
+        response = await verify(ApiScope.control, '/detected/solve');
         expect(response.statusCode, HttpStatus.ok);
-        response = await verify(HeadlessTokenScope.admin, '/usr/bin/id');
+        response = await verify(ApiScope.admin, '/usr/bin/id');
         expect(response.statusCode, HttpStatus.ok);
         expect(backend.verified, [
           '/opt/astap/astap',
@@ -768,7 +769,7 @@ Future<void> _pumpUntil(bool Function() condition) async {
   expect(condition(), isTrue);
 }
 
-Map<String, Object> _grant(HeadlessTokenScope scope) => {
+Map<String, Object> _grant(ApiScope scope) => {
   authGrantContextKey: HeadlessAuthGrant.fromCoarse(scope),
 };
 

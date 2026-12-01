@@ -18,6 +18,9 @@ import '../headless_api/handler_test_helpers.dart';
 import 'package:skotiq_remote_protocol/host.dart' show PairingDatabase;
 import 'package:shelf/shelf.dart';
 
+/// The keys of every 429 the host answers, whichever limiter refused.
+const _rateLimitedKeys = {'code', 'message', 'retryAfterSecs', 'requestId'};
+
 void main() {
   group('headlessRateLimitClientKey', () {
     test(
@@ -147,7 +150,10 @@ void main() {
             forwardedFor: '203.0.113.99',
           );
           expect(locked.statusCode, HttpStatus.tooManyRequests);
-          expect(locked.body['error'], 'Pairing attempts temporarily locked');
+          expect(locked.body.keys.toSet(), _rateLimitedKeys);
+          expect(locked.body['code'], 'rate_limited');
+          expect(locked.body['message'], 'Pairing attempts temporarily locked');
+          expect(locked.body['retryAfterSecs'], greaterThan(0));
         } finally {
           client.close(force: true);
           await server.stop();
@@ -200,7 +206,10 @@ void main() {
             forwardedFor: '198.51.100.250',
           );
           expect(shed.statusCode, HttpStatus.tooManyRequests);
-          expect(shed.body['error'], 'Rate limit exceeded');
+          expect(shed.body.keys.toSet(), _rateLimitedKeys);
+          expect(shed.body['code'], 'rate_limited');
+          expect(shed.body['message'], 'Too many authentication failures');
+          expect(shed.body['retryAfterSecs'], 60);
         } finally {
           client.close(force: true);
           await server.stop();

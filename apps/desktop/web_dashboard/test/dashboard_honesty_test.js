@@ -613,9 +613,8 @@ function loadApi(fetchStub) {
 }
 
 const RATE_LIMIT_BODY = JSON.stringify({
-  code: 'rate_limited', error: 'Rate limit exceeded',
-  message: 'Token token-6e609b0e exceeded read bucket',
-  bucket: 'read', maxRequests: 60, retryAfterSecs: 3, retryAfterSeconds: 3,
+  bucket: 'read', maxRequests: 60, code: 'rate_limited',
+  message: 'Token token-6e609b0e exceeded read bucket', retryAfterSecs: 3,
   requestId: 'dash-abc',
 });
 

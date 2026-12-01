@@ -48,4 +48,17 @@ void main() {
 
     expect(received, ['native:zwo:0']);
   });
+
+  test('a handler that does not take its path parameters fails the table', () {
+    expect(
+      () => RouteTable.only(
+        _Routes({
+          ImagingApi.clearDeviceImage:
+              (Request request, String deviceId, String extra) =>
+                  Response.ok(''),
+        }),
+      ),
+      throwsStateError,
+    );
+  });
 }

@@ -194,9 +194,9 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
     final params = request.url.queryParameters;
 
     final cameraId = params['cameraId'];
-    final width = _parseIntParam(params, 'width');
-    final height = _parseIntParam(params, 'height');
-    final bucket = _parseIntParam(params, 'temperatureBucketDecicelsius');
+    final width = optionalQueryInt(params, 'width');
+    final height = optionalQueryInt(params, 'height');
+    final bucket = optionalQueryInt(params, 'temperatureBucketDecicelsius');
 
     final db = _database;
     var query = db.select(db.defectMaps);
@@ -232,7 +232,7 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
   ///
   /// `?format=json` — returns metadata + base64 bitmap in a JSON wrapper.
   Future<Response> handleGetDefectMap(Request request, String id) async {
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
     final format = (request.url.queryParameters['format'] ?? 'binary')
         .toLowerCase();
 
@@ -444,7 +444,7 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
 
   /// DELETE /api/calibration/defect-maps/{id}?deleteFile=true
   Future<Response> handleDeleteDefectMap(Request request, String id) async {
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
     _logInfo('[API] DELETE /api/calibration/defect-maps/$iid');
     final deleteFile =
         request.url.queryParameters['deleteFile']?.toLowerCase() == 'true';
@@ -513,7 +513,7 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
   /// against the source file. Returns 409 when the source path is unset
   /// or no longer on disk.
   Future<Response> handleRegenerateDefectMap(Request request, String id) async {
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
     _logInfo('[API] POST /api/calibration/defect-maps/$iid/regenerate');
 
     final db = _database;
