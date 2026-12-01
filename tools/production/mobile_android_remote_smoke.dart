@@ -265,10 +265,9 @@ Future<void> _verifyHeadlessPreconditions(
 ) async {
   final info = await _request(client, baseUri, '/api/info');
   _expectStatus('/api/info', info, HttpStatus.ok);
-  final expectedVersion = skotiqRelease;
-  if (info.json['version'] != expectedVersion) {
+  if (info.json['version'] != skotiqRelease) {
     throw StateError(
-      'Expected app version $expectedVersion, got ${info.json['version']}',
+      'Expected app version $skotiqRelease, got ${info.json['version']}',
     );
   }
 
