@@ -365,9 +365,8 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     _set(EonPhase.capturing, 'Taking calibration frames', report);
     await _rig.notify('End-of-night calibration started', plannedText);
 
-    // The slot the wheel was on before the darks, so it can be put back
-    // however the run ends: a stopped run once left it on the dark slot and
-    // the next night's centering frames were all taken through it.
+    // The slot the wheel was on before the darks is put back however the run
+    // ends, so no later frame is taken through the dark slot.
     final filterBefore = darkSlot == null ? null : await _readFilterPosition();
     _runInFlight = true;
     final EonRunResult result;
