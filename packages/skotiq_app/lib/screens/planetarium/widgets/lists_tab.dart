@@ -6,12 +6,12 @@ import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../../utils/authority_bound_dialog.dart';
 import '../../../utils/count_label.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../../../services/observing_list_sequence.dart';
 
 class ListsTab extends ConsumerStatefulWidget {
   final SkotiqColors colors;
@@ -710,29 +710,4 @@ class _ExportToSequenceButtonState
       if (mounted) setState(() => _exporting = false);
     }
   }
-}
-
-/// A sequence named [name] with one target header per list item, in list
-/// order, under its root.
-Sequence observingListSequence(String name, List<ObservingListItem> items) {
-  final root = InstructionSetNode(name: 'Sequence');
-  final headers = [
-    for (var i = 0; i < items.length; i++)
-      TargetHeaderNode(
-        name: items[i].objectName,
-        targetName: items[i].objectName,
-        raHours: items[i].ra,
-        decDegrees: items[i].dec,
-        parentId: root.id,
-        orderIndex: i,
-      ),
-  ];
-  return Sequence.create(
-    name: name,
-    rootNodeId: root.id,
-    nodes: {
-      root.id: root.copyWith(childIds: [for (final h in headers) h.id]),
-      for (final header in headers) header.id: header,
-    },
-  );
 }
