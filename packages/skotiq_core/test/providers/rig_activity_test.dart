@@ -117,6 +117,15 @@ void main() {
   RigActivity? heldFor(RigActivity starting) =>
       rigHeldBy(container.read, starting: starting);
 
+  final starts = [
+    for (final activity in RigActivity.values)
+      if (!activity.isManualCommand) activity,
+  ];
+  final commands = [
+    for (final activity in RigActivity.values)
+      if (activity.isManualCommand) activity,
+  ];
+
   void flip(FlipExecutionState state) => container
       .read(flipMonitorProgressProvider.notifier)
       .update((p) => p.copyWith(state: state));
@@ -195,20 +204,152 @@ void main() {
     for (final MapEntry(key: holder, value: expected) in table.entries) {
       test(holder, () {
         final (take, end) = holders[holder]!;
-        for (final starting in RigActivity.values) {
+        for (final starting in starts) {
           expect(heldFor(starting), isNull, reason: 'free before $holder');
         }
         take();
         expect({
-          for (final starting in RigActivity.values)
-            starting: heldFor(starting),
+          for (final starting in starts) starting: heldFor(starting),
         }, expected);
         end();
-        for (final starting in RigActivity.values) {
+        for (final starting in starts) {
           expect(heldFor(starting), isNull, reason: '$holder ended');
         }
       });
     }
+  });
+
+  group('a manual command is asked of the run alone', () {
+    // run state -> refused?
+    const table = <SequenceExecutionState, bool>{
+      SequenceExecutionState.idle: false,
+      SequenceExecutionState.running: true,
+      SequenceExecutionState.paused: false,
+      SequenceExecutionState.recovering: true,
+      SequenceExecutionState.stopping: true,
+      SequenceExecutionState.stopFailed: true,
+      SequenceExecutionState.finalizing: false,
+      SequenceExecutionState.completed: false,
+      SequenceExecutionState.failed: false,
+      SequenceExecutionState.cleanupFailed: false,
+    };
+
+    test('each run state', () {
+      expect(table.keys.toSet(), SequenceExecutionState.values.toSet());
+      for (final MapEntry(key: state, value: refused) in table.entries) {
+        run(state);
+        for (final command in commands) {
+          final held = manualCommandRefusal(container.read, command);
+          expect(held != null, refused, reason: '$command while $state');
+          expect(
+            heldFor(command),
+            refused ? RigActivity.sequence : null,
+            reason: '$command while $state',
+          );
+        }
+      }
+    });
+
+    test('the refusal says what to do, as the run says it of autofocus', () {
+      run(SequenceExecutionState.running);
+      final held = manualCommandRefusal(
+        container.read,
+        RigActivity.focuserMove,
+      )!;
+      expect(held.activity, RigActivity.sequence);
+      expect(held.command, RigActivity.focuserMove);
+      expect(
+        held.message,
+        'A sequence is running. Pause it to move the focuser by hand.',
+      );
+    });
+
+    test('a start still under way refuses it', () {
+      container.read(runRecordProvider.notifier).setLaunching(true);
+      expect(
+        manualCommandRefusal(container.read, RigActivity.slew)?.message,
+        startsWith('A sequence is starting.'),
+      );
+    });
+
+    test('flats, a flip and a manual capture do not refuse it', () {
+      container.read(flatWizardProvider.notifier).reserveStartPrompt();
+      flip(FlipExecutionState.executing);
+      manualCapture(true);
+      for (final command in commands) {
+        expect(heldFor(command), isNull, reason: '$command');
+      }
+    });
+
+    group('sent on the run\'s own host', () {
+      setUp(() {
+        when(
+          () => backend.sequencerHoldForAction(holder: any(named: 'holder')),
+        ).thenAnswer((_) async {});
+        when(
+          () =>
+              backend.sequencerReleaseActionHold(holder: any(named: 'holder')),
+        ).thenAnswer((_) async => true);
+      });
+
+      Future<List<String>> send() async {
+        final steps = <String>[];
+        await sendManualCommand(
+          container.read,
+          RigActivity.focuserMove,
+          () async => steps.add('move'),
+          holdsRunOn: backend,
+        );
+        return steps;
+      }
+
+      test('a paused run is held for the command and left paused', () async {
+        run(SequenceExecutionState.paused);
+        expect(await send(), ['move']);
+        verifyInOrder([
+          () => backend.sequencerHoldForAction(holder: 'manual focuser move'),
+          () =>
+              backend.sequencerReleaseActionHold(holder: 'manual focuser move'),
+        ]);
+        verifyNever(
+          () => backend.sequencerEndActionHold(holder: any(named: 'holder')),
+        );
+      });
+
+      test('a run another action holds keeps that hold', () async {
+        run(SequenceExecutionState.paused);
+        container.read(runRecordProvider.notifier).setHeldByAction(true);
+        expect(await send(), ['move']);
+        verifyNever(
+          () => backend.sequencerHoldForAction(holder: any(named: 'holder')),
+        );
+        verifyNever(
+          () =>
+              backend.sequencerReleaseActionHold(holder: any(named: 'holder')),
+        );
+      });
+
+      test('no run: nothing is held', () async {
+        expect(await send(), ['move']);
+        verifyNever(
+          () => backend.sequencerHoldForAction(holder: any(named: 'holder')),
+        );
+      });
+
+      test('a running run refuses it and nothing is sent', () async {
+        run(SequenceExecutionState.running);
+        await expectLater(send(), throwsA(isA<RigHeld>()));
+        verifyNever(
+          () => backend.sequencerHoldForAction(holder: any(named: 'holder')),
+        );
+      });
+    });
+
+    test('a manual command never holds the rig for a start', () {
+      for (final starting in starts) {
+        expect(heldFor(starting), isNull);
+      }
+    });
   });
 
   group('each start refuses the activities it did not before', () {
@@ -339,7 +480,7 @@ void main() {
     test('a run that failed', () {
       run(SequenceExecutionState.running);
       run(SequenceExecutionState.failed);
-      for (final starting in RigActivity.values) {
+      for (final starting in starts) {
         expect(heldFor(starting), isNull);
       }
     });
