@@ -192,7 +192,7 @@ class CrashRecoveryService {
   /// delivery row is live only while its delivery call runs, so none is run
   /// again from its row: the delivery retry re-attempts every file whose
   /// attempt was recorded, and a night-end run that still owes the delivery
-  /// sends it again.
+  /// sends only the files no earlier delivery of the build started.
   Future<void> _endInterruptedDeliveries(List<DarkroomJob> running) async {
     var ended = 0;
     for (final job in running) {

@@ -188,6 +188,10 @@ class DeliveryRunReport {
   int get alreadyDelivered =>
       destinations.fold<int>(0, (sum, d) => sum + d.alreadyDelivered);
 
+  /// Files that are at their destinations: sent by this pass, or by an
+  /// earlier one.
+  int get arrived => delivered + alreadyDelivered;
+
   /// Files published for a peer that has not pulled them yet.
   int get awaitingPull =>
       destinations.fold<int>(0, (sum, d) => sum + d.awaitingPull);
@@ -317,6 +321,7 @@ class DeliveryService {
         await _runDestination(
           destination: destination,
           jobId: set.jobId,
+          earlierJobIds: set.earlierJobIds,
           files: selected,
           isCancelled: isCancelled,
         ),
@@ -581,6 +586,7 @@ class DeliveryService {
   Future<DeliveryDestinationReport> _runDestination({
     required ArtifactDestination destination,
     required int jobId,
+    required List<int> earlierJobIds,
     required List<DeliveryFile> files,
     required DeliveryCancellation? isCancelled,
   }) async {
@@ -620,6 +626,15 @@ class DeliveryService {
     }
 
     for (final file in files) {
+      if (await _earlierDeliveryOwns(
+        targetId: targetId,
+        earlierJobIds: earlierJobIds,
+        file: file,
+        destination: destination,
+        tally: tally,
+      )) {
+        continue;
+      }
       if (_stopRequested(isCancelled)) {
         await _recordStillOwed(
           targetId: targetId,
@@ -642,6 +657,60 @@ class DeliveryService {
 
     await _closeQuietly(transport, tally);
     return tally.build();
+  }
+
+  /// Whether an earlier delivery of the same artifacts journalled [file] for
+  /// this destination, so this pass leaves it to that delivery: counted as
+  /// already delivered when it arrived, and as owed (awaiting the pull on a
+  /// peer) when the retry sweep still re-attempts it under the earlier job.
+  /// A file the earlier delivery gave up on is this pass's to send. When the
+  /// journal cannot be read the file is not sent, as when the attempt cannot
+  /// be recorded.
+  Future<bool> _earlierDeliveryOwns({
+    required int targetId,
+    required List<int> earlierJobIds,
+    required DeliveryFile file,
+    required ArtifactDestination destination,
+    required _Tally tally,
+  }) async {
+    for (final earlier in earlierJobIds) {
+      final DeliveryJournalEntry? entry;
+      try {
+        entry = await _journalWrite(
+          () => _journal.getEntry(
+            targetId: targetId,
+            jobId: earlier,
+            filePath: file.sourcePath,
+          ),
+        );
+      } catch (error, stack) {
+        _journalWriteRefused(
+          what: 'the read of the earlier delivery row for ${file.fileName}',
+          filePath: file.sourcePath,
+          detail: 'The file was not sent',
+          error: error,
+          stack: stack,
+          tally: tally,
+        );
+        return true;
+      }
+      switch (entry?.state) {
+        case DeliveryAttemptState.delivered:
+          tally.alreadyDelivered++;
+          return true;
+        case DeliveryAttemptState.retrying:
+          if (destination.kind == ArtifactDestinationKind.peer) {
+            tally.awaitingPull++;
+          } else {
+            tally.retrying++;
+          }
+          return true;
+        case DeliveryAttemptState.failed:
+        case null:
+          continue;
+      }
+    }
+    return false;
   }
 
   Future<DeliveryDestinationReport> _sweepDestination({

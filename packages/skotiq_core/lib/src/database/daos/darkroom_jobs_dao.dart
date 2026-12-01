@@ -43,11 +43,14 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
 
   /// Queue a job and return its id. The row starts
   /// [DarkroomJobState.queued] at zero progress with no attempts spent.
+  /// [payload] is what the job is for, where its kind keeps one (a delivery's
+  /// build).
   Future<int> enqueue({
     int? sessionId,
     DarkroomJobKind kind = DarkroomJobKind.dawn,
     String? note,
     DateTime? createdAt,
+    Map<String, Object?>? payload,
   }) {
     if (kind.isDocument) {
       throw ArgumentError.value(
@@ -67,9 +70,33 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
           note: Value(note),
           attempts: const Value(0),
           createdAt: at,
+          payloadJson: Value(payload == null ? null : jsonEncode(payload)),
         ),
       ),
     );
+  }
+
+  /// The ids of the deliveries of the build of [target] that night-end run
+  /// [nightRunId] made, oldest first.
+  Future<List<int>> deliveriesOfBuild({
+    required String nightRunId,
+    required String target,
+  }) async {
+    final rows =
+        await (select(darkroomJobs)
+              ..where(
+                (j) =>
+                    j.kind.equals(DarkroomJobKind.delivery.wire) &
+                    const CustomExpression<String>(
+                      r"json_extract(payload_json, '$.nightRunId')",
+                    ).equals(nightRunId) &
+                    const CustomExpression<String>(
+                      r"json_extract(payload_json, '$.target')",
+                    ).equals(target),
+              )
+              ..orderBy([(j) => OrderingTerm.asc(j.id)]))
+            .get();
+    return [for (final row in rows) row.id];
   }
 
   Future<DarkroomJob?> getById(int id) async {

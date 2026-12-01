@@ -508,8 +508,8 @@ class NightEndRunner {
       final line = delivered == null || delivered.destinations.isEmpty
           ? 'No delivery destination is set up; the files are in '
                 '${job.directory}.'
-          : 'Delivered ${delivered.delivered} file'
-                '${delivered.delivered == 1 ? '' : 's'} to '
+          : 'Delivered ${delivered.arrived} file'
+                '${delivered.arrived == 1 ? '' : 's'} to '
                 '${delivered.destinations.length} destination'
                 '${delivered.destinations.length == 1 ? '' : 's'}.';
       return NightEndStep(
