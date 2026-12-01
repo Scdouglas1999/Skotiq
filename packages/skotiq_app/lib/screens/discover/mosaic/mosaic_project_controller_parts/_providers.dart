@@ -203,13 +203,7 @@ MosaicCaptureLauncher buildMosaicCaptureLauncher(Ref ref) {
 
     // Capture is pressed on the project screen, so the pre-flight checks are
     // shown on the app's window; with no window they run beside the start.
-    final uiContext = ref
-        .read(appRouterProvider)
-        .routerDelegate
-        .navigatorKey
-        .currentState
-        ?.overlay
-        ?.context;
+    final uiContext = appUiContext(ref.read);
     await ref.read(sequenceActionServiceProvider).startOwnedPlan(
           sequence,
           ActivePlanOwner.mosaic,

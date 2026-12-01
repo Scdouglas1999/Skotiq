@@ -7,7 +7,7 @@ import 'package:skotiq_core/providers.dart';
 
 import '../screens/equipment/dialogs/fujifilm_disclaimer_dialog.dart';
 import '../utils/startup_surface_queue.dart';
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 
 /// Shows the Fujifilm notice once after a Fujifilm camera connected without
 /// anyone being asked: auto-connect at launch connects every camera of the
@@ -52,7 +52,7 @@ class _FujifilmNoticeAfterConnectState
     if (deviceId == null || !isFujifilmDevice(deviceId, camera.deviceName)) {
       return;
     }
-    final uiContext = resolveStartupUiContext(ref, context);
+    final uiContext = appUiContext(ref.read, context);
     if (uiContext == null || !uiContext.mounted) {
       // The router has not built its Navigator yet; try again next frame.
       if (waits >= _maxNavigatorWaits) return;

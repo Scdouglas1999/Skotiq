@@ -48,6 +48,13 @@ void main() {
       expect(_entry(runCriticalAlertPushProvider).roles, hosts);
     });
 
+    test('the runtime mirror runs where the rig is', () {
+      expect(
+        _entry(hostRuntimeMirrorProvider).roles,
+        {LaunchRole.hostGui, LaunchRole.hostDaemon},
+      );
+    });
+
     test('host-only work runs on the daemon as well as the GUI host', () {
       for (final provider in <ProviderListenable<Object?>>[
         focuserTempCompensationProvider,

@@ -336,9 +336,11 @@ final List<AlwaysOnService> alwaysOnServices = [
 
   // Host and client kept in step.
   AlwaysOnService(
-    'runtime mirror (host)',
+    'runtime mirror',
     hostRuntimeMirrorProvider,
-    _everyRole,
+    // A host GUI linked to another rig publishes nothing; the provider waits
+    // for its own rig to be back.
+    _hosts,
     'devices, guider, open plan, solves, centering, autofocus and the frame '
         'on screen published to linked clients',
   ),

@@ -11,7 +11,7 @@ import 'package:skotiq_core/services.dart';
 import '../utils/authority_bound_dialog.dart';
 import '../utils/startup_surface_queue.dart';
 import 'host_startup_question.dart';
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 import 'quick_start_dialog.dart';
 import 'session_recovery_dialog.dart';
 import '../utils/snackbar_helper.dart';
@@ -257,7 +257,7 @@ class _QuickStartCheckerState extends ConsumerState<QuickStartChecker> {
     }
   }
 
-  BuildContext? get _uiContext => resolveStartupUiContext(ref, context);
+  BuildContext? get _uiContext => appUiContext(ref.read, context);
 
   void _scheduleRecheck() {
     if (!mounted || _recheckScheduled) return;

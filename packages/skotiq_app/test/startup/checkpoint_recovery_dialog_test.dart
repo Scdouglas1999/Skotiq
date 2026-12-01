@@ -21,7 +21,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/shell/app_shell.dart';
+import 'package:skotiq_app/startup/checkpoint_recovery_launcher.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart' show NetworkBackend;
 import 'package:skotiq_core/models.dart' show CheckpointInfo;

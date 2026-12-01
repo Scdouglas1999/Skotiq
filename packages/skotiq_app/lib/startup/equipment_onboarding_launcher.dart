@@ -8,7 +8,7 @@ import 'package:skotiq_core/providers.dart';
 import '../router/app_router.dart';
 import '../router/app_routes.dart';
 import '../utils/startup_surface_queue.dart';
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 import '../utils/snackbar_helper.dart';
 
 /// Wraps the app shell and routes a brand-new user (no profiles, no
@@ -114,7 +114,7 @@ class _EquipmentOnboardingLauncherState
         fields: {'stackTrace': stackTrace.toString()},
       );
       if (!mounted) return;
-      final uiContext = resolveStartupUiContext(ref, context);
+      final uiContext = appUiContext(ref.read, context);
       if (uiContext == null || !uiContext.mounted) return;
       final messenger = ScaffoldMessenger.maybeOf(uiContext);
       messenger?.clearSnackBars();

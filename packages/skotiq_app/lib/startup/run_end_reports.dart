@@ -7,7 +7,7 @@ import 'package:skotiq_core/utils.dart';
 
 import '../screens/sequencer/widgets/notes_panel.dart';
 import '../screens/sequencer/widgets/session_report_dialog.dart';
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 
 /// Which run ends this window reports: those of runs it saw under way, each
 /// run once.
@@ -106,7 +106,7 @@ class _RunEndReportsState extends ConsumerState<RunEndReports> {
           );
       return;
     }
-    final ui = resolveStartupUiContext(ref, context);
+    final ui = appUiContext(ref.read, context);
     if (ui == null || !ui.mounted) return;
     SessionReportDialog.show(ui, sessionId, runId: runId);
     _promptForNote(runId);
@@ -146,7 +146,7 @@ class _RunEndReportsState extends ConsumerState<RunEndReports> {
             autofocusRuns: liveStats.autofocusRuns,
             meridianFlips: liveStats.meridianFlips,
           );
-    final ui = resolveStartupUiContext(ref, context);
+    final ui = appUiContext(ref.read, context);
     if (ui == null || !ui.mounted) return;
     await showDialog<void>(
       context: ui,

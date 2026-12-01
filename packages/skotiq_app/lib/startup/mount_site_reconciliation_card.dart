@@ -7,12 +7,12 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../utils/startup_surface_queue.dart';
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 
 /// Watches for a pending site/time disagreement and puts the card up once.
 ///
 /// Mounted high in the app shell, above the router's Navigator, so the card
-/// is shown through the context [resolveStartupUiContext] finds below it.
+/// is shown through the context [appUiContext] finds below it.
 /// Kept separate from the card so the card itself stays a plain widget that
 /// can be previewed with fixture data.
 class MountSiteReconciliationListener extends ConsumerStatefulWidget {
@@ -47,7 +47,7 @@ class _MountSiteReconciliationListenerState
   /// reading the first one must not stack a second on top of it.
   void _show(MountSiteReconciliation comparison, {int waits = 0}) {
     if (_showing || !mounted) return;
-    final uiContext = resolveStartupUiContext(ref, context);
+    final uiContext = appUiContext(ref.read, context);
     if (uiContext == null || !uiContext.mounted) {
       // The router has not built its Navigator yet; try again next frame.
       if (waits >= _maxNavigatorWaits) return;

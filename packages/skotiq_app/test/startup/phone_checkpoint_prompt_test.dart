@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_app/screens/shell/app_shell.dart';
+import 'package:skotiq_app/startup/checkpoint_recovery_launcher.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
@@ -116,14 +116,15 @@ Future<ProviderContainer> _mountPhone(
       ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,
-        home: const AppShell(child: SizedBox.shrink()),
+        home: const CheckpointRecoveryLauncher(child: SizedBox.shrink()),
       ),
     ),
   );
   await tester.pump();
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
-  return ProviderScope.containerOf(tester.element(find.byType(AppShell)));
+  return ProviderScope.containerOf(
+      tester.element(find.byType(CheckpointRecoveryLauncher)));
 }
 
 Future<void> _unmount(WidgetTester tester) async {

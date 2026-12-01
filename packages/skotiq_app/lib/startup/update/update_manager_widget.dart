@@ -11,6 +11,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
 import '../../services/app_update.dart';
+import '../app_ui_context.dart';
 import 'update_dialogs.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -18,22 +19,14 @@ import 'package:skotiq_core/utils.dart';
 ///
 /// This widget should be placed inside MaterialApp's builder. It uses
 /// a Stack-based approach to show update banners (no Overlay required).
-///
-/// The builder sits above the app's Navigator, so the dialogs (update
-/// available, download progress, ready to install) need [navigatorKey] to
-/// reach it. Without one they cannot open: every call threw "Navigator
-/// operation requested with a context that does not include a Navigator",
-/// and the offer the whole prompt gate exists to time was never seen.
+/// Its dialogs (update available, download progress, ready to install) open
+/// on [appUiContext].
 class UpdateManagerWidget extends ConsumerStatefulWidget {
   final Widget child;
-
-  /// The app's root Navigator, used when this widget is mounted above it.
-  final GlobalKey<NavigatorState>? navigatorKey;
 
   const UpdateManagerWidget({
     super.key,
     required this.child,
-    this.navigatorKey,
   });
 
   @override
@@ -54,9 +47,8 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
   static const _disabledUpdatesLog =
       '[UpdateManager] No update source configured, skipping update checks';
 
-  /// Reads `sourceConfigured` rather than the server URL: a build reading
-  /// GitHub Releases has no server URL, and testing the URL here was what
-  /// kept the whole update flow switched off in every shipped build.
+  /// A build reading GitHub Releases has no server URL, so the source, not
+  /// the URL, says whether updates are configured.
   bool _isUpdateConfigured() => ref.read(updateProvider).sourceConfigured;
 
   @override
@@ -66,7 +58,6 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
     _stagedCheckTimer =
         Timer(const Duration(seconds: 1), _checkForStagedUpdate);
 
-    // Check for updates on startup after a short delay
     _updateCheckTimer = Timer(const Duration(seconds: 3), _checkForUpdates);
 
     _lanUpdateFailures =
@@ -157,7 +148,6 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
       _errorMessage = error;
     });
 
-    // Auto-dismiss after 10 seconds
     _bannerDismissTimer = Timer(const Duration(seconds: 10), () {
       if (mounted && generation == _bannerGeneration) {
         _hideBanner();
@@ -182,12 +172,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
     await updateNotifier.checkForUpdatesIfDue();
   }
 
-  /// A context below the app's Navigator, or null when there is none yet.
-  BuildContext? _dialogContext() {
-    if (Navigator.maybeOf(context) != null) return context;
-    final key = widget.navigatorKey;
-    return key?.currentState?.overlay?.context ?? key?.currentContext;
-  }
+  BuildContext? _dialogContext() => appUiContext(ref.read, context);
 
   void _showUpdateAvailableDialog(UpdateState state) {
     if (_hasShownUpdateDialog) return;
@@ -268,7 +253,6 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
         builder: (context, ref, _) {
           final currentState = ref.watch(updateProvider);
           if (currentState.status == UpdateStatus.staged) {
-            // Download complete, close this dialog and show ready dialog
             if (!dialogClosed) {
               dialogClosed = true;
               Future.microtask(() {
@@ -405,13 +389,9 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
               break;
             }
             // A download, verification included, ends in the download
-            // dialog.
-            if (previous?.status == UpdateStatus.downloading ||
-                previous?.status == UpdateStatus.verifying) {
-              // Will be handled by download dialog
-            } else {
-              // A LAN push: a banner, because dialogs do not work in the
-              // MaterialApp.builder context.
+            // dialog; a LAN push gets a banner.
+            if (previous?.status != UpdateStatus.downloading &&
+                previous?.status != UpdateStatus.verifying) {
               _showReadyBanner(
                 next.availableUpdate?.version ?? 'Unknown',
               );
@@ -427,7 +407,6 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
                 'Error: ${next.errorMessage}',
                 source: 'UpdateManager',
               );
-              // Show error in banner instead of snackbar (more reliable in builder context)
               _showErrorBanner(next.errorMessage!);
             }
             break;
@@ -437,7 +416,6 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
       }
     });
 
-    // Use Stack to show banner without needing Overlay
     return Stack(
       children: [
         widget.child,
@@ -496,7 +474,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
           Positioned(
             top: 80,
             right: 16,
-            width: 320, // Fixed width to avoid unbounded constraints
+            width: 320,
             child: Material(
               color: Colors.transparent,
               child: UpdateReadyBanner(
