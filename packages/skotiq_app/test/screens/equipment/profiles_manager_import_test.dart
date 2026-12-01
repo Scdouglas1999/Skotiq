@@ -86,24 +86,17 @@ void main() {
   testWidgets('profile import completion after disposal is ignored',
       (tester) async {
     final pick = Completer<XFile?>();
+    final picker = FakePathPicker(onOpenFile: (_) => pick.future);
     await pumpAppScreen(
       tester,
       const ProfilesManager(),
-      extraOverrides: [
-        pathPickerProvider.overrideWithValue(
-          FakePathPicker(
-            onOpenFile: (request) {
-              expect(request.typeLabels, ['JSON files']);
-              expect(request.extensions, ['json']);
-              return pick.future;
-            },
-          ),
-        ),
-      ],
+      extraOverrides: [pathPickerProvider.overrideWithValue(picker)],
     );
 
     await tester.tap(find.byTooltip('Import profiles'));
     await tester.pump();
+    expect(picker.requests.single.typeLabels, ['JSON files']);
+    expect(picker.requests.single.extensions, ['json']);
     await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
 
     pick.complete(XFile('/late-profiles.json'));
