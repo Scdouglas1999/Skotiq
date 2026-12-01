@@ -9,6 +9,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/handlers/transient_handlers.dart';
 import 'package:shelf/shelf.dart';
+import 'package:shelf/shelf_io.dart' as shelf_io;
+import 'package:skotiq_core/backend.dart';
 
 import 'handler_test_helpers.dart';
 
@@ -81,6 +83,43 @@ void main() {
       await secrets.write(SecretField.tnsApiKey, 'key');
       expect(await tnsReady(), isTrue);
     });
+
+    test(
+      'a linked client reads the host settings route as TNS readiness',
+      () async {
+        final secrets = SecretsStore(InMemorySecureKeyValueStore());
+        final host = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            secretsStoreProvider.overrideWithValue(secrets),
+            scienceSettingsProvider.overrideWith(_BotScience.new),
+          ],
+        );
+        addTearDown(host.dispose);
+        final hostHandlers = TransientHandlers(host);
+        final server = await shelf_io.serve(
+          (request) => hostHandlers.handleGetSettings(request),
+          InternetAddress.loopbackIPv4,
+          0,
+        );
+        addTearDown(() => server.close(force: true));
+        // The test binding answers every HttpClient with a 400; this one
+        // talks to the loopback server.
+        await HttpOverrides.runWithHttpOverrides(() async {
+          final client = NetworkBackend(
+            serverHost: '127.0.0.1',
+            serverPort: server.port,
+            webSocketPort: server.port,
+            autoConnectWebSocket: false,
+          );
+          addTearDown(client.dispose);
+
+          expect(await client.tnsCredentialsReady(), isFalse);
+          await secrets.write(SecretField.tnsApiKey, 'key');
+          expect(await client.tnsCredentialsReady(), isTrue);
+        }, _LoopbackHttp());
+      },
+    );
 
     test('get settings answers when the keyring cannot be read', () async {
       final host = ProviderContainer(
@@ -177,3 +216,5 @@ void main() {
     });
   });
 }
+
+class _LoopbackHttp extends HttpOverrides {}
