@@ -2,12 +2,21 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
-import 'package:skotiq_desktop/host/accepted_quit.dart';
+import 'package:skotiq_desktop/host/host_shutdown.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(AcceptedDesktopQuit.resetForTest);
+  HostShutdown build({
+    required void Function(int code) exitProcess,
+    Future<void> Function()? releaseDarkroomJobs,
+    Future<void> Function()? safeRig,
+  }) => HostShutdown(
+    safeRig: safeRig ?? () async => fail('a window close safed the rig'),
+    exitProcess: exitProcess,
+    releaseDarkroomJobs: releaseDarkroomJobs,
+    hardDeadline: null,
+  );
 
   test(
     'quit closes the database before exit and does not destroy the window',
@@ -19,22 +28,18 @@ void main() {
       await db.settingsDao.setSetting('quit-probe', 'kept');
 
       final order = <String>[];
-      var destroyed = false;
-      await AcceptedDesktopQuit.run(
+      await build(
+        releaseDarkroomJobs: () async => order.add('handoff'),
+        exitProcess: (code) => order.add('exit:$code'),
+      ).quit(
         flushPlacement: () async => order.add('flush'),
-        handOffDarkroomWork: () async => order.add('handoff'),
         closeDatabase: () async {
           order.add('close');
           await db.close();
         },
-        exitProcess: (code) {
-          order.add('exit:$code');
-          destroyed = destroyed;
-        },
       );
 
       expect(order, ['flush', 'handoff', 'close', 'exit:0']);
-      expect(destroyed, isFalse);
 
       final again = SkotiqDatabase.onFile(file);
       addTearDown(again.close);
@@ -42,14 +47,12 @@ void main() {
     },
   );
 
-  test('a handoff that throws does not exit', () async {
+  test('a database close that throws does not exit', () async {
     var exited = false;
     await expectLater(
-      AcceptedDesktopQuit.run(
+      build(exitProcess: (_) => exited = true).quit(
         flushPlacement: () async {},
-        handOffDarkroomWork: () async => throw StateError('darkroom'),
-        closeDatabase: () async => fail('closed after a failed handoff'),
-        exitProcess: (_) => exited = true,
+        closeDatabase: () async => throw StateError('database'),
       ),
       throwsA(isA<StateError>()),
     );
@@ -59,19 +62,16 @@ void main() {
   test('a second close while the first is running is ignored', () async {
     var exits = 0;
     var closes = 0;
+    final shutdown = build(exitProcess: (_) => exits++);
     final gate = Future<void>.delayed(const Duration(milliseconds: 20));
-    final first = AcceptedDesktopQuit.run(
+    final first = shutdown.quit(
       flushPlacement: () => gate,
-      handOffDarkroomWork: () async {},
       closeDatabase: () async => closes++,
-      exitProcess: (_) => exits++,
     );
     await Future<void>.delayed(Duration.zero);
-    await AcceptedDesktopQuit.run(
+    await shutdown.quit(
       flushPlacement: () async => fail('second flush'),
-      handOffDarkroomWork: () async {},
       closeDatabase: () async => closes++,
-      exitProcess: (_) => exits++,
     );
     await first;
     expect(exits, 1);

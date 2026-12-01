@@ -17,13 +17,13 @@ import 'package:skotiq_updater/skotiq_updater.dart'
 import 'package:window_manager/window_manager.dart';
 
 import 'desktop_app_bootstrap.dart';
-import 'desktop_last_gasp.dart';
 import 'desktop_shutdown_safing.dart';
 import 'desktop_logging_init.dart';
 import 'desktop_relaunch.dart';
 import 'host/host_pairing.dart';
 import 'frame_timing_probe.dart';
-import 'host/accepted_quit.dart';
+import 'host/host_session_record.dart';
+import 'host/host_shutdown.dart';
 import 'host/host_startup.dart';
 import 'host/host_steps.dart';
 import 'launch_arguments.dart';
@@ -278,18 +278,23 @@ void main(List<String> args) async {
     );
   }
 
-  // A GUI that dies with devices connected must not leave nothing behind: no
-  // shutdown record, no safing, a log whose last line is an unrelated warning.
-  // Two halves prevent that. (1) Every session stamps a record and a normal
-  // quit marks it clean, so a session that just vanishes is visible at the
-  // NEXT launch instead of being indistinguishable from a normal one. (2) The
-  // death paths this process can actually see — a stop signal from a logout,
-  // `systemctl stop`, or Ctrl+C on a terminal launch — record and safe the rig
-  // on the way out, as the headless daemon does. Framework errors are
-  // recorded, never acted on: an overflow is not a reason to park a mount
-  // mid-sequence.
-  final lastGasp = DesktopLastGasp(
-    recordFile: resolveDesktopSessionRecordFile(bootPaths.dataDirectory),
+  // Every session stamps a record and a normal quit marks it clean, so a
+  // session that just vanishes is visible at the NEXT launch. The stop signals
+  // this process can see (a logout, `systemctl stop`, Ctrl+C on a terminal
+  // launch) record and safe the rig on the way out.
+  final session = HostSessionLog(
+    recordFile: hostSessionRecordFile(bootPaths.dataDirectory),
+    onCritical: (message, {error}) => logger.error(
+      message,
+      source: 'desktop.shutdown',
+      fields: {if (error != null) 'error': '$error'},
+    ),
+    version: appVersion.version,
+    pid: pid,
+    ownsRig: remoteTarget == null,
+  );
+  final shutdown = HostShutdown(
+    session: session,
     safeRig: () async {
       final safed = await safeRigForHostShutdown(
         container,
@@ -304,11 +309,6 @@ void main(List<String> args) async {
       }
     },
     exitProcess: exit,
-    // The GUI drains the same dawn queue the daemon does (see
-    // desktop_app_bootstrap's resumeDarkroomWork), so it owes the same hand-back
-    // the daemon's teardown makes: a pass left `running` by an orderly quit is
-    // read at the next open as a dead process and charged one of the job's three
-    // starts.
     releaseDarkroomJobs: () async {
       await container
           .read(dawnAutopilotServiceProvider)
@@ -321,11 +321,10 @@ void main(List<String> args) async {
       source: 'desktop.shutdown',
       fields: {if (error != null) 'error': '$error'},
     ),
-    version: appVersion.version,
-    pid: pid,
-    ownsRig: remoteTarget == null,
+    safingTimeout: const Duration(seconds: 45),
+    hardDeadline: null,
   );
-  final previousSession = lastGasp.readPreviousSession();
+  final previousSession = session.readPreviousSession();
   final previousReport = previousSessionShutdownReport(
     previousSession,
     thisLaunchOwnsRig: remoteTarget == null,
@@ -350,28 +349,17 @@ void main(List<String> args) async {
       );
     }
   }
-  lastGasp.markRunning();
-  lastGasp.install(
-    signals: [
-      ProcessSignal.sigint,
-      // SIGTERM cannot be watched on Windows; install() logs and moves on.
-      if (!Platform.isWindows) ProcessSignal.sigterm,
-    ],
-  );
+  session.markRunning();
+  session.recordFrameworkErrors();
+  shutdown.watchSignals([
+    ProcessSignal.sigint,
+    // SIGTERM cannot be watched on Windows.
+    if (!Platform.isWindows) ProcessSignal.sigterm,
+  ], exitCode: 70);
   // The shell owns the close decision (confirmation + edit flush); it tells us
   // when the operator's quit was accepted so a normal exit is never reported as
   // a silent death.
-  ShellExit.register(lastGasp.recordCleanExit);
-  // An accepted close ends the process here, as the signal path above and
-  // the headless daemon do, on every desktop platform and in one order: the
-  // clean-exit record, the restart if one was asked for, the Darkroom
-  // hand-back, then exit. The window teardown instead shuts the Dart VM down
-  // with the stores' native finalizers still pending: under GTK
-  // sqlite3_finalize then crashed the process on every quit (a core dump each
-  // time, and a restart that raced a dying process). The Windows runner's
-  // engine teardown after window_manager's WM_QUIT and AppKit's terminate
-  // after the last window closes shut the VM down the same way, and neither
-  // waits for the hand-back.
+  ShellExit.register(shutdown.recordCleanExit);
   final placementRecorder = WindowPlacementRecorder.forWindow(
     store: placementStore,
     initial:
@@ -382,12 +370,14 @@ void main(List<String> args) async {
       source: 'desktop.main',
     ),
   );
+  // An accepted close ends the process here. Letting the window teardown shut
+  // the Dart VM down instead leaves the stores' native finalizers pending:
+  // under GTK sqlite3_finalize then crashed the process on every quit, and the
+  // Windows and macOS teardowns do not wait for the Darkroom hand-back.
   ShellExit.registerEnd(
-    () => AcceptedDesktopQuit.run(
+    () => shutdown.quit(
       flushPlacement: placementRecorder.flush,
-      handOffDarkroomWork: lastGasp.handOffDarkroomWork,
       closeDatabase: () => container.read(databaseProvider).close(),
-      exitProcess: exit,
     ),
   );
   startupTimeline.mark('last-session record');

@@ -8,7 +8,7 @@ import 'package:skotiq_app/startup/app_overrides.dart';
 import 'desktop_logging_init.dart';
 import 'desktop_shutdown_safing.dart';
 import 'headless/headless_auth_config.dart';
-import 'headless/headless_shutdown.dart';
+import 'host/host_shutdown.dart';
 import 'host/host_pairing.dart';
 import 'host/host_startup.dart';
 import 'host/host_steps.dart';
@@ -166,10 +166,25 @@ void main(List<String> args) async {
   // discovery, mDNS and the relay before the server's socket closes, detaches
   // the update controller before the server stops, and hands a running
   // Darkroom pass back while the database is still up.
-  List<ShutdownStep> buildTeardownSteps() => [
+  List<HostStop> buildTeardownSteps() => [
     ...?host?.teardownSteps,
     (name: 'provider container', action: () async => container?.dispose()),
   ];
+
+  HostShutdown buildShutdown() => HostShutdown(
+    safeRig: safeRigForShutdown,
+    stops: buildTeardownSteps,
+    exitProcess: exit,
+    onInfo: (message, {error}) => logger?.info(
+      error == null ? message : '$message: $error',
+      source: _headlessLogSource,
+    ),
+    onCritical: (message, {error}) => logger?.critical(
+      error == null ? message : '$message: $error',
+      source: _headlessLogSource,
+    ),
+    onStderr: stderr.writeln,
+  );
 
   try {
     final appVersion = await loadDesktopAppVersion();
@@ -216,40 +231,10 @@ void main(List<String> args) async {
     );
     startupTimeline.log(runtimeLogger, _headlessLogSource, 'Start-up timeline');
 
-    // Bounded, idempotent, repeated-signal-safe shutdown. Every teardown step
-    // is time-bounded and guarded so a single hung/throwing stop() cannot wedge
-    // the daemon with the exit() unreachable; a second SIGINT/SIGTERM during a
-    // slow teardown forces an immediate exit instead of being swallowed. See
-    // [HeadlessShutdown].
-    final shutdownCoordinator = HeadlessShutdown(
-      safeRig: safeRigForShutdown,
-      // Order is load-bearing: quiesce the local watchdogs, then withdraw
-      // discovery/mDNS and the relay uplink BEFORE the
-      // HTTP server so peers stop dialing a port that is about to close, then
-      // detach the update controller before stopping the server, then dispose
-      // the OTA stack, auto-save, and finally the provider container.
-      teardownSteps: buildTeardownSteps,
-      exitProcess: (code) => exit(code),
-      onInfo: (message, {error}) => logger?.info(
-        error == null ? message : '$message: $error',
-        source: _headlessLogSource,
-      ),
-      onCritical: (message, {error}) => logger?.critical(
-        error == null ? message : '$message: $error',
-        source: _headlessLogSource,
-      ),
-      onStderr: stderr.writeln,
-    );
-
-    ProcessSignal.sigint.watch().listen((_) {
-      unawaited(shutdownCoordinator.request('Received SIGINT'));
-    });
-
-    if (Platform.isLinux || Platform.isMacOS) {
-      ProcessSignal.sigterm.watch().listen((_) {
-        unawaited(shutdownCoordinator.request('Received SIGTERM'));
-      });
-    }
+    buildShutdown().watchSignals([
+      ProcessSignal.sigint,
+      if (!Platform.isWindows) ProcessSignal.sigterm,
+    ], exitCode: 0);
 
     // The signal handlers above end the process.
     await Completer<void>().future;
@@ -263,27 +248,9 @@ void main(List<String> args) async {
     // still needs to see why the daemon refused to start.
     stderr.writeln('Error starting headless mode: $e');
     stderr.writeln('Stack trace: $stackTrace');
-    // A startup failure can land after hardware auto-connect and after any
-    // subset of network services has started. Reuse the same bounded,
-    // attempt-every-step coordinator as SIGTERM so one throwing cleanup cannot
-    // leak the API socket/relay/container, and safe any connected hardware
-    // before tearing its providers down. Startup failure exits non-zero even
-    // when cleanup itself succeeds.
-    final startupFailureShutdown = HeadlessShutdown(
-      safeRig: safeRigForShutdown,
-      teardownSteps: buildTeardownSteps,
-      exitProcess: (code) => exit(code),
-      completionExitCode: 1,
-      onInfo: (message, {error}) => logger?.info(
-        error == null ? message : '$message: $error',
-        source: _headlessLogSource,
-      ),
-      onCritical: (message, {error}) => logger?.critical(
-        error == null ? message : '$message: $error',
-        source: _headlessLogSource,
-      ),
-      onStderr: stderr.writeln,
-    );
-    await startupFailureShutdown.request('Startup failed');
+    // A start-up failure can land after hardware auto-connect and after any
+    // subset of network services has started: safe the hardware and stop
+    // what started, then exit non-zero.
+    await buildShutdown().stop('Startup failed', exitCode: 1);
   }
 }
