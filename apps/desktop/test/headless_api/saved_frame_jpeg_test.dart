@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/models.dart' show FrameType;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api/display_buffer_jpeg.dart';
 import 'package:skotiq_desktop/headless_api/handlers/session_handlers.dart';
@@ -56,13 +57,16 @@ void main() {
         Request(
           'POST',
           Uri.parse('http://localhost/api/images'),
-          body: jsonEncode({
-            'filePath': path,
-            'fileName': 'frame.fits',
-            'frameType': 'light',
-            'exposureDuration': 0.005,
-            'capturedAt': DateTime.utc(2026, 11, 24).toIso8601String(),
-          }),
+          body: jsonEncode(
+            frameRowToWire(
+              FrameRow(
+                filePath: path,
+                frameType: FrameType.light,
+                exposureDuration: 0.005,
+                capturedAt: DateTime.utc(2026, 11, 24),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -139,7 +139,7 @@ extension _ImagingServicePersistence on ImagingService {
       capturedAt: timestamp,
     );
 
-    final imageId = await records.createImage(row.toCompanion());
+    final imageId = await records.createImage(row);
     if (!_hasBackendAuthority(backend)) return null;
 
     // The library files the frame by its path on this machine, so a frame

@@ -27,6 +27,7 @@ core.SkotiqEvent wireEventFromTyped(bridge.SkotiqEvent event) {
     category: _wireCategory(event.category),
     eventType: eventType,
     data: data,
+    deviceId: event.deviceId,
   );
   _typedOf[wire] = _Typed(event);
   return wire;
@@ -61,13 +62,13 @@ bridge.ImagingEvent? imagingEventOf(core.SkotiqEvent event) {
 }
 
 /// Whether [event] may be from the camera [cameraId]: an imaging event either
-/// names no camera (a native one: the native side drives a single active
+/// names no device (a native one: the native side drives a single active
 /// camera) or names this one. On a dual-camera rig the guide camera publishes
 /// onto the same stream, so an event naming another camera is never ours.
 /// The capture service and the Flat Wizard attribute frames by this.
 bool eventMayBeFromCamera(core.SkotiqEvent event, String cameraId) {
-  final raw = event.data['device_id'];
-  return raw == null || raw.toString().isEmpty || raw.toString() == cameraId;
+  final deviceId = event.deviceId;
+  return deviceId == null || deviceId == cameraId;
 }
 
 /// The guiding event [event] carries; null for any other event.
@@ -117,16 +118,13 @@ bridge.SkotiqEvent? _decode(core.SkotiqEvent event) {
     _reportUndecodable(event, 'no event of that type in this release');
     return null;
   }
-  final rawDeviceId = event.data['device_id'];
   return bridge.SkotiqEvent(
     eventId: BigInt.from(event.timestamp),
     timestamp: event.timestamp,
     severity: event.severity,
     category: category,
     payload: payload,
-    deviceId: rawDeviceId is String && rawDeviceId.isNotEmpty
-        ? rawDeviceId
-        : null,
+    deviceId: event.deviceId,
   );
 }
 

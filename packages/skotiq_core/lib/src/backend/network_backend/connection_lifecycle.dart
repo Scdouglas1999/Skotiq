@@ -341,92 +341,44 @@ extension _NetworkBackendConnectionLifecycle on NetworkBackendTransport {
           try {
             _lastWebSocketMessageAt = DateTime.now();
             final json = jsonDecode(message as String) as Map<String, dynamic>;
-            final type = json['type'] as String?;
-
-            if (type == 'pong') {
-              // Compute round-trip latency from the last ping we sent.
-              // The server replies to every ping with one pong (see
-              // [_startWebSocketHeartbeat] and the matching server-side
-              // handler), so the most recent _pendingPingSentAt is the
-              // right reference point.
-              final sentAt = _pendingPingSentAt;
-              if (sentAt != null) {
-                final latency = DateTime.now().difference(sentAt);
-                _lastLatency = latency;
-                _pendingPingSentAt = null;
-                _oldestUnansweredPingAt = null;
-                if (!_latencyController.isClosed) {
-                  _latencyController.add(latency);
+            switch (EventSocketFrameType.of(json)) {
+              case EventSocketFrameType.pong:
+                // The host answers every ping with one pong, so the latest
+                // ping sent is the one this pong answers.
+                final sentAt = _pendingPingSentAt;
+                if (sentAt != null) {
+                  final latency = DateTime.now().difference(sentAt);
+                  _lastLatency = latency;
+                  _pendingPingSentAt = null;
+                  _oldestUnansweredPingAt = null;
+                  if (!_latencyController.isClosed) {
+                    _latencyController.add(latency);
+                  }
                 }
-              }
-              return;
-            }
-
-            if (type == 'ping') {
-              _wsChannel?.sink.add(
-                jsonEncode({
-                  'type': 'pong',
-                  'timestamp': DateTime.now().toUtc().toIso8601String(),
-                }),
-              );
-              return;
-            }
-
-            if (type == 'collaboration_state') {
-              return;
-            }
-
-            if (type == 'push_notification') {
-              if (!_pushNotificationController.isClosed) {
-                _pushNotificationController.add(json);
-              }
-              return;
-            }
-
-            // Server-driven advisory that the seq cursor we sent on
-            // the upgrade request is no longer usable (instance changed,
-            // or we asked for an event the ring buffer has already
-            // evicted). The socket stays open — only the replay request
-            // failed — so we drop our cached cursor, adopt whatever the
-            // server's current instance is, and synthesize a
-            // BackendReconnected event so downstream providers refetch
-            // their cached state.
-            if (type == 'resync_required') {
-              final reason = json['reason'] as String? ?? 'unknown';
-              final currentSeq = json['currentSeq'];
-              final currentInstance = json['currentInstance'] as String?;
-              Log.warning(
-                '[NetworkBackend] resync_required: reason=$reason '
-                'currentSeq=$currentSeq currentInstance=$currentInstance',
-                source: 'NetworkBackend',
-              );
-              _lastSeenEventSeq = null;
-              if (currentInstance != null && currentInstance.isNotEmpty) {
-                _serverInstanceId = currentInstance;
-                _previousServerInstanceId = currentInstance;
-              }
-              if (!_eventController.isClosed) {
-                _eventController.add(
-                  SkotiqEvent(
-                    timestamp: DateTime.now().millisecondsSinceEpoch,
-                    category: EventCategory.system,
-                    eventType: kBackendReconnectedEventType,
-                    severity: EventSeverity.info,
-                    data: {
-                      'message': 'Server requested resync',
-                      'reason': reason,
-                      if (currentSeq != null) 'currentSeq': currentSeq,
-                      if (currentInstance != null)
-                        'currentInstance': currentInstance,
-                    },
+                return;
+              case EventSocketFrameType.ping:
+                _wsChannel?.sink.add(
+                  jsonEncode(
+                    EventSocketHeartbeat.pong(DateTime.now()).toJson(),
                   ),
                 );
-              }
-              return;
+                return;
+              case EventSocketFrameType.collaborationState:
+                return;
+              case EventSocketFrameType.pushNotification:
+                if (!_pushNotificationController.isClosed) {
+                  _pushNotificationController.add(json);
+                }
+                return;
+              case EventSocketFrameType.resyncRequired:
+                _onResyncRequired(ResyncRequiredFrame.fromJson(json));
+                return;
+              default:
+                break;
             }
 
             final event = _eventFromJson(json);
-            _trackEventSeq(event, isReplay: json['replay'] == true);
+            _trackEventSeq(event, isReplay: isReplayedEventFrame(json));
             _handleEventSideEffects(event);
             if (!_eventController.isClosed) {
               _eventController.add(event);
@@ -723,10 +675,7 @@ extension _NetworkBackendConnectionLifecycle on NetworkBackendTransport {
         _pendingPingSentAt = DateTime.now();
         _oldestUnansweredPingAt ??= _pendingPingSentAt;
         _wsChannel?.sink.add(
-          jsonEncode({
-            'type': 'ping',
-            'timestamp': _pendingPingSentAt!.toUtc().toIso8601String(),
-          }),
+          jsonEncode(EventSocketHeartbeat.ping(_pendingPingSentAt!).toJson()),
         );
       } catch (e) {
         // Don't leave a stale pending-ping timestamp behind on send failure;
@@ -811,6 +760,40 @@ extension _NetworkBackendConnectionLifecycle on NetworkBackendTransport {
     }
   }
 
+  /// The host cannot replay from the cursor this socket opened with (it
+  /// restarted, or its buffer no longer holds the cursor). The socket stays
+  /// open, so the cursor is dropped, the host's instance adopted, and a
+  /// BackendReconnected event makes the providers refetch their state.
+  void _onResyncRequired(ResyncRequiredFrame frame) {
+    final currentSeq = frame.currentSeq;
+    final currentInstance = frame.currentInstance;
+    Log.warning(
+      '[NetworkBackend] resync_required: reason=${frame.reason} '
+      'currentSeq=$currentSeq currentInstance=$currentInstance',
+      source: 'NetworkBackend',
+    );
+    _lastSeenEventSeq = null;
+    if (currentInstance != null && currentInstance.isNotEmpty) {
+      _serverInstanceId = currentInstance;
+      _previousServerInstanceId = currentInstance;
+    }
+    if (_eventController.isClosed) return;
+    _eventController.add(
+      SkotiqEvent(
+        timestamp: DateTime.now().millisecondsSinceEpoch,
+        category: EventCategory.system,
+        eventType: kBackendReconnectedEventType,
+        severity: EventSeverity.info,
+        data: {
+          'message': 'Server requested resync',
+          'reason': frame.reason,
+          'currentSeq': ?currentSeq,
+          'currentInstance': ?currentInstance,
+        },
+      ),
+    );
+  }
+
   /// Send a `collaboration.join` frame on the open WebSocket.
   ///
   /// Called immediately after the upgrade handshake completes. Tolerates
@@ -848,13 +831,13 @@ extension _NetworkBackendConnectionLifecycle on NetworkBackendTransport {
       // therefore the correct behaviour even though the server's
       // override makes it functionally redundant.
       channel.sink.add(
-        jsonEncode({
-          'type': 'collaboration.join',
-          if (viewerId != null && viewerId.isNotEmpty) 'viewerId': viewerId,
-          if (deviceName != null && deviceName.isNotEmpty)
-            'deviceName': deviceName,
-          'name': displayName,
-        }),
+        jsonEncode(
+          CollaborationJoinFrame(
+            name: displayName,
+            viewerId: viewerId,
+            deviceName: deviceName,
+          ).toJson(),
+        ),
       );
     } catch (e) {
       Log.warning(
@@ -876,7 +859,7 @@ extension _NetworkBackendConnectionLifecycle on NetworkBackendTransport {
     }
     try {
       channel.sink.add(
-        jsonEncode({'type': 'collaboration.leave', 'viewerId': viewerId}),
+        jsonEncode(CollaborationLeaveFrame(viewerId: viewerId).toJson()),
       );
     } catch (e) {
       // Closing-time failure is expected on a dead socket; log at FINE.

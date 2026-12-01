@@ -1,4 +1,4 @@
-// session ownership for the headless API server.
+// Session ownership for the headless API server.
 //
 // Without ownership, two phones can race on `POST /api/sequencer/start` or
 // `POST /api/mount/slew` and conflicts resolve at the driver level with
@@ -16,6 +16,7 @@
 import 'dart:async';
 
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show SessionOwnershipEvent;
 
 /// Snapshot of the current operator. Immutable; manager rebuilds a new
 /// snapshot on every claim/release/heartbeat.
@@ -69,13 +70,6 @@ class SessionOwner {
     'lastSeenAt': lastSeenAt.toUtc().toIso8601String(),
   };
 }
-
-/// Reasons a take-over / release happened, used in the broadcast event
-/// so a UI can render context-aware toasts.
-const String ownerEventClaimed = 'OwnershipClaimed';
-const String ownerEventTakenOver = 'OwnershipTakenOver';
-const String ownerEventReleased = 'OwnershipReleased';
-const String ownerEventAutoReleased = 'OwnershipAutoReleased';
 
 /// Owner state machine.
 ///
@@ -188,7 +182,7 @@ class SessionOwnershipManager {
       lastSeenAt: _now(),
     );
     _current = owner;
-    _emit(ownerEventClaimed, owner, severity: EventSeverity.info);
+    _emit(SessionOwnershipEvent.claimed, owner, severity: EventSeverity.info);
     _changes.add(owner);
     _ensureSweepTimer();
     return owner;
@@ -216,7 +210,7 @@ class SessionOwnershipManager {
     );
     _current = owner;
     _emit(
-      ownerEventTakenOver,
+      SessionOwnershipEvent.takenOver,
       owner,
       severity: EventSeverity.warning,
       extraData: {
@@ -245,7 +239,7 @@ class SessionOwnershipManager {
       return false;
     }
     _current = null;
-    _emit(ownerEventReleased, owner, severity: EventSeverity.info);
+    _emit(SessionOwnershipEvent.released, owner, severity: EventSeverity.info);
     _changes.add(null);
     return true;
   }
@@ -258,7 +252,7 @@ class SessionOwnershipManager {
     if (_now().difference(owner.lastSeenAt) > heartbeatTimeout) {
       _current = null;
       _emit(
-        ownerEventAutoReleased,
+        SessionOwnershipEvent.autoReleased,
         owner,
         severity: EventSeverity.warning,
         extraData: {
@@ -290,7 +284,7 @@ class SessionOwnershipManager {
   }
 
   void _emit(
-    String eventType,
+    SessionOwnershipEvent kind,
     SessionOwner owner, {
     required EventSeverity severity,
     Map<String, Object?>? extraData,
@@ -306,7 +300,7 @@ class SessionOwnershipManager {
       timestamp: _now().toUtc().millisecondsSinceEpoch,
       severity: severity,
       category: EventCategory.session,
-      eventType: eventType,
+      eventType: kind.eventType,
       data: data,
     );
     _emitEvent(event);

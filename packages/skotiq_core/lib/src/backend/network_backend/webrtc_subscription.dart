@@ -148,7 +148,7 @@ class _WebRtcLiveViewSubscription {
   }
 
   void _bindChannel(RTCDataChannel channel) {
-    if (channel.label != kLiveViewClientDataChannelLabel) {
+    if (channel.label != liveViewDataChannelLabel) {
       // Unexpected channel — log and ignore. The server only ever
       // opens `live-view-frames` for this session type.
       Log.warning(
@@ -181,7 +181,10 @@ class _WebRtcLiveViewSubscription {
         return;
       }
       try {
-        final frame = LiveViewFrame.fromMetadata(meta, message.binary);
+        final frame = LiveViewFrame.fromMeta(
+          LiveViewFrameMeta.fromJson(meta),
+          message.binary,
+        );
         onFrame(frame);
       } on FormatException catch (e) {
         onError(e);
@@ -193,24 +196,22 @@ class _WebRtcLiveViewSubscription {
     try {
       final decoded = jsonDecode(text);
       if (decoded is! Map) return;
-      final type = decoded['type'];
-      if (type == 'frame_meta') {
-        _pendingMeta = decoded.map(
-          (k, v) => MapEntry(k.toString(), v as Object?),
-        );
-      } else if (type == 'error') {
-        onError(
-          dart_error.SkotiqError(
-            category: dart_error.BackendErrorCategory.system,
-            message:
-                (decoded['message'] as String?) ??
-                'live-view error: ${decoded['code']}',
-          ),
-        );
-      } else if (type == 'stopped') {
-        if (!_disposed) onDone();
+      final frame = decoded.map((k, v) => MapEntry(k.toString(), v as Object?));
+      switch (LiveViewFrameType.of(frame)) {
+        case LiveViewFrameType.frameMeta:
+          _pendingMeta = frame;
+        case LiveViewFrameType.error:
+          onError(
+            dart_error.SkotiqError(
+              category: dart_error.BackendErrorCategory.system,
+              message: LiveViewError.fromJson(frame).message,
+            ),
+          );
+        case LiveViewFrameType.stopped:
+          if (!_disposed) onDone();
+        default:
+          break;
       }
-      // ready/pong: nothing to surface.
     } catch (e) {
       Log.warning(
         '[NetworkBackend] webrtc: text frame decode failed on session '
@@ -462,10 +463,3 @@ class _WebRtcLiveViewSubscription {
     }
   }
 }
-
-/// Datachannel label expected by the client when accepting the inbound
-/// channel from the server. Must match the server-side constant in
-/// `webrtc_live_view_handlers.dart` (`kLiveViewDataChannelLabel`); kept
-/// here as a separate const so changing one without the other is a
-/// visible diff in code review.
-const String kLiveViewClientDataChannelLabel = 'live-view-frames';

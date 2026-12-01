@@ -1,8 +1,8 @@
 import '../../../models/imaging/session_status.dart';
 import '../../../database/daos/images_dao.dart'
     show ProducingNodeThumbnail, StoredWcsDistortion;
-import '../../../database/database.dart'
-    show CapturedImagesCompanion, DbCapturedImage, ImagingSession;
+import '../../../database/rows/frame_row.dart';
+import '../../../database/database.dart' show DbCapturedImage, ImagingSession;
 
 /// The imaging sessions and captured-image rows in the imaging host's
 /// database: read, and written as frames arrive. The host's own bookkeeping
@@ -58,8 +58,8 @@ abstract interface class ImagingRecords {
 
   Stream<List<DbCapturedImage>> watchImagesForSession(int sessionId);
 
-  /// Returns the new row's id.
-  Future<int> createImage(CapturedImagesCompanion image);
+  /// Records [row]; returns the new row's id.
+  Future<int> createImage(FrameRow row);
 
   Future<void> updateImageFilePath(int id, String filePath);
 

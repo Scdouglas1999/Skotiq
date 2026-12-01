@@ -703,9 +703,13 @@ Every server-pushed event is encoded as:
   "severity": "info",            // info | warning | error | critical
   "category": "guiding",         // see below
   "eventType": "GuideStep",
-  "data": { /* event-specific payload */ }
+  "data": { /* event-specific payload */ },
+  "deviceId": "alpaca:..."       // only when the event is about one device
 }
 ```
+
+`seq` and `serverInstanceId` are added to every event the host sequences, and
+`replay: true` marks an event replayed after a `?since=` reconnect.
 
 Categories: `equipment`, `imaging`, `guiding`, `sequencer`, `safety`, `system`,
 `polarAlignment`.

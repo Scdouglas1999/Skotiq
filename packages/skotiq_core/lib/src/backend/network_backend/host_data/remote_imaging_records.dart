@@ -1,5 +1,4 @@
 import '../../../models/imaging/session_status.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../../database/daos/images_dao.dart'
@@ -8,7 +7,8 @@ import '../../../database/database.dart' as db;
 import '../../network_backend.dart';
 import '../../roles/host_data/imaging_records.dart';
 import 'host_poll.dart';
-import 'wire_rows.dart';
+import '../../../database/rows/frame_row.dart';
+import '../../../database/rows/link_rows.dart';
 
 /// The sessions and captured-image rows of a linked host, read and written
 /// through its API.
@@ -27,19 +27,19 @@ final class RemoteImagingRecords implements ImagingRecords {
   @override
   Future<List<db.ImagingSession>> getAllSessions() async {
     final rows = await _host.getAllSessions();
-    return rows.map(imagingSessionFromWireJson).toList();
+    return rows.map(imagingSessionFromWire).toList();
   }
 
   @override
   Future<db.ImagingSession?> getSessionById(int id) async {
     final row = await _host.getSessionById(id);
-    return row == null ? null : imagingSessionFromWireJson(row);
+    return row == null ? null : imagingSessionFromWire(row);
   }
 
   @override
   Future<List<db.ImagingSession>> getSessionsForTarget(int targetId) async {
     final rows = await _host.getSessionsForTarget(targetId);
-    return rows.map(imagingSessionFromWireJson).toList();
+    return rows.map(imagingSessionFromWire).toList();
   }
 
   @override
@@ -142,8 +142,8 @@ final class RemoteImagingRecords implements ImagingRecords {
       );
 
   @override
-  Future<int> createImage(db.CapturedImagesCompanion image) =>
-      _host.createCapturedImage(_companionToCreateJson(image));
+  Future<int> createImage(FrameRow row) =>
+      _host.createCapturedImage(frameRowToWire(row));
 
   @override
   Future<void> updateImageFilePath(int id, String filePath) =>
@@ -233,7 +233,7 @@ final class RemoteImagingRecords implements ImagingRecords {
       producingRunId: producingRunId,
       limit: limit,
     );
-    return rows.map(_producingThumbnailFromApiJson).toList();
+    return rows.map(producingThumbnailFromWire).toList();
   }
 
   @override
@@ -262,61 +262,6 @@ final class RemoteImagingRecords implements ImagingRecords {
     );
     return rows.length;
   }
-}
-
-Map<String, dynamic> _companionToCreateJson(
-  db.CapturedImagesCompanion companion,
-) {
-  T? read<T>(Value<T?> field) => field.present ? field.value : null;
-
-  final capturedAt = read(companion.capturedAt);
-  if (capturedAt == null) {
-    throw ArgumentError(
-      'capturedAt is required when creating a captured image',
-    );
-  }
-
-  return {
-    'filePath': read(companion.filePath)!,
-    'fileName': read(companion.fileName)!,
-    'fileFormat': read(companion.fileFormat) ?? 'fits',
-    'fileSize': read(companion.fileSize),
-    'sessionId': read(companion.sessionId),
-    'targetId': read(companion.targetId),
-    'frameType': read(companion.frameType)!,
-    'exposureDuration': read(companion.exposureDuration)!,
-    'gain': read(companion.gain),
-    'offset': read(companion.offset),
-    'binX': read(companion.binX) ?? 1,
-    'binY': read(companion.binY) ?? 1,
-    'filter': read(companion.filter),
-    'sensorTemp': read(companion.sensorTemp),
-    'coolerPower': read(companion.coolerPower),
-    'hfr': read(companion.hfr),
-    'starCount': read(companion.starCount),
-    'background': read(companion.background),
-    'noise': read(companion.noise),
-    'qualityScore': read(companion.qualityScore),
-    'guidingRmsRa': read(companion.guidingRmsRa),
-    'guidingRmsDec': read(companion.guidingRmsDec),
-    'guidingRmsTotal': read(companion.guidingRmsTotal),
-    'mountRa': read(companion.mountRa),
-    'mountDec': read(companion.mountDec),
-    'mountAltitude': read(companion.mountAltitude),
-    'mountAzimuth': read(companion.mountAzimuth),
-    'pierSide': read(companion.pierSide),
-    'focuserPosition': read(companion.focuserPosition),
-    'focuserTemp': read(companion.focuserTemp),
-    'rotatorAngle': read(companion.rotatorAngle),
-    'isPlateSolved': read(companion.isPlateSolved) ?? false,
-    'solvedRa': read(companion.solvedRa),
-    'solvedDec': read(companion.solvedDec),
-    'solvedRotation': read(companion.solvedRotation),
-    'solvedPixelScale': read(companion.solvedPixelScale),
-    'capturedAt': capturedAt.millisecondsSinceEpoch,
-    'isAccepted': read(companion.isAccepted) ?? true,
-    'rejectionReason': read(companion.rejectionReason),
-  };
 }
 
 bool _thumbnailListsEqual(
@@ -348,28 +293,4 @@ bool _thumbnailListsEqual(
     }
   }
   return true;
-}
-
-ProducingNodeThumbnail _producingThumbnailFromApiJson(
-  Map<String, dynamic> json,
-) {
-  final image = db.DbCapturedImage.fromJson(json);
-  return ProducingNodeThumbnail(
-    id: image.id,
-    filePath: image.filePath,
-    fileName: image.fileName,
-    filter: image.filter,
-    frameType: image.frameType,
-    hfr: image.hfr,
-    eccentricity: (json['eccentricity'] as num?)?.toDouble(),
-    fwhm: (json['fwhm'] as num?)?.toDouble(),
-    starCount: image.starCount,
-    exposureDuration: image.exposureDuration,
-    capturedAt: image.capturedAt,
-    isAccepted: image.isAccepted,
-    rejectionReason: image.rejectionReason,
-    runtimeGrade: json['runtimeGrade'] as String?,
-    producingNodeId: json['producingNodeId'] as String? ?? '',
-    producingRunId: json['producingRunId'] as String?,
-  );
 }

@@ -1,76 +1,8 @@
-// Push-based live-view streaming over WebSocket.
-//
-// The legacy `GET /api/camera/live-view/frame` endpoint forces the phone
-// to poll at ~2 Hz, which (a) burns LTE bandwidth even when the camera
-// has nothing new to emit, (b) adds a full HTTP round-trip per frame,
-// and (c) gives every poll its own JPEG-encode pass. This handler
-// flips that model: the server only encodes frames while at least one
-// client is subscribed, and pushes each frame out as a binary WS message
-// preceded by a small JSON envelope describing the frame.
-//
-// Wire protocol (text JSON unless noted):
-//
-//   Client → Server:
-//     1. `{"type": "subscribe", "deviceId": "ascom:Camera.QHY",
-//          "maxDim": 1024, "maxFps": 2, "jpegQuality": 70,
-//          "region": {"x": 0, "y": 0, "w": 4000, "h": 4000}?}`
-//        Begins (or replaces) this client's subscription. `maxDim` is
-//        the longest-edge target after downscaling; the server preserves
-//        aspect ratio. `maxFps` clamps the encode cadence (we never run
-//        faster than the most demanding subscriber asks for). `region`
-//        is in MASTER (pre-downscale) coordinates so a phone can zoom
-//        without first downloading the full frame; omit for full sensor.
-//        `jpegQuality` defaults to 70 — a sweet spot for cellular at
-//        1024 px.
-//
-//     2. `{"type": "unsubscribe"}`
-//        Stops streaming. The socket itself stays open so the same
-//        client can resubscribe with different parameters without a
-//        new upgrade.
-//
-//     3. `{"type": "ping"}` → server replies with
-//        `{"type": "pong", "timestamp": "<iso8601>"}`. Useful on cell
-//        gateways with aggressive idle timeouts.
-//
-//   Server → Client:
-//     a. `{"type": "ready", "deviceId": "...", "maxDim": 1024,
-//          "maxFps": 2, ...}` — emitted once per successful subscribe.
-//     b. `{"type": "frame_meta", "deviceId": "...", "width": 1024,
-//          "height": 768, "frameNumber": N,
-//          "serverTimestamp": "<iso8601>"}` followed immediately by a
-//        single binary WS message carrying the JPEG bytes. Paired
-//        delivery means the receiver doesn't have to base64-decode or
-//        guess which subscription a binary frame belongs to.
-//     c. `{"type": "error", "code": "...", "message": "..."}` for
-//        non-fatal errors (e.g. camera disconnected). The socket stays
-//        open; the client may resubscribe.
-//     d. `{"type": "stopped", "reason": "..."}` on the server-initiated
-//        teardown. The socket then closes.
-//
-// Why binary frames rather than base64-in-JSON: a 1024 px JPEG at q=70
-// is ~80 KB. JSON-wrapping it adds ~33% overhead AND forces a
-// string<->bytes conversion every frame. Binary WS frames go straight
-// into `Image.memory` on the client.
-//
-// Throttle / no-subscriber behaviour: the [LiveViewStreamHub] is the
-// single source of truth for whether ANY subscriber is currently
-// connected. While the subscriber set is empty, no encode work is done
-// and no calls into the camera backend's preview API are made. The
-// moment the first subscriber arrives, the producer loop starts; the
-// moment the last subscriber leaves, the loop is cancelled.
-//
-// Multi-subscriber strategy: a single master frame is fetched from the
-// backend at the cadence of the MOST demanding active subscriber (the
-// max of all `maxFps` values). For each subscriber whose target
-// (maxDim, region, jpegQuality) tuple is unique, we run one encode pass
-// against the master frame. Subscribers with identical tuples share the
-// encoded bytes, so two phones asking for `(1024, fullFrame, 70)` only
-// pay one JPEG-encode cost. We chose per-subscriber encoding (rather
-// than encoding once at the most-demanding tuple and downscaling the
-// JPEG client-side) because (a) re-decoding a JPEG on the phone to
-// downscale would waste CPU we just saved on the wire, and (b) the
-// server's `image` package can resize the master bitmap directly which
-// is one decode + N resizes, not N decodes.
+// Push-based live view over WebSocket ([WebSocketApi.liveView]); the frames
+// are declared in skotiq_remote_protocol (live_view_frames.dart). The host
+// encodes frames only while a subscriber is attached. One full-size frame is
+// fetched per device at the fastest subscriber's cadence, and subscribers
+// asking for the same size, crop and quality share one JPEG encode.
 
 import 'dart:async';
 import 'dart:convert';
@@ -78,10 +10,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 /// Routing/diagnostic owner for the `/ws/live-view` endpoint. Stateless
 /// on its own — all per-subscriber state lives inside the [LiveViewStreamHub]
@@ -164,19 +96,6 @@ class LiveViewStreamHub {
   /// on a JPEG live-view; the camera previews update at single-digit
   /// Hz at best.
   static const double _maxAllowedFps = 10.0;
-
-  /// Default JPEG quality when the client omits the field. 70 is the
-  /// cellular-friendly sweet spot used elsewhere in the codebase.
-  static const int _defaultJpegQuality = 70;
-
-  /// Default `maxDim` when the client omits it. Matches the documented
-  /// default of `/api/run-watch/frame-thumbnail` so phone clients can
-  /// reuse the same render budget.
-  static const int _defaultMaxDim = 1024;
-
-  /// Default `maxFps` when the client omits it. 2 Hz mirrors the
-  /// recommended polling cadence on the legacy pull endpoint.
-  static const double _defaultMaxFps = 2.0;
 
   // Identity-keyed maps (Object) so the same hub can be driven by
   // [WebSocketChannel]s in production AND in-memory test channels.
@@ -269,7 +188,10 @@ class LiveViewStreamHub {
     _inboundSubs.clear();
     for (final socket in List.of(_subs.keys)) {
       try {
-        _writeJson(socket, {'type': 'stopped', 'reason': 'server_shutdown'});
+        _writeJson(
+          socket,
+          const LiveViewStopped(LiveViewStopReason.serverShutdown).toJson(),
+        );
       } on Object catch (e) {
         // Why: socket may already be dead; we're tearing down the stream, so
         // a failed final write has nothing left to surface.
@@ -320,95 +242,75 @@ class LiveViewStreamHub {
       }
       data = decoded.map((k, v) => MapEntry(k.toString(), v as Object?));
     } catch (e) {
-      _writeJson(socket, {
-        'type': 'error',
-        'code': 'bad_message',
-        'message': 'Could not parse message as JSON object: $e',
-      });
+      _writeJson(
+        socket,
+        LiveViewError(
+          code: LiveViewErrorCode.badMessage.word,
+          message: 'Could not parse message as JSON object: $e',
+        ).toJson(),
+      );
       return;
     }
 
-    final type = data['type'];
-    if (type == 'subscribe') {
-      _handleSubscribe(socket, data);
-    } else if (type == 'unsubscribe') {
-      _handleUnsubscribe(socket);
-    } else if (type == 'ping') {
-      _writeJson(socket, {
-        'type': 'pong',
-        'timestamp': DateTime.now().toUtc().toIso8601String(),
-      });
-    } else {
-      _writeJson(socket, {
-        'type': 'error',
-        'code': 'unknown_type',
-        'message': 'Unknown message type: $type',
-      });
+    switch (LiveViewFrameType.of(data)) {
+      case LiveViewFrameType.subscribe:
+        final LiveViewSubscribe request;
+        try {
+          request = LiveViewSubscribe.fromJson(data);
+        } on LiveViewRequestError catch (e) {
+          _writeJson(socket, e.toFrame().toJson());
+          return;
+        }
+        subscribe(socket, request);
+      case LiveViewFrameType.unsubscribe:
+        _handleUnsubscribe(socket);
+      case LiveViewFrameType.ping:
+        _writeJson(socket, liveViewPong(DateTime.now()));
+      default:
+        _writeJson(
+          socket,
+          LiveViewError(
+            code: LiveViewErrorCode.unknownType.word,
+            message: 'Unknown message type: ${data['type']}',
+          ).toJson(),
+        );
     }
   }
 
-  void _handleSubscribe(Object socket, Map<String, Object?> data) {
-    final deviceIdRaw = data['deviceId'];
-    if (deviceIdRaw is! String || deviceIdRaw.isEmpty) {
-      _writeJson(socket, {
-        'type': 'error',
-        'code': 'bad_subscribe',
-        'message': 'subscribe requires non-empty string `deviceId`',
-      });
-      return;
-    }
-    final maxDim = _clampInt(
-      raw: data['maxDim'],
-      defaultValue: _defaultMaxDim,
-      min: 16,
-      max: _maxAllowedMaxDim,
-    );
-    final maxFps = _clampDouble(
-      raw: data['maxFps'],
-      defaultValue: _defaultMaxFps,
-      min: 0.1,
-      max: _maxAllowedFps,
-    );
-    final jpegQuality = _clampInt(
-      raw: data['jpegQuality'],
-      defaultValue: _defaultJpegQuality,
-      min: 1,
-      max: 100,
-    );
-    LiveViewRegion? region;
-    final regionRaw = data['region'];
-    if (regionRaw is Map) {
-      try {
-        region = LiveViewRegion.fromJson(
-          regionRaw.map((k, v) => MapEntry(k.toString(), v as Object?)),
-        );
-      } on FormatException catch (e) {
-        _writeJson(socket, {
-          'type': 'error',
-          'code': 'bad_region',
-          'message': e.message,
-        });
-        return;
-      }
-    }
-
+  /// Begins or replaces the subscription of the attached [socket]. Settings
+  /// the request leaves out take [LiveViewDefaults]; the rest are clamped to
+  /// what the hub serves.
+  void subscribe(Object socket, LiveViewSubscribe request) {
+    if (!_subs.containsKey(socket)) return;
+    final maxDim = (request.maxDim ?? LiveViewDefaults.maxDim)
+        .clamp(16, _maxAllowedMaxDim)
+        .toInt();
+    final maxFps = (request.maxFps ?? LiveViewDefaults.maxFps)
+        .clamp(0.1, _maxAllowedFps)
+        .toDouble();
+    final jpegQuality = (request.jpegQuality ?? LiveViewDefaults.jpegQuality)
+        .clamp(1, 100)
+        .toInt();
+    final region = request.region;
     _subs[socket] = _LiveViewSubscription(
-      deviceId: deviceIdRaw,
+      deviceId: request.deviceId,
       maxDim: maxDim,
       maxFps: maxFps,
       jpegQuality: jpegQuality,
       region: region,
     );
-    _writeJson(socket, {
-      'type': 'ready',
-      'deviceId': deviceIdRaw,
-      'maxDim': maxDim,
-      'maxFps': maxFps,
-      'jpegQuality': jpegQuality,
-      if (region != null) 'region': region.toJson(),
-    });
+    _writeJson(
+      socket,
+      LiveViewReady(
+        deviceId: request.deviceId,
+        maxDim: maxDim,
+        maxFps: maxFps,
+        jpegQuality: jpegQuality,
+        region: region,
+      ).toJson(),
+    );
     _logger.info(
-      '/ws/live-view subscribed: device=$deviceIdRaw maxDim=$maxDim '
+      '/ws/live-view subscribed: device=${request.deviceId} maxDim=$maxDim '
       'maxFps=$maxFps quality=$jpegQuality region=${region?.toJson()}',
       source: 'LiveViewStreamHub',
     );
@@ -416,15 +318,14 @@ class LiveViewStreamHub {
   }
 
   void _handleUnsubscribe(Object socket) {
-    if (_subs[socket] == null) {
-      // Idempotent: an unsubscribe from a socket that never subscribed is
-      // a no-op rather than an error.
-      _writeJson(socket, {'type': 'stopped', 'reason': 'unsubscribed'});
-      return;
-    }
+    // An unsubscribe from a socket that never subscribed is answered the same.
+    final subscribed = _subs[socket] != null;
     _subs[socket] = null;
-    _writeJson(socket, {'type': 'stopped', 'reason': 'unsubscribed'});
-    _maybeStopProducer();
+    _writeJson(
+      socket,
+      const LiveViewStopped(LiveViewStopReason.unsubscribed).toJson(),
+    );
+    if (subscribed) _maybeStopProducer();
   }
 
   void _ensureProducerRunning() {
@@ -485,27 +386,26 @@ class LiveViewStreamHub {
       } catch (e) {
         // Surface the error to every subscriber on this device and
         // proceed — the hub stays up.
-        for (final s in subscribers) {
-          _writeJson(s.key, {
-            'type': 'error',
-            'code': 'capture_failed',
-            'deviceId': deviceId,
-            // Sanitized: the machine-readable `code` conveys the failure; the
-            // raw exception is not leaked to live-view subscribers.
-            'message': 'Capture failed on the device.',
-          });
-        }
+        _writeError(
+          subscribers,
+          LiveViewError(
+            code: LiveViewErrorCode.captureFailed.word,
+            deviceId: deviceId,
+            // The exception text stays in the host log.
+            message: 'Capture failed on the device.',
+          ),
+        );
         continue;
       }
       if (masterJpeg.isEmpty) {
-        for (final s in subscribers) {
-          _writeJson(s.key, {
-            'type': 'error',
-            'code': 'live_view_unavailable',
-            'deviceId': deviceId,
-            'message': 'Camera returned an empty live-view frame.',
-          });
-        }
+        _writeError(
+          subscribers,
+          LiveViewError(
+            code: LiveViewErrorCode.liveViewUnavailable.word,
+            deviceId: deviceId,
+            message: 'Camera returned an empty live-view frame.',
+          ),
+        );
         continue;
       }
 
@@ -519,15 +419,15 @@ class LiveViewStreamHub {
           '(${masterJpeg.length} bytes)',
           source: 'LiveViewStreamHub',
         );
-        for (final s in subscribers) {
-          _writeJson(s.key, {
-            'type': 'error',
-            'code': 'decode_failed',
-            'deviceId': deviceId,
-            'message':
+        _writeError(
+          subscribers,
+          LiveViewError(
+            code: LiveViewErrorCode.decodeFailed.word,
+            deviceId: deviceId,
+            message:
                 'Server failed to decode the master live-view frame for resize.',
-          });
-        }
+          ),
+        );
         continue;
       }
 
@@ -558,14 +458,16 @@ class LiveViewStreamHub {
 
         sub.frameNumber += 1;
         sub.lastSentAt = now;
-        _writeJson(s.key, {
-          'type': 'frame_meta',
-          'deviceId': deviceId,
-          'width': outW,
-          'height': outH,
-          'frameNumber': sub.frameNumber,
-          'serverTimestamp': now.toUtc().toIso8601String(),
-        });
+        _writeJson(
+          s.key,
+          LiveViewFrameMeta(
+            deviceId: deviceId,
+            width: outW,
+            height: outH,
+            frameNumber: sub.frameNumber,
+            serverTimestamp: now,
+          ).toJson(),
+        );
         _writeBytes(s.key, encoded);
       }
     }
@@ -620,6 +522,16 @@ class LiveViewStreamHub {
     return backend.cameraLiveViewFrame(deviceId);
   }
 
+  void _writeError(
+    List<MapEntry<Object, _LiveViewSubscription>> subscribers,
+    LiveViewError error,
+  ) {
+    final frame = error.toJson();
+    for (final s in subscribers) {
+      _writeJson(s.key, frame);
+    }
+  }
+
   void _writeJson(Object socket, Map<String, Object?> data) {
     final adapter = _sinkAdapters[socket];
     if (adapter == null) return;
@@ -644,36 +556,6 @@ class LiveViewStreamHub {
         source: 'LiveViewStreamHub',
       );
     }
-  }
-
-  static int _clampInt({
-    required Object? raw,
-    required int defaultValue,
-    required int min,
-    required int max,
-  }) {
-    if (raw is num) {
-      final v = raw.toInt();
-      if (v < min) return min;
-      if (v > max) return max;
-      return v;
-    }
-    return defaultValue;
-  }
-
-  static double _clampDouble({
-    required Object? raw,
-    required double defaultValue,
-    required double min,
-    required double max,
-  }) {
-    if (raw is num) {
-      final v = raw.toDouble();
-      if (v < min) return min;
-      if (v > max) return max;
-      return v;
-    }
-    return defaultValue;
   }
 }
 

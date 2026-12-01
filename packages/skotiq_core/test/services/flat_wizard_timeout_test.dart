@@ -86,7 +86,8 @@ class _StallBackend extends Mock implements SkotiqBackend {
               severity: EventSeverity.info,
               category: EventCategory.imaging,
               eventType: 'ExposureCancelled',
-              data: {'device_id': deviceId},
+              data: const {},
+              deviceId: deviceId,
             ),
           );
         });

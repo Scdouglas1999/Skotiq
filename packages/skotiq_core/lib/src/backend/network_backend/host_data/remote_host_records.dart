@@ -9,7 +9,7 @@ import '../../../database/stores/host_records.dart';
 import '../../../utils/logging_service.dart';
 import '../../../utils/resilient_poll_stream.dart';
 import 'host_poll.dart';
-import 'wire_rows.dart';
+import '../../../database/rows/link_rows.dart';
 
 /// Every list here also changes on the host's mutation events, which refresh
 /// it at once; the poll is the safety net.
@@ -56,7 +56,7 @@ final class RemoteHostRecords
   Stream<List<db.ImagingSession>> watchAllSessions() => _watch(() async {
     final sessions = await _host.getAllSessions();
     // Newest first, as locally: consumers read `.first` as the most recent.
-    return sessions.map(imagingSessionFromWireJson).toList()
+    return sessions.map(imagingSessionFromWire).toList()
       ..sort((a, b) => b.startTime.compareTo(a.startTime));
   });
 

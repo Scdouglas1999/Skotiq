@@ -1,31 +1,17 @@
 part of '../headless_api_server.dart';
 
 extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
-  /// Broadcast an event to all connected WebSocket clients.
+  /// Broadcast an event to all connected event sockets.
   ///
-  /// every SkotiqEvent is stamped with a monotonic `seq` and the
-  /// server-instance UUID, then appended to the replay ring buffer BEFORE
-  /// fan-out to sockets. Map-typed events (legacy callers passing raw
-  /// JSON) are coerced through SkotiqEvent.fromWireJson so SSE,
-  /// snapshot consumers, and future replay subscribers see a consistent
-  /// shape.
-  ///
-  /// The replay buffer append is done BEFORE the early-return on empty
-  /// sockets: SSE clients and the snapshot endpoint can still pick up
-  /// the buffered events even if no WS clients are connected.
-  ///
-  /// Returns the STAMPED event so a second sink — the run-watch SSE/snapshot
-  /// fan-out — can carry the same server `seq` and instance id the WebSocket
-  /// path does, rather than re-stamping (which would double-count the sequence)
-  /// or forwarding the raw, seq-less original. Null when the payload was not an
-  /// event we could sequence; that sink then keeps the raw payload, which has
-  /// no seq to key on regardless.
+  /// Each event is stamped with the next `seq` and the server-instance id and
+  /// added to the replay buffer and night log before the fan-out, so SSE and
+  /// snapshot readers see it even with no socket open. A map is read as an
+  /// event first. Returns the stamped event, so the run-watch fan-out carries
+  /// the same `seq`; null for a payload that is not an event, which is sent
+  /// as it is and never sequenced.
   SkotiqEvent? _broadcastEventImpl(dynamic event) {
     final stamped = _stampEventForBroadcast(event);
     if (stamped == null) {
-      // Non-event payload (e.g. raw map without the canonical fields).
-      // Don't sequence it but still emit so legacy callers continue to
-      // work. These payloads bypass the replay buffer by design.
       _emitRawEvent(event);
       return null;
     }
@@ -95,7 +81,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     try {
       final json = stamped.toJson();
       return jsonEncode(
-        _eventJsonSafe({'type': 'event', if (replay) 'replay': true, ...json}),
+        _eventJsonSafe(eventSocketEventFrame(json, replay: replay)),
       );
     } catch (e) {
       _logError('Error encoding event for broadcast: $e');
@@ -110,7 +96,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     String jsonEvent;
     try {
       if (event is Map<String, dynamic>) {
-        jsonEvent = jsonEncode(_eventJsonSafe({'type': 'event', ...event}));
+        jsonEvent = jsonEncode(_eventJsonSafe(eventSocketEventFrame(event)));
       } else {
         jsonEvent = jsonEncode(_eventJsonSafe(event));
       }
@@ -151,10 +137,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
 
   void _broadcastCollaborationState(LiveCollaborationState state) {
     if (_sockets.isEmpty) return;
-    final payload = jsonEncode({
-      'type': 'collaboration_state',
-      'state': state.toJson(),
-    });
+    final payload = jsonEncode(CollaborationStateFrame(state).toJson());
     for (final socket in List.of(_sockets)) {
       try {
         socket.sink.add(payload);
@@ -304,31 +287,21 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     }
   }
 
-  /// replace the LAN push broadcaster post-construction (used by
-  /// `desktop_app_bootstrap.dart` so the broadcaster's lifecycle is tied
-  /// to the GUI's settings toggle rather than the server's constructor).
-  /// Pass null to disable.
+  /// Replaces the LAN push broadcaster, so its lifetime follows the GUI's
+  /// setting. Null disables it.
   void _setLanPushBroadcaster(LanPushBroadcaster? broadcaster) {
     _lanPushBroadcaster = broadcaster;
   }
 
-  /// register a remote (FCM/APNs) delivery hook. By default both
-  /// scaffolds throw [UnimplementedError]; the headless server logs
-  /// those as informational so the operator can see "remote push not
-  /// configured" without taking down the LAN broadcaster.
+  /// Sets the remote (FCM/APNs) delivery. A delivery without credentials
+  /// throws until set up, and that is logged as "not configured".
   void _setRemotePushDelivery(RemotePushDelivery? delivery) {
     _remotePushDelivery = delivery;
   }
 
-  /// bind an [UpdateController] to the server. The controller's
-  /// `events` stream is subscribed and every variant translated into a
-  /// `SkotiqEvent` with `category: EventCategory.system`. Routes
-  /// under `/api/system/version` + `/api/system/update/*` are installed
-  /// on the next [start()] call.
-  ///
-  /// Pass null to detach (e.g. on shutdown so the WS broadcast stream
-  /// does not keep delivering events after the underlying service has
-  /// been disposed).
+  /// Binds an [UpdateController]: its events are broadcast as system events,
+  /// and its routes are served from the next [start()]. Null detaches it, as
+  /// at shutdown.
   void _setUpdateController(UpdateController? controller) {
     _updateEventSubscription?.cancel();
     _updateEventSubscription = null;

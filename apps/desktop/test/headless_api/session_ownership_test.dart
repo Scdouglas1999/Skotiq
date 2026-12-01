@@ -52,9 +52,15 @@ void main() {
       expect(owner!.tokenDigest, 'digest:token-a');
       expect(owner.clientName, 'Pixel 7');
       expect(manager.current, isNotNull);
-      expect(recorder.ofType(ownerEventClaimed), hasLength(1));
       expect(
-        recorder.ofType(ownerEventClaimed).single.category,
+        recorder.ofType(SessionOwnershipEvent.claimed.eventType),
+        hasLength(1),
+      );
+      expect(
+        recorder
+            .ofType(SessionOwnershipEvent.claimed.eventType)
+            .single
+            .category,
         EventCategory.session,
       );
     });
@@ -101,7 +107,9 @@ void main() {
       );
       expect(newOwner.clientName, 'B');
       expect(manager.current!.clientName, 'B');
-      final takenOver = recorder.ofType(ownerEventTakenOver);
+      final takenOver = recorder.ofType(
+        SessionOwnershipEvent.takenOver.eventType,
+      );
       expect(takenOver, hasLength(1));
       expect(takenOver.single.data['reason'], 'taking over for B');
       expect(takenOver.single.data['previousOwner'], isA<Map>());
@@ -136,7 +144,10 @@ void main() {
       final ok = manager.release('token-a');
       expect(ok, isTrue);
       expect(manager.current, isNull);
-      expect(recorder.ofType(ownerEventReleased), hasLength(1));
+      expect(
+        recorder.ofType(SessionOwnershipEvent.released.eventType),
+        hasLength(1),
+      );
     });
 
     test(
@@ -178,7 +189,9 @@ void main() {
       clock.advance(const Duration(minutes: 6));
       manager.sweepIdle();
       expect(manager.current, isNull);
-      final autoEvents = recorder.ofType(ownerEventAutoReleased);
+      final autoEvents = recorder.ofType(
+        SessionOwnershipEvent.autoReleased.eventType,
+      );
       expect(autoEvents, hasLength(1));
       expect(autoEvents.single.data['reason'], 'heartbeat_timeout');
     });

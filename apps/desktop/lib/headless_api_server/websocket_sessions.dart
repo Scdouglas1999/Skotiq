@@ -1,10 +1,10 @@
 part of '../headless_api_server.dart';
 
 extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
-  /// Upgrade wrapper that captures the query parameters off the original
-  /// request before shelf_web_socket strips them. The replay logic lives
-  /// here so it runs BEFORE the socket is added to [_sockets] and starts
-  /// receiving live events (otherwise replay vs live would interleave).
+  /// Opens an event socket. A reconnect naming `?since=<seq>&instance=<id>`
+  /// first gets the events it missed, or a [ResyncRequiredFrame] when they
+  /// cannot be replayed, before the socket joins the live fan-out, so replayed
+  /// and live events never interleave.
   void _handleWebSocketWithQuery(
     WebSocketChannel socket,
     Map<String, String> query,
@@ -13,28 +13,21 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
   }) {
     _socketAuthIdentities[socket] = authIdentity;
     if (adminAccess) _adminSockets.add(socket);
-    // replay on reconnect. Accept `?since=<int>&instance=<uuid>`. If
-    // both are valid AND the instance matches AND the seq is within the
-    // ring buffer's covered range, replay the missed events BEFORE
-    // attaching the live broadcast stream. Otherwise send a
-    // `resync_required` advisory so the client can decide how to recover.
     final sinceStr = query['since'];
     final instance = query['instance'];
     if (sinceStr != null && sinceStr.isNotEmpty) {
       final since = int.tryParse(sinceStr);
       if (since == null) {
-        // Malformed since= — treat as a fresh subscribe to avoid leaking
-        // information about the seq cursor; log a warning.
         _logWarning(
           'WS upgrade with malformed ?since=$sinceStr; '
           'falling back to live-only subscription',
         );
       } else if (instance != null && instance != _serverInstanceId) {
-        _sendResyncRequired(socket, reason: 'instance_changed');
+        _sendResyncRequired(socket, ResyncReason.instanceChanged);
       } else {
         final replay = _eventReplayBuffer.eventsSince(since);
         if (replay == null) {
-          _sendResyncRequired(socket, reason: 'missed_too_many');
+          _sendResyncRequired(socket, ResyncReason.missedTooMany);
         } else {
           for (final ev in replay) {
             final encoded = _encodeStampedEventForWire(
@@ -56,21 +49,19 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
     _handleWebSocket(socket, null);
   }
 
-  /// Send the `resync_required` advisory frame and let the client decide
-  /// (call snapshot, drop cached state, etc.). The socket is NOT closed;
-  /// the live stream continues so the client can keep receiving fresh
-  /// events while it rehydrates.
-  void _sendResyncRequired(WebSocketChannel socket, {required String reason}) {
+  /// The socket stays open, so the client keeps live events while it
+  /// refetches its state.
+  void _sendResyncRequired(WebSocketChannel socket, ResyncReason reason) {
     try {
       socket.sink.add(
-        jsonEncode({
-          'type': 'resync_required',
-          'reason': reason,
-          'currentSeq': _eventSeq,
-          'currentInstance': _serverInstanceId,
-          if (_eventReplayBuffer.oldestSeq != null)
-            'oldestRetainedSeq': _eventReplayBuffer.oldestSeq,
-        }),
+        jsonEncode(
+          ResyncRequiredFrame.of(
+            reason,
+            currentSeq: _eventSeq,
+            currentInstance: _serverInstanceId,
+            oldestRetainedSeq: _eventReplayBuffer.oldestSeq,
+          ).toJson(),
+        ),
       );
     } catch (e) {
       _logWarning('Error sending resync_required to socket: $e');
@@ -85,10 +76,9 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
     _logInfo('New WebSocket connection');
     try {
       socket.sink.add(
-        jsonEncode({
-          'type': 'collaboration_state',
-          'state': _collaborationManager.state.toJson(),
-        }),
+        jsonEncode(
+          CollaborationStateFrame(_collaborationManager.state).toJson(),
+        ),
       );
     } catch (e) {
       _logWarning('Initial WebSocket send failed: $e');
@@ -102,17 +92,15 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
         try {
           _socketLastSeenAt[socket] = DateTime.now();
           final data = jsonDecode(message) as Map<String, dynamic>;
-          if (data['type'] == 'ping') {
-            socket.sink.add(
-              jsonEncode({
-                'type': 'pong',
-                'timestamp': DateTime.now().toUtc().toIso8601String(),
-              }),
-            );
-          } else if (data['type'] == 'pong') {
-            return;
-          } else {
-            _handleCollaborationSocketMessage(socket, data);
+          switch (EventSocketFrameType.of(data)) {
+            case EventSocketFrameType.ping:
+              socket.sink.add(
+                jsonEncode(EventSocketHeartbeat.pong(DateTime.now()).toJson()),
+              );
+            case EventSocketFrameType.pong:
+              return;
+            default:
+              _handleCollaborationSocketMessage(socket, data);
           }
         } on Object catch (e) {
           // A malformed frame is logged and skipped; the socket stays open.
@@ -194,12 +182,7 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
         }
 
         try {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'ping',
-              'timestamp': now.toUtc().toIso8601String(),
-            }),
-          );
+          socket.sink.add(jsonEncode(EventSocketHeartbeat.ping(now).toJson()));
         } catch (e) {
           _logWarning('WebSocket heartbeat failed: $e');
           _removeWebSocket(socket);
@@ -213,33 +196,25 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
     WebSocketChannel socket,
     Map<String, dynamic> data,
   ) {
-    final type = data['type'] as String?;
     // The socket's viewer is the digest of the token that opened it; only a
     // server run without authentication takes the client's viewerId.
     final authIdentity = _socketAuthIdentities[socket];
-    switch (type) {
-      case 'collaboration.join':
-        final clientViewerId = data['viewerId'] as String?;
-        final name = data['name'] as String?;
+    switch (EventSocketFrameType.of(data)) {
+      case EventSocketFrameType.collaborationJoin:
+        final join = CollaborationJoinFrame.fromJson(data);
+        final clientViewerId = join.viewerId;
+        final name = join.name;
         if (name == null || name.isEmpty) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message': 'collaboration.join requires a name',
-            }),
-          );
+          _sendSocketError(socket, 'collaboration.join requires a name');
           return;
         }
         // A different client viewerId is logged as an impersonation attempt
         // and replaced, not refused.
         final effectiveViewerId = authIdentity ?? clientViewerId;
         if (effectiveViewerId == null || effectiveViewerId.isEmpty) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message':
-                  'collaboration.join requires viewerId when auth is disabled',
-            }),
+          _sendSocketError(
+            socket,
+            'collaboration.join requires viewerId when auth is disabled',
           );
           return;
         }
@@ -261,26 +236,28 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
         _socketViewerIds[socket] = effectiveViewerId;
         _collaborationManager.upsertViewer(effectiveViewerId, name);
         return;
-      case 'collaboration.leave':
+      case EventSocketFrameType.collaborationLeave:
         // A socket removes only the viewer it joined as.
         final viewerId =
             _socketViewerIds.remove(socket) ??
             authIdentity ??
-            (data['viewerId'] as String?);
+            CollaborationLeaveFrame.fromJson(data).viewerId;
         if (viewerId != null) {
           _collaborationManager.removeViewer(viewerId);
         }
         return;
       default:
-        socket.sink.add(
-          jsonEncode({
-            'type': 'error',
-            'message':
-                'Unknown collaboration message type: '
-                '${type ?? '(missing "type")'}',
-          }),
+        final type = data['type'] as String?;
+        _sendSocketError(
+          socket,
+          'Unknown collaboration message type: '
+          '${type ?? '(missing "type")'}',
         );
         return;
     }
+  }
+
+  void _sendSocketError(WebSocketChannel socket, String message) {
+    socket.sink.add(jsonEncode(EventSocketErrorFrame(message).toJson()));
   }
 }

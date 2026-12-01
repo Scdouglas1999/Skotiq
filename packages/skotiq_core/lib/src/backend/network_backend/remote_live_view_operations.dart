@@ -1,22 +1,15 @@
 part of '../network_backend.dart';
 
 mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
-  // Live-view stream: client surface for the push-based
-  // live-view WebSocket at `/ws/live-view`. Server protocol is documented
-  // alongside the handler in
-  // `apps/desktop/lib/headless_api/handlers/live_view_stream_handlers.dart`.
-  //
-  // The returned stream emits one [LiveViewFrame] per server push. The
-  // socket is opened lazily on the first subscriber and torn down (with
-  // a polite `unsubscribe` message + sink.close) when the subscription
-  // is cancelled. Re-subscribing returns a NEW stream backed by a new
-  // socket; we do not share a single socket across subscriptions because
-  // each viewer may want different `maxDim`/`maxFps`/`region`.
+  /// One [LiveViewFrame] per frame the host pushes on [WebSocketApi.liveView]
+  /// (frames in live_view_frames.dart). Each stream opens its own socket on
+  /// listen, since each viewer may ask for its own size, cadence and crop, and
+  /// unsubscribes and closes it on cancel.
   Stream<LiveViewFrame> subscribeLiveView({
     required String deviceId,
-    int maxDim = 1024,
-    double maxFps = 2.0,
-    int jpegQuality = 70,
+    int maxDim = LiveViewDefaults.maxDim,
+    double maxFps = LiveViewDefaults.maxFps,
+    int jpegQuality = LiveViewDefaults.jpegQuality,
     LiveViewRegion? region,
   }) {
     if (deviceId.isEmpty) {
@@ -56,14 +49,15 @@ mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
         // Send the initial subscribe immediately. The server replies
         // with `{type: ready, ...}` then starts pushing frames.
         channel!.sink.add(
-          jsonEncode({
-            'type': 'subscribe',
-            'deviceId': deviceId,
-            'maxDim': maxDim,
-            'maxFps': maxFps,
-            'jpegQuality': jpegQuality,
-            if (region != null) 'region': region.toJson(),
-          }),
+          jsonEncode(
+            LiveViewSubscribe(
+              deviceId: deviceId,
+              maxDim: maxDim,
+              maxFps: maxFps,
+              jpegQuality: jpegQuality,
+              region: region,
+            ).toJson(),
+          ),
         );
         wsSub = channel!.stream.listen(
           (raw) {
@@ -72,29 +66,26 @@ mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
               try {
                 final decoded = jsonDecode(raw);
                 if (decoded is! Map) return;
-                final type = decoded['type'];
-                if (type == 'frame_meta') {
-                  pendingMeta = decoded.map(
-                    (k, v) => MapEntry(k.toString(), v as Object?),
-                  );
-                } else if (type == 'error') {
-                  // Surface non-fatal server-reported errors as stream
-                  // errors but don't close the stream — the server will
-                  // try again on the next tick.
-                  controller.addError(
-                    dart_error.SkotiqError(
-                      category: dart_error.BackendErrorCategory.system,
-                      message:
-                          (decoded['message'] as String?) ??
-                          'live-view error: ${decoded['code']}',
-                    ),
-                  );
-                } else if (type == 'stopped') {
-                  // Server closed the stream voluntarily. Close from our
-                  // side so the consumer's await for() exits cleanly.
-                  if (!controller.isClosed) controller.close();
+                final frame = decoded.map(
+                  (k, v) => MapEntry(k.toString(), v as Object?),
+                );
+                switch (LiveViewFrameType.of(frame)) {
+                  case LiveViewFrameType.frameMeta:
+                    pendingMeta = frame;
+                  case LiveViewFrameType.error:
+                    // The stream stays open: the host tries again on its
+                    // next tick.
+                    controller.addError(
+                      dart_error.SkotiqError(
+                        category: dart_error.BackendErrorCategory.system,
+                        message: LiveViewError.fromJson(frame).message,
+                      ),
+                    );
+                  case LiveViewFrameType.stopped:
+                    if (!controller.isClosed) controller.close();
+                  default:
+                    break;
                 }
-                // ready/pong: nothing to surface to the consumer.
               } catch (e) {
                 Log.warning(
                   '[NetworkBackend] /ws/live-view JSON decode failed: $e',
@@ -114,8 +105,8 @@ mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
                 return;
               }
               try {
-                final frame = LiveViewFrame.fromMetadata(
-                  meta,
+                final frame = LiveViewFrame.fromMeta(
+                  LiveViewFrameMeta.fromJson(meta),
                   raw is Uint8List ? raw : Uint8List.fromList(raw),
                 );
                 controller.add(frame);
@@ -146,7 +137,7 @@ mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
     controller.onCancel = () async {
       closed = true;
       try {
-        channel?.sink.add(jsonEncode({'type': 'unsubscribe'}));
+        channel?.sink.add(jsonEncode(LiveViewFrameType.unsubscribe.toJson()));
       } catch (_) {
         // sink may already be closed; ignore
       }
@@ -170,7 +161,7 @@ mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
   // The signalling channel is plain HTTP (POST offer / POST ICE / GET
   // SSE answer-ICE / DELETE), so even when the dashboard's main WS is
   // down the SDP exchange can complete. The data plane is a single
-  // RTCDataChannel labelled `live-view-frames` carrying:
+  // RTCDataChannel labelled [liveViewDataChannelLabel] carrying:
   //   * String messages: JSON frame_meta envelopes (identical wire
   //     format to the WS path).
   //   * Binary messages: the JPEG bytes paired with the most recent
@@ -245,9 +236,9 @@ mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
   /// at info level, so the caller need not plumb a logger.
   Stream<LiveViewFrame> subscribeLiveViewAuto({
     required String deviceId,
-    int maxDim = 1024,
-    double maxFps = 2.0,
-    int jpegQuality = 70,
+    int maxDim = LiveViewDefaults.maxDim,
+    double maxFps = LiveViewDefaults.maxFps,
+    int jpegQuality = LiveViewDefaults.jpegQuality,
     LiveViewRegion? region,
     List<Map<String, Object?>>? iceServers,
     Duration webRtcFirstFrameTimeout = const Duration(seconds: 10),
