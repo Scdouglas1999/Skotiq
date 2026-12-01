@@ -1,7 +1,7 @@
 /// The stored-row and host/client wire forms of [AppSettingsState], derived
 /// from the settings table. The wire form is the settings document: one JSON
 /// object with each setting a linked client changes on the host by wire
-/// name, the site as `location`, and the fields no setting stands behind.
+/// name and the site as `location`.
 library;
 
 import 'app_settings_state.g.dart';
@@ -132,7 +132,6 @@ abstract final class AppSettingsCodec {
           ? heldNatively[setting.wire]
           : setting.toJson(state.valueOf(setting));
     }
-    json.addAll(_documentOnlyFields);
     return readDocument(json);
   }
 
@@ -170,29 +169,12 @@ abstract final class AppSettingsCodec {
     'location': _readLocation(json['location']),
     for (final setting in _byWire.values)
       setting.wire: _readField(setting, json[setting.wire]),
-    for (final MapEntry(:key, :value) in _documentOnlyFields.entries)
-      key: _readDocumentOnly(key, value, json[key]),
   };
 
   /// Every field of the settings document, in document order.
   static final List<String> documentFields = List.unmodifiable(
     readDocument(const {}).keys,
   );
-
-  /// Fields of the settings document no setting stands behind, at the values
-  /// the host serves.
-  static const Map<String, Object?> _documentOnlyFields = {
-    'useSimulationMode': false,
-    'observer': '',
-    'telescope': '',
-    'instrument': '',
-    'updateCheckEnabled': true,
-    'updateServerUrl': '',
-    'updateChannel': 'stable',
-    'updateCheckIntervalHours': 24,
-    'skippedUpdateVersion': '',
-    'mountSiteSyncMode': 'ask',
-  };
 
   static Object? _wireDefault(Setting<Object?> setting) {
     if (setting.isNullable) return null;
@@ -251,27 +233,6 @@ abstract final class AppSettingsCodec {
       'longitude': coordinate('longitude'),
       'elevation': coordinate('elevation'),
     };
-  }
-
-  static Object? _readDocumentOnly(
-    String key,
-    Object? fallback,
-    Object? value,
-  ) {
-    if (value == null) return fallback;
-    final ok = switch (fallback) {
-      bool() => value is bool,
-      int() => value is num,
-      _ => value is String,
-    };
-    if (!ok) {
-      throw SettingsDocumentError(key, switch (fallback) {
-        bool() => 'true or false',
-        int() => 'a number',
-        _ => 'text',
-      });
-    }
-    return fallback is int ? (value as num).toInt() : value;
   }
 
   /// [current] with the one wire field [wireKey] set to [value], or null

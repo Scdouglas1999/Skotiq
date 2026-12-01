@@ -804,15 +804,11 @@ class ProfileHandlers implements RouteSource {
           in AppSettingsNotifier.adminOnlyWireFields.entries)
         if (changes(key)) key: value,
     });
-    // The settings document also carries fields no setting stands behind
-    // (the update channel, for one). Sent back as they were read they mean
-    // nothing; a changed one would be dropped, so it is refused.
-    final unkeptAsRead = previous ?? AppSettingsNotifier.blankDocument;
+    // A field that is not a setting would be dropped, so it is refused.
     final unkept = [
-      for (final MapEntry(:key, :value) in settingsJson.entries)
+      for (final key in settingsJson.keys)
         if (!AppSettingsNotifier.wireFields.contains(key) &&
-            !_documentOnlyKeys.contains(key) &&
-            !_settingsValueEquals(value, unkeptAsRead[key]))
+            !_documentOnlyKeys.contains(key))
           key,
     ]..sort();
     if (unkept.isNotEmpty) {

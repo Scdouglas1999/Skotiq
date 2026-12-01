@@ -70,10 +70,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
     const AppSettingsState(),
   );
 
-  /// The settings document with no field set: each at its wire default.
-  static final Map<String, Object?> blankDocument =
-      AppSettingsCodec.readDocument(const {});
-
   /// [json] as a full settings document ([AppSettingsCodec.readDocument]).
   static Map<String, Object?> readDocument(Map<String, Object?> json) =>
       AppSettingsCodec.readDocument(json);

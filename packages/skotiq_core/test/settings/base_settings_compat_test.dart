@@ -163,6 +163,21 @@ const Map<String, String> _movedOutSinceBase = {
   'pushover_user': 'pushoverUser',
 };
 
+/// Fields of the base build's settings document no setting stood behind:
+/// the document no longer carries them.
+const Set<String> _documentOnlyDroppedSinceBase = {
+  'useSimulationMode',
+  'observer',
+  'telescope',
+  'instrument',
+  'updateCheckEnabled',
+  'updateServerUrl',
+  'updateChannel',
+  'updateCheckIntervalHours',
+  'skippedUpdateVersion',
+  'mountSiteSyncMode',
+};
+
 /// Wire fields renamed since the base build, base name to current name: the
 /// field had a wire alias of its own.
 const Map<String, String> _wireRenamedSinceBase = {
@@ -183,6 +198,7 @@ Map<String, dynamic> _withChangedDefaults(Map<String, dynamic> fixture) {
       if (map.containsKey(base)) map[current] = map.remove(base);
     });
     _movedOutSinceBase.values.forEach(map.remove);
+    _documentOnlyDroppedSinceBase.forEach(map.remove);
   }
   for (final section in const ['fullLoad', 'partial']) {
     _movedOutSinceBase.keys.forEach((fixture[section] as Map).remove);
