@@ -420,7 +420,6 @@ impl DeviceManager {
 
             match health_check_result {
                 Ok(true) => {
-                    // Device is healthy - reset failure counter and interval
                     if consecutive_failures > 0 {
                         tracing::info!(
                             "Heartbeat recovered for device {} after {} failures",
@@ -456,7 +455,6 @@ impl DeviceManager {
                     tracing::trace!("Heartbeat OK for device: {}", device_id_clone);
                 }
                 Ok(false) | Err(_) => {
-                    // Health check failed
                     consecutive_failures += 1;
                     {
                         let mut devices = manager.devices.write().await;
@@ -562,7 +560,6 @@ impl DeviceManager {
 
         tracing::debug!("Heartbeat task ended for device: {}", device_id_clone);
 
-        // Mark heartbeat as inactive when task ends
         {
             let mut devices = manager.devices.write().await;
             if let Some(device) = devices.get_mut(&device_id_clone) {
@@ -604,7 +601,6 @@ impl DeviceManager {
         // Abort the task (gracefully cancels via the select!)
         task.abort();
 
-        // Wait briefly for clean shutdown
         match tokio::time::timeout(Duration::from_millis(100), task).await {
             Ok(_) => tracing::debug!("Heartbeat task stopped cleanly for {}", device_id),
             Err(_) => tracing::debug!("Heartbeat task aborted for {}", device_id),

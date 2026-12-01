@@ -4,10 +4,9 @@
 //!
 //! # Why
 //!
-//! The owner's NYX-101 ran its Dec axis at about 4.7 deg/s with no command
-//! from any program on 2026-10-17, 10-19 and 11-08, ending with the tube
-//! pointing at the ground; on 11-08 it then stopped answering and came back
-//! reporting home while it was somewhere else. Skotiq cannot fix the mount's
+//! The owner's NYX-101 can run its Dec axis at about 4.7 deg/s with no
+//! command from any program, ending with the tube pointing at the ground, then
+//! stop answering and come back reporting home while it is somewhere else. Skotiq cannot fix the mount's
 //! firmware, so it has to recognize the fault and recover from it.
 //!
 //! # How

@@ -909,13 +909,11 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn get_temperature(&self) -> Result<f64, DriverError> {
-        // Temperature is included in status
         let status = self.get_status().await?;
         status.sensor_temp.ok_or(DriverError::NotSupported)
     }
 
     async fn get_cooler_power(&self) -> Result<f64, DriverError> {
-        // Cooler power is included in status
         let status = self.get_status().await?;
         status.cooler_power.ok_or(DriverError::NotSupported)
     }
@@ -929,7 +927,6 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn get_gain(&self) -> Result<i32, DriverError> {
-        // Gain is included in status
         let status = self.get_status().await?;
         status
             .gain
@@ -945,7 +942,6 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn get_offset(&self) -> Result<i32, DriverError> {
-        // Offset is included in status
         let status = self.get_status().await?;
         status.offset.ok_or_else(|| {
             DriverError::SdkError("the camera did not report its offset".to_string())
@@ -961,7 +957,6 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
-        // Binning is included in status
         let status = self.get_status().await?;
         Ok((status.bin_x, status.bin_y))
     }

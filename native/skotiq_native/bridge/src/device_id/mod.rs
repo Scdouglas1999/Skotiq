@@ -129,7 +129,6 @@ impl ParsedDeviceId {
         } else if id.starts_with("simulator:") || id.starts_with("sim:") || id.starts_with("sim_") {
             Self::parse_simulator(id)
         } else {
-            // Try to infer the type from the ID format
             Self::parse_infer(id)
         }
     }
@@ -442,8 +441,8 @@ impl ParsedDeviceId {
         //   canonical  `simulator:<type>[:<instance>]` / `sim:<type>...`  (colon)
         //   legacy     `sim_<type>_<instance>`                            (under-
         //              score) — the form the rest of the bridge's simulator
-        //              device family uses (camera.rs, real_device_ops.rs,
-        //              discovery.rs) and what `device_info_from_id` needs so a
+        //              device family uses (`simulator`, `discovery`)
+        //              and what `device_info_from_id` needs so a
         //              sim mount/focuser/rotator/filter-wheel is connectable by
         //              id, not just the sim camera.
         let (remainder, sep): (&str, char) = if let Some(r) = id.strip_prefix("simulator:") {
@@ -602,5 +601,3 @@ impl std::fmt::Display for ParsedDeviceId {
         }
     }
 }
-
-// Tests

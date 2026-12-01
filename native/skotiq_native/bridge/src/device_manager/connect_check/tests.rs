@@ -1,4 +1,4 @@
-//! P8-9b: the read-only connect check, against fakes that lie.
+//! The read-only connect check, against fakes that lie.
 
 use super::verdicts::{self, TrackingVerdict};
 use super::*;

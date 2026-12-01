@@ -3,8 +3,6 @@ use crate::device_manager::{rig, DeviceManager};
 use skotiq_device::SubFrame;
 
 impl DeviceManager {
-    // Camera control
-
     /// Start a camera exposure
     pub async fn camera_start_exposure(
         &self,

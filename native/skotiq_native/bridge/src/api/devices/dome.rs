@@ -2,8 +2,6 @@ use crate::device::DomeStatus;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 
-// Dome control
-
 /// Get dome status
 pub async fn api_get_dome_status(device_id: String) -> Result<DomeStatus, SkotiqError> {
     let mgr = get_device_manager();

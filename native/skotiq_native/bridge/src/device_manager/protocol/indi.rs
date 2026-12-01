@@ -118,10 +118,8 @@ impl DeviceManager {
             .await
             .map_err(|e| e.to_string())?;
 
-        // Use the client to connect the device
         let mut locked_client = client.write().await;
 
-        // Enable BLOB for cameras
         if info.device_type == DeviceKind::Camera {
             if let Err(e) = locked_client.enable_blob(&device_name).await {
                 tracing::warn!("Failed to enable BLOB for {}: {}", device_name, e);

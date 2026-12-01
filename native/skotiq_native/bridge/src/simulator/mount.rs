@@ -69,11 +69,9 @@ pub(crate) const SIM_MIN_SLEW_SECS: f64 = 0.2;
 /// Without a tail here `slewing` falls to false in the very same status read
 /// that first reports the target coordinates, making "arrived" and "stopped
 /// moving" one event that no caller can observe out of order. Every
-/// wait-for-motion path in the app — the sequencer's
-/// `wait_for_mount_idle_with_progress`, centering's
-/// `wait_for_centering_correction_slew` (and the
-/// `CenteringSlewTimeoutException` behind it), the polar-alignment poll and
-/// the post-flip guiding settle — is then satisfied on its first poll.
+/// wait-for-motion path in the app — the sequencer's mount-idle wait,
+/// centering's `wait_for_centering_correction_slew`, the polar-alignment poll
+/// and the post-flip guiding settle — is then satisfied on its first poll.
 ///
 /// Sized in the same family as [`SIM_CALIBRATOR_SETTLE_SECS`]: long enough
 /// that a poller has to go round at least once more, short enough that it

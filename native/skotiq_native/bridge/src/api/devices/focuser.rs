@@ -32,8 +32,6 @@ fn travel_reading(
     }
 }
 
-// Focuser control
-
 /// Get focuser status
 pub async fn api_get_focuser_status(device_id: String) -> Result<FocuserStatus, SkotiqError> {
     let mgr = get_device_manager();

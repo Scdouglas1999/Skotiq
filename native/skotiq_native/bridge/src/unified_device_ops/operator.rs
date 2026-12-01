@@ -22,7 +22,6 @@ impl OperatorNotifyOps for UnifiedDeviceOps {
             message
         );
 
-        // Publish as event to the event bus
         let severity = match level {
             "error" => EventSeverity::Error,
             "warning" => EventSeverity::Warning,

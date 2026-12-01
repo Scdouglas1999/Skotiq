@@ -2,8 +2,6 @@ use crate::device::{DomeStatus, SafetyStatus, ShutterState, WeatherConditions};
 use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
 
-// Observatory accessory simulators
-
 /// Backing state for the dome simulator advertised by discovery.
 pub(crate) static SIM_DOME: OnceLock<Arc<RwLock<SimulatedDome>>> = OnceLock::new();
 

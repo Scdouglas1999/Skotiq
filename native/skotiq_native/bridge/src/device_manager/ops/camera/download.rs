@@ -68,7 +68,7 @@ mod alpaca_bayer_gate_tests {
     /// Mirrors the `SensorType`/offset gate in the Alpaca branch of
     /// `camera_download_image` so it is exercised without an HTTP camera: the
     /// offsets are read only for a family whose element order they can name,
-    /// and the pattern always comes from `ascom_sensor_type`.
+    /// and the pattern always comes from `bayer_pattern_from_sensor`.
     async fn download_bayer_pattern(sensor_type: i32, camera: &OffsetSpy) -> Option<BayerPattern> {
         let (offset_x, offset_y) = if has_nameable_bayer_order(sensor_type) {
             match (camera.bayer_offset_x().await, camera.bayer_offset_y().await) {

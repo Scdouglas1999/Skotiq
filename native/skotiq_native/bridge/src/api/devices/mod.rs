@@ -1,5 +1,3 @@
-// device-control submodules
-
 pub mod camera;
 pub mod cover_calibrator;
 pub mod dome;

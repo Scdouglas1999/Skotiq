@@ -2,8 +2,6 @@ use crate::device::{MountSite, MountSiteCapabilities, MountStatus, MountTimeInfo
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 
-// Mount control
-
 /// Get mount status
 pub async fn api_get_mount_status(device_id: String) -> Result<MountStatus, SkotiqError> {
     let mgr = get_device_manager();

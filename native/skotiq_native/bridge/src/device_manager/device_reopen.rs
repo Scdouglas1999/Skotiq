@@ -2,10 +2,10 @@
 //! restores.
 //!
 //! A power box or hub that drops for a few seconds leaves the devices behind
-//! it on broken sessions. The ZWO camera kept answering
-//! status reads on the old handle while every exposure failed; the ZWO filter
-//! wheel and focuser answered "Device disconnected". Closing and opening each
-//! again brought it back. [`DeviceManager::reopen_after`] owns that rule: the
+//! it on broken sessions. The ZWO camera keeps answering
+//! status reads on the old handle while every exposure fails; the ZWO filter
+//! wheel and focuser answer "Device disconnected". Closing and opening each
+//! again brings it back. [`DeviceManager::reopen_after`] owns that rule: the
 //! run's camera retry, the filter wheel and focuser moves, and the heartbeat
 //! all ask it, and it reopens through the normal connection path.
 //!

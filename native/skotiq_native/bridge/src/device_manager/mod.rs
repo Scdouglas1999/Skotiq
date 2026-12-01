@@ -402,7 +402,6 @@ impl DeviceManager {
 }
 
 impl DeviceManager {
-    /// Create a new device manager
     pub fn new(app_state: SharedAppState) -> Arc<Self> {
         let manager = Self::without_reconnection(app_state);
         // A test process shares one data root across its tests; their

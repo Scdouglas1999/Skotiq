@@ -115,7 +115,7 @@ pub enum Effect {
     /// latches, like [`Effect::Stall`]; the gate that consults the key reads
     /// the latch through [`is_unsafe`]. Meant for `safetymonitor.status`.
     Unsafe,
-    /// The NYX-101 runaway (2026-10-17, 10-19, 11-08): after `delay_secs`
+    /// The NYX-101 runaway: after `delay_secs`
     /// the mount's Dec axis runs on its own at `deg_per_sec` for `run_secs`,
     /// ignoring every stop command, then the mount stops answering for
     /// `blackout_secs` and comes back reporting its home position, tracking.

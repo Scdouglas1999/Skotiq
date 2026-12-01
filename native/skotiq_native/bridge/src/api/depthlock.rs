@@ -218,8 +218,6 @@ pub struct ApiDepthIngestOutcome {
     pub reason: Option<String>,
 }
 
-// Conversions
-
 impl From<&SkyRectangle> for ApiSkyRectangle {
     fn from(r: &SkyRectangle) -> Self {
         Self {

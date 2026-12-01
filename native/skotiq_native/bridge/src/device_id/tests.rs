@@ -25,7 +25,6 @@ impl ParsedDeviceId {
         }
     }
 
-    /// Get the raw device ID string
     fn raw(&self) -> &str {
         &self.raw_id
     }
@@ -514,7 +513,7 @@ fn native_skywatcher_4part_serial_mount() {
 
 #[test]
 fn native_skywatcher_udp_form() {
-    // `vendor/skywatcher.rs:215` emits `native:skywatcher:{ip}:{port}`
+    // The Sky-Watcher driver emits `native:skywatcher:{ip}:{port}`
     let parsed = ParsedDeviceId::parse("native:skywatcher:192.168.4.1:11880").unwrap();
     let (vendor, dev, _) = parsed.native_info().unwrap();
     assert_eq!(vendor, "skywatcher");
@@ -555,7 +554,7 @@ fn native_gemini_serial_accessories() {
 
 #[test]
 fn native_builtin_guider_3part() {
-    // `bridge/src/builtin_guider.rs` exposes
+    // The built-in guider (`builtin_guider`) exposes
     // `native:builtin_guider:multi_star`.
     assert_native_roundtrip("native:builtin_guider:multi_star", "builtin_guider");
 }
