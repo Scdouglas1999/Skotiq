@@ -231,6 +231,21 @@ class SwitchChannelService {
     try {
       final status = await host.getSwitchStatus(deviceId: deviceId);
       if (!_stillOwnsRefresh(generation, deviceId)) return;
+      // A channel the host could not read keeps its last reading, so a
+      // powered heater or panel never shows as off; before it has one it
+      // shows at the bottom of its range.
+      final previous = _ports.switchState;
+      double? lastValue(SwitchChannelReading channel) {
+        final i = channel.id;
+        if (previous.deviceId != deviceId ||
+            i >= previous.channelValues.length ||
+            i >= previous.channelNames.length ||
+            previous.channelNames[i] != channel.name) {
+          return null;
+        }
+        return previous.channelValues[i];
+      }
+
       final names = <String>[];
       final states = <bool>[];
       final descriptions = <String>[];
@@ -242,7 +257,7 @@ class SwitchChannelService {
       final canWrite = <bool>[];
       for (final s in status.switches) {
         final booleanChannel = s.isBoolean;
-        final value = s.reading ?? 0.0;
+        final value = s.reading ?? lastValue(s) ?? s.minValue;
         final min = s.minValue;
         final max = s.maxValue;
         names.add(s.name);
