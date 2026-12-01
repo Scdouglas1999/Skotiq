@@ -21,14 +21,9 @@ class _PlanNightChips extends ConsumerWidget {
     }
 
     final clock = ref.watch(clockProvider);
-    final now = clock.instant;
-    final twilight = AstronomyCalculations.nightAt(
-      now: now,
-      latitudeDeg: location!.latitude,
-      longitudeDeg: location.longitude,
-    );
-    final dusk = twilight.astronomicalDusk;
-    final dawn = twilight.astronomicalDawn;
+    final twilight = ref.watch(tonightDarkWindowProvider)?.twilight;
+    final dusk = twilight?.astronomicalDusk;
+    final dawn = twilight?.astronomicalDawn;
     final illumination = ref.watch(tonightMoonIlluminationProvider);
     final l10n = context.l10n;
 

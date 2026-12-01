@@ -144,6 +144,7 @@ export 'src/providers/template_snippet_provider.dart';
 export 'src/providers/target_scorer_provider.dart';
 export 'src/providers/frame_review_provider.dart';
 export 'src/providers/target_suggestion_provider.dart';
+export 'src/providers/tonight_dark_window_provider.dart';
 export 'src/providers/suggestion_filter_provider.dart';
 export 'src/providers/transient_alert_provider.dart';
 export 'src/providers/critical_alert_provider.dart';

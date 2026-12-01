@@ -501,17 +501,15 @@ class _PlannerNightWindow {
 /// there is no site or the sun never sets far enough for one.
 final _plannerNightWindowProvider = Provider.autoDispose<_PlannerNightWindow?>(
   (ref) {
-    final location = ref.watch(appObserverLocationProvider);
-    if (plannerSiteUnset(location)) return null;
-    final now = ref.watch(clockProvider).instant;
-    final twilight = AstronomyCalculations.nightAt(
-      now: now,
-      latitudeDeg: location!.latitude,
-      longitudeDeg: location.longitude,
-    );
-    final dusk = twilight.astronomicalDusk;
-    final dawn = twilight.astronomicalDawn;
+    final night = ref.watch(tonightDarkWindowProvider);
+    if (night == null) return null;
+    final dusk = night.twilight.astronomicalDusk;
+    final dawn = night.twilight.astronomicalDawn;
     if (dusk == null || dawn == null) return null;
-    return _PlannerNightWindow(start: dusk, end: dawn, now: now);
+    return _PlannerNightWindow(
+      start: dusk,
+      end: dawn,
+      now: ref.watch(clockProvider).instant,
+    );
   },
 );
