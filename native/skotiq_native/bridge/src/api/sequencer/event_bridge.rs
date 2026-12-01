@@ -131,7 +131,7 @@ pub(crate) async fn run_decision_event_loop(
         };
         let details_json = serde_json::to_string(&decision.details).unwrap_or_else(|err| {
             tracing::warn!(
-                "[DECISION_SUB] Failed to serialise decision details to JSON: {}",
+                "[DECISION_SUB] Failed to serialize decision details to JSON: {}",
                 err
             );
             "{}".to_string()

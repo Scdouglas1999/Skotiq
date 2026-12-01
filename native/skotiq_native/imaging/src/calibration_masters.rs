@@ -341,7 +341,7 @@ fn combine_master_frames_banded(
         MasterFrameKind::Flat => {
             if !input_mean.is_finite() || input_mean <= 0.0 {
                 return Err(format!(
-                    "combine_master_frames: cannot normalise flat — pre-normalisation mean is {} (must be > 0)",
+                    "combine_master_frames: cannot normalize flat — pre-normalization mean is {} (must be > 0)",
                     input_mean
                 ));
             }

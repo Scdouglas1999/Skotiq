@@ -373,7 +373,7 @@ impl<'a> WizardExecutor<'a> {
             // Cancellation check before each step.
             if ctx.cancellation_token.load(Ordering::Relaxed) {
                 tracing::info!(
-                    "Wizard '{}' cancelled before step {}/{}",
+                    "Wizard '{}' canceled before step {}/{}",
                     wizard_name,
                     idx + 1,
                     plan.len()

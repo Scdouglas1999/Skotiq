@@ -169,7 +169,7 @@ const SOURCE_SOLVED: &str = "solved";
 /// Report token for scales the step carried, applied without a fit.
 const SOURCE_PINNED: &str = "pinned";
 
-const SUMMARY: &str = "Scales the channels of a three-channel master from a Johnson B-V colour-versus-flux regression against the caller's photometry. It is not full spectrophotometric calibration: the shipped photometry is B and V only.";
+const SUMMARY: &str = "Scales the channels of a three-channel master from a Johnson B-V color-versus-flux regression against the caller's photometry. It is not full spectrophotometric calibration: the shipped photometry is B and V only.";
 
 const CHANNEL_SCALE: ParamSpec = ParamSpec::numbers(
     "channelScale",
@@ -179,23 +179,23 @@ const CHANNEL_SCALE: ParamSpec = ParamSpec::numbers(
     SCALE_MAX,
 )
 .example(ParamValue::Numbers(&[1.0, 1.0, 1.0]))
-.about("Explicit per-channel scales. Absent solves them from the catalogue instead.");
+.about("Explicit per-channel scales. Absent solves them from the catalog instead.");
 const WHITE_REF_BV: ParamSpec = ParamSpec::number(
     "whiteRefBv",
-    "Neutral colour (B-V)",
+    "Neutral color (B-V)",
     WHITE_REF_BV_MIN,
     WHITE_REF_BV_MAX,
 )
 .or(ParamValue::Number(WHITE_REF_BV_DEFAULT))
-.about("B-V of the colour the calibration renders neutral.");
+.about("B-V of the color the calibration renders neutral.");
 const MAG_LIMIT: ParamSpec = ParamSpec::number(
     "magLimit",
-    "Faintest catalogue magnitude (V)",
+    "Faintest catalog magnitude (V)",
     MAG_LIMIT_MIN,
     MAG_LIMIT_MAX,
 )
 .or(ParamValue::Number(MAG_LIMIT_DEFAULT))
-.about("Faintest catalogue V magnitude used.");
+.about("Faintest catalog V magnitude used.");
 const MATCH_RADIUS_PX: ParamSpec = ParamSpec::number(
     "matchRadiusPx",
     "Match radius (render pixels)",
@@ -203,7 +203,7 @@ const MATCH_RADIUS_PX: ParamSpec = ParamSpec::number(
     MATCH_RADIUS_MAX,
 )
 .or(ParamValue::Number(MATCH_RADIUS_DEFAULT))
-.about("How far a detected star may sit from its catalogue position.");
+.about("How far a detected star may sit from its catalog position.");
 const MIN_STARS: ParamSpec = ParamSpec::integer(
     "minStars",
     "Fewest matched stars",

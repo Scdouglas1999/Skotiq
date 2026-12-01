@@ -185,7 +185,7 @@ impl AtikCamera {
             AtikColourDecision::Publish(colour) => Some(colour),
             AtikColourDecision::ConnectAsMono(reason) => {
                 tracing::warn!(
-                    "Atik camera '{}': {}. Connecting as monochrome — frames will carry no BAYERPAT card and will not be debayered. If this is a colour camera, update the AtikCameras driver.",
+                    "Atik camera '{}': {}. Connecting as monochrome — frames will carry no BAYERPAT card and will not be debayered. If this is a color camera, update the AtikCameras driver.",
                     self.core.name,
                     reason
                 );
@@ -193,9 +193,9 @@ impl AtikCamera {
             }
             AtikColourDecision::Refuse(reason) => {
                 return Err(DriverError::SdkError(format!(
-                    "Atik camera '{}': {reason}. Skotiq will not guess a colour filter array, \
+                    "Atik camera '{}': {reason}. Skotiq will not guess a color filter array, \
                      because debayering against the wrong one corrupts every frame of the session. \
-                     Update the AtikCameras driver or report this colour type.",
+                     Update the AtikCameras driver or report this color type.",
                     self.core.name
                 )));
             }
@@ -291,7 +291,7 @@ impl AtikCamera {
         }
 
         tracing::info!(
-            "Connected to Atik camera {} ({}x{}, firmware {}.{}, camera flags {:#x}, cooling flags {:#x}, gain control {:?}, colour offset {:?})",
+            "Connected to Atik camera {} ({}x{}, firmware {}.{}, camera flags {:#x}, cooling flags {:#x}, gain control {:?}, color offset {:?})",
             self.core.name,
             width,
             height,

@@ -27,7 +27,7 @@ pub(crate) const BOOL_REPLY: ReplyRule = ReplyRule {
 
 /// The status character that answers `:MS#`.
 pub(crate) const SLEW_ACK_REPLY: ReplyRule = ReplyRule {
-    timeout_message: "LX200 slew acknowledgement timed out",
+    timeout_message: "LX200 slew acknowledgment timed out",
     ..REPLY
 };
 

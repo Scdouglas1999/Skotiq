@@ -363,7 +363,7 @@ impl FujifilmCamera {
                 tracing::warn!(
                     "Fujifilm {}: the camera refused to cancel the timed exposure ({}); it runs to the end and its frame is discarded before the next exposure",
                     self.core.device_id,
-                    sdk_error(self.handle(), &sdk, "cancelling the exposure")
+                    sdk_error(self.handle(), &sdk, "canceling the exposure")
                 );
             }
         }

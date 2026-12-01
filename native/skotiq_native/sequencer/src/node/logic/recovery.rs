@@ -175,7 +175,7 @@ pub async fn execute_recovery(
                     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
                 }
             } => {
-                tracing::info!("Recovery cancelled during backoff wait");
+                tracing::info!("Recovery canceled during backoff wait");
                 return NodeStatus::Cancelled;
             }
         }

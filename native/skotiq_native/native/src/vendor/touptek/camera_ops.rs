@@ -110,7 +110,7 @@ fn configure_stream(
     let rc = put(OGMACAM_OPTION_TRIGGER_CANCEL_MODE, 0);
     if rc < 0 && rc != OGMACAM_E_NOTIMPL {
         tracing::warn!(
-            "{name}: asking for cancelled exposures to be dropped failed: {}",
+            "{name}: asking for canceled exposures to be dropped failed: {}",
             describe_hresult(rc)
         );
     }

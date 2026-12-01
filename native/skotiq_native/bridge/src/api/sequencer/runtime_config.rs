@@ -296,7 +296,7 @@ pub async fn api_sequencer_get_current_recovery_json() -> Result<Option<String>,
         None => Ok(None),
         Some(c) => {
             let json = serde_json::to_string(&c).map_err(|e| {
-                SkotiqError::serialization_error(format!("Recovery context serialise: {}", e))
+                SkotiqError::serialization_error(format!("Recovery context serialize: {}", e))
             })?;
             Ok(Some(json))
         }
@@ -310,7 +310,7 @@ pub async fn api_sequencer_get_recovery_history_json() -> Result<String, SkotiqE
     let executor = skotiq_sequencer::executor_handle();
     let history = executor.recovery_history();
     serde_json::to_string(&history)
-        .map_err(|e| SkotiqError::serialization_error(format!("Recovery history serialise: {}", e)))
+        .map_err(|e| SkotiqError::serialization_error(format!("Recovery history serialize: {}", e)))
 }
 
 /// Stamp the app's records of the run about to start onto the executor:

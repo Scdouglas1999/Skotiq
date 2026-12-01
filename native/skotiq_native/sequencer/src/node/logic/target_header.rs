@@ -684,7 +684,7 @@ async fn wait_for_trigger(
 
     loop {
         if context.is_cancelled.load(Ordering::Relaxed) {
-            tracing::info!("Cancelled while waiting for start_when on {}", target_label);
+            tracing::info!("Canceled while waiting for start_when on {}", target_label);
             return NodeStatus::Cancelled;
         }
         if context.is_skip_to_next_target_requested() {

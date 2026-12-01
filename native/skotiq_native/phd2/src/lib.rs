@@ -2189,7 +2189,7 @@ fn parse_phd2_app_state(state_str: &str) -> Phd2State {
         "LostLock" => Phd2State::LostLock,
         other => {
             tracing::warn!(
-                "PHD2: unrecognised app-state {:?} — preserving as Phd2State::Unknown",
+                "PHD2: unrecognized app-state {:?} — preserving as Phd2State::Unknown",
                 other
             );
             Phd2State::Unknown(other.to_string())

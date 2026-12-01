@@ -535,11 +535,11 @@
           "min": -5.0,
           "name": "b",
           "required": false,
-          "summary": "Local intensity: the generalised-hyperbolic family selector."
+          "summary": "Local intensity: the generalized-hyperbolic family selector."
         },
         {
           "default": 0.0,
-          "displayName": "Symmetry point (normalised)",
+          "displayName": "Symmetry point (normalized)",
           "example": 0.0,
           "independent": true,
           "kind": "number",
@@ -547,7 +547,7 @@
           "min": 0.0,
           "name": "symmetryPoint",
           "required": false,
-          "summary": "Normalised position the curve is symmetric about."
+          "summary": "Normalized position the curve is symmetric about."
         },
         {
           "allowed": [
@@ -569,7 +569,7 @@
         }
       ],
       "stage": "stretched",
-      "summary": "Applies a generalised hyperbolic stretch, leaving the linear stage.",
+      "summary": "Applies a generalized hyperbolic stretch, leaving the linear stage.",
       "version": 1
     },
     {
@@ -679,11 +679,11 @@
           "min": 1e-6,
           "name": "channelScale",
           "required": false,
-          "summary": "Explicit per-channel scales. Absent solves them from the catalogue instead."
+          "summary": "Explicit per-channel scales. Absent solves them from the catalog instead."
         },
         {
           "default": 0.65,
-          "displayName": "Neutral colour (B-V)",
+          "displayName": "Neutral color (B-V)",
           "example": 0.65,
           "independent": true,
           "kind": "number",
@@ -691,11 +691,11 @@
           "min": -0.5,
           "name": "whiteRefBv",
           "required": false,
-          "summary": "B-V of the colour the calibration renders neutral."
+          "summary": "B-V of the color the calibration renders neutral."
         },
         {
           "default": 17.0,
-          "displayName": "Faintest catalogue magnitude (V)",
+          "displayName": "Faintest catalog magnitude (V)",
           "example": 17.0,
           "independent": true,
           "kind": "number",
@@ -703,7 +703,7 @@
           "min": 5.0,
           "name": "magLimit",
           "required": false,
-          "summary": "Faintest catalogue V magnitude used."
+          "summary": "Faintest catalog V magnitude used."
         },
         {
           "default": 3.0,
@@ -715,7 +715,7 @@
           "min": 0.5,
           "name": "matchRadiusPx",
           "required": false,
-          "summary": "How far a detected star may sit from its catalogue position."
+          "summary": "How far a detected star may sit from its catalog position."
         },
         {
           "default": 8,
@@ -775,7 +775,7 @@
         }
       ],
       "stage": "linear",
-      "summary": "Scales the channels of a three-channel master from a Johnson B-V colour-versus-flux regression against the caller's photometry. It is not full spectrophotometric calibration: the shipped photometry is B and V only.",
+      "summary": "Scales the channels of a three-channel master from a Johnson B-V color-versus-flux regression against the caller's photometry. It is not full spectrophotometric calibration: the shipped photometry is B and V only.",
       "threeChannels": "a color master with 3 channels; combine a per-filter mono master first",
       "version": 1
     },
@@ -898,7 +898,7 @@
         }
       ],
       "stage": "stretched",
-      "summary": "De-emphasises detected stars morphologically. It removes no star and leaves mask-zero pixels byte-identical.",
+      "summary": "De-emphasizes detected stars morphologically. It removes no star and leaves mask-zero pixels byte-identical.",
       "version": 1
     },
     {

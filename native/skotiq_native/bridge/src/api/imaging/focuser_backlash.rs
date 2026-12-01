@@ -130,7 +130,7 @@ pub async fn api_plan_focuser_backlash_calibration(
 /// Ask a running backlash calibration to stop. The routine returns the focuser
 /// to where the operator left it before reporting the cancellation.
 pub async fn api_cancel_focuser_backlash_calibration() -> Result<(), SkotiqError> {
-    tracing::info!("Cancelling focuser backlash calibration...");
+    tracing::info!("Canceling focuser backlash calibration...");
     BACKLASH_CALIBRATION_CANCEL.request();
     Ok(())
 }

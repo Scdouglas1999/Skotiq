@@ -185,12 +185,12 @@ pub(crate) fn atik_colour_decision(
             Some(colour) => AtikColourDecision::Publish(colour),
             None if colour_type == ARTEMIS_COLOUR_UNKNOWN => AtikColourDecision::ConnectAsMono(
                 "the SDK reported ARTEMIS_COLOUR_UNKNOWN: it could not determine the sensor's \
-                 colour filter array"
+                 color filter array"
                     .to_string(),
             ),
             None => AtikColourDecision::Refuse(format!(
-                "the SDK reported colour type {colour_type}, a colour filter array this build \
-                 does not recognise"
+                "the SDK reported color type {colour_type}, a color filter array this build \
+                 does not recognize"
             )),
         },
         // The call itself is missing on this driver or this body. There is no

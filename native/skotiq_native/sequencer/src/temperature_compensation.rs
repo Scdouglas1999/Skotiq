@@ -285,7 +285,7 @@ async fn move_focuser_and_wait(
             .cancellation_token
             .load(std::sync::atomic::Ordering::Relaxed)
         {
-            tracing::warn!("Temperature compensation cancelled, halting focuser");
+            tracing::warn!("Temperature compensation canceled, halting focuser");
             let _ = ctx.run.device_ops.focuser_halt(focuser_id).await;
             wait_for_focuser_stop_after_halt(
                 focuser_id,

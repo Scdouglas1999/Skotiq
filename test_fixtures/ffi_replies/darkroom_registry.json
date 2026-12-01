@@ -258,11 +258,11 @@
           "min": -5.0,
           "name": "b",
           "required": false,
-          "summary": "Local intensity: the generalised-hyperbolic family selector."
+          "summary": "Local intensity: the generalized-hyperbolic family selector."
         },
         {
           "default": 0.0,
-          "displayName": "Symmetry point (normalised)",
+          "displayName": "Symmetry point (normalized)",
           "example": 0.0,
           "independent": true,
           "kind": "number",
@@ -270,7 +270,7 @@
           "min": 0.0,
           "name": "symmetryPoint",
           "required": false,
-          "summary": "Normalised position the curve is symmetric about."
+          "summary": "Normalized position the curve is symmetric about."
         },
         {
           "allowed": [
@@ -292,7 +292,7 @@
         }
       ],
       "stage": "stretched",
-      "summary": "Applies a generalised hyperbolic stretch, leaving the linear stage.",
+      "summary": "Applies a generalized hyperbolic stretch, leaving the linear stage.",
       "version": 1
     },
     {

@@ -531,7 +531,7 @@ impl ProgressDetail {
                     format!("{}/{}", plugin_id, node_type_id)
                 } else {
                     let compact = serde_json::to_string(detail)
-                        .unwrap_or_else(|_| "<unserialisable>".to_string());
+                        .unwrap_or_else(|_| "<unserializable>".to_string());
                     format!("{}/{}: {}", plugin_id, node_type_id, compact)
                 }
             }

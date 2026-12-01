@@ -318,7 +318,7 @@ pub fn validate_backlash_calibration_config(
     if !(3..=50).contains(&config.steps_out) {
         return Err(
             "Calibration steps out must be between 3 and 50 — fewer than 3 either side of \
-             centre cannot describe a focus curve"
+             center cannot describe a focus curve"
                 .to_string(),
         );
     }
@@ -583,7 +583,7 @@ async fn run_both_scans(
         })) {
             Ok(frame) => cb(100.0, frame),
             Err(error) => tracing::error!(
-                "Focuser backlash result could not be serialised for the progress stream \
+                "Focuser backlash result could not be serialized for the progress stream \
                  ({}); the outcome is still returned to the caller",
                 error
             ),

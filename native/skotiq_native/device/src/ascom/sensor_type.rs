@@ -60,9 +60,9 @@ pub fn is_colour_sensor(sensor_type: i32) -> bool {
 pub fn debayer_skip_reason(sensor_type: i32) -> Option<String> {
     if is_colour_sensor(sensor_type) && !has_nameable_bayer_order(sensor_type) {
         Some(format!(
-            "colour sensor (SensorType={sensor_type}) with no nameable Bayer order: the \
+            "color sensor (SensorType={sensor_type}) with no nameable Bayer order: the \
              frame is left undebayered and carries no BAYERPAT card. If this is a Bayer \
-             one-shot-colour camera, its driver is misreporting SensorType — set it to 2 \
+             one-shot-color camera, its driver is misreporting SensorType — set it to 2 \
              (RGGB) so the BayerOffsetX/Y pair can name the element order."
         ))
     } else {

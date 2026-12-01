@@ -516,9 +516,7 @@ pub(crate) async fn resume_guiding_after_motion(
     let problem = match started {
         None => {
             if let Err(error) = ctx.run.device_ops.guider_stop().await {
-                tracing::warn!(
-                    "[GUIDING] The guider did not stop after a cancelled start: {error}"
-                );
+                tracing::warn!("[GUIDING] The guider did not stop after a canceled start: {error}");
             }
             return ctx.check_cancelled();
         }
@@ -717,7 +715,7 @@ async fn start_guiding(
     };
     let Some(started) = cancelable(ctx, start).await else {
         if let Err(error) = ctx.run.device_ops.guider_stop().await {
-            tracing::warn!("[GUIDING] The guider did not stop after a cancelled start: {error}");
+            tracing::warn!("[GUIDING] The guider did not stop after a canceled start: {error}");
         }
         return ctx
             .check_cancelled()
@@ -901,7 +899,7 @@ pub fn validate_calibration_quality(
     if !calib.is_calibrated {
         return Err(
             "Guider reports it is not calibrated after StartGuiding completed. \
-             This usually means calibration was cancelled or failed silently."
+             This usually means calibration was canceled or failed silently."
                 .to_string(),
         );
     }

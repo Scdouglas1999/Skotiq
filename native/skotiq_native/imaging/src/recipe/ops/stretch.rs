@@ -127,7 +127,7 @@ const AUTO_BISECTION_STEPS: u32 = 64;
 /// fading a pixel's color to white; it is white at the white point.
 const HIGHLIGHT_FADE_START: f64 = 0.85;
 
-const SUMMARY: &str = "Applies a generalised hyperbolic stretch, leaving the linear stage.";
+const SUMMARY: &str = "Applies a generalized hyperbolic stretch, leaving the linear stage.";
 
 const BLACK_POINT: ParamSpec =
     ParamSpec::number("blackPoint", "Black point (ADU)", -POINT_BOUND, POINT_BOUND)
@@ -144,15 +144,15 @@ const D: ParamSpec = ParamSpec::number("d", "Stretch intensity", D_MIN, D_MAX)
     .about("Stretch intensity; 0 is the identity ramp.");
 const B: ParamSpec = ParamSpec::number("b", "Local intensity", B_MIN, B_MAX)
     .or(ParamValue::Number(B_DEFAULT))
-    .about("Local intensity: the generalised-hyperbolic family selector.");
+    .about("Local intensity: the generalized-hyperbolic family selector.");
 const SYMMETRY_POINT: ParamSpec = ParamSpec::number(
     "symmetryPoint",
-    "Symmetry point (normalised)",
+    "Symmetry point (normalized)",
     SYMMETRY_MIN,
     SYMMETRY_MAX,
 )
 .or(ParamValue::Number(SYMMETRY_DEFAULT))
-.about("Normalised position the curve is symmetric about.");
+.about("Normalized position the curve is symmetric about.");
 const COLOR_MODE: ParamSpec = ParamSpec::choice(
     "colorMode",
     "Color handling",

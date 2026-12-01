@@ -720,7 +720,7 @@ pub(crate) async fn check_exposure_triggers(
                     })
                     .await;
                 if !resumed {
-                    tracing::info!("Cancelled while paused for trigger");
+                    tracing::info!("Canceled while paused for trigger");
                     return Some(InstructionResult::cancelled(
                         "Exposure cancelled while paused",
                     ));

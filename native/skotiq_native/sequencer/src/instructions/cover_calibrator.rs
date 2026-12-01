@@ -252,7 +252,7 @@ pub(crate) async fn wait_for_cover_state(
                 .await
             {
                 tracing::warn!(
-                    "Cover '{}': halt failed while cancelling the wait for the {} state ({}); \
+                    "Cover '{}': halt failed while canceling the wait for the {} state ({}); \
                      the cover may still be moving",
                     device_id,
                     state_name,
@@ -326,7 +326,7 @@ pub(crate) async fn wait_for_calibrator_state(
                 .await
             {
                 tracing::warn!(
-                    "Calibrator '{}': switch-off failed while cancelling the wait for the {} \
+                    "Calibrator '{}': switch-off failed while canceling the wait for the {} \
                      state ({}); the flat panel may still be illuminated",
                     device_id,
                     state_name,
@@ -340,7 +340,7 @@ pub(crate) async fn wait_for_calibrator_state(
                 .await
             {
                 tracing::warn!(
-                    "Calibrator '{}': cover halt failed while cancelling the wait for the {} \
+                    "Calibrator '{}': cover halt failed while canceling the wait for the {} \
                      state ({}); the cover may still be moving",
                     device_id,
                     state_name,

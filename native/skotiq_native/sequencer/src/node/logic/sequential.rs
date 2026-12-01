@@ -74,7 +74,7 @@ pub(crate) async fn walk_children(
 
     for i in 0..total {
         if context.is_cancelled().await {
-            tracing::debug!("Execution cancelled before child {}", i);
+            tracing::debug!("Execution canceled before child {}", i);
             return NodeStatus::Cancelled;
         }
         // Honor an operator Pause / recovery freeze at the instruction
@@ -82,7 +82,7 @@ pub(crate) async fn walk_children(
         // canceled while paused. Without this the UI shows "Paused" while the
         // rig keeps slewing and exposing.
         if !context.wait_while_paused().await {
-            tracing::debug!("Execution cancelled while paused before child {}", i);
+            tracing::debug!("Execution canceled while paused before child {}", i);
             return NodeStatus::Cancelled;
         }
         if context.is_skip_to_next_target_requested() {

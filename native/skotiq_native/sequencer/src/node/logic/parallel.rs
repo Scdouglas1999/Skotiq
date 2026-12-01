@@ -48,7 +48,7 @@ pub async fn execute_parallel(
     // here until resumed; unwind (Cancelled) if the sequence is canceled while
     // paused. This is the sole pause-enforcement seam for parallel.
     if !context.wait_while_paused().await {
-        tracing::debug!("Execution cancelled while paused before parallel branches");
+        tracing::debug!("Execution canceled while paused before parallel branches");
         return NodeStatus::Cancelled;
     }
 

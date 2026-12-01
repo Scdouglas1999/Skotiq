@@ -277,7 +277,7 @@ pub(crate) fn parse_image_bytes(
                     rank: i64::from(header.rank),
                     image_type: i64::from(other),
                     reason: format!(
-                        "unrecognised ImageBytes ImageElementType {}",
+                        "unrecognized ImageBytes ImageElementType {}",
                         header.image_element_type
                     ),
                 })

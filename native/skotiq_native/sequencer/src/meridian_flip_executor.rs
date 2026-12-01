@@ -1758,7 +1758,7 @@ impl MeridianFlipExecutor {
                 Err(format!("Autofocus failed: {}", error))
             }
             crate::NodeStatus::Cancelled => {
-                tracing::warn!("[MERIDIAN] Autofocus was cancelled");
+                tracing::warn!("[MERIDIAN] Autofocus was canceled");
                 Err("Autofocus cancelled".to_string())
             }
             crate::NodeStatus::Skipped => {

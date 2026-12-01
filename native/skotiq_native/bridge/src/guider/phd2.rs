@@ -461,7 +461,7 @@ async fn connect_endpoint(host: String, port: u16) -> Result<(), SkotiqError> {
                     // FFI enum, which is out of scope here.
                     skotiq_phd2::Phd2State::Unknown(raw) => {
                         tracing::warn!(
-                            "PHD2: unrecognised state {:?} bubbled into bridge — \
+                            "PHD2: unrecognized state {:?} bubbled into bridge — \
                              treating as Disconnected for guiding-event mapping",
                             raw
                         );

@@ -40,7 +40,7 @@ pub(super) async fn run_recovery_driver(
         // every other state machine.
         if is_cancelled.load(Ordering::Relaxed) {
             tracing::info!(
-                "[RECOVERY] Ignoring recovery request ({:?}) — sequence is cancelling",
+                "[RECOVERY] Ignoring recovery request ({:?}) — sequence is canceling",
                 cause
             );
             continue;
@@ -199,7 +199,7 @@ pub(super) async fn run_recovery_driver(
         let mut handed_to_flip = false;
         loop {
             if is_cancelled.load(Ordering::Relaxed) {
-                tracing::info!("[RECOVERY] Sequence cancelled mid-recovery — exiting loop");
+                tracing::info!("[RECOVERY] Sequence canceled mid-recovery — exiting loop");
                 cancelled_under_recovery = true;
                 aborted_by_user = false;
                 recovered = false;
@@ -379,7 +379,7 @@ pub(super) async fn run_recovery_driver(
                     break;
                 }
                 crate::recovery::AttemptOutcome::Cancelled => {
-                    tracing::info!("[RECOVERY] Attempt cancelled — exiting loop");
+                    tracing::info!("[RECOVERY] Attempt canceled — exiting loop");
                     cancelled_under_recovery = true;
                     aborted_by_user = false;
                     recovered = false;
@@ -470,7 +470,7 @@ pub(super) async fn run_recovery_driver(
             // park-and-close opt-in it would run a second sweep nobody asked
             // for.
             tracing::info!(
-                "[RECOVERY] Recovery for {:?} ended because the run was cancelled after {} \
+                "[RECOVERY] Recovery for {:?} ended because the run was canceled after {} \
                  attempt{}",
                 ctx.cause,
                 ctx.attempt_count,

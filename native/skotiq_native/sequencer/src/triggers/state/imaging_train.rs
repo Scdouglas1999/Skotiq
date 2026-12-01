@@ -243,10 +243,7 @@ pub(crate) async fn claim_camera_for_trigger_action(
     let mut announced = false;
     loop {
         if is_cancelled.load(Ordering::Relaxed) {
-            tracing::info!(
-                "Trigger-fired {} released early: sequence cancelled",
-                action
-            );
+            tracing::info!("Trigger-fired {} released early: sequence canceled", action);
             return None;
         }
 

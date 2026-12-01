@@ -84,7 +84,7 @@ const MAX_CORE_RADIUS_FRACTION: f64 = 0.1;
 /// Structuring-disk radius of the erosion, in pixels at full resolution.
 const EROSION_RADIUS_PX: f64 = 2.0;
 
-const SUMMARY: &str = "De-emphasises detected stars morphologically. It removes no star and leaves mask-zero pixels byte-identical.";
+const SUMMARY: &str = "De-emphasizes detected stars morphologically. It removes no star and leaves mask-zero pixels byte-identical.";
 
 const AMOUNT: ParamSpec = ParamSpec::number("amount", "Amount", AMOUNT_MIN, AMOUNT_MAX)
     .or(ParamValue::Number(AMOUNT_DEFAULT))

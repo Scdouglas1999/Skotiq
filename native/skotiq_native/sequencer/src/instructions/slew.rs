@@ -394,7 +394,7 @@ async fn slew_mount(
             }
         }
         _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-            tracing::info!("Slew cancelled, aborting...");
+            tracing::info!("Slew canceled, aborting...");
             if let Err(error) = ctx.run.device_ops.mount_abort_slew(mount_id).await {
                 tracing::warn!(
                     "Slew: abort-slew failed on cancel ({}); the mount may still be moving",
