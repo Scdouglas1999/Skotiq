@@ -138,7 +138,7 @@ class _TransientAlertSettingsDialogState
               ),
               const SizedBox(width: SkotiqTokens.spaceMd),
               SizedBox(
-                width: 50,
+                width: 64,
                 child: Text(
                   'mag ${settings.magnitudeThreshold.toStringAsFixed(1)}',
                   style: SkotiqTypography.monoSm
@@ -158,6 +158,7 @@ class _TransientAlertSettingsDialogState
             value: settings.notifyOnNew,
             onChanged: (value) => _run(() => notifier.setNotifyOnNew(value)),
           ),
+          const SizedBox(height: SkotiqTokens.spaceSm),
           SkotiqSwitchRow(
             label: 'Auto-queue bright transients',
             // Off states the behavior; on states the cutoff, beside the slider
@@ -187,7 +188,7 @@ class _TransientAlertSettingsDialogState
                 ),
                 const SizedBox(width: SkotiqTokens.spaceMd),
                 SizedBox(
-                  width: 50,
+                  width: 64,
                   child: Text(
                     'mag ${settings.autoQueueMagnitude.toStringAsFixed(1)}',
                     style: SkotiqTypography.monoSm
