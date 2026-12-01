@@ -4,6 +4,9 @@ repository: https://github.com/Scdouglas1999/Skotiq
 packages:
   - apps/*
   - packages/*
+  # The audits, the gate and the release smokes (tools/production) and their
+  # tests.
+  - tools
   # Shipped in the desktop and mobile apps (remote access through a relay).
   - tools/skotiq_relay
   # The self-hosted OTA server: its /api/version body is what installed
