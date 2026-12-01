@@ -211,9 +211,13 @@ class DarkroomCatalog {
   /// The documentation for one step's operation, or null when this build
   /// registers no such version — which is exactly what `validate` reports as an
   /// unregistered step.
-  DarkroomOpSpec? specFor(DarkroomStep step) {
+  DarkroomOpSpec? specFor(DarkroomStep step) => spec(step.opId, step.opVersion);
+
+  /// The documentation for operation [id] at [version], or null when this
+  /// build registers no such version.
+  DarkroomOpSpec? spec(String id, int version) {
     for (final op in ops) {
-      if (op.id == step.opId && op.version == step.opVersion) return op;
+      if (op.id == id && op.version == version) return op;
     }
     return null;
   }
