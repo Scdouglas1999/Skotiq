@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/database.dart' show WeatherSettingRow;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -221,59 +222,33 @@ class WeatherHandlers implements RouteSource {
     }
   }
 
-  /// The writable weather settings, by the names both the GET and the POST
-  /// use. [handleUpdateSettings] refuses a body naming none of them.
-  static const Set<String> _writableSettings = {
-    'preferredProvider',
-    'refreshIntervalSeconds',
-    'triggerDistanceKm',
-    'leadTimeMinutes',
-    'cloudDensityThreshold',
-    'weatherSafetyEnabled',
-    'maxHumidityPercent',
-    'maxWindSpeedKph',
-    'maxCloudCoverPercent',
-    'autoParkEnabled',
-    'autoResumeEnabled',
-    'forecastHoldsRun',
-    'starEvidenceOverridesForecast',
-  };
-
-  /// Keys the GET echoes that are not settings. A client posting the GET
-  /// document back sends `id`; it changes nothing and is not a misspelling.
-  static const Set<String> _readOnlySettings = {
-    'id',
-    'requiredSafeDurationSeconds',
-  };
-
-  static Map<String, dynamic> _policyJson(WeatherDecisionPolicy policy) => {
-    'forecastHoldsRun': policy.forecastHoldsRun,
-    'starEvidenceOverridesForecast': policy.starEvidenceOverridesForecast,
-    'requiredSafeDurationSeconds': policy.requiredSafeDurationSeconds,
-  };
+  static WeatherSettingsDocument _document(
+    WeatherSettingRow settings,
+    WeatherDecisionPolicy policy,
+  ) => WeatherSettingsDocument(
+    forecastHoldsRun: policy.forecastHoldsRun,
+    starEvidenceOverridesForecast: policy.starEvidenceOverridesForecast,
+    requiredSafeDurationSeconds: policy.requiredSafeDurationSeconds,
+    id: settings.id,
+    preferredProvider: settings.preferredProvider,
+    refreshIntervalSeconds: settings.refreshIntervalSeconds,
+    triggerDistanceKm: settings.triggerDistanceKm,
+    leadTimeMinutes: settings.leadTimeMinutes,
+    cloudDensityThreshold: settings.cloudDensityThreshold,
+    weatherSafetyEnabled: settings.weatherSafetyEnabled,
+    maxHumidityPercent: settings.maxHumidityPercent,
+    maxWindSpeedKph: settings.maxWindSpeedKph,
+    maxCloudCoverPercent: settings.maxCloudCoverPercent,
+    autoParkEnabled: settings.autoParkEnabled,
+    autoResumeEnabled: settings.autoResumeEnabled,
+  );
 
   Future<Response> handleGetSettings(Request request) async {
     final database = container.read(databaseProvider);
     final settings = await database.weatherSettingsDao.getOrCreateSettings();
     final policy = await SafetyConfigStore(database).loadDecisionPolicy();
 
-    return jsonOk({
-      "settings": {
-        ..._policyJson(policy),
-        "id": settings.id,
-        "preferredProvider": settings.preferredProvider,
-        "refreshIntervalSeconds": settings.refreshIntervalSeconds,
-        "triggerDistanceKm": settings.triggerDistanceKm,
-        "leadTimeMinutes": settings.leadTimeMinutes,
-        "cloudDensityThreshold": settings.cloudDensityThreshold,
-        "weatherSafetyEnabled": settings.weatherSafetyEnabled,
-        "maxHumidityPercent": settings.maxHumidityPercent,
-        "maxWindSpeedKph": settings.maxWindSpeedKph,
-        "maxCloudCoverPercent": settings.maxCloudCoverPercent,
-        "autoParkEnabled": settings.autoParkEnabled,
-        "autoResumeEnabled": settings.autoResumeEnabled,
-      },
-    });
+    return jsonOk({"settings": _document(settings, policy).toJson()});
   }
 
   Future<Response> handleUpdateSettings(Request request) async {
@@ -284,11 +259,11 @@ class WeatherHandlers implements RouteSource {
     // stored nothing while answering "updated" left rigs unguarded overnight,
     // so a body naming no writable setting is refused instead.
     final payload = await readJsonObject(request);
-    final body = settingsBody(payload, _writableSettings);
+    final body = settingsBody(payload, WeatherSettingsDocument.writableFields);
     final applied = requireSettingsFields(
       body,
-      _writableSettings,
-      readOnly: _readOnlySettings,
+      WeatherSettingsDocument.writableFields,
+      readOnly: WeatherSettingsDocument.readOnlyFields,
     );
     final database = container.read(databaseProvider);
     final preferredProvider = optionalString(body, 'preferredProvider');
@@ -380,8 +355,8 @@ class WeatherHandlers implements RouteSource {
         body.keys
             .where(
               (k) =>
-                  !_writableSettings.contains(k) &&
-                  !_readOnlySettings.contains(k),
+                  !WeatherSettingsDocument.writableFields.contains(k) &&
+                  !WeatherSettingsDocument.readOnlyFields.contains(k),
             )
             .toList()
           ..sort();
@@ -393,23 +368,9 @@ class WeatherHandlers implements RouteSource {
         "warning":
             'These fields are not weather settings and were not applied: '
             '${ignored.join(', ')}. Accepted fields: '
-            '${(_writableSettings.toList()..sort()).join(', ')}.',
+            '${(WeatherSettingsDocument.writableFields.toList()..sort()).join(', ')}.',
       },
-      "settings": {
-        ..._policyJson(storedPolicy),
-        "id": stored.id,
-        "preferredProvider": stored.preferredProvider,
-        "refreshIntervalSeconds": stored.refreshIntervalSeconds,
-        "triggerDistanceKm": stored.triggerDistanceKm,
-        "leadTimeMinutes": stored.leadTimeMinutes,
-        "cloudDensityThreshold": stored.cloudDensityThreshold,
-        "weatherSafetyEnabled": stored.weatherSafetyEnabled,
-        "maxHumidityPercent": stored.maxHumidityPercent,
-        "maxWindSpeedKph": stored.maxWindSpeedKph,
-        "maxCloudCoverPercent": stored.maxCloudCoverPercent,
-        "autoParkEnabled": stored.autoParkEnabled,
-        "autoResumeEnabled": stored.autoResumeEnabled,
-      },
+      "settings": _document(stored, storedPolicy).toJson(),
     });
   }
 

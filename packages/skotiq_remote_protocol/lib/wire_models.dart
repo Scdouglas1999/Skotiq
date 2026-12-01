@@ -13,6 +13,7 @@ export 'src/rest/sequencer.dart';
 export 'src/rest/stacking_frames.dart';
 export 'src/rest/stacking_share.dart';
 export 'src/rest/transients.dart';
+export 'src/rest/weather.dart';
 export 'src/wire/models/calibration.dart';
 export 'src/wire/models/host_files.dart';
 export 'src/wire/models/jobs.dart';

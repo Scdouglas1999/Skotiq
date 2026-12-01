@@ -3,14 +3,14 @@ part of '../network_backend.dart';
 /// Weather settings and the weather-safety verdict of a linked imaging host.
 class HostWeather extends _HostDomain {
   HostWeather(super.link);
-  Future<Map<String, dynamic>> getWeatherSettings() async {
-    final response = await _get(WeatherApi.getSettings);
-    return _sessionScienceObject(
-      response,
-      'settings',
-      'GET /api/weather/settings',
-    );
-  }
+  Future<WeatherSettingsDocument> getWeatherSettings() async =>
+      WeatherSettingsDocument.fromJson(
+        _sessionScienceObject(
+          await _get(WeatherApi.getSettings),
+          'settings',
+          'GET /api/weather/settings',
+        ),
+      );
 
   Future<void> updateWeatherSettings(Map<String, dynamic> settings) async {
     await _post(WeatherApi.updateSettings, body: settings);
