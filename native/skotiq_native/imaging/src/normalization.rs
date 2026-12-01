@@ -1753,10 +1753,10 @@ mod tests {
 
     #[test]
     fn pair_fit_collapses_on_independent_subs_but_additive_scaling_does_not() {
-        // Pins WHY the estimator was replaced, so nobody restores the old default
-        // believing it equivalent. Same input, both estimators: the pixel-pair
-        // OLS returns a near-zero slope (it is regressing one frame's noise on
-        // another's), additive-with-scaling returns ~1.
+        // The pixel-pair fit is not equivalent to the default. Same input, both
+        // estimators: the pixel-pair OLS returns a near-zero slope (it is
+        // regressing one frame's noise on another's), additive-with-scaling
+        // returns ~1.
         let (w, h) = (128usize, 128usize);
         let reference = sparse_star_frame(w, h, 51, 530.0, 4.5);
         let frame = sparse_star_frame(w, h, 52, 530.0, 4.5);
