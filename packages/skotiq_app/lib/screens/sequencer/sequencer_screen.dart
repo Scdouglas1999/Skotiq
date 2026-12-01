@@ -163,14 +163,14 @@ final sequencerTabProvider = _storedLayout<int, int?>(
 /// Whether the toolbox panel is collapsed (icon-only mode).
 final sequencerToolboxCollapsedProvider = _storedLayout<bool, bool?>(
   AppSettingDefs.sequencerToolboxCollapsed,
-  read: (stored) => stored ?? false,
+  read: (stored) => stored == true,
   stored: (value) => value,
 );
 
 /// Whether the properties panel is collapsed (icon-only mode).
 final sequencerPropertiesCollapsedProvider = _storedLayout<bool, bool?>(
   AppSettingDefs.sequencerPropertiesCollapsed,
-  read: (stored) => stored ?? false,
+  read: (stored) => stored == true,
   stored: (value) => value,
 );
 
