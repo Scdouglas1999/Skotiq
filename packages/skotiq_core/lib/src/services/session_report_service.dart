@@ -7,6 +7,7 @@ import '../database/daos/science_dao.dart';
 import '../database/stores/host_records.dart';
 import '../backend/roles/host_data/imaging_records.dart';
 import '../database/database.dart';
+import '../database/rows/session_summary.dart';
 import '../models/session_report.dart';
 
 /// Builds an end-of-session report from the persisted Drift tables.
@@ -279,21 +280,15 @@ class SessionReportService {
     final accepted = frames.where((f) => f.isAccepted).toList(growable: false);
     final rejected = frames.where((f) => !f.isAccepted).toList(growable: false);
 
-    final totalIntegrationSecs = accepted.fold<double>(
-      0.0,
-      (sum, f) => sum + f.exposureDuration,
-    );
-
-    // Means computed over accepted frames only — rejected frames are
-    // usually rejected because their metric is bad, so including them
-    // would smear the headline number.
-    final meanHfr = _meanNonNull(accepted.map((f) => f.hfr));
+    // Over the kept frames, as the session export counts them: a rejected
+    // frame is usually rejected because its metric is bad.
+    final summary = SessionSummary.of(frames);
+    final totalIntegrationSecs = summary.integrationSecs;
+    final meanHfr = summary.meanHfr;
     final meanStarCount = _meanNonNull(
       accepted.map((f) => f.starCount?.toDouble()),
     );
-    final meanGuidingRmsTotal = _meanNonNull(
-      accepted.map((f) => f.guidingRmsTotal),
-    );
+    final meanGuidingRmsTotal = summary.meanGuidingRms;
     final meanSensorTemp = _meanNonNull(accepted.map((f) => f.sensorTemp));
 
     // SNR: prefer the science pipeline's REAL per-frame SNR when it exists

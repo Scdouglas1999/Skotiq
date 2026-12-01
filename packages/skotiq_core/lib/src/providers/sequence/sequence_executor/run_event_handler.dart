@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../backend/bridge_events.dart';
 import '../../../backend/sequencer_error_kind.dart';
 import '../../../backend/sequencer_run_events.dart';
+import '../../../models/imaging/frame_grade.dart';
 import '../../../models/sequence/run_frame_assessment.dart';
 import '../../../backend/skotiq_backend.dart';
 import '../../../models/replay_decision.dart' show DecisionCategory;
@@ -230,7 +231,7 @@ class RunEventHandler {
       case SequencerEvent_FrameAccepted():
         final verdict = FrameVerdict.of(event)!;
         _frames.recordGraded(verdict);
-        _frames.register(verdict, grade: 'pass');
+        _frames.register(verdict, grade: FrameGrade.pass);
         _liveStacking.feed(event);
       case SequencerEvent_FrameRejected(:final rejectPath):
         final verdict = FrameVerdict.of(event)!;
@@ -241,7 +242,7 @@ class RunEventHandler {
         if (rejectFolder != null) {
           _stats.update((stats) => stats.recordRejectFolder(rejectFolder));
         }
-        _frames.register(verdict, grade: 'reject');
+        _frames.register(verdict, grade: FrameGrade.reject);
       case SequencerEvent_PluginNodeRequested():
         _dispatchPluginNode(event);
       case SequencerEvent_PluginNodeProgress(

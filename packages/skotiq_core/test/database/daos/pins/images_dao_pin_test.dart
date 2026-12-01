@@ -37,7 +37,7 @@ Object? _encode(Object value) => switch (value) {
     'runtimeGrade': t.runtimeGrade,
     'producingNodeId': t.producingNodeId,
     'producingRunId': t.producingRunId,
-    'gradeKind': t.gradeKind,
+    'gradeKind': t.grade?.recordName ?? 'unknown',
   },
   _ => null,
 };

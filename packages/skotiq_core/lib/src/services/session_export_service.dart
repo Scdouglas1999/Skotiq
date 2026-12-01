@@ -1,4 +1,3 @@
-import '../database/rows/frame_type_record.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:csv/csv.dart';
@@ -8,47 +7,9 @@ import '../utils/fwhm_conversion.dart';
 import '../database/daos/sessions_dao.dart';
 import '../database/daos/images_dao.dart';
 import '../database/database.dart';
+import '../database/rows/session_summary.dart';
+import '../database/rows/frame_type_record.dart';
 import '../utils/skotiq_data_directory.dart';
-
-/// What the culling decided about a night's light frames.
-///
-/// `imaging_sessions.successful_exposures` answers a different question — did
-/// the camera return the frame — and answers it about every frame the run
-/// asked for. On a night the grader threw out entirely, that column reads 4 of
-/// 4 and the session record's `failed_exposures` reads 0, so a document built
-/// from it alone announces a 100% success rate over a night with nothing worth
-/// stacking. The list and stats endpoints already publish this verdict beside
-/// the camera counts; this is the same verdict for the DOCUMENT, counted from
-/// the same rows (`captured_images`, light frames, by `is_accepted`) so the
-/// three cannot drift.
-class SessionFrameGrading {
-  /// Light frames on record for the session.
-  final int lights;
-
-  /// Light frames the grader kept.
-  final int accepted;
-
-  const SessionFrameGrading({required this.lights, required this.accepted});
-
-  /// The verdict over [images], counting light frames only.
-  factory SessionFrameGrading.of(List<DbCapturedImage> images) {
-    var lights = 0;
-    var accepted = 0;
-    for (final image in images) {
-      if (!image.isLight) continue;
-      lights++;
-      if (image.isAccepted) accepted++;
-    }
-    return SessionFrameGrading(lights: lights, accepted: accepted);
-  }
-
-  /// Light frames the grader rejected.
-  int get rejected => lights - accepted;
-
-  /// Percentage kept, or null when there is no light frame to have an opinion
-  /// about — never 0.0 or 100.0 over an empty population.
-  double? get keptPercent => lights == 0 ? null : accepted / lights * 100.0;
-}
 
 class SessionExportService {
   final SessionsDao _sessionsDao;
@@ -160,7 +121,7 @@ class SessionExportService {
 
     final images = await _imagesDao.getImagesForSession(sessionId);
     final measuredFwhm = await _imagesDao.getFwhmForSession(sessionId);
-    final grading = SessionFrameGrading.of(images);
+    final grading = SessionSummary.of(images);
 
     final data = {
       'session': {
@@ -181,10 +142,10 @@ class SessionExportService {
           'lightFrames': grading.lights,
           'acceptedLights': grading.accepted,
           'rejectedLights': grading.rejected,
-          'totalIntegrationSecs': session.totalIntegrationSecs,
-          'totalIntegrationHours': session.totalIntegrationSecs / 3600.0,
-          'avgHfr': session.avgHfr,
-          'avgGuidingRms': session.avgGuidingRms,
+          'totalIntegrationSecs': grading.integrationSecs,
+          'totalIntegrationHours': grading.integrationSecs / 3600.0,
+          'avgHfr': grading.meanHfr ?? session.avgHfr,
+          'avgGuidingRms': grading.meanGuidingRms ?? session.avgGuidingRms,
           'autofocusCount': session.autofocusCount,
         },
         'conditions': {
@@ -273,31 +234,6 @@ class SessionExportService {
     return filePath;
   }
 
-  /// Non-null values of [pick] across [images] — the population a report
-  /// aggregate is computed over.
-  static List<double> _values(
-    List<DbCapturedImage> images,
-    double? Function(DbCapturedImage image) pick,
-  ) {
-    final out = <double>[];
-    for (final image in images) {
-      final v = pick(image);
-      if (v != null) out.add(v);
-    }
-    return out;
-  }
-
-  /// Arithmetic mean, or null for an empty population (never 0.0 — a zero would
-  /// read as a measurement).
-  static double? _mean(List<double> values) {
-    if (values.isEmpty) return null;
-    var sum = 0.0;
-    for (final v in values) {
-      sum += v;
-    }
-    return sum / values.length;
-  }
-
   /// A report metric cell: the formatted value with its unit, or an em dash
   /// with NO unit when the value is missing — a `-%` placeholder reads like a
   /// measurement of nothing.
@@ -321,9 +257,11 @@ class SessionExportService {
     }
 
     final images = await _imagesDao.getImagesForSession(sessionId);
-    final acceptedImages = images.where((image) => image.isAccepted).toList();
-    final totalIntegrationHours = session.totalIntegrationSecs / 3600.0;
-    final grading = SessionFrameGrading.of(images);
+    final acceptedImages = images
+        .where((image) => image.isAcceptedLight)
+        .toList();
+    final grading = SessionSummary.of(images);
+    final totalIntegrationHours = grading.integrationSecs / 3600.0;
     final keptPercent = grading.keptPercent;
 
     final filterGroups = <String, List<DbCapturedImage>>{};
@@ -346,29 +284,21 @@ class SessionExportService {
       ''';
     }).join();
 
-    // Summary aggregates. `imaging_sessions.avg_hfr` / `avg_guiding_rms` are
-    // only written by some run paths, so a report could show "Average HFR -"
-    // directly above a frame table listing an HFR for every frame. Fall back to
-    // the mean over the frames the report itself is built from, and say where
-    // the number came from. Ambient humidity/temperature have no per-frame
-    // source (the per-frame temperature is the camera sensor, not the sky), so
-    // they stay blank rather than borrowing an unrelated reading.
-    final hfrValues = _values(acceptedImages, (image) => image.hfr);
-    final rmsValues = _values(acceptedImages, (image) => image.guidingRmsTotal);
-    final avgHfr = session.avgHfr ?? _mean(hfrValues);
-    final avgHfrSource = session.avgHfr != null
-        ? 'session record'
-        : (hfrValues.isEmpty
-              ? null
-              : 'mean of ${hfrValues.length} accepted '
-                    '${hfrValues.length == 1 ? 'frame' : 'frames'}');
-    final avgRms = session.avgGuidingRms ?? _mean(rmsValues);
-    final avgRmsSource = session.avgGuidingRms != null
-        ? 'session record'
-        : (rmsValues.isEmpty
-              ? null
-              : 'mean of ${rmsValues.length} accepted '
-                    '${rmsValues.length == 1 ? 'frame' : 'frames'}');
+    // The kept light frames' means, as the session report gives them; the
+    // session record's running average only when no frame measured one.
+    // Ambient humidity/temperature have no per-frame source (the per-frame
+    // temperature is the camera sensor, not the sky), so they stay blank
+    // rather than borrowing an unrelated reading.
+    final avgHfr = grading.meanHfr ?? session.avgHfr;
+    final avgHfrSource = grading.meanHfr != null
+        ? 'mean of ${grading.hfrFrames} accepted '
+              '${grading.hfrFrames == 1 ? 'frame' : 'frames'}'
+        : (session.avgHfr != null ? 'session record' : null);
+    final avgRms = grading.meanGuidingRms ?? session.avgGuidingRms;
+    final avgRmsSource = grading.meanGuidingRms != null
+        ? 'mean of ${grading.guidingRmsFrames} accepted '
+              '${grading.guidingRmsFrames == 1 ? 'frame' : 'frames'}'
+        : (session.avgGuidingRms != null ? 'session record' : null);
 
     final imageRows = acceptedImages.take(20).map((image) {
       return '''

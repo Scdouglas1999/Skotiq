@@ -150,9 +150,10 @@ String formatRollupDuration(Duration d) => d.inSeconds <= 0
 ///
 /// A tree-wide total is not enough here: every container row needs its own
 /// value during a single render pass. The per-node cost itself comes from
-/// [SequenceTimeEstimator.nodeDuration] — the same model the timeline and the
-/// pre-flight simulation bill against — so the numbers agree by construction
-/// rather than by two tables being kept in sync by hand.
+/// [SequenceTimeEstimator.nodeDuration], the model the timeline and the
+/// pre-flight simulation bill against, and containers compose as the
+/// timeline walk composes them: in order, a Parallel block by its longest
+/// child, a counted loop by its passes.
 double _computeRollupSecs(
   Sequence sequence,
   String nodeId,

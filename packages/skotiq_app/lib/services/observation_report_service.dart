@@ -93,7 +93,7 @@ class ObservationReportService {
             equipmentSummary: equipmentSummary,
           ),
           pw.SizedBox(height: 20),
-          _buildSessionSummarySection(session, SessionFrameGrading.of(images)),
+          _buildSessionSummarySection(session, SessionSummary.of(images)),
           pw.SizedBox(height: 20),
           _buildImageQualitySection(session, acceptedImages),
           pw.SizedBox(height: 20),
@@ -315,7 +315,7 @@ class ObservationReportService {
   /// many came back. [grading] is the culling's
   /// verdict over the same night's light frames, and it is what "kept" means.
   pw.Widget _buildSessionSummarySection(
-      ImagingSession session, SessionFrameGrading grading) {
+      ImagingSession session, SessionSummary grading) {
     final keptPercent = grading.keptPercent;
 
     return pw.Column(
@@ -336,7 +336,7 @@ class ObservationReportService {
               _statCell('Failed or rejected', '${session.failedExposures}'),
               _statCell(
                 'Integration',
-                '${(session.totalIntegrationSecs / 3600).toStringAsFixed(2)}h',
+                '${(grading.integrationSecs / 3600).toStringAsFixed(2)}h',
               ),
             ]),
             pw.TableRow(children: [
@@ -357,7 +357,7 @@ class ObservationReportService {
               ),
               _statCell(
                 'Avg HFR',
-                session.avgHfr?.toStringAsFixed(2) ?? '-',
+                (grading.meanHfr ?? session.avgHfr)?.toStringAsFixed(2) ?? '-',
               ),
               _statCell(
                 'Avg Guiding RMS',

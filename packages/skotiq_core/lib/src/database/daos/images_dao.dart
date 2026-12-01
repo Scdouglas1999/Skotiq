@@ -1,4 +1,5 @@
 import '../../models/imaging/imaging_models.dart' show FrameType;
+import '../rows/frame_row.dart';
 import '../rows/frame_type_record.dart';
 import 'dart:io';
 
@@ -6,6 +7,7 @@ import 'package:drift/drift.dart';
 
 import '../../utils/logging_service.dart';
 import '../../models/imaging/gain_kind.dart';
+import '../../models/imaging/frame_grade.dart';
 import '../database.dart';
 import '../tables/captured_images.dart';
 import '../tables/imaging_sessions.dart';
@@ -29,9 +31,8 @@ typedef StoredWcsDistortion = ({
 /// stays narrow and so consumers don't have to depend on the full
 /// `CapturedImage` data class.
 ///
-/// `runtimeGrade` is one of `'pass'`, `'reject'`, `'pending'`, or `null`
-/// when grading didn't run. Border colour mapping happens at the widget
-/// level (sequence_tree.dart) — this struct is colour-agnostic.
+/// `runtimeGrade` is the stored [FrameGrade] value, or `null` when grading
+/// did not run; read it through [ProducingNodeThumbnail.grade].
 class ProducingNodeThumbnail {
   final int id;
   final String filePath;
@@ -69,27 +70,10 @@ class ProducingNodeThumbnail {
     required this.producingRunId,
   });
 
-  /// Convenience: convert the runtime grade text into the strip's color
-  /// "kind". Returns `'pass' | 'reject' | 'pending' | 'unknown'`.
-  String get gradeKind {
-    if (!isAccepted) return 'reject';
-    final g = runtimeGrade;
-    if (g == null || g.isEmpty) return 'unknown';
-    switch (g.toLowerCase()) {
-      case 'pass':
-      case 'accepted':
-        return 'pass';
-      case 'reject':
-      case 'rejected':
-        return 'reject';
-      case 'pending':
-      case 'borderline':
-      case 'review':
-        return 'pending';
-      default:
-        return 'unknown';
-    }
-  }
+  /// The frame's grade: rejected when the frame is not kept, else what
+  /// [runtimeGrade] names; null when grading did not run.
+  FrameGrade? get grade =>
+      isAccepted ? FrameGrade.fromRecord(runtimeGrade) : FrameGrade.reject;
 }
 
 /// Reads and writes for captured_images and image_metadata.
@@ -746,6 +730,52 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
         Variable<int>(limit),
       ],
       readsFrom: {capturedImages},
+    );
+  }
+
+  /// Insert a run's [row] as [insertSequenceFrame] writes it: the thumbnail
+  /// path set, `created_at` the capture time and the size read from the file.
+  /// The row must name its producing node.
+  Future<int> insertFrame(FrameRow row, {LoggingService? logger}) {
+    final nodeId = row.producingNodeId;
+    if (nodeId == null) {
+      throw ArgumentError.value(row, 'row', 'names no producing node');
+    }
+    return insertSequenceFrame(
+      filePath: row.filePath,
+      fileName: row.fileName,
+      fileFormat: row.fileFormat,
+      exposureDuration: row.exposureDuration,
+      capturedAt: row.capturedAt,
+      isAccepted: row.isAccepted,
+      producingNodeId: nodeId,
+      producingRunId: row.producingRunId,
+      runtimeGrade: row.runtimeGrade?.recordName,
+      rejectionReason: row.rejectionReason,
+      sessionId: row.sessionId,
+      targetId: row.targetId,
+      filter: row.filter,
+      frameType: row.frameType,
+      hfr: row.hfr,
+      starCount: row.starCount,
+      eccentricity: row.eccentricity,
+      gain: row.gain,
+      gainKind: row.gainKind ?? GainKind.gain,
+      offset: row.offset,
+      binX: row.binX,
+      binY: row.binY,
+      qualityScore: row.qualityScore,
+      sensorTemp: row.sensorTemp,
+      coolerPower: row.coolerPower,
+      mountRa: row.mountRa,
+      mountDec: row.mountDec,
+      mountAltitude: row.mountAltitude,
+      mountAzimuth: row.mountAzimuth,
+      pierSide: row.pierSide,
+      focuserPosition: row.focuserPosition,
+      focuserTemp: row.focuserTemp,
+      rotatorAngle: row.rotatorAngle,
+      logger: logger,
     );
   }
 

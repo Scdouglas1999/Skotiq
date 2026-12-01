@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift/drift.dart' as drift;
 import 'package:path/path.dart' as path;
 import 'package:skotiq_remote_protocol/codec.dart';
 import '../errors/error_text.dart';
@@ -43,7 +42,8 @@ import '../errors/skotiq_exception.dart'
 import '../errors/skotiq_error.dart' show SkotiqError;
 import '../models/rig_activity.dart';
 import 'capture_preview_loader.dart';
-import '../database/database.dart' show CapturedImagesCompanion;
+import '../database/rows/frame_row.dart';
+import 'frame_registrar.dart';
 import '../utils/host_paths.dart';
 import 'frame_identity.dart';
 import '../utils/logging_service.dart';
@@ -121,7 +121,9 @@ class ImagingService {
     required RigActivity? Function() rigHeld,
     HostFiles? hostFiles,
     HostImagingRecords? hostRecords,
+    FrameRegistrar Function()? frameRegistrar,
   }) : _rigHeld = rigHeld,
+       _frameRegistrar = frameRegistrar,
        _host = _ref.providerBackendScope(),
        _logger = _ref.read(loggingServiceProvider),
        _hostFiles = hostFiles,
@@ -129,6 +131,9 @@ class ImagingService {
 
   /// The activity other than a manual capture that holds the rig now.
   final RigActivity? Function() _rigHeld;
+
+  /// Files a keeper's row with what it brings (a dark joins the dark library).
+  final FrameRegistrar Function()? _frameRegistrar;
   final HostFiles? _hostFiles;
   final HostImagingRecords? _hostRecords;
 

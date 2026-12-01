@@ -14,11 +14,8 @@ import '../backend/roles/host_data/imaging_records.dart';
 /// timers, no notifications — the panel can re-call `buildForTarget` at
 /// any time and the answer will reflect the current database state.
 ///
-/// Filter matching is **case-insensitive**, matching the rest of the
-/// scheduler stack — operators typing 'Lum' should not see different
-/// numbers from a session that captured frames labelled 'L'. We collapse
-/// to lowercase internally and surface the most common original-case label
-/// in the rollup so the UI doesn't show 'l' / 'lum' / 'LUM' separately.
+/// Frames are grouped and matched to goals by the filter-name rule
+/// ([filterKey]), and each group shows its most common spelling.
 class CampaignRollupService {
   final ImagingRecords _records;
   final TargetsDao _targetsDao;
@@ -214,7 +211,7 @@ class CampaignRollupService {
       final share = shares[i];
       // The spelling the frames carry, which also names the unfiltered group.
       final group = acceptedInGoalFilter(accepted, goal.filter);
-      named.add(group.filter.toLowerCase());
+      named.add(filterKey(goal.filter));
       rows.add(
         CampaignFilterRollup(
           filter: group.filter.trim().isEmpty ? 'Unfiltered' : group.filter,
@@ -229,7 +226,7 @@ class CampaignRollupService {
       );
     }
     for (final f in accepted) {
-      if (named.contains(f.filter.toLowerCase())) continue;
+      if (named.contains(f.key)) continue;
       rows.add(
         CampaignFilterRollup(
           filter: f.filter,

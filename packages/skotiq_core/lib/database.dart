@@ -69,6 +69,7 @@ export 'src/database/rows/frame_gain.dart';
 export 'src/database/rows/frame_type_record.dart';
 export 'src/database/rows/accepted_lights.dart';
 export 'src/database/rows/integration_by_filter.dart';
+export 'src/database/rows/session_summary.dart';
 export 'src/database/rows/frame_quality_readings.dart';
 export 'src/database/rows/imaging_session_status.dart';
 export 'src/database/rows/equipment_profile_remote_mapping.dart';

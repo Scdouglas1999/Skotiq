@@ -106,53 +106,51 @@ extension _ImagingServicePersistence on ImagingService {
     }
     if (!_hasBackendAuthority(backend)) return null;
 
-    final companion = CapturedImagesCompanion(
-      filePath: drift.Value(filePath),
-      fileName: drift.Value(path.basename(filePath)),
-      fileFormat: drift.Value(frameFileFormatOf(filePath).recordName),
-      fileSize: drift.Value(fileSize),
-      sessionId: drift.Value(sessionId),
-      targetId: const drift.Value(null), // Link to target if available
-      frameType: drift.Value(exposureSettings.frameType.record),
-      exposureDuration: drift.Value(exposureSettings.exposureTime),
+    final row = FrameRow(
+      filePath: filePath,
+      fileSize: fileSize,
+      sessionId: sessionId,
+      frameType: exposureSettings.frameType,
+      exposureDuration: exposureSettings.exposureTime,
       // A control the camera does not have (offset on a DSLR, gain on some
       // CCDs) records none, as the file's header does.
-      gain: drift.Value(commanded.gain),
-      gainKind: drift.Value(sensitivity.gainKind.recordName),
-      offset: drift.Value(commanded.offset),
-      binX: drift.Value(exposureSettings.binningX),
-      binY: drift.Value(exposureSettings.binningY),
-      filter: drift.Value(exposureSettings.filter),
-      sensorTemp: drift.Value(cameraState.temperature),
-      coolerPower: drift.Value(cameraState.coolerPower),
-      hfr: drift.Value(capturedImage.stats.hfr),
-      starCount: drift.Value(capturedImage.stats.starCount.toInt()),
-      background: drift.Value(capturedImage.stats.mean),
-      noise: drift.Value(capturedImage.stats.stdDev),
-      qualityScore: drift.Value(qualityScore),
-      guidingRmsRa: drift.Value(guiderState.rmsRa),
-      guidingRmsDec: drift.Value(guiderState.rmsDec),
-      guidingRmsTotal: drift.Value(guiderState.rmsTotal),
-      mountRa: drift.Value(mountState.ra),
-      mountDec: drift.Value(mountState.dec),
-      mountAltitude: drift.Value(mountState.altitude),
-      mountAzimuth: drift.Value(mountState.azimuth),
-      pierSide: const drift.Value(null),
-      focuserPosition: drift.Value(focuserState.position),
-      focuserTemp: drift.Value(focuserState.temperature),
-      rotatorAngle: drift.Value(rotatorState.position),
-      isPlateSolved: const drift.Value(false),
-      solvedRa: const drift.Value(null),
-      solvedDec: const drift.Value(null),
-      solvedRotation: const drift.Value(null),
-      solvedPixelScale: const drift.Value(null),
-      capturedAt: drift.Value(timestamp),
-      isAccepted: const drift.Value(true),
-      rejectionReason: const drift.Value(null),
+      gain: commanded.gain,
+      gainKind: sensitivity.gainKind,
+      offset: commanded.offset,
+      binX: exposureSettings.binningX,
+      binY: exposureSettings.binningY,
+      filter: exposureSettings.filter,
+      sensorTemp: cameraState.temperature,
+      coolerPower: cameraState.coolerPower,
+      hfr: capturedImage.stats.hfr,
+      starCount: capturedImage.stats.starCount.toInt(),
+      background: capturedImage.stats.mean,
+      noise: capturedImage.stats.stdDev,
+      qualityScore: qualityScore,
+      guidingRmsRa: guiderState.rmsRa,
+      guidingRmsDec: guiderState.rmsDec,
+      guidingRmsTotal: guiderState.rmsTotal,
+      mountRa: mountState.ra,
+      mountDec: mountState.dec,
+      mountAltitude: mountState.altitude,
+      mountAzimuth: mountState.azimuth,
+      pierSide: mountState.sideOfPier,
+      focuserPosition: focuserState.position,
+      focuserTemp: focuserState.temperature,
+      rotatorAngle: rotatorState.position,
+      capturedAt: timestamp,
     );
 
-    final imageId = await records.createImage(companion);
+    final imageId = await records.createImage(row.toCompanion());
     if (!_hasBackendAuthority(backend)) return null;
+
+    // The library files the frame by its path on this machine, so a frame
+    // saved on a linked host is not filed here.
+    final registrar = _frameRegistrar?.call();
+    if (!fileOnHost && registrar != null) {
+      await registrar.fileCalibrationFrame(row, source: 'ImagingService');
+      if (!_hasBackendAuthority(backend)) return null;
+    }
 
     final eccentricity = capturedImage.stats.eccentricity;
     final fwhm = capturedImage.stats.fwhm;

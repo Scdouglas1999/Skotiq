@@ -102,6 +102,54 @@ void main() {
 
   // The run gives a Smart Exposure looping until stopped no total and ignores
   // its per-filter counts, so the step's frames have no planned number.
+  test(
+      'an active Smart Exposure looping until stopped shows its frames, no '
+      'total', () {
+    final smart = SmartExposureNode(
+      id: 'smart',
+      parentId: 'root',
+      loopUntilStopped: true,
+      plans: const [
+        FilterPlan(filterName: 'L', count: 5),
+        FilterPlan(filterName: 'R', count: 5),
+      ],
+    );
+    final root = InstructionSetNode(id: 'root', childIds: const ['smart']);
+    final sequence = Sequence.create(
+      name: 'Until stopped',
+      rootNodeId: 'root',
+      nodes: {'root': root, 'smart': smart},
+    );
+    final run = RunRecordNotifier();
+    for (final (filter, frames) in [('L', 1), ('R', 1), ('L', 2), ('R', 2)]) {
+      run.recordFrames('smart', captured: 1, planned: 1);
+      run.recordFilterFrames('smart', filter: filter, frames: frames);
+    }
+    final container = planContainer(
+      now: evening,
+      sequence: sequence,
+      execution: SequenceExecutionState.running,
+      session: SessionState(
+        isActive: true,
+        startTime: bostonTime(2026, 10, 19, 19, 50),
+      ),
+      run: RunRecord(tally: run.state.tally),
+      progress: const SequenceProgress(
+        state: SequenceExecutionState.running,
+        currentNodeId: 'smart',
+        nodeStatuses: {'smart': NodeStatus.running},
+      ),
+    );
+    addTearDown(container.dispose);
+
+    final active = container.read(nightPlanStepsProvider).single;
+    expect(active.status, PlanStepStatus.active);
+    expect(active.when, const StepWhenProgress(4, null));
+    final header = container.read(nightHeaderProvider);
+    expect(header.framesDone, 4);
+    expect(header.framesTotal, isNull);
+  });
+
   test('an active step with no frame reported yet shows its planned time', () {
     final plan = TwoTargetPlan();
     final container = planContainer(

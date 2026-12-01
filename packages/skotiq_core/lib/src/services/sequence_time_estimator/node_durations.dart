@@ -172,6 +172,26 @@ extension _SequenceTimeEstimatorNodeDurations on SequenceTimeEstimator {
         if (windowEnd != null && currentTime.isAfter(windowEnd)) {
           currentTime = windowEnd;
         }
+      } else if (node is ParallelNode) {
+        // The children run at once, so the block ends with its longest one.
+        final blockStart = currentTime;
+        var blockEnd = blockStart;
+        if (!_windowClosed(windowEnd, blockStart)) {
+          for (final child in children) {
+            final childEnd = _processNode(
+              node: child,
+              sequence: sequence,
+              currentTime: blockStart,
+              timings: timings,
+              currentTargetHeaderId: targetId,
+              loopIterationNote: loopIterationNote,
+              locationContext: locationContext,
+              windowEnd: windowEnd,
+            );
+            if (childEnd.isAfter(blockEnd)) blockEnd = childEnd;
+          }
+        }
+        currentTime = blockEnd;
       } else {
         for (final child in children) {
           // Past the window the target skips the rest of its children.

@@ -504,6 +504,23 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
   }) {
     if (nodeId.isEmpty || captured < 0 || planned <= 0) return;
     final current = state.tally[nodeId];
+    if (current?.byFilter case final byFilter?) {
+      // A Smart Exposure's burst: its frames so far on top of the step's
+      // count, until the step reports the burst in its own count.
+      final total = byFilter.values.fold(0, (sum, n) => sum + n) + captured;
+      if (total <= current!.captured) return;
+      state = state.copyWith(
+        tally: {
+          ...state.tally,
+          nodeId: NodeExposureTally(
+            captured: total,
+            planned: 0,
+            byFilter: byFilter,
+          ),
+        },
+      );
+      return;
+    }
     final nextCaptured = current == null || captured > current.captured
         ? captured
         : current.captured;
@@ -516,6 +533,29 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
       tally: {
         ...state.tally,
         nodeId: NodeExposureTally(captured: nextCaptured, planned: planned),
+      },
+    );
+  }
+
+  /// Record that the Smart Exposure [nodeId] has taken [frames] in [filter].
+  /// The step's count is the sum over its filters, with no total.
+  void recordFilterFrames(
+    String nodeId, {
+    required String filter,
+    required int frames,
+  }) {
+    if (nodeId.isEmpty || frames < 0) return;
+    final byFilter = {...?state.tally[nodeId]?.byFilter};
+    if ((byFilter[filter] ?? -1) >= frames) return;
+    byFilter[filter] = frames;
+    state = state.copyWith(
+      tally: {
+        ...state.tally,
+        nodeId: NodeExposureTally(
+          captured: byFilter.values.fold(0, (sum, n) => sum + n),
+          planned: 0,
+          byFilter: Map.unmodifiable(byFilter),
+        ),
       },
     );
   }

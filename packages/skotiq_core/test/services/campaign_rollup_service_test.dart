@@ -350,6 +350,50 @@ void main() {
       expect(rollup.goalDoneSecs, 4500);
     });
 
+    test(
+      'frames filed under two spellings of the goal filter count once',
+      () async {
+        final targetId = await createTarget('Heart');
+        final sId = await insertSession(
+          targetId: targetId,
+          name: 'Night',
+          startTime: DateTime.utc(2026, 3, 1, 22),
+          endTime: DateTime.utc(2026, 3, 2, 2),
+        );
+        for (final (filter, n) in [('Ha', 3), ('Ha 7nm', 2), ('OIII', 1)]) {
+          for (var i = 0; i < n; i++) {
+            await insertLight(
+              sessionId: sId,
+              targetId: targetId,
+              filter: filter,
+              exposure: 300,
+              capturedAt: DateTime.utc(2026, 3, 1, 23, i),
+            );
+          }
+        }
+        await goalService.upsert(
+          IntegrationGoal(
+            targetId: targetId,
+            filter: 'Ha',
+            exposureSeconds: 300,
+            frameCount: 10,
+            createdAt: DateTime.utc(2026, 2, 1),
+          ),
+        );
+
+        final rollup = await service.buildForTarget(targetId);
+        final rows = rollup.filters;
+        expect(rows.map((r) => r.filter), ['Ha', 'OIII']);
+        expect(rows.first.capturedFrames, 5);
+        expect(rows.first.goalFrames, 10);
+        expect(
+          rows.fold(0.0, (sum, r) => sum + r.capturedIntegrationSecs),
+          1800.0,
+        );
+        expect(rollup.totalCapturedIntegrationSecs, 1800.0);
+      },
+    );
+
     test('throws StateError for unknown target id', () async {
       await expectLater(
         service.buildForTarget(99999),
