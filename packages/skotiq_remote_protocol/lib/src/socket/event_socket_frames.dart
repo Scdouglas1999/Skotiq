@@ -1,4 +1,4 @@
-import '../collaboration/live_collaboration_session.dart';
+import '../wire/collaboration_state.dart';
 import '../wire/wire_time.dart';
 
 /// The `type` word of each text frame on the event socket

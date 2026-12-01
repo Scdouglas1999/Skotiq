@@ -25,6 +25,7 @@ export 'src/wire/api_route_index.dart';
 export 'src/wire/api_routes.dart';
 export 'wire_models.dart';
 export 'src/socket/event_socket_frames.dart';
+export 'src/wire/collaboration_state.dart';
 export 'src/socket/live_view_frames.dart';
 export 'src/socket/session_ownership_events.dart';
 export 'src/wire/routes/analytics_api.dart';

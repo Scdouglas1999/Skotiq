@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
 // The JSON each socket frame puts on the wire. The web dashboard and tools read
