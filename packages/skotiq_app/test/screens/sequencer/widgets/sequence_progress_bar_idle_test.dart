@@ -10,9 +10,9 @@
 // whole app awake to service a detector that is switched off while paused
 // (`_stalledFor` returns null the moment `isRunning` is false).
 //
-// The bar is mounted for running AND paused: `sequencer_screen.dart` folds
-// paused into its `isRunning` gate, which is why "paused" is not a state the
-// widget can simply be unmounted out of.
+// The bar stays mounted while the run is paused (the screen shows it in every
+// busy state), which is why "paused" is not a state the widget can simply be
+// unmounted out of.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -197,14 +197,9 @@ Future<void> defaultUpdateApplySafetyCheckWithReader(
   }
 }
 
-/// Live view of [updatePromptHeldBackReason], so the UI can re-offer an
-/// update the moment the rig goes idle.
-///
-/// Without this, a release found at the start of an imaging run is held back
-/// and then not mentioned again until the next scheduled check — up to twelve
-/// hours later, quite possibly while nobody is looking. Watching the hold
-/// lets the offer arrive when the run ends, which is exactly when an operator
-/// can act on it.
+/// Live view of [updatePromptHeldBackReason]: an update found during a run is
+/// offered when the rig goes idle, not at the next scheduled check up to
+/// twelve hours later.
 final updatePromptHoldProvider = Provider<String?>((ref) {
   // Watched, not read, so this recomputes as the rig's state changes; only
   // what the hold depends on, so telemetry polls do not recompute it.
