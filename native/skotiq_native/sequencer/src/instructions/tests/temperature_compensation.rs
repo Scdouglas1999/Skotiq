@@ -66,3 +66,29 @@ async fn an_absolute_step_after_an_autofocus_measures_from_the_focus_it_found() 
     // 2 °C cooler at -20 steps/°C owes 40 steps outward.
     assert_eq!(*ops.focuser_moves.lock().unwrap(), vec![31_745]);
 }
+
+/// A sweep that found no focus returns the focuser to where it started, the
+/// focus the last good autofocus set. The step keeps measuring from that
+/// autofocus's temperature; the Temperature Shift trigger still re-measures,
+/// so it does not re-fire the failed sweep.
+#[tokio::test]
+async fn a_failed_autofocus_leaves_the_step_measuring_from_the_last_good_focus() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_capture_telemetry());
+    let mut ctx = ctx_with_ops(ops.clone()).await;
+    let mut state = crate::triggers::TriggerState::new();
+    state.update_temperature(6.25);
+    state.mark_autofocus_performed();
+    state.update_temperature(5.25);
+    state.mark_autofocus_attempted();
+    ctx.run.trigger_state = Some(Arc::new(tokio::sync::RwLock::new(state)));
+
+    let result =
+        execute_temperature_compensation(&TemperatureCompensationConfig::default(), &ctx, None)
+            .await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    // 2 °C cooler than the good focus at -20 steps/°C owes 40 steps outward.
+    assert_eq!(*ops.focuser_moves.lock().unwrap(), vec![31_745]);
+    let state = ctx.run.trigger_state.as_ref().unwrap().read().await;
+    assert_eq!(state.latches.baseline_temperature, Some(5.25));
+}

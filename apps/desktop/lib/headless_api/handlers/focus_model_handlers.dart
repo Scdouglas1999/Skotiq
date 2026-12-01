@@ -11,20 +11,13 @@ import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
 import 'package:skotiq_core/utils.dart';
 
-/// Handlers for focus model endpoints
+/// The focus model endpoints: manual focus points, the profile's fitted line
+/// and filter offsets ([FocusModelService]), and the per-filter autofocus
+/// models ([PredictiveAfService]) that `/predict` and `/should-refocus`
+/// answer from, as the autofocus panel consults them before a sweep.
 ///
-/// These endpoints provide access to focus temperature compensation and filter offsets:
-/// - Get/add/clear focus data points
-/// - Get focus model (linear regression)
-/// - Predict focus position for temperature
-/// - Get/set per-filter focus offsets
-///
-/// Source of truth: `/predict` and `/should-refocus` are answered by the
-/// DB-backed [PredictiveAfService] — the same per-filter model the live run
-/// consults in `device_service/autofocus_controls.dart` — so the answer a
-/// slave queries cannot disagree with the refocus decision the host makes.
-/// The other endpoints (data/model/filter-offsets/export/import) read
-/// [FocusModelService], which powers the equipment scatter-plot UI.
+/// Neither moves the focuser: temperature compensation moves it by the
+/// Focuser setting's steps per degree.
 class FocusModelHandlers implements RouteSource {
   @override
   Map<ApiEndpoint, Function> get routes => {
@@ -261,13 +254,10 @@ class FocusModelHandlers implements RouteSource {
 
     final payload = await readJsonObject(request);
 
-    // These three points ARE the temperature-compensation regression a live run
-    // consults to decide focuser moves, so an unphysical sample poisons every
-    // later prediction. Unbounded, this endpoint would store and read back
-    // {temperature: 5000, position: -99999, hfr: -3}.
-    // Bounds: ambient limits well outside any observatory, a focuser position
-    // cannot be negative (device_handlers/focuser_handlers.dart uses min: 0),
-    // and HFR is a radius in pixels.
+    // A manual point joins the temperature focus model's line for its filter
+    // and the profile's filter offsets. Bounds: ambient limits well outside
+    // any observatory, a focuser position cannot be negative, and HFR is a
+    // radius in pixels.
     final temperatureCelsius = requireDouble(
       payload,
       'temperature',
@@ -372,14 +362,10 @@ class FocusModelHandlers implements RouteSource {
   }
 
   /// GET /api/focus-model/predict?temperature=X&filter=Y
-  /// Predict focus position for temperature.
   ///
-  /// Answered by [PredictiveAfService] — the DB-backed per-filter model the
-  /// live run consults — so the HTTP prediction matches the position the run
-  /// would actually use. The predictive model is keyed per filter, so a
-  /// `filter` query parameter is required to identify which learned model to
-  /// evaluate; without it the endpoint reports `canPredict: false`. The
-  /// response JSON shape is unchanged from the legacy implementation.
+  /// The filter's autofocus model, through the gate the autofocus panel
+  /// consults before a sweep. Without `filter` it reports
+  /// `canPredict: false`.
   Future<Response> handlePredictFocus(Request request) async {
     if (!_hasActiveProfile()) {
       return jsonBadRequest({
@@ -421,8 +407,6 @@ class FocusModelHandlers implements RouteSource {
       });
     }
 
-    // Consult the SAME gate the run uses (evaluateForFilter). The decision
-    // tells us both the predicted position and whether the model is trusted.
     final decision = await _predictiveAf.evaluateForFilter(
       equipmentProfileId: profileIntId,
       filterName: filter,
@@ -431,7 +415,6 @@ class FocusModelHandlers implements RouteSource {
 
     final position = decision.targetPosition;
     if (position == null) {
-      // InsufficientData — no fitted model the run would trust.
       return jsonOk({
         "profileId": profileId,
         "temperature": temperature,
@@ -453,17 +436,12 @@ class FocusModelHandlers implements RouteSource {
         "confidence": confidence,
         "confidenceDescription": _confidenceDescription(confidence),
         "basedOnTemperature": temperature,
-        // The predictive per-filter model bakes any per-filter shift into the
-        // stored slope/intercept for that filter, so there is no separate
-        // reference-relative offset to report here.
+        // The per-filter model has its filter's shift in its line.
         "filterOffset": 0,
       },
     });
   }
 
-  /// Human-readable confidence band. Mirrors the legacy
-  /// `FocusPrediction.confidenceDescription` ladder so the JSON wording the
-  /// slave renders is unchanged.
   String _confidenceDescription(double confidence) {
     if (confidence >= 0.9) return 'High';
     if (confidence >= 0.7) return 'Good';
@@ -501,9 +479,6 @@ class FocusModelHandlers implements RouteSource {
         'offsetSteps': offset.offsetSteps,
         'measurementCount': offset.measurementCount,
         'confidence': offset.confidence,
-        // IMG-surface the confidence ladder so the UI can warn the
-        // user when offsets are raw averages contaminated by temperature
-        // drift instead of silently labelling them "high confidence".
         'confidenceBand': offset.confidenceBand.name,
         'confidenceReason': offset.confidenceReason,
         'temperatureCorrected': offset.temperatureCorrected,
@@ -582,19 +557,11 @@ class FocusModelHandlers implements RouteSource {
   }
 
   /// GET /api/focus-model/should-refocus?currentTemp=X&lastFocusTemp=Y&filter=Z
-  /// Check if autofocus should be triggered based on temperature drift.
   ///
-  /// Answered by [PredictiveAfService] — the DB-backed per-filter model the
-  /// live run consults — so the boolean a slave reads here matches the gate
-  /// the host run applies. Drift is `|deltaT| * |slope| >= maxDriftSteps`,
-  /// with the slope and the trust gate taken from the run's model. The trust
-  /// gate mirrors `evaluateForFilter`: a decision the run treats as
-  /// `InsufficientData` (no fitted regression, too few samples) yields
-  /// `shouldRefocus: false`, just as the run would not act on it.
-  ///
-  /// The model is per-filter, so the optional `filter` query parameter selects
-  /// which learned model to consult. Omitted, or no model for that filter, and
-  /// the endpoint reports `hasModel: false` and `shouldRefocus: false`.
+  /// Whether the temperature change since the last focus drifts focus by at
+  /// least `maxDriftSteps` along the filter's autofocus model:
+  /// `|deltaT| * |slope| >= maxDriftSteps`. Without `filter`, without a
+  /// model, or with one `evaluateForFilter` does not trust, it is false.
   Future<Response> handleShouldRefocus(Request request) async {
     // Parse parameters. currentTemp / lastFocusTemp are required and MUST be
     // finite — a NaN or Infinity would poison tempDelta → expectedDrift and the
@@ -664,16 +631,8 @@ class FocusModelHandlers implements RouteSource {
     });
   }
 
-  /// Compute the refocus decision from the predictive per-filter model the
-  /// run uses. Shared so a parity/contract test can assert the HTTP answer
-  /// equals the run-time gate for identical inputs.
-  ///
-  /// `modelIsReliable` is true exactly when [PredictiveAfService.evaluateForFilter]
-  /// returns a decision carrying a fitted prediction (i.e. NOT
-  /// `InsufficientData`) — the same condition that lets the run trust the
-  /// model. When the model is unreliable, `shouldRefocus` is forced false
-  /// (the run would run a real sweep on its own schedule, not skip based on
-  /// an untrusted drift estimate).
+  /// `modelIsReliable` is true when [PredictiveAfService.evaluateForFilter]
+  /// returns a prediction (not `InsufficientData`).
   Future<_RefocusDecision> _shouldRefocusDecision({
     required int? profileIntId,
     required String? filter,
@@ -705,9 +664,6 @@ class FocusModelHandlers implements RouteSource {
 
     final expectedDrift = tempDelta * model.slopeStepsPerC.abs();
 
-    // Mirror the run's trust gate. evaluateForFilter returns InsufficientData
-    // (targetPosition == null) when there is no fitted regression or too few
-    // samples for the run to act on the model.
     final decision = await _predictiveAf.evaluateForFilter(
       equipmentProfileId: profileIntId,
       filterName: filter,
@@ -783,8 +739,7 @@ class FocusModelHandlers implements RouteSource {
   }
 }
 
-/// Outcome of the predictive-AF refocus gate, shared between the HTTP handler
-/// and the parity test so both assert the exact same derivation.
+/// Outcome of the refocus gate.
 class _RefocusDecision {
   final bool shouldRefocus;
   final bool hasModel;

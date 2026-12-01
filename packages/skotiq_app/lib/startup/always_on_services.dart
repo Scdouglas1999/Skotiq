@@ -202,6 +202,13 @@ final List<AlwaysOnService> alwaysOnServices = [
     'focus following temperature outside a sequence (off until enabled)',
   ),
   AlwaysOnService(
+    'run autofocus outcomes',
+    runAutofocusOutcomeRecorderProvider,
+    _hosts,
+    "each focus a run's autofocus finds joining its filter's temperature "
+        'focus model',
+  ),
+  AlwaysOnService(
     'cover and panel status',
     coverCalibratorStatusPollerProvider,
     _everyRole,

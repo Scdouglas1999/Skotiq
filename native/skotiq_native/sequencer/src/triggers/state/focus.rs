@@ -13,7 +13,9 @@ state_part! {
         persisted {
             /// The temperature a Temperature Compensation step measures from:
             /// the focuser's first reading of the run, the reading at the
-            /// last autofocus, or the step's own last move.
+            /// last autofocus that found focus, or the step's own last move.
+            /// A sweep that found no focus returns the focuser to where it
+            /// started, so it leaves this alone.
             pub compensation_baseline_temperature: Option<f64>,
             /// Where an absolute-mode Temperature Compensation step measures
             /// its moves from.
@@ -45,13 +47,6 @@ impl FocusCompensationState {
         if let Some(compensation) = self.between_frames.as_mut() {
             compensation.forget_reference();
         }
-    }
-
-    /// An autofocus ran at `temperature` and did not converge. The steps
-    /// measure from here, as after a found focus; the compensation between
-    /// frames goes on holding the focus the sweep returned to.
-    pub fn autofocus_attempted(&mut self, temperature: Option<f64>) {
-        self.compensation_baseline_temperature = temperature;
     }
 
     /// A filter's focus offset moved the focuser `steps`; see

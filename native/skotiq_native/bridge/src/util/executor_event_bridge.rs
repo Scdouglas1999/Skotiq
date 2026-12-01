@@ -179,6 +179,32 @@ mod tests {
         assert_eq!(value["result"]["best_position"], 45416);
     }
 
+    /// A run's found focus reaches the app with `in_run` and the filter the
+    /// sweep measured through, which the app records it under.
+    #[tokio::test]
+    async fn a_run_autofocus_end_carries_its_filter_and_in_run() {
+        let state = crate::state::AppState::new();
+        let mut events = state.event_bus.subscribe();
+
+        publish_autofocus_finished(
+            &state,
+            "native:zwo_eaf:0",
+            NodeStatus::Success,
+            None,
+            Some(r#"{"best_position":25075,"best_hfr":2.4,"filter_name":"L"}"#),
+            true,
+        );
+
+        let event = events.try_recv().expect("the outcome was published");
+        let EventPayload::Equipment(EquipmentEvent::PropertyChanged { value, .. }) = event.payload
+        else {
+            panic!("unexpected event {:?}", event.payload);
+        };
+        let value: serde_json::Value = serde_json::from_str(&value).unwrap();
+        assert_eq!(value["in_run"], true);
+        assert_eq!(value["result"]["filter_name"], "L");
+    }
+
     /// A standalone centering or autofocus reports its steps on the executor
     /// channel too. Those reached the app's log as "[ExecutorEvent]
     /// Discriminant(4)"; only what the operator can read goes out now.

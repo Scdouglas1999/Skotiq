@@ -1342,3 +1342,71 @@ async fn the_flat_wizard_percent_never_goes_back() {
         "a search that did not converge is not complete: {reports:?}"
     );
 }
+
+/// A found focus names the filter the sweep measured through: with an
+/// autofocus filter set, that filter, not the one the run images through.
+#[tokio::test(start_paused = true)]
+async fn a_found_focus_names_the_filter_it_was_measured_through() {
+    let ops = Arc::new(defocusing_rig(25_075, 25_075));
+    let mut ctx = pointing_ctx(ops.clone(), "NGC0925", (2.45, 33.58)).await;
+    ctx.run.rig.focuser_id = Some("foc-1".to_string());
+    ctx.run.rig.filterwheel_id = Some("filterwheel-1".to_string());
+    ctx.run.device_retry = crate::instructions::DeviceRetryHandle::default();
+    let config = AutofocusConfig {
+        filter: Some("L".to_string()),
+        exposure_duration: 0.01,
+        step_size: 50,
+        steps_out: 4,
+        exposures_per_point: 1,
+        focuser_settle_time_ms: 0,
+        ..Default::default()
+    };
+    let guard = ctx
+        .run
+        .admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("test autofocus must admit");
+
+    let result = execute_autofocus_admitted(&config, &ctx, None, guard).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert_eq!(*ops.filter_moves.lock().unwrap(), vec![0, 1]);
+    let data = result.data.expect("a found focus carries its result");
+    assert_eq!(data["filter_name"], "L");
+    assert!(data["best_position"].is_i64());
+}
+
+/// Without an autofocus filter the sweep measures through the filter on the
+/// wheel, named as the wheel names it.
+#[tokio::test(start_paused = true)]
+async fn a_found_focus_without_an_autofocus_filter_names_the_wheels_filter() {
+    let ops = Arc::new(defocusing_rig(25_075, 25_075));
+    let mut ctx = pointing_ctx(ops.clone(), "NGC0925", (2.45, 33.58)).await;
+    ctx.run.rig.focuser_id = Some("foc-1".to_string());
+    ctx.run.rig.filterwheel_id = Some("filterwheel-1".to_string());
+    ctx.run.device_retry = crate::instructions::DeviceRetryHandle::default();
+    let wheel_filter = {
+        let position = ops.filterwheel_get_position("filterwheel-1").await.unwrap();
+        ops.filterwheel_get_names("filterwheel-1").await.unwrap()[position as usize].clone()
+    };
+    let config = AutofocusConfig {
+        exposure_duration: 0.01,
+        step_size: 50,
+        steps_out: 4,
+        exposures_per_point: 1,
+        focuser_settle_time_ms: 0,
+        ..Default::default()
+    };
+    let guard = ctx
+        .run
+        .admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("test autofocus must admit");
+
+    let result = execute_autofocus_admitted(&config, &ctx, None, guard).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert!(ops.filter_moves.lock().unwrap().is_empty());
+    let data = result.data.expect("a found focus carries its result");
+    assert_eq!(data["filter_name"], wheel_filter.as_str());
+}

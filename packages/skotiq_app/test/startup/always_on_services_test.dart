@@ -51,6 +51,7 @@ void main() {
     test('host-only work runs on the daemon as well as the GUI host', () {
       for (final provider in <ProviderListenable<Object?>>[
         focuserTempCompensationProvider,
+        runAutofocusOutcomeRecorderProvider,
         cameraPresetsSeedOnConnectProvider,
         capabilityRefreshOnConnectProvider,
         mountGuardSettingsSyncProvider,

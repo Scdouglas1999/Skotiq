@@ -667,12 +667,14 @@ final Map<String, Map<String, String>> _localizedValues = {
     'statusSavePathMissingTooltip': 'Configured output path is missing: {path}',
     'statusSavePathUnknownTooltip': 'Could not verify the output path: {path}',
     'statusTempCompOff': 'Temp compensation disabled',
-    'statusTempCompNoModel': 'Temp comp enabled - no model data',
-    'statusTempCompUnreliable':
-        'Temp comp enabled - model not yet reliable (R²={r2})',
-    'statusTempCompActive':
-        'Temp comp active: {slope} steps/°C, predicted {position}',
-    'statusTempCompActiveNoPrediction': 'Temp comp active: {slope} steps/°C',
+    'statusTempCompMoving':
+        'Temp compensation on: {steps} steps/°C (Focuser setting)',
+    'statusTempCompHolding':
+        'Temp compensation on at 0 steps/°C: the focuser is not moved',
+    'statusTempCompLearned':
+        'Autofocus history: {slope} steps/°C (R² {r2}, {points} temperatures)',
+    'statusTempCompNoHistory':
+        'No autofocus history across three temperatures yet',
     'statusLstLoading': 'Loading your observing site…',
     'statusLstTooltip': 'Local sidereal time at your observing site',
     'statusLstNoSite': 'No observing site set. Sidereal time is unknown. '
@@ -2515,14 +2517,14 @@ final Map<String, Map<String, String>> _localizedValues = {
     'statusSavePathUnknownTooltip':
         'No se pudo verificar la ruta de salida: {path}',
     'statusTempCompOff': 'Compensación térmica desactivada',
-    'statusTempCompNoModel':
-        'Compensación térmica activada - sin datos de modelo',
-    'statusTempCompUnreliable':
-        'Compensación térmica activada - el modelo aún no es fiable (R²={r2})',
-    'statusTempCompActive':
-        'Compensación térmica activa: {slope} pasos/°C, previsto {position}',
-    'statusTempCompActiveNoPrediction':
-        'Compensación térmica activa: {slope} pasos/°C',
+    'statusTempCompMoving':
+        'Compensación térmica activada: {steps} pasos/°C (ajuste del enfocador)',
+    'statusTempCompHolding':
+        'Compensación térmica activada a 0 pasos/°C: el enfocador no se mueve',
+    'statusTempCompLearned':
+        'Historial de autoenfoque: {slope} pasos/°C (R² {r2}, {points} temperaturas)',
+    'statusTempCompNoHistory':
+        'Aún no hay historial de autoenfoque en tres temperaturas',
     'statusLstLoading': 'Cargando tu lugar de observación…',
     'statusLstTooltip': 'Hora sidérea local en tu lugar de observación',
     'statusLstNoSite':

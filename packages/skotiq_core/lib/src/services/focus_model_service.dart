@@ -28,37 +28,28 @@ class FocusModelConfig {
   /// Minimum sample count before [FocusModel.isReliable] returns true.
   final int minDataPointCount;
 
-  /// Minimum filter-offset confidence required to apply the offset during a
-  /// prediction.
-  final double minFilterOffsetConfidence;
-
   const FocusModelConfig({
     this.maxAcceptableSlopeStepsPerC = 500.0,
     this.minRSquared = 0.7,
     this.minDataPointCount = 5,
-    this.minFilterOffsetConfidence = 0.5,
   });
 
   FocusModelConfig copyWith({
     double? maxAcceptableSlopeStepsPerC,
     double? minRSquared,
     int? minDataPointCount,
-    double? minFilterOffsetConfidence,
   }) {
     return FocusModelConfig(
       maxAcceptableSlopeStepsPerC:
           maxAcceptableSlopeStepsPerC ?? this.maxAcceptableSlopeStepsPerC,
       minRSquared: minRSquared ?? this.minRSquared,
       minDataPointCount: minDataPointCount ?? this.minDataPointCount,
-      minFilterOffsetConfidence:
-          minFilterOffsetConfidence ?? this.minFilterOffsetConfidence,
     );
   }
 }
 
-/// A single temperature-compensation history sample collected after each
-/// successful autofocus run. Persisted across sessions to feed the linear
-/// regression model that predicts focus position from temperature.
+/// A focus point an operator added by hand or imported: the temperature, the
+/// best focuser position and its HFR, and the filter.
 ///
 /// Distinct from `FocusDataPoint` (in `models/backend/autofocus_result.dart`),
 /// which represents a single sample on an in-progress autofocus V-curve.
@@ -95,7 +86,8 @@ class FocusHistoryPoint {
       );
 }
 
-/// Linear regression result for temperature-focus correlation
+/// The line fitted through all of a profile's points, whatever the filter;
+/// it corrects the filter offsets for temperature.
 class FocusModel {
   final double slope; // Steps per degree C
   final double intercept; // Base focus position at 0°C
@@ -295,8 +287,9 @@ class ProfileFocusData {
   );
 }
 
-/// Each equipment profile's autofocus history, the temperature line fitted to
-/// it and the per-filter focus offsets, kept in the database.
+/// Each equipment profile's manual focus points, the line fitted through them
+/// and the per-filter focus offsets, kept in the database. Each filter's
+/// points also join that filter's `TemperatureFocusModel`.
 class FocusModelService {
   final Map<String, ProfileFocusData> _profileData = {};
   final FocusHistoryDao _store;
@@ -359,7 +352,6 @@ class FocusModelService {
         _profileData[profileId] ?? ProfileFocusData(profileId: profileId);
     final newPoints = [...data.dataPoints, point];
 
-    // Keep only last 100 points to avoid unbounded growth
     if (newPoints.length > 100) {
       newPoints.removeRange(0, newPoints.length - 100);
     }
@@ -373,8 +365,6 @@ class FocusModelService {
       data = data.copyWith(clearTemperatureModel: true);
     }
 
-    // Pass the freshly recomputed temperature model so the offset
-    // estimation can subtract temperature drift before averaging.
     if (filterName != null && data.referenceFilter != null) {
       final offsets = _updateFilterOffsets(
         newPoints,
@@ -388,7 +378,6 @@ class FocusModelService {
     await _saveProfile(profileId);
   }
 
-  /// Calculate linear regression model for temperature vs focus position
   FocusModel? _calculateTemperatureModel(List<FocusHistoryPoint> points) {
     final line = fitFocusTemperatureLine([
       for (final p in points)
@@ -419,7 +408,7 @@ class FocusModelService {
   /// Minimum temperature spread (°C) required between the coldest and
   /// hottest sample before the temperature-corrected offset is reported as
   /// "high" confidence. Below this, the slope correction has little leverage,
-  /// so we down-grade to "medium"..
+  /// so it is "medium".
   static const double _highConfidenceTemperatureSpreadC = 5.0;
 
   /// The temperature model's prediction is subtracted at each sample's
@@ -452,13 +441,9 @@ class FocusModelService {
     final refPoints = byFilter[referenceFilter];
     if (refPoints == null || refPoints.isEmpty) return offsets;
 
-    // Decide whether the temperature model is trustworthy enough
-    // to correct with. We deliberately reuse the same R²/sample-count gate
-    // that gates `predictFocusPosition` so behaviour is consistent.
-    //
-    // We also re-estimate the slope using a *within-filter* regression
-    // (positions de-meaned per filter) instead of the global model.slope.
-    // Why: when filters are sampled at disjoint temperature ranges, the
+    // The slope is a within-filter regression (positions de-meaned per
+    // filter), not the global model.slope: when filters are sampled at
+    // disjoint temperature ranges, the
     // global slope absorbs the inter-filter offset and becomes biased — e.g.
     // L at 0–8°C and R at 12–20°C with a true 50 steps/°C slope and 200-step
     // offset yields a global slope of ~64 steps/°C, which then under-corrects
@@ -470,10 +455,6 @@ class FocusModelService {
     final hasReliableModel = hasGlobalModel && withinFilterSlope != null;
     final slope = hasReliableModel ? withinFilterSlope : 0.0;
 
-    // Reference temperature for the correction. We use the median of every
-    // sample's temperature (across all filters) rather than the reference
-    // filter's mean: it is robust to outliers and does not bias the
-    // correction toward whichever filter was nominated as the reference.
     final allTemps =
         points
             .where((p) => p.filterName != null)
@@ -484,8 +465,6 @@ class FocusModelService {
         ? 0.0
         : SampleStats.medianOfSorted(allTemps)!;
 
-    // Sample temperature spread across all filtered points — used for the
-    // confidence ladder (insufficient spread => medium, not high).
     final tempSpread = allTemps.isEmpty
         ? 0.0
         : (allTemps.last - allTemps.first);
@@ -494,13 +473,9 @@ class FocusModelService {
       return p.focusPosition - slope * (p.temperatureCelsius - refTemperature);
     }
 
-    // Mean corrected position of the reference filter, used as the zero.
     final refCorrected = refPoints.map(correctedPosition).toList();
     final refAvg = refCorrected.reduce((a, b) => a + b) / refCorrected.length;
 
-    // Pre-compute the confidence band for the *batch*. All offsets in a
-    // single recompute share this band because they all share the same
-    // temperature model and sample temperature distribution.
     final FilterOffsetConfidence batchBand;
     final String batchReason;
     if (!hasReliableModel) {
@@ -562,9 +537,6 @@ class FocusModelService {
       final countFactor = math.min(filterPoints.length / 5.0, 1.0);
       var confidence = (consistency * countFactor).clamp(0.0, 1.0);
 
-      // Surface the band in the scalar too so any legacy consumer that just
-      // reads `.confidence` does not get a misleading "1.0" when the batch
-      // is actually low/medium.
       switch (batchBand) {
         case FilterOffsetConfidence.high:
           break;
@@ -634,60 +606,6 @@ class FocusModelService {
     return numerator / denominator;
   }
 
-  /// Predict optimal focus position based on current conditions
-  FocusPrediction? predictFocusPosition({
-    required String profileId,
-    required double currentTemperature,
-    String? currentFilter,
-  }) {
-    final data = _profileData[profileId];
-    if (data == null || data.temperatureModel == null) return null;
-
-    final model = data.temperatureModel!;
-    if (!model.isReliableWith(config)) return null;
-
-    int predictedPosition = model.predictPosition(currentTemperature);
-    double confidence = model.rSquared;
-
-    int filterOffset = 0;
-    if (currentFilter != null &&
-        data.filterOffsets.containsKey(currentFilter)) {
-      final offset = data.filterOffsets[currentFilter]!;
-      if (offset.confidence >= config.minFilterOffsetConfidence) {
-        filterOffset = offset.offsetSteps;
-        predictedPosition += filterOffset;
-        confidence *= offset.confidence;
-      }
-    }
-
-    return FocusPrediction(
-      position: predictedPosition,
-      confidence: confidence,
-      basedOnTemperature: currentTemperature,
-      filterOffset: filterOffset,
-      model: model,
-    );
-  }
-
-  /// Check if autofocus should be triggered based on temperature drift
-  bool shouldRefocus({
-    required String profileId,
-    required double currentTemperature,
-    required double lastFocusTemperature,
-    double maxDriftSteps = 50.0,
-  }) {
-    final data = _profileData[profileId];
-    if (data == null || data.temperatureModel == null) return false;
-
-    final model = data.temperatureModel!;
-    if (!model.isReliableWith(config)) return false;
-
-    final tempDelta = (currentTemperature - lastFocusTemperature).abs();
-    final expectedDrift = tempDelta * model.slope.abs();
-
-    return expectedDrift >= maxDriftSteps;
-  }
-
   /// Set the reference filter for offset calculations
   Future<void> setReferenceFilter(String profileId, String filterName) async {
     await initialize();
@@ -696,8 +614,6 @@ class FocusModelService {
 
     data = data.copyWith(referenceFilter: filterName);
 
-    // Include the existing temperature model so the recomputed
-    // offsets are temperature-corrected when the model is reliable.
     final offsets = _updateFilterOffsets(
       data.dataPoints,
       filterName,
@@ -891,28 +807,5 @@ class FocusModelService {
         );
       }
     }
-  }
-}
-
-class FocusPrediction {
-  final int position;
-  final double confidence;
-  final double basedOnTemperature;
-  final int filterOffset;
-  final FocusModel model;
-
-  FocusPrediction({
-    required this.position,
-    required this.confidence,
-    required this.basedOnTemperature,
-    required this.filterOffset,
-    required this.model,
-  });
-
-  String get confidenceDescription {
-    if (confidence >= 0.9) return 'High';
-    if (confidence >= 0.7) return 'Good';
-    if (confidence >= 0.5) return 'Moderate';
-    return 'Low';
   }
 }
