@@ -466,7 +466,6 @@ Future<void> restoreDeletedProfile(
     final restoredId =
         await container.read(profileServiceProvider).restoreDeleted(
               deletedProfile,
-              restoreDefault: container.read(isRemoteModeProvider),
             );
     if (deletedOn.isStale) return;
     container.read(profileMutationEpochProvider.notifier).state++;
