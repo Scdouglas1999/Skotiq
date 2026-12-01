@@ -31,7 +31,8 @@ final temperatureCompensationProvider = Provider<TemperatureCompensation?>((
 /// filter on the wheel, from the imaging host's autofocus outcomes and
 /// manual points. Null until the settings have loaded or with no profile.
 ///
-/// Read again after every autofocus, which may have added an outcome.
+/// Read again after every recorded outcome and every autofocus result, which
+/// on a linked client is how a host's new outcome shows.
 final temperatureFocusModelProvider =
     FutureProvider.autoDispose<TemperatureFocusModel?>((ref) async {
       final compensation = ref.watch(temperatureCompensationProvider);
@@ -40,17 +41,17 @@ final temperatureFocusModelProvider =
       final filterName = ref.watch(
         filterWheelStateProvider.select((s) => s.currentFilterName),
       );
+      ref.watch(autofocusOutcomesRecordedProvider);
       ref.watch(autofocusOverlayProvider.select((s) => s.result));
-
-      final profileData = await ref.watch(
+      final autofocusModels = ref.watch(predictiveAfSettingsControllerProvider);
+      final manualPoints = ref.watch(
         focusProfileDataProvider(profile.id.toString()).future,
       );
+
+      final profileData = await manualPoints;
       final models = filterName == null
           ? const <FilterFocusModel>[]
-          : (await ref
-                    .watch(predictiveAfSettingsControllerProvider)
-                    .load(equipmentProfileId: profile.id))
-                .models;
+          : (await autofocusModels.load(equipmentProfileId: profile.id)).models;
 
       return TemperatureFocusModel.fit(
         filterName: filterName,
@@ -160,6 +161,7 @@ Future<void> _record(
           focusPosition: outcome.position,
           hfr: outcome.hfr,
         );
+    ref.read(autofocusOutcomesRecordedProvider.notifier).state++;
   } catch (e) {
     logger.warning(
       'A run autofocus on "${outcome.filterName}" could not be recorded: $e',

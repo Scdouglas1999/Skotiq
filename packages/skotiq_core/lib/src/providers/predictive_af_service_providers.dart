@@ -29,3 +29,7 @@ final predictiveAfSettingsControllerProvider =
 final lastPredictiveAfStatusProvider = StateProvider<PredictiveAfStatus?>(
   (ref) => null,
 );
+
+/// Counts the autofocus outcomes this machine has recorded, so what reads
+/// them reads again once one is in.
+final autofocusOutcomesRecordedProvider = StateProvider<int>((_) => 0);

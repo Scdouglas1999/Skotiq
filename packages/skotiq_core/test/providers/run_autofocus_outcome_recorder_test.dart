@@ -104,6 +104,7 @@ void main() {
       expect(model!.samples.single.focusPosition, 25075);
       expect(model.samples.single.temperatureCelsius, 6.5);
       expect(model.samples.single.hfr, 2.4);
+      expect(container.read(autofocusOutcomesRecordedProvider), 1);
     },
   );
 
@@ -120,5 +121,6 @@ void main() {
         .read(predictiveAfServiceProvider)
         .listModels(equipmentProfileId: profileId);
     expect(models, isEmpty);
+    expect(container.read(autofocusOutcomesRecordedProvider), 0);
   });
 }

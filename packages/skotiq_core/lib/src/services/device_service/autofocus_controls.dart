@@ -626,6 +626,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         focusPosition: result.bestPosition,
         hfr: result.bestHfr,
       );
+      _ref.read(autofocusOutcomesRecordedProvider.notifier).state++;
       logger.info(
         'Predictive-AF: recorded outcome for "${context.filterName}" '
         '(pos=${result.bestPosition}, HFR=${result.bestHfr.toStringAsFixed(2)}, '
