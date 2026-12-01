@@ -290,7 +290,7 @@ Map<String, String> _englishStrings(String translationsSource) {
   final entry = RegExp(r"'([A-Za-z0-9_]+)'\s*:\s*'((?:[^'\\]|\\.)*)'");
   final result = <String, String>{};
   for (final m in entry.allMatches(block)) {
-    result.putIfAbsent(m.group(1)!, () => m.group(2)!);
+    result.putIfAbsent(m.group(1)!, () => _decoded("'${m.group(2)!}'"));
   }
   return result;
 }
@@ -388,7 +388,7 @@ List<String> _titles(
   void addLiteral(RegExp pattern, {bool inputsOnly = false}) {
     for (final m in pattern.allMatches(source)) {
       if (inputsOnly && !_enclosedByInput(source, m.start)) continue;
-      found.add(m.group(1)!);
+      found.add(_decoded(m.group(1)!));
     }
   }
 
@@ -413,9 +413,9 @@ List<String> _titles(
       // while a confirmation ("Clear logs?", "Reset Tutorial Progress?")
       // always is. Cheap, and it does not depend on guessing an ancestor
       // chain through unparsed source.
-      if (headingsOnly && m.group(1)!.trimRight().endsWith('?')) continue;
-      final name = resolveKey ? english[m.group(1)!] : m.group(1)!;
+      final name = resolveKey ? english[m.group(1)!] : _decoded(m.group(1)!);
       if (name == null) continue;
+      if (headingsOnly && name.trimRight().endsWith('?')) continue;
       found.add(name);
       if (rowOf != null && _isSubtitle(source, m.start)) {
         final title = _siblingTitle(source, m.start, english);
@@ -424,7 +424,7 @@ List<String> _titles(
     }
   }
 
-  addRowTitle(RegExp(r"title:\s*'((?:[^'\\]|\\.)*)'"));
+  addRowTitle(RegExp('title:\\s*($_stringExpression)'));
   addRowTitle(
     RegExp(r"title:\s*(?:context\.)?l10n\.text\(\s*'([A-Za-z0-9_]+)'"),
     resolveKey: true,
@@ -438,7 +438,8 @@ List<String> _titles(
   // sectionTitle / bodyStrong / eyebrow / display.
   addRowTitle(
     RegExp(
-      r"Text\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*(?:\w+:\s*[^,]*,\s*)*"
+      'Text\\(\\s*($_stringExpression)'
+      r"\s*,\s*(?:\w+:\s*[^,]*,\s*)*"
       r"style:\s*SkotiqTypography\."
       r"(?:h[1-6]|pageTitle|sectionTitle|bodyStrong|display|eyebrow)",
     ),
@@ -448,7 +449,7 @@ List<String> _titles(
   // SettingRow — the whole Adaptive Exposure page is built that way, and it had
   // no searchable content at all until these were included.
   addLiteral(
-    RegExp(r"label(?:Text)?:\s*'((?:[^'\\]|\\.)*)'"),
+    RegExp('label(?:Text)?:\\s*($_stringExpression)'),
     inputsOnly: true,
   );
   addKey(
@@ -537,8 +538,8 @@ String? _siblingTitle(String source, int offset, Map<String, String> english) {
   final open = _enclosingCall(source, offset).open;
   if (open == null) return null;
   final args = source.substring(open, offset);
-  final literal = RegExp(r"\btitle:\s*'((?:[^'\\]|\\.)*)'").firstMatch(args);
-  if (literal != null) return literal.group(1);
+  final literal = RegExp('\\btitle:\\s*($_stringExpression)').firstMatch(args);
+  if (literal != null) return _decoded(literal.group(1)!);
   final key = RegExp(
     r"\btitle:\s*(?:context\.)?l10n\.text\(\s*'([A-Za-z0-9_]+)'",
   ).firstMatch(args);
@@ -595,16 +596,56 @@ String? _enclosingConstructor(String source, int offset) =>
   return (name: null, open: null);
 }
 
+/// One Dart string literal, single- or double-quoted.
+const _stringLiteral = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")""";
+
+/// A string literal followed by any adjacent ones, which Dart joins into one
+/// string.
+const _stringExpression = '$_stringLiteral(?:\\s*$_stringLiteral)*';
+
+/// The text [expression] (a [_stringExpression]) evaluates to, up to its
+/// first literal that interpolates: the part every state renders the same.
+/// An interpolation in the first literal is kept as a bare `$`, which
+/// [_cleanTerm] rejects.
+String _decoded(String expression) {
+  final text = StringBuffer();
+  for (final literal in RegExp(_stringLiteral).allMatches(expression)) {
+    final body = literal.group(0)!;
+    final inner = body.substring(1, body.length - 1);
+    if (text.isNotEmpty && RegExp(r'(?<!\\)\$').hasMatch(inner)) break;
+    for (var i = 0; i < inner.length; i++) {
+      final c = inner[i];
+      if (c != r'\' || i + 1 == inner.length) {
+        text.write(c);
+        continue;
+      }
+      final next = inner[++i];
+      switch (next) {
+        case 'n':
+          text.write('\n');
+        case 't':
+          text.write('\t');
+        case 'u':
+          final braced = inner.startsWith('{', i + 1);
+          final end = braced ? inner.indexOf('}', i) : i + 5;
+          final hex = inner.substring(braced ? i + 2 : i + 1, end);
+          text.writeCharCode(int.parse(hex, radix: 16));
+          i = braced ? end : end - 1;
+        case r'$':
+          text.write(r'$');
+        default:
+          text.write(next);
+      }
+    }
+  }
+  return text.toString();
+}
+
 /// [raw] as a search term, or null when it is not a useful, stable one.
 String? _cleanTerm(String raw) {
   // Dart interpolation renders differently per state, so it is not a term.
   if (raw.contains(r'$')) return null;
-  final text = raw
-      .replaceAll(r'\n', ' ')
-      .replaceAll(r"\'", "'")
-      .replaceAll(RegExp(r'\\u[0-9A-Fa-f]{4}'), '')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
   if (text.length < 3) return null;
   // A title needs at least one word; bare punctuation or units are noise.
   if (!RegExp(r'[A-Za-z]{3}').hasMatch(text)) return null;

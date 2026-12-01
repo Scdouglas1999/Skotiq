@@ -107,6 +107,17 @@ void main() {
       ),
     );
 
+    // 4e. A term is the text the screen shows: escapes decoded, adjacent
+    //     literals joined, double quotes read.
+    for (final term in const [
+      "'R² threshold'",
+      "'Try ASTAP first; fall back to Astrometry.net if ASTAP fails or is "
+          "missing.'",
+      r"'Skotiq\'s own alerts'",
+    ]) {
+      _check('indexes the shown text $term', index.contains(term));
+    }
+
     // 5. Button verbs must NOT be indexed, or "delete" matches settings pages.
     for (final verb in const [
       "    'Cancel',",

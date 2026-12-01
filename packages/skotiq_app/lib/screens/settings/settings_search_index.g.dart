@@ -37,7 +37,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Adaptive exposure',
     'Adaptive exposure never goes above this',
     'Adaptive exposure never goes below this',
-    'Apply adaptive exposure to capture steps that have no',
+    'Apply adaptive exposure to capture steps that have no settings of their own',
     'Enable global default',
     'Global default',
     'Longest exposure',
@@ -46,7 +46,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Per-filter overrides',
     'Reference sky brightness',
     'Shortest exposure',
-    'The darkness your planned exposures were chosen for,',
+    'The darkness your planned exposures were chosen for, in mag/arcsec²',
   ],
   'annotations': [
     'Animation speed in milliseconds',
@@ -101,20 +101,20 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   'appearance': [
     'Accent',
     'Appearance',
-    'Auto follows the display. Compact (0.8×) for a',
-    'Dark is the default at the telescope. Light suits',
+    'Auto follows the display. Compact (0.8×) for a laptop at the scope, Large (1.2×) or Extra large (1.4×) for a wall display.',
+    'Dark is the default at the telescope. Light suits daytime planning. Red night for the field.',
     'Display',
-    'Enlarges status readouts so they read from across the',
+    'Enlarges status readouts so they read from across the room.',
     'Glance mode',
     'Language',
-    'Red night is monochrome red, so the accent has',
+    'Red night is monochrome red, so the accent has no effect while it is selected. Your accent applies again on the Dark and Light themes.',
     'Scales every label and readout.',
     'Start with the navigation rail collapsed',
     'Text size',
     'Theme',
     'Translates menus, navigation, the status bar, Settings and the',
     'UI scale',
-    'Used for the primary action, selection and',
+    'Used for the primary action, selection and links. Nothing else.',
   ],
   'autofocus': [
     'Apply focus offsets when changing filters',
@@ -125,11 +125,11 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Backlash compensation',
     'Bad runs before warning',
     'Behavior',
-    'Below this count, even a high-R² model still forces a',
+    'Below this count, even a high-R² model still forces a real AF sweep so the predictor cannot lock onto a tiny sample window by coincidence.',
     'Binning',
     'Central exclusion; must be smaller than outer',
     'Connect a filter wheel to configure per-filter autofocus settings.',
-    'Consecutive bad predictions required before the app',
+    'Consecutive bad predictions required before the app surfaces a re-train notification.',
     'Curve fitting strategy',
     'Default 10. 0 uses every detected star; faint ones skew the HFR',
     'Default AF frame exposure',
@@ -146,7 +146,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Gates',
     'HFR tolerance on failure',
     'High-confidence threshold (R²)',
-    'How many focuser steps a prediction can be off before',
+    'How many focuser steps a prediction can be off before counting as a "bad" run for drift tracking.',
     'Initial offset steps',
     'Inner crop ratio',
     'Learned models',
@@ -158,9 +158,9 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Number of attempts',
     'Outer crop ratio',
     'Predictive autofocus',
-    'R threshold',
     'Retry count on failure',
     'R² < this → force a real AF sweep.',
+    'R² threshold',
     'R² ≥ this → apply prediction directly.',
     'Step size',
     'Steps out from center for V-curve',
@@ -168,7 +168,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Use brightest n stars',
     'Use filter offsets',
     'Wait after focuser move',
-    'When enabled, each successful AF run appends a sample',
+    'When enabled, each successful AF run appends a sample to the matching (camera, filter) model and re-fits the regression on every insert.',
   ],
   'backup': [
     'Auto-save status',
@@ -238,22 +238,22 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'User',
   ],
   'end-of-night-calibration': [
-    'A set the dark library already holds at the same',
+    'A set the dark library already holds at the same gain, offset, binning, read mode and set-point is not retaken. Bias masters stay valid for good; dark masters for this many days, then they are taken again.',
     'Bias frames',
     'Blocking the light',
     'Darks per light setting',
     'Frames',
-    'Guiding is stopped first. A mount the night already',
-    'How long to wait for you to confirm the telescope is',
+    'Guiding is stopped first. A mount the night already parked is left parked.',
+    'How long to wait for you to confirm the telescope is capped before skipping the darks and bias.',
     'Keep library darks for',
     'Mount before the darks',
-    'One set for each exposure, gain, offset, binning and',
-    'One set for each gain, offset, binning and',
-    'Raises the set-point gradually once the frames are',
+    'One set for each exposure, gain, offset, binning and set-point used tonight, at that set-point.',
+    'One set for each gain, offset, binning and set-point.',
+    'Raises the set-point gradually once the frames are taken, then switches the cooler off.',
     'Reusing the library',
-    'Starts when a run that took light frames completes, is',
+    'Starts when a run that took light frames completes, is ended by dawn, or the scheduler ends the night. An operator stop does not start it.',
     'Take darks and bias when imaging ends',
-    'The frames are taken through a wheel slot named Dark,',
+    'The frames are taken through a wheel slot named Dark, Blank, Opaque, Closed, Shutter, Cap or Blocked. Without one, Skotiq can ask you to cap the telescope or skip the darks and bias.',
     'Wait for the cap',
     'Warm the camera up afterwards',
     'When imaging ends',
@@ -309,7 +309,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Startup',
   ],
   'help': [
-    '7-step guided wizard for your first imaging session.',
+    '7-step guided wizard for your first imaging session. Connect, polar align, focus, frame, guide, sequence.',
     'Advanced features',
     'Automated imaging',
     'Calibration frames',
@@ -323,18 +323,18 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Package logs, settings, profile metadata, and system details for support.',
     'Re-run equipment setup',
     'Re-run onboarding tour',
-    'Replay the first-launch spotlight tour that highlights',
+    'Replay the first-launch spotlight tour that highlights where Equipment, the Sequencer, Plan and plate solving live in the app.',
     'Reset all progress',
     'Reset progress',
-    'Run the one-click first-light flow again. Short exposure,',
+    'Run the one-click first-light flow again. Short exposure, auto-stretch, plate-solve, and label the field. Make sure a camera is connected first.',
     'Target planning',
     'Tutorial tours',
-    'Walk back through the equipment onboarding wizard to scan',
+    'Walk back through the equipment onboarding wizard to scan for gear, pick devices, and rebuild a profile from scratch.',
   ],
   'image-grading': [
     'Absolute limits',
     'Against the night',
-    'Default: 30 arcseconds. Measured from the first successfully solved',
+    'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run. Frames beyond the limit are marked Off target while automatic recentering is enabled.',
     'Detect obstructions',
     'Eccentricity above baseline',
     'Eccentricity max',
@@ -345,10 +345,10 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Master toggle',
     'Maximum drift',
     'Notify after consecutive rejects',
-    'Notify: tell you and keep imaging the target. Move on:',
+    'Notify: tell you and keep imaging the target. Move on: mark its frames Obstructed, save the spot to this site\'s horizon and go to the next target that is up and clear; with none left, the night ends and the plan\'s end steps run.',
     'Off by default. Reject if fewer stars than this are detected. Leave blank to grade against the night only.',
-    'Off by default. Watch for trees or a roof entering the field:',
-    'Plate solve every saved light frame and recenter between exposures',
+    'Off by default. Watch for trees or a roof entering the field: stars fade while the sky background stays the same, and a frame higher in the sky still has stars. Clouds can look the same, so a confirmed obstruction only notifies unless you choose Move on below.',
+    'Plate solve every saved light frame and recenter between exposures when the target drifts too far. Applies to the next run; saved for all sequences.',
     'Recenter after drift trigger',
     'Reject folder',
     'Reject folder path',
@@ -369,10 +369,10 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'File format',
     'File naming pattern',
     'Folders and file name, separated by /.',
-    'For DSLR and mirrorless cameras. The raw file is',
+    'For DSLR and mirrorless cameras. The raw file is kept exactly as the camera made it; the archive file (the format above) also records the telescope, mount and site. Loop frames you choose to save are always saved as the archive file only, even with "Camera raw only".',
     'Imaging',
-    'Smaller files at no cost to the pixels. Byte shuffling helps',
-    'Store a SHA-1 checksum with each frame so damage on disk is',
+    'Smaller files at no cost to the pixels. Byte shuffling helps 16-bit frames compress further',
+    'Store a SHA-1 checksum with each frame so damage on disk is caught when the frame is opened',
     'XISF checksums',
     'XISF compression',
   ],
@@ -392,9 +392,9 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Reading the imaging computer…',
     'Reading the plugins…',
     'Send run events to Discord, Pushover or email',
-    'Set on the Notifications page, which saves them on',
+    'Set on the Notifications page, which saves them on the imaging computer.',
     'The imaging computer has no plugins built in.',
-    'The plugins of the imaging computer show here',
+    'The plugins of the imaging computer show here once this app is linked to it.',
     'Turning plugins on or off',
     'Which events go where is set on the Notifications page.',
   ],
@@ -402,8 +402,8 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Advanced',
     'Bortle class',
     'Coordinates',
-    'Decimal degrees or DMS (121 18 55 W). Positive is',
-    'Decimal degrees or DMS (44 3 29 N). Positive is',
+    'Decimal degrees or DMS (121 18 55 W). Positive is East, negative is West',
+    'Decimal degrees or DMS (44 3 29 N). Positive is North, negative is South',
     'Elevation',
     'Fetch location from the connected imaging host',
     'Google Geolocation API key',
@@ -415,7 +415,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Location',
     'Longitude',
     'Observing environment',
-    'Optional. beaconDB, the key-free service Detect',
+    'Optional. beaconDB, the key-free service Detect location uses, is mapped by volunteers and has no coverage in plenty of places; with a key from Google Cloud’s Geolocation API the same list of nearby networks goes to a far larger map first. The key is stored on this machine and sent only to Google.',
     'Search place',
     'Sync from server',
     'Sync time from operating system',
@@ -423,7 +423,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Timezone',
     'Turn Wi-Fi on for a precise fix',
     'Use system time',
-    'Wi-Fi is switched off, so the precise scan was',
+    'Wi-Fi is switched off, so the precise scan was skipped. Skotiq will switch it on, scan for nearby networks, and switch it back off.',
   ],
   'logs': [
     'Entries on screen',
@@ -454,7 +454,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Discovery prefix',
     'Email (SMTP)',
     'Email, webhook, Telegram, Discord and Pushover',
-    'Email, webhook, Telegram, Discord and Pushover,',
+    'Email, webhook, Telegram, Discord and Pushover, and which events go to each, are set here once this app is linked to the imaging computer. The MQTT broker is under Home Assistant below.',
     'End of the night',
     'Equipment disconnected',
     'Errors',
@@ -468,7 +468,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Host configuration unavailable',
     'Host MQTT broker',
     'Its alert settings show here once it answers.',
-    'Lets HA pause/resume and abort the running sequence.',
+    'Lets HA pause/resume and abort the running sequence. Off = read-only sensors.',
     'Loading',
     'Loading host configuration…',
     'Meridian flip',
@@ -476,7 +476,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'MQTT client ID',
     'Notifications',
     'Off, it is not sent anywhere.',
-    'Off, no alert goes anywhere: not to the app, phones,',
+    'Off, no alert goes anywhere: not to the app, phones, email or chat. Each event below says where it goes.',
     'One per line, format: Name: value',
     'Password',
     'Password (optional)',
@@ -506,15 +506,16 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Send these alerts',
     'SEND TO',
     'Send to paired phones',
-    'Sends a test to paired phones. If it does not',
+    'Sends a test to paired phones. If it does not arrive, the log says why.',
     'Sequence completed',
     'Sequence failed',
     'Set on the imaging computer',
     'Set up on the imaging computer',
     'Shared by every phone',
     'Silent notification',
+    'Skotiq\'s own alerts',
     'Sound',
-    'Sound an alarm here when a run hits a critical',
+    'Sound an alarm here when a run hits a critical problem, such as a mount fault or a failed recovery.',
     'State topic',
     'Stored securely in the OS keyring.',
     'Telegram',
@@ -524,11 +525,11 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Test Pushover',
     'Test Telegram',
     'Test webhook',
-    'The end of the night, errors and meridian flips,',
-    'The phone settings appear once they have',
+    'The end of the night, errors and meridian flips, below. Off sends none of them. Run events further down are not affected.',
+    'The phone settings appear once they have loaded.',
     'The URL itself authenticates the request, so it is stored securely.',
-    'These settings apply to every phone linked',
-    'This broker is separate from notification MQTT on',
+    'These settings apply to every phone linked to the imaging computer.',
+    'This broker is separate from notification MQTT on this phone and remains active after the phone disconnects.',
     'URL',
     'Use STARTTLS',
     'Use TLS',
@@ -548,8 +549,8 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'When the mount flips.',
     'When the weather turns unsafe.',
     'Where alerts go',
-    'Where the imaging computer sends alerts, and',
-    'Which events reach phones is set on the',
+    'Where the imaging computer sends alerts, and which events go to each.',
+    'Which events reach phones is set on the computer that runs the rig.',
     'Write-only secret stored on the imaging host.',
   ],
   'observation-log': [
@@ -572,7 +573,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   ],
   'plate-solving': [
     'Active solver',
-    'Always ignore position hints (slower, but useful',
+    'Always ignore position hints (slower, but useful when the mount reports the wrong position)',
     'ASTAP',
     'ASTAP catalog directory',
     'ASTAP executable',
@@ -580,7 +581,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Blind solve',
     'Centering tolerance',
     'Click re-scan',
-    'Default: 5 arcseconds. How close to the target a',
+    'Default: 5 arcseconds. How close to the target a centering must land. The Center step, the recenters during a run and centering started by hand all use it; the solve exposure is the equipment profile\'s centering exposure.',
     'Download a star catalog',
     'Failed to load solve parameters',
     'Fast offline solver: recommended for almost all setups.',
@@ -595,9 +596,9 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Solve parameters',
     'solve-field executable',
     'Sync mount when centering',
-    'Sync the mount to each solved position so Slew &',
+    'Sync the mount to each solved position so Slew & Center converges. Turn off only for mounts that build a pointing model from syncs',
     'Timeout',
-    'Try ASTAP first; fall back to Astrometry.net if ASTAP',
+    'Try ASTAP first; fall back to Astrometry.net if ASTAP fails or is missing.',
     'Verify ASTAP',
     'Verify Astrometry.net',
   ],
@@ -627,7 +628,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Serve the dashboard to paired phones and browsers on your network.',
     'Server port',
     'Shows a code that works for 5 minutes. A phone scans its QR code; a browser asks for the code.',
-    'The phone shows it too. Check that they match',
+    'The phone shows it too. Check that they match before you connect.',
     'The port the dashboard is served on. A change applies at once.',
     'This device is connected through the imaging host\'s remote-access server. The settings above apply to the host; its web dashboard is reachable at the same address this app uses.',
     'Web server',
@@ -642,7 +643,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Replay decision logging',
     'Retention (days)',
     'Testing',
-    'When enabled, every adaptive-exposure swap, trigger',
+    'When enabled, every adaptive-exposure swap, trigger firing, frame accept or reject, and recovery step is recorded so the Replay screen can rebuild the night afterwards. Turning this off leaves past runs with almost no timeline. Only a stop you command yourself is always recorded.',
   ],
   'science': [
     '3D science surfaces',
@@ -652,7 +653,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Analyze field-wide seeing and tilt patterns',
     'Astrometric catalog',
     'Astrometric residuals',
-    'At the camera gain you image at. Used for',
+    'At the camera gain you image at. Used for limiting magnitude (default 3.5)',
     'Auto-configure from camera',
     'Bot API key',
     'Bot id',
@@ -665,11 +666,11 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Data source id',
     'Deep catalog lookups (APASS DR9)',
     'Detect and track moving candidates',
-    'Electrons per ADU at the camera gain you image',
+    'Electrons per ADU at the camera gain you image at; it changes with that gain. Used for limiting magnitude (assumes 1.0 when unset)',
     'Enable overlays such as PSF map, residual vectors, and tracks',
     'Enable surface explorer and interactive mesh rendering',
     'Features',
-    'Fetch B/V photometry to ~mag 16 from VizieR for zero-point',
+    'Fetch B/V photometry to ~mag 16 from VizieR for zero-point calibration and the transform wizard. Cached per field for offline reuse; falls back to the bundled star catalog when off or unreachable.',
     'Frame quality maps',
     'Generate SII/Ha, OIII/Ha, and SII/OIII products',
     'Live differential photometry',
@@ -679,23 +680,23 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Moving object mode',
     'MPC observatory code',
     'Narrowband line ratios',
-    'New frames stop being added to the atlas when it',
+    'New frames stop being added to the atlas when it reaches this size. Nothing is deleted. 0 means no limit.',
     'Observer identity',
     'Observer name',
-    'Off unless you turn it on. Stacks each accepted,',
+    'Off unless you turn it on. Stacks each accepted, solved light into your sky atlas: about 1.5',
     'Per-frame photometric calibration',
     'Photometric catalog',
     'PSF field map',
-    'Reference catalog your solver uses (ADES astCat, e.g.',
+    'Reference catalog your solver uses (ADES astCat, e.g. "Gaia2"). Blank reports as UNK.',
     'Reporter name',
-    'Reporter shown on TNS (falls back to observer',
+    'Reporter shown on TNS (falls back to observer name).',
     'Reporting group id',
     'Saturation level (ADU)',
     'Science',
     'Science overlays',
     'Show advanced overlay controls',
-    'Stamp MAGZP / MAGZPERR / TRANSPAR back into the FITS',
-    'Stars peaking above this are left out of',
+    'Stamp MAGZP / MAGZPERR / TRANSPAR back into the FITS header so PixInsight, AstroPixelProcessor, and Siril can read Skotiq\'s photometric measurements directly from the captured frame.',
+    'Stars peaking above this are left out of photometry. Set it a little below the highest value your frames reach',
     'Submit to the TNS sandbox instead of production (no public record).',
     'Target/comparison tracking and live light curves',
     'Track atmospheric transparency over time',
@@ -703,9 +704,9 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Transparency and extinction',
     'Use TNS sandbox',
     'Write science keywords to FITS',
-    'Written into MPC ADES headers and the TNS reporter',
-    'Your 3-character MPC observatory code (e.g.,',
-    'Your assigned AAVSO observer initials (1-5 chars,',
+    'Written into MPC ADES headers and the TNS reporter field.',
+    'Your 3-character MPC observatory code (e.g., "G40"). Required for MPC report export.',
+    'Your assigned AAVSO observer initials (1-5 chars, e.g., "XYZ")',
     'Your Sky atlas',
     'Your Sky storage',
     'Your TNS bot id (tns_marker tns_id).',
@@ -714,14 +715,14 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Your TNS reporting_group_id.',
   ],
   'sequencer': [
-    '0 = off. Tracking stops this many minutes before the',
-    'Append per-filter flats when the active',
+    '0 = off. Tracking stops this many minutes before the meridian, and the flip runs when it is due.',
+    'Append per-filter flats when the active profile has a cover calibrator.',
     'Auto focus',
     'Auto focus every N frames',
     'Auto focus interval',
     'Auto focus on filter change',
     'Autofocus cadence (frames)',
-    'Average is fastest; Median + Rejection and Sigma',
+    'Average is fastest; Median + Rejection and Sigma reject outliers but are slower.',
     'Camera retries',
     'Default per-target imaging budget the wizard uses.',
     'Default stack method',
@@ -738,12 +739,12 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Flip before mount reaches tracking limit',
     'Flip when hour angle exceeds this value',
     'Hour angle threshold',
-    'How many exposures between autofocus runs',
-    'If the last polar alignment is older than',
+    'How many exposures between autofocus runs when the wizard picks frame-based cadence.',
+    'If the last polar alignment is older than this, the wizard prepends a fresh alignment node.',
     'Include flats at end',
     'Integration budget per target',
     'Live stacking & broadcast',
-    'Master kill switch: every LiveStacking node will',
+    'Master kill switch: every LiveStacking node will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.',
     'Max retries',
     'Meridian flip',
     'Minutes before limit',
@@ -752,14 +753,14 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Notes & journal',
     'Number of frames between dithers',
     'Number of retry attempts if flip fails',
-    'Off → new nodes start with auth required. Turn on',
-    'Off: when guiding RMS goes over its limit, a',
+    'Off → new nodes start with auth required. Turn on only if you routinely run public outreach events.',
+    'Off: when guiding RMS goes over its limit, a centering or recenter cannot solve, a dither does not settle, a post-flip check fails, the guide star cannot be re-acquired (imaging goes on unguided) or the camera cooler falls short of its set-point, you are notified and the run keeps imaging. On: each of these pauses or ends the run. Weather, dawn, a cooler fault and the other safety rules act either way.',
     'On failure',
-    'Output dimensions for the broadcast JPEG. Smaller',
+    'Output dimensions for the broadcast JPEG. Smaller is phone-friendly; larger preserves more detail.',
     'Park before dawn',
     'Park on unsafe weather',
-    'Park the mount and close the cover and dome 30 minutes',
-    'Park the mount and close the cover and dome when',
+    'Park the mount and close the cover and dome 30 minutes before astronomical dawn. When off, the run still ends then, and nothing is parked or closed.',
+    'Park the mount and close the cover and dome when weather turns unsafe. That ends the run; start it again once the sky clears. When off, the run stops exposing and waits for safe weather; nothing is parked or closed. Same setting as Weather Safety > Auto-park mount.',
     'Pause guiding before flip',
     'Plate solve and re-center target after flip',
     'Play sound when flip starts/completes/fails',
@@ -784,22 +785,22 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Send notification to mobile app',
     'Sequencer',
     'Settle time',
-    'Show a quick journal-entry dialog when a sequence',
+    'Show a quick journal-entry dialog when a sequence finishes so you can capture seeing, dew, anomalies.',
     'Smart night defaults',
     'Sound alert',
     'Standalone monitoring',
     'Stop the run for quality problems',
     'Stop tracking before meridian',
     'Temporarily stop autoguider during flip',
-    'Times a failed exposure or image download is',
-    'Times a failed filter change, or one where the',
+    'Times a failed exposure or image download is tried again, after a short wait, before the run treats it as a failure. Each retry is listed under Session warnings. A camera that reports it is disconnected goes to reconnect recovery instead. 0 tries once.',
+    'Times a failed filter change, or one where the wheel never reaches the filter, is tried again before the run treats it as a failure. 0 tries once.',
     'Trigger method',
-    'Use the scheduler when target count reaches this',
+    'Use the scheduler when target count reaches this number; otherwise chain them linearly.',
     'Wait before flip',
     'Wait time after flip before resuming',
-    'When the mount moves on its own or loses its',
+    'When the mount moves on its own or loses its position, the run pauses and Skotiq stops moving the mount. Off: you recover the position (re-home it, or plate solve and sync) and resume. On: once the mount has been still for 30 s, Skotiq takes a frame, plate solves it, syncs the mount and resumes the run, which centers on its target first.',
     'When the mount stops at its limit',
-    'Wrap multi-target plans in a TargetScheduler so',
+    'Wrap multi-target plans in a TargetScheduler so the executor can swap between them by altitude.',
   ],
   'updates': [
     'Software update',
@@ -852,9 +853,9 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   'adaptive-exposure': {
     'Adaptive exposure never goes above this': 'Longest exposure',
     'Adaptive exposure never goes below this': 'Shortest exposure',
-    'Apply adaptive exposure to capture steps that have no':
+    'Apply adaptive exposure to capture steps that have no settings of their own':
         'Enable global default',
-    'The darkness your planned exposures were chosen for,':
+    'The darkness your planned exposures were chosen for, in mag/arcsec²':
         'Reference sky brightness',
   },
   'annotations': {
@@ -877,23 +878,27 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Thickness of marker outlines': 'Stroke width',
   },
   'appearance': {
-    'Auto follows the display. Compact (0.8×) for a': 'UI scale',
-    'Dark is the default at the telescope. Light suits': 'Theme',
-    'Enlarges status readouts so they read from across the': 'Glance mode',
-    'Red night is monochrome red, so the accent has': 'Accent',
+    'Auto follows the display. Compact (0.8×) for a laptop at the scope, Large (1.2×) or Extra large (1.4×) for a wall display.':
+        'UI scale',
+    'Dark is the default at the telescope. Light suits daytime planning. Red night for the field.':
+        'Theme',
+    'Enlarges status readouts so they read from across the room.':
+        'Glance mode',
+    'Red night is monochrome red, so the accent has no effect while it is selected. Your accent applies again on the Dark and Light themes.':
+        'Accent',
     'Scales every label and readout.': 'Text size',
     'Translates menus, navigation, the status bar, Settings and the':
         'Language',
-    'Used for the primary action, selection and': 'Accent',
+    'Used for the primary action, selection and links. Nothing else.': 'Accent',
   },
   'autofocus': {
     'Apply focus offsets when changing filters': 'Use filter offsets',
-    'Below this count, even a high-R² model still forces a':
+    'Below this count, even a high-R² model still forces a real AF sweep so the predictor cannot lock onto a tiny sample window by coincidence.':
         'Minimum samples for trust',
     'Central exclusion; must be smaller than outer': 'Inner crop ratio',
     'Connect a filter wheel to configure per-filter autofocus settings.':
         'No filter wheel connected',
-    'Consecutive bad predictions required before the app':
+    'Consecutive bad predictions required before the app surfaces a re-train notification.':
         'Bad runs before warning',
     'Default 10. 0 uses every detected star; faint ones skew the HFR':
         'Use brightest n stars',
@@ -901,9 +906,9 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Filter to switch to for AF runs': 'Designated autofocus filter',
     'Focuser steps between measurement points': 'Step size',
     'Frames to average per focus position': 'Exposures per point',
-    'How many focuser steps a prediction can be off before':
+    'How many focuser steps a prediction can be off before counting as a "bad" run for drift tracking.':
         'Drift threshold (steps)',
-    'Minimum acceptable curve fit quality': 'R threshold',
+    'Minimum acceptable curve fit quality': 'R² threshold',
     'Must be greater than the inner crop ratio': 'Outer crop ratio',
     'Retry count on failure': 'Number of attempts',
     'R² < this → force a real AF sweep.': 'Low-confidence threshold (R²)',
@@ -911,7 +916,7 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Steps out from center for V-curve': 'Initial offset steps',
     'Stop autoguider while focusing': 'Disable guiding during AF',
     'Wait after focuser move': 'Focuser settle time',
-    'When enabled, each successful AF run appends a sample':
+    'When enabled, each successful AF run appends a sample to the matching (camera, filter) model and re-fits the regression on every insert.':
         'Auto-learn focus models',
   },
   'connection': {
@@ -928,19 +933,20 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Full control',
   },
   'end-of-night-calibration': {
-    'A set the dark library already holds at the same':
+    'A set the dark library already holds at the same gain, offset, binning, read mode and set-point is not retaken. Bias masters stay valid for good; dark masters for this many days, then they are taken again.':
         'Keep library darks for',
-    'Guiding is stopped first. A mount the night already':
+    'Guiding is stopped first. A mount the night already parked is left parked.':
         'Mount before the darks',
-    'How long to wait for you to confirm the telescope is': 'Wait for the cap',
-    'One set for each exposure, gain, offset, binning and':
+    'How long to wait for you to confirm the telescope is capped before skipping the darks and bias.':
+        'Wait for the cap',
+    'One set for each exposure, gain, offset, binning and set-point used tonight, at that set-point.':
         'Darks per light setting',
-    'One set for each gain, offset, binning and': 'Bias frames',
-    'Raises the set-point gradually once the frames are':
+    'One set for each gain, offset, binning and set-point.': 'Bias frames',
+    'Raises the set-point gradually once the frames are taken, then switches the cooler off.':
         'Warm the camera up afterwards',
-    'Starts when a run that took light frames completes, is':
+    'Starts when a run that took light frames completes, is ended by dawn, or the scheduler ends the night. An operator stop does not start it.':
         'Take darks and bias when imaging ends',
-    'The frames are taken through a wheel slot named Dark,':
+    'The frames are taken through a wheel slot named Dark, Blank, Opaque, Closed, Shutter, Cap or Blocked. Without one, Skotiq can ask you to cap the telescope or skip the darks and bias.':
         'Without a dark slot in the filter wheel',
   },
   'files-storage': {
@@ -960,28 +966,28 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Show confirmation when closing during capture': 'Confirm before closing',
   },
   'help': {
-    '7-step guided wizard for your first imaging session.':
+    '7-step guided wizard for your first imaging session. Connect, polar align, focus, frame, guide, sequence.':
         'First night walkthrough',
     'Clear all tutorial progress and start fresh': 'Reset all progress',
     'Package logs, settings, profile metadata, and system details for support.':
         'Generate diagnostic dump',
-    'Replay the first-launch spotlight tour that highlights':
+    'Replay the first-launch spotlight tour that highlights where Equipment, the Sequencer, Plan and plate solving live in the app.':
         'Re-run onboarding tour',
-    'Run the one-click first-light flow again. Short exposure,':
+    'Run the one-click first-light flow again. Short exposure, auto-stretch, plate-solve, and label the field. Make sure a camera is connected first.':
         'Capture your first light',
-    'Walk back through the equipment onboarding wizard to scan':
+    'Walk back through the equipment onboarding wizard to scan for gear, pick devices, and rebuild a profile from scratch.':
         'Re-run equipment setup',
   },
   'image-grading': {
-    'Default: 30 arcseconds. Measured from the first successfully solved':
+    'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run. Frames beyond the limit are marked Off target while automatic recentering is enabled.':
         'Maximum drift',
-    'Notify: tell you and keep imaging the target. Move on:':
+    'Notify: tell you and keep imaging the target. Move on: mark its frames Obstructed, save the spot to this site\'s horizon and go to the next target that is up and clear; with none left, the night ends and the plan\'s end steps run.':
         'When an obstruction is confirmed',
     'Off by default. Reject if fewer stars than this are detected. Leave blank to grade against the night only.':
         'Star count min',
-    'Off by default. Watch for trees or a roof entering the field:':
+    'Off by default. Watch for trees or a roof entering the field: stars fade while the sky background stays the same, and a frame higher in the sky still has stars. Clouds can look the same, so a confirmed obstruction only notifies unless you choose Move on below.':
         'Detect obstructions',
-    'Plate solve every saved light frame and recenter between exposures':
+    'Plate solve every saved light frame and recenter between exposures when the target drifts too far. Applies to the next run; saved for all sequences.':
         'Recenter after drift trigger',
     'Reject if HFR is more than this percent above the baseline: the median of the recent accepted frames of the same target and filter. Leave blank to disable.':
         'HFR above baseline',
@@ -998,30 +1004,33 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   },
   'imaging': {
     'Folders and file name, separated by /.': 'File naming pattern',
-    'For DSLR and mirrorless cameras. The raw file is': 'Camera raw files',
-    'Smaller files at no cost to the pixels. Byte shuffling helps':
+    'For DSLR and mirrorless cameras. The raw file is kept exactly as the camera made it; the archive file (the format above) also records the telescope, mount and site. Loop frames you choose to save are always saved as the archive file only, even with "Camera raw only".':
+        'Camera raw files',
+    'Smaller files at no cost to the pixels. Byte shuffling helps 16-bit frames compress further':
         'XISF compression',
-    'Store a SHA-1 checksum with each frame so damage on disk is':
+    'Store a SHA-1 checksum with each frame so damage on disk is caught when the frame is opened':
         'XISF checksums',
   },
   'integrations': {
-    'Set on the Notifications page, which saves them on':
+    'Set on the Notifications page, which saves them on the imaging computer.':
         'Discord, Pushover and Home Assistant',
     'The imaging computer has no plugins built in.': 'No plugins',
-    'The plugins of the imaging computer show here':
+    'The plugins of the imaging computer show here once this app is linked to it.':
         'Managed on the imaging host',
     'Which events go where is set on the Notifications page.':
         'Send run events to Discord, Pushover or email',
   },
   'location': {
-    'Decimal degrees or DMS (121 18 55 W). Positive is': 'Longitude',
-    'Decimal degrees or DMS (44 3 29 N). Positive is': 'Latitude',
+    'Decimal degrees or DMS (121 18 55 W). Positive is East, negative is West':
+        'Longitude',
+    'Decimal degrees or DMS (44 3 29 N). Positive is North, negative is South':
+        'Latitude',
     'Fetch location from the connected imaging host': 'Sync from server',
     'Height above sea level': 'Elevation',
-    'Optional. beaconDB, the key-free service Detect':
+    'Optional. beaconDB, the key-free service Detect location uses, is mapped by volunteers and has no coverage in plenty of places; with a key from Google Cloud’s Geolocation API the same list of nearby networks goes to a far larger map first. The key is stored on this machine and sent only to Google.':
         'Google Geolocation API key',
     'Sync time from operating system': 'Use system time',
-    'Wi-Fi is switched off, so the precise scan was':
+    'Wi-Fi is switched off, so the precise scan was skipped. Skotiq will switch it on, scan for nearby networks, and switch it back off.':
         'Turn Wi-Fi on for a precise fix',
   },
   'notifications': {
@@ -1029,13 +1038,14 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Publish to Home Assistant',
     'Blank = "Skotiq Observatory <profile>"': 'Device name',
     'Blank = Skotiq Observatory and active profile': 'Device name',
-    'Email, webhook, Telegram, Discord and Pushover,':
+    'Email, webhook, Telegram, Discord and Pushover, and which events go to each, are set here once this app is linked to the imaging computer. The MQTT broker is under Home Assistant below.':
         'Set up on the imaging computer',
     'Its alert settings show here once it answers.':
         'Could not read the imaging computer',
-    'Lets HA pause/resume and abort the running sequence.':
+    'Lets HA pause/resume and abort the running sequence. Off = read-only sensors.':
         'Allow control from Home Assistant',
-    'Off, no alert goes anywhere: not to the app, phones,': 'Send alerts',
+    'Off, no alert goes anywhere: not to the app, phones, email or chat. Each event below says where it goes.':
+        'Send alerts',
     'One per line, format: Name: value': 'Headers',
     'Permit pause, resume, and abort commands':
         'Allow control from Home Assistant',
@@ -1045,15 +1055,19 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Reconnect to the imaging host and try again.':
         'Host configuration unavailable',
     'Send a test email through the configured SMTP server': 'Test email',
-    'Sends a test to paired phones. If it does not': 'Send a test',
-    'Sound an alarm here when a run hits a critical': 'Ring on this computer',
+    'Sends a test to paired phones. If it does not arrive, the log says why.':
+        'Send a test',
+    'Sound an alarm here when a run hits a critical problem, such as a mount fault or a failed recovery.':
+        'Ring on this computer',
     'Stored securely in the OS keyring.': 'Password',
-    'The end of the night, errors and meridian flips,': 'Send these alerts',
-    'The phone settings appear once they have': 'Loading',
+    'The end of the night, errors and meridian flips, below. Off sends none of them. Run events further down are not affected.':
+        'Send these alerts',
+    'The phone settings appear once they have loaded.': 'Loading',
     'The URL itself authenticates the request, so it is stored securely.':
         'Webhook URL',
-    'These settings apply to every phone linked': 'Shared by every phone',
-    'This broker is separate from notification MQTT on':
+    'These settings apply to every phone linked to the imaging computer.':
+        'Shared by every phone',
+    'This broker is separate from notification MQTT on this phone and remains active after the phone disconnects.':
         'Runs on the imaging host',
     'Uses the imaging host\'s MQTT broker and its password.':
         'Publish to Home Assistant',
@@ -1066,9 +1080,10 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'When the guide star stays lost.': 'Guiding lost',
     'When the mount flips.': 'Meridian flip',
     'When the weather turns unsafe.': 'Weather unsafe',
-    'Where the imaging computer sends alerts, and':
+    'Where the imaging computer sends alerts, and which events go to each.':
         'Email, webhook, Telegram, Discord and Pushover',
-    'Which events reach phones is set on the': 'Set on the imaging computer',
+    'Which events reach phones is set on the computer that runs the rig.':
+        'Set on the imaging computer',
     'Write-only secret stored on the imaging host.': 'Broker password',
   },
   'phd2-guiding': {
@@ -1076,12 +1091,14 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'PHD2 server port (default: 4400)': 'Port',
   },
   'plate-solving': {
-    'Always ignore position hints (slower, but useful': 'Blind solve',
-    'Default: 5 arcseconds. How close to the target a': 'Centering tolerance',
+    'Always ignore position hints (slower, but useful when the mount reports the wrong position)':
+        'Blind solve',
+    'Default: 5 arcseconds. How close to the target a centering must land. The Center step, the recenters during a run and centering started by hand all use it; the solve exposure is the equipment profile\'s centering exposure.':
+        'Centering tolerance',
     'How far around the expected position to search': 'Search radius',
     'Maximum time to attempt a solve before giving up': 'Timeout',
     'Reading saved solve parameters': 'Loading…',
-    'Sync the mount to each solved position so Slew &':
+    'Sync the mount to each solved position so Slew & Center converges. Turn off only for mounts that build a pointing model from syncs':
         'Sync mount when centering',
   },
   'preflight': {
@@ -1093,7 +1110,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Enable remote access',
     'Shows a code that works for 5 minutes. A phone scans its QR code; a browser asks for the code.':
         'Pair a phone, tablet or browser',
-    'The phone shows it too. Check that they match': 'Fingerprint',
+    'The phone shows it too. Check that they match before you connect.':
+        'Fingerprint',
     'The port the dashboard is served on. A change applies at once.':
         'Server port',
     'This device is connected through the imaging host\'s remote-access server. The settings above apply to the host; its web dashboard is reachable at the same address this app uses.':
@@ -1101,53 +1119,62 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   },
   'replay-debug': {
     'Decisions older than this are pruned daily. Range': 'Retention (days)',
-    'When enabled, every adaptive-exposure swap, trigger':
+    'When enabled, every adaptive-exposure swap, trigger firing, frame accept or reject, and recovery step is recorded so the Replay screen can rebuild the night afterwards. Turning this off leaves past runs with almost no timeline. Only a stop you command yourself is always recorded.':
         'Replay decision logging',
   },
   'science': {
     'Adds PSF, residual, and tile-map layers to the Imaging overlays menu.':
         'Show advanced overlay controls',
     'Analyze field-wide seeing and tilt patterns': 'PSF field map',
-    'At the camera gain you image at. Used for': 'Camera read noise (e⁻)',
+    'At the camera gain you image at. Used for limiting magnitude (default 3.5)':
+        'Camera read noise (e⁻)',
     'Compute clipping, uniformity, background and SNR tile maps':
         'Frame quality maps',
     'Compute zeropoint and limiting magnitude':
         'Per-frame photometric calibration',
     'Detect and track moving candidates': 'Moving object mode',
-    'Electrons per ADU at the camera gain you image': 'Camera gain (e⁻/ADU)',
+    'Electrons per ADU at the camera gain you image at; it changes with that gain. Used for limiting magnitude (assumes 1.0 when unset)':
+        'Camera gain (e⁻/ADU)',
     'Enable overlays such as PSF map, residual vectors, and tracks':
         'Science overlays',
     'Enable surface explorer and interactive mesh rendering':
         '3D science surfaces',
-    'Fetch B/V photometry to ~mag 16 from VizieR for zero-point':
+    'Fetch B/V photometry to ~mag 16 from VizieR for zero-point calibration and the transform wizard. Cached per field for offline reuse; falls back to the bundled star catalog when off or unreachable.':
         'Deep catalog lookups (APASS DR9)',
     'Generate SII/Ha, OIII/Ha, and SII/OIII products': 'Narrowband line ratios',
     'Map catalog offsets across each solved frame': 'Astrometric residuals',
-    'Off unless you turn it on. Stacks each accepted,': 'Your Sky atlas',
-    'Reference catalog your solver uses (ADES astCat, e.g.':
+    'Off unless you turn it on. Stacks each accepted, solved light into your sky atlas: about 1.5':
+        'Your Sky atlas',
+    'Reference catalog your solver uses (ADES astCat, e.g. "Gaia2"). Blank reports as UNK.':
         'Astrometric catalog',
-    'Reporter shown on TNS (falls back to observer': 'Reporter name',
-    'Stamp MAGZP / MAGZPERR / TRANSPAR back into the FITS':
+    'Reporter shown on TNS (falls back to observer name).': 'Reporter name',
+    'Stamp MAGZP / MAGZPERR / TRANSPAR back into the FITS header so PixInsight, AstroPixelProcessor, and Siril can read Skotiq\'s photometric measurements directly from the captured frame.':
         'Write science keywords to FITS',
-    'Stars peaking above this are left out of': 'Saturation level (ADU)',
+    'Stars peaking above this are left out of photometry. Set it a little below the highest value your frames reach':
+        'Saturation level (ADU)',
     'Submit to the TNS sandbox instead of production (no public record).':
         'Use TNS sandbox',
     'Target/comparison tracking and live light curves':
         'Live differential photometry',
     'Track atmospheric transparency over time': 'Transparency and extinction',
-    'Written into MPC ADES headers and the TNS reporter': 'Observer name',
-    'Your 3-character MPC observatory code (e.g.,': 'MPC observatory code',
-    'Your assigned AAVSO observer initials (1-5 chars,': 'AAVSO observer code',
+    'Written into MPC ADES headers and the TNS reporter field.':
+        'Observer name',
+    'Your 3-character MPC observatory code (e.g., "G40"). Required for MPC report export.':
+        'MPC observatory code',
+    'Your assigned AAVSO observer initials (1-5 chars, e.g., "XYZ")':
+        'AAVSO observer code',
     'Your TNS bot id (tns_marker tns_id).': 'Bot id',
     'Your TNS bot name (tns_marker name).': 'Bot name',
     'Your TNS discovery_data_source_id.': 'Data source id',
     'Your TNS reporting_group_id.': 'Reporting group id',
   },
   'sequencer': {
-    '0 = off. Tracking stops this many minutes before the':
+    '0 = off. Tracking stops this many minutes before the meridian, and the flip runs when it is due.':
         'Stop tracking before meridian',
-    'Append per-filter flats when the active': 'Include flats at end',
-    'Average is fastest; Median + Rejection and Sigma': 'Default stack method',
+    'Append per-filter flats when the active profile has a cover calibrator.':
+        'Include flats at end',
+    'Average is fastest; Median + Rejection and Sigma reject outliers but are slower.':
+        'Default stack method',
     'Default per-target imaging budget the wizard uses.':
         'Integration budget per target',
     'Delay after tracking limit detected (0 = flip immediately)':
@@ -1156,21 +1183,24 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Minutes past meridian',
     'Flip before mount reaches tracking limit': 'Minutes before limit',
     'Flip when hour angle exceeds this value': 'Hour angle threshold',
-    'How many exposures between autofocus runs': 'Autofocus cadence (frames)',
-    'If the last polar alignment is older than': 'Polar alignment stale after',
-    'Master kill switch: every LiveStacking node will':
+    'How many exposures between autofocus runs when the wizard picks frame-based cadence.':
+        'Autofocus cadence (frames)',
+    'If the last polar alignment is older than this, the wizard prepends a fresh alignment node.':
+        'Polar alignment stale after',
+    'Master kill switch: every LiveStacking node will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.':
         'Disable broadcast everywhere',
     'Move mount slightly between exposures': 'Enable dithering',
     'Number of frames between dithers': 'Dither every',
     'Number of retry attempts if flip fails': 'Max retries',
-    'Off → new nodes start with auth required. Turn on': 'Public by default',
-    'Off: when guiding RMS goes over its limit, a':
+    'Off → new nodes start with auth required. Turn on only if you routinely run public outreach events.':
+        'Public by default',
+    'Off: when guiding RMS goes over its limit, a centering or recenter cannot solve, a dither does not settle, a post-flip check fails, the guide star cannot be re-acquired (imaging goes on unguided) or the camera cooler falls short of its set-point, you are notified and the run keeps imaging. On: each of these pauses or ends the run. Weather, dawn, a cooler fault and the other safety rules act either way.':
         'Stop the run for quality problems',
-    'Output dimensions for the broadcast JPEG. Smaller':
+    'Output dimensions for the broadcast JPEG. Smaller is phone-friendly; larger preserves more detail.':
         'Default thumbnail size',
-    'Park the mount and close the cover and dome 30 minutes':
+    'Park the mount and close the cover and dome 30 minutes before astronomical dawn. When off, the run still ends then, and nothing is parked or closed.':
         'Park before dawn',
-    'Park the mount and close the cover and dome when':
+    'Park the mount and close the cover and dome when weather turns unsafe. That ends the run; start it again once the sky clears. When off, the run stops exposing and waits for safe weather; nothing is parked or closed. Same setting as Weather Safety > Auto-park mount.':
         'Park on unsafe weather',
     'Plate solve and re-center target after flip': 'Recenter after flip',
     'Play sound when flip starts/completes/fails': 'Sound alert',
@@ -1183,17 +1213,19 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Run autofocus every N completed exposures (frames-based)':
         'Auto focus every N frames',
     'Send notification to mobile app': 'Push notification',
-    'Show a quick journal-entry dialog when a sequence':
+    'Show a quick journal-entry dialog when a sequence finishes so you can capture seeing, dew, anomalies.':
         'Prompt for notes after run',
     'Temporarily stop autoguider during flip': 'Pause guiding before flip',
-    'Times a failed exposure or image download is': 'Camera retries',
-    'Times a failed filter change, or one where the': 'Filter wheel retries',
-    'Use the scheduler when target count reaches this':
+    'Times a failed exposure or image download is tried again, after a short wait, before the run treats it as a failure. Each retry is listed under Session warnings. A camera that reports it is disconnected goes to reconnect recovery instead. 0 tries once.':
+        'Camera retries',
+    'Times a failed filter change, or one where the wheel never reaches the filter, is tried again before the run treats it as a failure. 0 tries once.':
+        'Filter wheel retries',
+    'Use the scheduler when target count reaches this number; otherwise chain them linearly.':
         'Scheduler threshold (targets)',
     'Wait time after flip before resuming': 'Settle time',
-    'When the mount moves on its own or loses its':
+    'When the mount moves on its own or loses its position, the run pauses and Skotiq stops moving the mount. Off: you recover the position (re-home it, or plate solve and sync) and resume. On: once the mount has been still for 30 s, Skotiq takes a frame, plate solves it, syncs the mount and resumes the run, which centers on its target first.':
         'Recover the mount on its own after a mount fault',
-    'Wrap multi-target plans in a TargetScheduler so':
+    'Wrap multi-target plans in a TargetScheduler so the executor can swap between them by altitude.':
         'Scheduler for multi-target nights',
   },
   'weather-safety': {
