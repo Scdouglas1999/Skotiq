@@ -114,7 +114,9 @@ void main() {
 
   test('the same failed connect is told once within the window', () async {
     await _failConnect(first.events, 'focuser_a');
+    routerTime = routerTime.add(const Duration(seconds: 10));
     await _failConnect(first.events, 'focuser_a');
+    routerTime = routerTime.add(const Duration(seconds: 10));
     await _failConnect(first.events, 'focuser_a');
 
     expect(failedConnects().map((m) => m.body), [
@@ -127,6 +129,7 @@ void main() {
     'a failed connect after a backend swap is told even within the window',
     () async {
       await _failConnect(first.events, 'focuser_b');
+      routerTime = routerTime.add(const Duration(seconds: 10));
       await _failConnect(first.events, 'focuser_b');
       expect(failedConnects(), hasLength(2));
 
