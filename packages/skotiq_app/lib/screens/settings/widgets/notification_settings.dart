@@ -42,7 +42,7 @@ String pushDeliverySubtitleFor(AsyncValue<PushDeliveryTargets> async) {
 /// Subtitle for one of the three switches over Skotiq's own alerts.
 ///
 /// The switches are live: `NotificationService.notify` refuses the whole
-/// alert for a family whose flag is off (see `_shouldNotifyForEvent`), so it
+/// alert for a family whose flag is off (see `builtInAlertOn`), so it
 /// plays no sound and is sent nowhere. Run events the router reads from the
 /// event stream are not affected.
 ///

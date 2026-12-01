@@ -122,10 +122,8 @@ class _MobileSequenceEditorState extends ConsumerState<MobileSequenceEditor> {
     );
   }
 
-  // Tree flattening (DFS) — mirrors the legacy `_NodeList` walker in
-  // `sequencer_tab.dart` so the rendered order matches the desktop sequencer
-  // exactly. The root node is the implicit container; we surface only its
-  // children and below.
+  // Tree flattening (DFS) in the desktop sequencer's order. The root node is
+  // the implicit container; only its children and below are shown.
 
   List<_NodeRow> _flattenTree(Sequence seq) {
     final out = <_NodeRow>[];
@@ -385,7 +383,7 @@ class _SubtreeSnapshot {
 }
 
 /// Row widget. Wraps a [Dismissible] over a container styled like the
-/// desktop `_NodeTile`. The drag handle for reorder is provided by the
+/// desktop tree row. The drag handle for reorder is provided by the
 /// outer `ReorderableListView` via `buildDefaultDragHandles: true`.
 class _MobileNodeRow extends StatelessWidget {
   final _NodeRow row;

@@ -1,7 +1,7 @@
 // Image-grading settings UI.
 //
 // Surfaces the master toggle and per-check thresholds that the Rust
-// executor's `RuntimeConfig.default_quality_check` reads at sequence
+// executor's `RunConfig.default_quality_check` reads at sequence
 // start. The checks against the night (each frame against the recent
 // accepted frames of its target and filter) ship on; the absolute limits
 // ship off (owner, 2026-11-16). Each is independently nullable. The master toggle is the

@@ -34,7 +34,7 @@ import '../../../../utils/darkroom_navigation.dart';
 ///
 /// Null stays silent, and that reading is exact rather than a fallback: the
 /// pass that was owed becomes a `queued` row before any screen can be drawn
-/// over it (see `SkotiqDatabase._reportInterruptedIntegration`), so a
+/// over it, so a
 /// session with no row is a session where no pass was ever owed — automatic
 /// drafting off, or no masters to draft. The one case where a pass is owed and
 /// has no row is a recovery whose insert itself failed, and that night's

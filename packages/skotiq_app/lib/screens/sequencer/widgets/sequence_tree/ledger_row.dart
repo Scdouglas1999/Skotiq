@@ -423,7 +423,7 @@ class _LedgerActionsSlot extends StatelessWidget {
     // The kebab stays mounted; the trio does not.
     //
     // The trio is three stateful buttons, three tooltips, three mouse regions
-    // and a `canEditSequence` watcher, on every row, held all night for
+    // and a `canEditSequenceProvider` watcher, on every row, held all night for
     // controls that are on screen for a moment — so it is built only while the
     // pointer is in the row. The kebab is ONE widget and it cannot be treated
     // the same way: the menu reports its pick through the button's own

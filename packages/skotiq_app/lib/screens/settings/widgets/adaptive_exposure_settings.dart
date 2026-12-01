@@ -2,7 +2,7 @@
 //
 // Surfaces the master toggle, reference sky brightness, min/max clamp,
 // and per-filter overrides for the global default config that the Rust
-// executor's `RuntimeConfig.default_adaptive_exposure` reads at sequence
+// executor's `RunConfig.default_adaptive_exposure` reads at sequence
 // start. Per-node `ExposureNode.adaptiveExposure` overrides still win at
 // runtime; this page only tunes the *default* the executor uses when a
 // node has no own block.

@@ -644,13 +644,10 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     context.showErrorSnackBar(message, duration: const Duration(seconds: 4));
   }
 
-  /// Open the node-palette sheet rooted at this node's parent so the new
-  /// node lands at the requested sibling slot. We piggy-back on the
-  /// existing palette UX rather than inventing a "pick a node type"
-  /// dialog inline — that's what `_showNodePaletteSheet` already gives
-  /// us in the narrow-desktop / mobile layouts. For Insert Above /
-  /// Insert Below we just compute the target index and open the palette
-  /// preloaded with an insert callback.
+  /// Open the node-palette sheet rooted at this node's parent so the new node
+  /// lands at the requested sibling slot: Insert Above / Insert Below compute
+  /// the target index and open the palette preloaded with an insert callback,
+  /// rather than a separate "pick a node type" dialog.
   void _insertSibling(
     BuildContext context,
     WidgetRef ref,

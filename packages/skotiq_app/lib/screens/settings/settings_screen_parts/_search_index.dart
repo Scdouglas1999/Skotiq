@@ -56,7 +56,7 @@ bool isRowShapedSettingsTerm(String term) {
 /// A bare `contains` made "gain" match "try ag[ain]." and "port" match
 /// "sup[port]" and "re[port]ing_group_id" — results that have nothing to do
 /// with what was typed. Sections keep the looser substring test
-/// ([sectionMatchesToken]); only the row list, which claims to name the
+/// ([settingsMatchRank]); only the row list, which claims to name the
 /// setting that matched, is held to a word boundary.
 bool _startsWord(String lowerTerm, String token) {
   if (token.isEmpty) return false;

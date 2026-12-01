@@ -133,7 +133,7 @@ void _handleNodeSelect(WidgetRef ref, String nodeId) {
     //
     // The FIRST Ctrl+click also folds the existing primary selection into the
     // set. A tree row paints as selected when it is either the primary
-    // selection or in the multi-select set (node_tree_view.dart:133
+    // selection or in the multi-select set (`node_tree_view.dart`:
     // `isSelected || isMultiSelected`), so without this the user saw three
     // identically-outlined rows while the batch bar said "2 selected" and
     // every batch operation — including Delete — silently skipped the row

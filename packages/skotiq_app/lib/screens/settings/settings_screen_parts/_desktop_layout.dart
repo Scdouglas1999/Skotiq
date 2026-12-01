@@ -12,8 +12,6 @@ const double _navItemHeight = 34;
 /// Leading icon size inside a navigation item.
 const double _navIconSize = 15;
 
-// Search field
-
 class _SearchField extends StatelessWidget {
   const _SearchField({
     required this.controller,

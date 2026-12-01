@@ -2,7 +2,7 @@
 //
 // It merges the device states, the disk projection for the loaded plan, the
 // weather source, the configured dawn policy and the first-light setup steps
-// of `tonight_checklist_panel.dart` (site, capture folder, devices, solver).
+// (site, capture folder, devices, solver).
 // The catalogs step has no row here: annotation catalogs do not stop a run.
 //
 // The dawn row states the policy the weather-safety evaluator and SafeRig

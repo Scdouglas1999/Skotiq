@@ -487,7 +487,7 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
   }
 }
 
-/// Numeric `TextField` whose controller survives rebuilds — fixes J-X1.
+/// Numeric `TextField` whose controller survives rebuilds.
 ///
 /// A fresh `TextEditingController(text: ...)` constructed inline in `build()`
 /// destroys the cursor position and drops characters during fast typing,

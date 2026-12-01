@@ -499,7 +499,7 @@ extension _PhotometricWizardStarMatching on _PhotometricCalibrationWizardState {
   ///
   /// Reads the active equipment profile for the optical focal length and the
   /// profile camera's [CameraCapabilities.pixelSizeX] for the sensor pitch,
-  /// then computes arcsec/pixel via [_fallbackPixelScale]. A missing profile,
+  /// then computes arcsec/pixel via [fallbackPixelScaleArcsecPerPixel]. A missing profile,
   /// camera, or capability query leaves the corresponding input null, and the
   /// helper only collapses to the fixed default when BOTH are unavailable.
   Future<double> _resolveFallbackPixelScale({

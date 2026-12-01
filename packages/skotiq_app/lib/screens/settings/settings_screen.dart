@@ -284,8 +284,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// its design width, so the single-pane (list -> detail) flow is used.
   static const double _splitPaneMinWidth = 720;
 
-  // Mobile
-
   Widget _buildMobileLayout(
     SkotiqColors colors,
     List<SettingsGroupDef> groups,
@@ -368,8 +366,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ],
     );
   }
-
-  // Desktop
 
   Widget _buildDesktopLayout(
     SkotiqColors colors,

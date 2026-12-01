@@ -127,5 +127,3 @@ class _PushoverRoutingSectionState
     );
   }
 }
-
-// Telegram

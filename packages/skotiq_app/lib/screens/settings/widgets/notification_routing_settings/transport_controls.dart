@@ -503,5 +503,3 @@ class _TestSendButtonState extends ConsumerState<_TestSendButton> {
     );
   }
 }
-
-// Email

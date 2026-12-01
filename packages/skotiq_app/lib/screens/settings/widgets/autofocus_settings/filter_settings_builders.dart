@@ -25,7 +25,6 @@ extension _AutofocusFilterSettingsBuilders on _AutofocusSettingsState {
       );
     }
 
-    // Parse the current per-filter settings JSON
     final filterSettingsMap = AutofocusSettings.parseFilterSettingsJson(
       settings.afFilterSettingsJson,
     );

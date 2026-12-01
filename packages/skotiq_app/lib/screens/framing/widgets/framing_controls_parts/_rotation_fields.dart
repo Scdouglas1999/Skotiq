@@ -5,7 +5,7 @@ part of '../framing_controls.dart';
 /// entry and coarse/fine step buttons.
 ///
 /// Rotation is the number an imager dials into a rotator's position angle, so it
-/// has to be settable EXACTLY. A bare [FramingSliderField] is a ~117 px track
+/// has to be settable EXACTLY. A bare [FramingSlider] is a ~117 px track
 /// spanning 360° — about 3.1° per pixel — with a read-only degree label, so no
 /// specific angle is reachable. This widget keeps the slider for coarse
 /// dragging but:

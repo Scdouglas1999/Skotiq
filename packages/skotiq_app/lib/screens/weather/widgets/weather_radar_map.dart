@@ -187,7 +187,7 @@ class _WeatherRadarMapState extends ConsumerState<WeatherRadarMap> {
       //
       // NOT retinaMode. It reads like the lever that would ask the server for
       // more pixels, and for a WMS layer it is the opposite: flutter_map
-      // resolves it to RetinaMode.simulation (tile_layer.dart:340 — server
+      // resolves it to RetinaMode.simulation (flutter_map's `tile_layer.dart` — server
       // mode requires a urlTemplate carrying `{r}`, which WMS has no room
       // for), which drops maxNativeZoom by one and scales each tile up 2x.
       // Measured live: the request stayed width=256&height=256 while every
@@ -301,11 +301,9 @@ class _WeatherRadarMapState extends ConsumerState<WeatherRadarMap> {
               'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/'
               'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
           userAgentPackageName: 'com.skotiq.app',
-          // No retinaMode: it was correct for the old cartocdn template, whose
-          // {r} placeholder let flutter_map request true @2x tiles from the
-          // server. The Esri template has no {r}, so the flag would resolve to
-          // RetinaMode.simulation — one zoom coarser, scaled up 2x — the same
-          // trap documented on the WMS layer above.
+          // No retinaMode: the Esri template has no {r}, so the flag would
+          // resolve to RetinaMode.simulation — one zoom coarser, scaled up 2x —
+          // the same trap documented on the WMS layer above.
           tileBuilder: (context, tileWidget, tile) {
             // Dim the base map for better radar visibility. As a ColorFilter
             // rather than an Opacity: an Opacity widget costs a saveLayer per
