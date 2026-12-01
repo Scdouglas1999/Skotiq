@@ -55,12 +55,14 @@ class _FakeGeolocatorPlatform extends GeolocatorPlatform {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final saved = GeolocationService.clientFactory;
-  final savedScanner = GeolocationService.scannerFactory;
   final savedGeolocator = GeolocatorPlatform.instance;
+  late http.Client Function() httpClient;
+  late WifiScanner Function() wifiScanner;
+  setUp(() {
+    httpClient = http.Client.new;
+    wifiScanner = WifiScanner.new;
+  });
   tearDown(() {
-    GeolocationService.clientFactory = saved;
-    GeolocationService.scannerFactory = savedScanner;
     GeolocatorPlatform.instance = savedGeolocator;
   });
 
@@ -68,7 +70,7 @@ void main() {
     'every IP-geolocation request is HTTPS, including the fallback',
     () async {
       final requests = <Uri>[];
-      GeolocationService.clientFactory = () => MockClient((request) async {
+      httpClient = () => MockClient((request) async {
         requests.add(request.url);
         // Answer the primary the way it answers a rate-limited caller: HTTP
         // 200 with no coordinate. That is what pushes the service onto the
@@ -84,7 +86,9 @@ void main() {
         );
       });
 
-      final result = await GeolocationService.fetchLocation();
+      final result = await GeolocationService.fetchLocation(
+        httpClient: httpClient,
+      );
 
       expect(
         requests.length,
@@ -108,7 +112,7 @@ void main() {
   );
 
   test('ipinfo loc is the coordinate, not a city-hall centroid', () async {
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       return http.Response(
         '{"city":"Broomall","region":"Pennsylvania","country":"US",'
         '"loc":"39.9815,-75.3566"}',
@@ -116,7 +120,9 @@ void main() {
       );
     });
 
-    final result = await GeolocationService.fetchLocation();
+    final result = await GeolocationService.fetchLocation(
+      httpClient: httpClient,
+    );
 
     expect(result, isNotNull);
     expect(result!.$1, closeTo(39.9815, 1e-6));
@@ -125,7 +131,7 @@ void main() {
   });
 
   test('a seven-decimal city-centroid is rounded to four decimals', () async {
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       // The fallback host answers: the primary has no coordinate.
       if (request.url.host.contains('ipinfo.io')) {
         return http.Response('{"error":{"title":"RateLimit"}}', 200);
@@ -137,7 +143,9 @@ void main() {
       );
     });
 
-    final result = await GeolocationService.fetchLocation();
+    final result = await GeolocationService.fetchLocation(
+      httpClient: httpClient,
+    );
 
     expect(result, isNotNull);
     expect(result!.$1, 39.9524);
@@ -148,14 +156,16 @@ void main() {
     // `latitude: 40` decodes as an int, so an `as double?` cast throws — and
     // every catch here swallows the throw, which would tell an operator on a
     // round degree that no location could be found.
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       return http.Response(
         '{"latitude":40,"longitude":-75,"city":"Somewhere"}',
         200,
       );
     });
 
-    final result = await GeolocationService.fetchLocation();
+    final result = await GeolocationService.fetchLocation(
+      httpClient: httpClient,
+    );
 
     expect(result, isNotNull);
     expect(result!.$1, 40.0);
@@ -166,7 +176,7 @@ void main() {
     'place search is HTTPS and returns the named town plus elevation',
     () async {
       final requests = <Uri>[];
-      GeolocationService.clientFactory = () => MockClient((request) async {
+      httpClient = () => MockClient((request) async {
         requests.add(request.url);
         return http.Response(
           '{"results":[{"name":"Newtown Square","latitude":39.98678,'
@@ -176,7 +186,10 @@ void main() {
         );
       });
 
-      final hits = await GeolocationService.searchPlaces('Newtown Square');
+      final hits = await GeolocationService.searchPlaces(
+        'Newtown Square',
+        httpClient: httpClient,
+      );
 
       expect(requests, hasLength(1));
       expect(requests.single.scheme, 'https');
@@ -190,12 +203,12 @@ void main() {
   );
 
   test('an unreachable place search says so instead of "no match"', () async {
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       throw http.ClientException('Network is unreachable');
     });
 
     await expectLater(
-      GeolocationService.searchPlaces('Cherry Springs'),
+      GeolocationService.searchPlaces('Cherry Springs', httpClient: httpClient),
       throwsA(
         isA<PlaceSearchUnavailable>().having(
           (e) => e.message,
@@ -208,12 +221,15 @@ void main() {
 
   test('an empty place query does not leave the machine', () async {
     var calls = 0;
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       calls++;
       return http.Response('{}', 200);
     });
 
-    expect(await GeolocationService.searchPlaces('  '), isEmpty);
+    expect(
+      await GeolocationService.searchPlaces('  ', httpClient: httpClient),
+      isEmpty,
+    );
     expect(calls, 0);
   });
 
@@ -226,11 +242,11 @@ void main() {
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(
       position: _positionAt(39.90, -75.30, accuracy: 24000),
     );
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: _nmcliRunner(_twoNetworks),
       operatingSystem: 'linux',
     );
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       expect(request.url, WifiPositioningProvider.beaconDbEndpoint);
       return http.Response(
         '{"location":{"lat":35.1983,"lng":-111.6513},"accuracy":40}',
@@ -239,6 +255,8 @@ void main() {
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
     );
@@ -266,7 +284,7 @@ void main() {
         position: _positionAt(47.6062, -122.3321, accuracy: 12.4),
       );
       var scans = 0;
-      GeolocationService.scannerFactory = () {
+      wifiScanner = () {
         scans++;
         return WifiScanner(
           runner: _nmcliRunner(_twoNetworks),
@@ -274,12 +292,14 @@ void main() {
         );
       };
       var requests = 0;
-      GeolocationService.clientFactory = () => MockClient((request) async {
+      httpClient = () => MockClient((request) async {
         requests++;
         return http.Response('{}', 200);
       });
 
       final attempt = await GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: true,
       );
@@ -295,11 +315,11 @@ void main() {
     // The real reply from this machine with `considerIp` left at its default:
     // HTTP 200, 25 km, and a `fallback` key saying it guessed from the IP.
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: _nmcliRunner(_twoNetworks),
       operatingSystem: 'linux',
     );
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       if (request.url.host == 'api.beacondb.net') {
         return http.Response(
           '{"location":{"lat":39.95,"lng":-75.17},"accuracy":25000,'
@@ -314,6 +334,8 @@ void main() {
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
     );
@@ -331,12 +353,12 @@ void main() {
     // What beaconDB actually returns for an unmapped area with
     // `considerIp: false` — the request Skotiq sends.
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: _nmcliRunner(_twoNetworks),
       operatingSystem: 'linux',
     );
     late String sentBody;
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       if (request.url.host == 'api.beacondb.net') {
         sentBody = request.body;
         return http.Response(
@@ -348,6 +370,8 @@ void main() {
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
     );
@@ -360,12 +384,12 @@ void main() {
     'a Google key is asked first and beaconDB still covers its refusal',
     () async {
       GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
-      GeolocationService.scannerFactory = () => WifiScanner(
+      wifiScanner = () => WifiScanner(
         runner: _nmcliRunner(_twoNetworks),
         operatingSystem: 'linux',
       );
       final hosts = <String>[];
-      GeolocationService.clientFactory = () => MockClient((request) async {
+      httpClient = () => MockClient((request) async {
         hosts.add(request.url.host);
         if (request.url.host == 'www.googleapis.com') {
           expect(request.url.queryParameters['key'], 'test-key');
@@ -378,6 +402,8 @@ void main() {
       });
 
       final attempt = await GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: true,
         googleApiKey: 'test-key',
@@ -392,7 +418,7 @@ void main() {
   test('a switched-off radio is reported, not switched on unasked', () async {
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
     final commands = <String>[];
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: (exe, args) async {
         commands.add('$exe ${args.join(' ')}');
         return switch (args) {
@@ -403,11 +429,13 @@ void main() {
       },
       operatingSystem: 'linux',
     );
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       return http.Response('{"loc":"39.9815,-75.3566"}', 200);
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
     );
@@ -429,7 +457,7 @@ void main() {
     'offline, the attempt says so and does not offer the Wi-Fi scan',
     () async {
       GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
-      GeolocationService.scannerFactory = () => WifiScanner(
+      wifiScanner = () => WifiScanner(
         runner: (exe, args) async => switch (args) {
           ['-t', '-f', 'TYPE', 'dev'] => _ok('ethernet\nwifi\n'),
           ['radio', 'wifi'] => _ok('disabled\n'),
@@ -437,7 +465,7 @@ void main() {
         },
         operatingSystem: 'linux',
       );
-      GeolocationService.clientFactory = () => MockClient(
+      httpClient = () => MockClient(
         (request) async => throw http.ClientException(
           'Connection failed (OS Error: Network is unreachable, errno = 101)',
           request.url,
@@ -445,6 +473,8 @@ void main() {
       );
 
       final attempt = await GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: true,
       );
@@ -466,14 +496,16 @@ void main() {
     'a lookup service that answers with an error is not "no internet"',
     () async {
       GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
-      GeolocationService.scannerFactory = () => WifiScanner(
+      wifiScanner = () => WifiScanner(
         runner: (exe, args) async => _ok('ethernet\n'),
         operatingSystem: 'linux',
       );
-      GeolocationService.clientFactory = () =>
+      httpClient = () =>
           MockClient((request) async => http.Response('{}', 503));
 
       final attempt = await GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: true,
       );
@@ -488,7 +520,7 @@ void main() {
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
     final commands = <String>[];
     var radioOn = false;
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: (exe, args) async {
         commands.add('$exe ${args.join(' ')}');
         return switch (args) {
@@ -507,7 +539,7 @@ void main() {
       },
       operatingSystem: 'linux',
     );
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       return http.Response(
         '{"location":{"lat":35.1983,"lng":-111.6513},"accuracy":38}',
         200,
@@ -515,6 +547,8 @@ void main() {
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
       mayEnableWifiRadio: true,
@@ -536,7 +570,7 @@ void main() {
       GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
       final commands = <String>[];
       var radioOn = false;
-      GeolocationService.scannerFactory = () => WifiScanner(
+      wifiScanner = () => WifiScanner(
         runner: (exe, args) async {
           commands.add('$exe ${args.join(' ')}');
           return switch (args) {
@@ -556,11 +590,13 @@ void main() {
         },
         operatingSystem: 'linux',
       );
-      GeolocationService.clientFactory = () => MockClient((request) async {
+      httpClient = () => MockClient((request) async {
         return http.Response('{}', 404);
       });
 
       final attempt = await GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: true,
         mayEnableWifiRadio: true,
@@ -574,14 +610,15 @@ void main() {
 
   test('every tier failing returns null with each reason named', () async {
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: (exe, args) async => _ok('ethernet\n'),
       operatingSystem: 'linux',
     );
-    GeolocationService.clientFactory = () =>
-        MockClient((request) async => http.Response('{}', 503));
+    httpClient = () => MockClient((request) async => http.Response('{}', 503));
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
     );
@@ -598,17 +635,19 @@ void main() {
   test('a refused tier never reaches the network', () async {
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
     var scannerBuilds = 0;
-    GeolocationService.scannerFactory = () {
+    wifiScanner = () {
       scannerBuilds++;
       return const WifiScanner(operatingSystem: 'linux');
     };
     var requests = 0;
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       requests++;
       return http.Response('{}', 200);
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: false,
       allowIp: false,
     );
@@ -627,11 +666,11 @@ void main() {
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(
       position: _positionAt(39.90, -75.30, accuracy: 0),
     );
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: _nmcliRunner(_twoNetworks),
       operatingSystem: 'linux',
     );
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       return http.Response(
         '{"location":{"lat":35.1983,"lng":-111.6513},"accuracy":60}',
         200,
@@ -639,6 +678,8 @@ void main() {
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
     );
@@ -649,11 +690,11 @@ void main() {
 
   test('an IP fix states the mechanism instead of inventing a radius', () async {
     GeolocatorPlatform.instance = _FakeGeolocatorPlatform(enabled: false);
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       runner: (exe, args) async => _ok('ethernet\n'),
       operatingSystem: 'linux',
     );
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       return http.Response(
         '{"city":"Broomall","region":"Pennsylvania","loc":"39.9815,-75.3566"}',
         200,
@@ -661,6 +702,8 @@ void main() {
     });
 
     final attempt = await GeolocationService.locate(
+      httpClient: httpClient,
+      wifiScanner: wifiScanner,
       allowWifiScan: true,
       allowIp: true,
     );

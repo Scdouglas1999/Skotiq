@@ -65,12 +65,14 @@ class _StalledClient extends http.BaseClient {
 
 void main() {
   final platform = GeolocatorPlatform.instance;
-  final client = GeolocationService.clientFactory;
-  final scanner = GeolocationService.scannerFactory;
+  late http.Client Function() httpClient;
+  late WifiScanner Function() wifiScanner;
+  setUp(() {
+    httpClient = http.Client.new;
+    wifiScanner = WifiScanner.new;
+  });
   tearDown(() {
     GeolocatorPlatform.instance = platform;
-    GeolocationService.clientFactory = client;
-    GeolocationService.scannerFactory = scanner;
   });
 
   for (final stage in ['service', 'permission', 'request', 'position']) {
@@ -78,12 +80,14 @@ void main() {
       tester,
     ) async {
       GeolocatorPlatform.instance = _StalledPlatform(stage);
-      GeolocationService.clientFactory = () => MockClient((request) async {
+      httpClient = () => MockClient((request) async {
         return http.Response('{"loc":"40,-75","city":"Test town"}', 200);
       });
       PositioningAttempt? result;
       unawaited(
         GeolocationService.locate(
+          httpClient: httpClient,
+          wifiScanner: wifiScanner,
           allowWifiScan: false,
           allowIp: true,
         ).then((value) => result = value),
@@ -102,16 +106,18 @@ void main() {
     tester,
   ) async {
     GeolocatorPlatform.instance = _StalledPlatform('disabled');
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       operatingSystem: 'linux',
       runner: (_, _) => Completer<CommandResult>().future,
     );
-    GeolocationService.clientFactory = () => MockClient((request) async {
+    httpClient = () => MockClient((request) async {
       return http.Response('{"loc":"40,-75","city":"Test town"}', 200);
     });
     PositioningAttempt? result;
     unawaited(
       GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: true,
       ).then((value) => result = value),
@@ -132,6 +138,8 @@ void main() {
     PositioningAttempt? result;
     unawaited(
       GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: false,
         allowIp: false,
       ).then((value) => result = value),
@@ -176,6 +184,8 @@ void main() {
     PositioningAttempt? result;
     unawaited(
       GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: false,
         allowIp: false,
       ).then((value) => result = value),
@@ -194,7 +204,7 @@ void main() {
     tester,
   ) async {
     GeolocatorPlatform.instance = _StalledPlatform('disabled');
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       operatingSystem: 'linux',
       runner: (_, arguments) async => CommandResult(
         exitCode: 0,
@@ -207,7 +217,7 @@ void main() {
       ),
     );
     final stalled = <_StalledClient>[];
-    GeolocationService.clientFactory = () {
+    httpClient = () {
       if (stalled.length < 2) {
         final client = _StalledClient();
         stalled.add(client);
@@ -218,6 +228,8 @@ void main() {
     PositioningAttempt? result;
     unawaited(
       GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: true,
         googleApiKey: 'test-key',
@@ -238,7 +250,7 @@ void main() {
   ) async {
     GeolocatorPlatform.instance = _StalledPlatform('disabled');
     final commands = <String>[];
-    GeolocationService.scannerFactory = () => WifiScanner(
+    wifiScanner = () => WifiScanner(
       operatingSystem: 'linux',
       runner: (_, arguments) async {
         final command = arguments.join(' ');
@@ -256,6 +268,8 @@ void main() {
     PositioningAttempt? result;
     unawaited(
       GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: true,
         allowIp: false,
         mayEnableWifiRadio: true,
@@ -273,7 +287,7 @@ void main() {
   ) async {
     GeolocatorPlatform.instance = _StalledPlatform('disabled');
     final clients = <_StalledClient>[];
-    GeolocationService.clientFactory = () {
+    httpClient = () {
       final client = _StalledClient();
       clients.add(client);
       return client;
@@ -281,6 +295,8 @@ void main() {
     PositioningAttempt? result;
     unawaited(
       GeolocationService.locate(
+        httpClient: httpClient,
+        wifiScanner: wifiScanner,
         allowWifiScan: false,
         allowIp: true,
       ).then((value) => result = value),

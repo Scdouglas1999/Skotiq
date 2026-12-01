@@ -94,14 +94,12 @@ void main() {
 
   test('a place search that cannot reach the service is logged', () async {
     final appLog = await captureAppLog();
-    final saved = GeolocationService.clientFactory;
-    addTearDown(() => GeolocationService.clientFactory = saved);
-    GeolocationService.clientFactory = () => MockClient(
+    http.Client httpClient() => MockClient(
       (request) async => throw http.ClientException('offline', request.url),
     );
 
     await expectLater(
-      GeolocationService.searchPlaces('Cherry Springs'),
+      GeolocationService.searchPlaces('Cherry Springs', httpClient: httpClient),
       throwsA(isA<PlaceSearchUnavailable>()),
     );
 
