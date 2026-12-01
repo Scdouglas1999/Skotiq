@@ -88,13 +88,18 @@ PolarRunActivityView polarRunActivityView(
         left(),
       ),
     PolarAlignActivity.calculating => ('Calculating the polar axis', null),
-    PolarAlignActivity.retrying => (state.statusMessage, left()),
-    null => (
-        adjusting
-            ? (state.statusMessage.isEmpty ? 'Adjusting' : state.statusMessage)
-            : polarRunActivityLabel(state.step, state.currentPoint),
+    // The status names the pause before the next frame.
+    PolarAlignActivity.retrying => (state.statusMessage, null),
+    // Starting and stopping carry no step; the stop is timed from the click.
+    null when state.step == null && state.statusMessage.isNotEmpty => (
+        state.statusMessage,
+        counting(),
+      ),
+    null when adjusting => (
+        state.statusMessage.isEmpty ? 'Adjusting' : state.statusMessage,
         null,
       ),
+    null => (polarRunActivityLabel(state.step, state.currentPoint), null),
   };
 
   String? detail;
@@ -130,17 +135,18 @@ bool polarRunIsLive(PolarAlignmentState state) =>
     state.phase == PolarAlignPhase.adjusting;
 
 /// One line saying what a live run is doing, for surfaces outside the polar
-/// alignment screen: "Capturing point 2 of 3", or "Adjusting · 36' 50"" once
-/// the adjustment phase has a measurement. Null when no run is live.
+/// alignment screen: the activity line ("Exposing point 2 of 3"), or
+/// "Adjusting · 36' 50" off" once the adjustment phase has a measurement and
+/// its frames are not failing. Null when no run is live.
 String? polarRunSummary(PolarAlignmentState state) {
   switch (state.phase) {
     case PolarAlignPhase.measuring:
       return polarRunActivityView(state, DateTime.now()).label;
     case PolarAlignPhase.adjusting:
+      final view = polarRunActivityView(state, DateTime.now());
       final error = state.currentError;
-      return error == null
-          ? 'Adjusting · waiting for a frame'
-          : 'Adjusting · ${formatPolarError(error.totalError)} off';
+      if (view.failed || error == null) return view.label;
+      return 'Adjusting · ${formatPolarError(error.totalError)} off';
     case PolarAlignPhase.idle:
     case PolarAlignPhase.complete:
     case PolarAlignPhase.error:

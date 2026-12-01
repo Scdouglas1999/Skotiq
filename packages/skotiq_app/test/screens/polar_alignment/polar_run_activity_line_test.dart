@@ -139,8 +139,43 @@ void main() {
       _t0.add(const Duration(seconds: 1)),
     );
     expect(view.label, words);
-    expect(view.timer, '1 s left');
+    expect(view.timer, isNull, reason: 'the words already name the pause');
     expect(view.failed, isTrue);
+    expect(
+      polarRunSummary(
+        _adjusting(PolarAlignActivity.retrying, status: words).copyWith(
+          currentError: PolarAlignmentError(
+            azimuthError: 30,
+            altitudeError: 40,
+            totalError: 50,
+            currentRa: 0,
+            currentDec: 89,
+            targetRa: 0,
+            targetDec: 90,
+            timestamp: _t0,
+          ),
+        ),
+      ),
+      words,
+      reason: 'outside the screen a failing frame is not hidden by the error',
+    );
+  });
+
+  test('a stop in progress says so and counts from the click', () {
+    final view = polarRunActivityView(
+      _measuring(PolarAlignStep.capture, PolarAlignActivity.exposing,
+              duration: 5)
+          .copyWith(
+        step: null,
+        activity: null,
+        activityDurationSecs: null,
+        statusMessage: 'Stopping polar alignment…',
+      ),
+      _t0.add(const Duration(seconds: 4)),
+    );
+    expect(view.label, 'Stopping polar alignment…');
+    expect(view.timer, '4 s');
+    expect(view.failed, isFalse);
   });
 
   testWidgets('the line keeps counting between status events', (tester) async {

@@ -18,7 +18,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
+import 'package:skotiq_core/bridge_events.dart'
+    show PolarAlignActivity, PolarAlignStep;
 
 import 'package:skotiq_app/tours/tour_target.dart';
 
@@ -135,6 +136,39 @@ void main() {
         reason: 'the strip sits right under the header row',
       );
       expect(find.text('Capturing point 1 of 3'), findsOneWidget);
+    });
+
+    testWidgets('a failed adjustment frame says why, in the strip, at $size',
+        (tester) async {
+      const words = 'Frame 4 did not solve: ASTAP found no solution within '
+          'the search radius around RA 05h 08m, Dec +59 58 (12 stars '
+          'detected). Next frame in 2 s (retry 1/5)';
+      await _pumpScreen(
+        tester,
+        size: size,
+        alignmentState: PolarAlignmentState(
+          phase: PolarAlignPhase.adjusting,
+          step: PolarAlignStep.adjust,
+          statusMessage: words,
+          activity: PolarAlignActivity.retrying,
+          activitySince: DateTime.now(),
+          activityDurationSecs: 2,
+          iteration: 4,
+          lastSolvedAt: DateTime.now(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final strip = find.byKey(TourTarget.polarProgress.key);
+      expect(
+        find.descendant(
+          of: strip,
+          matching: find.byKey(const Key('polar-activity-label')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Frame 4 did not solve'), findsOneWidget);
+      expect(find.textContaining('Frame 4 · last solve'), findsOneWidget);
+      expect(find.byIcon(SkotiqIcons.warning), findsWidgets);
     });
 
     testWidgets('an idle screen keeps the method tabs at $size',

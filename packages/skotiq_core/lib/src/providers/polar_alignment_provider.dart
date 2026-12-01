@@ -643,6 +643,9 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       state = state.copyWith(
         statusMessage: 'Stopping polar alignment…',
         step: null,
+        activity: null,
+        activitySince: DateTime.now(),
+        activityDurationSecs: null,
       );
     }
 
