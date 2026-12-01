@@ -2,8 +2,6 @@
 # do not edit by hand (see docs/ci-gates.md, "Keeping the audit gates in step").
 # A site is matched by rule + scope + text. The path is a hint and may be stale.
 path	scope	rule	count	verdict	text
-apps/desktop/lib/desktop_last_gasp.dart	install	literal_null_coalesce	1	V0281	return previousPlatformOnError?.call(error, stack) ?? false;
-apps/desktop/lib/desktop_last_gasp.dart	tryParse	literal_null_coalesce	1	V0279	final at = DateTime.tryParse(decoded['at'] as String? ?? '');
 apps/desktop/lib/frame_timing_probe.dart	Function	literal_null_coalesce	1	R9-126	double.tryParse(Platform.environment['SKOTIQ_FRAME_TARGET_HZ'] ?? ''),
 apps/desktop/lib/headless_api/auth/ws_ticket_manager.dart	consume	literal_null_coalesce	1	V0121	return ticket?.identity ?? '';
 apps/desktop/lib/headless_api/auth_policy.dart	HeadlessAuthGrant	comment_best_effort	1	V0193	/// Best-effort coarse projection for the legacy `/api/info` scope list and
@@ -130,7 +128,7 @@ apps/desktop/lib/headless_api_server/server_lifecycle.dart	_startServer	comment_
 apps/desktop/lib/headless_api_server/server_lifecycle.dart	_stopServer	comment_best_effort	1	V0121	// Best-effort: if the underlying LazyDatabase never opened (e.g. startup
 apps/desktop/lib/host/host_checkpoint_directory.dart	configured	literal_null_coalesce	1	R9-003	bool configured(String name) => (environment[name]?.trim() ?? '').isNotEmpty;
 apps/desktop/lib/host/host_server.dart	startHostServer	empty_catch	1	U2-03	} catch (_) {
-apps/desktop/lib/host/host_steps.dart	_startUpdateReceiver	literal_null_coalesce	1	U2-03	if (host.daemonConfig?.bindLocalOnly ?? false) {
+apps/desktop/lib/host/host_session_record.dart	tryParse	literal_null_coalesce	1	V0279	final at = DateTime.tryParse(decoded['at'] as String? ?? '');
 apps/desktop/lib/main.dart	_parseRemoteTarget	literal_null_coalesce	1	V0177	port: int.tryParse(portRaw ?? '') ?? kDefaultHeadlessPort,
 apps/mobile/lib/main.dart	loadMobileAppVersion	literal_null_coalesce	1	V0069	buildNumber: int.tryParse(packageInfo.buildNumber) ?? 0,
 apps/mobile/lib/main_parts/mobile_connect_actions.dart	_showRelayConnectDialog	literal_null_coalesce	1	V0148	initialApplianceId = s.relayApplianceId ?? '';
@@ -301,7 +299,6 @@ native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	ensure_sta_worker	ru
 native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	kick	rust_let_underscore	1	V0199	let _ = self.beat.send(());
 native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	worker_main	rust_let_underscore	1	V0197	let _ = reg.ready.send(Err(e));
 native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	worker_main	rust_let_underscore	1	V0196	let _ = reg.ready.send(Ok(()));
-native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	interactive_dialogs_allowed	unwrap_or_literal	1	V0194	.unwrap_or(false);
 native/skotiq_native/bridge/src/builtin_guider/control.rs	start_synthetic_loop	rust_let_underscore	1	V0694	let _ = stop_locked().await;
 native/skotiq_native/bridge/src/builtin_guider/control.rs	stop_locked	rust_let_underscore	1	V0695	let _ = handle.await;
 native/skotiq_native/bridge/src/builtin_guider/control.rs	set_config	unwrap_or_literal	1	V0693	.unwrap_or(0.0);
@@ -2558,7 +2555,6 @@ packages/skotiq_core/lib/src/providers/open_plan_service_provider.dart	persist	l
 packages/skotiq_core/lib/src/providers/plan_targets_provider.dart	-	literal_null_coalesce	1	O7-07	if (memberMap[group.id]?.contains(row.target.id) ?? false) group,
 packages/skotiq_core/lib/src/providers/plate_solver_provider.dart	rescan	empty_catch	1	V0221	} catch (_) {
 packages/skotiq_core/lib/src/providers/plate_solver_provider.dart	updatePreference	empty_catch	1	V0221	} catch (_) {
-packages/skotiq_core/lib/src/providers/plugin_node_dispatcher.dart	-	comment_best_effort	1	V0099	/// Best-effort in-process de-duplication for plugin node replies.
 packages/skotiq_core/lib/src/providers/polar_alignment/polar_config_notifier.dart	_edit	empty_catch	1	V0364	} catch (_) {
 packages/skotiq_core/lib/src/providers/polar_alignment/polar_ui_state.dart	PolarAlignmentUiState.fromJson	literal_null_coalesce	1	V0372	showAdvancedSettings: json['showAdvancedSettings'] as bool? ?? false,
 packages/skotiq_core/lib/src/providers/polar_alignment/polar_ui_state.dart	PolarAlignmentUiState.fromJson	literal_null_coalesce	1	V0371	showCommonSettings: json['showCommonSettings'] as bool? ?? false,
@@ -2641,7 +2637,6 @@ packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_frame_reco
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_frame_recorder.dart	previewSettingsFor	literal_null_coalesce	1	R9-110	offset: capture.offset ?? 0,
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_frame_recorder.dart	recordAssessment	literal_null_coalesce	1	V0121	rotationDegrees: event.solvedRotationDeg ?? 0.0,
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_frame_recorder.dart	register	literal_null_coalesce	1	V0121	final filePath = event.filePath ?? '';
-packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_timers.dart	stopDiskWatchdog	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/sequence_serializer.dart	_frameSaveTo	literal_null_coalesce	1	R9-111	gain: gain ?? camera.gain ?? 0,
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/sequence_serializer.dart	_frameSaveTo	literal_null_coalesce	1	R9-111	offset: offset ?? camera.offset ?? 0,
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/sequence_serializer.dart	sequenceToJson	literal_null_coalesce	1	V0269	appSettings?.autoFocusOnFilterChange ?? false;
