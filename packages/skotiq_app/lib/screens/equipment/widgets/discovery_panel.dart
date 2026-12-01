@@ -435,6 +435,8 @@ class _DiscoveryPanelState extends ConsumerState<DiscoveryPanel>
                         i++)
                       _DeviceRowItem(
                         known: devices[i],
+                        connecting: connectingDeviceId ==
+                            devices[i].device.activeDeviceId,
                         onConnect: () => _connectDevice(devices[i].device),
                         onDisconnect: () =>
                             _disconnectDevice(devices[i].device),
@@ -493,34 +495,20 @@ class _DiscoveryPanelState extends ConsumerState<DiscoveryPanel>
   Future<void> _connectDevice(UnifiedDevice device) async {
     final deviceService = ref.read(deviceServiceProvider);
     final deviceId = device.activeDeviceId;
-
-    // Fujifilm warranty disclaimer check — must clear before we attempt the
-    // connection, so it stays out of the shared mixin connect path.
-    if (device.type == DeviceType.camera &&
-        !await askCameraConsentBeforeConnect(
-          context,
-          deviceId: deviceId,
-          deviceName: device.displayName,
-        )) {
-      return;
-    }
-
-    // Route through the shared [DeviceConnectionMixin.connectDevice] so the
-    // guided troubleshooter recovery (bounded single retry, raw error carried
-    // verbatim into the dialog's "Technical details") is the one canonical
-    // connect path for the equipment surfaces — not a fork duplicated here.
-    //
-    // We pass the backend-resolved [DriverType] (more accurate than the mixin's
-    // device-id-prefix fallback) and the device type so the opt-in
-    // troubleshooter branch fires. The per-type connect dispatch lives in
-    // [connectFn]; the success toast lives in [onConnected] so it only fires on
-    // a genuinely successful connection.
     await connectDevice(
       deviceId: deviceId,
       deviceName: device.displayName,
       deviceType: device.type,
       driverType: DiscoveryPanel.resolveDriverType(device),
       connectFn: (id) => deviceService.connect(device.type, id),
+      // Fujifilm's warranty disclaimer is accepted before every connect.
+      confirm: device.type == DeviceType.camera
+          ? () => askCameraConsentBeforeConnect(
+                context,
+                deviceId: deviceId,
+                deviceName: device.displayName,
+              )
+          : null,
       onConnected: () async {
         if (mounted) {
           _announce('Connected to ${device.displayName}');

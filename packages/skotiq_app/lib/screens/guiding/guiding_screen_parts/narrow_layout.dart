@@ -1,11 +1,7 @@
 // Narrow layout: the graph over the page-header tabs' body.
 part of '../guiding_screen.dart';
 
-mixin _GuidingMobileSections
-    on
-        ConsumerState<GuidingScreen>,
-        _GuidingStateFields,
-        _GuidingDesktopSections {
+extension _GuidingNarrowLayout on _GuidingScreenState {
   /// Preferred height the live guide graph is given on a narrow viewport so it
   /// never collapses to an unreadable sliver — especially in landscape where
   /// the viewport height is small. The graph stays mounted (so it keeps
@@ -44,6 +40,8 @@ mixin _GuidingMobileSections
 
   /// The three narrow-layout tabs. They live in the [PageHeader] (04 §4), not
   /// in a second header row of the screen's own.
+  static const int _settingsTab = 2;
+
   static const List<AdaptiveTab> _narrowTabs = [
     AdaptiveTab(label: 'Star view', icon: SkotiqIcons.star),
     AdaptiveTab(label: 'Controls', icon: SkotiqIcons.sliders),
@@ -72,8 +70,7 @@ mixin _GuidingMobileSections
       horizontalPadding: SkotiqTokens.spaceLg,
       selectedIndex: _tabController.index,
       onSelected: (i) {
-        _tabController.index = i;
-        setState(() {});
+        _selectTab(i);
       },
       tabs: _narrowTabs,
     );
@@ -120,7 +117,7 @@ mixin _GuidingMobileSections
                     guideStats,
                     showHead: false,
                     compact: pane.maxHeight <
-                        _GuidingDesktopSections._graphCompactPaneHeight,
+                        _GuidingSections._graphCompactPaneHeight,
                   ),
                 ),
               );
@@ -251,29 +248,10 @@ mixin _GuidingMobileSections
   Widget _buildNarrowSettingsTab(SkotiqColors colors) {
     final kind = ref.watch(guiderKindProvider);
 
-    // The built-in guider's settings are shown here.
     if (kind == GuiderKind.builtin) {
-      final colors = SkotiqColors.of(context);
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Built-in guider',
-              style: SkotiqTypography.sectionTitle
-                  .copyWith(color: colors.textPrimary),
-            ),
-            const SizedBox(height: SkotiqTokens.spaceXs),
-            Text(
-              'Skotiq calibrates this guider each time guiding starts. '
-              'Changes are sent together when you press Apply.',
-              style: SkotiqTypography.caption.copyWith(color: colors.textMuted),
-            ),
-            const SizedBox(height: SkotiqTokens.spaceMd),
-            const BuiltinGuiderConfigForm(),
-          ],
-        ),
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(SkotiqTokens.spaceMd),
+        child: BuiltinGuiderSettings(),
       );
     }
 
@@ -323,21 +301,20 @@ mixin _GuidingMobileSections
             children: [
               SkotiqButton(
                 key: TourTarget.guidingBrainButton.key,
-                label: _showBrainPanel
+                label: _showSettingsPanel
                     ? 'Hide brain settings'
                     : 'Show brain settings',
                 icon: SkotiqIcons.brain,
-                variant: _showBrainPanel
+                variant: _showSettingsPanel
                     ? ButtonVariant.primary
                     : ButtonVariant.secondary,
                 size: ButtonSize.small,
-                onPressed: () =>
-                    setState(() => _showBrainPanel = !_showBrainPanel),
+                onPressed: _toggleSettingsPanel,
               ),
               const SizedBox(height: SkotiqTokens.spaceMd),
               SizedBox(
                 height: math.max(available, _settingsTabBodyMinHeight),
-                child: _showBrainPanel
+                child: _showSettingsPanel
                     ? _buildBrainPanel(colors)
                     : const EmptyState(
                         icon: SkotiqIcons.brain,

@@ -162,11 +162,11 @@ class FirstLightFlowDialog extends ConsumerWidget {
     // setup and its guidance is the safest generic camera advice.
     final driverType = state.cameraDriverType ?? DriverType.native;
 
-    final retry = await ConnectionTroubleshooterDialog.show(
+    final retry = await showConnectFailureHelp(
       context,
       deviceType: DeviceType.camera,
       driverType: driverType,
-      rawError: state.errorMessage,
+      failure: state.errorMessage,
     );
 
     if (!context.mounted || !retry) return;

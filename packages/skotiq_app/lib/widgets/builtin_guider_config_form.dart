@@ -12,6 +12,59 @@ import '../utils/snackbar_helper.dart';
 import 'help/field_help_copy.dart';
 import 'help/field_help_label.dart';
 
+/// The built-in guider's settings under their heading, with whether the
+/// guider is in use: the one mount on Equipment, Guiding and Imaging. Its
+/// settings can be set before it is connected.
+class BuiltinGuiderSettings extends ConsumerWidget {
+  const BuiltinGuiderSettings({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = SkotiqColors.of(context);
+    final isConnected = ref.watch(isBuiltinGuiderProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Built-in guider',
+                style: SkotiqTypography.sectionTitle
+                    .copyWith(color: colors.textPrimary),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: SkotiqDecorations.tintedBadge(
+                isConnected ? colors.success : colors.textMuted,
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+              ),
+              child: Text(
+                isConnected ? 'Active' : 'Standby',
+                style: SkotiqTypography.eyebrow.copyWith(
+                  letterSpacing: 0,
+                  color: isConnected ? colors.success : colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Multi-star guider that runs inside Skotiq and pulse-guides the '
+          'mount; no second program is needed. Skotiq calibrates it each '
+          'time guiding starts. These values are sent to the guider together '
+          'when you press Apply.',
+          style: SkotiqTypography.caption.copyWith(color: colors.textMuted),
+        ),
+        const SizedBox(height: 16),
+        const BuiltinGuiderConfigForm(),
+      ],
+    );
+  }
+}
+
 /// The built-in guider's settings, edited together and sent to the guider in
 /// one go when Apply is pressed: they are interdependent and the guider may
 /// be running. What is typed and not yet sent is marked as such.

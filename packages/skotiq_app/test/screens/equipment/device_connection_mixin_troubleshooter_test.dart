@@ -1,19 +1,5 @@
-// C2 — Route the shared DeviceConnectionMixin connect path (profile editor /
-// other equipment surfaces) through the guided connection troubleshooter.
-//
-// Scope: extend DeviceConnectionMixin.connectDevice so a *second* equipment
-// connect surface (the profile editor dialog and any other consumer of the
-// mixin) recovers via [ConnectionTroubleshooterDialog] instead of the bare
-// "Failed to connect $deviceName: $e" snackbar — but only when the caller opts
-// in by supplying both `deviceType` and `driverType`. Legacy callers that pass
-// neither keep the exact snackbar behavior, so the upgrade is non-breaking.
-//
-// Coverage:
-//   (a) WITHOUT deviceType/driverType + a throwing connectFn → the legacy
-//       snackbar text appears and NO troubleshooter dialog is shown.
-//   (b) WITH deviceType + driverType + a throwing connectFn → the
-//       troubleshooter dialog is shown (no legacy snackbar).
-//   (c) Pressing "Retry connection" re-invokes connectFn exactly once.
+// A connect started through DeviceConnectionMixin that fails opens the
+// connection troubleshooter, and its "Retry connection" connects once more.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,21 +21,13 @@ const String _driverHeadline = "The driver isn't responding";
 
 /// A minimal host widget that mixes in [DeviceConnectionMixin] and exposes a
 /// single button that drives [connectDevice] with caller-controlled inputs.
-/// This is the smallest possible consumer of the mixin — it stands in for the
-/// profile editor / any other equipment connect surface.
 class _MixinHost extends ConsumerStatefulWidget {
-  const _MixinHost({
-    required this.connectFn,
-    this.deviceType,
-    this.driverType,
-  });
+  const _MixinHost({required this.connectFn});
 
   static const String deviceId = 'ascom:ASCOM.Simulator.Camera';
   static const String deviceName = 'ASCOM Camera Simulator';
 
   final Future<void> Function(String) connectFn;
-  final DeviceType? deviceType;
-  final DriverType? driverType;
 
   @override
   ConsumerState<_MixinHost> createState() => _MixinHostState();
@@ -67,8 +45,8 @@ class _MixinHostState extends ConsumerState<_MixinHost>
             deviceId: _MixinHost.deviceId,
             deviceName: _MixinHost.deviceName,
             connectFn: widget.connectFn,
-            deviceType: widget.deviceType,
-            driverType: widget.driverType,
+            deviceType: DeviceType.camera,
+            driverType: DriverType.ascom,
           ),
         ),
       ),
@@ -91,41 +69,12 @@ Future<void> _pumpHost(WidgetTester tester, _MixinHost host) async {
 void main() {
   group('DeviceConnectionMixin.connectDevice troubleshooter routing', () {
     testWidgets(
-        '(a) legacy caller (no deviceType/driverType) shows the bare snackbar '
-        'and NO troubleshooter dialog', (tester) async {
+        'a failed connect shows the troubleshooter dialog and no snackbar',
+        (tester) async {
       await _pumpHost(
         tester,
         _MixinHost(
           connectFn: (_) async => throw _ascomClassNotRegistered,
-        ),
-      );
-
-      await tester.tap(find.widgetWithText(SkotiqButton, 'Connect'));
-      // Bounded pumps: the in-flight connect drives the button's loading
-      // spinner (a continuous animation) so pumpAndSettle would never settle.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      // The legacy snackbar text appears verbatim.
-      expect(
-        find.text(
-          'Failed to connect ASCOM Camera Simulator: $_ascomClassNotRegistered',
-        ),
-        findsOneWidget,
-      );
-      // No troubleshooter dialog was shown.
-      expect(find.byType(ConnectionTroubleshooterDialog), findsNothing);
-    });
-
-    testWidgets(
-        '(b) opted-in caller (deviceType + driverType) shows the '
-        'troubleshooter dialog and NOT the legacy snackbar', (tester) async {
-      await _pumpHost(
-        tester,
-        _MixinHost(
-          connectFn: (_) async => throw _ascomClassNotRegistered,
-          deviceType: DeviceType.camera,
-          driverType: DriverType.ascom,
         ),
       );
 
@@ -139,7 +88,6 @@ void main() {
           findsOneWidget);
       // The raw driver string is preserved (collapsed behind Technical details).
       expect(find.text('Technical details'), findsOneWidget);
-      // The legacy snackbar is NOT shown for opted-in callers.
       expect(
         find.text(
           'Failed to connect ASCOM Camera Simulator: $_ascomClassNotRegistered',
@@ -148,8 +96,7 @@ void main() {
       );
     });
 
-    testWidgets(
-        '(c) pressing "Retry connection" re-invokes connectFn exactly once',
+    testWidgets('pressing "Retry connection" re-invokes connectFn exactly once',
         (tester) async {
       var connectCalls = 0;
       await _pumpHost(
@@ -159,8 +106,6 @@ void main() {
             connectCalls++;
             throw _ascomClassNotRegistered;
           },
-          deviceType: DeviceType.camera,
-          driverType: DriverType.ascom,
         ),
       );
 
@@ -173,7 +118,7 @@ void main() {
       expect(connectCalls, 1);
 
       // Retry drives exactly one more connect attempt (bounded — single retry,
-      // no recursion). The second failure falls back to the legacy snackbar
+      // no recursion). The second failure is a snackbar
       // rather than re-opening the dialog.
       await tester.tap(find.widgetWithText(SkotiqButton, 'Retry connection'));
       await tester.pump();

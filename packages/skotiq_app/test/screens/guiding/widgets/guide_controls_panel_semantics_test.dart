@@ -16,7 +16,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 Future<void> _pumpPanel(
   WidgetTester tester, {
-  required Phd2GuidingState state,
+  required Phd2State state,
   required bool isConnected,
   Future<void> Function()? onStartGuiding,
 }) async {
@@ -54,7 +54,7 @@ void main() {
     // PHD2 disconnected: every control is logically disabled (onPressed null).
     await _pumpPanel(
       tester,
-      state: Phd2GuidingState.disconnected,
+      state: Phd2State.stopped,
       isConnected: false,
     );
 
@@ -76,7 +76,7 @@ void main() {
 
     await _pumpPanel(
       tester,
-      state: Phd2GuidingState.stopped,
+      state: Phd2State.stopped,
       isConnected: true,
       onStartGuiding: () async {},
     );
@@ -101,7 +101,7 @@ void main() {
     var starts = 0;
     await _pumpPanel(
       tester,
-      state: Phd2GuidingState.stopped,
+      state: Phd2State.stopped,
       isConnected: true,
       onStartGuiding: () async => starts++,
     );

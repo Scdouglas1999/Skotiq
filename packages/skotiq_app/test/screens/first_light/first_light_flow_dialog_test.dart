@@ -471,6 +471,16 @@ void main() {
       );
       // The dialog surfaces a remediation playbook.
       expect(find.text('Try these steps'), findsOneWidget);
+      // What the camera said stands above the steps, as on Equipment.
+      expect(find.text('The camera reported'), findsOneWidget);
+      expect(
+        find.widgetWithText(
+          SelectableText,
+          'No camera connected. Connect a camera on the Equipment screen, '
+          'then start first light again.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Troubleshoot -> Retry connection re-runs the first-light flow',

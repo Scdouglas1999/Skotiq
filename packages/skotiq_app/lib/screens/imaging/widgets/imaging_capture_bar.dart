@@ -19,11 +19,9 @@ const loopSaveFramesToggleKey = Key('imaging.loopSaveFramesToggle');
 /// The capture bar's MEASURED width, published so the canvas can keep its
 /// bottom-right histogram off it.
 ///
-/// The bar is centred and sizes itself to its content, and that content
-/// changes with the rig (a filter wheel adds a dropdown, auto-stretch adds a
-/// method picker) and with the type scale. Any constant here would be right
-/// for one combination and wrong for the rest — which is exactly how two glass
-/// panels ended up drawn on top of each other. Zero until the first layout.
+/// The bar sizes itself to its content, which changes with the rig (a filter
+/// wheel adds a dropdown, auto-stretch adds a method picker) and with the type
+/// scale, so no constant can stand in for it. Zero until the first layout.
 final captureBarWidthProvider = StateProvider<double>((ref) => 0);
 
 /// The camera is exposing for a running sequence, not for a snapshot or loop
@@ -35,24 +33,42 @@ final runIsExposingProvider = Provider<bool>((ref) {
       !ref.watch(manualLoopStatusProvider.select((l) => l.looping));
 });
 
+/// " (host)" after a capture control's name while the camera is on a linked
+/// imaging host; empty on the rig itself.
+final captureHostSuffixProvider = Provider<String>(
+  (ref) => ref.watch(isRemoteModeProvider) ? ' (host)' : '',
+);
+
+/// How a Snapshot or Loop button looks and whether it can be pressed.
+typedef CaptureButtonFace = ({
+  String label,
+  IconData icon,
+  bool loading,
+  ButtonVariant variant,
+  bool enabled,
+});
+
 /// What the Snapshot button shows for the capture in flight.
 ///
 /// While a run exposes, the frame is the run's: the button says so, and is
 /// not the page's primary while it cannot be pressed.
-({String label, IconData icon, bool loading, ButtonVariant variant})
-    snapshotButtonFace({
+CaptureButtonFace snapshotButtonFace({
+  required bool connected,
+  required bool isLooping,
   required bool isSingleCapture,
   required bool isSavingCapture,
   required bool isStoppingCapture,
   required bool runIsExposing,
-  String hostSuffix = '',
+  required String hostSuffix,
 }) {
+  final enabled = connected && !isSingleCapture && !isLooping;
   if (runIsExposing) {
     return (
       label: 'Run capturing',
       icon: SkotiqIcons.camera,
       loading: false,
       variant: ButtonVariant.secondary,
+      enabled: enabled,
     );
   }
   if (!isSingleCapture) {
@@ -61,6 +77,7 @@ final runIsExposingProvider = Provider<bool>((ref) {
       icon: SkotiqIcons.camera,
       loading: false,
       variant: ButtonVariant.primary,
+      enabled: enabled,
     );
   }
   return (
@@ -72,8 +89,33 @@ final runIsExposingProvider = Provider<bool>((ref) {
     icon: SkotiqIcons.loading,
     loading: true,
     variant: ButtonVariant.primary,
+    enabled: enabled,
   );
 }
+
+/// What the Loop button shows: Loop, Stop while looping, Stopping… while a
+/// stop is in flight.
+CaptureButtonFace loopButtonFace({
+  required bool connected,
+  required bool isLooping,
+  required bool isSingleCapture,
+  required bool isStoppingCapture,
+}) =>
+    (
+      label: isStoppingCapture
+          ? 'Stopping…'
+          : isLooping
+              ? 'Stop'
+              : 'Loop',
+      icon: isStoppingCapture
+          ? SkotiqIcons.loading
+          : isLooping
+              ? SkotiqIcons.stop
+              : SkotiqIcons.repeat,
+      loading: false,
+      variant: isLooping ? ButtonVariant.destructive : ButtonVariant.secondary,
+      enabled: connected && !isSingleCapture && !isStoppingCapture,
+    );
 
 /// The glass capture bar, docked bottom-centre over the frame (06 §Imaging).
 ///
@@ -184,24 +226,22 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
     final saveLoopFrames = ref.watch(loopSavesFramesProvider);
     final isConnected =
         cameraState.connectionState == DeviceConnectionState.connected;
-    final isCapturing = isSingleCapture || isLooping;
-    final isRemoteMode = ref.watch(isRemoteModeProvider);
-    final hostSuffix = isRemoteMode ? ' (host)' : '';
-
-    final snapshotEnabled = isConnected && !isCapturing;
-    final loopEnabled = isConnected && !isSingleCapture && !isStoppingCapture;
+    final hostSuffix = ref.watch(captureHostSuffixProvider);
     final snapshot = snapshotButtonFace(
+      connected: isConnected,
+      isLooping: isLooping,
       isSingleCapture: isSingleCapture,
       isSavingCapture: isSavingCapture,
       isStoppingCapture: isStoppingCapture,
       runIsExposing: ref.watch(runIsExposingProvider),
       hostSuffix: hostSuffix,
     );
-    final loopLabel = isStoppingCapture
-        ? 'Stopping…'
-        : isLooping
-            ? 'Stop'
-            : 'Loop';
+    final loop = loopButtonFace(
+      connected: isConnected,
+      isLooping: isLooping,
+      isSingleCapture: isSingleCapture,
+      isStoppingCapture: isStoppingCapture,
+    );
 
     return MeasuredWidth(
       onWidth: (double width) {
@@ -238,7 +278,7 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                   // this bar's contract is pinned by its own test.
                   _BarAction(
                     label: snapshot.label,
-                    enabled: snapshotEnabled,
+                    enabled: snapshot.enabled,
                     onTap: onSnapshot,
                     child: SkotiqButton(
                       key: TourTarget.imagingSnapshotButton.key,
@@ -249,29 +289,23 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                       semanticsHint: isConnected
                           ? null
                           : 'Connect a camera in Equipment first',
-                      onPressed: snapshotEnabled ? onSnapshot : null,
+                      onPressed: snapshot.enabled ? onSnapshot : null,
                     ),
                   ),
                   const SizedBox(width: SkotiqTokens.spaceSm),
                   _BarAction(
-                    label: loopLabel,
-                    enabled: loopEnabled,
+                    label: loop.label,
+                    enabled: loop.enabled,
                     onTap: onToggleLoop,
                     child: SkotiqButton(
                       key: TourTarget.imagingLoopButton.key,
-                      label: loopLabel,
-                      icon: isStoppingCapture
-                          ? SkotiqIcons.loading
-                          : isLooping
-                              ? SkotiqIcons.stop
-                              : SkotiqIcons.repeat,
-                      variant: isLooping
-                          ? ButtonVariant.destructive
-                          : ButtonVariant.secondary,
+                      label: loop.label,
+                      icon: loop.icon,
+                      variant: loop.variant,
                       semanticsHint: isConnected
                           ? null
                           : 'Connect a camera in Equipment first',
-                      onPressed: loopEnabled ? onToggleLoop : null,
+                      onPressed: loop.enabled ? onToggleLoop : null,
                     ),
                   ),
                   const _BarSeparator(),
@@ -280,11 +314,9 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                     child: _ExposureField(
                       hostSuffix: hostSuffix,
                       value: exposureSettings.exposureTime,
-                      onChanged: (double parsed) => ref
+                      onCommit: (String text) => ref
                           .read(manualExposureSettingsUpdaterProvider)
-                          .update(
-                            exposureSettings.copyWith(exposureTime: parsed),
-                          ),
+                          .setExposureText(text),
                     ),
                   ),
                   if (sensitivity.hasGain) ...<Widget>[
@@ -302,9 +334,9 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                             .update(exposureSettings.copyWith(gain: gain)),
                         gainField: (_) => _GainField(
                           value: exposureSettings.gain,
-                          onChanged: (int gain) => ref
+                          onCommit: ref
                               .read(manualExposureSettingsUpdaterProvider)
-                              .update(exposureSettings.copyWith(gain: gain)),
+                              .setGainText,
                         ),
                       ),
                     ),
@@ -429,12 +461,14 @@ class _ExposureField extends StatefulWidget {
   const _ExposureField({
     required this.hostSuffix,
     required this.value,
-    required this.onChanged,
+    required this.onCommit,
   });
 
   final String hostSuffix;
   final double value;
-  final ValueChanged<double> onChanged;
+
+  /// Stores the typed text; false when it was refused.
+  final bool Function(String text) onCommit;
 
   @override
   State<_ExposureField> createState() => _ExposureFieldState();
@@ -464,12 +498,7 @@ class _ExposureFieldState extends State<_ExposureField> {
   }
 
   void _commit() {
-    final parsed = double.tryParse(_controller.text);
-    if (parsed != null && parsed > 0) {
-      widget.onChanged(parsed);
-    } else {
-      _controller.text = _formatted;
-    }
+    if (!widget.onCommit(_controller.text)) _controller.text = _formatted;
   }
 
   @override
@@ -505,10 +534,12 @@ class _ExposureFieldState extends State<_ExposureField> {
 
 /// Sensor gain. Same commit contract as the exposure field.
 class _GainField extends StatefulWidget {
-  const _GainField({required this.value, required this.onChanged});
+  const _GainField({required this.value, required this.onCommit});
 
   final int value;
-  final ValueChanged<int> onChanged;
+
+  /// Stores the typed text; false when it was refused.
+  final bool Function(String text) onCommit;
 
   @override
   State<_GainField> createState() => _GainFieldState();
@@ -538,12 +569,7 @@ class _GainFieldState extends State<_GainField> {
   }
 
   void _commit() {
-    final parsed = int.tryParse(_controller.text);
-    if (parsed != null && parsed >= 0) {
-      widget.onChanged(parsed);
-    } else {
-      _controller.text = _formatted;
-    }
+    if (!widget.onCommit(_controller.text)) _controller.text = _formatted;
   }
 
   @override

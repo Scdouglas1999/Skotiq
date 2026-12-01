@@ -1,11 +1,10 @@
-// RMS formatting, state mapping, guider commands and guiding-settings persistence.
+// Guider commands and what the screen says about the guider and its star.
 part of '../guiding_screen.dart';
 
-mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
+extension _GuidingActions on _GuidingScreenState {
   Color _getSnrColor(double snr, SkotiqColors colors) {
-    // A real star measurement is strictly positive. Zero means "no star has
-    // been measured", which is not an alarm — painting it error-red made an
-    // idle guider look like it had just lost the star.
+    // A real star measurement is strictly positive. Zero means no star has
+    // been measured, which is not an alarm.
     if (snr <= 0) return colors.textMuted;
     if (snr >= 10) return colors.success;
     if (snr >= 5) return colors.warning;
@@ -52,36 +51,14 @@ mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
   /// The `Frame Count` readout, which counts whichever frames the guider is
   /// currently taking.
   ///
-  /// Looping takes no corrections, so `frameCount` — a count of guide STEPS —
-  /// sat at `0` for the whole of a Loop Exposures run while the SNR and Star
-  /// Mass rows directly above it updated per loop frame; all three read as
-  /// describing the same frames, so one of them was lying. While looping the
-  /// row reports the loop's own frames, counted from one per loop.
+  /// `frameCount` counts guide steps, and looping takes none, while the SNR
+  /// and Star Mass rows above it update per loop frame. While looping the row
+  /// reports the loop's own frames, counted from one per loop, so all three
+  /// rows describe the same frames.
   String _frameCountText(Phd2GuideStats stats, Phd2State phd2State) =>
       phd2State == Phd2State.looping
           ? stats.loopFrameCount.toString()
           : stats.frameCount.toString();
-
-  /// The chip tone for a guider state (05 §10: status colours mean status).
-  ChipTone _getStateTone(Phd2State state) {
-    switch (state) {
-      // Settling follows every dither while the guider is guiding: it is
-      // not an alarm, and primary is this app's red.
-      case Phd2State.guiding:
-      case Phd2State.settling:
-        return ChipTone.success;
-      case Phd2State.looping:
-      case Phd2State.calibrating:
-      case Phd2State.unknown:
-      case Phd2State.paused:
-        return ChipTone.warning;
-      case Phd2State.lostLock:
-        return ChipTone.error;
-      case Phd2State.stopped:
-      case Phd2State.selected:
-        return ChipTone.neutral;
-    }
-  }
 
   String? _selectedGuiderId() => ref.watch(selectedGuiderIdProvider);
 
@@ -99,30 +76,6 @@ mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
             ? 'PHD2'
             : (guiderState.deviceName ?? 'Guider');
     return isConnected ? '$name connected' : '$name disconnected';
-  }
-
-  Phd2GuidingState _mapPhd2State(Phd2State state) {
-    switch (state) {
-      case Phd2State.stopped:
-      // "Selected" is connected + a star chosen but not yet guiding — the same
-      // idle-but-ready surface as Stopped (Start is legal), NOT disconnected.
-      case Phd2State.selected:
-        return Phd2GuidingState.stopped;
-      case Phd2State.looping:
-        return Phd2GuidingState.looping;
-      case Phd2State.calibrating:
-        return Phd2GuidingState.calibrating;
-      case Phd2State.guiding:
-        return Phd2GuidingState.guiding;
-      case Phd2State.paused:
-        return Phd2GuidingState.paused;
-      case Phd2State.settling:
-        return Phd2GuidingState.settling;
-      case Phd2State.lostLock:
-        return Phd2GuidingState.lostLock;
-      case Phd2State.unknown:
-        return Phd2GuidingState.unknown;
-    }
   }
 
   void _showConnectionDialog() {
@@ -177,13 +130,9 @@ mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
 
   /// Auto Select: ask the guider to pick a guide star, and SAY what happened.
   ///
-  /// Returns the outcome for the panel's own inline notice banner. Two earlier
-  /// attempts at this reported through a snackbar, and a live drive that
-  /// clicked Auto Select three times still found "no notice, no toast, no
-  /// status text anywhere in the a11y tree": the app-shell snackbar had
-  /// already timed out by the time the screen was read. The banner is part of
-  /// the panel and stays until dismissed. A failure still propagates to the
-  /// panel's inline error banner.
+  /// Returns the outcome for the panel's own inline notice banner, which
+  /// stays until dismissed (a snackbar times out before the user reads it).
+  /// A failure propagates to the panel's inline error banner.
   Future<String?> _autoSelectStar() async {
     final logger = ref.read(loggingServiceProvider);
     logger.info('Auto Select: asking the guider to pick a guide star',

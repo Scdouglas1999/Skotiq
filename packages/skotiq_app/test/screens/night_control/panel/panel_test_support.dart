@@ -92,7 +92,7 @@ class _PanelDevices extends Fake implements DeviceService {
   Future<void> cancelAutofocus() => _ops.record('cancelAutofocus');
 }
 
-class _PanelExposure implements ManualExposureSettingsUpdater {
+class _PanelExposure extends Fake implements ManualExposureSettingsUpdater {
   _PanelExposure(this._ops);
 
   final FakePanelOps _ops;

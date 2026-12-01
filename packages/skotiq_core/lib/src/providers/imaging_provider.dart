@@ -142,6 +142,19 @@ final manualExposureSettingsUpdaterProvider =
       return ManualExposureSettingsUpdater(ref);
     });
 
+/// Seconds typed into a manual exposure field: a positive finite number, or
+/// null ("Infinity" and a number too large to hold are refused).
+double? parseExposureSeconds(String text) {
+  final value = double.tryParse(text.trim());
+  return value != null && value.isFinite && value > 0 ? value : null;
+}
+
+/// A gain or offset typed into a manual field: a whole number from 0, or null.
+int? parseSensorLevel(String text) {
+  final value = int.tryParse(text.trim());
+  return value != null && value >= 0 ? value : null;
+}
+
 class ManualExposureSettingsUpdater {
   final Ref _ref;
 
@@ -149,6 +162,33 @@ class ManualExposureSettingsUpdater {
 
   void update(ExposureSettings settings) =>
       updateManualExposureSettings(_ref, settings);
+
+  ExposureSettings get _current => _ref.read(exposureSettingsProvider);
+
+  /// Stores typed exposure seconds; false (nothing stored) when the text is
+  /// not an exposure.
+  bool setExposureText(String text) {
+    final seconds = parseExposureSeconds(text);
+    if (seconds == null) return false;
+    update(_current.copyWith(exposureTime: seconds));
+    return true;
+  }
+
+  /// Stores a typed gain; false (nothing stored) when the text is not one.
+  bool setGainText(String text) {
+    final gain = parseSensorLevel(text);
+    if (gain == null) return false;
+    update(_current.copyWith(gain: gain));
+    return true;
+  }
+
+  /// Stores a typed offset; false (nothing stored) when the text is not one.
+  bool setOffsetText(String text) {
+    final offset = parseSensorLevel(text);
+    if (offset == null) return false;
+    update(_current.copyWith(offset: offset));
+    return true;
+  }
 }
 
 /// The connected imaging camera's id, the gain it reports and its

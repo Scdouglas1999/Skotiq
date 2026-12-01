@@ -21,3 +21,12 @@ import 'package:skotiq_ui/skotiq_ui.dart';
       Phd2State.lostLock => ('nightScopeGuideLostLock', MetricGridTone.bad),
       Phd2State.unknown => ('nightScopeGuideUnknown', MetricGridTone.warning),
     };
+
+/// The [guiderStateLabel] tone for a chip.
+ChipTone guiderStateChipTone(Phd2State state) =>
+    switch (guiderStateLabel(state).$2) {
+      MetricGridTone.neutral => ChipTone.neutral,
+      MetricGridTone.good => ChipTone.success,
+      MetricGridTone.warning => ChipTone.warning,
+      MetricGridTone.bad => ChipTone.error,
+    };

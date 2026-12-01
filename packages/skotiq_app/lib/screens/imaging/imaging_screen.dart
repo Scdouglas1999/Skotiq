@@ -660,27 +660,13 @@ class _ControlsSheet extends StatelessWidget {
                         SkotiqTokens.spaceLg,
                         SkotiqTokens.spaceMd,
                       ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: _SheetLoopButton(
-                              isLooping: isLooping,
-                              isSingleCapture: isSingleCapture,
-                              isStoppingCapture: isStoppingCapture,
-                              onToggleLoop: onToggleLoop,
-                            ),
-                          ),
-                          const SizedBox(width: SkotiqTokens.spaceSm),
-                          Expanded(
-                            child: _SheetSnapshotButton(
-                              isLooping: isLooping,
-                              isSingleCapture: isSingleCapture,
-                              isSavingCapture: isSavingCapture,
-                              isStoppingCapture: isStoppingCapture,
-                              onSnapshot: onSnapshot,
-                            ),
-                          ),
-                        ],
+                      child: _SheetCaptureButtons(
+                        isLooping: isLooping,
+                        isSingleCapture: isSingleCapture,
+                        isSavingCapture: isSavingCapture,
+                        isStoppingCapture: isStoppingCapture,
+                        onSnapshot: onSnapshot,
+                        onToggleLoop: onToggleLoop,
                       ),
                     ),
                   ),
@@ -693,14 +679,20 @@ class _ControlsSheet extends StatelessWidget {
   }
 }
 
-/// The sheet's Snapshot button — the page's single primary in this layout.
-class _SheetSnapshotButton extends ConsumerWidget {
-  const _SheetSnapshotButton({
+/// The sheet's Loop and Snapshot buttons; Snapshot is the page's single
+/// primary in this layout.
+///
+/// The two share the row in halves. When Snapshot's label needs more than a
+/// half ("Snapshot (host)" on a 360 dp phone), Snapshot takes the width its
+/// label needs and Loop the rest, as long as Loop's own label still fits.
+class _SheetCaptureButtons extends ConsumerWidget {
+  const _SheetCaptureButtons({
     required this.isLooping,
     required this.isSingleCapture,
     required this.isSavingCapture,
     required this.isStoppingCapture,
     required this.onSnapshot,
+    required this.onToggleLoop,
   });
 
   final bool isLooping;
@@ -708,65 +700,72 @@ class _SheetSnapshotButton extends ConsumerWidget {
   final bool isSavingCapture;
   final bool isStoppingCapture;
   final VoidCallback onSnapshot;
+  final VoidCallback onToggleLoop;
+
+  static const double _gap = SkotiqTokens.spaceSm;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final connected = ref.watch(cameraStateProvider).connectionState ==
         DeviceConnectionState.connected;
-    final enabled = connected && !isSingleCapture && !isLooping;
-    final face = snapshotButtonFace(
+    final hint = connected ? null : 'Connect a camera in Equipment first';
+    final snapshot = snapshotButtonFace(
+      connected: connected,
+      isLooping: isLooping,
       isSingleCapture: isSingleCapture,
       isSavingCapture: isSavingCapture,
       isStoppingCapture: isStoppingCapture,
       runIsExposing: ref.watch(runIsExposingProvider),
+      hostSuffix: ref.watch(captureHostSuffixProvider),
     );
-    return SkotiqButton(
-      key: TourTarget.imagingSnapshotButton.key,
-      label: face.label,
-      icon: face.icon,
-      size: ButtonSize.large,
-      variant: face.variant,
-      isLoading: face.loading,
-      semanticsHint: connected ? null : 'Connect a camera in Equipment first',
-      onPressed: enabled ? onSnapshot : null,
+    final loop = loopButtonFace(
+      connected: connected,
+      isLooping: isLooping,
+      isSingleCapture: isSingleCapture,
+      isStoppingCapture: isStoppingCapture,
     );
-  }
-}
-
-class _SheetLoopButton extends ConsumerWidget {
-  const _SheetLoopButton({
-    required this.isLooping,
-    required this.isSingleCapture,
-    required this.isStoppingCapture,
-    required this.onToggleLoop,
-  });
-
-  final bool isLooping;
-  final bool isSingleCapture;
-  final bool isStoppingCapture;
-  final VoidCallback onToggleLoop;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final connected = ref.watch(cameraStateProvider).connectionState ==
-        DeviceConnectionState.connected;
-    final enabled = connected && !isSingleCapture && !isStoppingCapture;
-    return SkotiqButton(
+    final loopButton = SkotiqButton(
       key: TourTarget.imagingLoopButton.key,
-      label: isStoppingCapture
-          ? 'Stopping…'
-          : isLooping
-              ? 'Stop'
-              : 'Loop',
-      icon: isStoppingCapture
-          ? SkotiqIcons.loading
-          : isLooping
-              ? SkotiqIcons.stop
-              : SkotiqIcons.repeat,
+      label: loop.label,
+      icon: loop.icon,
       size: ButtonSize.large,
-      variant: isLooping ? ButtonVariant.destructive : ButtonVariant.secondary,
-      semanticsHint: connected ? null : 'Connect a camera in Equipment first',
-      onPressed: enabled ? onToggleLoop : null,
+      variant: loop.variant,
+      semanticsHint: hint,
+      onPressed: loop.enabled ? onToggleLoop : null,
+    );
+    final snapshotButton = SkotiqButton(
+      key: TourTarget.imagingSnapshotButton.key,
+      label: snapshot.label,
+      icon: snapshot.icon,
+      size: ButtonSize.large,
+      variant: snapshot.variant,
+      isLoading: snapshot.loading,
+      semanticsHint: hint,
+      onPressed: snapshot.enabled ? onSnapshot : null,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final half = (constraints.maxWidth - _gap) / 2;
+        double needs(String label) => SkotiqButton.measureWidth(
+              context,
+              label: label,
+              hasIcon: true,
+              size: ButtonSize.large,
+            ).ceilToDouble();
+        final snapshotNeeds = needs(snapshot.label);
+        final halves = snapshotNeeds <= half ||
+            snapshotNeeds + _gap + needs(loop.label) > constraints.maxWidth;
+        return Row(
+          children: <Widget>[
+            Expanded(child: loopButton),
+            const SizedBox(width: _gap),
+            if (halves)
+              Expanded(child: snapshotButton)
+            else
+              SizedBox(width: snapshotNeeds, child: snapshotButton),
+          ],
+        );
+      },
     );
   }
 }

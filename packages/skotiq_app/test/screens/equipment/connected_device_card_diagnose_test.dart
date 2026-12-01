@@ -107,6 +107,10 @@ void main() {
       expect(find.byType(ConnectionTroubleshooterDialog), findsOneWidget);
       expect(find.text(diagnosis.headline), findsWidgets);
       expect(find.text('Technical details'), findsOneWidget);
+      // What the device said stands above the steps, as after a connect
+      // from discovery.
+      expect(find.text('The safety monitor reported'), findsOneWidget);
+      expect(find.widgetWithText(SelectableText, raw), findsOneWidget);
     });
   });
 }

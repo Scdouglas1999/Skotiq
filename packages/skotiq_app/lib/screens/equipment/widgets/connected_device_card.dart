@@ -29,7 +29,6 @@ import '../../settings/widgets/settings_widgets.dart';
 import '../utils/device_error_subtitle.dart';
 import '../utils/meridian_flip_pointer.dart';
 import 'device_tile_width.dart';
-import '../utils/profile_mutation_epoch.dart';
 import '../utils/session_device_save.dart';
 import '../../../localization/skotiq_localizations.dart';
 import '../../../utils/guide_distance.dart';
@@ -39,9 +38,17 @@ import '../dialogs/fujifilm_disclaimer_dialog.dart';
 part 'connected_device_card/status_and_display.dart';
 part 'connected_device_card/actions_and_telemetry.dart';
 part 'connected_device_card/command_handlers.dart';
-part 'connected_device_card/dialogs_and_settings.dart';
 part 'connected_device_card/helper_widgets.dart';
-part 'connected_device_card/motion_dialogs.dart';
+part 'connected_device_card/camera.dart';
+part 'connected_device_card/mount.dart';
+part 'connected_device_card/focuser.dart';
+part 'connected_device_card/filter_wheel.dart';
+part 'connected_device_card/guider.dart';
+part 'connected_device_card/rotator.dart';
+part 'connected_device_card/dome.dart';
+part 'connected_device_card/weather.dart';
+part 'connected_device_card/safety_monitor.dart';
+part 'connected_device_card/cover_calibrator.dart';
 
 /// Narrow adapters keep the equipment card on the canonical weather-safety
 /// state machine while allowing the quick-action surface to be tested without
@@ -262,7 +269,6 @@ class _ConnectedDeviceCardState extends ConsumerState<ConnectedDeviceCard>
         slots: <DeviceType>{slot},
       );
       if (!mounted) return;
-      ref.read(profileMutationEpochProvider.notifier).state++;
       context.showSuccessSnackBar('Added to "${profile!.name}".');
     } catch (e) {
       if (!mounted) return;

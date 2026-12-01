@@ -1,82 +1,8 @@
-// Wide layout, shared panels and the guiding side panel.
+// The panels both layouts show: the guide star, the graph, the controls,
+// the calibration and the guider's own settings.
 part of '../guiding_screen.dart';
 
-mixin _GuidingDesktopSections
-    on ConsumerState<GuidingScreen>, _GuidingStateFields, _GuidingActions {
-  /// Left column width (06 §Guiding: three columns 224 / 1fr / 300).
-  static const double _leftColumnWidth = 224;
-
-  /// Right side-panel width (06 §Guiding; 05 §15 side panel without a strip).
-  static const double _sidePanelWidth = 300;
-
-  /// Below this the three columns cannot each hold their content, so the
-  /// screen reflows to the stacked tab layout rather than shrinking the graph
-  /// to a sliver. It is the shell's own layout breakpoint so the page agrees
-  /// with the chrome around it.
-  static const double _threeColumnMinWidth = SkotiqTokens.breakpointTablet;
-
-  Widget _buildDesktopLayout(
-    SkotiqColors colors,
-    bool isConnected,
-    Phd2State phd2State,
-    Phd2GuideStats guideStats,
-  ) {
-    return Row(
-      // The columns start at the same y: a Row centres its children by
-      // default, which left the shorter left column floating 34 px below the
-      // graph panel's top edge.
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            SkotiqTokens.space2xl,
-            SkotiqTokens.spaceXl,
-            0,
-            SkotiqTokens.space2xl,
-          ),
-          child: SizedBox(
-            width: _leftColumnWidth,
-            child: _buildLeftColumn(colors, isConnected, guideStats),
-          ),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              SkotiqTokens.spaceLg,
-              SkotiqTokens.spaceXl,
-              SkotiqTokens.spaceLg,
-              SkotiqTokens.space2xl,
-            ),
-            child: _buildGraphPanel(colors, guideStats),
-          ),
-        ),
-        SidePanel(
-          width: _sidePanelWidth,
-          child: _buildSidePanelContent(colors, isConnected, phd2State),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLeftColumn(
-    SkotiqColors colors,
-    bool isConnected,
-    Phd2GuideStats stats,
-  ) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildGuideStarPanel(colors, isConnected, stats),
-          const SizedBox(height: SkotiqTokens.spaceLg),
-          _buildTargetDisplayPanel(colors, stats),
-          const SizedBox(height: SkotiqTokens.spaceLg),
-          _buildStarStatisticsPanel(colors, stats),
-        ],
-      ),
-    );
-  }
-
+extension _GuidingSections on _GuidingScreenState {
   /// The guide-star preview: a square [well] inside a panel (06 §Guiding).
   Widget _buildGuideStarPanel(
     SkotiqColors colors,
@@ -160,9 +86,8 @@ mixin _GuidingDesktopSections
                   ),
                 )
                 .toList(),
-            // Absent error coalesced to 0 put the marker exactly on the
-            // bullseye while the guider was stopped with nothing measured,
-            // which reads as perfect guiding rather than as no reading.
+            // No marker without a measured error: a marker at 0 on the
+            // bullseye reads as perfect guiding, not as no reading.
             showCurrentError: currentError != null,
             currentRaError: shown(currentError?.raError ?? 0),
             currentDecError: shown(currentError?.decError ?? 0),
@@ -272,8 +197,8 @@ mixin _GuidingDesktopSections
       rmsTotal: hasRmsSamples ? shown(stats.rmsTotal) : null,
       rmsUnit: guideDistance(0, scale).unit,
       rmsHint: context.l10n.text('guideRmsWindowHint'),
-      onTimeScaleChanged: (scale) => setState(() => _timeScale = scale),
-      onYScaleChanged: (scale) => setState(() => _yScale = scale),
+      onTimeScaleChanged: _setTimeScale,
+      onYScaleChanged: _setYScale,
     );
 
     return SkotiqPanel(
@@ -291,73 +216,12 @@ mixin _GuidingDesktopSections
     );
   }
 
-  Widget _buildSidePanelContent(
-    SkotiqColors colors,
-    bool isConnected,
-    Phd2State phd2State,
-  ) {
-    final kind = ref.watch(guiderKindProvider);
-    final isPhd2Guider = kind == GuiderKind.phd2;
-
-    final brainButton = SkotiqButton(
-      key: TourTarget.guidingBrainButton.key,
-      label: isPhd2Guider
-          ? (_showBrainPanel ? 'Hide brain settings' : 'Brain settings')
-          : 'Guider settings',
-      icon: isPhd2Guider ? SkotiqIcons.brain : SkotiqIcons.settings,
-      variant: ButtonVariant.secondary,
-      size: ButtonSize.small,
-      onPressed: isPhd2Guider
-          ? () => setState(() => _showBrainPanel = !_showBrainPanel)
-          : () => context.go(AppRoute.equipment.path),
-    );
-
-    // The controls, calibration and the Brain toggle are one column that
-    // sizes to its content and scrolls as a whole. They were three flex
-    // slots: the controls scrolled inside a 3/8 slot, and the calibration's
-    // 2/8 slot ran on empty below its readouts down to a Brain button pinned
-    // at the bottom of the panel.
-    final sections = SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildControls(isConnected, phd2State),
-          const SizedBox(height: SidePanel.sectionGap),
-          _buildGuiderCalibration(colors, isConnected, phd2State),
-          // The demo guider has no settings to open.
-          if (kind != GuiderKind.demo) ...[
-            const SizedBox(height: SidePanel.sectionGap),
-            brainButton,
-          ],
-        ],
-      ),
-    );
-
-    // Top-aligned: SidePanel hands its content loose constraints inside a
-    // Row, which would centre a column shorter than the panel.
-    if (!(isPhd2Guider && _showBrainPanel)) {
-      return Align(alignment: Alignment.topCenter, child: sections);
-    }
-
-    // The Brain editor needs a bounded height of its own, so with it open the
-    // column above it shares the panel with it.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Flexible(flex: 2, child: sections),
-        const SizedBox(height: SidePanel.sectionGap),
-        Expanded(flex: 3, child: _buildBrainPanel(colors)),
-      ],
-    );
-  }
-
   Widget _buildControls(bool isConnected, Phd2State phd2State) {
     final controller = ref.read(phd2ControllerProvider);
 
     return GuideControlsPanel(
       key: TourTarget.guidingControls.key,
-      state: _mapPhd2State(phd2State),
+      state: phd2State,
       isConnected: isConnected,
       onStartGuiding: controller.startGuiding,
       onStopGuiding: () => ref.read(phd2ControllerProvider).stopGuiding(),
@@ -514,8 +378,7 @@ mixin _GuidingDesktopSections
               if (!isPhd2Guider) ...[
                 const SizedBox(height: SkotiqTokens.spaceSm),
                 Text(
-                  'Skotiq calibrates this guider each time guiding starts. '
-                  'Pulse and multi-star settings live under Equipment.',
+                  'Skotiq calibrates this guider each time guiding starts.',
                   style: SkotiqTypography.caption.copyWith(
                     color: colors.textMuted,
                   ),
@@ -528,19 +391,15 @@ mixin _GuidingDesktopSections
     );
   }
 
-  /// The guider in use is not PHD2, so PHD2's calibration and Brain controls do
-  /// not exist for it. One empty state, one button (05 §12).
+  /// An external guider has no PHD2 calibration or Brain controls; Equipment
+  /// configures it.
   Widget _buildNonPhd2GuiderInfo(SkotiqColors colors) {
-    final isBuiltin = ref.watch(guiderKindProvider) == GuiderKind.builtin;
     return SingleChildScrollView(
       child: EmptyState.compact(
-        icon: isBuiltin ? SkotiqIcons.guider : SkotiqIcons.settings,
-        title: isBuiltin ? 'Built-in guider' : 'External guider',
-        body: isBuiltin
-            ? 'Skotiq calibrates this guider itself. Pulse and multi-star '
-                'settings live under Equipment.'
-            : 'This guider exposes no PHD2 calibration or Brain controls. '
-                'Configure it from Equipment.',
+        icon: SkotiqIcons.settings,
+        title: 'External guider',
+        body: 'This guider exposes no PHD2 calibration or Brain controls. '
+            'Configure it from Equipment.',
         action: SkotiqButton(
           label: 'Open equipment',
           icon: SkotiqIcons.settings,
@@ -556,14 +415,11 @@ mixin _GuidingDesktopSections
     final brainParams = ref.watch(brainParamsProvider);
     final guiderState = ref.watch(guiderStateProvider);
 
-    // BrainParamsNotifier only ever calls fetch() while PHD2 itself is
-    // connected (brain_and_calibration.dart: connected && deviceId ==
-    // kPhd2CanonicalId), and it resets to `loading` on every disconnect. So
-    // outside that window `loading` does NOT mean "values are on the way" — it
-    // means no request will ever be made. Rendering the shimmer there left six
-    // grey rows pulsing indefinitely with no values, no message and no error,
-    // and the panel's real error branch (with its Retry button) is unreachable
-    // because nothing ever throws. Say what is actually true instead.
+    // BrainParamsNotifier fetches only while PHD2 itself is connected
+    // (brain_and_calibration.dart: connected && deviceId == kPhd2CanonicalId)
+    // and resets to `loading` on every disconnect. Outside that window
+    // `loading` means no request will be made, so the panel says so instead of
+    // showing a shimmer.
     final canFetchBrainParams =
         guiderState.connectionState == DeviceConnectionState.connected &&
             guiderState.deviceId == kPhd2CanonicalId;

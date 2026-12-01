@@ -141,14 +141,9 @@ class CapturePanel extends ConsumerWidget {
               value: exposureSettings.exposureTime.toStringAsFixed(1),
               suffix: 's',
               semanticLabel: 'Exposure seconds',
-              onChanged: (value) {
-                final parsed = double.tryParse(value);
-                if (parsed != null && parsed > 0) {
-                  ref.read(manualExposureSettingsUpdaterProvider).update(
-                        exposureSettings.copyWith(exposureTime: parsed),
-                      );
-                }
-              },
+              onChanged: (value) => ref
+                  .read(manualExposureSettingsUpdaterProvider)
+                  .setExposureText(value),
             ),
           ),
           const SizedBox(height: FormRow.rowGap),
@@ -222,15 +217,9 @@ class CapturePanel extends ConsumerWidget {
                         gainField: (_) => InlineNumberField(
                           value: exposureSettings.gain.toString(),
                           semanticLabel: 'Gain',
-                          onChanged: (value) {
-                            final parsed = int.tryParse(value);
-                            if (parsed != null && parsed >= 0) {
-                              ref
-                                  .read(manualExposureSettingsUpdaterProvider)
-                                  .update(
-                                      exposureSettings.copyWith(gain: parsed));
-                            }
-                          },
+                          onChanged: (value) => ref
+                              .read(manualExposureSettingsUpdaterProvider)
+                              .setGainText(value),
                         ),
                       ),
                     ),
@@ -241,15 +230,9 @@ class CapturePanel extends ConsumerWidget {
                       child: InlineNumberField(
                         value: exposureSettings.offset.toString(),
                         semanticLabel: 'Offset',
-                        onChanged: (value) {
-                          final parsed = int.tryParse(value);
-                          if (parsed != null && parsed >= 0) {
-                            ref
-                                .read(manualExposureSettingsUpdaterProvider)
-                                .update(
-                                    exposureSettings.copyWith(offset: parsed));
-                          }
-                        },
+                        onChanged: (value) => ref
+                            .read(manualExposureSettingsUpdaterProvider)
+                            .setOffsetText(value),
                       ),
                     ),
                 ],

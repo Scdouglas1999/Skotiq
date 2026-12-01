@@ -5,9 +5,6 @@ part 'phd2_models.freezed.dart';
 part 'phd2_models.g.dart';
 
 /// The `AppState` PHD2 itself reports, as carried on `phd2StateProvider`.
-///
-/// Distinct from [Phd2GuidingState], which folds "not connected" into the same
-/// enum for the guiding screen's state machine.
 enum Phd2State {
   stopped,
   selected,
@@ -57,95 +54,27 @@ extension Phd2StateSession on Phd2State {
   };
 }
 
-/// PHD2 guiding state — canonical home for the guiding-screen state machine.
-/// `stopped` matches `Phd2State.stopped`: connected to PHD2 but not actively
-/// looping/calibrating/guiding.
-enum Phd2GuidingState {
-  disconnected,
-  stopped,
-  calibrating,
-  guiding,
-  looping,
-  paused,
-  settling,
-  lostLock,
-
-  /// PHD2 is connected but reported a state we could not classify. Treated as
-  /// possibly-live: the controls offer Stop, never an enabled Start. Mirrors
-  /// [Phd2State.unknown].
-  unknown,
-}
-
-extension Phd2GuidingStateExtension on Phd2GuidingState {
-  String get displayName {
-    switch (this) {
-      case Phd2GuidingState.disconnected:
-        return 'Disconnected';
-      case Phd2GuidingState.stopped:
-        return 'Stopped';
-      case Phd2GuidingState.calibrating:
-        return 'Calibrating';
-      case Phd2GuidingState.guiding:
-        return 'Guiding';
-      case Phd2GuidingState.looping:
-        return 'Looping';
-      case Phd2GuidingState.paused:
-        return 'Paused';
-      case Phd2GuidingState.settling:
-        return 'Settling';
-      case Phd2GuidingState.lostLock:
-        return 'Lost Lock';
-      case Phd2GuidingState.unknown:
-        return 'Unknown';
-    }
-  }
-
-  bool get isActive =>
-      this == Phd2GuidingState.guiding ||
-      this == Phd2GuidingState.calibrating ||
-      this == Phd2GuidingState.looping ||
-      this == Phd2GuidingState.settling;
-}
-
-/// Single source of truth for what a guider command surface may offer in each
-/// state. Both the desktop and mobile guiding controls (which share
-/// `GuideControlsPanel`) drive their enable/label logic from these getters so
-/// the two surfaces can never disagree about, e.g., whether Start is legal.
+/// What a guider command surface may offer in each state. The desktop and
+/// phone guiding controls share `GuideControlsPanel` and read these, so the
+/// two cannot disagree about, e.g., whether Start is legal.
 ///
-/// Design rules:
-///   * Start is legal ONLY from a truly idle-but-connected state ([stopped]).
-///     Paused / calibrating / settling / looping / lost-lock / unknown are all
-///     live or transitional and must NEVER offer an enabled Start.
-///   * Stop is legal from every live/transitional/uncertain state — it is the
-///     safe direction and must work from Paused and Lost Lock too.
-///   * unknown is treated as possibly-live: Stop yes, Start no.
-extension Phd2GuidingCapabilities on Phd2GuidingState {
-  /// A guiding session (or looping) is running or transitioning.
-  bool get isBusyPhase =>
-      this == Phd2GuidingState.guiding ||
-      this == Phd2GuidingState.calibrating ||
-      this == Phd2GuidingState.looping ||
-      this == Phd2GuidingState.settling ||
-      this == Phd2GuidingState.paused ||
-      this == Phd2GuidingState.lostLock ||
-      this == Phd2GuidingState.unknown;
+/// Start and Loop are legal only from an idle connected guider ([stopped], or
+/// [selected]: a star chosen but not guiding). Every live, transitional or
+/// unknown state offers Stop and never Start: an unknown state may be live.
+extension Phd2GuidingCapabilities on Phd2State {
+  bool get _idle => this == Phd2State.stopped || this == Phd2State.selected;
 
-  /// Calibration or settle is in progress — a hand-off phase where issuing new
-  /// commands (other than Stop) is unsafe.
-  bool get isTransitional =>
-      this == Phd2GuidingState.calibrating || this == Phd2GuidingState.settling;
+  bool get canStart => _idle;
 
-  bool get canStart => this == Phd2GuidingState.stopped;
+  bool get canStop => !_idle;
 
-  bool get canStop => isBusyPhase;
+  bool get canPause => this == Phd2State.guiding;
 
-  bool get canPause => this == Phd2GuidingState.guiding;
+  bool get canResume => this == Phd2State.paused;
 
-  bool get canResume => this == Phd2GuidingState.paused;
+  bool get canDither => this == Phd2State.guiding;
 
-  bool get canDither => this == Phd2GuidingState.guiding;
-
-  bool get canLoop => this == Phd2GuidingState.stopped;
+  bool get canLoop => _idle;
 }
 
 /// Thrown when a guiding command is rejected because another command is

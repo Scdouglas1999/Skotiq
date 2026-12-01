@@ -27,10 +27,10 @@ import '../../utils/guider_state_label.dart';
 import '../../router/app_routes.dart';
 import '../../utils/snackbar_helper.dart';
 
-part 'guiding_screen_parts/state_fields.dart';
-part 'guiding_screen_parts/desktop_sections.dart';
-part 'guiding_screen_parts/mobile_sections.dart';
 part 'guiding_screen_parts/actions.dart';
+part 'guiding_screen_parts/sections.dart';
+part 'guiding_screen_parts/wide_layout.dart';
+part 'guiding_screen_parts/narrow_layout.dart';
 
 /// Full guiding interface (06 §Guiding).
 ///
@@ -47,17 +47,55 @@ class GuidingScreen extends ConsumerStatefulWidget {
 }
 
 class _GuidingScreenState extends ConsumerState<GuidingScreen>
-    with
-        SingleTickerProviderStateMixin,
-        _GuidingStateFields,
-        _GuidingActions,
-        _GuidingDesktopSections,
-        _GuidingMobileSections {
+    with SingleTickerProviderStateMixin {
+  GraphTimeScale _timeScale = GraphTimeScale.fiveMinutes;
+  GraphYScale _yScale = GraphYScale.two;
+
+  /// The side panel shows the guider's own settings: PHD2's Brain, or the
+  /// built-in guider's settings.
+  bool _showSettingsPanel = false;
+
+  late TabController _tabController;
+
+  /// True when the viewport cannot hold the three columns.
+  ///
+  /// Two ways in: a phone in either orientation, and a window narrower than
+  /// the three columns, where 224 + 300 of fixed columns plus the gutters
+  /// leave the graph a sliver and a sliver of a plot is worse than a reflow.
+  bool _isNarrowViewport(BuildContext context) {
+    return ShellLayout.of(context).isPhone ||
+        MediaQuery.sizeOf(context).width <
+            _GuidingWideLayout._threeColumnMinWidth;
+  }
+
+  void _selectTab(int index) {
+    _tabController.index = index;
+    setState(() {});
+  }
+
+  void _toggleSettingsPanel() =>
+      setState(() => _showSettingsPanel = !_showSettingsPanel);
+
+  void _setTimeScale(GraphTimeScale scale) =>
+      setState(() => _timeScale = scale);
+
+  void _setYScale(GraphYScale scale) => setState(() => _yScale = scale);
+
+  /// The built-in guider's settings: the Settings tab on a narrow viewport,
+  /// the side panel otherwise.
+  void _showBuiltinSettings(bool narrow) {
+    if (narrow) {
+      _selectTab(_GuidingNarrowLayout._settingsTab);
+    } else {
+      setState(() => _showSettingsPanel = true);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: _GuidingMobileSections._narrowTabs.length,
+      length: _GuidingNarrowLayout._narrowTabs.length,
       vsync: this,
     );
   }
@@ -175,7 +213,7 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
       if (!(narrow && phd2State == Phd2State.stopped))
         SkotiqChip(
           label: context.l10n.text(guiderStateLabel(phd2State).$1),
-          tone: _getStateTone(phd2State),
+          tone: guiderStateChipTone(phd2State),
           dot: true,
         ),
       if (narrow)
@@ -201,9 +239,13 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
       SkotiqIconButton(
         icon: SkotiqIcons.settings,
         tooltip: isPhd2Guider ? 'PHD2 connection settings' : 'Guider settings',
-        onPressed: () => isPhd2Guider
-            ? _showConnectionDialog()
-            : context.go(AppRoute.equipment.path),
+        onPressed: () => switch (_selectedGuiderKind()) {
+          GuiderKind.phd2 => _showConnectionDialog(),
+          GuiderKind.builtin => _showBuiltinSettings(narrow),
+          GuiderKind.demo ||
+          GuiderKind.external =>
+            context.go(AppRoute.equipment.path),
+        },
       ),
     ];
   }
