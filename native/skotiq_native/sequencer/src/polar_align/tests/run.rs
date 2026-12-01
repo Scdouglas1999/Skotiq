@@ -86,6 +86,11 @@ struct TiltedRig {
     cancel: Arc<AtomicBool>,
     /// Exposures still to fail before the camera delivers.
     failing_exposures: AtomicUsize,
+    /// How long the camera takes to deliver a frame.
+    frame_time: std::time::Duration,
+    /// Solves so far, and the one (counted from 1) that finds no solution.
+    solves: AtomicUsize,
+    failing_solve: Option<usize>,
 }
 
 impl TiltedRig {
@@ -114,6 +119,9 @@ impl TiltedRig {
             stop_after: 3,
             cancel,
             failing_exposures: AtomicUsize::new(0),
+            frame_time: std::time::Duration::ZERO,
+            solves: AtomicUsize::new(0),
+            failing_solve: None,
         }
     }
 
@@ -187,6 +195,7 @@ impl CameraOps for TiltedRig {
         {
             return Err(DeviceError::Failed("USB transfer timed out".into()));
         }
+        tokio::time::sleep(self.frame_time).await;
         let mut frame = ImageData {
             width: 8,
             height: 8,
@@ -219,6 +228,9 @@ impl PlateSolveOps for TiltedRig {
     fn astap_catalog_found(&self) -> bool {
         true
     }
+    fn plate_solver_name(&self) -> Option<String> {
+        Some("TestSolver".into())
+    }
     async fn plate_solve(
         &self,
         _image: &ImageData,
@@ -239,6 +251,10 @@ impl PlateSolveOps for TiltedRig {
         .await
     }
     async fn plate_solve_frame(&self, request: FrameSolve<'_>) -> DeviceResult<PlateSolveResult> {
+        let solve = self.solves.fetch_add(1, Ordering::Relaxed) + 1;
+        if self.failing_solve == Some(solve) {
+            return Err(DeviceError::Failed("No solution".into()));
+        }
         let at = request.image.metadata.timestamp;
         let (center, up) = self.sky(at);
         let toward_up = unit([
@@ -405,5 +421,118 @@ async fn in_a_sequence_a_dropped_frame_is_retried_and_the_run_measures_on() {
         "read ({:.1}, {:.1}) for an axis {alt}' high, {az}' east",
         measured.altitude_error,
         measured.azimuth_error
+    );
+}
+
+/// Every status line a run sends.
+#[derive(Default)]
+struct Recorded(Mutex<Vec<PolarAlignStatus>>);
+
+impl PolarAlignReport for Recorded {
+    fn status(&self, status: PolarAlignStatus) {
+        self.0.lock().unwrap().push(status);
+    }
+    fn image(&self, _image: PolarAlignmentImageData) {}
+}
+
+/// Each frame of the run says what the rig is doing and since when:
+/// exposing for the exposure time, downloading once that has passed without
+/// the frame, then solving with the solver's name. Adjustment frames are
+/// numbered, carry when the last one solved, and a frame that did not solve
+/// says so before the pause.
+#[tokio::test]
+async fn every_frame_states_exposing_downloading_and_solving_with_times() {
+    use crate::polar_align::{PolarAlignActivity as A, PolarAlignStep};
+
+    let cancel = Arc::new(AtomicBool::new(false));
+    let mut rig = TiltedRig::new(20.0, 30.0, true, cancel.clone());
+    rig.frame_time = std::time::Duration::from_millis(150);
+    // The fourth solve is the first adjustment frame's.
+    rig.failing_solve = Some(4);
+    let rig = Arc::new(rig);
+    let mut run = RunShared::new(rig.clone());
+    run.rig.camera_id = Some("camera".into());
+    run.rig.mount_id = Some("mount".into());
+    run.rig.latitude = Some(LATITUDE);
+    run.rig.longitude = Some(LONGITUDE);
+    let ctx = InstructionContext::new(run, cancel);
+    let config = PolarAlignConfig {
+        step_size: 30.0,
+        exposure_time: 0.05,
+        binning: Some(2),
+        auto_complete_threshold: 0.0,
+        ..PolarAlignConfig::default()
+    };
+    let report = Recorded::default();
+    let result = perform_polar_alignment(&config, &ctx, &report).await;
+    assert_eq!(result.status, NodeStatus::Cancelled, "{:?}", result.message);
+
+    let statuses = report.0.lock().unwrap().clone();
+    let of = |step: PolarAlignStep, point: i32, iteration: u32| -> Vec<PolarAlignStatus> {
+        statuses
+            .iter()
+            .filter(|s| {
+                (s.step == step || step == PolarAlignStep::Adjust && s.point == 0)
+                    && s.point == point
+                    && s.iteration == iteration
+            })
+            .cloned()
+            .collect()
+    };
+    let activities =
+        |list: &[PolarAlignStatus]| -> Vec<Option<A>> { list.iter().map(|s| s.activity).collect() };
+
+    let capture = of(PolarAlignStep::Capture, 2, 0);
+    assert_eq!(
+        activities(&capture),
+        [Some(A::Exposing), Some(A::Downloading)]
+    );
+    assert_eq!(capture[0].duration_secs, Some(0.05));
+    assert!(
+        capture[1].since - capture[0].since >= chrono::Duration::milliseconds(50),
+        "downloading began {:?} after exposing",
+        capture[1].since - capture[0].since
+    );
+    let solve = of(PolarAlignStep::Solve, 2, 0);
+    assert_eq!(activities(&solve), [Some(A::Solving)]);
+    assert_eq!(solve[0].solver.as_deref(), Some("TestSolver"));
+    assert!(solve[0].since >= capture[1].since);
+
+    let failed = of(PolarAlignStep::Adjust, 0, 1);
+    assert_eq!(
+        activities(&failed),
+        [
+            Some(A::Exposing),
+            Some(A::Downloading),
+            Some(A::Solving),
+            Some(A::Retrying)
+        ],
+        "{:?}",
+        failed.iter().map(|s| &s.text).collect::<Vec<_>>()
+    );
+    assert!(
+        failed[3].text.contains("Frame 1 did not solve"),
+        "{}",
+        failed[3].text
+    );
+    assert_eq!(failed[3].duration_secs, Some(2.0));
+    assert!(failed.iter().all(|s| s.last_solved.is_none()));
+
+    let solved = of(PolarAlignStep::Adjust, 0, 2);
+    assert_eq!(
+        activities(&solved)[..3],
+        [Some(A::Exposing), Some(A::Downloading), Some(A::Solving)]
+    );
+    let result_line = solved.last().expect("the frame's result");
+    assert_eq!(result_line.activity, None, "{}", result_line.text);
+    let landed = result_line.last_solved.expect("frame 2 solved");
+    assert!(landed >= solved[2].since);
+
+    let next = of(PolarAlignStep::Adjust, 0, 3);
+    assert_eq!(next[0].activity, Some(A::Exposing));
+    assert_eq!(
+        next[0].last_solved,
+        Some(landed),
+        "the next frame keeps the last solve's time"
     );
 }

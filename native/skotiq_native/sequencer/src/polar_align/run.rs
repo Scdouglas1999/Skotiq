@@ -9,8 +9,8 @@ use super::solve::{
     adjustment_binning, adjustment_solve_hint, polar_solve_downsample, read_polar_solve_hint,
 };
 use super::{
-    polar_mid_exposure, FramePreview, PolarAlignConfig, PolarAlignReport, PolarAlignResult,
-    PolarAlignStatus, PolarAlignStep,
+    polar_mid_exposure, FramePreview, PolarAlignActivity, PolarAlignConfig, PolarAlignReport,
+    PolarAlignResult, PolarAlignStatus, PolarAlignStep,
 };
 use crate::device_ops::{ExposureRequest, FrameSolve, ImageData, PlateSolveResult};
 use crate::instructions::{
@@ -69,6 +69,43 @@ struct ThreePointRun<'a> {
     /// What a cancel says: "Cancelled by user" while measuring, "Stopped"
     /// once adjusting.
     stop_words: &'static str,
+    /// The adjustment frame in flight, from 1; 0 while measuring.
+    iteration: u32,
+    /// When the last adjustment frame solved.
+    last_solved: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+/// Where in the run a frame is taken: a measurement point, or an adjustment
+/// frame.
+#[derive(Clone, Copy)]
+enum FrameOf {
+    Point(u8),
+    Adjustment(u32),
+}
+
+impl FrameOf {
+    fn step(self, measuring: PolarAlignStep) -> PolarAlignStep {
+        match self {
+            Self::Point(_) => measuring,
+            Self::Adjustment(_) => PolarAlignStep::Adjust,
+        }
+    }
+
+    fn point(self) -> i32 {
+        match self {
+            Self::Point(point) => i32::from(point),
+            Self::Adjustment(_) => 0,
+        }
+    }
+}
+
+impl std::fmt::Display for FrameOf {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Point(point) => write!(f, "point {point}/3"),
+            Self::Adjustment(frame) => write!(f, "frame {frame}"),
+        }
+    }
 }
 
 #[async_trait::async_trait]
@@ -148,9 +185,38 @@ enum StageEnd {
 }
 
 impl ThreePointRun<'_> {
+    fn status(
+        &self,
+        step: PolarAlignStep,
+        point: i32,
+        text: impl Into<String>,
+    ) -> PolarAlignStatus {
+        PolarAlignStatus {
+            iteration: self.iteration,
+            last_solved: self.last_solved,
+            ..PolarAlignStatus::new(step, point, text)
+        }
+    }
+
     fn say(&self, step: PolarAlignStep, point: i32, text: impl Into<String>) {
-        self.report
-            .status(PolarAlignStatus::new(step, point, text.into()));
+        self.report.status(self.status(step, point, text));
+    }
+
+    /// A status saying what the rig is doing from now, and for how long it
+    /// is meant to.
+    fn doing(
+        &self,
+        step: PolarAlignStep,
+        point: i32,
+        activity: PolarAlignActivity,
+        duration_secs: Option<f64>,
+        text: impl Into<String>,
+    ) {
+        self.report.status(PolarAlignStatus {
+            activity: Some(activity),
+            duration_secs,
+            ..self.status(step, point, text)
+        });
     }
 
     fn cancelled(ctx: &InstructionContext) -> bool {
@@ -174,33 +240,72 @@ impl ThreePointRun<'_> {
     }
 
     /// A frame at `site` with the run's camera retries; `Ok(None)` when the
-    /// run was stopped while it was taken.
+    /// run was stopped while it was taken. Says the camera is exposing, and
+    /// once the exposure time has passed without the frame, downloading.
     async fn capture(
         &self,
         ctx: &InstructionContext,
+        frame: FrameOf,
         site: CaptureSite,
         binning: i32,
         what: &str,
     ) -> Result<Option<ImageData>, String> {
+        let exposure_secs = self.config.exposure_time.max(0.0);
+        let (step, point) = (frame.step(PolarAlignStep::Capture), frame.point());
+        self.doing(
+            step,
+            point,
+            PolarAlignActivity::Exposing,
+            Some(exposure_secs),
+            format!("Exposing {frame} ({exposure_secs:.0} s)..."),
+        );
         let request = ExposureRequest::new(&self.camera_id, self.config.exposure_time)
             .gain(self.config.gain)
             .offset(self.config.offset)
             .binning(binning, binning);
-        match take_frame(ctx, site, request, what).await {
+        let taken = take_frame(ctx, site, request, what);
+        tokio::pin!(taken);
+        let taken = tokio::select! {
+            biased;
+            taken = &mut taken => taken,
+            () = tokio::time::sleep(Duration::from_secs_f64(exposure_secs)) => {
+                self.doing(
+                    step,
+                    point,
+                    PolarAlignActivity::Downloading,
+                    None,
+                    format!("Downloading {frame}..."),
+                );
+                taken.await
+            }
+        };
+        match taken {
             Ok(image) => Ok(Some(image)),
             Err(FrameEnd::Stopped { .. } | FrameEnd::Cancelled) => Ok(None),
             Err(FrameEnd::Failed(failure)) => Err(failure.into_error().to_string()),
         }
     }
 
+    /// Plate solve `image`, saying so with the solver's name.
     async fn solve(
         &self,
         ctx: &InstructionContext,
+        frame: FrameOf,
         what: &str,
         image: &ImageData,
         binning: i32,
         position: Option<crate::device_ops::SolveCone>,
     ) -> Result<PlateSolveResult, String> {
+        let solver = ctx.run.device_ops.plate_solver_name();
+        let text = match &solver {
+            Some(name) => format!("Plate solving {frame} with {name}..."),
+            None => format!("Plate solving {frame}..."),
+        };
+        self.report.status(PolarAlignStatus {
+            activity: Some(PolarAlignActivity::Solving),
+            solver,
+            ..self.status(frame.step(PolarAlignStep::Solve), frame.point(), text)
+        });
         ctx.run
             .device_ops
             .plate_solve_frame(FrameSolve {
@@ -240,15 +345,11 @@ impl ThreePointRun<'_> {
             return Ok(StageEnd::Cancelled);
         }
 
-        self.say(
-            PolarAlignStep::Capture,
-            p,
-            format!("Capturing point {point}/3..."),
-        );
         let taken_at = polar_mid_exposure(chrono::Utc::now(), self.config.exposure_time);
         let Some(image) = self
             .capture(
                 ctx,
+                FrameOf::Point(point),
                 CaptureSite::PolarAlignMeasure,
                 self.binning,
                 &format!("on polar alignment point {point}"),
@@ -278,11 +379,6 @@ impl ThreePointRun<'_> {
             return Ok(StageEnd::Cancelled);
         }
 
-        self.say(
-            PolarAlignStep::Solve,
-            p,
-            format!("Plate solving point {point}/3..."),
-        );
         let preview = FramePreview::of(&image).await;
         if let Some(preview) = &preview {
             preview.emit_to(self.report, None, None, p, "measuring");
@@ -290,7 +386,14 @@ impl ThreePointRun<'_> {
 
         let hint = read_polar_solve_hint(device_ops, &self.mount_id).await;
         let solved = self
-            .solve(ctx, &format!("point {point}"), &image, self.binning, hint)
+            .solve(
+                ctx,
+                FrameOf::Point(point),
+                &format!("point {point}"),
+                &image,
+                self.binning,
+                hint,
+            )
             .await?;
 
         self.points.push(AlignmentPoint {
@@ -323,17 +426,21 @@ impl ThreePointRun<'_> {
             return Ok(StageEnd::Next);
         }
         if self.config.manual_rotation {
-            self.say(
+            self.doing(
                 PolarAlignStep::RotateByHand,
                 p,
+                PolarAlignActivity::RotatingByHand,
+                Some(MANUAL_ROTATION_WAIT.as_secs_f64()),
                 format!("Rotate mount {}° and wait...", self.config.step_size as i32),
             );
             tokio::time::sleep(MANUAL_ROTATION_WAIT).await;
             return Ok(StageEnd::Next);
         }
-        self.say(
+        self.doing(
             PolarAlignStep::Rotate,
             p,
+            PolarAlignActivity::Slewing,
+            None,
             format!("Slewing to point {}...", point + 1),
         );
         match rotate_for_next_point(
@@ -355,9 +462,11 @@ impl ThreePointRun<'_> {
 
     /// The axis from the three points, checked against the pole.
     async fn fit_axis(&self, ctx: &InstructionContext) -> Result<math::MountAxisFit, String> {
-        self.say(
+        self.doing(
             PolarAlignStep::Calculate,
             3,
+            PolarAlignActivity::Calculating,
+            None,
             "Calculating polar alignment error...",
         );
         // The simulator renders a sky without an atmosphere: correcting its
@@ -453,11 +562,13 @@ impl ThreePointRun<'_> {
                 return Ok(StageEnd::Cancelled);
             }
 
-            self.say(PolarAlignStep::Adjust, 0, "Capturing...");
+            self.iteration += 1;
+            let frame = FrameOf::Adjustment(self.iteration);
             let frame_time = polar_mid_exposure(chrono::Utc::now(), self.config.exposure_time);
             let captured = self
                 .capture(
                     ctx,
+                    frame,
                     CaptureSite::PolarAlignAdjust,
                     binning,
                     "on a polar alignment adjustment frame",
@@ -478,18 +589,15 @@ impl ThreePointRun<'_> {
                         self.binning
                     );
                     binning = self.binning;
+                    self.iteration -= 1;
                     continue;
                 }
                 Err(e) => {
                     consecutive_failures += 1;
                     tracing::warn!("Capture failed in adjustment loop: {}", e);
-                    self.say(
-                        PolarAlignStep::Adjust,
-                        0,
-                        format!(
-                            "Capture failed: {} (retry {}/{})",
-                            e, consecutive_failures, MAX_ADJUSTMENT_FAILURES
-                        ),
+                    self.retrying(
+                        format!("Frame {} was not captured: {}", self.iteration, e),
+                        consecutive_failures,
                     );
                     give_up_after(consecutive_failures)?;
                     tokio::time::sleep(FAILURE_RETRY_PAUSE).await;
@@ -506,7 +614,6 @@ impl ThreePointRun<'_> {
                 preview.emit_to(self.report, None, None, 0, "adjusting");
             }
 
-            self.say(PolarAlignStep::Adjust, 0, "Solving...");
             let mount_hint = match last_solved {
                 Some(_) => None,
                 None => read_polar_solve_hint(device_ops, &self.mount_id).await,
@@ -514,6 +621,7 @@ impl ThreePointRun<'_> {
             let solved = match self
                 .solve(
                     ctx,
+                    frame,
                     "the adjustment frame",
                     &image,
                     binning,
@@ -528,13 +636,9 @@ impl ThreePointRun<'_> {
                     // completion hold starts again from the next solved one.
                     below_threshold_since = None;
                     tracing::warn!("Plate solve failed in adjustment loop: {}", e);
-                    self.say(
-                        PolarAlignStep::Adjust,
-                        0,
-                        format!(
-                            "Solve failed: {} (retry {}/{})",
-                            e, consecutive_failures, MAX_ADJUSTMENT_FAILURES
-                        ),
+                    self.retrying(
+                        format!("Frame {} did not solve: {}", self.iteration, e),
+                        consecutive_failures,
                     );
                     give_up_after(consecutive_failures)?;
                     tokio::time::sleep(FAILURE_RETRY_PAUSE).await;
@@ -543,6 +647,7 @@ impl ThreePointRun<'_> {
             };
             consecutive_failures = 0;
             last_solved = Some((solved.ra_degrees, solved.dec_degrees));
+            self.last_solved = Some(chrono::Utc::now());
             if let Some(preview) = &preview {
                 preview.emit_to(
                     self.report,
@@ -665,6 +770,20 @@ impl ThreePointRun<'_> {
         }
     }
 
+    /// Say an adjustment frame failed and the next one follows the pause.
+    fn retrying(&self, what: String, consecutive_failures: i32) {
+        self.doing(
+            PolarAlignStep::Adjust,
+            0,
+            PolarAlignActivity::Retrying,
+            Some(FAILURE_RETRY_PAUSE.as_secs_f64()),
+            format!(
+                "{what}. Next frame in {} s (retry {consecutive_failures}/{MAX_ADJUSTMENT_FAILURES})",
+                FAILURE_RETRY_PAUSE.as_secs()
+            ),
+        );
+    }
+
     async fn publish_error(&self, ctx: &InstructionContext, result: &PolarAlignResult) {
         if let Err(e) = ctx.run.device_ops.polar_align_update(result).await {
             tracing::warn!("Failed to send polar align update: {}", e);
@@ -720,6 +839,8 @@ pub async fn perform_polar_alignment(
         points: Vec::new(),
         terminal: None,
         stop_words: "Cancelled by user",
+        iteration: 0,
+        last_solved: None,
     };
     let progress = NoopProgressReporter;
     static SINK: NullCheckpointSink = NullCheckpointSink;

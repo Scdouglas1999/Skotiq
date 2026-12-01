@@ -3,7 +3,7 @@
 //! rotation between the three measurement points. Both wait for the mount to
 //! settle and both stop the mount before returning on a cancel.
 
-use super::{PolarAlignReport, PolarAlignStatus, PolarAlignStep};
+use super::{PolarAlignActivity, PolarAlignReport, PolarAlignStatus, PolarAlignStep};
 use crate::device_ops::DeviceOps;
 use crate::instructions::InstructionContext;
 use std::sync::atomic::Ordering;
@@ -79,14 +79,17 @@ pub async fn slew_to_pole_region(
     let lst = local_sidereal_time(julian_day(&chrono::Utc::now()), longitude_deg);
     let (target_ra_h, target_dec) = pole_region_target(lst, is_north, rotate_east);
 
-    report.status(PolarAlignStatus::new(
-        PolarAlignStep::SlewToPole,
-        0,
-        format!(
-            "Slewing to pole region (RA {:.2}h, Dec {:.0}°)...",
-            target_ra_h, target_dec
-        ),
-    ));
+    report.status(PolarAlignStatus {
+        activity: Some(PolarAlignActivity::Slewing),
+        ..PolarAlignStatus::new(
+            PolarAlignStep::SlewToPole,
+            0,
+            format!(
+                "Slewing to pole region (RA {:.2}h, Dec {:.0}°)...",
+                target_ra_h, target_dec
+            ),
+        )
+    });
 
     if cancelled(ctx) {
         return Ok(SlewOutcome::Cancelled);
