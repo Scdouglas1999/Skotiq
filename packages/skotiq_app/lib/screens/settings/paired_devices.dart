@@ -7,10 +7,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
-import 'package:skotiq_remote_protocol/host_stores.dart';
 
 import '../../localization/skotiq_localizations.dart';
 import '../../utils/snackbar_helper.dart';
+import '../../services/host_pairing_store.dart';
 import 'pairing_qr.dart';
 import 'widgets/settings_widgets.dart';
 
@@ -311,7 +311,7 @@ class _PairedDevicesSection extends ConsumerWidget {
   Widget _buildDeviceListItem(
     BuildContext context,
     WidgetRef ref,
-    PairedDevice device, {
+    PairedDeviceRecord device, {
     required bool enabled,
   }) {
     final colors = SkotiqColors.of(context);
@@ -479,7 +479,7 @@ class _PairedDevicesSection extends ConsumerWidget {
             : 'Unrecognized device type ($deviceType)',
       };
 
-  String _deviceStatus(PairedDevice device) {
+  String _deviceStatus(PairedDeviceRecord device) {
     if (!device.isActive) {
       return 'Revoked';
     }
@@ -501,7 +501,7 @@ class _PairedDevicesSection extends ConsumerWidget {
   /// Neutral, not the accent, for a device that has never been seen: nothing
   /// about that row is a positive signal, and a blue badge read as "this
   /// device is good to go".
-  ChipTone _deviceStatusTone(PairedDevice device) {
+  ChipTone _deviceStatusTone(PairedDeviceRecord device) {
     if (!device.isActive) {
       return ChipTone.error;
     }
@@ -545,7 +545,7 @@ class _PairedDevicesSection extends ConsumerWidget {
   }
 
   void _showRenameDialog(
-      BuildContext context, WidgetRef ref, PairedDevice device) {
+      BuildContext context, WidgetRef ref, PairedDeviceRecord device) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => _RenameDeviceDialog(
@@ -558,7 +558,7 @@ class _PairedDevicesSection extends ConsumerWidget {
   }
 
   void _showRevokeDialog(
-      BuildContext context, WidgetRef ref, PairedDevice device) {
+      BuildContext context, WidgetRef ref, PairedDeviceRecord device) {
     _showDeviceActionDialog(
       context,
       titleKey: 'pairingRevokeTitle',
@@ -573,7 +573,7 @@ class _PairedDevicesSection extends ConsumerWidget {
   }
 
   void _showDeleteDialog(
-      BuildContext context, WidgetRef ref, PairedDevice device) {
+      BuildContext context, WidgetRef ref, PairedDeviceRecord device) {
     _showDeviceActionDialog(
       context,
       titleKey: 'pairingDeleteTitle',
@@ -599,7 +599,7 @@ class _PairedDevicesSection extends ConsumerWidget {
   void _showRevokeAllDialog(
     BuildContext context,
     WidgetRef ref,
-    List<PairedDevice> devices,
+    List<PairedDeviceRecord> devices,
   ) {
     final single = devices.length == 1 ? devices.single : null;
     _showConfirmDialog(
@@ -626,7 +626,7 @@ class _PairedDevicesSection extends ConsumerWidget {
     required String bodyKey,
     required String confirmKey,
     required String errorKey,
-    required PairedDevice device,
+    required PairedDeviceRecord device,
     required ButtonVariant variant,
     required Future<bool> Function() action,
   }) {

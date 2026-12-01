@@ -22,7 +22,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/host_stores.dart' show PairedDevice;
+import 'package:skotiq_remote_protocol/wire.dart' show PairedDeviceRecord;
 
 import '../../harness/harness.dart';
 
@@ -91,7 +91,7 @@ List<Override> _overrides() => [
         SecretsStore(InMemorySecureKeyValueStore()),
       ),
       pairedDesktopReaderProvider.overrideWithValue(
-        () async => const <PairedDevice>[],
+        () async => const <PairedDeviceRecord>[],
       ),
       // The real filesystem answers this one — the whole point is that the
       // blocker the page reports stops being true partway through. Asked

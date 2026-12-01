@@ -22,7 +22,7 @@ final _hostVerdict = WeatherSafetyState(
 
 void main() {
   test('a linked client fills the host verdict from the runtime state, '
-      'before its own poll answers', () async {
+      'before its first read answers', () async {
     final client = mirrorClient(
       null,
       snapshot: () => [
@@ -56,7 +56,7 @@ void main() {
     expect(shown.hostVerdictUnavailable, isFalse);
   });
 
-  test('a reconnect shows the host verdict again after a failed poll marked '
+  test('a reconnect shows the host verdict again after a dropped link marked '
       'it unavailable', () async {
     final client = mirrorClient(
       null,
@@ -68,19 +68,30 @@ void main() {
         ),
       ],
     );
-    final poll = Completer<Map<String, dynamic>>();
+    final link = StreamController<BackendConnectionState>.broadcast();
+    addTearDown(link.close);
+    var connection = BackendConnectionState.connected;
+    when(() => client.backend.connectionState).thenAnswer((_) => connection);
+    when(
+      () => client.backend.connectionStateStream,
+    ).thenAnswer((_) => link.stream);
     when(() => client.backend.isAuthTokenRejected).thenReturn(false);
-    when(() => client.backend.getSafetyStatus()).thenAnswer((_) => poll.future);
+    when(
+      () => client.backend.getSafetyStatus(),
+    ).thenAnswer((_) async => _hostVerdict.toJson());
     client.container.read(weatherSafetyProvider);
     await hydrateHostRuntimeState(client.container, client.backend);
 
-    poll.completeError(StateError('host unreachable'));
+    connection = BackendConnectionState.reconnecting;
+    link.add(connection);
     await Future<void>.delayed(Duration.zero);
     expect(
       client.container.read(weatherSafetyProvider).hostVerdictUnavailable,
       isTrue,
     );
 
+    connection = BackendConnectionState.connected;
+    link.add(connection);
     await hydrateHostRuntimeState(client.container, client.backend);
 
     final shown = client.container.read(weatherSafetyProvider);

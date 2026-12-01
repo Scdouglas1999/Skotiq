@@ -32,7 +32,7 @@ class _StubAppSettingsNotifier extends AppSettingsNotifier {
 }
 
 class _StubPairingNotifier extends PairingNotifier {
-  _StubPairingNotifier() {
+  _StubPairingNotifier() : super(null) {
     state = PairingState();
   }
 }

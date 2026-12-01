@@ -235,7 +235,7 @@ void main() {
           () => sessionsDao.getRecentSessions(limit: any(named: 'limit')),
         ).thenThrow(StateError('db corrupt'));
 
-        final service = QuickStartService(
+        final records = LocalQuickStartRecords(
           sessionsDao: sessionsDao,
           profilesDao: _MockEquipmentProfilesDao(),
           targetsDao: _MockTargetsDao(),
@@ -243,7 +243,10 @@ void main() {
           checkpointsDao: _MockSequenceCheckpointsDao(),
         );
 
-        expect(service.getQuickStartContext(), throwsA(isA<StateError>()));
+        expect(
+          loadQuickStartContext(records, now: DateTime.now()),
+          throwsA(isA<StateError>()),
+        );
       },
     );
 

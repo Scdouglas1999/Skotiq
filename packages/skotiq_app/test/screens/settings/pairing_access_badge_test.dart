@@ -42,7 +42,7 @@ void main() {
     );
 
     // Not disposed here: the ProviderScope owns it once it is installed below.
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.loadPairedDevices(), isTrue);
 
     await pumpAppScreen(

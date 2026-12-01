@@ -47,7 +47,7 @@ Future<PairingNotifier> _pumpPairing(
     settle: false,
     extraOverrides: [
       pairingProvider.overrideWith((ref) {
-        notifier = PairingNotifier.withDatabase(database);
+        notifier = PairingNotifier(PairingDatabaseStore(database));
         return notifier;
       }),
     ],

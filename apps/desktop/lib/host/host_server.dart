@@ -20,6 +20,7 @@ import '../headless_api/handlers/pairing_handlers.dart' show PairingMode;
 import '../headless_api/tls_provisioner.dart';
 import '../headless_api_server.dart';
 import '../secret_file.dart';
+import 'host_pairing.dart';
 import 'host_startup.dart';
 
 /// How the remote access server is to be started. The daemon fills this from
@@ -217,6 +218,7 @@ Future<RunningHostServer> startHostServer({
     corsAllowedOrigins: config.corsAllowedOrigins,
     pairingPrintCodes: config.pairingPrintCodes,
     pairingMode: config.pairingMode,
+    pairingServiceFactory: () => hostPairingService(container),
     tlsContext: tls?.securityContext,
     tlsPublicKeyFingerprint: tls?.publicKeyFingerprintSha256,
     identitySecret: tls != null

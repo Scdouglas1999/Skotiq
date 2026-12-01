@@ -53,79 +53,80 @@ part 'remote_sync/session_hydration.dart';
 /// The host's own window following what happened through its server: a
 /// linked client connected a device, started a capture or changed stored
 /// data, or the native side announced it while no service was listening.
-void applyHostLocalSyncEvent(ProviderContainer container, SkotiqEvent event) {
-  switch (event.category) {
-    case EventCategory.system:
-      if (event.eventType != hostStateChangedEventType) return;
-      final change = HostDataChange.of(event.data);
-      if (change == null) return;
-      switch (change.entityType) {
-        case HostMutationEntity.equipment:
-          _applyEquipmentMutationFromHost(container, change.action, event.data);
-        case HostMutationEntity.guider:
-          _applyGuiderMutationFromHost(container, change.action, event.data);
-        default:
-          _rereadChangedHostData(container, change, event.data);
-      }
-    case EventCategory.equipment:
-      _applyEquipmentEvent(container, event);
-    case EventCategory.guiding:
-      _applyGuidingEvent(container, event);
-    case EventCategory.sequencer:
-      // The run's own events are folded by the executor attached to it.
-      _applySequenceLibraryNotice(container, event);
-    case EventCategory.imaging:
-      _rereadImagesAfter(container, event);
-    case EventCategory.safety:
-    case EventCategory.polarAlignment:
-    case EventCategory.job:
-    case EventCategory.session:
-    case EventCategory.catalog:
-      break;
-  }
-}
+void applyHostLocalSyncEvent(ProviderContainer container, SkotiqEvent event) =>
+    _followHostEvent(container, event, linkedHost: null);
 
 /// A linked client following one event of its host, [backend].
-///
-/// The host's devices, guider, run and the results only its process computes
-/// arrive as runtime channel values ([applyHostRuntimeUpdate]); a change to
-/// its stored data re-reads that data.
 void applyHostEventOnClient(
   ProviderContainer container,
   SkotiqBackend backend,
   SkotiqEvent event,
 ) {
   if (container.backendScopeOver(backend).isStale) return;
+  _followHostEvent(container, event, linkedHost: backend);
+}
+
+/// What one event of the imaging host changes here, by category: on the
+/// host's own window ([linkedHost] null) or on a linked client of
+/// [linkedHost].
+///
+/// The host applies a client's device and guider changes to its own state. A
+/// client gets the host's devices, guider, run and the results only the host
+/// computes as runtime channel values ([applyHostRuntimeUpdate]); a change to
+/// stored data re-reads that data on both sides.
+void _followHostEvent(
+  ProviderContainer container,
+  SkotiqEvent event, {
+  required SkotiqBackend? linkedHost,
+}) {
+  final onClient = linkedHost != null;
   switch (event.category) {
     case EventCategory.system:
       if (event.eventType == hostStateChangedEventType) {
         final change = HostDataChange.of(event.data);
         if (change == null) return;
-        // The run's state arrives on its channel.
-        if (change.entityType != HostMutationEntity.sequencer) {
-          _rereadChangedHostData(container, change, event.data);
+        switch (change.entityType) {
+          case HostMutationEntity.equipment when !onClient:
+            _applyEquipmentMutationFromHost(
+              container,
+              change.action,
+              event.data,
+            );
+          case HostMutationEntity.guider when !onClient:
+            _applyGuiderMutationFromHost(container, change.action, event.data);
+          // The run's state arrives on its channel.
+          case HostMutationEntity.sequencer when onClient:
+            break;
+          default:
+            _rereadChangedHostData(container, change, event.data);
         }
-      } else if (event.eventType == hostRuntimeStateEventType) {
+      } else if (linkedHost != null &&
+          event.eventType == hostRuntimeStateEventType) {
         final update = HostRuntimeUpdate.fromJson(event.data);
         if (update != null) {
-          applyHostRuntimeUpdate(container, update, networkBackend: backend);
+          applyHostRuntimeUpdate(container, update, networkBackend: linkedHost);
         }
       }
+    case EventCategory.equipment:
+      if (!onClient) _applyEquipmentEvent(container, event);
+    case EventCategory.guiding:
+      if (!onClient) _applyGuidingEvent(container, event);
     case EventCategory.sequencer:
-      if (_applySequenceLibraryNotice(container, event)) return;
+      // On the host the run's own events are folded by the executor attached
+      // to it.
+      if (_applySequenceLibraryNotice(container, event) || !onClient) return;
       _followHostRunEvent(container, event);
     case EventCategory.imaging:
       _rereadImagesAfter(container, event);
-      // The capture publisher runs only on the host, so the host's frame is
-      // fetched here when it says one is ready; a saved or captured frame
+      // The capture publisher runs only on the host, so a client fetches the
+      // host's frame when it says one is ready; a saved or captured frame
       // counts too, in case the ready event was missed.
+      if (linkedHost == null) return;
       if (imagingEventOf(event)
           case bridge.ImagingEvent_ImageReady() ||
               bridge.ImagingEvent_ImageSaved()) {
-        unawaited(_publishRemoteCurrentFrame(container, backend));
+        unawaited(_publishRemoteCurrentFrame(container, linkedHost));
       }
-    case EventCategory.equipment:
-    case EventCategory.guiding:
     case EventCategory.safety:
     case EventCategory.polarAlignment:
     case EventCategory.job:

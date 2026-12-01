@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
+import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -24,6 +26,14 @@ const _m1 = TargetSuggestion(
     moonDistance: 90,
   ),
 );
+
+class _MockNetworkBackend extends Mock implements NetworkBackend {}
+
+class _PinnedBackend extends BackendNotifier {
+  _PinnedBackend(super.ref, SkotiqBackend backend) {
+    state = backend;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -136,5 +146,53 @@ void main() {
       )).future,
     );
     expect(nebula.objectType, 'HII Region');
+  });
+
+  test('on a linked client a step\'s target is the host\'s library row, '
+      'by id and by name', () async {
+    // This machine's own row 7 is some other object.
+    await TargetsDao(database).createTarget(
+      TargetsCompanion.insert(
+        name: 'NGC7000',
+        ra: 20.98,
+        dec: 44.3,
+        objectType: const Value('Galaxy'),
+      ),
+    );
+    final stamp = DateTime.utc(2026, 11, 30).toIso8601String();
+    final host = _MockNetworkBackend();
+    when(() => host.getAllTargets()).thenAnswer(
+      (_) async => [
+        {
+          'id': 1,
+          'name': 'NGC7000',
+          'ra': 20.98,
+          'dec': 44.3,
+          'objectType': 'HII Region',
+          'createdAt': stamp,
+          'updatedAt': stamp,
+        },
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        backendProvider.overrideWith((ref) => _PinnedBackend(ref, host)),
+        tonightSuggestionsProvider.overrideWith((ref) async => const []),
+        databaseProvider.overrideWithValue(database),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    for (final libraryId in [1, null]) {
+      final step = await container.read(
+        sequenceTargetSuggestionProvider((
+          name: 'ngc7000',
+          raHours: 20.98,
+          decDegrees: 44.3,
+          libraryId: libraryId,
+        )).future,
+      );
+      expect(step.objectType, 'HII Region', reason: 'libraryId $libraryId');
+    }
   });
 }

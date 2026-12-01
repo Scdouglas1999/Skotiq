@@ -75,7 +75,7 @@ class _FailingSettingsDao extends SettingsDao {
 /// swallowed by the production try/catch, leaving only an `error` field set —
 /// it never disturbs the `pairingCode` we seed here (copyWith preserves it).
 class _StubPairingNotifier extends PairingNotifier {
-  _StubPairingNotifier(String? pairingCode) {
+  _StubPairingNotifier(String? pairingCode) : super(null) {
     state = PairingState(pairingCode: pairingCode);
   }
 }

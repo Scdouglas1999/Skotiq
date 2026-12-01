@@ -63,7 +63,7 @@ void main() {
     addTearDown(database.close);
 
     // Not disposed here: the ProviderScope owns it once installed below.
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.loadPairedDevices(), isTrue);
 
     await _pumpPairing(tester, notifier);
@@ -95,7 +95,7 @@ void main() {
     final database = await _databaseWithThreeDevices();
     addTearDown(database.close);
 
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.loadPairedDevices(), isTrue);
 
     await _pumpPairing(tester, notifier);
@@ -113,7 +113,7 @@ void main() {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
     addTearDown(database.close);
 
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.loadPairedDevices(), isTrue);
 
     await _pumpPairing(tester, notifier);

@@ -31,6 +31,8 @@ import 'equipment_provider.dart';
 import 'settings_provider.dart';
 import 'ui_notification_provider.dart';
 import '../backend/remote_host.dart';
+import '../backend/roles/host_data/host_link.dart';
+import '../models/backend/backend_connection_state.dart';
 import 'backend_provider.dart';
 import 'sequence_provider.dart';
 import 'end_of_night_calibration/eon_providers.dart'
@@ -62,10 +64,10 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
   // re-evaluations.
   Timer? _cloudMotionPushTimer;
   Timer? _adaptiveConditionsPushTimer;
-  Timer? _remoteStatusTimer;
+  StreamSubscription<BackendConnectionState>? _hostLinkSubscription;
   Timer? _sourceChangeEvaluationTimer;
   Timer? _verdictHeartbeatTimer;
-  bool _remoteFetchInFlight = false;
+  bool _hostVerdictArrived = false;
   bool _forecastRefreshInFlight = false;
   DateTime? _lastForecastRefreshAt;
 
@@ -172,6 +174,7 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
   /// Only a linked client takes one; the host keeps its own evaluation.
   void applyHostVerdict(WeatherSafetyState verdict) {
     if (!mounted || _ref.read(linkedHostWeatherProvider) == null) return;
+    _hostVerdictArrived = true;
     if (jsonEncode(verdict.toJson()) == jsonEncode(state.toJson()) &&
         !state.hostVerdictUnavailable) {
       return;
@@ -190,8 +193,9 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
        super(WeatherSafetyState.initial()) {
     final backend = _ref.read(backendProvider);
     final remote = _ref.read(linkedHostWeatherProvider);
-    if (remote != null) {
-      _startRemoteStatusPolling();
+    final link = _ref.read(linkedHostLinkProvider);
+    if (remote != null && link != null) {
+      _followHostVerdict(remote, link);
       return;
     }
     if (backend.hostPlace.offersLink) {
@@ -852,21 +856,13 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
     final remote = _ref.read(linkedHostWeatherProvider);
     if (remote != null) {
       unawaited(
-        remote
-            .acknowledgeSafetyCondition(
-              reason: why,
-              durationMinutes: duration.inMinutes.clamp(1, 1440),
-            )
-            .then((_) => _refreshRemoteStatus())
-            .catchError((Object error) {
-              if (mounted) {
-                state = WeatherSafetyState.initial().copyWith(
-                  failModeWarning:
-                      'Could not snooze host safety: ${userFacingError(error)}',
-                  lastEvaluation: DateTime.now(),
-                );
-              }
-            }),
+        _askHost(
+          () => remote.acknowledgeSafetyCondition(
+            reason: why,
+            durationMinutes: duration.inMinutes.clamp(1, 1440),
+          ),
+          'Could not snooze host safety',
+        ),
       );
       return;
     }
@@ -929,18 +925,10 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
     }
     if (remote != null) {
       unawaited(
-        remote
-            .cancelSafetyAcknowledgement()
-            .then((_) => _refreshRemoteStatus())
-            .catchError((Object error) {
-              if (mounted) {
-                state = WeatherSafetyState.initial().copyWith(
-                  failModeWarning:
-                      'Could not cancel host snooze: ${userFacingError(error)}',
-                  lastEvaluation: DateTime.now(),
-                );
-              }
-            }),
+        _askHost(
+          remote.cancelSafetyAcknowledgement,
+          'Could not cancel host snooze',
+        ),
       );
       return;
     }
@@ -950,7 +938,7 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
   /// Force immediate re-evaluation of all safety sources
   void forceEvaluation() {
     if (_ref.read(isRemoteModeProvider)) {
-      unawaited(_refreshRemoteStatus());
+      unawaited(_rereadHostVerdict());
       return;
     }
     _evaluateAllSources();
@@ -965,7 +953,7 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
   /// request rather than merely delaying it.
   Future<void> evaluateNow({Duration timeout = _evaluateNowTimeout}) async {
     if (_ref.read(isRemoteModeProvider)) {
-      await _refreshRemoteStatus();
+      await _rereadHostVerdict();
       return;
     }
     _evaluateAllSources();
@@ -987,7 +975,7 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
     _cancelPendingAutoResume();
     _cloudMotionPushTimer?.cancel();
     _adaptiveConditionsPushTimer?.cancel();
-    _remoteStatusTimer?.cancel();
+    _hostLinkSubscription?.cancel();
     _sourceChangeEvaluationTimer?.cancel();
     _verdictHeartbeatTimer?.cancel();
     super.dispose();

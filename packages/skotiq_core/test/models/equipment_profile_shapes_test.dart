@@ -248,7 +248,12 @@ ProviderContainer _localContainer() {
   return container;
 }
 
-final _localService = Provider<ProfileService>((ref) => profileServiceFor(ref));
+final _localService = Provider<ProfileService>(
+  (ref) => profileServiceFor(
+    ref,
+    LocalProfileStore(ref.watch(equipmentProfilesDaoProvider)),
+  ),
+);
 
 Future<void> _insertRows(ProviderContainer container) async {
   final database = container.read(databaseProvider);
@@ -425,7 +430,10 @@ Future<Map<String, Object?>> _snapshot() async {
     addTearDown(container.dispose);
     final service = container.read(
       Provider<ProfileService>(
-        (ref) => profileServiceFor(ref, hostProfiles: host),
+        (ref) => profileServiceFor(
+          ref,
+          HostProfileStore(host, onProfilesAdded: () {}),
+        ),
       ),
     );
     await service.importAllProfilesFromJson(document);

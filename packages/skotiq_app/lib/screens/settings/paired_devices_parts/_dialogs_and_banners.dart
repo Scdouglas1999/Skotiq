@@ -8,7 +8,7 @@ part of '../paired_devices.dart';
 /// than written (a blank row would be even less identifiable than the
 /// duplicate it was meant to fix).
 class _RenameDeviceDialog extends StatefulWidget {
-  final PairedDevice device;
+  final PairedDeviceRecord device;
   final Future<bool> Function(String name) onSubmit;
 
   const _RenameDeviceDialog({required this.device, required this.onSubmit});

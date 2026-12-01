@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:skotiq_remote_protocol/codec.dart';
 
@@ -34,7 +35,10 @@ final class RemoteHostRecords
       _poll.watch(fetch, listEquals, interval: _recordsPollInterval);
 
   @override
-  Stream<List<db.DbTarget>> watchAllTargets() => _watch(_fetchTargets);
+  Stream<List<db.DbTarget>> watchAllTargets() => _watch(
+    () async =>
+        (await _fetchTargets())..sort((a, b) => a.name.compareTo(b.name)),
+  );
 
   @override
   Stream<List<db.DbTarget>> watchFavoriteTargets() => watchAllTargets().map(
@@ -84,6 +88,14 @@ final class RemoteHostRecords
   Future<List<db.DbTarget>> getAllTargets() => _fetchTargets();
 
   @override
+  Future<List<db.DbTarget>> searchTargets(String query) async =>
+      targetsFromHostRows(await _host.searchTargets(query));
+
+  @override
+  Future<int> createTarget(db.TargetsCompanion target) =>
+      _host.createTarget(_targetCreateJson(target));
+
+  @override
   Future<int> countUntrackedTargets() => _host.countUntrackedTargets();
 
   @override
@@ -92,11 +104,8 @@ final class RemoteHostRecords
   @override
   Future<List<db.SequenceRun>> getAllRuns() => _fetchRuns();
 
-  Future<List<db.DbTarget>> _fetchTargets() async {
-    final targets = await _host.getAllTargets();
-    return targets.map(_targetFromJson).toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
-  }
+  Future<List<db.DbTarget>> _fetchTargets() async =>
+      targetsFromHostRows(await _host.getAllTargets());
 
   Future<List<db.SequenceRun>> _fetchRuns({int? sequenceId}) async {
     final runs = await fetchAllRemoteSequenceRuns(
@@ -186,20 +195,74 @@ db.DbSequence _sequenceFromJson(Map<String, dynamic> json) {
   );
 }
 
+/// The body of `POST /api/targets` for [target]: the fields it sets.
+Map<String, dynamic> _targetCreateJson(db.TargetsCompanion target) {
+  final json = <String, dynamic>{};
+  void put(String key, Value<Object?> value) {
+    if (value.present && value.value != null) json[key] = value.value;
+  }
+
+  put('name', target.name);
+  put('ra', target.ra);
+  put('dec', target.dec);
+  put('catalogId', target.catalogId);
+  put('objectType', target.objectType);
+  put('constellation', target.constellation);
+  put('magnitude', target.magnitude);
+  put('sizeArcmin', target.sizeArcmin);
+  put('positionAngle', target.positionAngle);
+  put('minAltitude', target.minAltitude);
+  put('notes', target.notes);
+  put('isFavorite', target.isFavorite);
+  put('priority', target.priority);
+  return json;
+}
+
+/// The host's target rows as library rows, in the host's order. A row
+/// without a numeric RA and Dec, or with a field of the wrong type, is left
+/// out and logged: a coordinate made up for it would point a mount at
+/// 0h/+0°, which a real target cannot be told apart from.
+List<db.DbTarget> targetsFromHostRows(List<Map<String, dynamic>> rows) {
+  final targets = <db.DbTarget>[];
+  for (final row in rows) {
+    try {
+      targets.add(_targetFromJson(row));
+    } on FormatException catch (e) {
+      _skipHostTarget(e);
+    } on TypeError catch (e) {
+      _skipHostTarget(e);
+    }
+  }
+  return targets;
+}
+
+void _skipHostTarget(Object error) => Log.warning(
+  'Skipping a target from the imaging host: $error',
+  source: 'RemoteHostRecords',
+);
+
 db.DbTarget _targetFromJson(Map<String, dynamic> json) {
+  double coordinate(String key) {
+    final value = json[key];
+    if (value is num) return value.toDouble();
+    throw FormatException(
+      'Target ${json['id']} from the imaging host has no numeric "$key"',
+    );
+  }
+
   return db.DbTarget(
-    id: json['id'] as int,
+    id: (json['id'] as num).toInt(),
     name: json['name'] as String? ?? 'Untitled target',
     catalogId: json['catalogId'] as String?,
     objectType: json['objectType'] as String?,
-    ra: (json['ra'] as num?)?.toDouble() ?? 0.0,
-    dec: (json['dec'] as num?)?.toDouble() ?? 0.0,
+    ra: coordinate('ra'),
+    dec: coordinate('dec'),
     positionAngle: (json['positionAngle'] as num?)?.toDouble(),
     magnitude: (json['magnitude'] as num?)?.toDouble(),
     constellation: json['constellation'] as String?,
     sizeArcmin: (json['sizeArcmin'] as num?)?.toDouble(),
     minAltitude: (json['minAltitude'] as num?)?.toDouble() ?? 30.0,
-    priority: json['priority'] as int? ?? 5,
+    priority: (json['priority'] as num?)?.toInt() ?? 5,
     totalPlannedSubs: json['totalPlannedSubs'] as int? ?? 0,
     capturedSubs: json['capturedSubs'] as int? ?? 0,
     totalIntegrationSecs:

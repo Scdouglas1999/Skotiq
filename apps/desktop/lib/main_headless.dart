@@ -8,6 +8,7 @@ import 'package:skotiq_app/startup/app_overrides.dart';
 import 'desktop_logging_init.dart';
 import 'headless/headless_auth_config.dart';
 import 'headless/headless_shutdown.dart';
+import 'host/host_pairing.dart';
 import 'host/host_startup.dart';
 import 'host/host_steps.dart';
 import 'launch_arguments.dart';
@@ -192,6 +193,7 @@ void main(List<String> args) async {
       overrides: [
         launchRoleProvider.overrideWithValue(LaunchRole.hostDaemon),
         ...appProviderOverrides(appVersion),
+        ...hostPairingOverrides(),
       ],
     );
     final runtimeLogger = activeContainer.read(loggingServiceProvider);

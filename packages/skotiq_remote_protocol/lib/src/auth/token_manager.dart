@@ -64,7 +64,7 @@ class TokenManager {
   static const int _maxPairingCreationAttempts = 5;
 
   /// The process has one hardware-owning host, but GUI and HTTP pairing use
-  /// separate [TokenManager] instances over the same Drift file. Keep the
+  /// separate [TokenManager] instances over the same database. Keep the
   /// host's cache listener process-wide so a revoke initiated by either
   /// instance evicts the server's in-memory bearer immediately.
   static TokenManager? _revocationListenerOwner;
@@ -346,8 +346,8 @@ class TokenManager {
   ///
   /// The headless server calls this at startup so revocation propagates
   /// without a process restart. Registration is process-wide because the GUI
-  /// pairing screen and embedded server intentionally use separate database
-  /// connections; only the hardware-owning server registers a listener.
+  /// pairing screen and the embedded server use separate [TokenManager]
+  /// instances; only the hardware-owning server registers a listener.
   void setRevocationListener(SessionTokenRevocationListener? listener) {
     if (listener == null) {
       if (identical(_revocationListenerOwner, this)) {

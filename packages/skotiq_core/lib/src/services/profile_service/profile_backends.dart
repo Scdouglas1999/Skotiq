@@ -9,51 +9,18 @@ extension _ProfileServiceBackends on ProfileService {
     _BackendAuthority? authority,
   }) async {
     final operation = authority ?? _authority;
-    final host = _hostProfiles;
-    if (host != null) {
-      final profiles = await host.getProfiles();
-      _requireAuthority(operation);
-      for (final profile in profiles) {
-        if (int.tryParse(profile.id) == profileId) {
-          return equipmentProfileFromRemote(profile);
-        }
-      }
-      return null;
-    }
-
-    final dao = _profilesDao();
-    final profile = await dao.getProfileById(profileId);
+    final profile = await _store.profileById(profileId);
     _requireAuthority(operation);
-    return profile?.toModel();
+    return profile;
   }
 
   Future<EquipmentProfileModel?> _getStartupProfileModel({
     _BackendAuthority? authority,
   }) async {
     final operation = authority ?? _authority;
-    final host = _hostProfiles;
-    if (host != null) {
-      final profiles = await host.getProfiles();
-      _requireAuthority(operation);
-      remote_profile.EquipmentProfile? defaultProfile;
-      remote_profile.EquipmentProfile? activeProfile;
-      for (final profile in profiles) {
-        if (profile.isDefault) {
-          defaultProfile = profile;
-        }
-        if (profile.isActive) {
-          activeProfile = profile;
-        }
-      }
-      final chosen = defaultProfile ?? activeProfile;
-      return chosen == null ? null : equipmentProfileFromRemote(chosen);
-    }
-
-    final dao = _profilesDao();
-    final profile =
-        await dao.getDefaultProfile() ?? await dao.getActiveProfile();
+    final profile = await _store.startupProfile();
     _requireAuthority(operation);
-    return profile?.toModel();
+    return profile;
   }
 
   /// Save [profile] through the profile store, the one writer of a profile.
@@ -120,10 +87,7 @@ extension _ProfileServiceBackends on ProfileService {
     required _BackendAuthority authority,
   }) async {
     _requireAuthority(authority);
-    final host = _hostProfiles;
-    final takenNames = host != null
-        ? [for (final p in await host.getProfiles()) p.name]
-        : [for (final p in await _profilesDao().getAllProfiles()) p.name];
+    final takenNames = [for (final p in await _store.allProfiles()) p.name];
     _requireAuthority(authority);
     var name = data.name;
     var suffix = 1;
@@ -131,19 +95,93 @@ extension _ProfileServiceBackends on ProfileService {
       name = '${data.name} ($suffix)';
       suffix++;
     }
-    final model = data.toModel(name: name);
-
-    if (host != null) {
-      final savedId = await host.saveProfile(model.toRemoteProfile());
-      _requireAuthority(authority);
-      _onHostProfilesChanged();
-      return savedId;
-    }
-
-    final id = await _profilesDao().createProfile(
-      model.toCompanion().copyWith(updatedAt: const Value.absent()),
-    );
+    final id = await _store.addProfile(data.toModel(name: name));
     _requireAuthority(authority);
+    return id;
+  }
+}
+
+/// The equipment profiles the profile operations read, and where an imported
+/// profile is added: this process's database, or the linked host's.
+abstract interface class ProfileStore {
+  Future<List<EquipmentProfileModel>> allProfiles();
+
+  Future<EquipmentProfileModel?> profileById(int profileId);
+
+  /// The default profile, else the active one.
+  Future<EquipmentProfileModel?> startupProfile();
+
+  /// Adds [profile] as a new profile and returns its id.
+  Future<int> addProfile(EquipmentProfileModel profile);
+}
+
+/// [ProfileStore] in this process's database.
+class LocalProfileStore implements ProfileStore {
+  LocalProfileStore(this._dao);
+
+  final EquipmentProfilesDao _dao;
+
+  @override
+  Future<List<EquipmentProfileModel>> allProfiles() async => [
+    for (final row in await _dao.getAllProfiles()) row.toModel(),
+  ];
+
+  @override
+  Future<EquipmentProfileModel?> profileById(int profileId) async =>
+      (await _dao.getProfileById(profileId))?.toModel();
+
+  @override
+  Future<EquipmentProfileModel?> startupProfile() async =>
+      (await _dao.getDefaultProfile() ?? await _dao.getActiveProfile())
+          ?.toModel();
+
+  @override
+  Future<int> addProfile(EquipmentProfileModel profile) => _dao.createProfile(
+    profile.toCompanion().copyWith(updatedAt: const Value.absent()),
+  );
+}
+
+/// [ProfileStore] of a linked host. [onProfilesAdded] runs after a profile
+/// is added there, so the profile list re-reads.
+class HostProfileStore implements ProfileStore {
+  HostProfileStore(this._host, {required void Function() onProfilesAdded})
+    : _onProfilesAdded = onProfilesAdded;
+
+  final HostProfiles _host;
+  final void Function() _onProfilesAdded;
+
+  @override
+  Future<List<EquipmentProfileModel>> allProfiles() async => [
+    for (final profile in await _host.getProfiles())
+      equipmentProfileFromRemote(profile),
+  ];
+
+  @override
+  Future<EquipmentProfileModel?> profileById(int profileId) async {
+    for (final profile in await _host.getProfiles()) {
+      if (int.tryParse(profile.id) == profileId) {
+        return equipmentProfileFromRemote(profile);
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<EquipmentProfileModel?> startupProfile() async {
+    remote_profile.EquipmentProfile? defaultProfile;
+    remote_profile.EquipmentProfile? activeProfile;
+    for (final profile in await _host.getProfiles()) {
+      if (profile.isDefault) defaultProfile = profile;
+      if (profile.isActive) activeProfile = profile;
+    }
+    final chosen = defaultProfile ?? activeProfile;
+    return chosen == null ? null : equipmentProfileFromRemote(chosen);
+  }
+
+  @override
+  Future<int> addProfile(EquipmentProfileModel profile) async {
+    final id = await _host.saveProfile(profile.toRemoteProfile());
+    _onProfilesAdded();
     return id;
   }
 }

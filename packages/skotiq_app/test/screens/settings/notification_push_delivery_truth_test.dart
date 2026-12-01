@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/widgets/notification_settings.dart';
 import 'package:drift/native.dart';
+import 'package:skotiq_app/services/host_pairing_store.dart';
 import 'package:skotiq_app/screens/settings/push_delivery_targets_provider.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
@@ -170,7 +171,7 @@ void main() {
   });
 
   group('pushDeliveryTargetsProvider host branch', () {
-    test('reads registered tokens from the host pairing database', () async {
+    test('reads registered tokens from the host pairing store', () async {
       final database = PairingDatabase.forTesting(NativeDatabase.memory());
       addTearDown(database.close);
       await database.addPairedDevice(
@@ -190,8 +191,12 @@ void main() {
         overrides: [
           inMemoryDatabaseOverride(),
           backendProvider.overrideWith(_HostBackendNotifier.new),
-          pushPairingDatabaseProvider.overrideWithValue(database),
-          hostCloudPushConfiguredProvider.overrideWith((ref) async => true),
+          hostPairingStoreProvider.overrideWithValue(
+            PairingDatabaseStore(
+              database,
+              deliveryChannel: () async => PushDeliveryChannel.cloud,
+            ),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -211,8 +216,12 @@ void main() {
         overrides: [
           inMemoryDatabaseOverride(),
           backendProvider.overrideWith(_HostBackendNotifier.new),
-          pushPairingDatabaseProvider.overrideWithValue(database),
-          hostCloudPushConfiguredProvider.overrideWith((ref) async => true),
+          hostPairingStoreProvider.overrideWithValue(
+            PairingDatabaseStore(
+              database,
+              deliveryChannel: () async => PushDeliveryChannel.cloud,
+            ),
+          ),
         ],
       );
       addTearDown(container.dispose);

@@ -9,7 +9,6 @@ import '../database/database.dart';
 import '../models/calibration/dark_library_match_tolerances.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show parseWireTime;
 import 'package:skotiq_remote_protocol/wire_models.dart';
-import 'linked_host.dart';
 import 'host_role.dart';
 import '../errors/error_text.dart';
 import '../services/calibration_service.dart';
@@ -301,39 +300,206 @@ final darkLibrarySettingsProvider =
       return ref.watch(_darkLibraryReadsProvider).settings(ref);
     });
 
-final darkLibrarySettingsActionsProvider = Provider((ref) {
-  final remote = ref.watch(linkedHostCalibrationFramesProvider);
-  return DarkLibrarySettingsActions(
-    ref,
-    remote: remote,
-    localCalibration: remote != null
-        ? null
-        : ref.read(calibrationSettingsProvider.notifier),
-    localSettings: remote != null ? null : ref.read(settingsDaoProvider),
-  );
-});
+/// The imaging host's dark library, as it is changed: by its own tables and
+/// service here, through the host on a linked client.
+abstract interface class DarkLibraryEdits {
+  /// Median-combines the matching frames into a master at [outputPath] and
+  /// answers how many went in: null when the host did not say.
+  /// [onCombining] reports the count before a local stack starts. Throws
+  /// [DarkMasterTooFewFrames] when fewer than two match.
+  Future<int?> createMaster({
+    required double exposureTime,
+    required int gain,
+    required int offset,
+    required int binX,
+    required int binY,
+    required String frameType,
+    required String outputPath,
+    void Function(int frames)? onCombining,
+  });
+
+  /// Removes the entries whose files are gone and answers how many.
+  Future<int> cleanOrphans();
+
+  Future<void> deleteEntry(int id, {required bool deleteFile});
+
+  /// Removes every entry and answers how many there were.
+  Future<int> clearLibrary({required bool deleteFiles});
+
+  /// Removes [group]'s entries and answers how many.
+  Future<int> deleteGroup(DarkGroupKey group, {required bool deleteFiles});
+
+  Future<void> setAutoCalibrate(bool enabled);
+
+  Future<void> setTemperatureTolerance(double value);
+}
+
+/// Fewer than two frames match a master dark's group.
+class DarkMasterTooFewFrames implements Exception {
+  const DarkMasterTooFewFrames(this.found);
+
+  final int found;
+
+  @override
+  String toString() =>
+      'Need at least 2 matching frames to create a master dark. '
+      'Found $found.';
+}
+
+final darkLibraryEditsProvider = hostRoleProvider<DarkLibraryEdits>(
+  here: (ref) => _LocalDarkLibraryEdits(
+    ref.watch(darkLibraryServiceProvider),
+    calibration: () => ref.read(calibrationSettingsProvider.notifier),
+    settings: ref.watch(settingsDaoProvider),
+  ),
+  linked: (ref, host) => _HostDarkLibraryEdits(host.calibrationFrames),
+);
+
+class _LocalDarkLibraryEdits implements DarkLibraryEdits {
+  _LocalDarkLibraryEdits(
+    this._service, {
+    required CalibrationSettingsNotifier Function() calibration,
+    required SettingsDao settings,
+  }) : _calibration = calibration,
+       _settings = settings;
+
+  final DarkLibraryService _service;
+  final CalibrationSettingsNotifier Function() _calibration;
+  final SettingsDao _settings;
+
+  @override
+  Future<int?> createMaster({
+    required double exposureTime,
+    required int gain,
+    required int offset,
+    required int binX,
+    required int binY,
+    required String frameType,
+    required String outputPath,
+    void Function(int frames)? onCombining,
+  }) async {
+    final frames = await _service.getMatchingFrames(
+      exposureTime: exposureTime,
+      gain: gain,
+      offset: offset,
+      binX: binX,
+      binY: binY,
+      frameType: frameType,
+    );
+    if (frames.length < 2) throw DarkMasterTooFewFrames(frames.length);
+    onCombining?.call(frames.length);
+    await _service.createMasterDark(frames: frames, outputPath: outputPath);
+    return frames.length;
+  }
+
+  @override
+  Future<int> cleanOrphans() => _service.cleanOrphanedEntries();
+
+  @override
+  Future<void> deleteEntry(int id, {required bool deleteFile}) =>
+      _service.deleteEntry(id, deleteFile: deleteFile);
+
+  @override
+  Future<int> clearLibrary({required bool deleteFiles}) async {
+    final removed = (await _service.getAllEntries()).length;
+    await _service.clearLibrary(deleteFiles: deleteFiles);
+    return removed;
+  }
+
+  @override
+  Future<int> deleteGroup(
+    DarkGroupKey group, {
+    required bool deleteFiles,
+  }) async {
+    final entries = await _service.getEntriesForGroup(group);
+    await _service.deleteEntries(
+      entries.map((entry) => entry.id).toList(growable: false),
+      deleteFile: deleteFiles,
+    );
+    return entries.length;
+  }
+
+  @override
+  Future<void> setAutoCalibrate(bool enabled) =>
+      _calibration().setAutoCalibrate(enabled);
+
+  @override
+  Future<void> setTemperatureTolerance(double value) =>
+      _settings.write(StoreSettings.darkTemperatureTolerance, value);
+}
+
+class _HostDarkLibraryEdits implements DarkLibraryEdits {
+  _HostDarkLibraryEdits(this._host);
+
+  final HostCalibrationFrames _host;
+
+  @override
+  Future<int?> createMaster({
+    required double exposureTime,
+    required int gain,
+    required int offset,
+    required int binX,
+    required int binY,
+    required String frameType,
+    required String outputPath,
+    void Function(int frames)? onCombining,
+  }) async {
+    final result = await _host.createDarkLibraryMaster(
+      exposureTime: exposureTime,
+      gain: gain,
+      offset: offset,
+      binX: binX,
+      binY: binY,
+      outputPath: outputPath,
+      frameType: frameType,
+    );
+    return (result['frameCount'] as num?)?.toInt();
+  }
+
+  @override
+  Future<int> cleanOrphans() => _host.cleanDarkLibraryOrphans();
+
+  @override
+  Future<void> deleteEntry(int id, {required bool deleteFile}) =>
+      _host.deleteDark(id, deleteFile: deleteFile);
+
+  @override
+  Future<int> clearLibrary({required bool deleteFiles}) =>
+      _host.clearDarkLibrary(deleteFiles: deleteFiles);
+
+  @override
+  Future<int> deleteGroup(DarkGroupKey group, {required bool deleteFiles}) =>
+      _host.deleteDarkLibraryGroup(
+        exposureTime: group.exposureTime,
+        gain: group.gain,
+        offset: group.offset,
+        binX: group.binX,
+        binY: group.binY,
+        frameType: group.frameType,
+        deleteFiles: deleteFiles,
+      );
+
+  @override
+  Future<void> setAutoCalibrate(bool enabled) =>
+      _host.updateDarkLibrarySettings(autoCalibrate: enabled);
+
+  @override
+  Future<void> setTemperatureTolerance(double value) =>
+      _host.updateDarkLibrarySettings(temperatureTolerance: value);
+}
+
+final darkLibrarySettingsActionsProvider = Provider(
+  (ref) => DarkLibrarySettingsActions(ref, ref.watch(darkLibraryEditsProvider)),
+);
 
 class DarkLibrarySettingsActions {
   final Ref _ref;
-  final HostCalibrationFrames? _remote;
-  final CalibrationSettingsNotifier? _localCalibration;
-  final SettingsDao? _localSettings;
+  final DarkLibraryEdits _edits;
 
-  DarkLibrarySettingsActions(
-    this._ref, {
-    required HostCalibrationFrames? remote,
-    required CalibrationSettingsNotifier? localCalibration,
-    required SettingsDao? localSettings,
-  }) : _remote = remote,
-       _localCalibration = localCalibration,
-       _localSettings = localSettings;
+  DarkLibrarySettingsActions(this._ref, this._edits);
 
   Future<void> setAutoCalibrate(bool enabled) async {
-    if (_remote != null) {
-      await _remote.updateDarkLibrarySettings(autoCalibrate: enabled);
-    } else {
-      await _localCalibration!.setAutoCalibrate(enabled);
-    }
+    await _edits.setAutoCalibrate(enabled);
     _ref.invalidate(darkLibrarySettingsProvider);
   }
 
@@ -341,28 +507,16 @@ class DarkLibrarySettingsActions {
     if (!value.isFinite || value < 0 || value > 20) {
       throw ArgumentError.value(value, 'value', 'Must be between 0 and 20°C');
     }
-    if (_remote != null) {
-      await _remote.updateDarkLibrarySettings(temperatureTolerance: value);
-    } else {
-      await _localSettings!.write(
-        StoreSettings.darkTemperatureTolerance,
-        value,
-      );
-    }
+    await _edits.setTemperatureTolerance(value);
     _ref.invalidate(darkLibrarySettingsProvider);
   }
 }
 
 /// StateNotifier for managing the dark library UI state.
 final darkLibraryNotifierProvider =
-    StateNotifierProvider<DarkLibraryNotifier, DarkLibraryUiState>((ref) {
-      final remote = ref.watch(linkedHostCalibrationFramesProvider);
-      return DarkLibraryNotifier(
-        ref,
-        remote: remote,
-        local: remote != null ? null : ref.read(darkLibraryServiceProvider),
-      );
-    });
+    StateNotifierProvider<DarkLibraryNotifier, DarkLibraryUiState>(
+      (ref) => DarkLibraryNotifier(ref, ref.watch(darkLibraryEditsProvider)),
+    );
 
 /// UI state for the dark library management screen.
 enum DarkLibraryMutation {
@@ -419,16 +573,10 @@ class DarkLibraryUiState {
 
 class DarkLibraryNotifier extends StateNotifier<DarkLibraryUiState> {
   final Ref ref;
-  final HostCalibrationFrames? _remote;
-  final DarkLibraryService? _local;
+  final DarkLibraryEdits _edits;
 
-  DarkLibraryNotifier(
-    this.ref, {
-    required HostCalibrationFrames? remote,
-    required DarkLibraryService? local,
-  }) : _remote = remote,
-       _local = local,
-       super(const DarkLibraryUiState());
+  DarkLibraryNotifier(this.ref, this._edits)
+    : super(const DarkLibraryUiState());
 
   void _refreshLibrary() {
     if (!mounted) return;
@@ -480,45 +628,21 @@ class DarkLibraryNotifier extends StateNotifier<DarkLibraryUiState> {
       // Null when the imaging host completed the stack but did not report how
       // many frames went into it. The count is only ever a reported number, so
       // it stays absent rather than becoming a fabricated "0 frames".
-      late final int? frameCount;
-      if (_remote != null) {
-        final result = await _remote.createDarkLibraryMaster(
-          exposureTime: exposureTime,
-          gain: gain,
-          offset: offset,
-          binX: binX,
-          binY: binY,
-          outputPath: outputPath,
-          frameType: frameType,
-        );
-        frameCount = (result['frameCount'] as num?)?.toInt();
-      } else {
-        final frames = await _local!.getMatchingFrames(
-          exposureTime: exposureTime,
-          gain: gain,
-          offset: offset,
-          binX: binX,
-          binY: binY,
-          frameType: frameType,
-        );
-        if (!mounted) return;
-
-        if (frames.length < 2) {
-          _finishMutation(
-            error:
-                'Need at least 2 matching frames to create a master dark. '
-                'Found ${frames.length}.',
+      final frameCount = await _edits.createMaster(
+        exposureTime: exposureTime,
+        gain: gain,
+        offset: offset,
+        binX: binX,
+        binY: binY,
+        frameType: frameType,
+        outputPath: outputPath,
+        onCombining: (frames) {
+          if (!mounted) return;
+          state = state.copyWith(
+            statusMessage: 'Median-combining $frames frames...',
           );
-          return;
-        }
-
-        state = state.copyWith(
-          statusMessage: 'Median-combining ${frames.length} frames...',
-        );
-
-        await _local.createMasterDark(frames: frames, outputPath: outputPath);
-        frameCount = frames.length;
-      }
+        },
+      );
 
       if (!mounted) return;
       _refreshLibrary();
@@ -527,6 +651,8 @@ class DarkLibraryNotifier extends StateNotifier<DarkLibraryUiState> {
             ? 'Master dark created from $frameCount frames.'
             : 'Master dark created.',
       );
+    } on DarkMasterTooFewFrames catch (e) {
+      _finishMutation(error: '$e');
     } catch (e) {
       _finishMutation(
         error: 'Failed to create master dark: ${userFacingError(e)}',
@@ -544,9 +670,7 @@ class DarkLibraryNotifier extends StateNotifier<DarkLibraryUiState> {
     }
 
     try {
-      final removed = _remote != null
-          ? await _remote.cleanDarkLibraryOrphans()
-          : await _local!.cleanOrphanedEntries();
+      final removed = await _edits.cleanOrphans();
       if (!mounted) return;
       _refreshLibrary();
       _finishMutation(
@@ -567,11 +691,7 @@ class DarkLibraryNotifier extends StateNotifier<DarkLibraryUiState> {
       return;
     }
     try {
-      if (_remote != null) {
-        await _remote.deleteDark(id, deleteFile: deleteFile);
-      } else {
-        await _local!.deleteEntry(id, deleteFile: deleteFile);
-      }
+      await _edits.deleteEntry(id, deleteFile: deleteFile);
       if (!mounted) return;
       _refreshLibrary();
       _finishMutation(status: 'Entry deleted.');
@@ -589,21 +709,13 @@ class DarkLibraryNotifier extends StateNotifier<DarkLibraryUiState> {
     }
 
     try {
-      final removed = _remote != null
-          ? await _remote.clearDarkLibrary(deleteFiles: deleteFiles)
-          : await _clearLocalLibrary(deleteFiles: deleteFiles);
+      final removed = await _edits.clearLibrary(deleteFiles: deleteFiles);
       if (!mounted) return;
       _refreshLibrary();
       _finishMutation(status: 'Library cleared ($removed entries removed).');
     } catch (e) {
       _finishMutation(error: 'Failed to clear library: ${userFacingError(e)}');
     }
-  }
-
-  Future<int> _clearLocalLibrary({required bool deleteFiles}) async {
-    final removed = (await _local!.getAllEntries()).length;
-    await _local.clearLibrary(deleteFiles: deleteFiles);
-    return removed;
   }
 
   Future<int> deleteGroup(
@@ -617,26 +729,7 @@ class DarkLibraryNotifier extends StateNotifier<DarkLibraryUiState> {
       throw StateError('Another dark-library operation is already running');
     }
     try {
-      final int removed;
-      if (_remote != null) {
-        removed = await _remote.deleteDarkLibraryGroup(
-          exposureTime: group.exposureTime,
-          gain: group.gain,
-          offset: group.offset,
-          binX: group.binX,
-          binY: group.binY,
-          frameType: group.frameType,
-          deleteFiles: deleteFiles,
-        );
-      } else {
-        final entries = await _local!.getEntriesForGroup(group);
-        if (!mounted) return 0;
-        await _local.deleteEntries(
-          entries.map((entry) => entry.id).toList(growable: false),
-          deleteFile: deleteFiles,
-        );
-        removed = entries.length;
-      }
+      final removed = await _edits.deleteGroup(group, deleteFiles: deleteFiles);
       if (!mounted) return removed;
       _refreshLibrary();
       _finishMutation(status: 'Deleted $removed entries.');

@@ -1,5 +1,11 @@
 import '../database.dart'
-    show DbEquipmentProfile, ImagingSession, DbSequence, SequenceRun, DbTarget;
+    show
+        DbEquipmentProfile,
+        ImagingSession,
+        DbSequence,
+        SequenceRun,
+        DbTarget,
+        TargetsCompanion;
 
 /// The equipment profiles saved in the imaging host's database.
 abstract interface class EquipmentProfileLibrary {
@@ -16,6 +22,12 @@ abstract interface class TargetLibrary {
   Stream<List<DbTarget>> watchFavoriteTargets();
 
   Future<List<DbTarget>> getAllTargets();
+
+  /// Targets whose name or catalog id contains [query].
+  Future<List<DbTarget>> searchTargets(String query);
+
+  /// Adds [target] and returns its id.
+  Future<int> createTarget(TargetsCompanion target);
 
   /// How many targets nothing refers to: no goal, no frames, no session, not
   /// a favorite.

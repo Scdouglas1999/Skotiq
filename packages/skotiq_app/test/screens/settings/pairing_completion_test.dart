@@ -25,7 +25,7 @@ void main() {
   test('a consumed code stops counting down and names the device that paired',
       () async {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     addTearDown(() async {
       notifier.dispose();
       await database.close();
@@ -65,7 +65,7 @@ void main() {
   test('a device that re-pairs is still identified as the one that connected',
       () async {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     addTearDown(() async {
       notifier.dispose();
       await database.close();
@@ -100,7 +100,7 @@ void main() {
 
   test('an untouched code keeps its countdown', () async {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     addTearDown(() async {
       notifier.dispose();
       await database.close();
@@ -125,7 +125,7 @@ void main() {
       settle: false,
       extraOverrides: [
         pairingProvider.overrideWith((ref) {
-          notifier = PairingNotifier.withDatabase(database);
+          notifier = PairingNotifier(PairingDatabaseStore(database));
           return notifier;
         }),
       ],

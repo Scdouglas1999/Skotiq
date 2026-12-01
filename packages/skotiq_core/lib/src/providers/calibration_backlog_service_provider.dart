@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/database.dart';
 import '../services/calibration/calibration_frame_groups.dart';
-import 'backend_provider.dart';
+import 'host_role.dart';
 import '../services/calibration_backlog_service.dart';
 import 'calibration_library_service_providers.dart';
 import 'calibration_master_builder_provider.dart';
@@ -11,13 +11,20 @@ import 'dark_library_provider.dart';
 import 'database_provider.dart';
 import 'flat_library_service_provider.dart';
 
+/// Whether the imaging host's frames are on another machine, whose backlog
+/// this app cannot build.
+final _backlogOnAnotherMachineProvider = hostRoleProvider<bool>(
+  here: (_) => false,
+  linked: (_, _) => true,
+);
+
 final calibrationBacklogProvider =
-    StateNotifierProvider<CalibrationBacklogNotifier, CalibrationBacklogState>((
-      ref,
-    ) {
-      final remote = ref.watch(isRemoteModeProvider);
-      return CalibrationBacklogNotifier(ref, remote: remote);
-    });
+    StateNotifierProvider<CalibrationBacklogNotifier, CalibrationBacklogState>(
+      (ref) => CalibrationBacklogNotifier(
+        ref,
+        remote: ref.watch(_backlogOnAnotherMachineProvider),
+      ),
+    );
 
 final calibrationBacklogServiceProvider = Provider<CalibrationBacklogService>((
   ref,

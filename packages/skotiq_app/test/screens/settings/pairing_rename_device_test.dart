@@ -42,7 +42,7 @@ void main() {
     addTearDown(database.close);
 
     // Not disposed here: the ProviderScope owns it once it is installed below.
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.loadPairedDevices(), isTrue);
 
     await pumpAppScreen(
@@ -89,7 +89,7 @@ void main() {
     final database = await _databaseWithTwoIdenticalPhones();
     addTearDown(database.close);
 
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.loadPairedDevices(), isTrue);
 
     await pumpAppScreen(

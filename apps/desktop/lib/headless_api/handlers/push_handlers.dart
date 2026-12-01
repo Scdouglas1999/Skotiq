@@ -337,27 +337,8 @@ class PushHandlers implements RouteSource {
   /// failure reach anyone?") that any paired client is entitled to ask.
   Future<Response> handleGetTargets(Request request) async {
     final requestId = requestIdFrom(request);
-    final db = ensurePairingService().database;
-
-    final tokens = await db.getAllPushTokens();
-    final deviceIds = <String>{};
-    var fcm = 0;
-    var apns = 0;
-    for (final token in tokens) {
-      deviceIds.add(token.deviceId);
-      switch (PushPlatform.fromWire(token.platform)) {
-        case PushPlatform.fcm:
-          fcm++;
-        case PushPlatform.apns:
-          apns++;
-        case null:
-      }
-    }
-
-    final targets = PushDeliveryTargets(
-      registeredDeviceCount: deviceIds.length,
-      fcmTokenCount: fcm,
-      apnsTokenCount: apns,
+    final targets = await pushDeliveryTargetsOf(
+      ensurePairingService().database,
       channel: deliveryChannel(),
     );
 
