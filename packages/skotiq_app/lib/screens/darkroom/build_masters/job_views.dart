@@ -7,8 +7,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../session_review/widgets/sub_cull_rail.dart'
-    show subThumbnailProvider;
+import '../../../services/sub_thumbnails.dart';
 
 String percent(double fraction, {int digits = 1}) =>
     '${(fraction * 100).toStringAsFixed(digits)}%';

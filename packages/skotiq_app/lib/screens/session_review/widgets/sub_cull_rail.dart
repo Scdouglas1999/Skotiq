@@ -11,6 +11,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../session_review_controller.dart';
 import '../../../services/file_download_service.dart';
+import '../../../services/sub_thumbnails.dart';
 import '../../../services/path_picker_port.dart';
 import '../image_download_service.dart';
 import '../../../utils/filter_label.dart';
