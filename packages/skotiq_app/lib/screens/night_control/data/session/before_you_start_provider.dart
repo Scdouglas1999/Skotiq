@@ -24,12 +24,13 @@ import '../../../../services/night_actions/night_solver_status.dart';
 import '../../night_control_contracts.dart';
 import '../plan/night_plan_inputs.dart';
 import 'conditions_provider.dart';
-import 'session_format.dart';
 import 'session_stats_provider.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
 import '../../../../utils/guider_state_label.dart';
 import '../../../../services/night_session/night_now.dart';
+import '../../night_format.dart';
+import 'session_readings.dart';
 
 final String _siteRoute = AppRoutes.settings(SettingsSectionId.location);
 final String _folderRoute = AppRoutes.settings(SettingsSectionId.filesStorage);

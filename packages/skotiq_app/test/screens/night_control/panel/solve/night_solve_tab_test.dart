@@ -95,6 +95,20 @@ void main() {
     expect(find.text('520"'), findsOneWidget, reason: 'off target');
   });
 
+  testWidgets('a southern solve reads its Dec with a true minus',
+      (tester) async {
+    await pumpPanelTab(
+      tester,
+      const NightSolveTab(),
+      overrides: [
+        ...panelOverrides(),
+        plateSolveStateProvider.overrideWith(
+            (ref) => PlateSolveState(lastResult: _solved(dec: -5.385))),
+      ],
+    );
+    expect(find.text("−05°23'06\""), findsOneWidget);
+  });
+
   testWidgets('Solve, Solve & sync and Center go through the action controller',
       (tester) async {
     final api = RecordingActionApi();

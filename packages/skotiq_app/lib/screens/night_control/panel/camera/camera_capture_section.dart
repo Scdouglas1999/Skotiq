@@ -41,7 +41,8 @@ String _frameTypeKey(FrameType type) => switch (type) {
       FrameType.snapshot => 'nightPanelFrameSnapshot',
     };
 
-String _seconds(double secs) =>
+/// An exposure as the field holds it: a number the field parses back.
+String _exposureFieldText(double secs) =>
     secs == secs.roundToDouble() ? secs.round().toString() : secs.toString();
 
 class NightCaptureSection extends ConsumerStatefulWidget {
@@ -99,7 +100,7 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
     final manual = widget.vm.manual;
     if (manual == null) return;
     if (force || !_exposureFocus.hasFocus) {
-      _exposure.text = _seconds(manual.exposureTime);
+      _exposure.text = _exposureFieldText(manual.exposureTime);
     }
     if (force || !_gainFocus.hasFocus) _gain.text = '${manual.gain}';
     if (force || !_offsetFocus.hasFocus) _offset.text = '${manual.offset}';
@@ -218,7 +219,7 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
                       label: l10n.text('nightPanelExposureField'),
                       value: values?.exposureSecs == null
                           ? null
-                          : _seconds(values!.exposureSecs!),
+                          : _exposureFieldText(values!.exposureSecs!),
                     ),
             ),
             if (sensitivity.hasGain) ...<Widget>[

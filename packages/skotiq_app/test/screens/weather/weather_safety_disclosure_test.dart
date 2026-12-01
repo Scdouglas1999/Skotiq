@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/weather/weather_screen.dart';
 import 'package:skotiq_core/models.dart';
 
+final _now = DateTime(2026, 7, 29, 22, 0);
+
 void main() {
   group('weatherNoDataRuleText', () {
     test('fail-closed says a run stops and the mount parks', () {
@@ -64,6 +66,7 @@ void main() {
         // verdict to give — the case that must not read as a green all-clear.
         status: WeatherSafetyStatus.safe,
         monitoring: false,
+        now: _now,
       );
 
       expect(text, contains('not being checked'));
@@ -73,7 +76,11 @@ void main() {
     test('monitoring off wins over any status the provider reports', () {
       for (final status in WeatherSafetyStatus.values) {
         expect(
-          weatherSafetyStatusText(status: status, monitoring: false),
+          weatherSafetyStatusText(
+            status: status,
+            monitoring: false,
+            now: _now,
+          ),
           contains('not being checked'),
           reason: '$status must not be dressed up as a monitored verdict',
         );
@@ -85,6 +92,7 @@ void main() {
         weatherSafetyStatusText(
           status: WeatherSafetyStatus.safe,
           monitoring: true,
+          now: _now,
         ),
         'Conditions safe for imaging',
       );
@@ -92,6 +100,7 @@ void main() {
         weatherSafetyStatusText(
           status: WeatherSafetyStatus.unsafe,
           monitoring: true,
+          now: _now,
         ),
         'Unsafe conditions detected',
       );
@@ -163,6 +172,7 @@ void main() {
         status: WeatherSafetyStatus.safe,
         monitoring: false,
         safetyMonitor: true,
+        now: _now,
       ),
       contains('safety monitor still stops a run'),
     );

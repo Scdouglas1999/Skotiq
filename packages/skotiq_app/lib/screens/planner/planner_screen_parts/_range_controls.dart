@@ -514,34 +514,3 @@ Future<double?> _showAngleSlider({
     return value;
   });
 }
-
-/// Test-only seam exposing the shared angle-filter sheet.
-///
-/// The sheet is what regressed (it applied a value the user never chose), but it
-/// is a private helper inside a `part` file, so the only other way to exercise it
-/// is to pump the whole `PlannerScreen` — which runs a 1 s periodic sky clock and
-/// therefore never settles, making such a test slow and flaky rather than
-/// trustworthy. Driving the sheet from a bare host gives a fast, deterministic
-/// test of the exact behaviour. Nothing in production calls this.
-@visibleForTesting
-Future<double?> showAngleSliderForTest({
-  required BuildContext context,
-  required SkotiqColors colors,
-  required String title,
-  required String unit,
-  required double initial,
-  required double min,
-  required double max,
-  required bool isSet,
-}) {
-  return _showAngleSlider(
-    context: context,
-    colors: colors,
-    title: title,
-    unit: unit,
-    initial: initial,
-    min: min,
-    max: max,
-    isSet: isSet,
-  );
-}

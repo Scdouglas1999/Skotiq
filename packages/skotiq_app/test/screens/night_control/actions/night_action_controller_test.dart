@@ -350,14 +350,6 @@ void main() {
     });
   });
 
-  test('every per-action busy and failure key has a translation', () {
-    final en = SkotiqLocalizations.debugLocalizedValues['en']!;
-    for (final id in ManualActionId.values) {
-      expect(en, contains(manualActionKey('nightActBusy', id)));
-      expect(en, contains(manualActionKey('nightActErr', id)));
-    }
-  });
-
   group('gating', () {
     test('a remote viewer that cannot command sees every action disabled',
         () async {

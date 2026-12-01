@@ -24,12 +24,12 @@ import '../../../utils/guide_distance.dart';
 import '../../../utils/guider_state_label.dart';
 import '../../../localization/skotiq_localizations.dart';
 import '../../../services/run_control/run_control.dart';
-import '../data/session/session_format.dart';
 import '../data/session/session_series_provider.dart';
 import '../data/session/guide_series_provider.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import 'chart_axes.dart';
+import '../night_format.dart';
 
 part 'session_charts_ready.dart';
 
@@ -683,7 +683,6 @@ class _GuideChart extends ConsumerWidget {
     final window = ref.watch(nightGuideWindowProvider);
     // Arcseconds only when the guider reports its pixel scale.
     final arcsec = ref.watch(guideScaleProvider) != null;
-    String unit(String key) => arcsec ? '${key}Arcsec' : key;
     final title = l10n.text('nightCtrChartGuide');
     final ra = _values(_lineOf(vm, NightSeriesId.guideRa));
     final dec = _values(_lineOf(vm, NightSeriesId.guideDec));
@@ -709,18 +708,23 @@ class _GuideChart extends ConsumerWidget {
         : _join(<String>[
             if (minutes != null)
               l10n.text(
-                unit(
-                  window == NightGuideWindow.night
-                      ? 'nightCtrSemGuideNight'
-                      : 'nightCtrSemGuide',
-                ),
+                switch ((window == NightGuideWindow.night, arcsec)) {
+                  (true, true) => 'nightCtrSemGuideNightArcsec',
+                  (true, false) => 'nightCtrSemGuideNight',
+                  (false, true) => 'nightCtrSemGuideArcsec',
+                  (false, false) => 'nightCtrSemGuide',
+                },
                 params: <String, String>{'minutes': '$minutes'},
               )
             else
-              l10n.text(unit('nightCtrSemGuideNoSpan')),
+              l10n.text(
+                arcsec
+                    ? 'nightCtrSemGuideNoSpanArcsec'
+                    : 'nightCtrSemGuideNoSpan',
+              ),
             if (ra.isNotEmpty && stats.frameCount > 0)
               l10n.text(
-                unit('nightCtrSemRms'),
+                arcsec ? 'nightCtrSemRmsArcsec' : 'nightCtrSemRms',
                 params: <String, String>{
                   'axis': l10n.text('nightSessionGuideRa'),
                   'value': rms(stats.rmsRa),
@@ -728,7 +732,7 @@ class _GuideChart extends ConsumerWidget {
               ),
             if (dec.isNotEmpty && stats.frameCount > 0)
               l10n.text(
-                unit('nightCtrSemRms'),
+                arcsec ? 'nightCtrSemRmsArcsec' : 'nightCtrSemRms',
                 params: <String, String>{
                   'axis': l10n.text('nightSessionGuideDec'),
                   'value': rms(stats.rmsDec),

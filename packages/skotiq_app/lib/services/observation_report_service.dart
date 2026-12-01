@@ -12,6 +12,7 @@ import 'package:pdf/pdf.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../utils/session_elapsed.dart';
 import '../widgets/run_status/run_status_presentation.dart';
 
 part 'observation_report_service/statistics.dart';
@@ -23,21 +24,54 @@ final observationReportServiceProvider = Provider<ObservationReportService>(
     sessionsDao: ref.watch(sessionsDaoProvider),
     imagesDao: ref.watch(imagesDaoProvider),
     scienceDao: ref.watch(scienceDaoProvider),
+    isLiveSession: (sessionId) {
+      final live = ref.read(sessionStateProvider);
+      return live.isActive && live.dbSessionId == sessionId;
+    },
+    now: () => ref.read(clockProvider).instant,
   ),
 );
+
+/// The report's Duration row for [session], by the rule the History list
+/// uses ([sessionElapsed]): a session that was never closed reads up to its
+/// last frame, or not at all, and says which.
+String reportDuration(
+  ImagingSession session, {
+  required bool isLive,
+  DateTime? lastFrameAt,
+  required DateTime now,
+}) {
+  final elapsed = sessionElapsed(
+    session,
+    isLive: isLive,
+    lastFrameAt: lastFrameAt,
+    now: now,
+  );
+  final duration = elapsed.duration;
+  final value = duration == null
+      ? 'Not known'
+      : DurationFormat.of(duration, style: DurationStyle.coarse);
+  return elapsed.isUnfinished ? '$value (${elapsed.captionLabel})' : value;
+}
 
 class ObservationReportService {
   final SessionsDao _sessionsDao;
   final ImagesDao _imagesDao;
   final ScienceDao _scienceDao;
   final Future<Directory> Function() _documentsDirectoryProvider;
+  final bool Function(int sessionId) _isLiveSession;
+  final DateTime Function() _now;
 
   ObservationReportService({
     required SessionsDao sessionsDao,
     required ImagesDao imagesDao,
     required ScienceDao scienceDao,
+    required bool Function(int sessionId) isLiveSession,
+    required DateTime Function() now,
     Future<Directory> Function()? documentsDirectoryProvider,
   })  : _sessionsDao = sessionsDao,
+        _isLiveSession = isLiveSession,
+        _now = now,
         _imagesDao = imagesDao,
         _scienceDao = scienceDao,
         _documentsDirectoryProvider =
@@ -75,6 +109,18 @@ class ObservationReportService {
     );
 
     final acceptedImages = images.where((i) => i.isAccepted).toList();
+    DateTime? lastFrameAt;
+    for (final image in images) {
+      if (lastFrameAt == null || image.capturedAt.isAfter(lastFrameAt)) {
+        lastFrameAt = image.capturedAt;
+      }
+    }
+    final duration = reportDuration(
+      session,
+      isLive: _isLiveSession(sessionId),
+      lastFrameAt: lastFrameAt,
+      now: _now(),
+    );
 
     pdf.addPage(
       pw.MultiPage(
@@ -85,6 +131,7 @@ class ObservationReportService {
         build: (context) => [
           _buildHeaderSection(
             session: session,
+            duration: duration,
             observerName: observerName,
             locationName: locationName,
             latitude: latitude,
@@ -221,6 +268,7 @@ class ObservationReportService {
 
   pw.Widget _buildHeaderSection({
     required ImagingSession session,
+    required String duration,
     String? observerName,
     String? locationName,
     double? latitude,
@@ -255,12 +303,7 @@ class ObservationReportService {
               if (session.endTime != null)
                 _headerRow('End Time',
                     ClockFormat.dateHms(session.endTime!.toLocal())),
-              _headerRow(
-                  'Duration',
-                  DurationFormat.of(
-                      (session.endTime ?? DateTime.now())
-                          .difference(session.startTime),
-                      style: DurationStyle.coarse)),
+              _headerRow('Duration', duration),
               _headerRow('Status', sessionStatusLabel(session.status)),
               if (locationName != null) _headerRow('Location', locationName),
               if (latitude != null && longitude != null)

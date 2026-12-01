@@ -17,9 +17,9 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart' show MetricGridTone;
 
 import '../../night_control_contracts.dart';
-import 'session_format.dart';
 import '../../../../services/night_session/night_now.dart';
 import '../../../../services/night_session/night_session_frames.dart';
+import '../../night_format.dart';
 
 /// Free space on the capture volume, in bytes; null until a sample lands.
 /// Its own provider so a test pins it without the polling stream.
@@ -147,10 +147,13 @@ NightText? _rejectStreak(FrameGradeRunSummary grading) {
   final count = grading.consecutiveRejects;
   if (count == 0) return null;
   final reason = grading.lastReject?.reason.trim() ?? '';
-  final key =
-      count == 1 ? 'nightSessionRejectedLast' : 'nightSessionRejectedInARow';
   return NightText(
-    reason.isEmpty ? key : '${key}Reason',
+    switch ((count == 1, reason.isEmpty)) {
+      (true, true) => 'nightSessionRejectedLast',
+      (true, false) => 'nightSessionRejectedLastReason',
+      (false, true) => 'nightSessionRejectedInARow',
+      (false, false) => 'nightSessionRejectedInARowReason',
+    },
     params: <String, String>{'count': '$count', 'reason': reason},
   );
 }

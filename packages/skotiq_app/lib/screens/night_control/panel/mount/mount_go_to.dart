@@ -205,8 +205,7 @@ class _NightMountGoToSectionState extends ConsumerState<NightMountGoToSection> {
         : null;
     final busy = switch (_busy) {
       null => null,
-      'center' =>
-        l10n.text(manualActionKey('nightActBusy', ManualActionId.center)),
+      'center' => l10n.text(ManualActionId.center.busyKey),
       'slew' => l10n.text('nightScopeWhySlewing'),
       _ => l10n.text('nightScopeWhyCommandRunning'),
     };

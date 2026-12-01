@@ -10,46 +10,12 @@
 //    [NightText], which the widget resolves against [SkotiqLocalizations].
 //    Keys go into both the `en` and `es` maps of translations.dart.
 //
-// ## Provider names
-//
-// The packages that own them declare these providers in their own files.
-// The widgets read only these, so a widget test overrides each with a plain
-// value from `test/screens/night_control/fixtures/night_fixtures.dart`.
-//
-// | Provider                       | Type                       |
-// |--------------------------------|----------------------------|
-// | `nightRunPhaseProvider`        | `NightRunPhase`            |
-// | `nightHeaderProvider`          | `NightHeaderVm`            |
-// | `nightTimelineProvider`        | `NightTimelineVm?`         |
-// | `nightTargetProvider`          | `NightTargetVm?`           |
-// | `nightPlanProgressProvider`    | `NightPlanVm?`             |
-// | `nightPlanStepsProvider`       | `List<PlanStepVm>`         |
-// | `nightUpcomingProvider`        | `List<UpcomingItemVm>`     |
-// | `nightSessionFramesProvider`   | `List<StripFrameVm>`       |
-// | `nightFrameSeriesProvider`     | `NightSeriesVm`  (HFR, stars) |
-// | `nightTemperatureSeriesProvider` | `NightSeriesVm` (temps, focuser) |
-// | `nightGuideSeriesProvider`     | `NightSeriesVm`  (RA/Dec, px) |
-// | `nightLastFrameProvider`       | `NightLastFrameVm?`        |
-// | `nightSessionStatsProvider`    | `NightSessionVm`           |
-// | `nightEquipmentProvider`       | `List<EquipmentRowVm>`     |
-// | `nightConditionsProvider`      | `NightConditionsVm`        |
-// | `nightLogProvider`             | `List<NightLogEntryVm>`    |
-// | `nightBeforeYouStartProvider`  | `List<ChecklistItemVm>`    |
-// | `nightActionApiProvider`       | `NightActionApi`           |
-// | `nightActionStateProvider`     | `ManualActionState`        |
-// | `nightManualActionsProvider`   | `List<ManualActionVm>`     |
-// | `nightPanelTabProvider`        | `NightPanelTab`            |
-//
-// ## skotiq_ui kit widgets
-//
 // skotiq_ui cannot import this app, so the kit widgets (NightTimelineStrip,
 // SeriesChart, MetricGrid, PanelTabStrip) take their own plain types and the
 // screen maps the view models onto them. Colors resolve inside the widgets
 // from `SkotiqColors` / `SkotiqChartColors`, never from the caller.
-//
-// The app-side tones below ([MetricGridTone], [SeriesChartTone]) carry the same names
-// as the kit's, so the mapping is one switch.
-import 'package:flutter/foundation.dart';
+
+import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:skotiq_core/models.dart';
@@ -113,9 +79,3 @@ void nightOpenPanelTab(WidgetRef ref, NightPanelTab tab) {
   ref.read(nightPanelTabProvider.notifier).state = tab;
   ref.read(nightPanelRevealProvider.notifier).state++;
 }
-
-bool _nullableListEquals<T>(List<T>? a, List<T>? b) =>
-    a == null ? b == null : b != null && listEquals(a, b);
-
-int? _nullableListHash<T>(List<T>? list) =>
-    list == null ? null : Object.hashAll(list);

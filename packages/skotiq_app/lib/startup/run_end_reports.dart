@@ -9,6 +9,10 @@ import '../screens/sequencer/widgets/notes_panel.dart';
 import '../screens/sequencer/widgets/session_report_dialog.dart';
 import 'app_ui_context.dart';
 
+/// The title the post-run journal prompt starts with: the time on the
+/// operator's clock, to the minute.
+String runNoteTitle(Clock clock) => 'Run on ${clock.dateHm(clock.nowUtc())}';
+
 /// Which run ends this window reports: those of runs it saw under way, each
 /// run once.
 ///
@@ -154,7 +158,7 @@ class _RunEndReportsState extends ConsumerState<RunEndReports> {
         targetId: primaryTarget.targetName,
         sequenceRunId: runId,
         prefilledBody: body,
-        prefilledTitle: 'Run on ${ref.read(clockProvider).instant}',
+        prefilledTitle: runNoteTitle(ref.read(clockProvider)),
       ),
     );
   }

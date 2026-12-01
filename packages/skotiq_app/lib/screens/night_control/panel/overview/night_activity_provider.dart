@@ -9,7 +9,6 @@ import '../../../../services/night_actions/night_action_controller.dart';
 import '../../data/plan/night_header_provider.dart' show nightRunEndingProvider;
 import '../../../../services/run_control/run_control.dart';
 import '../../data/plan/plan_steps_provider.dart';
-import '../../data/session/session_format.dart';
 import '../guide/guide_metrics.dart';
 import '../../night_control_contracts.dart';
 import 'package:skotiq_core/bridge_events.dart'
@@ -20,21 +19,27 @@ import 'package:skotiq_core/bridge_events.dart'
         InstructionProgressDetail_Exposure,
         InstructionProgressDetail_MeridianFlip,
         InstructionProgressDetail_SmartExposure;
+import '../../night_format.dart';
 
 enum NightActivityKind {
-  ready,
-  focus,
-  slew,
-  center,
-  capture,
-  guide,
-  flip,
-  waiting,
-  paused,
-  stopping,
-  finished,
-  failed,
-  recovery,
+  ready('nightActivityReady'),
+  focus('nightActivityFocus'),
+  slew('nightActivitySlew'),
+  center('nightActivityCenter'),
+  capture('nightActivityCapture'),
+  guide('nightActivityGuide'),
+  flip('nightActivityFlip'),
+  waiting('nightActivityWaiting'),
+  paused('nightActivityPaused'),
+  stopping('nightActivityStopping'),
+  finished('nightActivityFinished'),
+  failed('nightActivityFailed'),
+  recovery('nightActivityRecovery');
+
+  const NightActivityKind(this.titleKey);
+
+  /// The card's title in translations.dart.
+  final String titleKey;
 }
 
 class NightActivityVm {
@@ -193,8 +198,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
   final metrics = <MetricVm>[];
   double? fraction;
   String? detail;
-  var titleKey =
-      'nightActivity${kind.name[0].toUpperCase()}${kind.name.substring(1)}';
+  var titleKey = kind.titleKey;
   // "Sequence finished" under a header pill that says "Stopped": the card
   // says how the run ended, as the pill does.
   if (kind == NightActivityKind.finished) {
@@ -260,7 +264,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
           mount.connectionState != DeviceConnectionState.connected ||
                   mount.dec == null
               ? null
-              : CoordinateFormat.decDense(mount.dec!)),
+              : nightDec(mount.dec!)),
       metric(
           'nightActivityAltitude',
           fixed(
@@ -316,9 +320,9 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
     final rms = ref.watch(nightGuideRmsProvider);
     final scale = ref.watch(guideScaleProvider);
     metrics.addAll([
-      metric('nightActivityRaRms', formatGuide(rms.ra, scale)),
-      metric('nightActivityDecRms', formatGuide(rms.dec, scale)),
-      metric('nightActivityTotalRms', formatGuide(rms.total, scale)),
+      metric('nightActivityRaRms', nightGuideDistance(rms.ra, scale)),
+      metric('nightActivityDecRms', nightGuideDistance(rms.dec, scale)),
+      metric('nightActivityTotalRms', nightGuideDistance(rms.total, scale)),
     ]);
   } else if (kind == NightActivityKind.recovery) {
     final recovery = ref.watch(currentRecoveryProvider);

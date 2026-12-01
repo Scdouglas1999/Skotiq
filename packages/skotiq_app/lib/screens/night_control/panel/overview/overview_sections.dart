@@ -8,10 +8,10 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
-import '../../data/session/session_format.dart';
 import '../../night_control_contracts.dart';
 import '../panel_widgets.dart';
 import '../../night_tone_color.dart';
+import '../../night_format.dart';
 
 /// The most log lines the tab lists where the log cannot scroll on its own.
 const int kNightPanelLogLines = 20;

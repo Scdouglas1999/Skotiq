@@ -8,9 +8,9 @@ import 'package:skotiq_core/providers.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
 import '../../../../router/app_routes.dart';
-import '../../data/session/session_format.dart';
 import '../../night_control_contracts.dart';
 import '../panel_widgets.dart';
+import '../../data/session/session_readings.dart';
 
 /// What a run that ended left behind.
 @immutable

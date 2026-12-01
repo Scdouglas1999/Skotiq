@@ -17,7 +17,8 @@ import '../../sequencer/widgets/notes_panel.dart';
 import '../../sequencer/widgets/pending_session_reports_card.dart';
 import '../analytics_providers.dart';
 import '../quick_capture_selection.dart';
-import '../session_elapsed.dart';
+import '../session_history_facts.dart';
+import '../../../utils/session_elapsed.dart';
 import '../widgets/analytics_empty_state.dart';
 import 'night_entry.dart';
 

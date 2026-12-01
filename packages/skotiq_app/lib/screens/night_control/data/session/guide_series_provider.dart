@@ -22,7 +22,7 @@ import '../../../../utils/guide_distance.dart';
 import '../../night_control_contracts.dart';
 import '../../../../services/night_session/night_guide_samples.dart';
 import '../../../../services/night_session/night_session_events.dart';
-import 'session_format.dart';
+import '../../night_format.dart';
 
 /// The guide tab's span: the last [NightGuideSamplesNotifier.recent] of
 /// guide steps.

@@ -19,8 +19,6 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
 import '../../polar_alignment/polar_alignment_activity.dart';
-import '../../../services/night_actions/manual_action_gating.dart'
-    show manualActionKey;
 import '../../../services/night_actions/night_action_controller.dart';
 import '../../../services/run_control/run_control.dart';
 import '../night_control_contracts.dart';
@@ -70,13 +68,13 @@ class ManualActionBar extends ConsumerWidget {
     final hint = ref.watch(isFlipInProgressProvider)
         ? l10n.text('nightActBusyFlip')
         : linked != null
-            ? '${l10n.text(manualActionKey('nightActBusy', linked))} · '
+            ? '${l10n.text(linked.busyKey)} · '
                 '${l10n.text('nightActOtherWindow')}'
             : polar != null
                 ? l10n.text('nightActPolarRunning', params: {'status': polar})
                 // "Nothing is running" must not stand beside a running action.
                 : state.isBusy && state.active != null && !phase.holdsRun
-                    ? l10n.text(manualActionKey('nightActBusy', state.active!))
+                    ? l10n.text(state.active!.busyKey)
                     : l10n.text(
                         phase.holdsRun ? 'nightActHint' : 'nightCtrHintIdle');
     final error = state.error?.resolve(l10n);

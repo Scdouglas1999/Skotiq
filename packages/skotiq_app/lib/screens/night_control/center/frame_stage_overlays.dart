@@ -202,7 +202,7 @@ class _TopPills extends ConsumerWidget {
             'nightCtrSolved',
             params: <String, String>{
               'ra': CoordinateFormat.raDenseFromDegrees(solve.raDegrees),
-              'dec': CoordinateFormat.decDense(solve.decDegrees),
+              'dec': nightDec(solve.decDegrees),
             },
           ),
           status: off == null

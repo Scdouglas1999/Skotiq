@@ -22,6 +22,7 @@ import '../../../../services/night_session/night_recent_solves.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
+import '../../night_format.dart';
 
 /// Where the solver settings live.
 final String kNightSolveSettingsRoute =
@@ -94,7 +95,7 @@ class NightSolveSettingsSection extends ConsumerWidget {
             l10n.text(
               'nightScopeSolvePlanCenterRule',
               params: {
-                'arcsec': _number(tolerance),
+                'arcsec': nightWholeOrOneDecimal(tolerance),
                 'attempts': '${planCenter.maxAttempts}',
               },
             ),
@@ -105,7 +106,7 @@ class NightSolveSettingsSection extends ConsumerWidget {
                 ? 'nightScopeSolveCenterRuleBlind'
                 : 'nightScopeSolveCenterRule',
             params: {
-              'arcsec': _number(tolerance),
+              'arcsec': nightWholeOrOneDecimal(tolerance),
               'attempts': '${ManualCentering.maxIterations}',
             },
           ),
@@ -293,7 +294,3 @@ class _RecentRow extends StatelessWidget {
     );
   }
 }
-
-String _number(double value) => value == value.roundToDouble()
-    ? value.toInt().toString()
-    : value.toStringAsFixed(1);

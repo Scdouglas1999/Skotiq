@@ -148,45 +148,6 @@ Future<Set<String>?> _showObjectTypeDialog({
   );
 }
 
-/// Test-only seam exposing the constellation picker.
-///
-/// Returns the dialog's result: null for a barrier dismiss, the empty string
-/// for "Any constellation", otherwise the chosen abbreviation.
-@visibleForTesting
-Future<String?> showConstellationPickerForTest({
-  required BuildContext context,
-  required SkotiqColors colors,
-  required List<String> available,
-  String? selected,
-}) {
-  return showDialog<String?>(
-    context: context,
-    builder: (dCtx) => _ConstellationPickerDialog(
-      colors: colors,
-      available: available,
-      selected: selected,
-    ),
-  );
-}
-
-/// Test-only seam exposing the object-types sheet.
-///
-/// Same rationale as [showAngleSliderForTest]: the sheet is a private helper
-/// inside a `part` file, and pumping the whole PlannerScreen runs a 1 s sky
-/// clock that never settles. Nothing in production calls this.
-@visibleForTesting
-Future<Set<String>?> showObjectTypeDialogForTest({
-  required BuildContext context,
-  required SkotiqColors colors,
-  required Set<String> selected,
-}) {
-  return _showObjectTypeDialog(
-    context: context,
-    colors: colors,
-    selected: selected,
-  );
-}
-
 /// Constellation filter.
 ///
 /// Catalog rows store the three-letter IAU abbreviation. A bare

@@ -1022,7 +1022,6 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightActivityRaRms': 'RA RMS',
     'nightActivityDecRms': 'Dec RMS',
     'nightActivityTotalRms': 'Total RMS',
-    'nightActivitySettleThreshold': 'Settle threshold',
     'nightActivityFlipPauseGuide': 'Pausing guider',
     'nightActivityFlipVerifySide': 'Verifying pier side',
 
@@ -1858,10 +1857,10 @@ final Map<String, Map<String, String>> _localizedValues = {
     'mountFlipConfirmTitle': 'Meridian flip now?',
     'mountFlipConfirmNow':
         'This slews the mount across the meridian and points it back at the '
-        'same place. Guiding pauses and resumes on its own.',
+            'same place. Guiding pauses and resumes on its own.',
     'mountFlipConfirmRun':
         'The running sequence flips the mount at its next safe point, after '
-        'the frame in progress.',
+            'the frame in progress.',
     'mountFlipConfirmGo': 'Flip',
     'nightScopeSetPark': 'Set park',
     'nightScopeSetParkTitle': 'Set park here?',
@@ -2929,7 +2928,6 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightActivityRaRms': 'RMS AR',
     'nightActivityDecRms': 'RMS Dec',
     'nightActivityTotalRms': 'RMS total',
-    'nightActivitySettleThreshold': 'Umbral de estabilización',
     'nightActivityFlipPauseGuide': 'Pausando guiado',
     'nightActivityFlipVerifySide': 'Verificando lado de la montura',
 
@@ -3792,10 +3790,10 @@ final Map<String, Map<String, String>> _localizedValues = {
     'mountFlipConfirmTitle': '¿Volteo de meridiano ahora?',
     'mountFlipConfirmNow':
         'La montura cruza el meridiano y vuelve a apuntar al mismo lugar. El '
-        'guiado se pausa y se reanuda solo.',
+            'guiado se pausa y se reanuda solo.',
     'mountFlipConfirmRun':
         'La secuencia en curso voltea la montura en su próximo punto seguro, '
-        'después de la toma en curso.',
+            'después de la toma en curso.',
     'mountFlipConfirmGo': 'Voltear',
     'nightScopeSetPark': 'Fijar aparcado',
     'nightScopeSetParkTitle': '¿Fijar el aparcado aquí?',

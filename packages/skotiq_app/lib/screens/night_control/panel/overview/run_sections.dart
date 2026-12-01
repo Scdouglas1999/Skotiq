@@ -25,9 +25,6 @@ import '../panel_widgets.dart';
 import '../../night_tone_color.dart';
 import '../../../../utils/snackbar_helper.dart';
 
-String _seconds(double secs) =>
-    DurationFormat.seconds(secs, style: DurationStyle.short);
-
 /// "Adaptive exposure · Adapted": what the sky's brightness made of the
 /// planned exposure.
 class NightAdaptiveExposureSection extends StatelessWidget {
@@ -432,7 +429,10 @@ class _NightBroadcastSectionState extends State<NightBroadcastSection> {
             'nightBroadcastStackedValue',
             params: <String, String>{
               'frames': '${broadcast.frames}',
-              'time': _seconds(broadcast.integrationSecs),
+              'time': DurationFormat.seconds(
+                broadcast.integrationSecs,
+                style: DurationStyle.short,
+              ),
             },
           ),
         ),

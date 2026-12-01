@@ -7,8 +7,7 @@ part of '../night_control_contracts.dart';
 /// the target/step/filter/frame fields; before a run, "2 targets · 12 steps ·
 /// 7 h planned · dark in 1 h 12 m" from the counts, [plannedDuration] and the
 /// timeline's dark time.
-@immutable
-class NightHeaderVm {
+class NightHeaderVm extends Equatable {
   const NightHeaderVm({
     required this.phase,
     this.pausedFor,
@@ -98,36 +97,10 @@ class NightHeaderVm {
   final RunControl? startAtDark;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightHeaderVm &&
-      other.phase == phase &&
-      other.pausedFor == pausedFor &&
-      other.pauseReason == pauseReason &&
-      other.actionUnderWay == actionUnderWay &&
-      other.runStartedAt == runStartedAt &&
-      other.armedStartAt == armedStartAt &&
-      other.planName == planName &&
-      other.targetIndex == targetIndex &&
-      other.targetCount == targetCount &&
-      other.stepIndex == stepIndex &&
-      other.stepCount == stepCount &&
-      other.waitingFor == waitingFor &&
-      other.currentFilter == currentFilter &&
-      other.currentExposureSecs == currentExposureSecs &&
-      other.framesDone == framesDone &&
-      other.framesTotal == framesTotal &&
-      other.plannedDuration == plannedDuration &&
-      other.restoredFrames == restoredFrames &&
-      other.pauseResume == pauseResume &&
-      other.skipStep == skipStep &&
-      other.stop == stop &&
-      other.startNow == startNow &&
-      other.startAtDark == startAtDark &&
-      other.ending == ending;
-
-  @override
-  int get hashCode => Object.hashAll(<Object?>[
+  List<Object?> get props => <Object?>[
+        waitingFor,
         phase,
+        ending,
         pausedFor,
         pauseReason,
         actionUnderWay,
@@ -138,7 +111,6 @@ class NightHeaderVm {
         targetCount,
         stepIndex,
         stepCount,
-        waitingFor,
         currentFilter,
         currentExposureSecs,
         framesDone,
@@ -150,8 +122,7 @@ class NightHeaderVm {
         stop,
         startNow,
         startAtDark,
-        ending,
-      ]);
+      ];
 
   /// This header with [ending] in place of its own.
   NightHeaderVm withEnding(NightRunEnding? ending) => NightHeaderVm(
@@ -201,8 +172,7 @@ enum NightRunEnding {
 enum TimelineWindowState { done, active, planned }
 
 /// One target's slot on the night strip ("M74 → 03:40").
-@immutable
-class TimelineWindowVm {
+class TimelineWindowVm extends Equatable {
   const TimelineWindowVm({
     required this.name,
     required this.start,
@@ -222,22 +192,18 @@ class TimelineWindowVm {
   final TimelineWindowState state;
 
   @override
-  bool operator ==(Object other) =>
-      other is TimelineWindowVm &&
-      other.name == name &&
-      other.start == start &&
-      other.end == end &&
-      other.estimated == estimated &&
-      other.state == state;
-
-  @override
-  int get hashCode => Object.hash(name, start, end, estimated, state);
+  List<Object?> get props => <Object?>[
+        name,
+        start,
+        end,
+        estimated,
+        state,
+      ];
 }
 
 /// The night strip. Null as a whole when there is no site or the sun does
 /// not set tonight.
-@immutable
-class NightTimelineVm {
+class NightTimelineVm extends Equatable {
   const NightTimelineVm({
     required this.sunset,
     required this.sunrise,
@@ -259,29 +225,18 @@ class NightTimelineVm {
   final List<TimelineWindowVm> windows;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightTimelineVm &&
-      other.sunset == sunset &&
-      other.sunrise == sunrise &&
-      other.now == now &&
-      other.astroDark == astroDark &&
-      other.astroDawn == astroDawn &&
-      listEquals(other.windows, windows);
-
-  @override
-  int get hashCode => Object.hash(
+  List<Object?> get props => <Object?>[
         sunset,
         sunrise,
         now,
         astroDark,
         astroDawn,
-        Object.hashAll(windows),
-      );
+        windows,
+      ];
 }
 
 /// One sample of a time series. A null [y] is a gap, never a zero.
-@immutable
-class SeriesPoint {
+class SeriesPoint extends Equatable {
   const SeriesPoint(this.t, this.y, {this.accepted = true});
 
   final DateTime t;
@@ -292,19 +247,15 @@ class SeriesPoint {
   final bool accepted;
 
   @override
-  bool operator ==(Object other) =>
-      other is SeriesPoint &&
-      other.t == t &&
-      other.y == y &&
-      other.accepted == accepted;
-
-  @override
-  int get hashCode => Object.hash(t, y, accepted);
+  List<Object?> get props => <Object?>[
+        t,
+        y,
+        accepted,
+      ];
 }
 
 /// The target card: name, coordinates, sky position and the altitude plot.
-@immutable
-class NightTargetVm {
+class NightTargetVm extends Equatable {
   const NightTargetVm({
     required this.name,
     required this.raHours,
@@ -378,32 +329,7 @@ class NightTargetVm {
   final DateTime? holdAt;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightTargetVm &&
-      other.name == name &&
-      other.nodeId == nodeId &&
-      other.constellation == constellation &&
-      other.objectType == objectType &&
-      other.sizeArcmin == sizeArcmin &&
-      other.raHours == raHours &&
-      other.decDegrees == decDegrees &&
-      other.rotationDeg == rotationDeg &&
-      other.altitudeDeg == altitudeDeg &&
-      other.hourAngleHours == hourAngleHours &&
-      other.airmass == airmass &&
-      other.horizonLimitDeg == horizonLimitDeg &&
-      _nullableListEquals(other.altitudeCurve, altitudeCurve) &&
-      _nullableListEquals(other.moonAltitudeCurve, moonAltitudeCurve) &&
-      other.moonIlluminationPct == moonIlluminationPct &&
-      other.moonSet == moonSet &&
-      other.transitAt == transitAt &&
-      other.transitAltitudeDeg == transitAltitudeDeg &&
-      other.belowLimitAt == belowLimitAt &&
-      other.flipAt == flipAt &&
-      other.holdAt == holdAt;
-
-  @override
-  int get hashCode => Object.hashAll(<Object?>[
+  List<Object?> get props => <Object?>[
         name,
         nodeId,
         constellation,
@@ -416,8 +342,8 @@ class NightTargetVm {
         hourAngleHours,
         airmass,
         horizonLimitDeg,
-        _nullableListHash(altitudeCurve),
-        _nullableListHash(moonAltitudeCurve),
+        altitudeCurve,
+        moonAltitudeCurve,
         moonIlluminationPct,
         moonSet,
         transitAt,
@@ -425,12 +351,11 @@ class NightTargetVm {
         belowLimitAt,
         flipAt,
         holdAt,
-      ]);
+      ];
 }
 
 /// One filter's row in the Plan section ("Ha  43/60  2h09").
-@immutable
-class PlanFilterRowVm {
+class PlanFilterRowVm extends Equatable {
   const PlanFilterRowVm({
     required this.filter,
     required this.framesDone,
@@ -459,22 +384,17 @@ class PlanFilterRowVm {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is PlanFilterRowVm &&
-      other.filter == filter &&
-      other.framesDone == framesDone &&
-      other.framesPlanned == framesPlanned &&
-      other.integrated == integrated &&
-      other.isCurrent == isCurrent;
-
-  @override
-  int get hashCode =>
-      Object.hash(filter, framesDone, framesPlanned, integrated, isCurrent);
+  List<Object?> get props => <Object?>[
+        filter,
+        framesDone,
+        framesPlanned,
+        integrated,
+        isCurrent,
+      ];
 }
 
 /// The Plan section: "5 h 10 m / 7 h · ETA 05:30" and the filter rows.
-@immutable
-class NightPlanVm {
+class NightPlanVm extends Equatable {
   const NightPlanVm({
     required this.rows,
     required this.integrated,
@@ -497,21 +417,17 @@ class NightPlanVm {
   final bool openEnded;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightPlanVm &&
-      listEquals(other.rows, rows) &&
-      other.integrated == integrated &&
-      other.planned == planned &&
-      other.eta == eta &&
-      other.openEnded == openEnded;
-
-  @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(rows), integrated, planned, eta, openEnded);
+  List<Object?> get props => <Object?>[
+        rows,
+        integrated,
+        planned,
+        eta,
+        openEnded,
+      ];
 }
 
 /// What the Steps list prints on the right of a step.
-sealed class StepWhen {
+sealed class StepWhen extends Equatable {
   const StepWhen();
 }
 
@@ -521,10 +437,9 @@ final class StepWhenActual extends StepWhen {
   final DateTime at;
 
   @override
-  bool operator ==(Object other) => other is StepWhenActual && other.at == at;
-
-  @override
-  int get hashCode => at.hashCode;
+  List<Object?> get props => <Object?>[
+        at,
+      ];
 }
 
 /// The estimator's start time; rendered with "≈".
@@ -533,10 +448,9 @@ final class StepWhenPlanned extends StepWhen {
   final DateTime at;
 
   @override
-  bool operator ==(Object other) => other is StepWhenPlanned && other.at == at;
-
-  @override
-  int get hashCode => at.hashCode;
+  List<Object?> get props => <Object?>[
+        at,
+      ];
 }
 
 /// The running step's frame count ("44/60"). [total] is null when open-ended.
@@ -546,11 +460,10 @@ final class StepWhenProgress extends StepWhen {
   final int? total;
 
   @override
-  bool operator ==(Object other) =>
-      other is StepWhenProgress && other.done == done && other.total == total;
-
-  @override
-  int get hashCode => Object.hash(done, total);
+  List<Object?> get props => <Object?>[
+        done,
+        total,
+      ];
 }
 
 /// [skipped] is a step the run passed over; [stopped] is one the operator's
@@ -559,8 +472,7 @@ enum PlanStepStatus { done, active, pending, failed, skipped, stopped }
 
 /// One row of the Steps list. The tree is flattened; [depth] is the nesting
 /// below the root, for an optional indent.
-@immutable
-class PlanStepVm {
+class PlanStepVm extends Equatable {
   const PlanStepVm({
     required this.nodeId,
     required this.label,
@@ -582,16 +494,13 @@ class PlanStepVm {
   final StepWhen? when;
 
   @override
-  bool operator ==(Object other) =>
-      other is PlanStepVm &&
-      other.nodeId == nodeId &&
-      other.label == label &&
-      other.status == status &&
-      other.depth == depth &&
-      other.when == when;
-
-  @override
-  int get hashCode => Object.hash(nodeId, label, status, depth, when);
+  List<Object?> get props => <Object?>[
+        nodeId,
+        label,
+        status,
+        depth,
+        when,
+      ];
 }
 
 /// The kinds of rows in "Coming up" (during a run) and "The night" (before).
@@ -618,8 +527,7 @@ enum UpcomingKind {
 /// One row of "Coming up" / "The night". The widget builds the sentence from
 /// [kind] and the typed fields; a row whose facts cannot be read is left out
 /// by the provider rather than sent half empty.
-@immutable
-class UpcomingItemVm {
+class UpcomingItemVm extends Equatable {
   const UpcomingItemVm({
     required this.kind,
     this.at,
@@ -674,24 +582,7 @@ class UpcomingItemVm {
   final bool paused;
 
   @override
-  bool operator ==(Object other) =>
-      other is UpcomingItemVm &&
-      other.kind == kind &&
-      other.at == at &&
-      other.passed == passed &&
-      other.subject == subject &&
-      other.afterFrame == afterFrame &&
-      other.everyFrames == everyFrames &&
-      other.tempDeltaC == tempDeltaC &&
-      other.every == every &&
-      other.moonIlluminationPct == moonIlluminationPct &&
-      other.moonRise == moonRise &&
-      other.limitDeg == limitDeg &&
-      other.tone == tone &&
-      other.paused == paused;
-
-  @override
-  int get hashCode => Object.hash(
+  List<Object?> get props => <Object?>[
         kind,
         at,
         passed,
@@ -705,5 +596,5 @@ class UpcomingItemVm {
         limitDeg,
         tone,
         paused,
-      );
+      ];
 }

@@ -29,6 +29,7 @@ import 'package:skotiq_app/widgets/mount_guard/mount_guard_banner.dart';
 import '../../../../utils/watch_while_shown.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import '../../../../services/night_session/night_now.dart';
+import '../../night_format.dart';
 
 /// What every Mount-tab control gates on, read once per build.
 @immutable
@@ -95,9 +96,7 @@ class NightMountFacts {
     if (action.isBusy) {
       final active = action.active;
       return l10n.text(
-        active == null
-            ? 'nightActWhyBusy'
-            : manualActionKey('nightActBusy', active),
+        active == null ? 'nightActWhyBusy' : active.busyKey,
       );
     }
     if (!allowParked && mount.isParked) return l10n.text('nightActWhyParked');
@@ -339,7 +338,7 @@ class _PositionSectionState extends ConsumerState<_PositionSection> {
             ),
             MetricGridItem(
               label: l10n.text('nightScopeDecJNow'),
-              value: dec == null ? null : CoordinateFormat.decDense(dec),
+              value: dec == null ? null : nightDec(dec),
             ),
           ],
         ),
@@ -359,7 +358,9 @@ class _PositionSectionState extends ConsumerState<_PositionSection> {
             ),
             MetricGridItem(
               label: l10n.text('nightScopeHourAngle'),
-              value: hourAngle == null ? null : formatSignedHm(hourAngle),
+              value: hourAngle == null
+                  ? null
+                  : nightHm((hourAngle * 60).round(), signed: true),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeLst'),
@@ -376,7 +377,7 @@ class _PositionSectionState extends ConsumerState<_PositionSection> {
                       ? null
                       : toFlip == Duration.zero
                           ? l10n.text('nightScopeFlipPastDue')
-                          : formatCountdown(toFlip),
+                          : nightHm(toFlip.isNegative ? 0 : toFlip.inMinutes),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeSlewingLabel'),
@@ -510,19 +511,4 @@ String _rateKey(TrackingRate rate) => switch (rate) {
     };
 
 String? _degrees(double? value) =>
-    value == null || !value.isFinite ? null : '${value.toStringAsFixed(1)}°';
-
-/// `-0h59m`, `+1h05m`: a signed hour angle.
-String formatSignedHm(double hours) {
-  final minutes = (hours * 60).round();
-  final sign = minutes < 0 ? '-' : '+';
-  final magnitude = minutes.abs();
-  return '$sign${magnitude ~/ 60}h${(magnitude % 60).toString().padLeft(2, '0')}m';
-}
-
-/// `2h06m`, `45m`, `0m` for a duration ahead.
-String formatCountdown(Duration duration) {
-  final minutes = duration.isNegative ? 0 : duration.inMinutes;
-  if (minutes < 60) return '${minutes}m';
-  return '${minutes ~/ 60}h${(minutes % 60).toString().padLeft(2, '0')}m';
-}
+    value == null || !value.isFinite ? null : nightDegrees(value);

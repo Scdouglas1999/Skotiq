@@ -16,7 +16,6 @@ import '../../../../localization/skotiq_localizations.dart';
 import '../../../../services/night_actions/night_action_controller.dart';
 import '../../../../widgets/device_lists.dart';
 import '../../../../services/night_session/night_session_events.dart';
-import '../../data/session/session_format.dart';
 import '../../night_control_contracts.dart';
 import '../../../../utils/v_curve_chart_data.dart';
 import '../panel_widgets.dart';
@@ -24,6 +23,7 @@ import 'focus_panel_vm.dart';
 import '../stale_readings_note.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
+import '../../night_format.dart';
 
 /// Where "Settings…" goes.
 final String kNightAutofocusSettingsRoute =

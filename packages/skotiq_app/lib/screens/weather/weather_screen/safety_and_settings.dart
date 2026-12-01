@@ -13,7 +13,7 @@ String weatherSafetyStatusText({
   required bool monitoring,
   bool safetyMonitor = false,
   DateTime? snoozeUntil,
-  DateTime? now,
+  required DateTime now,
 }) {
   if (!monitoring) {
     // The standard Weather Unsafe trigger reads a connected safety monitor
@@ -30,7 +30,7 @@ String weatherSafetyStatusText({
       return 'Unsafe conditions detected';
     case WeatherSafetyStatus.snoozed:
       if (snoozeUntil != null) {
-        final remaining = snoozeUntil.difference(now ?? DateTime.now());
+        final remaining = snoozeUntil.difference(now);
         return 'Alerts snoozed for ${remaining.inMinutes} more minutes; '
             'safety unknown';
       }
@@ -180,6 +180,7 @@ class _SafetyDisclosure extends ConsumerWidget {
                   safetyMonitor: safetyState.safetyMonitorReading !=
                       SafetySourceReading.absent,
                   snoozeUntil: safetyState.snoozeUntil,
+                  now: ref.watch(clockProvider).instant,
                 ),
                 style: SkotiqTypography.bodySm.copyWith(
                   color: colors.textSecondary,
