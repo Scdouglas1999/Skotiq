@@ -53,6 +53,20 @@ fn header_cards(path: &str) -> Vec<String> {
     panic!("no END card in {path}");
 }
 
+/// The cards a frame with no pointing of its own writes, less the pointing.
+/// Such a frame reads the pointing from the process's mount, and another test
+/// may have a simulator mount connected, as it would be in the app, so the
+/// pointing cards are not the test's to pin.
+fn cards_without_the_mounts_pointing(path: &str) -> Vec<String> {
+    const POINTING: [&str; 8] = [
+        "RA", "OBJCTRA", "DEC", "OBJCTDEC", "OBJCTALT", "AIRMASS", "EQUINOX", "RADESYS",
+    ];
+    header_cards(path)
+        .into_iter()
+        .filter(|card| !POINTING.contains(&card[..card.len().min(8)].trim_end()))
+        .collect()
+}
+
 fn card_value_text(path: &str, key: &str) -> String {
     header_cards(path)
         .into_iter()
@@ -185,7 +199,13 @@ async fn a_photometry_frame_writes_these_cards() {
         .await
         .expect("photometry save");
 
-    assert_cards(&path, SEQUENCE_PHOTOMETRY);
+    let actual = cards_without_the_mounts_pointing(&path);
+    assert_eq!(
+        actual,
+        SEQUENCE_PHOTOMETRY,
+        "header cards differ.\n--- actual\n{}",
+        actual.join("\n")
+    );
 }
 
 /// A target name longer than one card is saved whole, and so is the frame.
@@ -274,16 +294,7 @@ async fn a_manual_frame_with_no_rig_connected_writes_these_cards() {
     crate::last_frame::clear(device_id).await;
     saved.expect("save from last capture");
 
-    // The device manager is the process's: a mount another test left
-    // connected is read for the pointing, as it would be in the app, so the
-    // pointing cards are not this test's to pin.
-    let pointing = [
-        "RA", "OBJCTRA", "DEC", "OBJCTDEC", "OBJCTALT", "AIRMASS", "EQUINOX", "RADESYS",
-    ];
-    let actual: Vec<String> = header_cards(&path)
-        .into_iter()
-        .filter(|card| !pointing.contains(&card[..card.len().min(8)].trim_end()))
-        .collect();
+    let actual = cards_without_the_mounts_pointing(&path);
     assert_eq!(
         actual,
         MANUAL_NO_RIG,
@@ -597,7 +608,7 @@ async fn a_manual_frame_from_a_raw_camera_writes_these_cards() {
     crate::last_frame::clear(device_id).await;
     saved.expect("save from last capture");
 
-    let actual = header_cards(&path);
+    let actual = cards_without_the_mounts_pointing(&path);
     assert_eq!(
         actual,
         MANUAL_RAW_CAMERA,
