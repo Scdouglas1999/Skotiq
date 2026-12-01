@@ -324,8 +324,9 @@ abstract final class SkotiqTokens {
   /// 28px - a filter chip: a chip that opens a choice.
   static const double filterChipHeight = 28.0;
 
-  /// 30px - one segment of a segmented control.
-  static const double segmentHeight = 30.0;
+  /// 28px - one segment of a segmented control: the small button's height,
+  /// so a segmented choice and the buttons in its row line up.
+  static const double segmentHeight = buttonHeightSm;
 
   /// 18px - one segment of a dense segmented control in a panel head.
   static const double segmentHeightDense = 18.0;

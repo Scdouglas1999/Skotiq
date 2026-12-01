@@ -232,7 +232,7 @@ The `radiusInline*` migration names are folded into the scale: `radiusInline2/4`
 | `minTouchTarget` | 48 (touch only; desktop pointer targets may be 28–32) | 48 |
 | `iconButtonSize` / `iconButtonSizeSm` / `iconButtonSizeStrip` **(new)** | 32 / 28 / 36 | — |
 | `chipHeight` / `filterChipHeight` | 22 / 28 | — |
-| `segmentHeight` / `segmentHeightDense` | 30 / 18 | — |
+| `segmentHeight` / `segmentHeightDense` | 28 / 18 | — |
 | `padButtonSize` (jog and pulse pads) | 40 | — |
 | `radiusButton` | 6, every button | — |
 

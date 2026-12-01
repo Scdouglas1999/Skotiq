@@ -1,5 +1,6 @@
 import 'skotiq_slider_style.dart';
 import 'skotiq_control_styles.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/skotiq_switch_style.dart';
@@ -216,11 +217,34 @@ class SkotiqTheme {
     return result;
   }
 
+  static bool get _touchPlatform => switch (defaultTargetPlatform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.fuchsia => true,
+    TargetPlatform.linux ||
+    TargetPlatform.macOS ||
+    TargetPlatform.windows => false,
+  };
+
   static ThemeData _buildTheme(SkotiqColors colors, Brightness brightness) {
     final onPrimary = colors.onPrimary;
     final textTheme = SkotiqTypography.textTheme(colors);
     final shape = RoundedRectangleBorder(
       borderRadius: SkotiqTokens.borderRadiusMd,
+    );
+    // A raw Material button left in the app takes the medium SkotiqButton's
+    // radius and padding, and on a pointer platform its height, with the
+    // density pinned so the floor is the token. A touch platform keeps
+    // Material's touch sizing.
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: SkotiqTokens.borderRadiusButton,
+    );
+    final buttonMinimum = _touchPlatform
+        ? null
+        : const Size(SkotiqTokens.buttonHeight, SkotiqTokens.buttonHeight);
+    final buttonDensity = _touchPlatform ? null : VisualDensity.standard;
+    const buttonPadding = EdgeInsets.symmetric(
+      horizontal: SkotiqTokens.buttonPaddingMd,
     );
 
     final colorScheme =
@@ -386,8 +410,10 @@ class SkotiqTheme {
               hoverColor: Colors.transparent,
               focusColor: colors.primary.withValues(alpha: 0.16),
               highlightColor: colors.primary.withValues(alpha: 0.12),
-              shape: shape,
+              shape: buttonShape,
               iconSize: SkotiqTokens.iconGlyphMd,
+              visualDensity: buttonDensity,
+              padding: _touchPlatform ? null : EdgeInsets.zero,
               minimumSize: const Size.square(SkotiqTokens.iconButtonSize),
             ).copyWith(
               foregroundColor: WidgetStateProperty.resolveWith(
@@ -444,9 +470,11 @@ class SkotiqTheme {
           disabledForegroundColor: colors.textMuted,
           elevation: 0,
           shadowColor: Colors.transparent,
-          padding: SkotiqTokens.buttonPadding,
+          padding: buttonPadding,
+          minimumSize: buttonMinimum,
+          visualDensity: buttonDensity,
           textStyle: SkotiqTypography.button,
-          shape: shape,
+          shape: buttonShape,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -457,9 +485,11 @@ class SkotiqTheme {
           disabledForegroundColor: colors.textMuted,
           elevation: 0,
           shadowColor: Colors.transparent,
-          padding: SkotiqTokens.buttonPadding,
+          padding: buttonPadding,
+          minimumSize: buttonMinimum,
+          visualDensity: buttonDensity,
           textStyle: SkotiqTypography.button,
-          shape: shape,
+          shape: buttonShape,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -467,18 +497,22 @@ class SkotiqTheme {
           foregroundColor: colors.textPrimary,
           disabledForegroundColor: colors.textMuted,
           side: BorderSide(color: colors.border),
-          padding: SkotiqTokens.buttonPadding,
+          padding: buttonPadding,
+          minimumSize: buttonMinimum,
+          visualDensity: buttonDensity,
           textStyle: SkotiqTypography.button,
-          shape: shape,
+          shape: buttonShape,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: colors.primary,
           disabledForegroundColor: colors.textMuted,
-          padding: SkotiqTokens.buttonPadding,
+          padding: buttonPadding,
+          minimumSize: buttonMinimum,
+          visualDensity: buttonDensity,
           textStyle: SkotiqTypography.button,
-          shape: shape,
+          shape: buttonShape,
         ),
       ),
       dividerTheme: DividerThemeData(
