@@ -146,20 +146,24 @@ void main() {
   });
 
   testWidgets(
-      'at the side panel width every action keeps its icon and its words, '
-      'the stop actions first', (tester) async {
-    // 244 is the content width the 320 px side panel gives the section.
+      'at the side panel width a pair whose labels and icons do not fit side '
+      'by side stacks, and a pair that fits shares its row', (tester) async {
+    // 244 is the content width the 320 px side panel gives the section; the
+    // card's padding leaves 214 for the buttons. Start tracking and Abort
+    // slew need 241 with their icons, so they stack; Unpark and Home fit.
     await _pumpAt(tester, 244);
 
     final tracking = _topLeftOf(tester, 'Start tracking');
     final abort = _topLeftOf(tester, 'Abort slew');
+    expect(abort.dx, tracking.dx, reason: 'the stop pair stacks');
+    expect(abort.dy, greaterThan(tracking.dy));
     final park = _topLeftOf(tester, 'Unpark');
     final home = _topLeftOf(tester, 'Home');
     final polar = _topLeftOf(tester, 'Polar alignment');
-    expect(polar.dy, lessThan(tracking.dy));
-    expect(abort.dy, greaterThanOrEqualTo(tracking.dy));
+    expect(home.dy, park.dy, reason: 'Home shares the Park row');
+    expect(home.dx, greaterThan(park.dx));
     expect(park.dy, greaterThan(abort.dy));
-    expect(home.dy, greaterThanOrEqualTo(park.dy));
+    expect(polar.dy, lessThan(tracking.dy));
     for (final label in <String>[
       'Start tracking',
       'Abort slew',

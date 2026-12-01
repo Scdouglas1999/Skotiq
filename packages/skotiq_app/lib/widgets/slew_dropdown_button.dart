@@ -211,6 +211,27 @@ class SlewDropdownButton extends ConsumerStatefulWidget {
   /// See [SlewPress.afterSlew].
   final VoidCallback? afterSlew;
 
+  /// The chevron segment's tooltip and accessible label.
+  static const String menuTooltip = 'More slew options';
+
+  /// The same split button, disabled, for a place that has no target yet,
+  /// so the control keeps its shape when one arrives.
+  static Widget disabled({
+    Key? key,
+    ButtonSize size = ButtonSize.medium,
+    ButtonVariant variant = ButtonVariant.primary,
+  }) =>
+      SkotiqSplitButton<SlewMode>(
+        key: key,
+        label: 'Slew',
+        icon: LucideIcons.move,
+        variant: variant,
+        size: size,
+        menuTooltip: menuTooltip,
+        entries: const <SkotiqMenuEntry<SlewMode>>[],
+        onSelected: null,
+      );
+
   const SlewDropdownButton({
     super.key,
     required this.ra,
@@ -324,7 +345,7 @@ class _SlewDropdownButtonState extends ConsumerState<SlewDropdownButton> {
       variant: widget.variant,
       size: widget.size,
       onPressed: enabled ? () => _handleSlewMode(mainMode) : null,
-      menuTooltip: 'More slew options',
+      menuTooltip: SlewDropdownButton.menuTooltip,
       onSelected: enabled ? _handleSlewMode : null,
       entries: <SkotiqMenuEntry<SlewMode>>[
         const SkotiqMenuChoice<SlewMode>(

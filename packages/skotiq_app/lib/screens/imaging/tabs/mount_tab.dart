@@ -378,14 +378,7 @@ class _MountTabState extends ConsumerState<MountTab> {
                       // Without a target the same split button shows,
                       // disabled.
                       child: !hasValidTarget
-                          ? const SkotiqSplitButton<SlewMode>(
-                              label: 'Slew',
-                              icon: SkotiqIcons.move,
-                              size: ButtonSize.small,
-                              menuTooltip: 'More slew options',
-                              entries: <SkotiqMenuEntry<SlewMode>>[],
-                              onSelected: null,
-                            )
+                          ? SlewDropdownButton.disabled(size: ButtonSize.small)
                           : SlewDropdownButton(
                               ra: targetRa,
                               dec: targetDec,
