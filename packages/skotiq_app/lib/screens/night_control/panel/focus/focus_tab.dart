@@ -13,6 +13,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
 import '../../../../services/night_actions/night_action_controller.dart';
+import '../../../../widgets/device_lists.dart';
 import '../../../../services/night_session/night_session_events.dart';
 import '../../data/session/session_format.dart';
 import '../../night_control_contracts.dart';
@@ -28,8 +29,15 @@ import '../../../../router/app_routes.dart';
 final String kNightAutofocusSettingsRoute =
     AppRoutes.settings(SettingsSectionId.autofocus);
 
-/// The jog buttons' steps, in board order.
-const List<int> kNightFocuserJogSteps = <int>[-500, -100, -10, 10, 100, 500];
+/// The jog buttons' steps for a focuser that moves at most [maxIncrement]
+/// in one go, in board order: the inward row, then the outward row.
+List<int> nightFocuserJogSteps(int? maxIncrement) {
+  final steps = focuserJogSteps(maxIncrement);
+  return <int>[
+    for (final step in steps.reversed) -step,
+    ...steps,
+  ];
+}
 
 /// The most recent runs the tab lists.
 const int kNightRecentRunsShown = 5;
@@ -413,6 +421,8 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
             : vm.runLive
                 ? l10n.text('nightPanelWhyRunFocuser')
                 : null);
+    final focuser = ref.watch(connectedFocuserCapabilitiesProvider);
+    final jogSteps = nightFocuserJogSteps(focuser?.maxIncrement);
 
     final trailing = <String>[
       if (vm.focuserName != null) vm.focuserName!,
@@ -467,9 +477,9 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
           ),
         ),
         NightPanelGrid(
-          columns: kNightFocuserJogSteps.length,
+          columns: jogSteps.length ~/ 2,
           children: <Widget>[
-            for (final steps in kNightFocuserJogSteps)
+            for (final steps in jogSteps)
               NightPanelButton(
                 label: _signed(steps),
                 mono: true,
@@ -477,6 +487,13 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
                   steps < 0 ? 'nightPanelJogIn' : 'nightPanelJogOut',
                   params: <String, String>{'steps': '${steps.abs()}'},
                 ),
+                tooltip: switch (focuserStepsInMicrons(
+                  steps,
+                  focuser?.stepSize,
+                )) {
+                  final microns? => '${_signed(steps)} · $microns',
+                  null => null,
+                },
                 disabledReason: moveBlocked,
                 onPressed: moveBlocked == null
                     ? () => nightPanelAttempt(

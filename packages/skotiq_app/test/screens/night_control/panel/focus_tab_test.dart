@@ -3,10 +3,12 @@
 // compensation and this session's runs.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_core/models.dart' show VCurvePoint;
+import 'package:skotiq_core/models.dart' show FocuserCapabilities, VCurvePoint;
 import 'package:skotiq_app/screens/night_control/data/session/session_format.dart';
 import 'package:skotiq_app/screens/night_control/panel/focus/focus_panel_vm.dart';
 import 'package:skotiq_app/screens/night_control/panel/focus/focus_tab.dart';
+import 'package:skotiq_app/screens/night_control/panel/panel_widgets.dart';
+import 'package:skotiq_app/widgets/device_lists.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../fixtures/night_fixtures.dart';
@@ -233,6 +235,61 @@ void main() {
     await tester.pump();
     expect(find.text('Enter 0 to ${nightGrouped(600000)}'), findsOneWidget);
     expect(ops.calls, hasLength(2));
+  });
+
+  testWidgets('jog steps are one list, in an inward and an outward row',
+      (tester) async {
+    await pumpPanel(
+      tester,
+      child: const NightFocusTab(),
+      overrides: panelOverrides(
+        board: NightFixtures.ready(),
+        focus: PanelFixtures.focusIdle,
+      ),
+    );
+
+    for (final steps in kFocuserJogSteps) {
+      expect(_button('Move focuser in $steps steps'), findsOneWidget);
+      expect(_button('Move focuser out $steps steps'), findsOneWidget);
+    }
+    expect(
+      tester.getCenter(_button('Move focuser in 10 steps')).dy,
+      lessThan(tester.getCenter(_button('Move focuser out 10 steps')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a step the focuser refuses in one move is not offered; '
+      'the tooltip gives microns', (tester) async {
+    await pumpPanel(
+      tester,
+      child: const NightFocusTab(),
+      overrides: [
+        ...panelOverrides(
+          board: NightFixtures.ready(),
+          focus: PanelFixtures.focusIdle,
+        ),
+        connectedFocuserCapabilitiesProvider.overrideWithValue(
+          const FocuserCapabilities(
+            maxPosition: 600000,
+            maxIncrement: 100,
+            stepSize: 0.5,
+          ),
+        ),
+      ],
+    );
+
+    expect(_button('Move focuser out 100 steps'), findsOneWidget);
+    expect(_button('Move focuser out 500 steps'), findsNothing);
+    expect(_button('Move focuser in 500 steps'), findsNothing);
+    final tooltip = tester.widget<NightPanelButton>(
+      find.ancestor(
+        of: find.text('+100'),
+        matching: find.byType(NightPanelButton),
+      ),
+    );
+    expect(tooltip.tooltip, '+100 · 50 µm');
   });
 
   testWidgets('temperature compensation shows only when it is on',

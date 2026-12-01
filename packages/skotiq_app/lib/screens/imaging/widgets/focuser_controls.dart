@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import '../../../widgets/device_lists.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -180,6 +181,19 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
     final autofocusRunning = sessionState.isAutofocusing || _isRunningAutofocus;
     final focuserMoving = focuserState.isMoving || _isMoving;
     final canMove = _isConnected && !focuserMoving && !autofocusRunning;
+    final focuser = ref.watch(connectedFocuserCapabilitiesProvider);
+    final maxIncrement = focuser?.maxIncrement ?? 0;
+    // A move the focuser refuses in one go is not offered.
+    bool fits(int steps) => maxIncrement <= 0 || steps <= maxIncrement;
+    String moveLabel(String direction, int steps) {
+      final microns = focuserStepsInMicrons(steps, focuser?.stepSize);
+      final label = 'Move $direction $steps steps';
+      if (!fits(steps)) {
+        return '$label (the focuser moves at most $maxIncrement)';
+      }
+      return microns == null ? label : '$label ($microns)';
+    }
+
     final canHalt = _isConnected && (focuserMoving || autofocusRunning);
     final canAutofocus = _isConnected &&
         cameraConnected &&
@@ -195,16 +209,20 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
           children: [
             _MoveButton(
               icon: LucideIcons.chevronsLeft,
-              label: 'Move in ${stepSize * 10} steps',
+              label: moveLabel('in', stepSize * 10),
               size: buttonSize,
-              onPressed: canMove ? () => _moveRelative(-stepSize * 10) : null,
+              onPressed: canMove && fits(stepSize * 10)
+                  ? () => _moveRelative(-stepSize * 10)
+                  : null,
             ),
             const SizedBox(width: 4),
             _MoveButton(
               icon: LucideIcons.chevronLeft,
-              label: 'Move in $stepSize steps',
+              label: moveLabel('in', stepSize),
               size: buttonSize,
-              onPressed: canMove ? () => _moveRelative(-stepSize) : null,
+              onPressed: canMove && fits(stepSize)
+                  ? () => _moveRelative(-stepSize)
+                  : null,
             ),
             const SizedBox(width: 4),
             _MoveButton(
@@ -217,16 +235,20 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
             const SizedBox(width: 4),
             _MoveButton(
               icon: LucideIcons.chevronRight,
-              label: 'Move out $stepSize steps',
+              label: moveLabel('out', stepSize),
               size: buttonSize,
-              onPressed: canMove ? () => _moveRelative(stepSize) : null,
+              onPressed: canMove && fits(stepSize)
+                  ? () => _moveRelative(stepSize)
+                  : null,
             ),
             const SizedBox(width: 4),
             _MoveButton(
               icon: LucideIcons.chevronsRight,
-              label: 'Move out ${stepSize * 10} steps',
+              label: moveLabel('out', stepSize * 10),
               size: buttonSize,
-              onPressed: canMove ? () => _moveRelative(stepSize * 10) : null,
+              onPressed: canMove && fits(stepSize * 10)
+                  ? () => _moveRelative(stepSize * 10)
+                  : null,
             ),
           ],
         ),
