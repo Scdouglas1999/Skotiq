@@ -94,6 +94,13 @@ class RestoreResult {
   /// The backup of the database as it was, written before a replace.
   final String? safetyBackupPath;
 
+  /// The activity holding the rig that refused this restore.
+  final RigActivity? heldBy;
+
+  /// Whether this process reloaded what it holds of the merged stores; null
+  /// when nothing was reloaded.
+  final bool? reloaded;
+
   const RestoreResult({
     required this.success,
     this.errorMessage,
@@ -106,7 +113,25 @@ class RestoreResult {
     this.leftOut = const {},
     this.pendingRestart = false,
     this.safetyBackupPath,
+    this.heldBy,
+    this.reloaded,
   });
+
+  RestoreResult _withReloaded(bool reloaded) => RestoreResult(
+    success: success,
+    errorMessage: errorMessage,
+    timestamp: timestamp,
+    mode: mode,
+    itemsRestored: itemsRestored,
+    categoryCounts: categoryCounts,
+    alreadyHere: alreadyHere,
+    notRestored: notRestored,
+    leftOut: leftOut,
+    pendingRestart: pendingRestart,
+    safetyBackupPath: safetyBackupPath,
+    heldBy: heldBy,
+    reloaded: reloaded,
+  );
 
   /// What a merge left out and why, for the operator; null when it left
   /// nothing out.
@@ -290,3 +315,7 @@ Future<Directory> resolveDefaultBackupDirectory({
   );
   return Directory(path.join(databaseFile.parent.path, 'backups'));
 }
+
+/// Why a restore waits while [held] holds the rig.
+String restoreHeldMessage(RigActivity held) =>
+    'Stop the active capture or sequence before restoring a backup.';

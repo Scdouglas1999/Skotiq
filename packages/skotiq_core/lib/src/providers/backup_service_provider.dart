@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'database_provider.dart';
 import 'app_version_provider.dart';
@@ -5,17 +7,43 @@ import 'backend_provider.dart' show isRemoteClientProvider;
 import '../services/backup_service.dart';
 import 'logging_service_provider.dart';
 import 'plate_solve_service_provider.dart';
-import 'settings_provider.dart' show plateSolverPreferenceRows;
+import 'settings_provider.dart'
+    show appSettingsProvider, plateSolverPreferenceRows;
+import 'profiles_provider.dart' show equipmentProfilesProvider;
+import 'sequence/sequence_catalog_sync.dart' show savedSequencesProvider;
+import 'sequence/sequence_progress.dart' show sequenceExecutionStateProvider;
+import 'rig_activity.dart' show RigRead;
+import 'session_provider.dart' show sessionStateProvider;
+import '../models/rig_activity.dart';
+import '../models/sequence/sequence_models.dart';
 
-final backupServiceProvider = Provider<BackupService>((ref) {
+/// The activity a backup restore started now would wait for, or null.
+RigActivity? restoreHeldBy(RigRead read) {
+  if (read(sequenceExecutionStateProvider).isBusy) return RigActivity.sequence;
+  if (read(sessionStateProvider).isCapturing) return RigActivity.manualCapture;
+  return null;
+}
+
+final backupServiceProvider = Provider<BackupService>(
+  (ref) =>
+      backupServiceFor(ref, appVersion: ref.watch(appVersionProvider).version),
+);
+
+/// The backup service of this process, writing its backups to
+/// [backupDirectory] when given.
+BackupService backupServiceFor(
+  Ref ref, {
+  String? appVersion,
+  Future<Directory> Function()? backupDirectory,
+}) {
   final database = ref.watch(databaseProvider);
   final logger = ref.watch(loggingServiceProvider);
-  final appVersion = ref.watch(appVersionProvider).version;
 
   return BackupService(
     database: database,
     logger: logger,
     appVersion: appVersion,
+    backupDirectoryProvider: backupDirectory,
     // The plate-solver settings are copies of this computer's native
     // preference. A backup carries none when it cannot be read (a restore
     // would set values nobody chose), nor on a client launch, whose
@@ -36,5 +64,27 @@ final backupServiceProvider = Provider<BackupService>((ref) {
         return const {};
       }
     },
+    restoreHeldBy: () => restoreHeldBy(ref.read),
+    // A merge wrote to the database under this process's cached settings
+    // snapshot, which every later settings write persists whole, so the
+    // snapshot is read again before the restore reports done.
+    reloadRestored: () async {
+      ref
+        ..invalidate(appSettingsProvider)
+        ..invalidate(equipmentProfilesProvider)
+        ..invalidate(savedSequencesProvider);
+      try {
+        await ref.read(appSettingsProvider.future);
+        return true;
+      } on Object catch (error) {
+        logger.error(
+          'Restore succeeded but the settings cache could not be reloaded: '
+          '$error. Restart before the next run: a settings write would '
+          'otherwise persist the pre-restore snapshot.',
+          source: 'BackupService',
+        );
+        return false;
+      }
+    },
   );
-});
+}

@@ -141,13 +141,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   bool _rejectRestoreDuringActiveRun() {
-    final execution = ref.read(sequenceExecutionStateProvider);
-    if (!ref.read(sessionStateProvider).isCapturing && !execution.isBusy) {
-      return false;
-    }
-    context.showWarningSnackBar(
-      'Stop the active capture or sequence before restoring a backup.',
-    );
+    final held = restoreHeldBy(ref.read);
+    if (held == null) return false;
+    context.showWarningSnackBar(restoreHeldMessage(held));
     return true;
   }
 
@@ -180,7 +176,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       if (!stillCurrent()) return;
       final merged = outcome.merged;
       if (merged != null) {
-        _refreshAfterRestore();
+        if (onHost) _refreshHostCopies();
         _announceMerge(merged, remote: onHost);
       }
       await _loadAvailableBackups();
@@ -236,7 +232,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     await _loadReplaceState(store);
   }
 
-  void _refreshAfterRestore() {
+  /// The host's settings, profiles and sequences this client holds; a
+  /// restore here reloads its own in the backup service.
+  void _refreshHostCopies() {
     ref.invalidate(appSettingsProvider);
     ref.invalidate(equipmentProfilesProvider);
     ref.invalidate(savedSequencesProvider);

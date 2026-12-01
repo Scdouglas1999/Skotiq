@@ -7,6 +7,7 @@ import '../database/integrity_check.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingDefs;
 import '../settings/retired_settings.dart';
 import '../models/backup/restore_mode.dart';
+import '../models/rig_activity.dart';
 import '../models/sequence/sequence_models.dart';
 import '../utils/logging_service.dart';
 import 'sequence_file_service.dart';
@@ -93,6 +94,13 @@ class BackupService {
   /// outside the database they copy. Without it the stored rows go in.
   final Future<Map<String, String>> Function()? _solverSettingRows;
 
+  /// The activity that holds the rig now, which a restore must wait for.
+  final RigActivity? Function()? _restoreHeldBy;
+
+  /// Reloads what this process holds of the restored stores; false when that
+  /// failed and the process must restart before the next run.
+  final Future<bool> Function()? _reloadRestored;
+
   /// 3.x holds every table of the schema in `tables` (see
   /// [backupExcludedTables]); 2.x backups carry a hand-picked set under their
   /// own keys and are still restored.
@@ -146,11 +154,15 @@ class BackupService {
     String? appVersion,
     Future<Directory> Function()? backupDirectoryProvider,
     Future<Map<String, String>> Function()? solverSettingRows,
+    RigActivity? Function()? restoreHeldBy,
+    Future<bool> Function()? reloadRestored,
   }) : runtimeAppVersion = appVersion?.trim().isNotEmpty == true
            ? appVersion!.trim()
            : BackupService.appVersion,
        _backupDirectoryProvider = backupDirectoryProvider,
        _solverSettingRows = solverSettingRows,
+       _restoreHeldBy = restoreHeldBy,
+       _reloadRestored = reloadRestored,
        _logger = logger;
 
   /// Create a full backup of the database: the settings and every table the
@@ -246,6 +258,29 @@ class BackupService {
     RestoreMode mode = RestoreMode.merge,
     void Function(RestoreProgress progress)? onProgress,
   }) async {
+    final held = _restoreHeldBy?.call();
+    if (held != null) {
+      return RestoreResult(
+        success: false,
+        errorMessage: restoreHeldMessage(held),
+        timestamp: DateTime.now(),
+        mode: mode,
+        heldBy: held,
+      );
+    }
+    final result = await _restore(filePath, mode, onProgress);
+    final reload = _reloadRestored;
+    if (!result.success || result.pendingRestart || reload == null) {
+      return result;
+    }
+    return result._withReloaded(await reload());
+  }
+
+  Future<RestoreResult> _restore(
+    String filePath,
+    RestoreMode mode,
+    void Function(RestoreProgress progress)? onProgress,
+  ) async {
     File? staged;
     try {
       _logger.debug('Starting ${mode.name} restore from: $filePath');

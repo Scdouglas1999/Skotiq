@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/handlers/backup_handlers.dart';
 import 'package:shelf/shelf.dart';
 import 'package:uuid/uuid.dart';
@@ -157,11 +156,8 @@ void main() {
       container = createHeadlessTestContainer(
         overrides: [
           backupServiceProvider.overrideWith(
-            (ref) => BackupService(
-              database: ref.watch(databaseProvider),
-              logger: ref.watch(loggingServiceProvider),
-              backupDirectoryProvider: () async => backupDir,
-            ),
+            (ref) =>
+                backupServiceFor(ref, backupDirectory: () async => backupDir),
           ),
         ],
       );
