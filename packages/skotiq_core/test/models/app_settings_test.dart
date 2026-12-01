@@ -75,7 +75,7 @@ void main() {
 
       expect(settings.theme, 'dark');
       expect(settings.language, 'en');
-      expect(settings.autoConnect, true);
+      expect(settings.autoConnectEquipment, true);
       expect(settings.indiServerHost, 'localhost');
       expect(settings.indiServerPort, 7624);
       expect(settings.alpacaServerHost, 'localhost');
@@ -119,7 +119,7 @@ void main() {
       final json = {
         'theme': 'light',
         'language': 'en',
-        'autoConnect': false,
+        'autoConnectEquipment': false,
         'latitude': 45.5,
         'longitude': -122.6,
         'elevation': 100.0,
@@ -131,7 +131,7 @@ void main() {
 
       final settings = AppSettings.fromJson(json);
       expect(settings.theme, 'light');
-      expect(settings.autoConnect, false);
+      expect(settings.autoConnectEquipment, false);
       expect(settings.latitude, 45.5);
       expect(settings.longitude, -122.6);
       expect(settings.indiServerHost, '192.168.1.100');

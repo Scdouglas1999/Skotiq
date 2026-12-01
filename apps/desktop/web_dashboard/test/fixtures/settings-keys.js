@@ -4,7 +4,7 @@
 // settings table (skotiq_core). Do not copy them.
 const SKOTIQ_SETTINGS = Object.freeze({
   "startMinimized": "startMinimized",
-  "autoConnectEquipment": "autoConnect",
+  "autoConnectEquipment": "autoConnectEquipment",
   "confirmBeforeClosing": "confirmBeforeClosing",
   "autoDiscoverOnLaunch": "autoDiscoverOnLaunch",
   "theme": "theme",

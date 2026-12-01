@@ -33,7 +33,6 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'autoConnectEquipment',
     'auto_connect_equipment',
     true,
-    wireKey: 'autoConnect',
     seeded: true,
   ),
   BoolSetting(

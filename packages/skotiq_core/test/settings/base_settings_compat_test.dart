@@ -154,9 +154,26 @@ final Set<String> _changedDefaultKeys = {
   for (final changed in _defaultsChangedSinceBase) changed.key,
 };
 
+/// Wire fields renamed since the base build, base name to current name: the
+/// field had a wire alias of its own.
+const Map<String, String> _wireRenamedSinceBase = {
+  'autoConnect': 'autoConnectEquipment',
+};
+
 /// [fixture] with [_defaultsChangedSinceBase] applied to the base build's
-/// defaults.
+/// defaults and [_wireRenamedSinceBase] to its wire-keyed maps.
 Map<String, dynamic> _withChangedDefaults(Map<String, dynamic> fixture) {
+  for (final section in const [
+    'wireDefault',
+    'wireNonDefault',
+    'events',
+    'wireIn',
+  ]) {
+    final map = fixture[section] as Map;
+    _wireRenamedSinceBase.forEach((base, current) {
+      if (map.containsKey(base)) map[current] = map.remove(base);
+    });
+  }
   final defaults = fixture['defaults'] as Map;
   for (final changed in _defaultsChangedSinceBase) {
     final oldDefault = defaults[changed.key];

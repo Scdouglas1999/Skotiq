@@ -19,7 +19,7 @@ final Map<SafetyFailMode, String> _safetyFailModeNames = {for (final value in Sa
 class AppSettings {
   const AppSettings({
     this.location,
-    this.autoConnect = true,
+    this.autoConnectEquipment = true,
     this.autoDiscoverOnLaunch = true,
     this.theme = 'dark',
     this.language = 'en',
@@ -184,7 +184,7 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) =>
       AppSettings(
         location: json['location'] == null ? null : ObserverLocation.fromJson(json['location'] as Map<String, dynamic>),
-        autoConnect: json['autoConnect'] as bool? ?? true,
+        autoConnectEquipment: json['autoConnectEquipment'] as bool? ?? true,
         autoDiscoverOnLaunch: json['autoDiscoverOnLaunch'] as bool? ?? true,
         theme: json['theme'] as String? ?? 'dark',
         language: json['language'] as String? ?? 'en',
@@ -344,7 +344,7 @@ class AppSettings {
       );
 
   final ObserverLocation? location;
-  final bool autoConnect;
+  final bool autoConnectEquipment;
   final bool autoDiscoverOnLaunch;
   /// `dark` or `light`.
   final String theme;
@@ -712,7 +712,7 @@ class AppSettings {
   /// Each field by wire name. [location] stays its model.
   Map<String, dynamic> toJson() => <String, dynamic>{
     'location': location,
-    'autoConnect': autoConnect,
+    'autoConnectEquipment': autoConnectEquipment,
     'autoDiscoverOnLaunch': autoDiscoverOnLaunch,
     'theme': theme,
     'language': language,
@@ -875,7 +875,7 @@ class AppSettings {
   /// cleared by passing null and kept by leaving it out.
   AppSettings copyWith({
     Object? location = _unset,
-    bool? autoConnect,
+    bool? autoConnectEquipment,
     bool? autoDiscoverOnLaunch,
     String? theme,
     String? language,
@@ -1035,7 +1035,7 @@ class AppSettings {
   }) {
     return AppSettings(
       location: identical(location, _unset) ? this.location : location as ObserverLocation?,
-      autoConnect: autoConnect ?? this.autoConnect,
+      autoConnectEquipment: autoConnectEquipment ?? this.autoConnectEquipment,
       autoDiscoverOnLaunch: autoDiscoverOnLaunch ?? this.autoDiscoverOnLaunch,
       theme: theme ?? this.theme,
       language: language ?? this.language,
@@ -1201,7 +1201,7 @@ class AppSettings {
       (other.runtimeType == runtimeType &&
           other is AppSettings &&
           other.location == location &&
-          other.autoConnect == autoConnect &&
+          other.autoConnectEquipment == autoConnectEquipment &&
           other.autoDiscoverOnLaunch == autoDiscoverOnLaunch &&
           other.theme == theme &&
           other.language == language &&
@@ -1363,7 +1363,7 @@ class AppSettings {
   int get hashCode => Object.hashAll([
     runtimeType,
     location,
-    autoConnect,
+    autoConnectEquipment,
     autoDiscoverOnLaunch,
     theme,
     language,
@@ -1526,7 +1526,7 @@ class AppSettings {
   String toString() =>
       'AppSettings('
       'location: $location, '
-      'autoConnect: $autoConnect, '
+      'autoConnectEquipment: $autoConnectEquipment, '
       'autoDiscoverOnLaunch: $autoDiscoverOnLaunch, '
       'theme: $theme, '
       'language: $language, '

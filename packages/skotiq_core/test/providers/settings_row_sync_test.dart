@@ -11,7 +11,7 @@ import 'package:skotiq_core/src/providers/settings_provider.dart';
 void main() {
   group('remoteSettingsPatch', () {
     const before = models.AppSettings(
-      autoConnect: true,
+      autoConnectEquipment: true,
       fileNamingPattern: r'$TARGET',
       latitude: 44.5,
       longitude: -121.3,

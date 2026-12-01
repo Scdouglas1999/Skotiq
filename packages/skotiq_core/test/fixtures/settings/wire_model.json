@@ -1,7 +1,7 @@
 {
   "order": [
     "location",
-    "autoConnect",
+    "autoConnectEquipment",
     "autoDiscoverOnLaunch",
     "theme",
     "language",
@@ -177,7 +177,7 @@
       "location": "{\"latitude\":1.5,\"longitude\":-2.25,\"elevation\":300.0}",
       "list": "throws _TypeError"
     },
-    "autoConnect": {
+    "autoConnectEquipment": {
       "default": "true",
       "absent": "true",
       "null": "true",
