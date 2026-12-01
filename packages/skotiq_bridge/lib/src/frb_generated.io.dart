@@ -26,6 +26,7 @@ import 'api/finishing_analyze.dart';
 import 'api/finishing_combine.dart';
 import 'api/finishing_enhance.dart';
 import 'api/frame_file.dart';
+import 'api/frame_review.dart';
 import 'api/guiding.dart';
 import 'api/heartbeat.dart';
 import 'api/hotplug.dart';
@@ -205,6 +206,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiReferenceGeometry dco_decode_api_reference_geometry(dynamic raw);
 
   @protected
+  ApiReviewLimits dco_decode_api_review_limits(dynamic raw);
+
+  @protected
+  ApiReviewedFrame dco_decode_api_reviewed_frame(dynamic raw);
+
+  @protected
   ApiSchedulerTarget dco_decode_api_scheduler_target(dynamic raw);
 
   @protected
@@ -212,6 +219,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiScoringWeights dco_decode_api_scoring_weights(dynamic raw);
+
+  @protected
+  ApiSequenceWireIssue dco_decode_api_sequence_wire_issue(dynamic raw);
 
   @protected
   ApiSkyRectangle dco_decode_api_sky_rectangle(dynamic raw);
@@ -279,6 +289,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiReferenceGeometry dco_decode_box_autoadd_api_reference_geometry(
     dynamic raw,
   );
+
+  @protected
+  ApiReviewLimits dco_decode_box_autoadd_api_review_limits(dynamic raw);
 
   @protected
   ApiScoreSkip dco_decode_box_autoadd_api_score_skip(dynamic raw);
@@ -667,7 +680,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ApiNightTarget> dco_decode_list_api_night_target(dynamic raw);
 
   @protected
+  List<ApiReviewedFrame> dco_decode_list_api_reviewed_frame(dynamic raw);
+
+  @protected
   List<ApiSchedulerTarget> dco_decode_list_api_scheduler_target(dynamic raw);
+
+  @protected
+  List<ApiSequenceWireIssue> dco_decode_list_api_sequence_wire_issue(
+    dynamic raw,
+  );
 
   @protected
   List<ApiTargetScoreNow> dco_decode_list_api_target_score_now(dynamic raw);
@@ -695,6 +716,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MoveRate> dco_decode_list_move_rate(dynamic raw);
+
+  @protected
+  List<String?> dco_decode_list_opt_String(dynamic raw);
 
   @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
@@ -1267,6 +1291,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ApiReviewLimits sse_decode_api_review_limits(SseDeserializer deserializer);
+
+  @protected
+  ApiReviewedFrame sse_decode_api_reviewed_frame(SseDeserializer deserializer);
+
+  @protected
   ApiSchedulerTarget sse_decode_api_scheduler_target(
     SseDeserializer deserializer,
   );
@@ -1276,6 +1306,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiScoringWeights sse_decode_api_scoring_weights(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiSequenceWireIssue sse_decode_api_sequence_wire_issue(
     SseDeserializer deserializer,
   );
 
@@ -1363,6 +1398,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiReferenceGeometry sse_decode_box_autoadd_api_reference_geometry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiReviewLimits sse_decode_box_autoadd_api_review_limits(
     SseDeserializer deserializer,
   );
 
@@ -1853,7 +1893,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ApiReviewedFrame> sse_decode_list_api_reviewed_frame(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ApiSchedulerTarget> sse_decode_list_api_scheduler_target(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ApiSequenceWireIssue> sse_decode_list_api_sequence_wire_issue(
     SseDeserializer deserializer,
   );
 
@@ -1893,6 +1943,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MoveRate> sse_decode_list_move_rate(SseDeserializer deserializer);
+
+  @protected
+  List<String?> sse_decode_list_opt_String(SseDeserializer deserializer);
 
   @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
@@ -2604,6 +2657,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_api_review_limits>
+  cst_encode_box_autoadd_api_review_limits(ApiReviewLimits raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ptr = wire.cst_new_box_autoadd_api_review_limits();
+    cst_api_fill_to_wire_api_review_limits(raw, ptr.ref);
+    return ptr;
+  }
+
+  @protected
   ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_api_score_skip(
     ApiScoreSkip raw,
   ) {
@@ -3190,12 +3252,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_list_api_reviewed_frame>
+  cst_encode_list_api_reviewed_frame(List<ApiReviewedFrame> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_api_reviewed_frame(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_api_reviewed_frame(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
   ffi.Pointer<wire_cst_list_api_scheduler_target>
   cst_encode_list_api_scheduler_target(List<ApiSchedulerTarget> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     final ans = wire.cst_new_list_api_scheduler_target(raw.length);
     for (var i = 0; i < raw.length; ++i) {
       cst_api_fill_to_wire_api_scheduler_target(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_list_api_sequence_wire_issue>
+  cst_encode_list_api_sequence_wire_issue(List<ApiSequenceWireIssue> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_api_sequence_wire_issue(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_api_sequence_wire_issue(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -3300,6 +3384,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ans = wire.cst_new_list_move_rate(raw.length);
     for (var i = 0; i < raw.length; ++i) {
       cst_api_fill_to_wire_move_rate(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_list_opt_String> cst_encode_list_opt_String(
+    List<String?> raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_opt_String(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      ans.ref.ptr[i] = cst_encode_opt_String(raw[i]);
     }
     return ans;
   }
@@ -4328,6 +4424,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_api_review_limits(
+    ApiReviewLimits apiObj,
+    wire_cst_api_review_limits wireObj,
+  ) {
+    wireObj.max_hfr = cst_encode_opt_box_autoadd_f_64(apiObj.maxHfr);
+    wireObj.max_fwhm = cst_encode_opt_box_autoadd_f_64(apiObj.maxFwhm);
+    wireObj.max_eccentricity = cst_encode_opt_box_autoadd_f_64(
+      apiObj.maxEccentricity,
+    );
+    wireObj.min_stars = cst_encode_opt_box_autoadd_i_64(apiObj.minStars);
+    wireObj.max_guiding_rms_total = cst_encode_opt_box_autoadd_f_64(
+      apiObj.maxGuidingRmsTotal,
+    );
+  }
+
+  @protected
+  void cst_api_fill_to_wire_api_reviewed_frame(
+    ApiReviewedFrame apiObj,
+    wire_cst_api_reviewed_frame wireObj,
+  ) {
+    wireObj.hfr = cst_encode_opt_box_autoadd_f_64(apiObj.hfr);
+    wireObj.fwhm = cst_encode_opt_box_autoadd_f_64(apiObj.fwhm);
+    wireObj.eccentricity = cst_encode_opt_box_autoadd_f_64(apiObj.eccentricity);
+    wireObj.star_count = cst_encode_opt_box_autoadd_i_64(apiObj.starCount);
+    wireObj.guiding_rms_total = cst_encode_opt_box_autoadd_f_64(
+      apiObj.guidingRmsTotal,
+    );
+  }
+
+  @protected
   void cst_api_fill_to_wire_api_scheduler_target(
     ApiSchedulerTarget apiObj,
     wire_cst_api_scheduler_target wireObj,
@@ -4365,6 +4491,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.min_moon_separation_deg = cst_encode_opt_box_autoadd_f_64(
       apiObj.minMoonSeparationDeg,
     );
+  }
+
+  @protected
+  void cst_api_fill_to_wire_api_sequence_wire_issue(
+    ApiSequenceWireIssue apiObj,
+    wire_cst_api_sequence_wire_issue wireObj,
+  ) {
+    wireObj.is_error = cst_encode_bool(apiObj.isError);
+    wireObj.title = cst_encode_String(apiObj.title);
+    wireObj.description = cst_encode_String(apiObj.description);
+    wireObj.code = cst_encode_String(apiObj.code);
+    wireObj.affected_node_id = cst_encode_opt_String(apiObj.affectedNodeId);
+    wireObj.resolution_hint = cst_encode_opt_String(apiObj.resolutionHint);
   }
 
   @protected
@@ -4570,6 +4709,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ffi.Pointer<wire_cst_api_reference_geometry> wireObj,
   ) {
     cst_api_fill_to_wire_api_reference_geometry(apiObj, wireObj.ref);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_box_autoadd_api_review_limits(
+    ApiReviewLimits apiObj,
+    ffi.Pointer<wire_cst_api_review_limits> wireObj,
+  ) {
+    cst_api_fill_to_wire_api_review_limits(apiObj, wireObj.ref);
   }
 
   @protected
@@ -8352,6 +8499,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_api_review_limits(
+    ApiReviewLimits self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_reviewed_frame(
+    ApiReviewedFrame self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_api_scheduler_target(
     ApiSchedulerTarget self,
     SseSerializer serializer,
@@ -8363,6 +8522,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_api_scoring_weights(
     ApiScoringWeights self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_sequence_wire_issue(
+    ApiSequenceWireIssue self,
     SseSerializer serializer,
   );
 
@@ -8474,6 +8639,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_api_reference_geometry(
     ApiReferenceGeometry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_api_review_limits(
+    ApiReviewLimits self,
     SseSerializer serializer,
   );
 
@@ -9099,8 +9270,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_api_reviewed_frame(
+    List<ApiReviewedFrame> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_api_scheduler_target(
     List<ApiSchedulerTarget> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_sequence_wire_issue(
+    List<ApiSequenceWireIssue> self,
     SseSerializer serializer,
   );
 
@@ -9154,6 +9337,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_move_rate(List<MoveRate> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_opt_String(List<String?> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_64_strict(
@@ -14641,6 +14827,33 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  WireSyncRust2DartDco wire__crate__api__frame_review__api_review_frames(
+    ffi.Pointer<wire_cst_api_review_limits> limits,
+    ffi.Pointer<wire_cst_list_api_reviewed_frame> frames,
+  ) {
+    return _wire__crate__api__frame_review__api_review_frames(limits, frames);
+  }
+
+  late final _wire__crate__api__frame_review__api_review_framesPtr =
+      _lookup<
+        ffi.NativeFunction<
+          WireSyncRust2DartDco Function(
+            ffi.Pointer<wire_cst_api_review_limits>,
+            ffi.Pointer<wire_cst_list_api_reviewed_frame>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__frame_review__api_review_frames',
+      );
+  late final _wire__crate__api__frame_review__api_review_frames =
+      _wire__crate__api__frame_review__api_review_framesPtr
+          .asFunction<
+            WireSyncRust2DartDco Function(
+              ffi.Pointer<wire_cst_api_review_limits>,
+              ffi.Pointer<wire_cst_list_api_reviewed_frame>,
+            )
+          >();
+
   void wire__crate__api__devices__rotator__api_rotator_halt(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
@@ -15195,6 +15408,33 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__sequencer__runtime_config__api_sequencer_apply_run_configPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  WireSyncRust2DartDco
+  wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json(
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> json,
+  ) {
+    return _wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json(
+      json,
+    );
+  }
+
+  late final _wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          WireSyncRust2DartDco Function(
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json',
+      );
+  late final _wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json =
+      _wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_jsonPtr
+          .asFunction<
+            WireSyncRust2DartDco Function(
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
           >();
 
   void wire__crate__api__sequencer__lifecycle__api_sequencer_clear_checkpoint(
@@ -17840,6 +18080,19 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_api_reference_geometry> Function()
           >();
 
+  ffi.Pointer<wire_cst_api_review_limits>
+  cst_new_box_autoadd_api_review_limits() {
+    return _cst_new_box_autoadd_api_review_limits();
+  }
+
+  late final _cst_new_box_autoadd_api_review_limitsPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Pointer<wire_cst_api_review_limits> Function()>
+      >('frbgen_skotiq_bridge_cst_new_box_autoadd_api_review_limits');
+  late final _cst_new_box_autoadd_api_review_limits =
+      _cst_new_box_autoadd_api_review_limitsPtr
+          .asFunction<ffi.Pointer<wire_cst_api_review_limits> Function()>();
+
   ffi.Pointer<ffi.Int32> cst_new_box_autoadd_api_score_skip(int value) {
     return _cst_new_box_autoadd_api_score_skip(value);
   }
@@ -18696,6 +18949,24 @@ class RustLibWire implements BaseWire {
   late final _cst_new_list_api_night_target = _cst_new_list_api_night_targetPtr
       .asFunction<ffi.Pointer<wire_cst_list_api_night_target> Function(int)>();
 
+  ffi.Pointer<wire_cst_list_api_reviewed_frame> cst_new_list_api_reviewed_frame(
+    int len,
+  ) {
+    return _cst_new_list_api_reviewed_frame(len);
+  }
+
+  late final _cst_new_list_api_reviewed_framePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_api_reviewed_frame> Function(ffi.Int32)
+        >
+      >('frbgen_skotiq_bridge_cst_new_list_api_reviewed_frame');
+  late final _cst_new_list_api_reviewed_frame =
+      _cst_new_list_api_reviewed_framePtr
+          .asFunction<
+            ffi.Pointer<wire_cst_list_api_reviewed_frame> Function(int)
+          >();
+
   ffi.Pointer<wire_cst_list_api_scheduler_target>
   cst_new_list_api_scheduler_target(int len) {
     return _cst_new_list_api_scheduler_target(len);
@@ -18711,6 +18982,23 @@ class RustLibWire implements BaseWire {
       _cst_new_list_api_scheduler_targetPtr
           .asFunction<
             ffi.Pointer<wire_cst_list_api_scheduler_target> Function(int)
+          >();
+
+  ffi.Pointer<wire_cst_list_api_sequence_wire_issue>
+  cst_new_list_api_sequence_wire_issue(int len) {
+    return _cst_new_list_api_sequence_wire_issue(len);
+  }
+
+  late final _cst_new_list_api_sequence_wire_issuePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_api_sequence_wire_issue> Function(ffi.Int32)
+        >
+      >('frbgen_skotiq_bridge_cst_new_list_api_sequence_wire_issue');
+  late final _cst_new_list_api_sequence_wire_issue =
+      _cst_new_list_api_sequence_wire_issuePtr
+          .asFunction<
+            ffi.Pointer<wire_cst_list_api_sequence_wire_issue> Function(int)
           >();
 
   ffi.Pointer<wire_cst_list_api_target_score_now>
@@ -18850,6 +19138,19 @@ class RustLibWire implements BaseWire {
       >('frbgen_skotiq_bridge_cst_new_list_move_rate');
   late final _cst_new_list_move_rate = _cst_new_list_move_ratePtr
       .asFunction<ffi.Pointer<wire_cst_list_move_rate> Function(int)>();
+
+  ffi.Pointer<wire_cst_list_opt_String> cst_new_list_opt_String(int len) {
+    return _cst_new_list_opt_String(len);
+  }
+
+  late final _cst_new_list_opt_StringPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_opt_String> Function(ffi.Int32)
+        >
+      >('frbgen_skotiq_bridge_cst_new_list_opt_String');
+  late final _cst_new_list_opt_String = _cst_new_list_opt_StringPtr
+      .asFunction<ffi.Pointer<wire_cst_list_opt_String> Function(int)>();
 
   ffi.Pointer<wire_cst_list_prim_f_64_strict> cst_new_list_prim_f_64_strict(
     int len,
@@ -19527,6 +19828,37 @@ final class wire_cst_api_scoring_weights extends ffi.Struct {
 
 final class wire_cst_list_prim_i_32_loose extends ffi.Struct {
   external ffi.Pointer<ffi.Int32> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
+final class wire_cst_api_review_limits extends ffi.Struct {
+  external ffi.Pointer<ffi.Double> max_hfr;
+
+  external ffi.Pointer<ffi.Double> max_fwhm;
+
+  external ffi.Pointer<ffi.Double> max_eccentricity;
+
+  external ffi.Pointer<ffi.Int64> min_stars;
+
+  external ffi.Pointer<ffi.Double> max_guiding_rms_total;
+}
+
+final class wire_cst_api_reviewed_frame extends ffi.Struct {
+  external ffi.Pointer<ffi.Double> hfr;
+
+  external ffi.Pointer<ffi.Double> fwhm;
+
+  external ffi.Pointer<ffi.Double> eccentricity;
+
+  external ffi.Pointer<ffi.Int64> star_count;
+
+  external ffi.Pointer<ffi.Double> guiding_rms_total;
+}
+
+final class wire_cst_list_api_reviewed_frame extends ffi.Struct {
+  external ffi.Pointer<wire_cst_api_reviewed_frame> ptr;
 
   @ffi.Int32()
   external int len;
@@ -22308,6 +22640,28 @@ final class wire_cst_list_api_night_score extends ffi.Struct {
   external int len;
 }
 
+final class wire_cst_api_sequence_wire_issue extends ffi.Struct {
+  @ffi.Bool()
+  external bool is_error;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> title;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> description;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> code;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> affected_node_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> resolution_hint;
+}
+
+final class wire_cst_list_api_sequence_wire_issue extends ffi.Struct {
+  external ffi.Pointer<wire_cst_api_sequence_wire_issue> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_api_target_score_now extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> target_id;
 
@@ -22486,6 +22840,13 @@ final class wire_cst_mount_guard_status extends ffi.Struct {
 
 final class wire_cst_list_mount_guard_status extends ffi.Struct {
   external ffi.Pointer<wire_cst_mount_guard_status> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
+final class wire_cst_list_opt_String extends ffi.Struct {
+  external ffi.Pointer<ffi.Pointer<wire_cst_list_prim_u_8_strict>> ptr;
 
   @ffi.Int32()
   external int len;

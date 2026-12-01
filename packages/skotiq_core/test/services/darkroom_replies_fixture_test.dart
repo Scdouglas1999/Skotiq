@@ -169,6 +169,8 @@ void main() {
         width: delivery.width,
         height: delivery.height,
         composites: delivery.composites,
+        rgbFilters: delivery.compositeFilters('rgb'),
+        lrgbFilters: delivery.compositeFilters('lrgb'),
       );
     });
     final sample = (reply['masters'] as List).single as Map;
@@ -179,20 +181,25 @@ void main() {
     expect(read.width, reply['width']);
     expect(read.height, reply['height']);
     expect(read.composites, reply['composites']);
+    expect(read.rgbFilters, reply['composites']['rgbFilters']);
+    expect(read.lrgbFilters, reply['composites']['lrgbFilters']);
     // The composites are read by name when they are registered (the RGB and
-    // LRGB FITS, XISF and preview paths); the crop and scale are kept in the
-    // receipt and read by nothing.
+    // LRGB FITS, XISF and preview paths and the filters each combines); the
+    // crop and scale are kept in the receipt and read by nothing.
     const compositeKeys = {
       'rgbPath',
       'rgbXisfPath',
       'rgbPreviewPath',
+      'rgbFilters',
       'lrgbPath',
       'lrgbXisfPath',
       'lrgbPreviewPath',
+      'lrgbFilters',
     };
     expect((reply['composites'] as Map).keys.toSet(), compositeKeys);
     expect(unread, {
-      for (final key in compositeKeys) 'composites.$key',
+      for (final key in compositeKeys)
+        if (!key.endsWith('Filters')) 'composites.$key',
       'crop',
       'retainedArea',
       'scale',

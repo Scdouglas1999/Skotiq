@@ -19,16 +19,18 @@ pub struct PlannedLightFilter {
     pub index: Option<i32>,
 }
 
-/// Whether a wheel slot of this name blocks light: `Dark`, `Darks`, `Blank`,
-/// `Opaque`, `Closed`, `Shutter`, `Cap` or `Blocked`, in any case.
-///
-/// The same names the app's end-of-night calibration picks its dark slot by
-/// (`findDarkSlot` in `eon_plan.dart`); keep the two lists equal.
+/// The wheel slot names that block light, lowercase. The app's end-of-night
+/// calibration picks its dark slot by the same names
+/// (`test_fixtures/wire_words/dark_slot_names.json`).
+pub const DARK_SLOT_NAMES: [&str; 8] = [
+    "dark", "darks", "blank", "opaque", "closed", "shutter", "cap", "blocked",
+];
+
+/// Whether a wheel slot of this name blocks light: one of [`DARK_SLOT_NAMES`]
+/// in any case, ignoring surrounding space.
 pub fn is_dark_slot_name(name: &str) -> bool {
-    matches!(
-        name.trim().to_ascii_lowercase().as_str(),
-        "dark" | "darks" | "blank" | "opaque" | "closed" | "shutter" | "cap" | "blocked"
-    )
+    let name = name.trim().to_ascii_lowercase();
+    DARK_SLOT_NAMES.contains(&name.as_str())
 }
 
 /// The light filters the light exposures under `node` use, first use first:

@@ -986,16 +986,9 @@ pub(super) fn stale_verdict_dropped_message(staleness_secs: u64, mode: SafetyFai
 }
 
 /// How a [`SafetyFailMode`] resolves the "no usable safety/weather data"
-/// situation (poll error on the Rust side, no connected source on the Dart
-/// side). This is the SINGLE cross-language truth table for the fail-mode
-/// semantics — both the Rust safety poll below and the Dart weather-safety
-/// verdict (`weather_safety_provider.dart` `noDataFailModeResolution`) must
-/// agree on it.
-///
-/// The Dart side mirrors this enum as `NoDataResolution` and is pinned against
-/// the identical table by `weather_fail_mode_parity_test.dart`; the Rust side
-/// is pinned by `safety_fail_mode_no_data_resolution_truth_table` in this
-/// module. A row changed here must be changed in BOTH tests.
+/// situation: a poll error here, no connected source in the app. The app's
+/// weather-safety verdict reads the same table from
+/// `test_fixtures/wire_words/safety_no_data_resolution.json`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoDataResolution {
     /// Treat the absence of data as UNSAFE (fail closed). The Rust poll sets
@@ -1012,9 +1005,7 @@ pub enum NoDataResolution {
     Preserve,
 }
 
-/// The single cross-language definition of how each [`SafetyFailMode`] resolves
-/// a no-data / poll-error situation. See [`NoDataResolution`] for the contract
-/// and the two tests that pin this table on each side.
+/// How each [`SafetyFailMode`] resolves a no-data or poll-error situation.
 pub fn safety_fail_mode_no_data_resolution(mode: SafetyFailMode) -> NoDataResolution {
     match mode {
         SafetyFailMode::FailClosed => NoDataResolution::Unsafe,

@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2077273658;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 305826378;
 
 // Section: executor
 
@@ -4633,6 +4633,28 @@ fn wire__crate__api__post_session__entrypoints__api_resolved_rejection_impl(
         },
     )
 }
+fn wire__crate__api__frame_review__api_review_frames_impl(
+    limits: impl CstDecode<crate::api::frame_review::ApiReviewLimits>,
+    frames: impl CstDecode<Vec<crate::api::frame_review::ApiReviewedFrame>>,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_review_frames",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let api_limits = limits.cst_decode();
+            let api_frames = frames.cst_decode();
+            transform_result_dco::<_, _, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::frame_review::api_review_frames(
+                    api_limits, api_frames,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__devices__rotator__api_rotator_halt_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
@@ -5122,6 +5144,26 @@ fn wire__crate__api__sequencer__runtime_config__api_sequencer_apply_run_config_i
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json_impl(
+    json: impl CstDecode<String>,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_sequencer_check_wire_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let api_json = json.cst_decode();
+            transform_result_dco::<_, _, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::sequencer::lifecycle::api_sequencer_check_wire_json(api_json),
+                )?;
+                Ok(output_ok)
+            })())
         },
     )
 }
@@ -8547,6 +8589,42 @@ impl SseDecode for crate::api::depthlock::ApiReferenceGeometry {
     }
 }
 
+impl SseDecode for crate::api::frame_review::ApiReviewLimits {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_maxHfr = <Option<f64>>::sse_decode(deserializer);
+        let mut var_maxFwhm = <Option<f64>>::sse_decode(deserializer);
+        let mut var_maxEccentricity = <Option<f64>>::sse_decode(deserializer);
+        let mut var_minStars = <Option<i64>>::sse_decode(deserializer);
+        let mut var_maxGuidingRmsTotal = <Option<f64>>::sse_decode(deserializer);
+        return crate::api::frame_review::ApiReviewLimits {
+            max_hfr: var_maxHfr,
+            max_fwhm: var_maxFwhm,
+            max_eccentricity: var_maxEccentricity,
+            min_stars: var_minStars,
+            max_guiding_rms_total: var_maxGuidingRmsTotal,
+        };
+    }
+}
+
+impl SseDecode for crate::api::frame_review::ApiReviewedFrame {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_hfr = <Option<f64>>::sse_decode(deserializer);
+        let mut var_fwhm = <Option<f64>>::sse_decode(deserializer);
+        let mut var_eccentricity = <Option<f64>>::sse_decode(deserializer);
+        let mut var_starCount = <Option<i64>>::sse_decode(deserializer);
+        let mut var_guidingRmsTotal = <Option<f64>>::sse_decode(deserializer);
+        return crate::api::frame_review::ApiReviewedFrame {
+            hfr: var_hfr,
+            fwhm: var_fwhm,
+            eccentricity: var_eccentricity,
+            star_count: var_starCount,
+            guiding_rms_total: var_guidingRmsTotal,
+        };
+    }
+}
+
 impl SseDecode for crate::api::target_scoring::ApiSchedulerTarget {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8608,6 +8686,26 @@ impl SseDecode for crate::api::target_scoring::ApiScoringWeights {
             darkness: var_darkness,
             airmass: var_airmass,
             min_moon_separation_deg: var_minMoonSeparationDeg,
+        };
+    }
+}
+
+impl SseDecode for crate::api::sequencer::lifecycle::ApiSequenceWireIssue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_isError = <bool>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_description = <String>::sse_decode(deserializer);
+        let mut var_code = <String>::sse_decode(deserializer);
+        let mut var_affectedNodeId = <Option<String>>::sse_decode(deserializer);
+        let mut var_resolutionHint = <Option<String>>::sse_decode(deserializer);
+        return crate::api::sequencer::lifecycle::ApiSequenceWireIssue {
+            is_error: var_isError,
+            title: var_title,
+            description: var_description,
+            code: var_code,
+            affected_node_id: var_affectedNodeId,
+            resolution_hint: var_resolutionHint,
         };
     }
 }
@@ -10994,6 +11092,20 @@ impl SseDecode for Vec<crate::api::target_scoring::ApiNightTarget> {
     }
 }
 
+impl SseDecode for Vec<crate::api::frame_review::ApiReviewedFrame> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::frame_review::ApiReviewedFrame>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::target_scoring::ApiSchedulerTarget> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11001,6 +11113,20 @@ impl SseDecode for Vec<crate::api::target_scoring::ApiSchedulerTarget> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<crate::api::target_scoring::ApiSchedulerTarget>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::sequencer::lifecycle::ApiSequenceWireIssue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(
+                <crate::api::sequencer::lifecycle::ApiSequenceWireIssue>::sse_decode(deserializer),
+            );
         }
         return ans_;
     }
@@ -11119,6 +11245,18 @@ impl SseDecode for Vec<crate::device::MoveRate> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<crate::device::MoveRate>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<Option<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<Option<String>>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -14528,6 +14666,54 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::depthlock::ApiReferenceGeomet
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::frame_review::ApiReviewLimits {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.max_hfr.into_into_dart().into_dart(),
+            self.max_fwhm.into_into_dart().into_dart(),
+            self.max_eccentricity.into_into_dart().into_dart(),
+            self.min_stars.into_into_dart().into_dart(),
+            self.max_guiding_rms_total.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::frame_review::ApiReviewLimits
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::frame_review::ApiReviewLimits>
+    for crate::api::frame_review::ApiReviewLimits
+{
+    fn into_into_dart(self) -> crate::api::frame_review::ApiReviewLimits {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::frame_review::ApiReviewedFrame {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.hfr.into_into_dart().into_dart(),
+            self.fwhm.into_into_dart().into_dart(),
+            self.eccentricity.into_into_dart().into_dart(),
+            self.star_count.into_into_dart().into_dart(),
+            self.guiding_rms_total.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::frame_review::ApiReviewedFrame
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::frame_review::ApiReviewedFrame>
+    for crate::api::frame_review::ApiReviewedFrame
+{
+    fn into_into_dart(self) -> crate::api::frame_review::ApiReviewedFrame {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::target_scoring::ApiSchedulerTarget {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -14603,6 +14789,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::target_scoring::ApiScoringWei
     for crate::api::target_scoring::ApiScoringWeights
 {
     fn into_into_dart(self) -> crate::api::target_scoring::ApiScoringWeights {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::sequencer::lifecycle::ApiSequenceWireIssue {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.is_error.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.code.into_into_dart().into_dart(),
+            self.affected_node_id.into_into_dart().into_dart(),
+            self.resolution_hint.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::sequencer::lifecycle::ApiSequenceWireIssue
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequencer::lifecycle::ApiSequenceWireIssue>
+    for crate::api::sequencer::lifecycle::ApiSequenceWireIssue
+{
+    fn into_into_dart(self) -> crate::api::sequencer::lifecycle::ApiSequenceWireIssue {
         self
     }
 }
@@ -19580,6 +19791,28 @@ impl SseEncode for crate::api::depthlock::ApiReferenceGeometry {
     }
 }
 
+impl SseEncode for crate::api::frame_review::ApiReviewLimits {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<f64>>::sse_encode(self.max_hfr, serializer);
+        <Option<f64>>::sse_encode(self.max_fwhm, serializer);
+        <Option<f64>>::sse_encode(self.max_eccentricity, serializer);
+        <Option<i64>>::sse_encode(self.min_stars, serializer);
+        <Option<f64>>::sse_encode(self.max_guiding_rms_total, serializer);
+    }
+}
+
+impl SseEncode for crate::api::frame_review::ApiReviewedFrame {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<f64>>::sse_encode(self.hfr, serializer);
+        <Option<f64>>::sse_encode(self.fwhm, serializer);
+        <Option<f64>>::sse_encode(self.eccentricity, serializer);
+        <Option<i64>>::sse_encode(self.star_count, serializer);
+        <Option<f64>>::sse_encode(self.guiding_rms_total, serializer);
+    }
+}
+
 impl SseEncode for crate::api::target_scoring::ApiSchedulerTarget {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19625,6 +19858,18 @@ impl SseEncode for crate::api::target_scoring::ApiScoringWeights {
         <f64>::sse_encode(self.darkness, serializer);
         <f64>::sse_encode(self.airmass, serializer);
         <Option<f64>>::sse_encode(self.min_moon_separation_deg, serializer);
+    }
+}
+
+impl SseEncode for crate::api::sequencer::lifecycle::ApiSequenceWireIssue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_error, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.description, serializer);
+        <String>::sse_encode(self.code, serializer);
+        <Option<String>>::sse_encode(self.affected_node_id, serializer);
+        <Option<String>>::sse_encode(self.resolution_hint, serializer);
     }
 }
 
@@ -21525,12 +21770,32 @@ impl SseEncode for Vec<crate::api::target_scoring::ApiNightTarget> {
     }
 }
 
+impl SseEncode for Vec<crate::api::frame_review::ApiReviewedFrame> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::frame_review::ApiReviewedFrame>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::target_scoring::ApiSchedulerTarget> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::target_scoring::ApiSchedulerTarget>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::sequencer::lifecycle::ApiSequenceWireIssue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::sequencer::lifecycle::ApiSequenceWireIssue>::sse_encode(item, serializer);
         }
     }
 }
@@ -21621,6 +21886,16 @@ impl SseEncode for Vec<crate::device::MoveRate> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::device::MoveRate>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<Option<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <Option<String>>::sse_encode(item, serializer);
         }
     }
 }
@@ -24252,6 +24527,30 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::frame_review::ApiReviewLimits> for wire_cst_api_review_limits {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::frame_review::ApiReviewLimits {
+            crate::api::frame_review::ApiReviewLimits {
+                max_hfr: self.max_hfr.cst_decode(),
+                max_fwhm: self.max_fwhm.cst_decode(),
+                max_eccentricity: self.max_eccentricity.cst_decode(),
+                min_stars: self.min_stars.cst_decode(),
+                max_guiding_rms_total: self.max_guiding_rms_total.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::frame_review::ApiReviewedFrame> for wire_cst_api_reviewed_frame {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::frame_review::ApiReviewedFrame {
+            crate::api::frame_review::ApiReviewedFrame {
+                hfr: self.hfr.cst_decode(),
+                fwhm: self.fwhm.cst_decode(),
+                eccentricity: self.eccentricity.cst_decode(),
+                star_count: self.star_count.cst_decode(),
+                guiding_rms_total: self.guiding_rms_total.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::target_scoring::ApiSchedulerTarget> for wire_cst_api_scheduler_target {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::target_scoring::ApiSchedulerTarget {
@@ -24279,6 +24578,21 @@ mod io {
                 darkness: self.darkness.cst_decode(),
                 airmass: self.airmass.cst_decode(),
                 min_moon_separation_deg: self.min_moon_separation_deg.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::sequencer::lifecycle::ApiSequenceWireIssue>
+        for wire_cst_api_sequence_wire_issue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sequencer::lifecycle::ApiSequenceWireIssue {
+            crate::api::sequencer::lifecycle::ApiSequenceWireIssue {
+                is_error: self.is_error.cst_decode(),
+                title: self.title.cst_decode(),
+                description: self.description.cst_decode(),
+                code: self.code.cst_decode(),
+                affected_node_id: self.affected_node_id.cst_decode(),
+                resolution_hint: self.resolution_hint.cst_decode(),
             }
         }
     }
@@ -24474,6 +24788,13 @@ mod io {
         fn cst_decode(self) -> crate::api::depthlock::ApiReferenceGeometry {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
             CstDecode::<crate::api::depthlock::ApiReferenceGeometry>::cst_decode(*wrap).into()
+        }
+    }
+    impl CstDecode<crate::api::frame_review::ApiReviewLimits> for *mut wire_cst_api_review_limits {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::frame_review::ApiReviewLimits {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::api::frame_review::ApiReviewLimits>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::api::target_scoring::ApiScoreSkip> for *mut i32 {
@@ -26286,11 +26607,35 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
+    impl CstDecode<Vec<crate::api::frame_review::ApiReviewedFrame>>
+        for *mut wire_cst_list_api_reviewed_frame
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::frame_review::ApiReviewedFrame> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
     impl CstDecode<Vec<crate::api::target_scoring::ApiSchedulerTarget>>
         for *mut wire_cst_list_api_scheduler_target
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::target_scoring::ApiSchedulerTarget> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::sequencer::lifecycle::ApiSequenceWireIssue>>
+        for *mut wire_cst_list_api_sequence_wire_issue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::sequencer::lifecycle::ApiSequenceWireIssue> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -26391,6 +26736,16 @@ mod io {
     impl CstDecode<Vec<crate::device::MoveRate>> for *mut wire_cst_list_move_rate {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::device::MoveRate> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<Vec<Option<String>>> for *mut wire_cst_list_opt_String {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<Option<String>> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -28353,6 +28708,38 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_api_review_limits {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                max_hfr: core::ptr::null_mut(),
+                max_fwhm: core::ptr::null_mut(),
+                max_eccentricity: core::ptr::null_mut(),
+                min_stars: core::ptr::null_mut(),
+                max_guiding_rms_total: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_api_review_limits {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_api_reviewed_frame {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                hfr: core::ptr::null_mut(),
+                fwhm: core::ptr::null_mut(),
+                eccentricity: core::ptr::null_mut(),
+                star_count: core::ptr::null_mut(),
+                guiding_rms_total: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_api_reviewed_frame {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_api_scheduler_target {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -28387,6 +28774,23 @@ mod io {
         }
     }
     impl Default for wire_cst_api_scoring_weights {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_api_sequence_wire_issue {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                is_error: Default::default(),
+                title: core::ptr::null_mut(),
+                description: core::ptr::null_mut(),
+                code: core::ptr::null_mut(),
+                affected_node_id: core::ptr::null_mut(),
+                resolution_hint: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_api_sequence_wire_issue {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -32022,6 +32426,14 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__frame_review__api_review_frames(
+        limits: *mut wire_cst_api_review_limits,
+        frames: *mut wire_cst_list_api_reviewed_frame,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__frame_review__api_review_frames_impl(limits, frames)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__devices__rotator__api_rotator_halt(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
@@ -32200,6 +32612,13 @@ mod io {
             port_,
             config_json,
         )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json(
+        json: *mut wire_cst_list_prim_u_8_strict,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json_impl(json)
     }
 
     #[unsafe(no_mangle)]
@@ -33182,6 +33601,14 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_api_review_limits(
+    ) -> *mut wire_cst_api_review_limits {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(
+            wire_cst_api_review_limits::new_with_null_ptr(),
+        )
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_api_score_skip(
         value: i32,
     ) -> *mut i32 {
@@ -33686,12 +34113,40 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_api_reviewed_frame(
+        len: i32,
+    ) -> *mut wire_cst_list_api_reviewed_frame {
+        let wrap = wire_cst_list_api_reviewed_frame {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_api_reviewed_frame>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_api_scheduler_target(
         len: i32,
     ) -> *mut wire_cst_list_api_scheduler_target {
         let wrap = wire_cst_list_api_scheduler_target {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
                 <wire_cst_api_scheduler_target>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_api_sequence_wire_issue(
+        len: i32,
+    ) -> *mut wire_cst_list_api_sequence_wire_issue {
+        let wrap = wire_cst_list_api_sequence_wire_issue {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_api_sequence_wire_issue>::new_with_null_ptr(),
                 len,
             ),
             len,
@@ -33817,6 +34272,17 @@ mod io {
                 <wire_cst_move_rate>::new_with_null_ptr(),
                 len,
             ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_opt_String(
+        len: i32,
+    ) -> *mut wire_cst_list_opt_String {
+        let wrap = wire_cst_list_opt_String {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(core::ptr::null_mut(), len),
             len,
         };
         flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
@@ -34442,6 +34908,24 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_api_review_limits {
+        max_hfr: *mut f64,
+        max_fwhm: *mut f64,
+        max_eccentricity: *mut f64,
+        min_stars: *mut i64,
+        max_guiding_rms_total: *mut f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_api_reviewed_frame {
+        hfr: *mut f64,
+        fwhm: *mut f64,
+        eccentricity: *mut f64,
+        star_count: *mut i64,
+        guiding_rms_total: *mut f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_api_scheduler_target {
         id: *mut wire_cst_list_prim_u_8_strict,
         name: *mut wire_cst_list_prim_u_8_strict,
@@ -34463,6 +34947,16 @@ mod io {
         darkness: f64,
         airmass: f64,
         min_moon_separation_deg: *mut f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_api_sequence_wire_issue {
+        is_error: bool,
+        title: *mut wire_cst_list_prim_u_8_strict,
+        description: *mut wire_cst_list_prim_u_8_strict,
+        code: *mut wire_cst_list_prim_u_8_strict,
+        affected_node_id: *mut wire_cst_list_prim_u_8_strict,
+        resolution_hint: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -35778,8 +36272,20 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_list_api_reviewed_frame {
+        ptr: *mut wire_cst_api_reviewed_frame,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_list_api_scheduler_target {
         ptr: *mut wire_cst_api_scheduler_target,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_api_sequence_wire_issue {
+        ptr: *mut wire_cst_api_sequence_wire_issue,
         len: i32,
     }
     #[repr(C)]
@@ -35834,6 +36340,12 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_move_rate {
         ptr: *mut wire_cst_move_rate,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_opt_String {
+        ptr: *mut *mut wire_cst_list_prim_u_8_strict,
         len: i32,
     }
     #[repr(C)]

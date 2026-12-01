@@ -10,7 +10,15 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'runtime_config.dart';
 
 // These functions are ignored because they are not marked as `pub`: `acquire_run_start_guard`, `install_rig_device_ops`, `run_command_refused`, `start_loaded_run`, `start_refused`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
+
+/// The findings against a sequence's wire JSON before it is loaded without
+/// the app's own pre-flight (the host's load route). See
+/// [`skotiq_sequencer::wire_check`].
+List<ApiSequenceWireIssue> apiSequencerCheckWireJson({required String json}) =>
+    RustLib.instance.api.crateApiSequencerLifecycleApiSequencerCheckWireJson(
+      json: json,
+    );
 
 /// Load a sequence from JSON
 Future<void> apiSequencerLoadJson({required String json}) => RustLib
@@ -192,6 +200,47 @@ Future<void> apiSequencerSaveCheckpoint() =>
 /// Clear/discard checkpoint (call when sequence completes normally or user discards)
 Future<void> apiSequencerClearCheckpoint() => RustLib.instance.api
     .crateApiSequencerLifecycleApiSequencerClearCheckpoint();
+
+/// One finding of [`api_sequencer_check_wire_json`].
+class ApiSequenceWireIssue {
+  /// Refuses the load; otherwise a warning.
+  final bool isError;
+  final String title;
+  final String description;
+  final String code;
+  final String? affectedNodeId;
+  final String? resolutionHint;
+
+  const ApiSequenceWireIssue({
+    required this.isError,
+    required this.title,
+    required this.description,
+    required this.code,
+    this.affectedNodeId,
+    this.resolutionHint,
+  });
+
+  @override
+  int get hashCode =>
+      isError.hashCode ^
+      title.hashCode ^
+      description.hashCode ^
+      code.hashCode ^
+      affectedNodeId.hashCode ^
+      resolutionHint.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiSequenceWireIssue &&
+          runtimeType == other.runtimeType &&
+          isError == other.isError &&
+          title == other.title &&
+          description == other.description &&
+          code == other.code &&
+          affectedNodeId == other.affectedNodeId &&
+          resolutionHint == other.resolutionHint;
+}
 
 /// Checkpoint info returned to Dart
 class CheckpointInfoApi {

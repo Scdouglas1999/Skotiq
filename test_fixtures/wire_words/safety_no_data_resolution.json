@@ -1,0 +1,5 @@
+{
+  "FailClosed": "Unsafe",
+  "FailOpen": "Safe",
+  "WarnOnly": "Preserve"
+}

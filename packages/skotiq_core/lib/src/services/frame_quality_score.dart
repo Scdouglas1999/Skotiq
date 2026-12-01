@@ -2,14 +2,12 @@ import 'dart:math' as math;
 
 /// The 0-100 composite quality score stamped on a captured frame.
 ///
-/// One implementation for both capture paths: a frame that reaches the
-/// database with `quality_score` NULL is assessed from
-/// `FrameQualityAssessmentService`'s `?? 75.0` fallback, so every such frame
-/// scores identically and anything that ranks or rejects on quality (stack
-/// frame selection, auto-reject, the "best frame" pick) ranks a constant.
-///
-/// The weights and bands below match `ImagingService._calculateQualityScore`
-/// and the Rust implementation in `imaging/fits.rs`; they are not retuned here.
+/// The one implementation: the manual-capture path
+/// (`ImagingService._calculateQualityScore`) and the sequencer's frame
+/// recorder both call it, so a frame scores the same whichever path saved
+/// it. A frame that reaches the database with `quality_score` NULL is
+/// reviewed from `FrameQualityAssessmentService`'s `?? 75.0` start, so every
+/// such frame would rank as a constant.
 double computeFrameQualityScore({
   required double? hfr,
   required int? starCount,

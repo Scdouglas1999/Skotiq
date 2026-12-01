@@ -17,6 +17,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../../skotiq_core/test/harness/frame_review_stand_ins.dart';
 
 class _NoRules extends ScienceSettingsNotifier {
   @override
@@ -118,7 +119,8 @@ void main() {
       ProviderScope(
         overrides: [
           inMemoryDatabaseOverride(),
-          scienceSettingsProvider.overrideWith(_NoRules.new)
+          scienceSettingsProvider.overrideWith(_NoRules.new),
+          frameReviewProvider.overrideWithValue(PinnedFrameReview()),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
@@ -164,7 +166,8 @@ void main() {
       ProviderScope(
         overrides: [
           inMemoryDatabaseOverride(),
-          scienceSettingsProvider.overrideWith(_MinStarsAtTop.new)
+          scienceSettingsProvider.overrideWith(_MinStarsAtTop.new),
+          frameReviewProvider.overrideWithValue(PinnedFrameReview()),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
@@ -208,7 +211,8 @@ void main() {
       ProviderScope(
         overrides: [
           inMemoryDatabaseOverride(),
-          scienceSettingsProvider.overrideWith(_NoRules.new)
+          scienceSettingsProvider.overrideWith(_NoRules.new),
+          frameReviewProvider.overrideWithValue(PinnedFrameReview()),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,

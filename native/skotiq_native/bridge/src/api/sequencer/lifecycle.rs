@@ -21,6 +21,36 @@ fn acquire_run_start_guard() -> Result<tokio::sync::MutexGuard<'static, ()>, Sko
     })
 }
 
+/// One finding of [`api_sequencer_check_wire_json`].
+#[derive(Debug, Clone)]
+pub struct ApiSequenceWireIssue {
+    /// Refuses the load; otherwise a warning.
+    pub is_error: bool,
+    pub title: String,
+    pub description: String,
+    pub code: String,
+    pub affected_node_id: Option<String>,
+    pub resolution_hint: Option<String>,
+}
+
+/// The findings against a sequence's wire JSON before it is loaded without
+/// the app's own pre-flight (the host's load route). See
+/// [`skotiq_sequencer::wire_check`].
+#[flutter_rust_bridge::frb(sync)]
+pub fn api_sequencer_check_wire_json(json: String) -> Vec<ApiSequenceWireIssue> {
+    skotiq_sequencer::wire_check::check_sequence_wire(&json)
+        .into_iter()
+        .map(|issue| ApiSequenceWireIssue {
+            is_error: issue.severity == skotiq_sequencer::wire_check::WireIssueSeverity::Error,
+            title: issue.title,
+            description: issue.description,
+            code: issue.code,
+            affected_node_id: issue.affected_node_id,
+            resolution_hint: issue.resolution_hint,
+        })
+        .collect()
+}
+
 /// Load a sequence from JSON
 pub async fn api_sequencer_load_json(json: String) -> Result<(), SkotiqError> {
     tracing::info!("Loading sequence from JSON");

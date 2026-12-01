@@ -262,6 +262,27 @@ typedef struct wire_cst_list_prim_i_32_loose {
   int32_t len;
 } wire_cst_list_prim_i_32_loose;
 
+typedef struct wire_cst_api_review_limits {
+  double *max_hfr;
+  double *max_fwhm;
+  double *max_eccentricity;
+  int64_t *min_stars;
+  double *max_guiding_rms_total;
+} wire_cst_api_review_limits;
+
+typedef struct wire_cst_api_reviewed_frame {
+  double *hfr;
+  double *fwhm;
+  double *eccentricity;
+  int64_t *star_count;
+  double *guiding_rms_total;
+} wire_cst_api_reviewed_frame;
+
+typedef struct wire_cst_list_api_reviewed_frame {
+  struct wire_cst_api_reviewed_frame *ptr;
+  int32_t len;
+} wire_cst_list_api_reviewed_frame;
+
 typedef struct wire_cst_autofocus_config_api {
   double exposure_time;
   int32_t step_size;
@@ -1830,6 +1851,20 @@ typedef struct wire_cst_list_api_night_score {
   int32_t len;
 } wire_cst_list_api_night_score;
 
+typedef struct wire_cst_api_sequence_wire_issue {
+  bool is_error;
+  struct wire_cst_list_prim_u_8_strict *title;
+  struct wire_cst_list_prim_u_8_strict *description;
+  struct wire_cst_list_prim_u_8_strict *code;
+  struct wire_cst_list_prim_u_8_strict *affected_node_id;
+  struct wire_cst_list_prim_u_8_strict *resolution_hint;
+} wire_cst_api_sequence_wire_issue;
+
+typedef struct wire_cst_list_api_sequence_wire_issue {
+  struct wire_cst_api_sequence_wire_issue *ptr;
+  int32_t len;
+} wire_cst_list_api_sequence_wire_issue;
+
 typedef struct wire_cst_api_target_score_now {
   struct wire_cst_list_prim_u_8_strict *target_id;
   double total_score;
@@ -1929,6 +1964,11 @@ typedef struct wire_cst_list_mount_guard_status {
   struct wire_cst_mount_guard_status *ptr;
   int32_t len;
 } wire_cst_list_mount_guard_status;
+
+typedef struct wire_cst_list_opt_String {
+  struct wire_cst_list_prim_u_8_strict **ptr;
+  int32_t len;
+} wire_cst_list_opt_String;
 
 typedef struct wire_cst_list_prim_u_16_strict {
   uint16_t *ptr;
@@ -3312,6 +3352,9 @@ void frbgen_skotiq_bridge_wire__crate__api__hotplug__api_rescan_devices(int64_t 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_resolved_rejection(struct wire_cst_list_prim_u_8_strict *reject,
                                                                                                               uint32_t sub_count);
 
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__frame_review__api_review_frames(struct wire_cst_api_review_limits *limits,
+                                                                                            struct wire_cst_list_api_reviewed_frame *frames);
+
 void frbgen_skotiq_bridge_wire__crate__api__devices__rotator__api_rotator_halt(int64_t port_,
                                                                                struct wire_cst_list_prim_u_8_strict *device_id);
 
@@ -3383,6 +3426,8 @@ void frbgen_skotiq_bridge_wire__crate__api__secondary_rig__api_secondary_rig_sto
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_apply_run_config(int64_t port_,
                                                                                                       struct wire_cst_list_prim_u_8_strict *config_json);
+
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json(struct wire_cst_list_prim_u_8_strict *json);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_clear_checkpoint(int64_t port_);
 
@@ -3730,6 +3775,8 @@ struct wire_cst_api_night_sky *frbgen_skotiq_bridge_cst_new_box_autoadd_api_nigh
 
 struct wire_cst_api_reference_geometry *frbgen_skotiq_bridge_cst_new_box_autoadd_api_reference_geometry(void);
 
+struct wire_cst_api_review_limits *frbgen_skotiq_bridge_cst_new_box_autoadd_api_review_limits(void);
+
 int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_api_score_skip(int32_t value);
 
 struct wire_cst_api_scoring_weights *frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights(void);
@@ -3854,7 +3901,11 @@ struct wire_cst_list_api_night_score *frbgen_skotiq_bridge_cst_new_list_api_nigh
 
 struct wire_cst_list_api_night_target *frbgen_skotiq_bridge_cst_new_list_api_night_target(int32_t len);
 
+struct wire_cst_list_api_reviewed_frame *frbgen_skotiq_bridge_cst_new_list_api_reviewed_frame(int32_t len);
+
 struct wire_cst_list_api_scheduler_target *frbgen_skotiq_bridge_cst_new_list_api_scheduler_target(int32_t len);
+
+struct wire_cst_list_api_sequence_wire_issue *frbgen_skotiq_bridge_cst_new_list_api_sequence_wire_issue(int32_t len);
 
 struct wire_cst_list_api_target_score_now *frbgen_skotiq_bridge_cst_new_list_api_target_score_now(int32_t len);
 
@@ -3873,6 +3924,8 @@ struct wire_cst_list_frame_card_update *frbgen_skotiq_bridge_cst_new_list_frame_
 struct wire_cst_list_mount_guard_status *frbgen_skotiq_bridge_cst_new_list_mount_guard_status(int32_t len);
 
 struct wire_cst_list_move_rate *frbgen_skotiq_bridge_cst_new_list_move_rate(int32_t len);
+
+struct wire_cst_list_opt_String *frbgen_skotiq_bridge_cst_new_list_opt_String(int32_t len);
 
 struct wire_cst_list_prim_f_64_strict *frbgen_skotiq_bridge_cst_new_list_prim_f_64_strict(int32_t len);
 
@@ -3928,6 +3981,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_live_stacking_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_night_sky);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_reference_geometry);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_review_limits);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_score_skip);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_assigned_devices);
@@ -3990,7 +4044,9 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_live_stack_filter_summary);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_night_score);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_night_target);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_reviewed_frame);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_scheduler_target);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_sequence_wire_issue);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_target_score_now);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_detected_star_info);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_device_info);
@@ -4000,6 +4056,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_frame_card_update);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_mount_guard_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_move_rate);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_opt_String);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_prim_f_64_strict);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_prim_i_32_loose);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_prim_i_32_strict);
@@ -4146,6 +4203,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_file__api_update_frame_cards);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_preview_png);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_wcs);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_review__api_review_frames);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__guiding__api_builtin_guider_get_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__guiding__api_builtin_guider_set_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__guiding__api_guider_deselect_star);
@@ -4258,6 +4316,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__api_sequencer_device_lost);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__run_device_loss_default);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_clear_checkpoint);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_end_action_hold);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_get_checkpoint_info);

@@ -15,24 +15,32 @@ import 'package:skotiq_app/screens/analytics/widgets/image_thumbnail_strip.dart'
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-DbCapturedImage _softFrame() => DbCapturedImage(
-      id: 11,
-      filePath: '/lights/soft-11.fits',
-      fileName: 'soft-11.fits',
+DbCapturedImage _frame(int id, {required double hfr, required int stars}) =>
+    DbCapturedImage(
+      id: id,
+      filePath: '/lights/l-$id.fits',
+      fileName: 'l-$id.fits',
       fileFormat: 'fits',
       frameType: 'light',
       exposureDuration: 120,
       binX: 1,
       binY: 1,
-      // Soft stars + a low star count: the assessor grades this "needs review",
-      // which is exactly the badge the cull workflow depends on seeing.
-      hfr: 4.6,
-      starCount: 40,
+      hfr: hfr,
+      starCount: stars,
       capturedAt: DateTime.utc(2026, 7, 28),
       createdAt: DateTime.utc(2026, 7, 28),
       isAccepted: true,
       isPlateSolved: false,
     );
+
+/// A night with one frame far softer, and far starrier-poor, than the rest:
+/// the assessor grades it "poor", which is exactly the badge the cull
+/// workflow depends on seeing.
+List<DbCapturedImage> _night() => [
+      _frame(11, hfr: 4.6, stars: 40),
+      _frame(12, hfr: 2.3, stars: 150),
+      _frame(13, hfr: 2.3, stars: 150),
+    ];
 
 /// The tile's Stack: the one holding both the thumbnail [Center] and the
 /// badge row (a [Positioned] wrapping a [Row]).
@@ -57,7 +65,7 @@ void main() {
         child: MaterialApp(
           theme: SkotiqTheme.dark,
           home: Scaffold(
-            body: ImageThumbnailStrip(images: [_softFrame()]),
+            body: ImageThumbnailStrip(images: _night()),
           ),
         ),
       ),
@@ -91,7 +99,7 @@ void main() {
         child: MaterialApp(
           theme: SkotiqTheme.dark,
           home: Scaffold(
-            body: ImageThumbnailStrip(images: [_softFrame()]),
+            body: ImageThumbnailStrip(images: _night()),
           ),
         ),
       ),

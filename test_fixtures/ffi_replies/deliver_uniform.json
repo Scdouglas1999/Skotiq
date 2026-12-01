@@ -1,8 +1,19 @@
 {
   "composites": {
+    "lrgbFilters": [
+      "L-3f2a",
+      "Baader_R-9c01",
+      "G-1b7d",
+      "B-77e0"
+    ],
     "lrgbPath": "/out/LRGB_linear.fits",
     "lrgbPreviewPath": "/out/LRGB_linear.png",
     "lrgbXisfPath": "/out/LRGB_linear.xisf",
+    "rgbFilters": [
+      "Baader_R-9c01",
+      "G-1b7d",
+      "B-77e0"
+    ],
     "rgbPath": "/out/RGB_linear.fits",
     "rgbPreviewPath": "/out/RGB_linear.png",
     "rgbXisfPath": "/out/RGB_linear.xisf"

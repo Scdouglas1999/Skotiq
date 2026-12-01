@@ -66,6 +66,18 @@ enum ScienceApi implements ApiEndpoint {
       resource: ApiResource.system,
     ),
   ),
+
+  /// The Image Grader's review of a session's frames by the host's grader.
+  reviewFrames(
+    ApiRoute.post(
+      '/api/science/frame-review',
+      resource: ApiResource.system,
+      scope: ApiScope.view,
+      timeout: ApiTimeout.read,
+      bucket: ApiBucket.read,
+      maxBodyBytes: ApiBodyLimit.frameReview,
+    ),
+  ),
   computePhotometricTransform(
     ApiRoute.post(
       '/api/science/calibration/compute-transform',

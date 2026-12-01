@@ -12,6 +12,9 @@ import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';
 
+/// What the stand-in native wire check finds in every loaded document.
+var wireFindings = const <SequenceWireIssue>[];
+
 /// The `load -> start` path the appliance uses re-implements a subset of
 /// `SequenceExecutor.start()`, so it must carry both host-side steps that make
 /// a night reviewable: open the `imaging_sessions` row, and subscribe to the
@@ -189,6 +192,7 @@ void main() {
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
           hostLocalBackendProvider.overrideWithValue(sequencer),
+          wireCheckAnswering(() => wireFindings),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );
@@ -527,6 +531,7 @@ void main() {
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
           hostLocalBackendProvider.overrideWithValue(sequencer),
+          wireCheckAnswering(() => wireFindings),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );
@@ -674,6 +679,7 @@ void main() {
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
           hostLocalBackendProvider.overrideWithValue(sequencer),
+          wireCheckAnswering(() => wireFindings),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );
@@ -762,8 +768,17 @@ void main() {
     test('a validator-rejected load drops it too', () async {
       await load(_wireSequence(name: 'Still Loaded?'));
 
-      // RA 0h / Dec 0deg is the unset-target sentinel the wire validator
-      // blocks, so this load is rejected before it reaches the executor.
+      // The wire check refuses the next load before it reaches the executor.
+      wireFindings = const [
+        SequenceWireIssue(
+          isError: true,
+          title: 'Target Coordinates Not Set',
+          description: 'Target "Unset" is still at the placeholder.',
+          code: 'target_coordinates_unset',
+          affectedNodeId: 'target',
+        ),
+      ];
+      addTearDown(() => wireFindings = const []);
       final rejected = await load(
         _wireSequence(name: 'Unset', raHours: 0.0, decDegrees: 0.0),
       );
@@ -828,6 +843,7 @@ void main() {
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
           hostLocalBackendProvider.overrideWithValue(sequencer),
+          wireCheckAnswering(() => wireFindings),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );

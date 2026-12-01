@@ -79,7 +79,9 @@ void main() {
       reason: 'an unqualified "NN score" is the string that collides with the '
           'stored quality score',
     );
-    expect(find.textContaining('Advisory 75'), findsWidgets);
+    // A clean night: each tile's advisory number is its own recorded score.
+    expect(find.textContaining('Advisory 85'), findsOneWidget);
+    expect(find.textContaining('Advisory 84'), findsOneWidget);
   });
 
   testWidgets('the inspector does not give an observation as the grade reason',
@@ -91,7 +93,8 @@ void main() {
 
     final image = _frame(id: 1, qualityScore: 85.0);
     const assessor = FrameQualityAssessmentService();
-    final assessment = assessor.assessFrame(image);
+    // The night's frames show 60 stars; this one notes fewer.
+    final assessment = assessor.assessFrame(image, referenceStarCount: 60);
     expect(assessment.level, FrameQualityLevel.good);
 
     await tester.pumpWidget(
@@ -107,7 +110,10 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Good: Low star count (39)'), findsNothing);
+    expect(
+      find.text('Good: Fewer stars than the session median (39 vs 60)'),
+      findsNothing,
+    );
     expect(find.textContaining('not disqualifying'), findsOneWidget);
 
     // Both numbers on one screen, each with its own name.

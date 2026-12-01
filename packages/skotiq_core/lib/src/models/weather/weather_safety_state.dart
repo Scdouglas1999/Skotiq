@@ -6,15 +6,9 @@ import 'weather_alert.dart' show AlertLevel;
 import 'sky_star_evidence.dart';
 
 /// How a [SafetyFailMode] resolves the "no usable safety/weather data"
-/// situation (no connected source on the Dart side; poll error on the Rust
-/// side).
-///
-/// This is the Dart mirror of the Rust `NoDataResolution` enum in
-/// `native/skotiq_native/sequencer/src/lib.rs`. The two MUST agree on the
-/// same truth table; [noDataFailModeResolution] below is the single Dart
-/// definition and is pinned against the identical table by
-/// `test/services/weather/weather_fail_mode_parity_test.dart`, which
-/// cross-references the Rust test `safety_fail_mode_no_data_resolution_truth_table`.
+/// situation: no connected source here, a poll error in the sequencer. The
+/// sequencer's `safety_fail_mode_no_data_resolution` owns the table
+/// (`test_fixtures/wire_words/safety_no_data_resolution.json`).
 enum NoDataResolution {
   /// Treat the absence of data as UNSAFE (fail closed). Dart pushes
   /// `Some(true)`; Rust sets `weather_safe = false`.
@@ -31,10 +25,7 @@ enum NoDataResolution {
   preserve,
 }
 
-/// The single Dart definition of how each [SafetyFailMode] resolves a no-data
-/// situation. Cross-language parity: mirrors the Rust
-/// `safety_fail_mode_no_data_resolution`. If you change a row here, change it in
-/// BOTH parity tests (Dart + Rust) or they will fail.
+/// How each [SafetyFailMode] resolves a no-data situation.
 NoDataResolution noDataFailModeResolution(SafetyFailMode mode) {
   switch (mode) {
     case SafetyFailMode.failClosed:

@@ -188,19 +188,26 @@ EonFrameNeeds planFrameNeeds(
   return EonFrameNeeds(darks: darks, bias: bias);
 }
 
-final _darkSlotName = RegExp(
-  r'^(dark|darks|blank|opaque|closed|shutter|cap|blocked)$',
-  caseSensitive: false,
-);
+/// The wheel slot names that block light, lowercase: the sequencer's
+/// `DARK_SLOT_NAMES` (`test_fixtures/wire_words/dark_slot_names.json`).
+const darkSlotNames = {
+  'dark',
+  'darks',
+  'blank',
+  'opaque',
+  'closed',
+  'shutter',
+  'cap',
+  'blocked',
+};
 
-/// The filter-wheel slot that blocks light, by name: `Dark`, `Blank`,
-/// `Opaque`, `Closed`, `Shutter`, `Cap` or `Blocked`, any case. Null when the
-/// wheel has none (or there is no wheel).
+/// The filter-wheel slot that blocks light: the first named one of
+/// [darkSlotNames] in any case. Null when the wheel has none (or there is no
+/// wheel).
 EonDarkSlot? findDarkSlot(List<String>? filterNames) {
   if (filterNames == null) return null;
   for (var i = 0; i < filterNames.length; i++) {
-    final name = filterNames[i].trim();
-    if (_darkSlotName.hasMatch(name)) {
+    if (darkSlotNames.contains(filterNames[i].trim().toLowerCase())) {
       return EonDarkSlot(name: filterNames[i], index: i);
     }
   }

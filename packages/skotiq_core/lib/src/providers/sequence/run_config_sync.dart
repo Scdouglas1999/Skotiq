@@ -150,7 +150,7 @@ class RunConfigSync {
       'filter_focus_reference': _filterFocusReference(settings),
       // With weather safety off, the native poll would fail closed on a rig
       // with no safety monitor and park the mount within moments of launch.
-      'safety_fail_mode': _safetyFailModeWire(
+      'safety_fail_mode': safetyFailModeWire(
         weather.weatherSafetyEnabled
             ? settings.safetyFailMode
             : SafetyFailMode.failOpen,
@@ -249,7 +249,7 @@ class RunConfigSync {
     return offsets;
   }
 
-  static String _safetyFailModeWire(SafetyFailMode mode) => switch (mode) {
+  static String safetyFailModeWire(SafetyFailMode mode) => switch (mode) {
     SafetyFailMode.failClosed => 'FailClosed',
     SafetyFailMode.failOpen => 'FailOpen',
     SafetyFailMode.warnOnly => 'WarnOnly',

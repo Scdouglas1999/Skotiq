@@ -126,34 +126,37 @@ fn safety_check_interval_is_clamped_and_defaulted() {
     assert_eq!(effective_safety_check_interval_secs(9999), 3600);
 }
 
-/// One half of the pinned cross-language fail-mode truth table; the Dart half
-/// is `weather_fail_mode_parity_test.dart`. BOTH must encode the identical
-/// rows:
-///
-///   FailClosed -> Unsafe  (Rust: weather_safe=false; Dart verdict: Some(true))
-///   FailOpen   -> Safe    (Rust: weather_safe=true;  Dart verdict: None/abstain)
-///   WarnOnly   -> Preserve(Rust: weather_safe unchanged; Dart verdict: None/abstain)
-///
-/// The single shared definition is `safety_fail_mode_no_data_resolution`
-/// (consumed by the executor safety poll), mirrored in Dart as
-/// `noDataFailModeResolution`. A row changed here must be changed in the Dart
-/// test too, or the two implementations have silently drifted.
+/// The fail-mode table the app's weather-safety verdict reads
+/// (`weather_fail_mode_parity_test.dart`): each mode's wire word and how it
+/// resolves missing data.
 #[test]
 fn safety_fail_mode_no_data_resolution_truth_table() {
-    assert_eq!(
-        safety_fail_mode_no_data_resolution(SafetyFailMode::FailClosed),
-        NoDataResolution::Unsafe,
-        "failClosed must resolve no-data as UNSAFE"
+    let modes = [
+        SafetyFailMode::FailClosed,
+        SafetyFailMode::FailOpen,
+        SafetyFailMode::WarnOnly,
+    ];
+    skotiq_wire_fixtures::assert_lists_every_variant!(
+        modes,
+        [
+            SafetyFailMode::FailClosed,
+            SafetyFailMode::FailOpen,
+            SafetyFailMode::WarnOnly,
+        ]
     );
-    assert_eq!(
-        safety_fail_mode_no_data_resolution(SafetyFailMode::FailOpen),
-        NoDataResolution::Safe,
-        "failOpen must resolve no-data as SAFE"
-    );
-    assert_eq!(
-        safety_fail_mode_no_data_resolution(SafetyFailMode::WarnOnly),
-        NoDataResolution::Preserve,
-        "warnOnly must resolve no-data as PRESERVE (last reading wins)"
+    let table: serde_json::Map<String, serde_json::Value> = modes
+        .iter()
+        .map(|&mode| {
+            let word = serde_json::to_value(mode).expect("serialize");
+            let resolution = format!("{:?}", safety_fail_mode_no_data_resolution(mode));
+            (word.as_str().expect("word").to_string(), resolution.into())
+        })
+        .collect();
+    skotiq_wire_fixtures::pin_json(
+        "wire_words/safety_no_data_resolution.json",
+        &serde_json::Value::Object(table),
+        "the no-data fail-mode table changed: regenerate with SKOTIQ_WRITE_FIXTURES=1 and \
+         update noDataFailModeResolution in weather_safety_state.dart",
     );
 }
 

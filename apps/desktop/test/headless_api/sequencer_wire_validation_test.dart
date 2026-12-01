@@ -11,11 +11,40 @@ import 'package:skotiq_desktop/headless_api/handlers/sequencer_handlers.dart';
 import 'package:skotiq_desktop/headless_api/sequence_wire_validation.dart';
 import 'package:shelf/shelf.dart';
 
+import '../../../../packages/skotiq_core/test/harness/fixture.dart';
 import 'handler_test_helpers.dart';
 
 class _MockSequencerBackend extends Mock implements SequencerBackend {}
 
 class _MockSequenceExecutor extends Mock implements SequenceExecutor {}
+
+/// The native wire check's findings, as `sequence_wire_checks/cases.json`
+/// pins them for each document the native check is held to there.
+List<SequenceWireIssue> pinnedWireCheck(String json) {
+  final cases = (fixture('sequence_wire_checks/cases.json') as List)
+      .cast<Map>()
+      .where((c) => c['json'] == json);
+  if (cases.isEmpty) {
+    throw StateError(
+      'not a document of sequence_wire_checks/cases.json; add it there: $json',
+    );
+  }
+  return [
+    for (final issue in (cases.first['issues'] as List).cast<Map>())
+      SequenceWireIssue(
+        isError: issue['severity'] == 'error',
+        title: issue['title'] as String,
+        description: issue['description'] as String,
+        code: issue['code'] as String,
+        affectedNodeId: issue['affectedNodeId'] as String?,
+        resolutionHint: issue['resolutionHint'] as String?,
+      ),
+  ];
+}
+
+final _pinnedCheck = sequenceWireCheckProvider.overrideWithValue(
+  pinnedWireCheck,
+);
 
 /// The native `SequenceDefinition` wire shape produced by
 /// `SequenceExecutor._sequenceToJson`/`SequenceSerializer._nodeToConfig` and
@@ -155,7 +184,10 @@ void main() {
       backend = _MockSequencerBackend();
       when(() => backend.sequencerLoadJson(any())).thenAnswer((_) async {});
       container = createHeadlessTestContainer(
-        overrides: [sequencerBackendProvider.overrideWithValue(backend)],
+        overrides: [
+          sequencerBackendProvider.overrideWithValue(backend),
+          _pinnedCheck,
+        ],
       );
       addTearDown(container.dispose);
       handlers = SequencerHandlers(container);
@@ -207,67 +239,15 @@ void main() {
     );
 
     test('refuses out-of-range and non-numeric coordinates', () async {
-      for (final target in [
-        {'ra_hours': 25.0, 'dec_degrees': 41.0},
-        {'ra_hours': -1.0, 'dec_degrees': 41.0},
-        {'ra_hours': 3.0, 'dec_degrees': 91.0},
-        {'ra_hours': 3.0},
-      ]) {
-        final response = await postLoad(
-          handlers,
-          jsonEncode({
-            'root_node_id': 'root',
-            'nodes': [
-              {
-                'id': 'root',
-                'name': 'Sequence',
-                'node_type': const {'type': 'Loop', 'condition': 'Count'},
-                'enabled': true,
-                'children': ['target'],
-              },
-              {
-                'id': 'target',
-                'name': 'T',
-                'node_type': {
-                  'type': 'TargetHeader',
-                  'target_name': 'T',
-                  // Rust-required and non-defaulted; the cases above only
-                  // vary the coordinate fields under test.
-                  'priority': 0,
-                  ...target,
-                },
-                'enabled': true,
-                'children': const <String>[],
-              },
-            ],
-          }),
-        );
+      for (final target in rangeTargets) {
+        final response = await postLoad(handlers, rangeDocument(target));
         expect(response.statusCode, HttpStatus.badRequest, reason: '$target');
       }
       verifyNever(() => backend.sequencerLoadJson(any()));
     });
 
     test('refuses a tree whose child ids or root do not resolve', () async {
-      final dangling = jsonEncode({
-        'root_node_id': 'root',
-        'nodes': [
-          {
-            'id': 'root',
-            'name': 'Sequence',
-            // `condition` is non-defaulted on the Rust side; the tree is
-            // wire-valid except for the dangling reference under test.
-            'node_type': const {'type': 'Loop', 'condition': 'Count'},
-            'enabled': true,
-            'children': ['ghost'],
-          },
-        ],
-      });
-      final rootless = jsonEncode({
-        'root_node_id': 'nowhere',
-        'nodes': const <Object>[],
-      });
-
-      for (final payload in [dangling, rootless]) {
+      for (final payload in [danglingDocument, rootlessDocument]) {
         final response = await postLoad(handlers, payload);
         expect(response.statusCode, HttpStatus.badRequest);
       }
@@ -425,7 +405,10 @@ void main() {
       backend = _MockSequencerBackend();
       when(() => backend.sequencerLoadJson(any())).thenAnswer((_) async {});
       container = createHeadlessTestContainer(
-        overrides: [sequencerBackendProvider.overrideWithValue(backend)],
+        overrides: [
+          sequencerBackendProvider.overrideWithValue(backend),
+          _pinnedCheck,
+        ],
       );
       addTearDown(container.dispose);
       handlers = SequencerHandlers(container);
@@ -506,13 +489,15 @@ void main() {
     test('what SequenceSerializer emits for a bound plan is accepted', () {
       // The producer and this validator are the two halves of the same seam:
       // a document the desktop builds must be one the host will run.
-      final wire = container
-          .read(_serializerProvider)
-          .sequenceToJson(
-            depthBoundSequence(
-              const DepthGoalBinding(goalId: 'm42-ha', revision: 3),
+      final wire = withSequenceId(
+        container
+            .read(_serializerProvider)
+            .sequenceToJson(
+              depthBoundSequence(
+                const DepthGoalBinding(goalId: 'm42-ha', revision: 3),
+              ),
             ),
-          );
+      );
 
       expect(
         (jsonDecode(wire) as Map)['nodes'],
@@ -531,18 +516,17 @@ void main() {
           ),
         ),
       );
-      expect(
-        validateSequenceWireJson(wire).where((issue) => issue.isError),
-        isEmpty,
-      );
+      expect(pinnedWireCheck(wire).where((issue) => issue.isError), isEmpty);
     });
 
     test('an unbound plan emits no depth_goal key at all', () {
       // Not an explicit null: `#[serde(default)]` means a pre-feature document
       // and an unbound plan have to serialize identically.
-      final wire = container
-          .read(_serializerProvider)
-          .sequenceToJson(depthBoundSequence(null));
+      final wire = withSequenceId(
+        container
+            .read(_serializerProvider)
+            .sequenceToJson(depthBoundSequence(null)),
+      );
       final plan =
           ((((jsonDecode(wire) as Map)['nodes'] as List).firstWhere(
                         (node) => (node as Map)['id'] == 'smart',
@@ -551,10 +535,7 @@ void main() {
                   as Map)['plans']
               as List;
       expect((plan.single as Map).containsKey('depth_goal'), isFalse);
-      expect(
-        validateSequenceWireJson(wire).where((issue) => issue.isError),
-        isEmpty,
-      );
+      expect(pinnedWireCheck(wire).where((issue) => issue.isError), isEmpty);
     });
   });
 }
@@ -637,6 +618,13 @@ String smartExposureWireSequence({Object? depthGoal, bool bound = true}) =>
       ],
     });
 
+/// [wire] with the sequence id the pinned documents carry; a new sequence
+/// gets a random one.
+String withSequenceId(String wire) => jsonEncode({
+  ...jsonDecode(wire) as Map<String, Object?>,
+  'id': 'depth-run',
+});
+
 /// Builds the serializer through a provider so it gets a real [Ref], which is
 /// the only way to exercise the production translation rather than a hand-
 /// written copy of its output.
@@ -679,3 +667,57 @@ Sequence depthBoundSequence(DepthGoalBinding? binding) {
     rootNodeId: 'root',
   );
 }
+
+const rangeTargets = [
+  {'ra_hours': 25.0, 'dec_degrees': 41.0},
+  {'ra_hours': -1.0, 'dec_degrees': 41.0},
+  {'ra_hours': 3.0, 'dec_degrees': 91.0},
+  {'ra_hours': 3.0},
+];
+
+String rangeDocument(Map<String, Object?> target) => jsonEncode({
+  'root_node_id': 'root',
+  'nodes': [
+    {
+      'id': 'root',
+      'name': 'Sequence',
+      'node_type': const {'type': 'Loop', 'condition': 'Count'},
+      'enabled': true,
+      'children': ['target'],
+    },
+    {
+      'id': 'target',
+      'name': 'T',
+      'node_type': {
+        'type': 'TargetHeader',
+        'target_name': 'T',
+        // Rust-required and non-defaulted; the cases only vary the
+        // coordinate fields under test.
+        'priority': 0,
+        ...target,
+      },
+      'enabled': true,
+      'children': const <String>[],
+    },
+  ],
+});
+
+final danglingDocument = jsonEncode({
+  'root_node_id': 'root',
+  'nodes': [
+    {
+      'id': 'root',
+      'name': 'Sequence',
+      // `condition` is non-defaulted on the Rust side; the tree is
+      // wire-valid except for the dangling reference under test.
+      'node_type': const {'type': 'Loop', 'condition': 'Count'},
+      'enabled': true,
+      'children': ['ghost'],
+    },
+  ],
+});
+
+final rootlessDocument = jsonEncode({
+  'root_node_id': 'nowhere',
+  'nodes': const <Object>[],
+});

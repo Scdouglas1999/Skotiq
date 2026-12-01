@@ -3,7 +3,6 @@
 //! run), the list of every kind, and the fixtures the app reads them from
 //! (`test_fixtures/node_facts/*.json`).
 
-#[cfg(test)]
 use crate::NodeType;
 use serde::Serialize;
 
@@ -34,7 +33,6 @@ pub enum CalibrationRole {
 }
 
 /// One step of every kind, each with its default settings.
-#[cfg(test)]
 pub(crate) fn every_kind() -> Vec<NodeType> {
     vec![
         NodeType::TargetHeader(Default::default()),

@@ -2,8 +2,8 @@
 //
 // This is the "drag-the-bar to reject everything above HFR 2.8 / star count
 // below 60" feature that SGP users love and that NINA's Auto-Focus After
-// only approximates. We compute a live preview as the user moves sliders,
-// then commit with one Apply press.
+// only approximates. The sequencer's grader reviews the frames again as the
+// user moves sliders; one Apply press commits that preview.
 //
 // Important: this never *deletes* image files — it only flips the database
 // `isAccepted` flag (with a rejection reason). Acceptance restoration is
@@ -129,11 +129,56 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
   bool _psfMetricsLoading = true;
   String? _psfMetricsError;
 
+  /// The grader's answer for the rules and metrics on screen: each failing
+  /// frame's id with its reason. Null while that answer is pending or failed.
+  Map<int, String>? _reviewed;
+  String? _reviewError;
+  int _reviewGeneration = 0;
+  Timer? _reviewDebounce;
+
   @override
   void initState() {
     super.initState();
     unawaited(_loadRules());
     unawaited(_loadPsfMetrics());
+  }
+
+  @override
+  void dispose() {
+    _reviewDebounce?.cancel();
+    super.dispose();
+  }
+
+  /// Asks the grader again for the current rules and metrics; an answer for
+  /// anything older is dropped. [debounce] waits for a dragged slider to rest.
+  void _review({bool debounce = false}) {
+    _reviewDebounce?.cancel();
+    final generation = ++_reviewGeneration;
+    _reviewed = null;
+    _reviewError = null;
+    if (debounce) {
+      _reviewDebounce = Timer(
+        const Duration(milliseconds: 150),
+        () => unawaited(_runReview(generation)),
+      );
+    } else {
+      unawaited(_runReview(generation));
+    }
+  }
+
+  Future<void> _runReview(int generation) async {
+    try {
+      final reviewed = await _rules.review(
+        ref.read(frameReviewProvider),
+        widget.frames,
+        psfMetrics: _psfMetricsByImage,
+      );
+      if (!host.isCurrent || generation != _reviewGeneration) return;
+      setState(() => _reviewed = reviewed);
+    } catch (error) {
+      if (!host.isCurrent || generation != _reviewGeneration) return;
+      setState(() => _reviewError = userFacingError(error));
+    }
   }
 
   Future<void> _loadRules() async {
@@ -152,6 +197,7 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
         setState(() {
           _rules = resolveImageGraderRules(settings, widget.frames);
           _rulesLoading = false;
+          _review();
         });
       }
     } catch (error) {
@@ -181,6 +227,7 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
         setState(() {
           _psfMetricsByImage = result;
           _psfMetricsLoading = false;
+          _review();
         });
       }
     } catch (error) {
@@ -193,28 +240,22 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
     }
   }
 
+  /// The frames the grader rejects, in the session's order, or null while
+  /// its answer is pending or failed.
   ({
     int rejected,
     int accepted,
     List<({DbCapturedImage frame, String reason})> rejections
-  }) _preview() {
-    final rejections = <({DbCapturedImage frame, String reason})>[];
-    var rejected = 0;
-    for (final f in widget.frames) {
-      final metrics = _psfMetricsByImage[f.id];
-      final reason = _rules.gradeFrame(
-        f,
-        fwhm: metrics?.fwhm,
-        eccentricity: metrics?.eccentricity,
-      );
-      if (reason != null) {
-        rejected++;
-        rejections.add((frame: f, reason: reason));
-      }
-    }
+  })? _preview() {
+    final reviewed = _reviewed;
+    if (reviewed == null) return null;
+    final rejections = [
+      for (final f in widget.frames)
+        if (reviewed[f.id] case final reason?) (frame: f, reason: reason),
+    ];
     return (
-      rejected: rejected,
-      accepted: widget.frames.length - rejected,
+      rejected: rejections.length,
+      accepted: widget.frames.length - rejections.length,
       rejections: rejections,
     );
   }
@@ -222,6 +263,7 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
   Future<void> _apply() async {
     if (_applying) return;
     final preview = _preview();
+    if (preview == null) return;
     if (preview.rejections.isEmpty) {
       Navigator.of(context).pop(0);
       return;
@@ -285,15 +327,20 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
           variant: ButtonVariant.ghost,
         ),
         SkotiqButton(
-          onPressed:
-              _rulesLoading || _rulesError != null || preview.rejected == 0
-                  ? null
-                  : _apply,
+          onPressed: _rulesLoading ||
+                  _rulesError != null ||
+                  preview == null ||
+                  preview.rejected == 0
+              ? null
+              : _apply,
           isLoading: _applying,
-          label: preview.rejected == 0
-              ? 'Nothing to reject'
-              : 'Reject ${preview.rejected} frame'
-                  '${preview.rejected == 1 ? "" : "s"}',
+          label: switch (preview?.rejected) {
+            null when _reviewError != null => 'Review failed',
+            null => 'Reviewing frames…',
+            0 => 'Nothing to reject',
+            final rejected =>
+              'Reject $rejected frame${rejected == 1 ? "" : "s"}',
+          },
         ),
       ],
       // The dialog owns its scrolling: the list of frames about to be rejected
@@ -355,7 +402,10 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
                     rules: _rules,
                     frames: widget.frames,
                     psfMetricsByImage: _psfMetricsByImage,
-                    onChanged: (next) => setState(() => _rules = next),
+                    onChanged: (next) => setState(() {
+                      _rules = next;
+                      _review(debounce: true);
+                    }),
                   ),
                   if (_psfMetricsLoading) ...[
                     const SizedBox(height: SkotiqTokens.spaceSm),
@@ -388,8 +438,8 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
                   const SizedBox(height: SkotiqTokens.spaceMd),
                   _PreviewSummary(
                     colors: colors,
-                    rejected: preview.rejected,
-                    accepted: preview.accepted,
+                    rejected: preview?.rejected,
+                    accepted: preview?.accepted,
                     activeRules: _activeRuleSummary(),
                   ),
                 ],
@@ -397,10 +447,37 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
             ),
           ),
           const SizedBox(height: SkotiqTokens.spaceSm),
-          _RejectionList(
-            colors: colors,
-            rejections: preview.rejections,
-          ),
+          if (preview != null)
+            _RejectionList(colors: colors, rejections: preview.rejections)
+          else if (_reviewError != null)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'The frames could not be reviewed: $_reviewError',
+                    style: SkotiqTypography.caption.copyWith(
+                      color: colors.error,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(_review),
+                  child: const Text('Retry'),
+                ),
+              ],
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: SkotiqTokens.spaceMd + 2,
+              ),
+              child: Text(
+                'Reviewing frames…',
+                style: SkotiqTypography.caption.copyWith(
+                  color: colors.textMuted,
+                ),
+              ),
+            ),
           if (_applyError != null) ...[
             const SizedBox(height: SkotiqTokens.spaceSm),
             Text(

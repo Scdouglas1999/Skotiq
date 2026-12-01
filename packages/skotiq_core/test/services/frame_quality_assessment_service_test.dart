@@ -90,6 +90,9 @@ void main() {
           starCount: 12,
           guidingRmsTotal: 3.4,
         ),
+        referenceHfr: 2.2,
+        referenceGuidingRms: 1.0,
+        referenceStarCount: 150,
       );
 
       expect(result.level, FrameQualityLevel.poor);
@@ -99,10 +102,7 @@ void main() {
       // surfaced as review-needed, not auto-rejected.
       expect(result.disposition, FrameQualityDisposition.review);
       expect(result.autoRejectCandidate, isFalse);
-      expect(
-        result.reasons.any((reason) => reason.contains('Very soft stars')),
-        isTrue,
-      );
+      expect(result.reasons, contains('HFR is 2.3x session median'));
     });
 
     test('elevates heuristic score when multiple quality features degrade', () {
@@ -224,24 +224,77 @@ void main() {
     );
 
     test('matches known-input expected value within tolerance', () {
-      // Direct computation: with hfr=2.6 / starCount=80 / guidingRms=1.4 /
-      // qualityScore=75 and no references, every ratio/penalty term is
-      // tuned so the formula sits at ~0.18 (just shy of the "needs
-      // review" trigger). This pins the formula so a coefficient drift
-      // is caught immediately.
+      // hfrRatio = 3.0 / 2.0, guidingRatio = 1.2 / 1.0, star penalty
+      // 1 - 60 / 120, quality penalty 0.25:
+      // logit = -2.9 + 0.5 * 2.2 + 0.2 * 1.6 + 0.5 * 1.8 + 0.25 * 2.4
+      //       = 0.02 -> sigmoid ~= 0.505
       final score = service.computeHeuristicScore(
         _image(
           id: 3,
           qualityScore: 75,
-          hfr: 2.6,
-          starCount: 80,
-          guidingRmsTotal: 1.4,
+          hfr: 3.0,
+          starCount: 60,
+          guidingRmsTotal: 1.2,
+        ),
+        referenceHfr: 2.0,
+        referenceGuidingRms: 1.0,
+        referenceStarCount: 120,
+      );
+      expect(score, closeTo(0.505, 0.005));
+    });
+
+    // Owner rule: a frame is held only to its own night, and a measurement
+    // it does not have is not made up.
+    test('a frame is scored only on what it measured against its night', () {
+      // Only the recorded quality score: logit = -2.9 + 0.25 * 2.4.
+      final onlyScore = service.computeHeuristicScore(
+        _image(id: 4, qualityScore: 75),
+      );
+      expect(onlyScore, closeTo(0.0911, 0.0005));
+
+      // Soft, loose and sparse by fixed numbers, but nothing to compare with.
+      final noNight = service.computeHeuristicScore(
+        _image(
+          id: 5,
+          qualityScore: 75,
+          hfr: 4.0,
+          starCount: 25,
+          guidingRmsTotal: 2.8,
         ),
       );
-      // hfrRatio=1, guidingRatio=1, starPenalty=(1 - 60/140)=0.5714,
-      // qualityPenalty=0.25 -> logit = -2.9 + 0 + 0 + 1.0286 + 0.6
-      //                              = -1.2714 -> sigmoid ~= 0.219
-      expect(score, closeTo(0.219, 0.005));
+      expect(noNight, closeTo(onlyScore, 1e-9));
+
+      // A frame at its night's medians scores as if it measured nothing.
+      final atNight = service.computeHeuristicScore(
+        _image(
+          id: 6,
+          qualityScore: 75,
+          hfr: 4.0,
+          starCount: 25,
+          guidingRmsTotal: 2.8,
+        ),
+        referenceHfr: 4.0,
+        referenceGuidingRms: 2.8,
+        referenceStarCount: 25,
+      );
+      expect(atNight, closeTo(onlyScore, 1e-9));
+    });
+
+    test('the batch holds each frame to the night\'s star median', () {
+      final night = [
+        for (var i = 1; i <= 4; i++)
+          _image(id: i, qualityScore: 85, hfr: 2.2, starCount: 120),
+        _image(id: 5, qualityScore: 85, hfr: 2.2, starCount: 30),
+      ];
+      final assessments = service.assessBatch(night);
+      expect(
+        assessments[5]!.heuristicScore,
+        greaterThan(assessments[1]!.heuristicScore),
+      );
+      expect(
+        assessments[1]!.heuristicScore,
+        closeTo(service.computeHeuristicScore(night.first), 1e-9),
+      );
     });
   });
 
@@ -370,11 +423,48 @@ void main() {
       expect(assessments[1]!.level, FrameQualityLevel.good);
     });
 
-    test('a lone frame keeps the fixed star-count floor', () {
+    test('a lone frame is not judged on its star count', () {
       final lone = service.assessBatch([
         _image(id: 1, qualityScore: 85, hfr: 2.2, starCount: 12),
       ]);
-      expect(lone[1]!.reasons, contains('Very low star count (12)'));
+      expect(lone[1]!.reasons, isEmpty);
+      expect(lone[1]!.level, FrameQualityLevel.good);
+    });
+  });
+
+  // Owner rule: frames are graded against their own night, never against a
+  // fixed number. On a soft-seeing night (best autofocus HFR 3.19 px) a fixed
+  // 3.5 px limit flagged every frame.
+  group('only the night is the reference', () {
+    const service = FrameQualityAssessmentService();
+
+    test('a soft, loosely guided night with steady frames is good', () {
+      final night = [
+        for (var i = 1; i <= 8; i++)
+          _image(
+            id: i,
+            qualityScore: 85,
+            hfr: 4.6,
+            starCount: 140,
+            guidingRmsTotal: 3.1,
+          ),
+      ];
+      final assessments = service.assessBatch(night);
+      for (final a in assessments.values) {
+        expect(a.reasons, isEmpty);
+        expect(a.level, FrameQualityLevel.good);
+      }
+    });
+
+    test('a frame soft against its night is still flagged', () {
+      final night = [
+        for (var i = 1; i <= 6; i++)
+          _image(id: i, qualityScore: 85, hfr: 3.6, starCount: 140),
+        _image(id: 7, qualityScore: 85, hfr: 7.0, starCount: 140),
+      ];
+      final assessments = service.assessBatch(night);
+      expect(assessments[7]!.level, FrameQualityLevel.poor);
+      expect(assessments[7]!.reasons, ['HFR is 1.9x session median']);
     });
   });
 

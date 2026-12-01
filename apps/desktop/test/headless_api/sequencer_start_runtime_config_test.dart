@@ -79,6 +79,7 @@ void main() {
           backendProvider.overrideWith(
             (ref) => _TestBackendNotifier(ref, host),
           ),
+          wireCheckAnswering(() => const []),
           // The SAME object behind both providers: the handler drives the
           // narrow role, the executor drives the wide one, and the appliance
           // they model is one host. Sharing it is also what lets the ordering

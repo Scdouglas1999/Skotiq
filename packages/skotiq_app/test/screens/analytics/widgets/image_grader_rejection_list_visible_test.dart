@@ -11,6 +11,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../../../skotiq_core/test/harness/frame_review_stand_ins.dart';
 
 class _RejectEverythingSettings extends ScienceSettingsNotifier {
   @override
@@ -59,6 +60,7 @@ void main() {
       ProviderScope(
         overrides: [
           scienceSettingsProvider.overrideWith(_RejectEverythingSettings.new),
+          frameReviewProvider.overrideWithValue(PinnedFrameReview()),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
