@@ -479,6 +479,9 @@ async fn connect_endpoint(host: String, port: u16) -> Result<(), SkotiqError> {
             }
             skotiq_phd2::Phd2Event::StarSelected { x, y } => GuidingEvent::StarSelected { x, y },
             skotiq_phd2::Phd2Event::SettleBegin => GuidingEvent::Settling,
+            skotiq_phd2::Phd2Event::Dithered { dx, dy } => GuidingEvent::DitherStarted {
+                pixels: dx.hypot(dy),
+            },
             skotiq_phd2::Phd2Event::SettleDone {
                 status,
                 ref error,
@@ -833,11 +836,6 @@ pub(crate) async fn dither(
         .await?
         .dither_arm(amount, ra_only, settle_pixels, settle_time, settle_timeout)
         .map_err(|e| SkotiqError::operation_failed(format!("Failed to dither: {}", e)))?;
-
-    get_state().publish_guiding_event(
-        GuidingEvent::DitherStarted { pixels: amount },
-        EventSeverity::Info,
-    );
 
     // Fail closed: a non-zero PHD2 settle status, a settle timeout, a stop or
     // a disconnect all surface as an error so the sequencer never resumes
