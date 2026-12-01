@@ -6,6 +6,7 @@ import 'package:skotiq_app/services/night_session/night_session_events.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart';
 
 import 'plan_test_support.dart';
 import 'package:skotiq_bridge/events.dart'
@@ -40,6 +41,12 @@ Sequence _planWithAutofocusTriggers() {
       onTemperature.id: onTemperature,
     },
   );
+}
+
+class _AppDitherEvery3 extends AppSettingsNotifier {
+  @override
+  Future<AppSettingsState> build() async =>
+      const AppSettingsState(ditherEnabled: true, ditherEveryFrames: 3);
 }
 
 void main() {
@@ -363,5 +370,56 @@ void main() {
       container.read(nightUpcomingProvider).map((i) => i.kind),
       isNot(contains(UpcomingKind.dither)),
     );
+  });
+
+  test(
+      'an exposure step without its own cadence shows the dither the app\'s '
+      'setting gives it', () async {
+    final light = ExposureNode(
+      id: 'l',
+      parentId: 'root',
+      filter: 'L',
+      count: 10,
+      durationSecs: 60,
+      ditherEvery: null,
+    );
+    final root = InstructionSetNode(id: 'root', childIds: const ['l']);
+    final container = planContainer(
+      now: bostonTime(2026, 10, 19, 22),
+      sequence: Sequence.create(
+        name: 'L',
+        rootNodeId: 'root',
+        nodes: {root.id: root, light.id: light},
+      ),
+      execution: SequenceExecutionState.running,
+      session: SessionState(
+        isActive: true,
+        startTime: bostonTime(2026, 10, 19, 21),
+      ),
+      progress: const SequenceProgress(
+        state: SequenceExecutionState.running,
+        currentNodeId: 'l',
+        nodeStatuses: {'l': NodeStatus.running},
+        nodeProgressStructuredDetail: {
+          'l': InstructionProgressDetail_Exposure(
+            frame: 2,
+            total: 10,
+            durationSecs: 60,
+          ),
+        },
+      ),
+      extra: [appSettingsProvider.overrideWith(_AppDitherEvery3.new)],
+    );
+    addTearDown(container.dispose);
+    await container.read(appSettingsProvider.future);
+
+    final dither = container
+        .read(nightUpcomingProvider)
+        .where((i) => i.kind == UpcomingKind.dither)
+        .firstOrNull;
+    expect(dither, isNotNull, reason: 'the run dithers every 3 frames');
+    // Two frames of this step taken, none in the session list: the third
+    // frame of the step is the next one.
+    expect(dither!.afterFrame, 1);
   });
 }
