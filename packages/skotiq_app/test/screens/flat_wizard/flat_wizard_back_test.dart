@@ -69,4 +69,19 @@ void main() {
     await _tapBack(tester);
     expect(find.text('imaging'), findsOneWidget);
   });
+
+  testWidgets('the header actions are all the small button', (tester) async {
+    await _pump(tester, '/flat-wizard');
+    final header = find.byType(PageHeader);
+    final buttons = tester.widgetList<SkotiqButton>(
+      find.descendant(of: header, matching: find.byType(SkotiqButton)),
+    );
+    expect(
+      buttons.map((b) => b.label),
+      containsAll(<String>['Back', 'Start capture']),
+    );
+    for (final button in buttons) {
+      expect(button.size, ButtonSize.small, reason: button.label);
+    }
+  });
 }

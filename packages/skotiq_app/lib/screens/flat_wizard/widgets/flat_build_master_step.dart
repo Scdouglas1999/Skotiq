@@ -163,6 +163,7 @@ class _FlatBuildMasterStepState extends ConsumerState<FlatBuildMasterStep> {
                       : 'Build master flats',
                   icon: LucideIcons.layers,
                   variant: ButtonVariant.secondary,
+                  size: ButtonSize.small,
                   isLoading: running > 0,
                   onPressed: buildable > 0 && running == 0
                       ? () => _buildAll(run, groups)
@@ -171,6 +172,7 @@ class _FlatBuildMasterStepState extends ConsumerState<FlatBuildMasterStep> {
               SkotiqButton(
                 label: 'Open Calibration',
                 variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
                 onPressed: () =>
                     context.go(darkroomTabLocation(DarkroomTab.calibration)),
               ),

@@ -23,6 +23,7 @@ class _BackButton extends StatelessWidget {
       return SkotiqIconButton(
         icon: SkotiqIcons.arrowLeft,
         tooltip: 'Back',
+        size: IconButtonSize.sm,
         onPressed: () => _leave(context),
       );
     }
@@ -60,6 +61,7 @@ class _SaveFolderButton extends ConsumerWidget {
       return SkotiqIconButton(
         icon: LucideIcons.folder,
         tooltip: tooltip,
+        size: IconButtonSize.sm,
         onPressed: onPressed,
       );
     }
@@ -71,11 +73,12 @@ class _SaveFolderButton extends ConsumerWidget {
             : pathTail(
                 saveFolder,
                 maxWidth: _labelWidth,
-                style: SkotiqTypography.button,
+                style: SkotiqTypography.buttonSm,
                 textScaler: MediaQuery.textScalerOf(context),
               ),
         icon: LucideIcons.folder,
         variant: ButtonVariant.ghost,
+        size: ButtonSize.small,
         onPressed: onPressed,
       ),
     );
@@ -126,12 +129,14 @@ class _RunButton extends ConsumerWidget {
         label: notifier.cancelRequested ? 'Stopping…' : 'Stop capture',
         onPressed: notifier.cancelRequested ? null : notifier.requestCancel,
         variant: ButtonVariant.destructive,
+        size: ButtonSize.small,
       );
     }
     return SkotiqButton(
       key: TourTarget.flatStartButton.key,
       label:
           state.mode == FlatWizardMode.quick ? 'Start capture' : 'Start batch',
+      size: ButtonSize.small,
       onPressed: () => _startCapture(context, ref),
     );
   }
