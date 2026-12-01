@@ -227,15 +227,6 @@ void main() {
     );
   });
 
-  test('filter names map to the composite color roles', () {
-    expect(darkroomColorRole('Lum'), 'L');
-    expect(darkroomColorRole('UV/IR Cut'), 'L');
-    expect(darkroomColorRole('Red'), 'R');
-    expect(darkroomColorRole('g'), 'G');
-    expect(darkroomColorRole('B'), 'B');
-    expect(darkroomColorRole('Ha'), isNull);
-  });
-
   test('integration time reads in minutes under an hour', () {
     expect(describeIntegration(105), '2 min');
     expect(describeIntegration(14160), '3.9 h');
@@ -784,6 +775,124 @@ void main() {
         expect(jsonDecode(rgb.statsJson)['filters'], ['B', 'G', 'R']);
       },
     );
+
+    test(
+      'a composite counts the masters the native export combined into it',
+      () async {
+        native.colorRoles = {'Baader_R': 'R'};
+        final groups = [
+          for (final g in plan.toJson()['groups'] as List)
+            {
+              ...Map<String, dynamic>.from(g as Map),
+              if (g['filter'] == 'R') 'filter': 'Baader R',
+            },
+        ];
+        final green = File('${folder.path}/G_0.fits');
+        await green.writeAsString('raw input');
+        final greenId = await db.imagesDao.createImage(
+          CapturedImagesCompanion.insert(
+            filePath: green.path,
+            fileName: 'G_0.fits',
+            exposureDuration: 90,
+            capturedAt: DateTime(2026, 10, 22, 23),
+            filter: const Value('G'),
+          ),
+        );
+        groups.add({
+          'label': 'Night of 2026-10-22 · G',
+          'filter': 'G',
+          'calibration': <String, dynamic>{},
+          'lights': [
+            {
+              'id': greenId,
+              'path': green.path,
+              'exposureSec': 90.0,
+              'side': 'West',
+            },
+          ],
+        });
+        final build = DarkroomBuildPlan.fromJson({
+          ...plan.toJson(),
+          'groups': groups,
+        });
+        final preview = await service.previewRegistration(build);
+        await service.run(
+          build,
+          Directory('${folder.path}/run'),
+          accepted: preview,
+        );
+
+        final all = await IntegratedMastersDao(db).getAll();
+        final rgb = all.singleWhere((m) => m.filter == 'RGB');
+        final combined = all.where(
+          (m) => const {'Baader R', 'G', 'B'}.contains(m.filter),
+        );
+        expect(combined, hasLength(3));
+        expect(
+          rgb.frameCount,
+          combined.fold<int>(0, (n, m) => n + m.frameCount),
+        );
+        expect((jsonDecode(rgb.statsJson)['filters'] as List).toSet(), {
+          'Baader R',
+          'G',
+          'B',
+        });
+      },
+    );
+
+    test('a resumed build exports again when its receipt does not name the '
+        "composites' filters", () async {
+      final groups = [
+        for (final g in plan.toJson()['groups'] as List)
+          Map<String, dynamic>.from(g as Map),
+      ];
+      final green = File('${folder.path}/G_0.fits');
+      await green.writeAsString('raw input');
+      final greenId = await db.imagesDao.createImage(
+        CapturedImagesCompanion.insert(
+          filePath: green.path,
+          fileName: 'G_0.fits',
+          exposureDuration: 90,
+          capturedAt: DateTime(2026, 10, 22, 23),
+          filter: const Value('G'),
+        ),
+      );
+      groups.add({
+        'label': 'Night of 2026-10-22 · G',
+        'filter': 'G',
+        'calibration': <String, dynamic>{},
+        'lights': [
+          {
+            'id': greenId,
+            'path': green.path,
+            'exposureSec': 90.0,
+            'side': 'West',
+          },
+        ],
+      });
+      final lrgb = DarkroomBuildPlan.fromJson({
+        ...plan.toJson(),
+        'groups': groups,
+      });
+      final output = Directory('${folder.path}/run');
+      await service.run(
+        lrgb,
+        output,
+        accepted: await service.previewRegistration(lrgb),
+      );
+      final receipt = File('${output.path}/delivery.json');
+      final saved = jsonDecode(await receipt.readAsString()) as Map;
+      (saved['composites'] as Map)
+        ..remove('rgbFilters')
+        ..remove('lrgbFilters');
+      await receipt.writeAsString(jsonEncode(saved));
+
+      await service.run(lrgb, output);
+      expect(
+        native.requests.where((r) => r['op'] == 'deliverUniform'),
+        hasLength(2),
+      );
+    });
 
     test('a failing filter is reported and the others are built', () async {
       native.failFilters.add('R');

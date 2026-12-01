@@ -77,34 +77,6 @@ class DarkroomBuildStopped extends StateError {
   DarkroomBuildStopped(super.message);
 }
 
-/// The color role a filter name plays in an RGB or LRGB composite (`L`, `R`,
-/// `G`, `B`), or null for a filter that is none of them, such as Ha. The names
-/// are the ones the native composite classifies the same way.
-String? darkroomColorRole(String filter) {
-  final f = filter.toLowerCase().replaceAll(RegExp(r'[\s\-_/\[\]().]'), '');
-  if (const {
-    'l',
-    'lum',
-    'luma',
-    'luminance',
-    'clear',
-    'c',
-    'cl',
-    'uvircut',
-    'uvir',
-    'ircut',
-    'uvirblock',
-    'uvircutoff',
-    'lrgbl',
-  }.contains(f)) {
-    return 'L';
-  }
-  if (const {'r', 'red'}.contains(f)) return 'R';
-  if (const {'g', 'green'}.contains(f)) return 'G';
-  if (const {'b', 'blue'}.contains(f)) return 'B';
-  return null;
-}
-
 /// Integration time for display: minutes under an hour, else hours.
 String describeIntegration(num seconds) => seconds < 3600
     ? '${(seconds / 60).round()} min'
@@ -852,8 +824,12 @@ class DarkroomBuildService {
         delivery = Map<String, dynamic>.from(
           jsonDecode(await deliveryReceipt.readAsString()) as Map,
         );
-        final saved = DarkroomUniformDelivery(delivery).filters;
-        if (jsonEncode(saved) != jsonEncode(built)) delivery = null;
+        final saved = DarkroomUniformDelivery(delivery);
+        if (jsonEncode(saved.filters) != jsonEncode(built) ||
+            (saved.composites != null &&
+                saved.compositeFilters('rgb') == null)) {
+          delivery = null;
+        }
       }
       final newExport = delivery == null;
       if (delivery == null) {
@@ -1088,8 +1064,9 @@ class DarkroomBuildService {
   /// Register the RGB and LRGB composites the export wrote as color masters,
   /// so they open in the Darkroom like the per-filter masters they combine.
   ///
-  /// A composite's frame count and integration are those of the masters it
-  /// combines. Registered once per file, so a resumed build adds nothing.
+  /// A composite's frame count and integration are those of the masters the
+  /// export names as combined into it. Registered once per file, so a resumed
+  /// build adds nothing.
   Future<void> _registerComposites(
     Directory directory,
     DarkroomBuildPlan plan,
@@ -1100,17 +1077,9 @@ class DarkroomBuildService {
     final delivered = DarkroomUniformDelivery(delivery);
     final composites = delivered.composites;
     if (composites == null) return;
-    for (final (kind, pathKey, xisfKey, previewKey, roles) in const [
-      ('RGB', 'rgbPath', 'rgbXisfPath', 'rgbPreviewPath', {'R', 'G', 'B'}),
-      (
-        'LRGB',
-        'lrgbPath',
-        'lrgbXisfPath',
-        'lrgbPreviewPath',
-        {'L', 'R', 'G', 'B'},
-      ),
-    ]) {
-      final path = composites[pathKey];
+    for (final kind in const ['RGB', 'LRGB']) {
+      final key = kind.toLowerCase();
+      final path = composites['${key}Path'];
       if (path is! String) continue;
       if (!await File(path).exists()) {
         throw StateError(
@@ -1118,11 +1087,12 @@ class DarkroomBuildService {
         );
       }
       if (library.any((m) => m.masterFitsPath == path)) continue;
+      final combined = delivered.compositeFilters(key)!.toSet();
       final used = [
         for (final r in results)
-          if (roles.contains(darkroomColorRole(r['filter'] as String))) r,
+          if (combined.contains(_filterKey(r['filter'] as String))) r,
       ];
-      final preview = composites[previewKey];
+      final preview = composites['${key}PreviewPath'];
       final compositeId = await masters.insertMaster(
         name: '${plan.target} $kind',
         masterFitsPath: path,
@@ -1142,7 +1112,8 @@ class DarkroomBuildService {
         statsJson: jsonEncode({
           'composite': kind,
           'filters': [for (final r in used) r['filter']],
-          if (composites[xisfKey] != null) 'xisfPath': composites[xisfKey],
+          if (composites['${key}XisfPath'] != null)
+            'xisfPath': composites['${key}XisfPath'],
         }),
       );
       await _replaceEarlier(directory, library, kind, compositeId, path);
