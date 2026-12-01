@@ -627,15 +627,12 @@ impl ComDispatch for AscomDeviceConnection {
     /// Connect, and then CHECK that the driver agrees.
     ///
     /// Setting `Connected = true` without an exception is not evidence that a
-    /// device is there. Measured on a real rig 2026-08-09: with no ASI mount
-    /// attached, `ASCOM.ASIMount.Telescope` accepted `Connected = true`
-    /// silently, then reported `Connected = False`, `Slewing = True`,
-    /// `SiderealTime = -1` and RA/Dec/Alt/Az all zero. This function believed
-    /// it, so the app announced a connected mount, and every consumer
-    /// downstream was handed `slewing: true` for ever — which is the shape that
-    /// hangs an unattended run all night on a wait-for-slew that can never
-    /// finish. The operator had only picked the wrong driver from a list where
-    /// ASCOM advertises installed DRIVERS, not present HARDWARE.
+    /// device is there: ASCOM lists installed drivers, not present hardware.
+    /// With no ASI mount attached, `ASCOM.ASIMount.Telescope` accepts
+    /// `Connected = true` silently, then reports `Connected = False`,
+    /// `Slewing = True`, `SiderealTime = -1` and RA/Dec/Alt/Az all zero. A mount
+    /// taken as connected on that word reads `slewing: true` for ever and hangs
+    /// a run on a wait-for-slew that never finishes.
     ///
     /// The read-back is polled rather than instant: ASCOM permits a driver to
     /// take a moment to come up, and rejecting a slow-but-genuine device would

@@ -11,7 +11,7 @@ com_device!(
     /// `IDispatch`, and COM apartment threading requires those calls to execute on
     /// the same STA thread that called `CoInitialize`. The bridge layer enforces
     /// this by parking the `AscomCamera` inside a dedicated STA worker thread (see
-    /// `bridge/src/ascom_wrapper.rs`) and routing every operation through an mpsc
+    /// `bridge/src/ascom_wrapper/`) and routing every operation through an mpsc
     /// channel. Use `AscomCameraWrapper` for any cross-thread access.
     Camera
 );
