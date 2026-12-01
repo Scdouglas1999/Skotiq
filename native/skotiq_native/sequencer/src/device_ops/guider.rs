@@ -3,6 +3,14 @@
 use super::{DeviceError, DeviceResult};
 use async_trait::async_trait;
 
+/// A guide RMS per axis and total, in guide-camera pixels.
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct GuideRmsPx {
+    pub ra: f64,
+    pub dec: f64,
+    pub total: f64,
+}
+
 #[derive(Debug, Clone)]
 pub struct GuidingStatus {
     pub is_guiding: bool,
@@ -16,11 +24,13 @@ pub struct GuidingStatus {
     pub rms_ra: f64,
     pub rms_dec: f64,
     pub rms_total: f64,
-    /// Total guide RMS as the guider shows it, in arcseconds: for PHD2 the
-    /// RMS under its graph (`skotiq_phd2::GuideRmsWindow`) times PHD2's pixel
-    /// scale. `None` when the guider reports no pixel scale or no steps yet.
-    /// Frame records and the `GUIDERMS` header card carry this one.
-    pub shown_rms_arcsec: Option<f64>,
+    /// Guide camera pixel scale, arcseconds per pixel. `None` when the guider
+    /// reports none (PHD2 without focal length and pixel size).
+    pub pixel_scale: Option<f64>,
+    /// The guide RMS the guider shows, in pixels: for PHD2 the RMS under its
+    /// graph (`skotiq_phd2::GuideRmsWindow`). `None` before a counted step.
+    /// Frame records and the guide RMS header card carry this one.
+    pub shown_rms: Option<GuideRmsPx>,
 }
 
 /// How bright a guide star measures: PHD2's signal-to-noise ratio and its
@@ -95,6 +105,17 @@ impl GuideStarFloor {
 }
 
 impl GuidingStatus {
+    /// `pixels` in arcseconds at the guider's pixel scale; `None` without one.
+    pub fn arcsec(&self, pixels: f64) -> Option<f64> {
+        let scale = self.pixel_scale.filter(|s| s.is_finite() && *s > 0.0)?;
+        Some(pixels * scale).filter(|v| v.is_finite())
+    }
+
+    /// The shown total guide RMS in arcseconds: the `GUIDERMS` header card.
+    pub fn shown_rms_arcsec(&self) -> Option<f64> {
+        self.arcsec(self.shown_rms?.total)
+    }
+
     /// The RMS for a log line. A total of exactly zero is an empty statistics
     /// window (guiding just started), not perfect guiding, so it says so.
     pub fn rms_summary(&self) -> String {

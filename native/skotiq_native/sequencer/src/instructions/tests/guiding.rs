@@ -922,7 +922,8 @@ async fn lost_star_rms_does_not_recommend_hundreds_of_pixels_for_settling() {
             rms_ra: rms,
             rms_dec: 0.0,
             rms_total: rms,
-            shown_rms_arcsec: None,
+            pixel_scale: None,
+            shown_rms: None,
         };
         assert!(settle_bar_warning(Some(&state), settle, &status)
             .await
@@ -935,7 +936,8 @@ async fn lost_star_rms_does_not_recommend_hundreds_of_pixels_for_settling() {
         rms_ra: 1.0,
         rms_dec: 0.0,
         rms_total: 1.0,
-        shown_rms_arcsec: None,
+        pixel_scale: None,
+        shown_rms: None,
     };
     let warning = settle_bar_warning(Some(&state), settle, &held)
         .await

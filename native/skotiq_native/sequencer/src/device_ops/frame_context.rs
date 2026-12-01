@@ -124,6 +124,10 @@ pub struct FrameContext {
     /// Total guiding RMS in arcseconds at the moment of capture. FITS
     /// `GUIDERMS`.
     pub guide_rms_arcsec: Option<f64>,
+    /// The same guide RMS per axis and total, in guide-camera pixels: what
+    /// the frame's `captured_images` row records.
+    #[serde(default)]
+    pub guide_rms: Option<super::GuideRmsPx>,
 
     // Mount pointing (RA / dec / objctalt / objctaz / pierside keywords)
     //
@@ -301,6 +305,9 @@ pub struct FrameCaptureMetadata {
     pub focuser_position: Option<i32>,
     pub focuser_temperature_c: Option<f64>,
     pub rotator_angle_deg: Option<f64>,
+    /// The guide RMS the guider showed when the frame was saved, pixels.
+    #[serde(default)]
+    pub guide_rms: Option<super::GuideRmsPx>,
     /// Commanded exposure length in seconds. Not optional: an exposure with no
     /// duration did not happen.
     pub exposure_secs: f64,
@@ -330,6 +337,7 @@ impl From<&FrameContext> for FrameCaptureMetadata {
             focuser_position: ctx.focuser_position,
             focuser_temperature_c: ctx.focuser_temperature_c,
             rotator_angle_deg: ctx.rotator_angle_deg,
+            guide_rms: ctx.guide_rms,
             exposure_secs: ctx.duration_secs,
             bin_x: ctx.binning_x,
             bin_y: ctx.binning_y,

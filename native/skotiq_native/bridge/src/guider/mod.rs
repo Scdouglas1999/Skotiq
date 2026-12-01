@@ -12,7 +12,7 @@ use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::state::get_state;
-use skotiq_sequencer::GuiderStart;
+use skotiq_sequencer::{GuideRmsPx, GuiderStart};
 
 /// What the guider is doing and how well it guides.
 #[derive(Debug, Clone)]
@@ -26,7 +26,7 @@ pub struct GuiderStatus {
     /// Root mean square distance of the guide star from its lock position.
     /// PHD2 reports pixels over the guiding session's last 100 steps; the
     /// built-in guider reports arcseconds. The RMS PHD2 itself shows is
-    /// [`Guider::shown_rms_arcsec`].
+    /// [`Guider::shown_rms`].
     pub rms_ra: f64,
     pub rms_dec: f64,
     pub rms_total: f64,
@@ -401,16 +401,29 @@ impl Guider {
         Ok(status)
     }
 
-    /// Total guide RMS in arcseconds as the guider shows it, for frame
-    /// records: PHD2's graph RMS times its pixel scale, or the built-in
-    /// guider's own RMS, which it keeps in arcseconds. `None` without a pixel
-    /// scale or before the first counted step.
-    pub(crate) async fn shown_rms_arcsec(self, status: &GuiderStatus) -> Option<f64> {
-        let arcsec = match self {
-            Self::Phd2 => phd2::graph_rms().await?.total_px * status.pixel_scale?,
-            Self::Builtin => status.rms_total,
+    /// The guide RMS as the guider shows it, in pixels, for frame records:
+    /// PHD2's graph RMS, or the built-in guider's own RMS. `None` before the
+    /// first counted step.
+    pub(crate) async fn shown_rms(self, status: &GuiderStatus) -> Option<GuideRmsPx> {
+        let shown = match self {
+            Self::Phd2 => {
+                let graph = phd2::graph_rms().await?;
+                GuideRmsPx {
+                    ra: graph.ra_px,
+                    dec: graph.dec_px,
+                    total: graph.total_px,
+                }
+            }
+            Self::Builtin => {
+                let scale = status.pixel_scale?;
+                GuideRmsPx {
+                    ra: status.rms_ra / scale,
+                    dec: status.rms_dec / scale,
+                    total: status.rms_total / scale,
+                }
+            }
         };
-        (arcsec.is_finite() && arcsec > 0.0).then_some(arcsec)
+        (shown.total.is_finite() && shown.total > 0.0).then_some(shown)
     }
 
     pub(crate) async fn calibration(self) -> Result<GuiderCalibration, SkotiqError> {

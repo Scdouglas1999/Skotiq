@@ -8,8 +8,8 @@ use crate::builtin_guider::config::{
 use crate::builtin_guider::dither::abandon_dither;
 use crate::builtin_guider::loop_runner::resolve_devices;
 use crate::builtin_guider::state::{
-    BuiltinGuiderState, DecDirection, GuideCalibration, GuideFrame, GuideReferenceStar,
-    GuideSnapshot, SettleSpec, RMS_HISTORY_LEN,
+    guide_offset_arcsec, BuiltinGuiderState, DecDirection, GuideCalibration, GuideFrame,
+    GuideReferenceStar, GuideSnapshot, SettleSpec, RMS_HISTORY_LEN,
 };
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
@@ -146,6 +146,31 @@ pub(crate) fn axis_rms(samples: &[Vec2]) -> (f64, f64, f64) {
         rms_dec,
         (rms_ra * rms_ra + rms_dec * rms_dec).sqrt(),
     )
+}
+
+/// Count a guide frame's offset from the lock position, guide-camera pixels,
+/// in the RMS the guider reports, and record the frame's pixel scale. A
+/// dither is a commanded move, not a guiding error, so its frames are left
+/// out while its settle is pending, as PHD2 leaves them out.
+pub(crate) fn record_guide_offset(
+    guard: &mut BuiltinGuiderState,
+    offset: Vec2,
+    pixel_scale: f64,
+) -> Result<(), SkotiqError> {
+    let offset_arcsec = guide_offset_arcsec(offset, pixel_scale).ok_or_else(|| {
+        SkotiqError::operation_failed(
+            "Built-in guider has no valid guide-camera pixel scale".to_string(),
+        )
+    })?;
+    if !guard.dither_pending {
+        push_arcsec_sample(&mut guard.rms_samples_arcsec, offset_arcsec);
+    }
+    let (rms_ra, rms_dec, rms_total) = axis_rms(&guard.rms_samples_arcsec);
+    guard.last_status.rms_ra = rms_ra;
+    guard.last_status.rms_dec = rms_dec;
+    guard.last_status.rms_total = rms_total;
+    guard.last_status.pixel_scale = pixel_scale;
+    Ok(())
 }
 
 /// Append a per-axis arcsec error sample, capped to the rolling window.

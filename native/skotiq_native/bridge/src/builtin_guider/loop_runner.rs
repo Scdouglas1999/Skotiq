@@ -2,13 +2,13 @@ use crate::builtin_guider::calibration::calibrate_mount_response;
 use crate::builtin_guider::config::Vec2;
 use crate::builtin_guider::dither::{abandon_dither, DITHER_MATCH_GRACE_FRAMES};
 use crate::builtin_guider::metrics::{
-    apply_guide_correction, apply_settle_state, axis_rms, choose_lock_star, measure_offset,
-    push_arcsec_sample, push_rms_sample, record_per_star_residuals, select_reference_stars,
+    apply_guide_correction, apply_settle_state, choose_lock_star, measure_offset, push_rms_sample,
+    record_guide_offset, record_per_star_residuals, select_reference_stars,
     update_snapshot_from_frame, SNAPSHOT_CROP_PX,
 };
 use crate::builtin_guider::state::{
-    binned_guide_pixel_scale, guide_offset_arcsec, guide_pixel_scale_arcsec, op_lock, state,
-    BuiltinGuiderState, GuideFrame, SettleSpec,
+    binned_guide_pixel_scale, guide_pixel_scale_arcsec, op_lock, state, BuiltinGuiderState,
+    GuideFrame, SettleSpec,
 };
 use crate::device::DeviceKind;
 use crate::device_manager::capture::GuideExposure;
@@ -579,32 +579,9 @@ pub(crate) async fn run_guiding_loop(
                 guard.last_frame = Some(frame.clone());
                 continue;
             }
-            let offset_arcsec =
-                guide_offset_arcsec(offset, frame.pixel_scale_arcsec).ok_or_else(|| {
-                    SkotiqError::operation_failed(
-                        "Built-in guider has no valid guide-camera pixel scale".to_string(),
-                    )
-                })?;
+            record_guide_offset(&mut guard, offset, frame.pixel_scale_arcsec)?;
             guard.last_status.connected = true;
             guard.last_status.state = GuiderActivity::Guiding;
-            // Public guider RMS is consumed by the sequencer's arcsecond
-            // GuidingFailed threshold. Internal correction, settle, and dither
-            // calculations below deliberately remain in guide-camera pixels.
-            //
-            // A dither is a commanded move, not a guiding error, so its samples
-            // are excluded while the settle is pending — otherwise every dither
-            // spikes the reported RMS (observed jumping 0.64" -> 1.52" and
-            // colouring the UI red mid-dither) and drags the rolling window for
-            // the next 20 frames. This is what PHD2 does, and it also stops
-            // transient dither excursions feeding the GuidingFailed trigger.
-            if !guard.dither_pending {
-                push_arcsec_sample(&mut guard.rms_samples_arcsec, offset_arcsec);
-            }
-            let (rms_ra, rms_dec, rms_total) = axis_rms(&guard.rms_samples_arcsec);
-            guard.last_status.rms_ra = rms_ra;
-            guard.last_status.rms_dec = rms_dec;
-            guard.last_status.rms_total = rms_total;
-            guard.last_status.pixel_scale = frame.pixel_scale_arcsec;
             guard.last_status.snr = selected.snr;
             guard.last_status.star_mass = selected.flux;
             guard.last_frame = Some(frame.clone());

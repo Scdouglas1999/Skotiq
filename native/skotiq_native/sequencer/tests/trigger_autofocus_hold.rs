@@ -156,7 +156,8 @@ impl GuiderOps for DeadGuiderRig {
             rms_ra: 0.5,
             rms_dec: 0.4,
             rms_total: 0.64,
-            shown_rms_arcsec: None,
+            pixel_scale: None,
+            shown_rms: None,
         })
     }
     async fn guider_start(
