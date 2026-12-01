@@ -207,7 +207,7 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
                   SkotiqButton(
                     label: 'Immersive',
                     icon: SkotiqIcons.expand,
-                    size: ButtonSize.small,
+                    size: PageHeader.actionButtonSize,
                     variant: ButtonVariant.ghost,
                     onPressed: _openImmersive,
                   ),

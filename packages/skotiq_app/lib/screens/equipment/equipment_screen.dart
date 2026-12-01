@@ -398,7 +398,7 @@ class _HeaderAction extends StatelessWidget {
       label: label,
       icon: icon,
       variant: primary ? ButtonVariant.primary : ButtonVariant.secondary,
-      size: ButtonSize.small,
+      size: PageHeader.actionButtonSize,
       onPressed: onPressed,
     );
   }

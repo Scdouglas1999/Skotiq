@@ -389,7 +389,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               label: context.l10n.text('settingsBackup'),
               icon: LucideIcons.download,
               variant: ButtonVariant.ghost,
-              size: ButtonSize.small,
+              size: PageHeader.actionButtonSize,
               onPressed: () =>
                   _selectSection(SettingsSectionId.backup, openDetail: false),
             ),

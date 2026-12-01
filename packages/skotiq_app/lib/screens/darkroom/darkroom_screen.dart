@@ -106,7 +106,7 @@ class _DarkroomScreenState extends ConsumerState<DarkroomScreen> {
                         label: 'Back',
                         icon: SkotiqIcons.arrowLeft,
                         variant: ButtonVariant.secondary,
-                        size: ButtonSize.small,
+                        size: PageHeader.actionButtonSize,
                         onPressed: _leave,
                       ),
                     ),

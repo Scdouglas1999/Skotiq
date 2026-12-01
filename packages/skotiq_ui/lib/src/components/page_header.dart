@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'adaptive_tab_bar.dart';
+import 'skotiq_button.dart' show ButtonSize;
 
 import 'package:skotiq_design/skotiq_design.dart';
 import '../layout/shell_layout.dart';
@@ -33,8 +34,13 @@ class PageHeader extends StatelessWidget {
   final Widget? tabs;
 
   /// Right-aligned, 8 px apart. At most one `primary` button, and only when it
-  /// is the screen's main action.
+  /// is the screen's main action. Each `SkotiqButton` here is
+  /// [actionButtonSize].
   final List<Widget> actions;
+
+  /// The size of every `SkotiqButton` in [actions]: small, the height of the
+  /// Tonight header's actions.
+  static const ButtonSize actionButtonSize = ButtonSize.small;
 
   /// Replaces the whole header body below the hairline — used by the narrow
   /// Tonight and Imaging headers for their 28 px status strip.

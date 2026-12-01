@@ -229,7 +229,7 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
           label: label,
           icon: icon,
           variant: ButtonVariant.secondary,
-          size: ButtonSize.small,
+          size: PageHeader.actionButtonSize,
           // While a connect is in flight the guider sits in the `connecting`
           // state — a disabled, spinning affordance so a second tap cannot
           // launch/socket PHD2 again (connect is not abortable mid-flight).
