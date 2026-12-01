@@ -14,8 +14,8 @@
 /// leave each branch's `divergence_index` pointing into a step list it never
 /// diverged from. This notifier turns that refusal into a sentence naming the
 /// branches that block it, plus the one destructive alternative the DAO actually
-/// offers — deleting the whole line. A "Delete" that silently did nothing, or
-/// that quietly deleted the descendants too, are both the cry-wolf defect class.
+/// offers — deleting the whole line. A "Delete" never silently does nothing and
+/// never quietly deletes the descendants too.
 library;
 
 import 'dart:async';

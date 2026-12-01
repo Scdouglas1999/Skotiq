@@ -494,14 +494,10 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
   /// control at an end would be a button that does nothing.
   ///
   /// A destination the STAGE RULE forbids disables it the same way, for the
-  /// same reason. Gated on the ends alone, `Move Denoise down` over
-  /// `[Crop, Background extract, Denoise, Stretch]` published itself as live
-  /// for a move whose only destination is past the stretch — the engine
-  /// refused it after the tap, every time, from a control that had advertised
-  /// nothing. [_stageOrderObjection] answers before the press; the controller
-  /// still asks the engine before it commits, so the post-press refusal stays
-  /// as the backstop for everything this build cannot decide from the
-  /// catalogue.
+  /// same reason: [_stageOrderObjection] answers before the press. The
+  /// controller still asks the engine before it commits, so the post-press
+  /// refusal is the backstop for everything this build cannot decide from the
+  /// catalog.
   Widget _moveButton({
     required DarkroomViewState state,
     required String title,
