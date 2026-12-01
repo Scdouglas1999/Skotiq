@@ -654,7 +654,6 @@ class _AddGoalRowState extends State<_AddGoalRow> {
       hint: 'Filter',
       items: remaining,
       itemLabels: [for (final f in remaining) _goalFilterLabel(f)],
-      isExpanded: true,
       onChanged: widget.busy ? null : _selectFilter,
     );
     Widget field(TextEditingController controller, {String? suffix}) =>

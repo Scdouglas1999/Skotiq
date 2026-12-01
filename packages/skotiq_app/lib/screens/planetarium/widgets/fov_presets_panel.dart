@@ -393,7 +393,6 @@ class _AddRigDialogState extends State<_AddRigDialog> {
             children: [
               _label('Telescope', colors),
               SkotiqDropdown.of<TelescopeSpecs>(
-                isExpanded: true,
                 value: _telescope,
                 options: _telescopes,
                 labelOf: (t) =>
@@ -405,7 +404,6 @@ class _AddRigDialogState extends State<_AddRigDialog> {
               const SizedBox(height: 8),
               _label('Camera', colors),
               SkotiqDropdown.of<CameraSensorSpecs>(
-                isExpanded: true,
                 value: _camera,
                 options: _cameras,
                 labelOf: (c) =>
@@ -417,7 +415,6 @@ class _AddRigDialogState extends State<_AddRigDialog> {
               const SizedBox(height: 8),
               _label('Reducer / Barlow', colors),
               SkotiqDropdown.of<double>(
-                isExpanded: true,
                 value: _multiplier,
                 options: [for (final (_, value) in _multipliers) value],
                 labelOf: (v) => _multipliers.firstWhere((m) => m.$2 == v).$1,

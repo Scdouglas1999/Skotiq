@@ -208,7 +208,6 @@ class _ExpandedStretchControls extends StatelessWidget {
           colors: colors,
           child: _MethodDropdown(
             value: settings.method,
-            isExpanded: true,
             onChanged: settings.enabled
                 ? (method) {
                     if (method != null) {
@@ -448,13 +447,8 @@ class _StretchSettingsDialogState extends State<_StretchSettingsDialog> {
 class _MethodDropdown extends StatelessWidget {
   final AutoStretchMethod value;
   final ValueChanged<AutoStretchMethod?>? onChanged;
-  final bool isExpanded;
 
-  const _MethodDropdown({
-    required this.value,
-    this.onChanged,
-    this.isExpanded = false,
-  });
+  const _MethodDropdown({required this.value, this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -463,7 +457,6 @@ class _MethodDropdown extends StatelessWidget {
       options: AutoStretchMethod.values,
       labelOf: (method) => _methodNames[method] ?? method.name,
       onChanged: onChanged,
-      isExpanded: isExpanded,
       dense: true,
     );
   }

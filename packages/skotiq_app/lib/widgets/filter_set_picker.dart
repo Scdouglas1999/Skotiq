@@ -78,7 +78,6 @@ class FilterSetPicker extends ConsumerWidget {
               for (final set in listed) _detail(set, recommendedKey),
               if (canBuild) null,
             ],
-            isExpanded: true,
             dense: dense,
             onChanged: (key) async {
               if (key == null || key == current?.key) return;

@@ -520,7 +520,6 @@ class NodeDropdown<T> extends StatelessWidget {
         options: items,
         labelOf: labelBuilder,
         onChanged: onChanged,
-        isExpanded: true,
       );
 }
 

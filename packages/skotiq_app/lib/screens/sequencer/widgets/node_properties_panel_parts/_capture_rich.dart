@@ -108,7 +108,6 @@ class _FilterChangeProperties extends ConsumerWidget {
                   value: currentFilter,
                   options: filterOptions,
                   labelOf: (filter) => filter.name,
-                  isExpanded: true,
                   onChanged: (newValue) {
                     // The synthetic "not available" row is display-only.
                     if (newValue.index == _kMissingFilterSentinel) return;

@@ -831,7 +831,6 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
           itemLabels: spec.allowedLabels.length == spec.allowed.length
               ? [for (final label in spec.allowedLabels) _listItem(label)]
               : null,
-          isExpanded: true,
           onChanged: (value) {
             if (spec.name == 'palette' && value == kDarkroomCustomPaletteId) {
               widget.onParamsChanged(

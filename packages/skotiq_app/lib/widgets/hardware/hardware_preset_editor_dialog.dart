@@ -256,7 +256,6 @@ class _HardwarePresetEditorDialogState
         ),
         const SizedBox(height: SkotiqTokens.spaceXs),
         SkotiqDropdown(
-          isExpanded: true,
           value: _design.name,
           items: OpticalDesign.values.map((d) => d.name).toList(),
           itemLabels: OpticalDesign.values.map((d) => d.label).toList(),

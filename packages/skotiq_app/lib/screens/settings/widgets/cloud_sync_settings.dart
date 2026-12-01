@@ -398,7 +398,6 @@ class _CloudSyncCardState extends ConsumerState<CloudSyncCard> {
                         ? null
                         : (value) => setState(() => _provider = value),
                     label: 'Provider',
-                    isExpanded: true,
                   ),
                   const SizedBox(height: 12),
                   if (_provider == SyncProvider.webdav)

@@ -593,7 +593,6 @@ class _AutoBuildOptionsDialogState extends State<AutoBuildOptionsDialog> {
                     value: _end.name,
                     items: [for (final e in AutoBuildEnd.values) e.name],
                     itemLabels: [for (final e in AutoBuildEnd.values) e.label],
-                    isExpanded: true,
                     onChanged: (name) {
                       final picked = AutoBuildEnd.values
                           .where((e) => e.name == name)

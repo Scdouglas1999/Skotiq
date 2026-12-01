@@ -430,7 +430,6 @@ class _DepthLockGoalEditorState extends ConsumerState<DepthLockGoalEditor> {
                           ? _filterName
                           : null,
                       items: widget.filterChoices,
-                      isExpanded: true,
                       onChanged: (value) {
                         if (value == null) return;
                         setState(() {

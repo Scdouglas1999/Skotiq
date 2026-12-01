@@ -41,7 +41,6 @@ class ProcessingOptionsPanel extends StatelessWidget {
           value: value.normalization,
           items: const ['global', 'local'],
           itemLabels: const ['Global', 'Local'],
-          isExpanded: true,
           onChanged: enabled
               ? (v) {
                   if (v != null) onChanged(value.copyWith(normalization: v));
@@ -65,7 +64,6 @@ class ProcessingOptionsPanel extends StatelessWidget {
             '3× drizzle',
             '4× drizzle'
           ],
-          isExpanded: true,
           onChanged: enabled
               ? (v) {
                   if (v != null) {

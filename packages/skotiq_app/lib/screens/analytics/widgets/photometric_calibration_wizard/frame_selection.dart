@@ -104,7 +104,6 @@ extension _PhotometricWizardFrameSelection
                           .copyWith(color: colors.textSecondary)),
                   const SizedBox(height: SkotiqTokens.spaceXs),
                   SkotiqDropdown(
-                    isExpanded: true,
                     value: sessionId.toString(),
                     hint: 'Select session',
                     items: sessions.map((s) => s.id.toString()).toList(),

@@ -683,7 +683,6 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
           SkotiqDropdown(
             value: _afterStep == null ? null : _stepOptionFor(_afterStep!),
             hint: 'Choose the step to stop after',
-            isExpanded: true,
             items: [
               for (var i = 0; i < widget.steps.length; i++) _stepOptionFor(i),
             ],

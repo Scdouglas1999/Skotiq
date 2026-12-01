@@ -540,7 +540,6 @@ class _SafetyMonitorPicker extends ConsumerWidget {
         value: selectedKey,
         items: [for (final o in options) o.key],
         itemLabels: [for (final o in options) o.label],
-        isExpanded: true,
         onChanged: (newKey) {
           if (newKey == null) return;
           _setMonitor(

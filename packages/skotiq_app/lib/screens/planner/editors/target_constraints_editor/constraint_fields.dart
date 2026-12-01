@@ -225,7 +225,6 @@ class _HorizonField extends StatelessWidget {
     }
     return SkotiqDropdown(
       value: selectedId?.toString(),
-      isExpanded: true,
       hint: 'Choose horizon profile',
       items: [for (final p in profiles) '${p.id!}'],
       itemLabels: [for (final p in profiles) p.name],

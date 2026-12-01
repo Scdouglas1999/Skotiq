@@ -529,7 +529,6 @@ class _CreateSnippetDialogState extends State<_CreateSnippetDialog> {
                   labelOf: owner._getCategoryDisplayName,
                   onChanged: (value) =>
                       setState(() => _selectedCategory = value),
-                  isExpanded: true,
                 ),
               ),
             ),

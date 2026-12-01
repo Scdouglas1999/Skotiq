@@ -845,7 +845,6 @@ class _ContributionConsentDialogState
               labelOf: (l) => l.wireName,
               onChanged: (v) => setState(() => _license = v),
               label: 'License',
-              isExpanded: true,
             ),
             const SizedBox(height: SkotiqTokens.spaceMd),
             SkotiqTextField(

@@ -223,7 +223,6 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
         SkotiqDropdown(
           key: mountJogRateKey,
           dense: true,
-          isExpanded: true,
           value: selected.key,
           items: [for (final rate in rateList.rates) rate.key],
           itemLabels: [for (final rate in rateList.rates) rate.label],

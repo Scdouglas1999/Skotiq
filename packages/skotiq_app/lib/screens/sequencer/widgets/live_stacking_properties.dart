@@ -130,7 +130,6 @@ class _LiveStackingPropertiesState
           helperText:
               'Broadcast only keeps memory clean; Record also writes JPEG '
               'snapshots to disk.',
-          isExpanded: true,
         ),
         const SizedBox(height: 16),
         _sectionLabel(theme, 'Stack combine method'),
@@ -142,7 +141,6 @@ class _LiveStackingPropertiesState
           label: 'Stack method',
           helperText:
               'Average is fastest; Median+Rej and Sigma reject outliers.',
-          isExpanded: true,
         ),
         const SizedBox(height: 16),
         _sectionLabel(theme, 'Broadcast'),

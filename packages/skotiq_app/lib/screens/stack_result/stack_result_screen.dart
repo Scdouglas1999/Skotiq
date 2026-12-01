@@ -515,7 +515,6 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
         ),
         const SizedBox(height: SkotiqTokens.spaceSm),
         SkotiqDropdown(
-          isExpanded: true,
           value: _stretch.name,
           items: StackViewerStretch.values.map((s) => s.name).toList(),
           itemLabels: StackViewerStretch.values.map(_stretchLabel).toList(),

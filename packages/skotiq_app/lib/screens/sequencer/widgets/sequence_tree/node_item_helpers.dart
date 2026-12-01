@@ -177,7 +177,6 @@ class _SaveAsSnippetDialogState extends State<_SaveAsSnippetDialog> {
                       cat.name[0].toUpperCase() + cat.name.substring(1),
                   onChanged: (value) =>
                       setState(() => _selectedCategory = value),
-                  isExpanded: true,
                 ),
               ),
             ),

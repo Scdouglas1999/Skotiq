@@ -149,7 +149,6 @@ class _TriggerBuilder extends StatelessWidget {
             'All of (AND)',
             'Any of (OR)',
           ],
-          isExpanded: true,
           onChanged: (next) {
             if (next == null) return;
             onChanged(_defaultForKind(next, current: trigger));

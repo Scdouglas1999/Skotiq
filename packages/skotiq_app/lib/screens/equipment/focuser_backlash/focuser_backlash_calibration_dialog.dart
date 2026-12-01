@@ -1369,7 +1369,6 @@ class _CalibrationSettingsSectionState
                   items: const ['1', '2', '3', '4'],
                   itemLabels: const ['1×1', '2×2', '3×3', '4×4'],
                   dense: true,
-                  isExpanded: true,
                   onChanged: (value) {
                     final parsed = int.tryParse(value ?? '');
                     if (parsed == null) return;

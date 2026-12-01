@@ -333,7 +333,6 @@ class _SciencePhotometryPropertiesState
               ? node.filter
               : null,
           hint: 'Photometric filter',
-          isExpanded: true,
           items: kPhotometricFilterBands.toList(),
           onChanged: (v) {
             if (v == null) return;
@@ -472,7 +471,6 @@ class _SciencePhotometryPropertiesState
         _fieldLabel(colors, 'Binning'),
         SkotiqDropdown(
           value: node.binning.name,
-          isExpanded: true,
           items: BinningMode.values.map((b) => b.name).toList(),
           itemLabels:
               BinningMode.values.map((b) => b.name.toUpperCase()).toList(),

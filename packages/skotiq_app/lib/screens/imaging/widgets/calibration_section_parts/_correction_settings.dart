@@ -225,7 +225,6 @@ class _ResponsiveDropdownSetting extends StatelessWidget {
         final dropdown = SkotiqDropdown(
           value: value,
           items: items,
-          isExpanded: constraints.maxWidth < 360,
           onChanged: onChanged,
         );
 

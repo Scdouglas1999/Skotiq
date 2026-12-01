@@ -544,7 +544,6 @@ class _ScienceExportHubState extends ConsumerState<ScienceExportHub>
             : _sessionLabel(sessions, selectedSession.id);
     return SkotiqDropdown(
       value: value,
-      isExpanded: true,
       items: [
         _allDataFilter,
         _standaloneFilter,

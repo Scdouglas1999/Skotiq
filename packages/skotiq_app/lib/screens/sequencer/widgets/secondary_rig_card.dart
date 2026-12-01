@@ -99,7 +99,6 @@ class SecondaryRigCard extends ConsumerWidget {
                   onChanged: controlsLocked ? null : notifier.setCamera,
                   label: 'Secondary camera',
                   helperText: helperText,
-                  isExpanded: true,
                 );
               },
               loading: () => const LinearProgressIndicator(),
@@ -155,7 +154,6 @@ class SecondaryRigCard extends ConsumerWidget {
                     labelOf: (p) => p.label,
                     onChanged: controlsLocked ? null : notifier.setDitherPolicy,
                     label: 'On dither',
-                    isExpanded: true,
                   ),
                 ),
               ],

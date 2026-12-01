@@ -264,7 +264,6 @@ class _NameRegionSheetState extends ConsumerState<NameRegionSheet> {
             SkotiqDropdown(
               value: _selectedTarget == null ? null : '${_selectedTarget!.id}',
               hint: 'Choose a target',
-              isExpanded: true,
               items: [for (final t in targets) '${t.id}'],
               itemLabels: [for (final t in targets) t.name],
               onChanged: (idStr) => setState(() {

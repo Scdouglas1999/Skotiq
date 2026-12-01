@@ -34,11 +34,6 @@ class SkotiqDropdown extends StatefulWidget {
 
   final ValueChanged<String?>? onChanged;
 
-  /// Changes nothing; kept for its callers. A select given a bounded width
-  /// fills it, so its value reads from the leading edge and its chevron sits
-  /// at the trailing one, and in an unbounded width it takes its content's.
-  final bool isExpanded;
-
   /// 28px instead of 32 — matches [SkotiqTextField.dense] so a dense row
   /// can mix the two without a step in the baseline.
   final bool dense;
@@ -58,7 +53,6 @@ class SkotiqDropdown extends StatefulWidget {
     this.itemLabels,
     this.itemDetails,
     this.onChanged,
-    this.isExpanded = false,
     this.dense = false,
     this.label,
     this.helperText,
@@ -78,7 +72,6 @@ class SkotiqDropdown extends StatefulWidget {
     String? Function(T option)? detailOf,
     ValueChanged<T>? onChanged,
     String? hint,
-    bool isExpanded = false,
     bool dense = false,
     String? label,
     String? helperText,
@@ -98,7 +91,6 @@ class SkotiqDropdown extends StatefulWidget {
           : (key) {
               if (key != null) onChanged(options[int.parse(key)]);
             },
-      isExpanded: isExpanded,
       dense: dense,
       label: label,
       helperText: helperText,

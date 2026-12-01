@@ -91,7 +91,6 @@ class OscDropdownField extends StatelessWidget {
         ),
         const SizedBox(height: SkotiqTokens.spaceSm),
         SkotiqDropdown(
-          isExpanded: true,
           value: value,
           items: items,
           itemLabels: itemLabels,

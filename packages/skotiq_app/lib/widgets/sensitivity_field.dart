@@ -100,7 +100,6 @@ class IsoSpeedPicker extends StatelessWidget {
         itemLabels: labelled
             ? [for (final s in sensitivity.speeds) sensitivity.describe(s)]
             : null,
-        isExpanded: true,
         dense: dense,
         onChanged: (picked) {
           final speed = int.tryParse(picked ?? '');
