@@ -1,9 +1,6 @@
-import '../providers/async_scope.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../backend/skotiq_backend.dart';
 import '../models/equipment/equipment_models.dart' show DeviceConnectionState;
-import '../providers/equipment_provider.dart';
+import 'device_service/device_ports.dart';
 import 'device_exceptions.dart';
 import '../errors/error_text.dart';
 import '../models/backend/event_types.dart' show EventSeverity;
@@ -11,7 +8,6 @@ import '../models/notification/notification_categories.dart';
 import 'notification/notification_router.dart';
 import '../backend/remote_host.dart';
 import '../backend/network_backend.dart';
-import '../providers/logging_service_provider.dart';
 
 /// Owns the per-channel switch-device refresh and write paths: through the
 /// switch driver of this process ([AccessoryDeviceBackend]) or the linked
@@ -27,11 +23,11 @@ class SwitchChannelService {
   /// [notices] is the router a failed channel read or write is told
   /// through; null tells nothing.
   SwitchChannelService({
-    required Ref ref,
+    required SwitchChannelPorts ports,
     required SkotiqBackend backend,
     HostDeviceControl? hostDevices,
     NotificationRouter Function()? notices,
-  }) : _ref = ref,
+  }) : _ports = ports,
        _backend = backend,
        _hostDevices = hostDevices,
        _driver = hostDevices == null && backend is AccessoryDeviceBackend
@@ -39,7 +35,7 @@ class SwitchChannelService {
            : null,
        _notices = notices;
 
-  final Ref _ref;
+  final SwitchChannelPorts _ports;
   final SkotiqBackend _backend;
   final HostDeviceControl? _hostDevices;
 
@@ -51,8 +47,8 @@ class SwitchChannelService {
 
   bool _stillOwnsDevice(String deviceId) {
     try {
-      final current = _ref.read(switchStateProvider);
-      return _ref.backendScopeOver(_backend).isCurrent &&
+      final current = _ports.switchState;
+      return _ports.isCurrentBackend(_backend) &&
           current.connectionState == DeviceConnectionState.connected &&
           current.deviceId == deviceId;
     } on Object {
@@ -67,7 +63,7 @@ class SwitchChannelService {
   /// switch device.
   ///
   /// Reads the driver's channel descriptions and values (or the linked
-  /// host's switch status) and stores them on the [switchStateProvider].
+  /// host's switch status) and stores them on the switch's state.
   /// A driver without a complete description is read channel by channel; a
   /// channel whose name or state cannot be read keeps an empty label or its
   /// previous state, so a single misbehaving channel never blocks the panel.
@@ -80,8 +76,8 @@ class SwitchChannelService {
   /// control can remain retryable instead of reporting a false success.
   Future<void> refreshChannels() async {
     final generation = ++_refreshGeneration;
-    final notifier = _ref.read(switchStateProvider.notifier);
-    final state = _ref.read(switchStateProvider);
+    final notifier = _ports.switchSink;
+    final state = _ports.switchState;
     final deviceId = state.deviceId;
     if (deviceId == null || deviceId.isEmpty) return;
     if (state.connectionState != DeviceConnectionState.connected) return;
@@ -94,8 +90,7 @@ class SwitchChannelService {
         await _refreshChannelsRemote(host, deviceId, notifier, generation);
         return;
       }
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'refreshSwitchChannels skipped: unsupported backend '
           '(device=$deviceId).',
@@ -144,8 +139,7 @@ class SwitchChannelService {
         // Some older drivers cannot produce a complete capabilities object.
         // Fall back to the boolean API so existing relay control remains
         // available, but log that the richer metadata was unavailable.
-        logSafely(
-          _ref,
+        _ports.log(
           (logger) => logger.warning(
             'Switch channel read failed for $deviceId; falling back to '
             'boolean channels: $error',
@@ -168,8 +162,7 @@ class SwitchChannelService {
           // Per-channel label fetch failed — fall back to a generated
           // label so the row still renders. The state below is the
           // load-bearing data; an opaque label is acceptable.
-          logSafely(
-            _ref,
+          _ports.log(
             (logger) => logger.warning(
               'Switch channel name fetch failed for $deviceId#$i: $e',
               source: 'SwitchChannelService',
@@ -187,8 +180,7 @@ class SwitchChannelService {
           // rather than fabricating OFF for a channel that may be powered ON
           // (a dew heater or flat panel left on would otherwise render OFF and
           // invite the operator to toggle it the wrong way).
-          logSafely(
-            _ref,
+          _ports.log(
             (logger) => logger.warning(
               'Switch channel state fetch failed for $deviceId#$i: $e',
               source: 'SwitchChannelService',
@@ -214,8 +206,7 @@ class SwitchChannelService {
       );
     } catch (e) {
       if (!_stillOwnsRefresh(generation, deviceId)) return;
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'refreshSwitchChannels failed for $deviceId: $e',
           source: 'SwitchChannelService',
@@ -234,7 +225,7 @@ class SwitchChannelService {
   Future<void> _refreshChannelsRemote(
     HostDeviceControl host,
     String deviceId,
-    SwitchStateNotifier notifier,
+    SwitchStateSink notifier,
     int generation,
   ) async {
     try {
@@ -293,8 +284,7 @@ class SwitchChannelService {
       );
     } catch (e) {
       if (!_stillOwnsRefresh(generation, deviceId)) return;
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'refreshSwitchChannels (remote) failed for $deviceId: $e',
           source: 'SwitchChannelService',
@@ -322,8 +312,7 @@ class SwitchChannelService {
         severity: severity,
       );
     } on Object catch (tellError) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'Telling the $operation failure failed: $tellError',
           source: 'SwitchChannelService',
@@ -346,8 +335,8 @@ class SwitchChannelService {
   /// accounting; the public `DeviceService.setSwitchChannel` delegator wraps
   /// it in the facade's quiesce-tracking helper.
   Future<void> setChannel(int channelIndex, bool on) async {
-    final notifier = _ref.read(switchStateProvider.notifier);
-    final state = _ref.read(switchStateProvider);
+    final notifier = _ports.switchSink;
+    final state = _ports.switchState;
     final deviceId = state.deviceId;
     if (deviceId == null ||
         deviceId.isEmpty ||
@@ -389,8 +378,7 @@ class SwitchChannelService {
             notifier.setChannelState(channelIndex, on);
           }
         } catch (e) {
-          logSafely(
-            _ref,
+          _ports.log(
             (logger) => logger.warning(
               'setSwitchChannel (remote) failed for $deviceId#$channelIndex '
               'on=$on: $e',
@@ -418,8 +406,7 @@ class SwitchChannelService {
         notifier.setChannelState(channelIndex, on);
       }
     } catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'setSwitchChannel failed for $deviceId#$channelIndex on=$on: $e',
           source: 'SwitchChannelService',
@@ -441,8 +428,8 @@ class SwitchChannelService {
   /// hardware write. As with boolean channels, cached state changes only after
   /// the driver or the linked host confirms success.
   Future<void> setChannelValue(int channelIndex, double value) async {
-    final notifier = _ref.read(switchStateProvider.notifier);
-    final state = _ref.read(switchStateProvider);
+    final notifier = _ports.switchSink;
+    final state = _ports.switchState;
     final deviceId = state.deviceId;
     if (deviceId == null ||
         deviceId.isEmpty ||
@@ -506,8 +493,7 @@ class SwitchChannelService {
         notifier.setChannelValue(channelIndex, value);
       }
     } catch (error) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'setSwitchChannelValue failed for $deviceId#$channelIndex '
           'value=$value: $error',

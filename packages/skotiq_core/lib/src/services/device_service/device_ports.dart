@@ -1,5 +1,6 @@
 import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
+import '../../backend/skotiq_backend.dart';
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../models/equipment_profile_model.dart';
@@ -247,6 +248,35 @@ abstract interface class CameraWarmupPorts {
   set coolingSettings(CoolingSettings settings);
 }
 
+/// Where the switch's channels are written.
+abstract interface class SwitchStateSink {
+  void setChannels({
+    required int count,
+    List<String>? names,
+    List<bool>? states,
+    List<String>? descriptions,
+    List<bool>? isBoolean,
+    List<double>? values,
+    List<double>? minValues,
+    List<double>? maxValues,
+    List<double>? steps,
+    List<bool>? canWrite,
+    DateTime? refreshedAt,
+  });
+  void setChannelState(int index, bool on);
+  void setChannelValue(int index, double value);
+}
+
+/// What `SwitchChannelService` reads and writes.
+abstract interface class SwitchChannelPorts {
+  void log(void Function(LoggingService logger) emit);
+  SwitchState get switchState;
+  SwitchStateSink get switchSink;
+
+  /// Whether [backend] is still the app's backend.
+  bool isCurrentBackend(SkotiqBackend backend);
+}
+
 /// Every port the device controllers take.
 abstract interface class DeviceControlPorts
     implements
@@ -256,4 +286,5 @@ abstract interface class DeviceControlPorts
         FilterWheelPorts,
         HeartbeatPorts,
         CameraTemperaturePorts,
-        CameraWarmupPorts {}
+        CameraWarmupPorts,
+        SwitchChannelPorts {}

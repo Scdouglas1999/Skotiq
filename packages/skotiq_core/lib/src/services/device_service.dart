@@ -60,8 +60,6 @@ import 'device_service/filter_wheel_controller.dart';
 import '../models/focuser_backlash_calibration.dart';
 import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
-import '../backend/network_backend.dart';
-import '../backend/roles/host_data/host_link.dart';
 import '../models/backend/backend_types.dart';
 import '../providers/logging_service_provider.dart';
 import '../utils/logging_service.dart' show LogLevel;
@@ -295,7 +293,7 @@ class DeviceService {
       notices: notices,
     );
     _switchChannels = SwitchChannelService(
-      ref: _ref,
+      ports: ports,
       backend: _backend,
       hostDevices: hostDevices,
       notices: notices,

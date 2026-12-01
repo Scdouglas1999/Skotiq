@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../backend/skotiq_backend.dart';
 import '../models/backend/backend_types.dart';
 import '../models/equipment/equipment_models.dart';
 import '../models/equipment_profile_model.dart';
@@ -17,6 +18,8 @@ import 'equipment/device_slots.dart';
 import 'equipment/guider_silent_move.dart';
 import 'equipment/mount_state_provider.dart';
 import 'equipment/rotator_state_provider.dart';
+import 'equipment/switch_state_provider.dart';
+import 'async_scope.dart';
 import 'equipment/camera_state_provider.dart';
 import 'equipment/device_read_health_provider.dart';
 import 'capability_provider.dart' show cameraCapabilitiesProvider;
@@ -173,4 +176,14 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
   @override
   set coolingSettings(CoolingSettings settings) =>
       _ref.read(coolingSettingsProvider.notifier).state = settings;
+
+  @override
+  SwitchState get switchState => _ref.read(switchStateProvider);
+
+  @override
+  SwitchStateSink get switchSink => _ref.read(switchStateProvider.notifier);
+
+  @override
+  bool isCurrentBackend(SkotiqBackend backend) =>
+      _ref.backendScopeOver(backend).isCurrent;
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_core/src/providers/device_control_ports.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
@@ -26,7 +27,7 @@ ProviderContainer _container(_MockNetworkBackend backend) => ProviderContainer(
 Provider<SwitchChannelService> _serviceProvider(_MockNetworkBackend backend) =>
     Provider<SwitchChannelService>(
       (ref) => SwitchChannelService(
-        ref: ref,
+        ports: deviceControlPortsOf(ref),
         backend: backend,
         hostDevices: backend,
       ),

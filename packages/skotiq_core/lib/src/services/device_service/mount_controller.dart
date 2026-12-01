@@ -3,7 +3,6 @@ import 'package:skotiq_astro/format.dart';
 import '../../backend/skotiq_backend.dart';
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
-import '../../models/equipment/guider_for_move.dart';
 import '../../models/operation_type.dart';
 import '../mount_home_watcher.dart';
 import '../mount_slew_watcher.dart';
