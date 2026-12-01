@@ -462,7 +462,7 @@ pub(crate) async fn scan_ascom_for_type(
 
     // ASCOM has no guider interface; the built-in guider and PHD2 are
     // native devices.
-    let Some(ascom_type) = AscomDeviceType::of_kind(device_type.into()) else {
+    let Some(ascom_type) = AscomDeviceType::of_kind(device_type) else {
         return Ok(Vec::new());
     };
 

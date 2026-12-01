@@ -486,8 +486,9 @@ class MosaicBrokerService {
   /// On-disk path of the finished mosaic output, or null until `complete`.
   String? outputPathFor(String mosaicId) {
     final mosaic = getMosaic(mosaicId);
-    if (mosaic == null || mosaic.status != HubMosaicStatus.complete)
+    if (mosaic == null || mosaic.status != HubMosaicStatus.complete) {
       return null;
+    }
     return mosaic.outputPath;
   }
 
