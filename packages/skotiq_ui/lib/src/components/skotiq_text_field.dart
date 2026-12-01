@@ -269,13 +269,8 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
       ),
     );
 
-    // [FieldWidthBox] resolves the same expand rule as [SkotiqDropdown] —
-    // fill a bounded slot so the value reads from the leading edge and the
-    // unit sits at the trailing one, shrink-wrap in a content-sized Row — but
-    // in the render object rather than a `LayoutBuilder`, so this subtree can
-    // still answer the intrinsic queries an `AlertDialog` puts to its content.
-    // The width it hands down is tight either way, which is what lets the Row
-    // below stay `MainAxisSize.max` with a tight [Flexible] in both cases.
+    // [FieldWidthBox] hands down a tight width, the slot or the content's, so
+    // the Row below stays `MainAxisSize.max` with a tight [Flexible] in both.
     return FieldWidthBox(
       // Listener, not GestureDetector: a tap recognizer would publish its own
       // tappable node and steal the label off the text field.
