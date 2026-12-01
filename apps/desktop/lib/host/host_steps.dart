@@ -560,7 +560,7 @@ Future<void> _startUpdateReceiver(HostStartup host) async {
   );
   bool isReceiving() => receiver.versionInfo['isReceiving'] == true;
 
-  if (host.daemonServer?.bindLocalOnly ?? false) {
+  if (host.daemonServer?.bindLocalOnly == true) {
     // A loopback-only daemon was asked not to announce itself on the LAN.
     return;
   }

@@ -290,7 +290,9 @@ class HostSessionLog {
     final previousPlatformOnError = PlatformDispatcher.instance.onError;
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
       noteError(summariseError(error, stack));
-      return previousPlatformOnError?.call(error, stack) ?? false;
+      // Unhandled unless an earlier handler says it handled it.
+      return previousPlatformOnError != null &&
+          previousPlatformOnError(error, stack);
     };
   }
 
