@@ -1424,7 +1424,7 @@ mod tests {
         assert_eq!(info.records.sequence_run_id, Some(41));
         assert_eq!(info.records.imaging_session_id, Some(17));
 
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
     }
 
     #[test]
@@ -1442,7 +1442,7 @@ mod tests {
         assert!(info.can_resume);
         assert_eq!(info.records, RunRecords::default());
 
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
     }
 
     #[test]
@@ -1480,7 +1480,7 @@ mod tests {
             "the plan decides the kind, not its name"
         );
 
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
     }
 
     #[test]
@@ -1492,6 +1492,6 @@ mod tests {
 
         assert!(manager.get_checkpoint_info().is_err());
 
-        let _ = fs::remove_dir_all(&dir);
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
     }
 }

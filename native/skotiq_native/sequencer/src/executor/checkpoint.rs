@@ -33,6 +33,7 @@
 //!     executor-side bridge.
 
 use super::{CheckpointSources, CheckpointWriter, ExecutorState, RunRig, SequenceExecutor};
+use crate::checkpoint::RunRecords;
 use std::sync::Arc;
 
 impl SequenceExecutor {
@@ -166,11 +167,11 @@ impl SequenceExecutor {
                 budget_registry,
                 nodes,
                 resume,
-                records: self
-                    .current_checkpoint
-                    .as_ref()
-                    .map(|prepared| prepared.records())
-                    .unwrap_or_default(),
+                // Without a prepared checkpoint there is no run to name.
+                records: match self.current_checkpoint.as_ref() {
+                    Some(prepared) => prepared.records(),
+                    None => RunRecords::default(),
+                },
             },
         )
         .save()

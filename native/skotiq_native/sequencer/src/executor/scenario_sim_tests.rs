@@ -4172,7 +4172,9 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_runs_checkpoint_names_its_records_after_the_app_clears_them() {
     let dir = std::env::temp_dir().join(format!("skotiq_run_records_ckpt_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).expect("clear old checkpoint dir");
+    }
     std::fs::create_dir_all(&dir).expect("checkpoint dir");
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
@@ -4218,7 +4220,7 @@ async fn a_runs_checkpoint_names_its_records_after_the_app_clears_them() {
         );
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).expect("remove checkpoint dir");
 }
 
 /// A run that has a target and no observing site cannot work out how high the

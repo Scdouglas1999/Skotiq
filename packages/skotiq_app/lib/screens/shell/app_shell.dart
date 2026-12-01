@@ -279,7 +279,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       }
 
       final run = await readContinuableRun(backend);
-      if (run == null || !run.offersRecoveryAtLaunch()) {
+      if (run == null || !run.offersRecoveryAtLaunch(now: DateTime.now())) {
         return AppStartupCheckpointOutcome.noRecovery;
       }
       final info = run.checkpoint;

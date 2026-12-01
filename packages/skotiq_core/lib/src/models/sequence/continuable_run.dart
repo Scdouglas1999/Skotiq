@@ -30,11 +30,8 @@ class ContinuableRun {
 
   /// How old the checkpoint is now, from its save time. A host that reports
   /// a cached age keeps reporting the age it had when first read.
-  int ageSeconds({DateTime? now}) {
-    final age = (now ?? DateTime.now())
-        .toUtc()
-        .difference(checkpoint.timestamp.toUtc())
-        .inSeconds;
+  int ageSeconds({required DateTime now}) {
+    final age = now.toUtc().difference(checkpoint.timestamp.toUtc()).inSeconds;
     return age < 0 ? 0 : age;
   }
 
@@ -42,7 +39,7 @@ class ContinuableRun {
   /// died under, with something to restore, saved within the Continue
   /// Session window. A stopped, failed or ended-early run is continued from
   /// History instead of being raised at every launch.
-  bool offersRecoveryAtLaunch({DateTime? now}) =>
+  bool offersRecoveryAtLaunch({required DateTime now}) =>
       checkpoint.wasInterrupted &&
       (checkpoint.completedExposures > 0 ||
           checkpoint.completedIntegrationSecs > 0) &&
