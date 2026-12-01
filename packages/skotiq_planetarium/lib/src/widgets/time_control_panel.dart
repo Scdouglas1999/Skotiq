@@ -107,7 +107,6 @@ class _TimeControlPanelState extends ConsumerState<TimeControlPanel> {
         _buildTimeDisplay(timeState, txtColor, showSeconds: !narrow),
         const SizedBox(width: 8),
         _buildPlayPauseButton(timeState, accent),
-        // Speed controls
         _buildSpeedButton(isForward: false, color: txtColor),
         _buildSpeedButton(isForward: true, color: txtColor),
         narrow ? _buildCompactNowButton(accent) : _buildNowButton(accent),
@@ -140,7 +139,6 @@ class _TimeControlPanelState extends ConsumerState<TimeControlPanel> {
           daylight,
           const SizedBox(height: SkotiqTokens.spaceXs),
         ],
-        // Date/Time row
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -152,15 +150,12 @@ class _TimeControlPanelState extends ConsumerState<TimeControlPanel> {
           ],
         ),
         const SizedBox(height: 8),
-        // Controls row
         Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Fast rewind
             _buildSpeedButton(isForward: false, large: true, color: txtColor),
             const SizedBox(width: 4),
-            // Step back
             _accessibleControl(
               label: 'Back 1 hour',
               IconButton(
@@ -174,7 +169,6 @@ class _TimeControlPanelState extends ConsumerState<TimeControlPanel> {
             const SizedBox(width: 4),
             _buildPlayPauseButton(timeState, accent, large: true),
             const SizedBox(width: 4),
-            // Step forward
             _accessibleControl(
               label: 'Forward 1 hour',
               IconButton(
@@ -186,12 +180,10 @@ class _TimeControlPanelState extends ConsumerState<TimeControlPanel> {
               ),
             ),
             const SizedBox(width: 4),
-            // Fast forward
             _buildSpeedButton(isForward: true, large: true, color: txtColor),
           ],
         ),
         const SizedBox(height: 8),
-        // Quick actions row
         Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,

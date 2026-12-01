@@ -93,7 +93,6 @@ class _FovRingsPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
 
-    // Telrad rings.
     for (final diameterDeg in FovRingsOverlay.telradDiametersDeg) {
       final radius = diameterDeg / 2 * scale;
       canvas.drawCircle(center, radius, ringPaint);

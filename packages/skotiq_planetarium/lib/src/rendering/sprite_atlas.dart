@@ -444,7 +444,6 @@ class SkySpriteAtlas {
         break;
 
       case _DsoGlyph.generic:
-        // Plain soft disc.
         final disc = Paint()
           ..shader = ui.Gradient.radial(Offset.zero, r, [
             white.withValues(alpha: 0.5),

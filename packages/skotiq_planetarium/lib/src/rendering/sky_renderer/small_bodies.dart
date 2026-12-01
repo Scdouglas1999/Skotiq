@@ -29,13 +29,11 @@ extension _SkyCanvasPainterSmallBodies on SkyCanvasPainter {
         }
       }
 
-      // Main dot
       final dotPaint = Paint()
         ..color = color
         ..style = PaintingStyle.fill;
       canvas.drawCircle(offset, dotRadius, dotPaint);
 
-      // Cross-hair for ISS
       if (isIss && !sat.isEclipsed) {
         final crossPaint = Paint()
           ..color = color.withValues(alpha: 0.6)
@@ -121,7 +119,6 @@ extension _SkyCanvasPainterSmallBodies on SkyCanvasPainter {
         ..style = PaintingStyle.fill;
       canvas.drawCircle(offset, innerRadius, innerPaint);
 
-      // Second outer ring
       final outerRing2Paint = Paint()
         ..color = varColor.withValues(alpha: 0.25)
         ..style = PaintingStyle.stroke
@@ -213,7 +210,6 @@ extension _SkyCanvasPainterSmallBodies on SkyCanvasPainter {
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round,
         );
-        // Dust tail
         final dustEnd = Offset(
           offset.dx + tailLen * 0.5,
           offset.dy - tailLen * 0.9,

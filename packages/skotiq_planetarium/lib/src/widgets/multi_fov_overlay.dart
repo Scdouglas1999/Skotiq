@@ -395,7 +395,6 @@ class _MultiFovPainter extends CustomPainter {
     // Corner brackets emphasise the sensor framing.
     _drawCornerBrackets(canvas, rect, border);
 
-    // Center tick.
     final tick = Paint()
       ..color = color.withValues(alpha: 0.5)
       ..strokeWidth = 1;
@@ -446,13 +445,10 @@ class _MultiFovPainter extends CustomPainter {
   void _drawCornerBrackets(Canvas canvas, Rect rect, Paint paint) {
     final len = math.min(rect.width, rect.height) * 0.14;
     if (len <= 0) return;
-    // Top-left
     canvas.drawLine(rect.topLeft, rect.topLeft + Offset(len, 0), paint);
     canvas.drawLine(rect.topLeft, rect.topLeft + Offset(0, len), paint);
-    // Top-right
     canvas.drawLine(rect.topRight, rect.topRight + Offset(-len, 0), paint);
     canvas.drawLine(rect.topRight, rect.topRight + Offset(0, len), paint);
-    // Bottom-right
     canvas.drawLine(
       rect.bottomRight,
       rect.bottomRight + Offset(-len, 0),
@@ -463,7 +459,6 @@ class _MultiFovPainter extends CustomPainter {
       rect.bottomRight + Offset(0, -len),
       paint,
     );
-    // Bottom-left
     canvas.drawLine(rect.bottomLeft, rect.bottomLeft + Offset(len, 0), paint);
     canvas.drawLine(rect.bottomLeft, rect.bottomLeft + Offset(0, -len), paint);
   }

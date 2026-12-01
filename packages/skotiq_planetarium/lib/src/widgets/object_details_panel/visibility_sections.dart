@@ -100,7 +100,6 @@ extension _ObjectDetailsPanelVisibilitySections on ObjectDetailsPanel {
               ),
             ),
             const Spacer(),
-            // Legend
             _buildAirmassLegendDot(SkyPlotColors.good, '< 1.5', txtColor),
             const SizedBox(width: 6),
             _buildAirmassLegendDot(SkyPlotColors.caution, '1.5-2', txtColor),
@@ -321,7 +320,6 @@ extension _ObjectDetailsPanelVisibilitySections on ObjectDetailsPanel {
           '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     }
 
-    // Calculate moon distance (angular separation from moon)
     final (moonRa, moonDec, _) = AstronomyCalculations.moonPosition(obsTime);
     final moonDist = AstronomyCalculations.angularSeparation(
       ra1Deg: object.coordinates.ra * 15,

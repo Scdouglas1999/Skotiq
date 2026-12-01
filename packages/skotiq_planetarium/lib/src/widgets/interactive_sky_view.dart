@@ -356,7 +356,6 @@ class _InteractiveSkyViewState extends ConsumerState<InteractiveSkyView>
       if (selectedObject.coordinates != _lastSelection) {
         _lastSelection = selectedObject.coordinates;
         if (selectedObject.coordinates != null) {
-          // Start pulsing animation for new selection
           _selectionController.repeat();
         } else {
           // Stop animation when deselected

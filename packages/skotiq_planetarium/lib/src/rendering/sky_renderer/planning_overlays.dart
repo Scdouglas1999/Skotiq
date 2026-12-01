@@ -123,7 +123,6 @@ extension _SkyCanvasPainterPlanningOverlays on SkyCanvasPainter {
         o.dy + trackHeight - (alt.clamp(0.0, 90.0) / 90.0) * trackHeight;
     double xFor(int i) => o.dx + (i / samples) * trackWidth;
 
-    // Horizon baseline.
     canvas.drawLine(
       Offset(o.dx, o.dy + trackHeight),
       Offset(o.dx + trackWidth, o.dy + trackHeight),
@@ -132,7 +131,6 @@ extension _SkyCanvasPainterPlanningOverlays on SkyCanvasPainter {
         ..strokeWidth = 0.8,
     );
 
-    // Altitude curve.
     final path = Path();
     var started = false;
     for (var i = 0; i < altitudes.length; i++) {
@@ -272,7 +270,6 @@ extension _SkyCanvasPainterPlanningOverlays on SkyCanvasPainter {
       Paint()..color = _twilightColor.withValues(alpha: 0.65),
     );
 
-    // Current-time tick.
     final nowX = left + frac(observationTime) * width;
     canvas.drawLine(
       Offset(nowX, top - 3),
@@ -282,7 +279,6 @@ extension _SkyCanvasPainterPlanningOverlays on SkyCanvasPainter {
         ..strokeWidth = 1.5,
     );
 
-    // Dusk / dawn labels.
     final duskTp = _TextCache.get(
       'Dusk ${ClockFormat.hm(dusk)}',
       SkotiqTypography.canvas(

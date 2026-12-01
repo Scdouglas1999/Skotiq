@@ -15,7 +15,6 @@ extension _SkyViewHitTesting on _InteractiveSkyViewState {
     final coord = _screenToCelestial(position, size, viewState);
     if (coord == null) return;
 
-    // Re-center the view on the tapped coordinate
     ref.read(skyViewStateProvider.notifier).setCenter(coord.ra, coord.dec);
 
     // This gesture re-centres deliberately; a wheel anchor left over from an
