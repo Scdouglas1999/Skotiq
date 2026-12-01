@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/settings_authority.dart';
+import 'package:skotiq_core/backend.dart' show DemoBackend;
 import 'package:skotiq_core/providers.dart';
+
+import '../../harness/harness.dart';
 
 SettingsAuthority _authority({required bool linked, required bool client}) {
   final container = ProviderContainer(
@@ -29,5 +32,21 @@ void main() {
     final unreachable = _authority(linked: false, client: true);
     expect(unreachable, SettingsAuthority.unreachable);
     expect((unreachable.isLinked, unreachable.isClient), (false, true));
+  });
+
+  test('the phone demo rig is its own authority, not an unreachable host', () {
+    final demo = DemoBackend(latitudeDeg: 40, longitudeDeg: -105);
+    addTearDown(demo.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+        backendProvider.overrideWith((ref) => TestBackendNotifier(ref, demo)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final authority = container.read(settingsAuthorityProvider);
+    expect(authority, SettingsAuthority.demo);
+    expect((authority.isLinked, authority.isClient), (false, true));
   });
 }
