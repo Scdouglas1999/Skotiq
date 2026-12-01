@@ -117,7 +117,7 @@ class _CenteredEmptyState extends StatelessWidget {
 }
 
 class _ImagePreview extends StatelessWidget {
-  final dynamic imageData;
+  final CapturedImageResult? imageData;
   final bool showHistogram;
 
   const _ImagePreview({
@@ -129,10 +129,7 @@ class _ImagePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
 
-    // Attempt to extract CapturedImageResult from the dynamic imageData field.
-    // The flat wizard screen stores either a CapturedImageResult or raw Uint8List
-    // depending on how setLastImage was called. We handle both for robustness.
-    final CapturedImageResult? imageResult = _extractImageResult();
+    final imageResult = imageData;
 
     // A flush panel: the frame runs edge to edge under it, clipped to the
     // panel radius.
@@ -154,16 +151,6 @@ class _ImagePreview extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  CapturedImageResult? _extractImageResult() {
-    if (imageData == null) return null;
-    if (imageData is CapturedImageResult) {
-      return imageData as CapturedImageResult;
-    }
-    // If someone passed raw Uint8List (legacy path), we cannot render it
-    // without width/height/isColor info, so treat as unavailable.
-    return null;
   }
 
   Widget _buildImage(CapturedImageResult result, SkotiqColors colors) {

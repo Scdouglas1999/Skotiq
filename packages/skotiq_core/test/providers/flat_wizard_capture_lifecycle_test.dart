@@ -172,7 +172,7 @@ void main() {
     await notifier.runCapture();
 
     final state = container.read(flatWizardProvider);
-    final preview = state.lastImageData! as CapturedImageResult;
+    final preview = state.lastImageData!;
     expect(preview.stats.mean, 30300);
     expect(state.filterSettings[0].currentAdu, preview.stats.mean);
     expect(state.aduHistory.last.adu, preview.stats.mean);

@@ -105,6 +105,41 @@ void main() {
       await db.close();
     });
 
+    test('every profile write moves the write epoch', () async {
+      when(
+        () => (container.read(backendProvider) as _MockFfiBackend)
+            .setActiveProfile(any()),
+      ).thenAnswer((_) async {});
+      final notifier = container.read(equipmentProfilesProvider.notifier);
+      await container.read(equipmentProfilesProvider.future);
+      var last = container.read(profileMutationEpochProvider);
+      Future<void> moved(String write) async {
+        await pumpEventQueue();
+        await container.read(equipmentProfilesProvider.future);
+        final now = container.read(profileMutationEpochProvider);
+        expect(now, isNot(last), reason: '$write left the epoch alone');
+        last = now;
+      }
+
+      final id = await notifier.saveProfile(_full);
+      await moved('create');
+      final saved = (await container.read(
+        equipmentProfilesProvider.future,
+      )).profiles.singleWhere((profile) => profile.id == id);
+      await notifier.saveProfile(saved.copyWith(name: 'Renamed'));
+      await moved('edit');
+      final copy = await notifier.duplicateProfile(id, 'Copy');
+      await moved('duplicate');
+      await notifier.reorderProfiles([copy, id]);
+      await moved('reorder');
+      await notifier.setActiveProfile(id);
+      await moved('activate');
+      await notifier.setDefaultProfile(id, makeActive: false);
+      await moved('make default');
+      await notifier.deleteProfile(copy);
+      await moved('delete');
+    });
+
     test('a saved profile keeps every column the table has', () async {
       final notifier = container.read(equipmentProfilesProvider.notifier);
       await container.read(equipmentProfilesProvider.future);

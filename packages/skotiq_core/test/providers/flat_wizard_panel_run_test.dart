@@ -527,4 +527,153 @@ void main() {
     await notifier.runCapture();
     expect(panel.commands.first, 'close');
   });
+
+  group('the Sequencer flat exposure search', () {
+    Future<(FlatSearchOutcome, List<FlatResult>)> search(
+      ProviderContainer container, {
+      required bool usePanel,
+      FlatCancelToken? token,
+    }) async {
+      final results = <FlatResult>[];
+      final outcome = await container
+          .read(flatWizardProvider.notifier)
+          .searchExposures(
+            cameraId: _cam,
+            filters: const [(filter: 'L', wheelPosition: null)],
+            config: const FlatCaptureConfig(maxAdu: 65535),
+            targetAdu: 32768,
+            tolerance: 10,
+            minExposure: 0.001,
+            maxExposure: 10,
+            cancelToken: token ?? FlatCancelToken(),
+            setupUnchanged: () => true,
+            onProgress: (_, _) {},
+            onResult: results.add,
+            usePanel: usePanel,
+          );
+      return (outcome, results);
+    }
+
+    test('drives the panel when asked and puts it back', () async {
+      final panel = _Panel();
+      final camera = _PanelCamera(panel);
+      addTearDown(camera.dispose);
+      final (container, _) = await prime(camera, panel: panel);
+
+      final (outcome, results) = await search(container, usePanel: true);
+
+      expect(outcome.stop, FlatSearchStop.finished);
+      expect(results.single.success, isTrue);
+      expect(results.single.panelBrightness, inInclusiveRange(170, 190));
+      expect(camera.exposures.toSet(), {1.0});
+      expect(panel.commands.first, 'close');
+      expect(panel.commands.sublist(panel.commands.length - 2), [
+        'off',
+        'open',
+      ]);
+    });
+
+    test('leaves the panel alone unless asked', () async {
+      final panel = _Panel();
+      final camera = _PanelCamera(panel);
+      addTearDown(camera.dispose);
+      final (container, _) = await prime(camera, panel: panel);
+
+      await search(container, usePanel: false);
+
+      expect(panel.commands, isEmpty);
+    });
+
+    test('a cancel still turns the light off and opens the cover', () async {
+      final panel = _Panel();
+      final camera = _PanelCamera(panel);
+      addTearDown(camera.dispose);
+      final (container, _) = await prime(camera, panel: panel);
+      final token = FlatCancelToken();
+      camera.onExposure = (_) => token.cancel();
+
+      final (outcome, _) = await search(
+        container,
+        usePanel: true,
+        token: token,
+      );
+
+      expect(outcome.stop, FlatSearchStop.canceled);
+      expect(panel.commands.sublist(panel.commands.length - 2), [
+        'off',
+        'open',
+      ]);
+    });
+
+    test(
+      'asking for a panel without one refuses before any exposure',
+      () async {
+        final camera = _PanelCamera(_Panel());
+        addTearDown(camera.dispose);
+        final (container, _) = await prime(camera);
+
+        final (outcome, _) = await search(container, usePanel: true);
+
+        expect(outcome.stop, FlatSearchStop.refused);
+        expect(outcome.error, contains('No flat panel is connected'));
+        expect(camera.exposures, isEmpty);
+      },
+    );
+
+    test('the added steps light the panel for each filter', () {
+      final nodes = FlatWizardService(_PanelCamera(_Panel()))
+          .generateFlatSequence(
+            calibrations: const [
+              FlatResult(
+                filter: 'L',
+                exposure: 1,
+                adu: 32768,
+                success: true,
+                panelBrightness: 120,
+              ),
+              FlatResult(
+                filter: 'R',
+                exposure: 1,
+                adu: 32768,
+                success: true,
+                panelBrightness: 180,
+              ),
+            ],
+            framesPerFilter: 10,
+            panel: true,
+          );
+      expect(nodes.map((n) => n.runtimeType), [
+        CloseCoverNode,
+        CalibratorOnNode,
+        ExposureNode,
+        CalibratorOnNode,
+        ExposureNode,
+        CalibratorOffNode,
+        OpenCoverNode,
+      ]);
+      expect(nodes.whereType<CalibratorOnNode>().map((n) => n.brightness), [
+        120,
+        180,
+      ]);
+      expect(
+        FlatWizardService(_PanelCamera(_Panel()))
+            .generateFlatSequence(
+              calibrations: const [
+                FlatResult(
+                  filter: 'L',
+                  exposure: 1,
+                  adu: 32768,
+                  success: true,
+                  panelBrightness: 120,
+                ),
+              ],
+              framesPerFilter: 10,
+              panel: true,
+              leaveCoverClosed: true,
+            )
+            .last,
+        isA<CalibratorOffNode>(),
+      );
+    });
+  });
 }

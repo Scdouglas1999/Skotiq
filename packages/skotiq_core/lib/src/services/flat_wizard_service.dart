@@ -27,6 +27,7 @@ part 'flat_wizard_service/flat_wizard_models.dart';
 part 'flat_wizard_service/exposure_events.dart';
 part 'flat_wizard_service/capability_range.dart';
 part 'flat_wizard_service/panel_calibration.dart';
+part 'flat_wizard_service/exposure_search.dart';
 
 class FlatWizardService {
   final SkotiqBackend backend;
@@ -988,7 +989,11 @@ class FlatWizardService {
     return results;
   }
 
-  /// Generate sequence nodes from flat calibration results
+  /// Sequence nodes that take [framesPerFilter] flats per calibrated filter.
+  ///
+  /// With [panel] the calibrations were found with a flat panel: the nodes
+  /// close the cover, light the panel at each filter's brightness, and then
+  /// turn the light off and open the cover unless [leaveCoverClosed].
   List<SequenceNode> generateFlatSequence({
     required List<FlatResult> calibrations,
     required int framesPerFilter,
@@ -997,9 +1002,16 @@ class FlatWizardService {
     int? gain,
     int? offset,
     bool onlySuccessful = true,
+    bool panel = false,
+    bool leaveCoverClosed = false,
   }) {
     final nodes = <SequenceNode>[];
     int orderIndex = 0;
+    if (panel) {
+      nodes.add(
+        CloseCoverNode(id: const Uuid().v4(), orderIndex: orderIndex++),
+      );
+    }
 
     for (final cal in calibrations) {
       if (onlySuccessful && !cal.success) {
@@ -1010,6 +1022,17 @@ class FlatWizardService {
         continue;
       }
 
+      final brightness = cal.panelBrightness;
+      if (panel && brightness != null) {
+        nodes.add(
+          CalibratorOnNode(
+            id: const Uuid().v4(),
+            name: 'Panel for ${cal.filter}',
+            brightness: brightness,
+            orderIndex: orderIndex++,
+          ),
+        );
+      }
       final node = ExposureNode(
         id: const Uuid().v4(),
         name: 'Flat ${cal.filter}',
@@ -1031,6 +1054,16 @@ class FlatWizardService {
         'Count: $framesPerFilter',
         source: 'FlatWizardService',
       );
+    }
+    if (panel) {
+      nodes.add(
+        CalibratorOffNode(id: const Uuid().v4(), orderIndex: orderIndex++),
+      );
+      if (!leaveCoverClosed) {
+        nodes.add(
+          OpenCoverNode(id: const Uuid().v4(), orderIndex: orderIndex++),
+        );
+      }
     }
 
     return nodes;

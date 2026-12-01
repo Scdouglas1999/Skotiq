@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/flat_wizard_dialog.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../../skotiq_core/test/harness/event_wire.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 class _ConnectedCameraNotifier extends CameraStateNotifier {
@@ -16,8 +22,100 @@ class _ConnectedCameraNotifier extends CameraStateNotifier {
   }
 }
 
+class _FixedBackendNotifier extends BackendNotifier {
+  _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
+    state = backend;
+  }
+}
+
+/// A 16-bit camera whose flats always read [mean] ADU, however long they are.
+class _FlatCamera extends Mock implements SkotiqBackend {
+  _FlatCamera(this.mean);
+
+  final double mean;
+  final StreamController<SkotiqEvent> _events =
+      StreamController<SkotiqEvent>.broadcast();
+  int exposures = 0;
+  int _seq = 0;
+
+  @override
+  void dispose() {
+    if (!_events.isClosed) _events.close();
+  }
+
+  @override
+  Stream<SkotiqEvent> get eventStream => _events.stream;
+
+  @override
+  Stream<Map<String, dynamic>> get polarAlignmentEvents => const Stream.empty();
+
+  @override
+  Future<CameraStatus> getCameraStatus(String deviceId) async =>
+      CameraStatus.fromJson({'connected': true, 'maxAdu': 65535});
+
+  @override
+  Future<CameraCapabilities?> getCameraCapabilities(String deviceId) async =>
+      CameraCapabilities.fromJson({
+        'maxWidth': 100,
+        'maxHeight': 100,
+        'bitDepth': 16,
+      });
+
+  @override
+  Future<void> cameraStartExposure({
+    required String deviceId,
+    required double exposureTime,
+    required FrameType frameType,
+    int? gain,
+    int? offset,
+    int binX = 1,
+    int binY = 1,
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) async {
+    exposures++;
+    scheduleMicrotask(() {
+      if (_events.isClosed) return;
+      _events.add(
+        cameraTaggedWireEvent(
+          const bridge.EventPayload.imaging(
+            bridge.ImagingEvent.exposureCompleted(hfr: 2, starsDetected: 0),
+          ),
+          deviceId: deviceId,
+          timestamp: ++_seq,
+        ),
+      );
+    });
+  }
+
+  @override
+  Future<CapturedImageResult?> cameraGetLastImage(
+    String deviceId, {
+    int? maxWidth,
+  }) async =>
+      CapturedImageResult(
+        width: 4,
+        height: 4,
+        displayData: List<int>.filled(64, 128),
+        histogram: List<int>.filled(256, 1),
+        stats: ImageStatsResult(
+          min: mean,
+          max: mean,
+          mean: mean,
+          median: mean,
+          stdDev: 1,
+          starCount: 0,
+        ),
+        exposureTime: 1,
+        timestamp: DateTime.now().toUtc().toIso8601String(),
+      );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => registerFallbackValue(FrameType.flat));
 
   testWidgets(
     'uses a percentage target and refuses multi-filter calibration without '
@@ -124,4 +222,113 @@ void main() {
       expect(find.text('Unfiltered'), findsNothing);
     },
   );
+
+  testWidgets(
+    'calibrates to the Flat Wizard tolerance, not a tighter one of its own',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // 8% over the 50% target: inside the wizard's ±10%, outside ±5%.
+      final camera = _FlatCamera(32768 * 1.08);
+      addTearDown(camera.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          backendProvider.overrideWith(
+            (ref) => _FixedBackendNotifier(ref, camera),
+          ),
+          cameraStateProvider.overrideWith(_ConnectedCameraNotifier.new),
+          profileFiltersProvider.overrideWithValue(const []),
+        ],
+      );
+      addTearDown(container.dispose);
+      container
+          .read(currentSequenceProvider.notifier)
+          .createSequence(name: 'Flat tolerance');
+      final wizard = container.read(flatWizardProvider.notifier);
+      wizard.updateGlobalSettings(
+        container
+            .read(flatWizardProvider)
+            .globalSettings
+            .copyWith(tolerancePercent: 10),
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: const Scaffold(body: FlatWizardDialog()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Within ±10%'), findsOneWidget);
+
+      final continueButton =
+          find.widgetWithText(SkotiqButton, 'Continue').first;
+      await tester.ensureVisible(continueButton);
+      await tester.pumpAndSettle();
+      await tester.tap(continueButton);
+      await tester.pumpAndSettle();
+      final calculateButton =
+          find.widgetWithText(SkotiqButton, 'Calculate').first;
+      await tester.ensureVisible(calculateButton);
+      await tester.pumpAndSettle();
+      await tester.tap(calculateButton);
+      await tester.runAsync(() async {
+        for (var i = 0; i < 200; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          if (wizard.isBusy == false && camera.exposures > 0) break;
+        }
+      });
+      await tester.pump();
+
+      expect(camera.exposures, 1);
+      expect(find.textContaining('Calibration complete for 1 filter'),
+          findsOneWidget);
+    },
+  );
+
+  testWidgets('the flat panel is used only when picked', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        cameraStateProvider.overrideWith(_ConnectedCameraNotifier.new),
+        profileFiltersProvider.overrideWithValue(const []),
+        flatPanelAvailableProvider.overrideWithValue(true),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(currentSequenceProvider.notifier)
+        .createSequence(name: 'Panel flats');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: FlatWizardDialog()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    ChoiceChip chip(String label) =>
+        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label));
+    expect(chip('Light already on').selected, isTrue);
+    expect(chip('Flat panel').selected, isFalse);
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Flat panel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Flat panel'));
+    await tester.pump();
+
+    expect(chip('Flat panel').selected, isTrue);
+    expect(find.textContaining('Closes the cover'), findsOneWidget);
+  });
 }
