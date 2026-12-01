@@ -114,30 +114,33 @@ class _SubHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    return SettingsSearchTarget(
-      title: label,
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal:
-              SettingsFormScope.narrowOf(context) ? SkotiqTokens.space2xl : 32,
-          vertical: SkotiqTokens.spaceMd,
-        ),
-        decoration: BoxDecoration(
-          color: colors.well,
-          border: Border(
-            top: withTopBorder
-                ? BorderSide(color: colors.border)
-                : BorderSide.none,
-            bottom: BorderSide(color: colors.border),
+    return ColoredBox(
+      color: colors.well,
+      child: SettingsSearchTarget(
+        title: label,
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: SettingsFormScope.narrowOf(context)
+                ? SkotiqTokens.space2xl
+                : 32,
+            vertical: SkotiqTokens.spaceMd,
           ),
-        ),
-        child: Text(
-          label.toUpperCase(),
-          style: SkotiqTypography.overline.copyWith(
-            color: colors.textSecondary,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
+          decoration: BoxDecoration(
+            border: Border(
+              top: withTopBorder
+                  ? BorderSide(color: colors.border)
+                  : BorderSide.none,
+              bottom: BorderSide(color: colors.border),
+            ),
+          ),
+          child: Text(
+            label.toUpperCase(),
+            style: SkotiqTypography.overline.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
           ),
         ),
       ),

@@ -56,16 +56,31 @@ Iterable<(Element, String)> _paneTexts() sync* {
   }
 }
 
-/// Is [element] inside a row tinted as the search target?
+/// Does [widget] paint an opaque fill over anything behind it?
+bool _opaqueFill(Widget widget) {
+  final color = switch (widget) {
+    ColoredBox(:final color) => color,
+    DecoratedBox(decoration: BoxDecoration(:final color)) => color,
+    _ => null,
+  };
+  return (color?.a ?? 0) >= 1;
+}
+
+/// Is [element] inside a row tinted as the search target, with no opaque
+/// fill between the tint and the text hiding it?
 bool _marked(Element element) {
   var marked = false;
+  var hidden = false;
   element.visitAncestorElements((ancestor) {
     final widget = ancestor.widget;
     if (widget is AnimatedContainer) {
       final decoration = widget.decoration;
-      marked = decoration is BoxDecoration && (decoration.color?.a ?? 0) > 0;
+      marked = !hidden &&
+          decoration is BoxDecoration &&
+          (decoration.color?.a ?? 0) > 0;
       return false;
     }
+    if (_opaqueFill(widget)) hidden = true;
     return true;
   });
   return marked;

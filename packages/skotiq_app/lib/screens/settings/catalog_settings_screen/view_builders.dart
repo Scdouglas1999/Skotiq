@@ -190,10 +190,13 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            CatalogsRows.downloadCatalogs.title,
-            style: SkotiqTypography.sectionTitle
-                .copyWith(color: colors.textPrimary),
+          SettingsSearchTarget(
+            title: CatalogsRows.downloadCatalogs.title,
+            child: Text(
+              CatalogsRows.downloadCatalogs.title,
+              style: SkotiqTypography.sectionTitle
+                  .copyWith(color: colors.textPrimary),
+            ),
           ),
           const SizedBox(height: 16),
           // There is ONE dataset. The three-tier selector that stood here —

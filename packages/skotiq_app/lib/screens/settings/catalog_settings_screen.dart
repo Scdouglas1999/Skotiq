@@ -20,7 +20,7 @@ import 'widgets/element_refresh_card.dart';
 import 'widgets/host_catalogs_section.dart';
 import 'widgets/machine_section.dart';
 import 'widgets/settings_widgets.dart'
-    show SettingsFormScope, settingsPagePadding;
+    show SettingsFormScope, SettingsSearchTarget, settingsPagePadding;
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_core/settings.dart' show CatalogsRows;
 
