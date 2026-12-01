@@ -7,6 +7,8 @@ import 'package:skotiq_core/errors.dart' show bridgeErrorSentence;
 
 import 'package:skotiq_remote_protocol/wire.dart';
 
+import 'response_helpers.dart';
+
 /// Operator-readable sentence for an arbitrary thrown object, for handlers
 /// that build their own error body instead of letting the host's error
 /// translation (`errorTranslationMiddleware`) do it.
@@ -14,13 +16,52 @@ import 'package:skotiq_remote_protocol/wire.dart';
 /// `$e` on a bridge error is its debug form, and remote clients
 /// render `message` verbatim — so any handler interpolating a caught backend
 /// error into a user-facing string must route it through here.
-String describeBackendError(Object error) => error is bridge_error.SkotiqError
-    ? _backendErrorReply(error).$2
-    : error.toString();
+String describeBackendError(Object error) =>
+    error is bridge_error.SkotiqError ? _sentence(error) : error.toString();
 
-/// The HTTP status and the operator-readable sentence the host answers a
-/// flutter_rust_bridge [bridge_error.SkotiqError] with.
-///
+/// What the host answers a flutter_rust_bridge [bridge_error.SkotiqError]
+/// with: the HTTP status, the wire code, the operator-readable sentence and
+/// the body layout.
+final class BackendErrorReply {
+  const BackendErrorReply({
+    required this.statusCode,
+    required this.code,
+    required this.message,
+    required this.layout,
+    required this.carriesRequestId,
+    required this.isRefusal,
+  });
+
+  final int statusCode;
+  final String code;
+  final String message;
+  final ApiErrorLayout layout;
+  final bool carriesRequestId;
+
+  /// A state of the rig the caller can act on, with a code of its own.
+  final bool isRefusal;
+
+  Map<String, Object?> body(String requestId) {
+    final json = ApiErrorBody(
+      code: code,
+      message: message,
+      layout: layout,
+      requestId: carriesRequestId ? requestId : null,
+    ).toJson();
+    if (carriesRequestId && layout != ApiErrorLayout.codeAsError) {
+      json['requestId'] = requestId;
+    }
+    return json;
+  }
+
+  Response response(String requestId) =>
+      jsonResponse(body(requestId), statusCode: statusCode);
+}
+
+/// The reply for [error] when it is a bridge error, else null.
+BackendErrorReply? backendErrorReply(Object error) =>
+    error is bridge_error.SkotiqError ? _backendErrorReply(error) : null;
+
 /// The status lets a remote tablet react ("not supported", "not connected",
 /// "bad request") instead of an opaque 500; genuinely internal or driver
 /// faults stay 500. The sentence is the one core's error table gives
@@ -34,60 +75,119 @@ String describeBackendError(Object error) => error is bridge_error.SkotiqError
 /// all-zero, wrong pixel count) is 422: the request was well-formed and the
 /// driver worked, so it is not an internal fault, and a retry-on-5xx client
 /// must not retry a request that cannot succeed until the exposure changes.
-(int, String)? backendErrorReply(Object error) =>
-    error is bridge_error.SkotiqError ? _backendErrorReply(error) : null;
+///
+/// A refusal is an ordinary state of the rig the caller can act on, answered
+/// with its own code. Each guider and DepthLock refusal comes from one route
+/// only, which keeps the body that route has always written.
+BackendErrorReply _backendErrorReply(bridge_error.SkotiqError e) {
+  BackendErrorReply refusal(
+    int statusCode,
+    String code, {
+    String? message,
+    ApiErrorLayout layout = ApiErrorLayout.codeAsError,
+    bool carriesRequestId = true,
+  }) => BackendErrorReply(
+    statusCode: statusCode,
+    code: code,
+    message: message ?? _sentence(e),
+    layout: layout,
+    carriesRequestId: carriesRequestId,
+    isRefusal: true,
+  );
 
-(int, String) _backendErrorReply(bridge_error.SkotiqError e) {
-  final status = switch (e.kind) {
-    bridge_error.ErrorKind.deviceNotFound => 404,
-    bridge_error.ErrorKind.connectionFailed => 502,
-    bridge_error.ErrorKind.notConnected => 409,
-    bridge_error.ErrorKind.disconnected => 409,
-    bridge_error.ErrorKind.hardware => 500,
-    bridge_error.ErrorKind.timeout => 504,
-    bridge_error.ErrorKind.invalidParameter => 400,
-    bridge_error.ErrorKind.invalidInput => 400,
-    bridge_error.ErrorKind.invalidDeviceId => 400,
-    bridge_error.ErrorKind.lightLeak => 400,
-    bridge_error.ErrorKind.operationFailed => 500,
-    bridge_error.ErrorKind.notSupported => 501,
-    bridge_error.ErrorKind.busy => 409,
-    bridge_error.ErrorKind.invalidState => 409,
+  BackendErrorReply plain(int statusCode) => BackendErrorReply(
+    statusCode: statusCode,
+    code: backendErrorCode(statusCode),
+    message: _sentence(e),
+    layout: ApiErrorLayout.errorAsCode,
+    carriesRequestId: true,
+    isRefusal: false,
+  );
+
+  return switch (e.kind) {
+    bridge_error.ErrorKind.deviceNotFound => plain(404),
+    bridge_error.ErrorKind.connectionFailed => plain(502),
+    bridge_error.ErrorKind.notConnected => plain(409),
+    bridge_error.ErrorKind.disconnected => plain(409),
+    bridge_error.ErrorKind.hardware => plain(500),
+    bridge_error.ErrorKind.timeout => plain(504),
+    bridge_error.ErrorKind.invalidParameter => plain(400),
+    bridge_error.ErrorKind.invalidInput => plain(400),
+    bridge_error.ErrorKind.invalidDeviceId => plain(400),
+    bridge_error.ErrorKind.lightLeak => plain(400),
+    bridge_error.ErrorKind.operationFailed => plain(500),
+    bridge_error.ErrorKind.notSupported => plain(501),
+    bridge_error.ErrorKind.busy => plain(409),
+    bridge_error.ErrorKind.invalidState => plain(409),
     // The release routes answer it as 409 run_still_paused first.
-    bridge_error.ErrorKind.runStillPaused => 500,
-    // The handlers that answer a refusal its own way catch it first.
-    bridge_error.ErrorKind.noLockPosition ||
-    bridge_error.ErrorKind.noStarSelected ||
-    bridge_error.ErrorKind.noGuideStarFound ||
+    bridge_error.ErrorKind.runStillPaused => plain(500),
+    bridge_error.ErrorKind.noLockPosition => refusal(
+      409,
+      'no_lock_position',
+      message: 'The guider has no guide-star lock position.',
+      layout: ApiErrorLayout.messageAsError,
+      carriesRequestId: false,
+    ),
+    bridge_error.ErrorKind.noStarSelected => refusal(
+      409,
+      'no_star_selected',
+      message: 'The guider has no guide star selected.',
+      layout: ApiErrorLayout.messageAsError,
+      carriesRequestId: false,
+    ),
+    bridge_error.ErrorKind.noGuideStarFound => refusal(
+      404,
+      'guide_star_not_found',
+      message:
+          'No guide star found in the current frame. Check focus, '
+          'exposure length, and that the guide camera is on sky.',
+    ),
+    bridge_error.ErrorKind.noSequenceLoaded => refusal(
+      409,
+      'no_sequence_loaded',
+      message:
+          'No sequence is loaded. Load one first (POST /api/sequencer/load, '
+          'or open a sequence in the editor) before starting.',
+      layout: ApiErrorLayout.errorAsCode,
+      carriesRequestId: false,
+    ),
+    bridge_error.ErrorKind.depthLockNoSuchGoal => refusal(
+      404,
+      'depthlock_goal_not_found',
+    ),
+    bridge_error.ErrorKind.depthLockStaleRevision => refusal(
+      409,
+      'depthlock_stale_revision',
+    ),
+    bridge_error.ErrorKind.depthLockUnavailable => refusal(
+      503,
+      'depthlock_unavailable',
+    ),
+    // The routes that answer these their own way catch them first.
     bridge_error.ErrorKind.executorNotIdle ||
-    bridge_error.ErrorKind.noSequenceLoaded ||
     bridge_error.ErrorKind.runHeldByAction ||
-    bridge_error.ErrorKind.depthLockNoSuchGoal ||
-    bridge_error.ErrorKind.depthLockStaleRevision ||
-    bridge_error.ErrorKind.depthLockUnavailable ||
     bridge_error.ErrorKind.liveStackMisaligned ||
     bridge_error.ErrorKind.liveStackOtherFilter ||
     bridge_error.ErrorKind.liveStackUnreadable ||
-    bridge_error.ErrorKind.liveStackTooFewReferenceStars => 500,
-    bridge_error.ErrorKind.image => 500,
-    bridge_error.ErrorKind.noImageAvailable => 404,
-    bridge_error.ErrorKind.exposureCancelled => 409,
-    bridge_error.ErrorKind.exposureFailed => 422,
-    bridge_error.ErrorKind.io => 500,
-    bridge_error.ErrorKind.serialization => 500,
-    bridge_error.ErrorKind.internal => 500,
-    bridge_error.ErrorKind.cancelled => 409,
-    bridge_error.ErrorKind.runtimeInitFailed => 500,
+    bridge_error.ErrorKind.liveStackTooFewReferenceStars => plain(500),
+    bridge_error.ErrorKind.image => plain(500),
+    bridge_error.ErrorKind.noImageAvailable => plain(404),
+    bridge_error.ErrorKind.exposureCancelled => plain(409),
+    bridge_error.ErrorKind.exposureFailed => plain(422),
+    bridge_error.ErrorKind.io => plain(500),
+    bridge_error.ErrorKind.serialization => plain(500),
+    bridge_error.ErrorKind.internal => plain(500),
+    bridge_error.ErrorKind.cancelled => plain(409),
+    bridge_error.ErrorKind.runtimeInitFailed => plain(500),
   };
+}
 
-  // A kind whose payload string is empty would otherwise put an empty
-  // `message` on the wire. Never fall back to `e.toString()`: that is the
-  // debug form this function exists to keep off the wire.
+/// A kind whose payload string is empty would otherwise put an empty
+/// `message` on the wire. Never fall back to `e.toString()`: that is the
+/// debug form this function exists to keep off the wire.
+String _sentence(bridge_error.SkotiqError e) {
   final trimmed = bridgeErrorSentence(e).trim();
-  return (
-    status,
-    trimmed.isEmpty ? 'The device reported an unspecified error' : trimmed,
-  );
+  return trimmed.isEmpty ? 'The device reported an unspecified error' : trimmed;
 }
 
 /// The wire `error` code for a mapped backend status.
