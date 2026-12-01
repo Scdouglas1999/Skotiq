@@ -1,6 +1,6 @@
 // Tonight (`/dashboard`): the night-control screen.
 //
-// Composes the four slots of [NightControlLayout] and keeps the PHD2
+// Composes the slots of [NightControlLayout] and keeps the PHD2
 // controller's event subscription alive while it is on screen, a provider
 // whose work runs only while something watches it. The end-of-night request to
 // cap the telescope, the run's two alerts (the recovery offer and a
@@ -26,6 +26,7 @@ import '../../services/night_session/night_recent_solves.dart';
 import 'center/frame_stage.dart' show nightIsBeforeRun;
 import '../../services/run_control/run_control.dart';
 import 'run_warnings_banner.dart';
+import 'setup/night_setup_strip.dart';
 import 'package:skotiq_app/widgets/mount_guard/mount_guard_banner.dart';
 
 class NightControlScreen extends ConsumerWidget {
@@ -60,6 +61,7 @@ class NightControlScreen extends ConsumerWidget {
           ],
         ),
         header: const NightHeaderBar(),
+        setup: const NightSetupStrip(),
         left: const NightLeftColumn(),
         center: const NightCenter(),
         panel: const NightRightPanel(
