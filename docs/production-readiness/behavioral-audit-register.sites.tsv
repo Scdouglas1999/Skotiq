@@ -2561,7 +2561,6 @@ packages/skotiq_core/lib/src/providers/imaging_provider.dart	capturedImageFromDb
 packages/skotiq_core/lib/src/providers/imaging_provider.dart	capturedImageFromDbRow	literal_null_coalesce	1	V0189	offset: row.offset ?? 0,
 packages/skotiq_core/lib/src/providers/import_provider.dart	-	literal_null_coalesce	1	V0243	final catalogId = (row['catalogId'] as String?)?.trim() ?? '';
 packages/skotiq_core/lib/src/providers/import_provider.dart	-	literal_null_coalesce	1	V0243	final name = (row['name'] as String?)?.trim() ?? '';
-packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	LiveStackingNotifier	comment_best_effort	1	V0362	/// Best effort by construction: if the tally cannot be read back the
 packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	_stackErrorText	empty_catch	1	R91-12	} catch (_) {
 packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	_stop	empty_catch	1	R91-12	} catch (_) {
 packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	_applyAcceptedResult	literal_null_coalesce	1	R91-12	: ((previousSnap?.revision ?? 0) + 1);
