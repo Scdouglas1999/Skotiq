@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/equipment/dialogs/profile_editor_dialog.dart';
+import 'package:skotiq_app/widgets/device_lists.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -17,18 +18,22 @@ import '../../harness/mock_database.dart';
 Finder get _saveButton =>
     find.textContaining(RegExp(r'^(Save changes|Create profile)$'));
 
-Future<EquipmentProfileModel> _seedProfile(SkotiqDatabase db) async {
+Future<EquipmentProfileModel> _seedProfile(
+  SkotiqDatabase db, {
+  String? cameraId,
+}) async {
   final dao = db.equipmentProfilesDao;
   final id = await dao.createProfile(
-    const EquipmentProfilesCompanion(
-      name: Value('Binned rig'),
-      telescopeFocalLength: Value(550.0),
-      telescopeAperture: Value(100.0),
-      focalLength: Value(550.0),
-      aperture: Value(100.0),
-      focalRatio: Value(5.5),
-      defaultBinX: Value(2),
-      defaultBinY: Value(1),
+    EquipmentProfilesCompanion(
+      name: const Value('Binned rig'),
+      telescopeFocalLength: const Value(550.0),
+      telescopeAperture: const Value(100.0),
+      focalLength: const Value(550.0),
+      aperture: const Value(100.0),
+      focalRatio: const Value(5.5),
+      defaultBinX: const Value(2),
+      defaultBinY: const Value(1),
+      cameraId: Value(cameraId),
     ),
   );
   final row = await dao.getProfileById(id);
@@ -99,5 +104,47 @@ void main() {
     final saved = await db.equipmentProfilesDao.getProfileById(profile.id!);
     expect(saved!.name, 'Binned rig 2');
     expect((saved.defaultBinX, saved.defaultBinY), (2, 1));
+  });
+
+  testWidgets('binning offers what the profile\'s connected camera takes',
+      (tester) async {
+    final db = mockDatabase();
+    addTearDown(db.close);
+    final profile = await _seedProfile(db, cameraId: 'cam-1');
+
+    await _openEditor(
+      tester,
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        connectedCameraCapabilitiesProvider.overrideWith(
+          (ref, id) => id == 'cam-1'
+              ? const CameraCapabilities(
+                  maxWidth: 4656,
+                  maxHeight: 3520,
+                  bitDepth: 16,
+                  canBin: true,
+                  maxBinX: 3,
+                  maxBinY: 2,
+                )
+              : null,
+        ),
+      ],
+      profile: profile,
+    );
+
+    List<String> items(String axis) => tester
+        .widget<SkotiqDropdown>(
+          find.descendant(
+            of: find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.label == axis,
+              skipOffstage: false,
+            ),
+            matching: find.byType(SkotiqDropdown, skipOffstage: false),
+            skipOffstage: false,
+          ),
+        )
+        .items;
+    expect(items('Binning X'), <String>['1', '2', '3']);
+    expect(items('Binning Y'), <String>['1', '2']);
   });
 }

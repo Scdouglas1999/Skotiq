@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_app/screens/settings/widgets/autofocus_settings.dart';
+import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
+import 'package:skotiq_app/widgets/device_lists.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
@@ -19,7 +22,10 @@ class _ConnectedFilterWheelNotifier extends FilterWheelStateNotifier {
   }
 }
 
-Future<HarnessHandle> _pumpSettings(WidgetTester tester) async {
+Future<HarnessHandle> _pumpSettings(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   final database = mockDatabase();
   await database.settingsDao.setSetting('af_filter_settings', '{}');
   addTearDown(database.close);
@@ -33,6 +39,7 @@ Future<HarnessHandle> _pumpSettings(WidgetTester tester) async {
       filterWheelStateProvider.overrideWith(
         _ConnectedFilterWheelNotifier.new,
       ),
+      ...overrides,
     ],
   );
 }
@@ -87,5 +94,52 @@ void main() {
       0.1,
     );
     expect(tester.widget<TextField>(field).controller!.text, '0.1');
+  });
+
+  testWidgets('per-filter binning is what the profile\'s camera takes',
+      (tester) async {
+    await _pumpSettings(
+      tester,
+      overrides: [
+        activeEquipmentProfileProvider.overrideWithValue(
+          const EquipmentProfileModel(name: 'Rig', cameraId: 'cam-1'),
+        ),
+        connectedCameraCapabilitiesProvider.overrideWith(
+          (ref, id) => id == 'cam-1'
+              ? const CameraCapabilities(
+                  maxWidth: 4656,
+                  maxHeight: 3520,
+                  bitDepth: 16,
+                  canBin: true,
+                  maxBinX: 2,
+                  maxBinY: 2,
+                )
+              : null,
+        ),
+      ],
+    );
+    await tester.pump();
+
+    final choices = tester.widgetList<SettingsChoice<int>>(
+      find.byType(SettingsChoice<int>),
+    );
+    expect(choices, isNotEmpty);
+    for (final choice in choices) {
+      expect(choice.values, <int>[1, 2]);
+    }
+  });
+
+  testWidgets('without the profile\'s camera every binning is offered',
+      (tester) async {
+    await _pumpSettings(tester);
+    await tester.pump();
+
+    final choices = tester.widgetList<SettingsChoice<int>>(
+      find.byType(SettingsChoice<int>),
+    );
+    expect(choices, isNotEmpty);
+    for (final choice in choices) {
+      expect(choice.values, kFallbackBinFactors);
+    }
   });
 }

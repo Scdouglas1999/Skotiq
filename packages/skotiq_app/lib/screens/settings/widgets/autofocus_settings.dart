@@ -8,6 +8,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../widgets/device_lists.dart';
 import 'settings_widgets.dart';
 part 'autofocus_settings/filter_settings_row.dart';
 part 'autofocus_settings/filter_settings_mobile_card.dart';

@@ -29,7 +29,6 @@ class _FilterAfFields {
   final bool flexibleDropdowns;
 
   static const _defaultFilter = 'Default';
-  static const _binnings = [1, 2, 3, 4];
 
   Widget _cell<T>({
     required String id,
@@ -105,13 +104,28 @@ class _FilterAfFields {
         ),
       );
 
-  Widget get binning => SettingsChoice<int>(
-        value: config.binning,
-        values: _binnings,
-        labelOf: (bin) => '${bin}x$bin',
-        flexible: flexibleDropdowns,
-        onChanged: (bin) =>
-            onConfigChanged((current) => current.copyWith(binning: bin)),
+  /// The binnings the profile's camera takes while it is connected; the
+  /// full list otherwise, and a saved binning stays listed either way.
+  Widget get binning => Consumer(
+        builder: (context, ref, _) {
+          final cameraId = ref.watch(
+            activeEquipmentProfileProvider.select((p) => p?.cameraId),
+          );
+          final binnings = withCurrent(
+            cameraSquareBinFactors(
+              ref.watch(connectedCameraCapabilitiesProvider(cameraId)),
+            ),
+            config.binning,
+          );
+          return SettingsChoice<int>(
+            value: config.binning,
+            values: binnings,
+            labelOf: (bin) => '${bin}x$bin',
+            flexible: flexibleDropdowns,
+            onChanged: (bin) =>
+                onConfigChanged((current) => current.copyWith(binning: bin)),
+          );
+        },
       );
 }
 

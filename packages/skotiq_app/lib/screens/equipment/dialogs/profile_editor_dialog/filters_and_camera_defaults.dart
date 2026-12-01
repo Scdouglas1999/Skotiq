@@ -2,9 +2,6 @@
 
 part of '../profile_editor_dialog.dart';
 
-/// The binning factors this editor offers on each axis.
-const List<int> _binningFactors = [1, 2, 3, 4];
-
 const double _recommendationLabelWidth = 104;
 
 const double _autoDetectNoteMaxWidth = 240;
@@ -188,7 +185,11 @@ extension _ProfileEditorFiltersAndCameraDefaults on _ProfileEditorDialogState {
                     label: 'Binning X',
                     child: SkotiqDropdown(
                       value: _binX.toString(),
-                      items: [for (final b in _binningFactors) b.toString()],
+                      items: [
+                        for (final b
+                            in withCurrent(_profileBinAxes()?.x, _binX))
+                          b.toString(),
+                      ],
                       onChanged: (v) {
                         if (v == null) return;
                         setState(() => _binX = int.parse(v));
@@ -210,7 +211,11 @@ extension _ProfileEditorFiltersAndCameraDefaults on _ProfileEditorDialogState {
                     label: 'Binning Y',
                     child: SkotiqDropdown(
                       value: _binY.toString(),
-                      items: [for (final b in _binningFactors) b.toString()],
+                      items: [
+                        for (final b
+                            in withCurrent(_profileBinAxes()?.y, _binY))
+                          b.toString(),
+                      ],
                       onChanged: (v) {
                         if (v == null) return;
                         setState(() => _binY = int.parse(v));
@@ -291,6 +296,12 @@ extension _ProfileEditorFiltersAndCameraDefaults on _ProfileEditorDialogState {
         : const GainSensitivity();
   }
 
+  /// The binnings per axis of this profile's camera while it is the one
+  /// connected; null otherwise, and the editor then offers its own list.
+  ({List<int> x, List<int> y})? _profileBinAxes() => cameraBinAxes(
+        ref.watch(connectedCameraCapabilitiesProvider(_cameraId)),
+      );
+
   /// Build the auto-detect button row.
   ///
   /// The button is enabled only when the user has selected (or auto-populated)
@@ -365,10 +376,13 @@ extension _ProfileEditorFiltersAndCameraDefaults on _ProfileEditorDialogState {
     setState(() {
       _gainController.text = preset.recommendedGain.toString();
       _offsetController.text = preset.recommendedOffset.toString();
-      if (_binningFactors.contains(preset.recommendedBinX)) {
+      final axes = cameraBinAxes(
+        ref.read(connectedCameraCapabilitiesProvider(_cameraId)),
+      );
+      if ((axes?.x ?? kFallbackBinFactors).contains(preset.recommendedBinX)) {
         _binX = preset.recommendedBinX;
       }
-      if (_binningFactors.contains(preset.recommendedBinY)) {
+      if ((axes?.y ?? kFallbackBinFactors).contains(preset.recommendedBinY)) {
         _binY = preset.recommendedBinY;
       }
       final coolingTemp = preset.recommendedCoolingTempC;
