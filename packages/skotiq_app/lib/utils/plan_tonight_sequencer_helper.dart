@@ -1,9 +1,9 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:uuid/uuid.dart';
 import '../widgets/auto_build_options_dialog.dart';
 import 'held_future.dart';
@@ -187,7 +187,9 @@ Future<TargetSuggestion> framingTargetSuggestion({
   );
 }
 
-/// Build a [TargetSuggestion] from catalog / planetarium object coordinates.
+/// A catalog or planetarium object as tonight's [TargetSuggestion], scored
+/// by the same scorer as the Planner's
+/// ([TargetSuggestionService.forCatalogObject]).
 Future<TargetSuggestion> catalogTargetSuggestion({
   required WidgetRef ref,
   required String targetName,
@@ -198,7 +200,6 @@ Future<TargetSuggestion> catalogTargetSuggestion({
   double? magnitude,
   double? sizeArcmin,
   String? constellation,
-  ObjectVisibility? visibility,
 }) async {
   final settings = await ref.read(appSettingsProvider.future);
   if (!settings.hasObserverLocation) {
@@ -207,52 +208,6 @@ Future<TargetSuggestion> catalogTargetSuggestion({
       'before building a sequence from the sky chart.',
     );
   }
-
-  final window = ref.read(smartNightServiceProvider).calculateWindow(
-        latitudeDeg: settings.latitude,
-        longitudeDeg: settings.longitude,
-        now: ref.read(clockProvider).instant,
-      );
-
-  // When the target clears and leaves the site's altitude floor, in the
-  // direction it stands, around the middle of the dark window.
-  final floor = ref.read(altitudeFloorProvider);
-  final objectVisibility = visibility ??
-      floor.visibilityAround(
-        raDeg: raHours * 15.0,
-        decDeg: decDegrees,
-        center: window.start.add(window.end.difference(window.start) ~/ 2),
-        latitudeDeg: settings.latitude,
-        longitudeDeg: settings.longitude,
-      );
-  final darkAboveFloor = floor.windowAbove(
-    raDeg: raHours * 15.0,
-    decDeg: decDegrees,
-    from: window.start,
-    until: window.end,
-    latitudeDeg: settings.latitude,
-    longitudeDeg: settings.longitude,
-  );
-
-  final altAz = AstronomyCalculations.objectAltAz(
-    raDeg: raHours * 15.0,
-    decDeg: decDegrees,
-    dt: window.start,
-    latitudeDeg: settings.latitude,
-    longitudeDeg: settings.longitude,
-  );
-
-  final (moonRa, moonDec, _) = AstronomyCalculations.moonPosition(window.start);
-  final moonDistance = AstronomyCalculations.angularSeparation(
-    ra1Deg: raHours * 15.0,
-    dec1Deg: decDegrees,
-    ra2Deg: moonRa,
-    dec2Deg: moonDec,
-  );
-
-  final hoursAbove = darkAboveFloor == null
-      ? 0.0
-      : darkAboveFloor.end.difference(darkAboveFloor.start).inMinutes / 60.0;
 
   // A name or position the catalog knows ("Flaming Star Nebula" is IC 405)
   // reads its type from the catalog, so the filter choice sees what it is.
@@ -277,35 +232,28 @@ Future<TargetSuggestion> catalogTargetSuggestion({
             sizeArcmin: sizeArcmin,
             constellation: constellation,
           );
-  final targetId = libraryTarget.id;
 
-  return TargetSuggestion(
-    targetId: targetId,
-    targetName: targetName,
-    catalogId: catalogId,
-    raHours: raHours,
-    decDegrees: decDegrees,
-    totalScore: 70,
-    objectType: objectType,
-    magnitude: magnitude,
-    sizeArcmin: sizeArcmin,
-    constellation: constellation,
-    visibility: TargetVisibilityInfo(
-      currentAltitude: altAz.$1,
-      currentAzimuth: altAz.$2,
-      transitAltitude: objectVisibility.transitAltitude,
-      riseTime: objectVisibility.riseTime,
-      transitTime: objectVisibility.transitTime,
-      setTime: objectVisibility.setTime,
-      isCircumpolar: objectVisibility.isCircumpolar,
-      neverRises: objectVisibility.neverRises,
-      airmass: AstronomyCalculations.airmass(altAz.$1),
-      moonDistance: moonDistance,
-      peakAltitude: objectVisibility.transitAltitude ?? altAz.$1,
-      peakAltitudeTime: objectVisibility.transitTime,
-      hoursAboveMinAlt: hoursAbove,
-    ),
-  );
+  final suggestion =
+      await ref.read(targetSuggestionServiceProvider).forCatalogObject(
+            target: libraryTarget.copyWith(
+              name: targetName,
+              catalogId: Value(catalogId),
+              ra: raHours,
+              dec: decDegrees,
+              objectType: Value(objectType),
+              magnitude: Value(magnitude),
+              sizeArcmin: Value(sizeArcmin),
+              constellation: Value(constellation),
+            ),
+            latitude: settings.latitude,
+            longitude: settings.longitude,
+            observationTime: ref.read(clockProvider).instant,
+            floor: ref.read(altitudeFloorProvider),
+          );
+  if (suggestion == null) {
+    throw const SmartNightBuildException(smartNightNoDarkWindowMessage);
+  }
+  return suggestion;
 }
 
 Future<bool> addPlanTonightTargetToSequencer({

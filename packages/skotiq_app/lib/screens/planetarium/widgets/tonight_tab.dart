@@ -26,7 +26,6 @@ class TonightTab extends ConsumerWidget {
     WidgetRef ref,
     DeepSkyObject dso,
     String displayName,
-    ObjectVisibility visibility,
   ) async {
     final target = await catalogTargetSuggestion(
       ref: ref,
@@ -38,7 +37,6 @@ class TonightTab extends ConsumerWidget {
       magnitude: dso.magnitude,
       sizeArcmin: dso.sizeArcMin,
       constellation: dso.constellation,
-      visibility: visibility,
     );
     if (!context.mounted) return;
     ref.read(framingProvider.notifier).setTargetSuggestion(target);
@@ -50,7 +48,6 @@ class TonightTab extends ConsumerWidget {
     WidgetRef ref,
     DeepSkyObject dso,
     String displayName,
-    ObjectVisibility visibility,
   ) async {
     final target = await catalogTargetSuggestion(
       ref: ref,
@@ -62,7 +59,6 @@ class TonightTab extends ConsumerWidget {
       magnitude: dso.magnitude,
       sizeArcmin: dso.sizeArcMin,
       constellation: dso.constellation,
-      visibility: visibility,
     );
 
     if (!context.mounted) return;
@@ -396,14 +392,12 @@ class TonightTab extends ConsumerWidget {
                         ref,
                         dso,
                         displayName,
-                        item.visibility,
                       ),
                       onAddToSequencer: () => _addToSequencer(
                         context,
                         ref,
                         dso,
                         displayName,
-                        item.visibility,
                       ),
                     );
                   }).toList(),

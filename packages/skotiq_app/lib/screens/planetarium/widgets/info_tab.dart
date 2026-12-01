@@ -109,7 +109,6 @@ class InfoTab extends ConsumerWidget {
             // suggestion (so Framing can round-trip into Smart Night), set it
             // on the framing provider, then route to the Framing screen.
             final coords = obj.coordinates;
-            final visibility = ref.read(selectedObjectVisibilityProvider);
             final meta = celestialObjectMetadata(obj);
             final target = await catalogTargetSuggestion(
               ref: ref,
@@ -121,7 +120,6 @@ class InfoTab extends ConsumerWidget {
               magnitude: obj.magnitude,
               sizeArcmin: meta.sizeArcmin,
               constellation: meta.constellation,
-              visibility: visibility,
             );
             if (!context.mounted) return;
             ref.read(framingProvider.notifier).setTargetSuggestion(target);
@@ -148,7 +146,6 @@ class InfoTab extends ConsumerWidget {
           },
           onAddToTargets: () async {
             final coords = obj.coordinates;
-            final visibility = ref.read(selectedObjectVisibilityProvider);
             final meta = celestialObjectMetadata(obj);
             final target = await catalogTargetSuggestion(
               ref: ref,
@@ -160,7 +157,6 @@ class InfoTab extends ConsumerWidget {
               magnitude: obj.magnitude,
               sizeArcmin: meta.sizeArcmin,
               constellation: meta.constellation,
-              visibility: visibility,
             );
             if (!context.mounted) return;
             final added = await addPlanTonightTargetToSequencer(

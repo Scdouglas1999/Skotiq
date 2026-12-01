@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_app/utils/plan_tonight_sequencer_helper.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show WarningType;
+import 'package:skotiq_core/database.dart' as ndb;
+import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/settings.dart';
+import 'package:skotiq_core/utils.dart';
+
+import '../../../skotiq_core/test/fakes/fake_target_scoring.dart';
+import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
+
+class _SiteSettings extends AppSettingsNotifier {
+  @override
+  Future<AppSettingsState> build() async =>
+      const AppSettingsState(latitude: 40, longitude: -75);
+}
+
+class _MockLogger extends Mock implements LoggingService {}
+
+/// 20:00 at the site on a November evening.
+final _evening = DateTime.utc(2026, 11, 16, 1);
+
+class _StoppedClock implements Clock {
+  const _StoppedClock(this.at);
+  final DateTime at;
+
+  @override
+  DateTime now() => at.toLocal();
+  @override
+  DateTime nowUtc() => at.toUtc();
+  @override
+  Duration get utcOffset => at.toLocal().timeZoneOffset;
+  @override
+  DateTime fromUtc(DateTime utc) => utc.toLocal();
+}
+
+ndb.DbTarget _row({
+  required int id,
+  required String name,
+  required double ra,
+  required double dec,
+}) =>
+    ndb.DbTarget(
+      id: id,
+      name: name,
+      catalogId: name,
+      objectType: 'Galaxy',
+      ra: ra,
+      dec: dec,
+      minAltitude: 30,
+      priority: 5,
+      totalPlannedSubs: 0,
+      capturedSubs: 0,
+      totalIntegrationSecs: 0,
+      goalIntegrationSecs: 0,
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      isFavorite: false,
+    );
+
+class _Library implements TargetLibraryService {
+  final ensured = <String>[];
+
+  @override
+  Future<ndb.DbTarget> ensureCatalogTarget({
+    required String targetName,
+    required double raHours,
+    required double decDegrees,
+    String? catalogId,
+    String? objectType,
+    String? constellation,
+    double? magnitude,
+    double? sizeArcmin,
+  }) async {
+    ensured.add(targetName);
+    return _row(id: 77, name: targetName, ra: raHours, dec: decDegrees);
+  }
+
+  @override
+  Future<ndb.DbTarget?> findCatalogTarget({
+    required String targetName,
+    required double raHours,
+    required double decDegrees,
+    String? catalogId,
+  }) async =>
+      null;
+
+  @override
+  noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      'Unexpected TargetLibraryService call: ${invocation.memberName}');
+}
+
+const _floor = AltitudeFloor(horizon: null, minimumDeg: 30);
+
+Future<T> _withRef<T>(
+  WidgetTester tester,
+  List<Override> overrides,
+  Future<T> Function(WidgetRef ref) body,
+) async {
+  late WidgetRef captured;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: overrides,
+      child: MaterialApp(
+        home: Consumer(
+          builder: (context, ref, _) {
+            captured = ref;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  return tester.runAsync(() => body(captured)).then((value) => value as T);
+}
+
+void main() {
+  late TargetSuggestionService service;
+  late _Library library;
+
+  setUp(() {
+    service = TargetSuggestionService(
+      loggingService: _MockLogger(),
+      scorer: TargetScorer(FakeTargetScoring()),
+    );
+    library = _Library();
+  });
+
+  List<Override> overrides() => [
+        inMemoryDatabaseOverride(),
+        clockProvider.overrideWithValue(_StoppedClock(_evening)),
+        appSettingsProvider.overrideWith(_SiteSettings.new),
+        altitudeFloorProvider.overrideWithValue(_floor),
+        targetLibraryServiceProvider.overrideWithValue(library),
+        targetSuggestionServiceProvider.overrideWithValue(service),
+      ];
+
+  testWidgets('a target sent from the sky chart has the Planner\'s figures',
+      (tester) async {
+    final fromChart = await _withRef(
+      tester,
+      overrides(),
+      (ref) => catalogTargetSuggestion(
+        ref: ref,
+        targetName: 'M31',
+        raHours: 0.712,
+        decDegrees: 41.2,
+        catalogId: 'M31',
+        objectType: 'Galaxy',
+      ),
+    );
+    final fromPlanner = (await tester.runAsync(
+      () => service.getSuggestionsForTonight(
+        config: const TargetSuggestionConfig(minScore: 0),
+        latitude: 40,
+        longitude: -75,
+        targets: [_row(id: 77, name: 'M31', ra: 0.712, dec: 41.2)],
+        sessions: const [],
+        observationTime: _evening,
+        floor: _floor,
+      ),
+    ))!
+        .single;
+
+    expect(fromChart.totalScore, fromPlanner.totalScore);
+    expect(fromChart.totalScore, isNot(70));
+    expect(fromChart.visibility.aboveFloorFrom, isNotNull);
+    expect(
+      fromChart.visibility.aboveFloorFrom,
+      fromPlanner.visibility.aboveFloorFrom,
+    );
+    expect(
+      fromChart.visibility.aboveFloorUntil,
+      fromPlanner.visibility.aboveFloorUntil,
+    );
+    expect(
+      fromChart.visibility.hoursAboveMinAlt,
+      fromPlanner.visibility.hoursAboveMinAlt,
+    );
+    expect(
+        fromChart.visibility.peakAltitude, fromPlanner.visibility.peakAltitude);
+  });
+
+  testWidgets('a target that never clears the floor tonight scores 0',
+      (tester) async {
+    final suggestion = await _withRef(
+      tester,
+      overrides(),
+      (ref) => catalogTargetSuggestion(
+        ref: ref,
+        targetName: 'Small Magellanic Cloud',
+        raHours: 0.88,
+        decDegrees: -72.8,
+        objectType: 'Galaxy',
+      ),
+    );
+    expect(suggestion.totalScore, 0);
+    expect(suggestion.visibility.hoursAboveMinAlt, 0);
+    expect(suggestion.visibility.peakAltitude, lessThan(0));
+    expect(
+      suggestion.warnings.map((w) => w.type),
+      contains(WarningType.belowHorizon),
+    );
+  });
+}
