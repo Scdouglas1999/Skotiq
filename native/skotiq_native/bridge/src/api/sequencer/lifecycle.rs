@@ -357,7 +357,9 @@ pub fn api_sequencer_has_checkpoint() -> bool {
 /// `Err` when the file cannot be read.
 pub fn api_sequencer_get_checkpoint_info() -> Result<Option<CheckpointInfoApi>, SkotiqError> {
     let executor = skotiq_sequencer::get_executor().blocking_read();
-    let info = executor.get_checkpoint_info().ok().flatten();
+    let info = executor
+        .get_checkpoint_info()
+        .map_err(SkotiqError::operation_failed)?;
     Ok(info.map(|info| CheckpointInfoApi {
         sequence_name: info.sequence_name,
         timestamp: info.timestamp.to_rfc3339(),

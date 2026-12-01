@@ -35,13 +35,14 @@ ContinuableRun _checkpoint({int? runId}) => ContinuableRun(
 
 Future<void> _pumpRows(
   WidgetTester tester, {
-  required ContinuableRun run,
+  required Future<ContinuableRun?> Function() read,
   required List<SequenceRun> runs,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        continuableRunProvider.overrideWith((ref) async => run),
+        continuableRunProvider.overrideWith((ref) => read()),
+        sequenceRunsProvider.overrideWith((ref) => Stream.value(runs)),
       ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,
@@ -78,7 +79,8 @@ void main() {
       _run(1, 'M74 Plan', _at(15, 40)),
       _run(2, 'M74 Plan', _at(16, 20)),
     ];
-    await _pumpRows(tester, run: _checkpoint(runId: 1), runs: runs);
+    await _pumpRows(tester,
+        read: () async => _checkpoint(runId: 1), runs: runs);
 
     expect(_buttonOn(1), findsOneWidget);
     expect(_buttonOn(2), findsNothing);
@@ -88,7 +90,8 @@ void main() {
       (tester) async {
     // The run row's start reads later than the checkpoint's save time.
     final runs = [_run(4, 'M74 Plan', _at(16, 40))];
-    await _pumpRows(tester, run: _checkpoint(runId: 4), runs: runs);
+    await _pumpRows(tester,
+        read: () async => _checkpoint(runId: 4), runs: runs);
 
     expect(_buttonOn(4), findsOneWidget);
   });
@@ -96,8 +99,36 @@ void main() {
   testWidgets('a checkpoint that names no run offers it on no row',
       (tester) async {
     final runs = [_run(1, 'M74 Plan', _at(16, 20))];
-    await _pumpRows(tester, run: _checkpoint(), runs: runs);
+    await _pumpRows(tester, read: () async => _checkpoint(), runs: runs);
 
+    expect(find.text('Continue run'), findsNothing);
+  });
+
+  testWidgets('a checkpoint that cannot be read says so on the newest run',
+      (tester) async {
+    final runs = [
+      _run(1, 'M74 Plan', _at(15, 40)),
+      _run(2, 'M74 Plan', _at(16, 20)),
+    ];
+    await _pumpRows(
+      tester,
+      read: () async => throw StateError('checkpoint file is not valid JSON'),
+      runs: runs,
+    );
+
+    Finder noteOn(int id) => find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Tooltip &&
+                (w.message ?? '').contains(
+                  'Could not read the run checkpoint: checkpoint file is not '
+                  'valid JSON',
+                ),
+          ),
+        );
+    expect(noteOn(2), findsOneWidget);
+    expect(noteOn(1), findsNothing);
     expect(find.text('Continue run'), findsNothing);
   });
 }

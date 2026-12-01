@@ -7,6 +7,14 @@ extension _FilterStep on _QuickStartWizardDialogState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_exposureContextError case final error?) ...[
+          CouldNotReadNote(
+            what: 'the suggested exposures',
+            error: error,
+            consequence: 'The default exposures are used.',
+          ),
+          const SizedBox(height: 12),
+        ],
         if (hasFilters) ...[
           Text(
             'Quick presets',

@@ -84,10 +84,17 @@ class _QuickStartCheckerState extends ConsumerState<QuickStartChecker> {
     }
   }
 
+  /// The continuable run, or null when there is none or its checkpoint
+  /// cannot be read; every interrupted session is then listed.
   Future<ContinuableRun?> _continuableRun(SkotiqBackend host) async {
     try {
       return await readContinuableRun(host);
-    } catch (_) {
+    } catch (e) {
+      ref.read(loggingServiceProvider).warning(
+            'Could not read the run checkpoint ($e); listing every '
+            'interrupted session',
+            source: 'QuickStart',
+          );
       return null;
     }
   }

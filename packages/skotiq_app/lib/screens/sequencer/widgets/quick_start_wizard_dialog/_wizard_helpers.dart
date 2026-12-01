@@ -106,7 +106,9 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     final SmartNightExposureContext? context;
     try {
       context = await ref.read(smartNightExposureContextProvider.future);
-    } catch (_) {
+    } catch (e) {
+      if (host.isStale) return;
+      setState(() => _exposureContextError = e);
       return;
     }
     if (host.isStale || context == null) return;

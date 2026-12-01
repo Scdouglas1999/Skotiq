@@ -28,6 +28,7 @@ import 'package:uuid/uuid.dart';
 import '../../../utils/open_in_editor.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../utils/authority_bound_dialog.dart';
+import '../../../widgets/could_not_read_note.dart';
 import '../sequencer_screen.dart';
 
 part 'quick_start_wizard_dialog/_wizard_shell.dart';
@@ -226,6 +227,10 @@ class _QuickStartWizardDialogState extends ConsumerState<QuickStartWizardDialog>
   List<_FilterExposureConfig> _filterConfigs = [];
   _ExposurePreset _selectedPreset = _ExposurePreset.custom;
   SmartNightExposureContext? _exposureContext;
+
+  /// Why the suggested exposures could not be read; the filter step says so
+  /// and keeps the default exposures.
+  Object? _exposureContextError;
   int _loopCount = _kWizardExposureCountFallback;
 
   // Persistent text controllers for the numeric fields. Recreating these
