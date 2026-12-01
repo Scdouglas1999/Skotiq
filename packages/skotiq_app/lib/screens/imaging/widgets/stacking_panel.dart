@@ -472,10 +472,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   int? _pickedStackSessionId;
 
   /// The sessions Stack & Share can pick from when no run is imaging: those
-  /// that took frames, newest first. A run's own session is the only choice
-  /// while it images, and a client cannot run Stack & Share at all.
+  /// that took frames, newest first (the host's on a linked client). A run's
+  /// own session is the only choice while it images.
   List<ImagingSession> _pickableStackSessions() {
-    if (ref.read(isRemoteClientProvider)) return const [];
     if (ref.read(sessionStateProvider).dbSessionId != null) return const [];
     final sessions = ref.read(allSessionsProvider).valueOrNull ?? const [];
     return [
@@ -508,12 +507,6 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   /// [ErrorDialog] rather than silently opening an empty launcher.
   Future<void> _openStackAndShare(int sessionId) async {
     if (_isOpeningStackAndShare) return;
-    if (ref.read(isRemoteClientProvider)) {
-      context.showInfoSnackBar(
-        'Stack & Share must be run on the imaging host in this release.',
-      );
-      return;
-    }
     final opening = _stackAndShareOpenings.beginLatest();
     setState(() => _isOpeningStackAndShare = true);
 
@@ -679,7 +672,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                 isRemoteMode: stacksOnHost,
                 onSessionPicked: (id) =>
                     setState(() => _pickedStackSessionId = id),
-                onPressed: stackSessionId == null || stacksOnHost
+                onPressed: stackSessionId == null
                     ? null
                     : () => _openStackAndShare(stackSessionId),
               ),

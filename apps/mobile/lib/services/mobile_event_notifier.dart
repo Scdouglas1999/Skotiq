@@ -313,6 +313,7 @@ class MobileEventNotifier {
     JobOperation.postSessionMasterAccumulate => 'Dawn processing failed',
     JobOperation.mosaicIntegrate ||
     JobOperation.mosaicStitch => 'Mosaic processing failed',
+    JobOperation.stackAndShare => 'Stack & Share failed',
     JobOperation.updateCheck ||
     JobOperation.updateDownload ||
     JobOperation.updateApply ||

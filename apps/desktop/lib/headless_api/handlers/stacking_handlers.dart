@@ -149,7 +149,7 @@ class StackingHandlers implements RouteSource {
     // rather than forcing clients to POST a bare `{}`.
     final payload = await readJsonObjectOrEmpty(request);
     final requestedConfig =
-        _configFromJson(optionalObject(payload, 'config'), defaults: _config) ??
+        configFromJson(optionalObject(payload, 'config'), defaults: _config) ??
         _config;
     final rawReferencePath = optionalString(
       payload,
@@ -544,7 +544,7 @@ class StackingHandlers implements RouteSource {
   /// that refuses them fails the request.
   Future<Response> handleUpdateConfig(Request request) async {
     final payload = await readJsonObject(request);
-    final parsed = _configFromJson(
+    final parsed = configFromJson(
       optionalObject(payload, 'config'),
       defaults: _config,
     );
@@ -751,7 +751,9 @@ class StackingHandlers implements RouteSource {
     return null;
   }
 
-  LiveStackingConfig? _configFromJson(
+  /// The `config` object of a stacking request over [defaults]; a key the
+  /// client does not send keeps its default.
+  static LiveStackingConfig? configFromJson(
     Map<String, dynamic>? json, {
     required LiveStackingConfig defaults,
   }) {

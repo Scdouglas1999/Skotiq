@@ -75,6 +75,10 @@ class Job {
   /// toasts and the dashboard's job-status panel.
   final String? progressMessage;
 
+  /// The operation's own account of its progress (phase, counts), for a job
+  /// whose progress is more than [progress] and [progressMessage].
+  final Map<String, Object?>? progressDetail;
+
   /// Populated when [state] == succeeded. Contains the operation's result
   /// payload (autofocus best-position, plate-solve coordinates, etc.).
   /// Wire shape is operation-specific — clients dispatch on [operation].
@@ -95,6 +99,7 @@ class Job {
     required this.state,
     this.progress,
     this.progressMessage,
+    this.progressDetail,
     this.result,
     this.error,
   });
@@ -104,6 +109,7 @@ class Job {
     JobState? state,
     double? progress,
     String? progressMessage,
+    Map<String, Object?>? progressDetail,
     Map<String, Object?>? result,
     Map<String, Object?>? error,
     bool clearProgress = false,
@@ -121,6 +127,7 @@ class Job {
       progressMessage: clearProgressMessage
           ? null
           : (progressMessage ?? this.progressMessage),
+      progressDetail: progressDetail ?? this.progressDetail,
       result: result ?? this.result,
       error: error ?? this.error,
     );
@@ -137,6 +144,7 @@ class Job {
     updatedAt: updatedAt,
     progress: progress,
     progressMessage: progressMessage,
+    progressDetail: progressDetail,
     result: result,
     error: error,
   ).toJson();
@@ -152,8 +160,13 @@ class Job {
 abstract class JobProgressSink {
   /// Push a progress update. [progress] must be in `[0.0, 1.0]` or null.
   /// [message] is free-form and may be null when only the percentage is
-  /// known.
-  void update(double? progress, String? message);
+  /// known. [detail] is the operation's own account, kept until the next
+  /// detail.
+  void update(
+    double? progress,
+    String? message, {
+    Map<String, Object?>? detail,
+  });
 }
 
 /// Cooperative cancellation token handed to the work callback. The work
@@ -207,8 +220,12 @@ class _JobProgressSink implements JobProgressSink {
   _JobProgressSink(this._manager, this._jobId);
 
   @override
-  void update(double? progress, String? message) {
-    _manager._recordProgress(_jobId, progress, message);
+  void update(
+    double? progress,
+    String? message, {
+    Map<String, Object?>? detail,
+  }) {
+    _manager._recordProgress(_jobId, progress, message, detail);
   }
 }
 
@@ -387,7 +404,12 @@ class JobManager {
     }
   }
 
-  void _recordProgress(String jobId, double? progress, String? message) {
+  void _recordProgress(
+    String jobId,
+    double? progress,
+    String? message,
+    Map<String, Object?>? detail,
+  ) {
     final job = _jobs[jobId];
     if (job == null) return;
     if (job.state.isTerminal) return;
@@ -395,6 +417,7 @@ class JobManager {
       updatedAt: _now(),
       progress: progress,
       progressMessage: message,
+      progressDetail: detail,
       clearProgress: progress == null,
       clearProgressMessage: message == null,
     );
@@ -578,6 +601,7 @@ class JobManager {
         'state': job.state.wireName,
         if (job.progress != null) 'progress': job.progress,
         if (job.progressMessage != null) 'message': job.progressMessage,
+        if (job.progressDetail != null) 'progressDetail': job.progressDetail,
         if (job.result != null) 'result': job.result,
         if (job.error != null) 'error': job.error,
       },

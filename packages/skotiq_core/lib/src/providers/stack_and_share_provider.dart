@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
+import 'package:skotiq_remote_protocol/codec.dart' show enumFromWire;
 
 import 'linked_host.dart';
 import '../errors/error_text.dart';
@@ -22,18 +23,27 @@ import '../models/backend/remote_stacked_result.dart';
 
 /// Why a Stack & Share run failed, for a failure whose cause the operator can
 /// act on.
+///
+/// [wire] is the error code of a failed `stacking.stack-and-share` job.
 enum StackAndShareFailureKind {
   /// A live stack holds the stacking engine.
-  liveStackActive,
+  liveStackActive('live_stack_active'),
 
   /// No light frame of the session passed the selection gates.
-  noLights,
+  noLights(noLightsToStackCode),
 
   /// The reference frame holds fewer stars than alignment needs.
-  referenceTooFewStars,
+  referenceTooFewStars('reference_too_few_stars'),
 
   /// The stacker refused every frame but the reference.
-  allFramesRejected,
+  allFramesRejected('all_frames_rejected');
+
+  const StackAndShareFailureKind(this.wire);
+
+  final String wire;
+
+  static StackAndShareFailureKind? fromWire(String? wire) =>
+      enumFromWire(values, wire, word: (kind) => kind.wire);
 }
 
 /// The kind of a failed run's [error], or null for a failure with no named
@@ -45,6 +55,8 @@ StackAndShareFailureKind? stackAndShareFailureKindOf(Object error) =>
       NoLightsToStackException() => StackAndShareFailureKind.noLights,
       StackAndShareAllFramesRejectedException() =>
         StackAndShareFailureKind.allFramesRejected,
+      StackAndShareHostFailure(:final code) =>
+        StackAndShareFailureKind.fromWire(code),
       _ when liveStackReferenceRefusalOf(error) != null =>
         StackAndShareFailureKind.referenceTooFewStars,
       _ => null,
@@ -220,7 +232,7 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
         resultWidth: raw?.width ?? result.width,
         resultHeight: raw?.height ?? result.height,
         resultMono: raw?.data,
-        resultChannels: raw?.channels ?? 1,
+        resultChannels: raw?.channels ?? result.channels,
         resultRgba: run.rgba?.rgba,
       );
       _ref.invalidate(recentStackedResultsProvider);

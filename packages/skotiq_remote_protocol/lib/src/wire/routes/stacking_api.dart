@@ -67,7 +67,14 @@ enum StackingApi implements ApiEndpoint {
       '/api/stacking/results/<resultId>',
       resource: ApiResource.system,
     ),
-  );
+  ),
+  shareSelection(
+    ApiRoute.post(
+      '/api/stacking/share/selection',
+      resource: ApiResource.system,
+    ),
+  ),
+  shareRun(ApiRoute.post('/api/stacking/share', resource: ApiResource.system));
 
   const StackingApi(this.route);
 

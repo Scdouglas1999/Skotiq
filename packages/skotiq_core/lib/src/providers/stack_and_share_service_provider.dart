@@ -39,7 +39,10 @@ final stackAndShareRunnerProvider = hostRoleProvider<StackAndShareRunner>(
     service: ref.watch(stackAndShareServiceProvider),
     selector: () => ref.read(stackLightSelectorProvider),
   ),
-  linked: (ref, host) => const LinkedStackAndShareRunner(),
+  linked: (ref, host) => LinkedStackAndShareRunner(
+    host: host.stackAndShare,
+    results: host.liveStack,
+  ),
   name: 'stackAndShareRunnerProvider',
 );
 
