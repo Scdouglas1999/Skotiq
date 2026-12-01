@@ -175,10 +175,6 @@ extension _ConnectedDeviceMotionDialogs on _ConnectedDeviceCardState {
     final rotatorState = ref.read(rotatorStateProvider);
     var angleText = rotatorState.position?.toStringAsFixed(1) ?? '0.0';
 
-    // Resolve the rotator's valid absolute-angle range from its reported
-    // capabilities (mirrors rotator_panel.dart). Fall back to a full 0..360
-    // turn when the driver does not advertise bounds, and treat an inverted
-    // or degenerate range (min >= max) as missing data — also 0..360.
     RotatorCapabilities? caps;
     final rotatorId = rotatorState.deviceId;
     if (rotatorId != null && rotatorId.isNotEmpty) {
@@ -193,11 +189,9 @@ extension _ConnectedDeviceMotionDialogs on _ConnectedDeviceCardState {
     if (!context.mounted) {
       return;
     }
-    final rawMin = caps?.minAngleDeg ?? 0.0;
-    final rawMax = caps?.maxAngleDeg ?? 360.0;
-    final hasValidRange = rawMin.isFinite && rawMax.isFinite && rawMin < rawMax;
-    final minAngle = hasValidRange ? rawMin : 0.0;
-    final maxAngle = hasValidRange ? rawMax : 360.0;
+    final range = rotatorAngleRange(caps);
+    final minAngle = range.min;
+    final maxAngle = range.max;
     final canHalt = caps?.canHalt == true;
     String formatBound(double value) => value == value.roundToDouble()
         ? value.toStringAsFixed(0)

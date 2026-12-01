@@ -162,21 +162,12 @@ class RotatorController {
           'This rotator does not support absolute positioning.',
         );
       }
-      final min = capabilities?.minAngleDeg;
-      final max = capabilities?.maxAngleDeg;
-      final hasDriverRange =
-          min != null &&
-          max != null &&
-          min.isFinite &&
-          max.isFinite &&
-          min < max;
-      final lower = hasDriverRange ? min : 0.0;
-      final upper = hasDriverRange ? max : 360.0;
-      if (angle < lower || angle > upper) {
+      final range = rotatorAngleRange(capabilities);
+      if (angle < range.min || angle > range.max) {
         throw RangeError.value(
           angle,
           'angle',
-          'Must be between $lower and $upper degrees',
+          'Must be between ${range.min} and ${range.max} degrees',
         );
       }
 

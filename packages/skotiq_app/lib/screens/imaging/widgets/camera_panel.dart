@@ -10,7 +10,6 @@ import 'package:skotiq_core/providers.dart';
 import '../../../utils/cooled_camera_guard.dart' show warmupOutcomeMessage;
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/help/field_help_copy.dart';
-import '../../../widgets/device_lists.dart';
 import '../../../widgets/sensitivity_field.dart';
 import 'panel_widgets.dart';
 import 'retained_captures_section.dart';

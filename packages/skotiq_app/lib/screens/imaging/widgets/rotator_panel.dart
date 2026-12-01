@@ -58,23 +58,13 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
       _rotatorState.connectionState == DeviceConnectionState.connected;
   bool get _isMoving => _rotatorState.isMoving;
 
-  /// Resolves the rotator's valid absolute-angle range from its reported
-  /// capabilities, falling back to a full 0..360 turn when the driver does
-  /// not advertise bounds. An inverted or degenerate range (min >= max) is
-  /// treated as missing data and also falls back to 0..360.
-  ({double min, double max}) _angleRange() {
-    final caps = ref
-        .read(equipmentRotatorCapabilitiesProvider(
-          _rotatorState.deviceId ?? '',
-        ))
-        .valueOrNull;
-    final min = caps?.minAngleDeg ?? 0.0;
-    final max = caps?.maxAngleDeg ?? 360.0;
-    if (!min.isFinite || !max.isFinite || min >= max) {
-      return (min: 0.0, max: 360.0);
-    }
-    return (min: min, max: max);
-  }
+  ({double min, double max}) _angleRange() => rotatorAngleRange(
+        ref
+            .read(equipmentRotatorCapabilitiesProvider(
+              _rotatorState.deviceId ?? '',
+            ))
+            .valueOrNull,
+      );
 
   Future<void> _moveRelative(double delta) async {
     if (_isMoving || _isCommandInFlight) return;
