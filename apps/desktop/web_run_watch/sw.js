@@ -28,6 +28,7 @@ const SHELL_FILES = [
   '/run-watch/js/wire-errors.js',
   '/run-watch/js/run-state.js',
   '/run-watch/js/routes.js',
+  '/run-watch/js/client.js',
   '/run-watch/js/run-watch.js',
   '/run-watch/manifest.json',
   '/run-watch/icons/icon.svg',

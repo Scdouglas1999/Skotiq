@@ -20,6 +20,7 @@ const PAGES = {
     'web_dashboard/js/app.js',
   ],
   'run watch': [
+    'web_common/client.js',
     'web_run_watch/js/wire-events.js',
     'web_run_watch/js/run-watch.js',
   ],

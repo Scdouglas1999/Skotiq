@@ -13,6 +13,7 @@ const path = require('node:path');
 const test = require('node:test');
 require('./load_wire_errors');
 require('./load_run_state');
+const { ROUTES_SOURCE } = require('./load_routes');
 
 const { makeDocument } = require('./dom_shim');
 
@@ -20,7 +21,9 @@ const RUN_WATCH = path.join(__dirname, '..', '..', 'web_run_watch');
 // The page loads the generated table of event types first.
 const WIRE_EVENTS_SOURCE =
   fs.readFileSync(path.join(RUN_WATCH, 'js', 'wire-events.js'), 'utf8');
-const SOURCE = WIRE_EVENTS_SOURCE +
+// Then the route table and the shared browser client.
+const SOURCE = WIRE_EVENTS_SOURCE + ROUTES_SOURCE +
+  fs.readFileSync(path.join(RUN_WATCH, '..', 'web_common', 'client.js'), 'utf8') +
   fs.readFileSync(path.join(RUN_WATCH, 'js', 'run-watch.js'), 'utf8');
 const SENT_EVENT_TYPES = new Set(
   // eslint-disable-next-line no-new-func
@@ -116,7 +119,8 @@ function loadRunWatch(overrides) {
   isLinkStale,
   noteLinkOk,
   noteLinkFailure,
-  retryAfterSecsFrom,
+  retryAfterSecsFrom: async (res) => SkotiqClient.retryAfterSecs(
+    await SkotiqClient.readJsonCopy(res), res.headers.get('retry-after')),
   apiFetch,
   setToken,
   tokenWasEverAccepted,
@@ -158,12 +162,15 @@ function loadRunWatch(overrides) {
   applyPushOption,
   readOpts: loadOpts,
   pokeOpts: saveOpts,
-  peek: () => ({ lastSnapshotAt, linkFailure, rateLimitedUntil, lastKnownState }),
+  peek: () => ({
+    lastSnapshotAt, linkFailure, rateLimitedUntil: client._rateLimitedUntil,
+    lastKnownState,
+  }),
   poke: (o) => {
     if (o.lastSnapshotAt !== undefined) lastSnapshotAt = o.lastSnapshotAt;
     if (o.sessionStartedAt !== undefined) sessionStartedAt = o.sessionStartedAt;
     if (o.linkFailure !== undefined) linkFailure = o.linkFailure;
-    if (o.rateLimitedUntil !== undefined) rateLimitedUntil = o.rateLimitedUntil;
+    if (o.rateLimitedUntil !== undefined) client._rateLimitedUntil = o.rateLimitedUntil;
   },
 };`;
 
@@ -460,7 +467,7 @@ test('a control reports the server refusal instead of a success toast', async ()
       json: async () => answers.body,
     }),
   });
-  await api.sequencerAction('/api/sequencer/stop', 'Stop');
+  await api.sequencerAction('SequencerApi.stop', 'Stop');
   const toasts = doc.getElementById('toast-region').children.map((c) => ({
     text: c.textContent, cls: c.className,
   }));
@@ -470,7 +477,7 @@ test('a control reports the server refusal instead of a success toast', async ()
     'a refusal must not be styled as a success');
 
   answers.body = { commandId: 'y', status: 'stopped', wasRunning: true };
-  await api.sequencerAction('/api/sequencer/stop', 'Stop');
+  await api.sequencerAction('SequencerApi.stop', 'Stop');
   const after = doc.getElementById('toast-region').children;
   assert.equal(after[after.length - 1].textContent, 'Stop accepted');
 });
@@ -499,14 +506,14 @@ test('a 429 is honoured as a retry window, not printed', async () => {
   });
 
   await assert.rejects(
-    () => api.apiFetch('/api/run-watch/snapshot'),
+    () => api.apiFetch('RunWatchApi.snapshot'),
     (e) => e.kind === 'rate_limited' && e.detail.retryAfterSecs === 3,
   );
   assert.equal(calls, 1);
 
   // Inside the window the gate refuses locally: no second request is sent.
   await assert.rejects(
-    () => api.apiFetch('/api/run-watch/snapshot'),
+    () => api.apiFetch('RunWatchApi.snapshot'),
     (e) => e.kind === 'rate_limited',
   );
   assert.equal(calls, 1, 'the page must not re-fire inside the retry window');
@@ -796,7 +803,7 @@ test('a refused control reports the refusal in the server\'s own words',
         }),
       }),
     });
-    await api.sequencerAction('/api/sequencer/pause', 'Pause');
+    await api.sequencerAction('SequencerApi.pause', 'Pause');
     const toasts = doc.getElementById('toast-region').children;
     assert.equal(toasts.length, 1);
     assert.equal(toasts[0].textContent,
@@ -818,7 +825,7 @@ test('a control that genuinely failed still reads as a failure', async () => {
       }),
     }),
   });
-  await api.sequencerAction('/api/sequencer/pause', 'Pause');
+  await api.sequencerAction('SequencerApi.pause', 'Pause');
   const toasts = doc.getElementById('toast-region').children;
   assert.equal(toasts.length, 1);
   assert.match(toasts[0].textContent, /^Pause failed: Cannot pause/);
@@ -928,7 +935,7 @@ test('a rejected pairing says what happened and what to do next', async () => {
   api.setToken('a-token-the-desktop-revoked', true);
 
   await assert.rejects(
-    () => api.apiFetch('/api/run-watch/snapshot'),
+    () => api.apiFetch('RunWatchApi.snapshot'),
     (e) => e.kind === 'auth_required',
   );
 
@@ -954,7 +961,7 @@ test('a token that was never accepted is not called a revoked pairing', async ()
   assert.equal(api.tokenWasEverAccepted(), false);
 
   await assert.rejects(
-    () => api.apiFetch('/api/run-watch/snapshot'),
+    () => api.apiFetch('RunWatchApi.snapshot'),
     (e) => e.kind === 'auth_required',
   );
 
@@ -992,13 +999,13 @@ test('a typed token the desktop accepted earns the revoked sentence later', asyn
   });
   api.setToken('typed-but-it-worked', false);
 
-  await api.apiFetch('/api/run-watch/snapshot');
+  await api.apiFetch('RunWatchApi.snapshot');
   assert.equal(api.tokenWasEverAccepted(), true,
     'a 2xx carrying the credential is the desktop honouring it');
 
   refuse = true;
   await assert.rejects(
-    () => api.apiFetch('/api/run-watch/snapshot'),
+    () => api.apiFetch('RunWatchApi.snapshot'),
     (e) => e.kind === 'auth_required',
   );
   assert.match(doc.getElementById('pair-status').textContent, /no longer accepted/);
@@ -1590,9 +1597,9 @@ test('concurrent refusals do not rewrite the first one\'s account', async () => 
   api.setToken('a-pairing-the-desktop-revoked', true);
 
   const refusals = [
-    api.apiFetch('/api/run-watch/snapshot'),
-    api.apiFetch('/api/run-watch/frame-thumbnail'),
-    api.apiFetch('/api/run-watch/snapshot'),
+    api.apiFetch('RunWatchApi.snapshot'),
+    api.apiFetch('RunWatchApi.frameThumbnail'),
+    api.apiFetch('RunWatchApi.snapshot'),
   ];
   for (const r of refusals) {
     await assert.rejects(() => r, (e) => e.kind === 'auth_required');
@@ -1902,10 +1909,11 @@ test('an HttpOnly session the server confirms opens the run, with no bearer', as
   assert.ok(!cred.effective, 'the cookie is HttpOnly — there is no bearer to hold');
 
   // A write on the cookie path must echo the CSRF token the server bound to it.
-  await api.apiFetch('/api/sequencer/pause', { method: 'POST' });
+  await api.apiFetch('SequencerApi.pause');
   const write = seen[seen.length - 1];
-  assert.equal(write.opts.headers.get('X-Skotiq-CSRF'), 'csrf-abc');
-  assert.equal(write.opts.headers.get('Authorization'), null);
+  const sent = new Headers(write.opts.headers);
+  assert.equal(sent.get('X-Skotiq-CSRF'), 'csrf-abc');
+  assert.equal(sent.get('Authorization'), null);
   assert.equal(write.opts.credentials, 'same-origin');
 });
 
@@ -2315,7 +2323,7 @@ test('a scope refusal keeps the credential and the viewer on the run', async () 
   doc.getElementById('pair-screen').classList.add('hidden');
 
   await assert.rejects(
-    () => api.apiFetch('/api/sequencer/pause', { method: 'POST' }),
+    () => api.apiFetch('SequencerApi.pause'),
     (e) => e.kind === 'scope_denied',
   );
 
@@ -2340,7 +2348,7 @@ test('a 401 still tears the credential down and says why', async () => {
   api.setToken('a-token-the-rig-stopped-accepting', true);
 
   await assert.rejects(
-    () => api.apiFetch('/api/run-watch/snapshot'),
+    () => api.apiFetch('RunWatchApi.snapshot'),
     (e) => e.kind === 'auth_required',
   );
   assert.equal(api.peekCredential().effective, null);
@@ -2363,7 +2371,7 @@ test('a 403 that names no capability is still a credential refusal', async () =>
   api.setToken('a-token-the-rig-does-not-know', true);
 
   await assert.rejects(
-    () => api.apiFetch('/api/run-watch/snapshot'),
+    () => api.apiFetch('RunWatchApi.snapshot'),
     (e) => e.kind === 'auth_required',
   );
   assert.equal(api.peekCredential().effective, null);
@@ -2376,7 +2384,7 @@ test('a refused control names its refusal on the control and in a toast', async 
   });
   api.setToken('a-valid-read-only-token', true);
 
-  await api.sequencerAction('/api/sequencer/pause', 'Pause');
+  await api.sequencerAction('SequencerApi.pause', 'Pause');
 
   const btn = doc.getElementById('btn-pause');
   assert.equal(btn.disabled, true,
