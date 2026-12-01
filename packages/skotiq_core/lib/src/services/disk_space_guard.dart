@@ -387,18 +387,35 @@ class DiskSpaceGuardService {
     required void Function(DiskSpaceWatchdogEvent event) onEvent,
     bool forRun = false,
   }) {
-    final watch = DiskSpaceWatch._(this, events.listen(onEvent), forRun);
+    final watch = DiskSpaceWatch._(
+      this,
+      events.listen(onEvent),
+      capturePath,
+      forRun,
+    );
     _watches.add(watch);
+    _pollPath = capturePath;
     start(capturePath: capturePath);
     return watch;
   }
 
+  String? _pollPath;
+
   /// A run holds a watch and reacts to the events itself.
   bool get runIsWatching => _watches.any((watch) => watch.forRun);
 
+  /// The poll runs while any watch is held, on the path of the newest one.
   void _release(DiskSpaceWatch watch) {
     if (!_watches.remove(watch)) return;
-    stop();
+    if (_watches.isEmpty) {
+      _pollPath = null;
+      stop();
+      return;
+    }
+    final path = _watches.last.capturePath;
+    if (path == _pollPath) return;
+    _pollPath = path;
+    start(capturePath: path);
   }
 
   /// Stream of watchdog events. Closed when [stop] is called.
@@ -518,10 +535,16 @@ class DiskSpaceGuardService {
 /// One holder's interest in the disk-space poll; see
 /// [DiskSpaceGuardService.watch].
 class DiskSpaceWatch {
-  DiskSpaceWatch._(this._guard, this._subscription, this.forRun);
+  DiskSpaceWatch._(
+    this._guard,
+    this._subscription,
+    this.capturePath,
+    this.forRun,
+  );
 
   final DiskSpaceGuardService _guard;
   final StreamSubscription<DiskSpaceWatchdogEvent> _subscription;
+  final String capturePath;
   final bool forRun;
 
   /// Stops listening. Releasing twice does nothing.
