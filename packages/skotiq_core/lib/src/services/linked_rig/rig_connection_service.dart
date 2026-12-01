@@ -34,7 +34,8 @@ Duration lostSessionRetryDelay(int attempt) {
   return attempt < schedule.length ? schedule[attempt] : schedule.last;
 }
 
-/// Whether a successful connect should be written as the startup last server.
+/// Whether a successful connect is remembered as the rig this device linked
+/// to last.
 ///
 /// The relay tunnel listens on 127.0.0.1 at an ephemeral port. Saving that
 /// endpoint makes the next launch retry a port that is gone. Any other host
@@ -180,11 +181,16 @@ abstract interface class RigConnectionDevice {
     required String scheme,
   });
 
-  /// Adds or refreshes [server] in the saved servers. Never throws.
-  Future<void> rememberServer(DiscoveredServer server);
+  /// The rig this device linked to last, with its token, for the start-up
+  /// search; null when there is none. Never throws.
+  Future<DiscoveredServer?> lastServer();
 
-  /// Stamps the saved server [id] as just connected. Never throws.
-  Future<void> touchSavedServer(String id);
+  /// Remembers [server], reached at its host and port, as the rig this device
+  /// linked to last: the saved row [savedServerId] the operator picked is
+  /// stamped as just connected and keeps its own name and address, and with
+  /// no row [server] is added to the saved servers or refreshes its row.
+  /// Never throws.
+  Future<void> rememberLinked(DiscoveredServer server, {String? savedServerId});
 
   /// Adds or refreshes the saved relay row. May throw.
   Future<void> rememberRelay({
@@ -232,14 +238,15 @@ class RigConnectionNetwork {
     this.discover = EnhancedSkotiqDiscovery.discoverWithFallback,
     this.read = _readServer,
     this.probe = _probeServer,
-    this.saveLastServer = EnhancedSkotiqDiscovery.saveLastServer,
   });
 
-  final Future<DiscoveredServer?> Function({DiscoveryStatusCallback? onStatus})
+  final Future<DiscoveredServer?> Function({
+    DiscoveredServer? lastServer,
+    DiscoveryStatusCallback? onStatus,
+  })
   discover;
   final Future<ServerRead> Function(DiscoveredServer server) read;
   final Future<ServerProbeOutcome> Function(DiscoveredServer server) probe;
-  final Future<void> Function(DiscoveredServer server) saveLastServer;
 
   static Future<ServerRead> _readServer(DiscoveredServer server) =>
       EnhancedSkotiqDiscovery.readServer(server);
@@ -373,6 +380,7 @@ class RigConnectionService extends ChangeNotifier {
       Log.debug('Starting enhanced auto-discovery...', source: 'Discovery');
 
       final server = await network.discover(
+        lastServer: await device.lastServer(),
         onStatus: (stage) {
           if (!_disposed) {
             _update(_state.copyWith(activity: () => ConnectDiscovering(stage)));
@@ -704,7 +712,7 @@ class RigConnectionService extends ChangeNotifier {
   // --------------------------------------------------------------- connect
 
   /// Links this phone to [server]: the compatibility check, pairing when the
-  /// rig asks for it, the session, the start-up and saved-server records, the
+  /// rig asks for it, the session, the saved-server record, the
   /// link watch and push registration. Answers whether the phone is now
   /// linked to it. [savedServerId] names the Saved Servers row the operator
   /// picked, which keeps its own name and address.
@@ -888,8 +896,8 @@ class RigConnectionService extends ChangeNotifier {
 
         // Persistence is secondary to the live session: a disk or keychain
         // failure must not turn it into a connection error. The relay
-        // tunnel's loopback endpoint is ephemeral and must not replace the
-        // last server; a different host is still saved while a tunnel is open.
+        // tunnel's loopback endpoint is ephemeral and is not remembered;
+        // [connectViaRelay] saves the relay row under its relay identity.
         final tunnel = _activeRelayTunnel;
         final persistServer = shouldPersistConnectedServer(
           host: enrichedServer.host,
@@ -898,27 +906,10 @@ class RigConnectionService extends ChangeNotifier {
           tunnelPort: tunnel?.localPort,
         );
         if (persistServer) {
-          try {
-            await network.saveLastServer(enrichedServer);
-          } catch (e, stackTrace) {
-            Log.error(
-              'Could not cache connected server for startup reconnect: $e',
-              source: 'Discovery',
-              error: e,
-              stackTrace: stackTrace,
-            );
-          }
-        }
-        if (!_isCurrentOperation(operation) || !session.isCurrent(handle)) {
-          return false;
-        }
-        // A saved row keeps the name and address the operator gave it. Relay
-        // sessions are saved by [connectViaRelay] under their relay identity,
-        // not their loopback port.
-        if (savedServerId != null) {
-          await device.touchSavedServer(savedServerId);
-        } else if (persistServer) {
-          await device.rememberServer(enrichedServer);
+          await device.rememberLinked(
+            enrichedServer,
+            savedServerId: savedServerId,
+          );
         }
         if (!_isCurrentOperation(operation) || !session.isCurrent(handle)) {
           return false;

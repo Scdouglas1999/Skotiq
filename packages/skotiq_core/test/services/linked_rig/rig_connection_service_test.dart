@@ -122,17 +122,27 @@ class _Device implements RigConnectionDevice {
     return tunnel;
   }
 
-  /// The token of each server [rememberServer] kept.
+  /// The token of each server [rememberLinked] kept.
   final rememberedTokens = <String?>[];
 
-  @override
-  Future<void> rememberServer(DiscoveredServer server) async {
-    remembered.add('${server.host}:${server.webPort}');
-    rememberedTokens.add(server.authToken);
-  }
+  /// What [lastServer] answers.
+  DiscoveredServer? last;
 
   @override
-  Future<void> touchSavedServer(String id) async => remembered.add('touch $id');
+  Future<DiscoveredServer?> lastServer() async => last;
+
+  @override
+  Future<void> rememberLinked(
+    DiscoveredServer server, {
+    String? savedServerId,
+  }) async {
+    remembered.add(
+      savedServerId == null
+          ? '${server.host}:${server.webPort}'
+          : 'touch $savedServerId',
+    );
+    rememberedTokens.add(server.authToken);
+  }
 
   @override
   Future<void> rememberRelay({
@@ -221,8 +231,7 @@ void main() {
 
   late _Device device;
   late _Session session;
-  late List<String> savedLast;
-  late List<String?> savedLastTokens;
+  late List<DiscoveredServer?> discoveredFrom;
   late Map<String, ServerRead> reads;
   late ServerProbeOutcome probe;
   late List<String?> probed;
@@ -233,15 +242,14 @@ void main() {
     device: device,
     session: session,
     network: RigConnectionNetwork(
-      discover: ({onStatus}) async => null,
+      discover: ({lastServer, onStatus}) async {
+        discoveredFrom.add(lastServer);
+        return null;
+      },
       read: read ?? (s) async => reads[s.host] ?? ServerRead(s, null),
       probe: (s) async {
         probed.add(s.authToken);
         return probe;
-      },
-      saveLastServer: (s) async {
-        savedLast.add('${s.host}:${s.webPort}');
-        savedLastTokens.add(s.authToken);
       },
     ),
   );
@@ -249,8 +257,7 @@ void main() {
   setUp(() {
     device = _Device();
     session = _Session();
-    savedLast = [];
-    savedLastTokens = [];
+    discoveredFrom = [];
     reads = {};
     probe = ServerProbeOutcome.reachable;
     probed = [];
@@ -388,17 +395,23 @@ void main() {
   });
 
   test(
-    'a reachable host links, is saved twice and the screen clears',
+    'a reachable host links, is remembered once and the screen clears',
     () async {
       final service = build();
       expect(await service.connect(_host()), isTrue);
       expect(service.state.connected?.host, '192.168.1.20');
       expect(service.state.busy, isFalse);
       expect(service.state.problem, isNull);
-      expect(savedLast, ['192.168.1.20:8080']);
       expect(device.remembered, ['192.168.1.20:8080']);
     },
   );
+
+  test('the search starts from the rig this device linked to last', () async {
+    device.last = _host(token: 'saved-token');
+    final service = build();
+    await service.autoConnect();
+    expect(discoveredFrom.single?.authToken, 'saved-token');
+  });
 
   test('a saved row keeps its own record: stamped, not upserted', () async {
     final service = build();
@@ -467,10 +480,8 @@ void main() {
         '192.168.1.20:8080 code-token',
       ]);
       expect(service.state.connected?.authToken, 'code-token');
-      expect(savedLast, hasLength(2));
       expect(device.remembered, hasLength(2));
-      // The host replaced the old pairing, so both copies keep the new token.
-      expect(savedLastTokens.last, 'code-token');
+      // The host replaced the old pairing, so the record keeps the new token.
       expect(device.rememberedTokens.last, 'code-token');
     });
 
@@ -541,7 +552,7 @@ void main() {
     first.complete(ServerRead(_host(host: 'old'), null));
     expect(await older, isFalse);
     expect(service.state.connected?.host, 'new');
-    expect(savedLast, ['new:8080']);
+    expect(device.remembered, ['new:8080']);
   });
 
   test(

@@ -240,22 +240,18 @@ void main() {
     });
   });
 
-  group('EnhancedSkotiqDiscovery saved server persistence', () {
-    test('round-trips the transport scheme for HTTPS rigs', () async {
-      await EnhancedSkotiqDiscovery.saveLastServer(
-        DiscoveredServer(
-          host: '100.64.0.5',
-          webPort: 8443,
-          signalingPort: 8443,
-          name: 'Skotiq Headless',
-          version: '4.0.0',
-          scheme: 'https',
-          authRequired: true,
-          authenticationMode: 'token',
-          pairingSupported: true,
-          fingerprint: 'abcdef1234567890',
-        ),
-      );
+  group('the start-up slot older releases wrote', () {
+    test('reads back with its transport scheme and token', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'skotiq_last_server_host': '100.64.0.5',
+        'skotiq_last_server_port': 8443,
+        'skotiq_last_server_name': 'Skotiq Headless',
+        'skotiq_last_server_auth_required': true,
+        'skotiq_last_server_scheme': 'https',
+        'skotiq_last_server_fingerprint': 'abcdef1234567890',
+        'skotiq_last_server_auth_token': 'plaintext-token',
+      });
+      FlutterSecureStorage.setMockInitialValues(<String, String>{});
 
       final loaded = await EnhancedSkotiqDiscovery.loadLastServer();
 
@@ -264,6 +260,10 @@ void main() {
       expect(loaded.webUrl, 'https://100.64.0.5:8443');
       expect(loaded.authRequired, isTrue);
       expect(loaded.fingerprint, 'abcdef1234567890');
+      expect(loaded.authToken, 'plaintext-token');
+
+      await EnhancedSkotiqDiscovery.clearLastServer();
+      expect(await EnhancedSkotiqDiscovery.loadLastServer(), isNull);
     });
   });
 
