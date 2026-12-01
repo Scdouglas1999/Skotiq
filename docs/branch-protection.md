@@ -150,7 +150,8 @@ APKs are debug-signed and its OTA manifests unsigned, and nothing it builds can
 be published or installed over a release.
 
 The version must also be consistent across the tag, the app pubspecs and
-`version.yaml`, and `docs/release/<tag>.md` must exist; the `version` and
+`version.yaml` (`python3 scripts/version_file.py set <x.y.z> <build>` writes
+them all), and `docs/release/<tag>.md` must exist; the `version` and
 `publish` jobs check both.
 
 A run started before these checks existed runs the workflow file of its own
