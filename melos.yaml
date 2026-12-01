@@ -312,9 +312,9 @@ scripts:
   # ==========================================================================
 
   copy:fujifilm:
-    run: powershell -ExecutionPolicy Bypass -File scripts/copy_fujifilm_sdk.ps1 -Release
-    description: Copy Fujifilm X Acquire SDK DLLs to Release build output
+    run: powershell -ExecutionPolicy Bypass -File scripts/stage_windows_release.ps1 -Profile Release -IncludeFujifilmSdk
+    description: Stage the Release output with the Fujifilm X Acquire SDK DLLs
 
   copy:fujifilm:debug:
-    run: powershell -ExecutionPolicy Bypass -File scripts/copy_fujifilm_sdk.ps1 -Debug
-    description: Copy Fujifilm X Acquire SDK DLLs to Debug build output
+    run: powershell -ExecutionPolicy Bypass -File scripts/stage_windows_release.ps1 -Profile Debug -Dev -IncludeFujifilmSdk
+    description: Stage the Debug output with the Fujifilm X Acquire SDK DLLs
