@@ -11,10 +11,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
     // return `{jobId}` at once and run under the job manager.
     _jobManager = JobManager(emitEvent: broadcastEvent);
 
-    _sessionOwnership = SessionOwnershipManager(
-      emitEvent: broadcastEvent,
-      digestToken: computeServerFingerprint,
-    );
+    _sessionOwnership = SessionOwnershipManager(emitEvent: broadcastEvent);
 
     final staticFiles = StaticFileHandlers(
       logger: logger,
@@ -148,7 +145,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       JobHandlers(jobManager: _jobManager),
       SessionOwnershipHandlers(
         manager: _sessionOwnership,
-        tokenResolver: _extractBearerToken,
+        identityOf: _sessionIdentityOf,
       ),
       // The update stack is provisioned after the server starts; the routes
       // answer 503 until then.

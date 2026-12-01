@@ -1,17 +1,10 @@
-// Session ownership for the headless API server.
+// The operator slot of the headless API server.
 //
-// Without ownership, two phones can race on `POST /api/sequencer/start` or
-// `POST /api/mount/slew` and conflicts resolve at the driver level with
-// opaque "device busy" errors. This module adds a single operator slot
-// owned by one bearer token at a time. Other clients with `control` scope
-// remain "viewers" until they explicitly take over.
-//
-// Destructive (mutating, non-status) endpoints require the caller to be
-// the current operator or they 409 with a hint to use take-over. Status
-// and read-only endpoints stay open to any control/view scope client.
-//
-// Ownership is held in-memory only. A server restart clears the slot,
-// matching the existing per-restart contract for jobs and events.
+// One client at a time may hold the slot; the others stay viewers until they
+// take over. While the slot is held, a route declared `sessionOwner` answers
+// 409 to anyone but the holder. A client is named by its request identity:
+// the digest of the token it authenticated with (the raw token is never
+// kept). The slot lives in memory; a restart clears it.
 
 import 'dart:async';
 
@@ -21,11 +14,8 @@ import 'package:skotiq_remote_protocol/wire.dart' show SessionOwnershipEvent;
 /// Snapshot of the current operator. Immutable; manager rebuilds a new
 /// snapshot on every claim/release/heartbeat.
 class SessionOwner {
-  /// SHA-256 hex of the owning bearer token. We store the digest rather
-  /// than the raw token so a memory dump (or accidental log line) does
-  /// not expose admin credentials. The manager compares against the same
-  /// digest of the request's bearer token on every isOwner() check.
-  final String tokenDigest;
+  /// The request identity of the holder (see the file header).
+  final String identity;
 
   /// Client-provided device id (UUID, MAC, hostname...). Optional —
   /// presented to the displaced client so it can show "Pixel 7" instead
@@ -38,13 +28,12 @@ class SessionOwner {
 
   final DateTime claimedAt;
 
-  /// Heartbeat marker updated on every WS frame from the owner. The auto-
-  /// release sweep evicts owners whose last activity is older than the
-  /// configured timeout.
+  /// The holder's last request to a `sessionOwner` route or the slot itself.
+  /// The sweep releases a holder idle past the timeout.
   final DateTime lastSeenAt;
 
   const SessionOwner({
-    required this.tokenDigest,
+    required this.identity,
     required this.clientId,
     required this.clientName,
     required this.claimedAt,
@@ -53,7 +42,7 @@ class SessionOwner {
 
   SessionOwner _copyWith({DateTime? lastSeenAt}) {
     return SessionOwner(
-      tokenDigest: tokenDigest,
+      identity: identity,
       clientId: clientId,
       clientName: clientName,
       claimedAt: claimedAt,
@@ -61,8 +50,8 @@ class SessionOwner {
     );
   }
 
-  /// Wire-format JSON used by REST responses + WS events. The token
-  /// digest is NOT serialised — clients only need name/id/timestamps.
+  /// Wire-format JSON used by REST responses + WS events. The identity is
+  /// not sent.
   Map<String, Object?> toJson() => {
     if (clientId != null) 'clientId': clientId,
     if (clientName != null) 'clientName': clientName,
@@ -86,11 +75,6 @@ class SessionOwnershipManager {
   /// Pluggable clock for tests.
   final DateTime Function() _now;
 
-  /// Token-digest function. Tests inject a deterministic stub; production
-  /// uses SHA-256 from the existing pairing helpers. Kept as a callable
-  /// so this module has no crypto dependency of its own.
-  final String Function(String token) _digestToken;
-
   /// Sink the manager calls on every ownership transition. Wired by
   /// [HeadlessApiServer] to broadcastEvent so OwnershipClaimed /
   /// TakenOver / Released / AutoReleased frames fan out to every
@@ -111,11 +95,9 @@ class SessionOwnershipManager {
 
   SessionOwnershipManager({
     required void Function(SkotiqEvent event) emitEvent,
-    required String Function(String token) digestToken,
     this.heartbeatTimeout = const Duration(minutes: 5),
     DateTime Function()? now,
   }) : _emitEvent = emitEvent,
-       _digestToken = digestToken,
        _now = now ?? DateTime.now;
 
   /// Current operator snapshot, or null when the slot is open.
@@ -124,46 +106,31 @@ class SessionOwnershipManager {
   /// Stream of snapshots emitted on every claim/release/take-over.
   Stream<SessionOwner?> get changes => _changes.stream;
 
-  /// True when [token] hashes to the current owner's digest. Used by
-  /// the destructive-endpoint guard to gate sequencer/mount/dome writes.
-  bool isOwner(String token) {
-    final owner = _current;
-    if (owner == null) return false;
-    return owner.tokenDigest == _digestToken(token);
-  }
+  bool isOwner(String identity) => _current?.identity == identity;
 
-  /// Refresh the owner's heartbeat. Called whenever we observe activity
-  /// from the operator — currently on every authenticated WS frame and
-  /// every destructive REST POST. Idempotent and silent on non-owner
-  /// tokens (so any auth'd client touching the API does not crash the
-  /// heartbeat path).
-  void touchHeartbeat(String token) {
+  /// Marks the holder seen now. Silent for anyone else. Emits no event: status
+  /// reads take `lastSeenAt` off the snapshot.
+  void touchHeartbeat(String identity) {
     final owner = _current;
-    if (owner == null) return;
-    if (owner.tokenDigest != _digestToken(token)) return;
+    if (owner == null || owner.identity != identity) return;
     _current = owner._copyWith(lastSeenAt: _now());
-    // Heartbeat does not emit an event — the broadcast traffic would
-    // dominate the event log and add no caller value. Status endpoints
-    // read `lastSeenAt` directly off the snapshot.
   }
 
   /// Attempt to claim the operator slot. Returns the resulting owner if
-  /// the slot was free (or if [token] already owns the slot — idempotent
+  /// the slot was free (or if [identity] already owns the slot — idempotent
   /// re-claim is a no-op). Returns null when another client holds the
   /// slot; the caller turns that into a 409 response.
   SessionOwner? claim({
-    required String token,
+    required String identity,
     String? clientId,
     String? clientName,
   }) {
     final existing = _current;
-    final digest = _digestToken(token);
     if (existing != null) {
-      if (existing.tokenDigest == digest) {
-        // Same token re-claiming — refresh heartbeat and identity so the
-        // owner can update its display name without forcing a release.
+      if (existing.identity == identity) {
+        // The holder re-claiming refreshes its heartbeat and its name.
         final refreshed = SessionOwner(
-          tokenDigest: digest,
+          identity: identity,
           clientId: clientId ?? existing.clientId,
           clientName: clientName ?? existing.clientName,
           claimedAt: existing.claimedAt,
@@ -175,7 +142,7 @@ class SessionOwnershipManager {
       return null; // Slot taken by a different client.
     }
     final owner = SessionOwner(
-      tokenDigest: digest,
+      identity: identity,
       clientId: clientId,
       clientName: clientName,
       claimedAt: _now(),
@@ -195,14 +162,14 @@ class SessionOwnershipManager {
   /// [reason] is required (caller must explain) and stamped onto the
   /// event payload.
   SessionOwner takeOver({
-    required String token,
+    required String identity,
     required String reason,
     String? clientId,
     String? clientName,
   }) {
     final previous = _current;
     final owner = SessionOwner(
-      tokenDigest: _digestToken(token),
+      identity: identity,
       clientId: clientId,
       clientName: clientName,
       claimedAt: _now(),
@@ -229,13 +196,13 @@ class SessionOwnershipManager {
   }
 
   /// Voluntary release by the owner. Returns true on success, false if
-  /// [token] is not the current owner (the handler maps that to 403).
+  /// [identity] is not the current owner (the handler maps that to 403).
   /// Idempotent: releasing an empty slot is a no-op that returns true so
   /// a client retrying after a disconnect does not 403.
-  bool release(String token) {
+  bool release(String identity) {
     final owner = _current;
     if (owner == null) return true;
-    if (owner.tokenDigest != _digestToken(token)) {
+    if (owner.identity != identity) {
       return false;
     }
     _current = null;

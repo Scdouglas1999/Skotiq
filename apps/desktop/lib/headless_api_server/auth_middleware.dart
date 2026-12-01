@@ -343,14 +343,15 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
     return value is ApiBucket ? value : null;
   }
 
-  /// extract the raw bearer token (or cookie-backed session token)
-  /// from [request]. The auth middleware has already validated whatever
-  /// we resolve here; we re-extract because the validated value is not
-  /// currently propagated into the request context.
-  ///
-  /// Returns null when no token is present — callers must treat that as
-  /// an unauthenticated request even though the auth middleware should
-  /// have rejected it first.
+  /// The identity the operator slot knows [request]'s client by: the digest
+  /// of the bearer the request carries in its header or cookie.
+  String? _sessionIdentityOf(Request request) {
+    final token = _extractBearerToken(request);
+    return token == null || token.isEmpty
+        ? null
+        : computeServerFingerprint(token);
+  }
+
   String? _extractBearerToken(Request request) {
     final authHeader = request.headers['authorization'];
     if (authHeader != null && authHeader.startsWith('Bearer ')) {
@@ -384,16 +385,15 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
         if (owner == null) {
           return null;
         }
-        final token = _extractBearerToken(request);
-        if (token == null) {
-          // Auth middleware should have caught this; defensive.
+        final identity = _sessionIdentityOf(request);
+        if (identity == null) {
           return jsonForbidden({
             'error': 'auth_required',
             'message':
                 'Session-ownership-gated endpoints require a bearer token.',
           });
         }
-        if (!_sessionOwnership.isOwner(token)) {
+        if (!_sessionOwnership.isOwner(identity)) {
           return jsonConflict({
             'error': 'not_session_owner',
             'message':
@@ -403,9 +403,7 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
             'retryWithTakeOver': true,
           });
         }
-        // Heartbeat refresh so an actively-driving client never auto-
-        // releases under the 5-minute idle timeout.
-        _sessionOwnership.touchHeartbeat(token);
+        _sessionOwnership.touchHeartbeat(identity);
         return null;
       },
     );
