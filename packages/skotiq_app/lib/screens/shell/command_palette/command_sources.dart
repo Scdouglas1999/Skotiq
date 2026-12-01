@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart'
     show loadedDsosProvider, loadedStarsProvider;
@@ -28,7 +29,7 @@ import '../../night_control/center/night_stage_live_stack.dart';
 import '../../night_control/night_control_contracts.dart';
 import '../../night_control/panel/mount/mount_actions_section.dart';
 import '../../night_control/panel/mount/night_mount_tab.dart'
-    show watchNightMountFacts;
+    show showNightCommandResult, watchNightMountFacts;
 import '../shell_navigation.dart';
 import '../../../services/mount_command_service.dart';
 import '../../../services/run_control/run_control.dart';
@@ -246,18 +247,13 @@ List<CommandEntry> buildSettingEntries(BuildContext context, String query) {
 /// The things the palette DOES.
 ///
 /// Every one of these calls the same service the screen's own button calls —
-/// `SequenceActionService`, `MountCommandService`, `ImagingService`,
-/// `runConnectAllForProfile` — rather than re-deriving the operation. A second
-/// implementation of "stop the sequence" is a second thing that can be wrong
-/// about whether the hardware stopped.
+/// `SequenceActionService`, `MountCommandService`, `runConnectAllForProfile`,
+/// Tonight's actions and its Park — rather than re-deriving the operation. A
+/// second implementation of "stop the sequence" is a second thing that can be
+/// wrong about whether the hardware stopped.
 List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
   final l10n = context.l10n;
   final transport = ref.watch(sequencerRunTransportProvider);
-  final mountConnected = ref.watch(mountStateProvider).connectionState ==
-      DeviceConnectionState.connected;
-  final cameraState = ref.watch(cameraStateProvider);
-  final cameraConnected =
-      cameraState.connectionState == DeviceConnectionState.connected;
   final profile = ref.watch(activeEquipmentProfileProvider);
 
   // The Sequencer's own run controls: a run that is stopping, or whose stop
@@ -274,6 +270,7 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
 
   final nightInputs = ref.watch(nightActionInputsProvider);
   final mountFacts = watchNightMountFacts(ref, context);
+  final parkReason = nightParkReason(mountFacts, l10n);
   final liveStackOn = ref.watch(
     liveStackingProvider.select((s) => s.isActiveOrArmed),
   );
@@ -331,11 +328,13 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
       group: CommandGroup.actions,
       icon: LucideIcons.parkingCircle,
       label: l10n.text('park'),
-      enabled: mountConnected,
-      disabledReason: mountConnected ? null : 'No mount connected',
+      hint: onTonight(NightPanelTab.mount),
+      enabled: parkReason == null,
+      disabledReason: parkReason,
       keywords: const ['mount', 'stow', 'home'],
       movesMount: true,
-      invoke: (context, ref) => ref.read(mountCommandServiceProvider).park(),
+      invoke: (context, ref) =>
+          unawaited(_park(context, ref, runActive: mountFacts.runActive)),
     ),
     CommandEntry(
       id: 'action:unpark',
@@ -400,28 +399,29 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
         nightToggleLiveStack(ref);
       },
     ),
-    CommandEntry(
-      id: 'action:snapshot',
-      group: CommandGroup.actions,
-      icon: LucideIcons.camera,
-      label: l10n.text('snapshot'),
-      enabled: cameraConnected && !cameraState.isExposing,
-      disabledReason: !cameraConnected
-          ? 'No camera connected'
-          : cameraState.isExposing
-              ? 'Already exposing'
-              : null,
-      keywords: const ['capture', 'expose', 'frame', 'single'],
-      invoke: (context, ref) => ref
-          .read(imagingServiceProvider)
-          .captureImage(settings: ref.read(exposureSettingsProvider)),
-    ),
   ];
 }
 
+/// Parks as Tonight's Park does: after the operator confirms, saying what it
+/// does to a loaded run, with the result shown. The palette has closed, so
+/// the dialog and the result go to the root navigator.
+Future<void> _park(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool runActive,
+}) async {
+  final host = Navigator.of(context, rootNavigator: true).context;
+  final mount = ref.read(mountCommandServiceProvider);
+  if (!await nightConfirmPark(host, runActive: runActive) || !host.mounted) {
+    return;
+  }
+  final result = await mount.park();
+  if (host.mounted) showNightCommandResult(host, result);
+}
+
 /// Tonight's manual actions the palette runs, in the action bar's order.
-/// Snapshot is the palette's own row above.
 const List<ManualActionId> _paletteNightActions = [
+  ManualActionId.snapshot,
   ManualActionId.loop,
   ManualActionId.autofocus,
   ManualActionId.solveSync,
@@ -453,7 +453,7 @@ IconData _nightActionIcon(ManualActionId id) => switch (id) {
     };
 
 List<String> _nightActionKeywords(ManualActionId id) => switch (id) {
-      ManualActionId.snapshot => const ['capture', 'frame'],
+      ManualActionId.snapshot => const ['capture', 'expose', 'frame', 'single'],
       ManualActionId.loop => const ['loop exposures', 'framing', 'preview'],
       ManualActionId.autofocus => const ['focus', 'af', 'run autofocus'],
       ManualActionId.solve || ManualActionId.solveSync => const [

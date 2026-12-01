@@ -67,6 +67,38 @@ String? nightUnparkReason(
   return null;
 }
 
+/// Why Park is refused now, or null. A loaded run does not refuse it: Park
+/// is the operator's own call, and the confirmation says what it does to the
+/// run.
+String? nightParkReason(
+  NightMountFacts facts,
+  SkotiqLocalizations l10n, {
+  String? busy,
+}) {
+  final base = facts.baseReason(l10n, allowDuringRun: true) ?? busy;
+  if (base != null) return base;
+  if (!facts.capabilities!.canPark) {
+    return l10n.text('nightScopeWhyMountCannot');
+  }
+  return null;
+}
+
+/// Asks before parking, saying what Park does to a loaded run; true when the
+/// operator said park.
+Future<bool> nightConfirmPark(BuildContext context, {required bool runActive}) {
+  final l10n = context.l10n;
+  return ConfirmDialog.show(
+    context: context,
+    title: l10n.text('nightScopeParkTitle'),
+    message: l10n.text(
+      runActive ? 'nightScopeParkBodyRun' : 'nightScopeParkBody',
+    ),
+    confirmLabel: l10n.text('nightScopePark'),
+    cancelLabel: l10n.text('cancel'),
+    isDestructive: true,
+  );
+}
+
 class NightMountActionsSection extends ConsumerStatefulWidget {
   const NightMountActionsSection({super.key});
 
@@ -91,12 +123,7 @@ class _NightMountActionsSectionState
     final homeReason = nightHomeReason(facts, l10n, busy: busy);
     final unparkReason = nightUnparkReason(facts, l10n, busy: busy);
 
-    // Park stays available during a run: it is the operator's own call, and
-    // the confirmation says what it does to the run.
-    String? parkReason = facts.baseReason(l10n, allowDuringRun: true) ?? busy;
-    if (parkReason == null && !caps!.canPark) {
-      parkReason = l10n.text('nightScopeWhyMountCannot');
-    }
+    final parkReason = nightParkReason(facts, l10n, busy: busy);
 
     // Moves nothing, but changes where every later Park goes; a loaded run
     // owns the mount, so it waits.
@@ -199,19 +226,8 @@ class _NightMountActionsSectionState
     );
   }
 
-  /// Parks only after the operator confirms in a dialog.
   Future<void> _confirmPark(bool runActive) async {
-    final l10n = context.l10n;
-    final confirmed = await ConfirmDialog.show(
-      context: context,
-      title: l10n.text('nightScopeParkTitle'),
-      message: l10n.text(
-        runActive ? 'nightScopeParkBodyRun' : 'nightScopeParkBody',
-      ),
-      confirmLabel: l10n.text('nightScopePark'),
-      cancelLabel: l10n.text('cancel'),
-      isDestructive: true,
-    );
+    final confirmed = await nightConfirmPark(context, runActive: runActive);
     if (!confirmed || !mounted) return;
     await _run('park', () => ref.read(mountCommandServiceProvider).park());
   }

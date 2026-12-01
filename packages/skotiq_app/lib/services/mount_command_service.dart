@@ -20,11 +20,8 @@ final mountCommandServiceProvider = Provider((ref) {
   );
 });
 
-/// Centralized service for all mount control actions.
-///
-/// This eliminates duplicate mount command implementations across screens.
-/// All mount control buttons should use this service instead of implementing
-/// their own try/catch patterns with deviceServiceProvider.
+/// The mount commands every screen sends, one at a time, each answering with
+/// a [CommandActionResult] the screen shows.
 class MountCommandService {
   final Ref _ref;
   final DeviceBackend _backend;
@@ -55,6 +52,10 @@ class MountCommandService {
   }
 
   bool get isConnected => _connectedMountId != null;
+
+  /// Why the run refuses a GoTo now, or null when it admits one.
+  String? get slewRefusal =>
+      manualCommandRefusal(_ref.read, RigActivity.slew)?.message;
 
   Future<MountCapabilities> _getCapabilities(String deviceId) async {
     final capabilities = await _backend.getMountCapabilities(deviceId);
@@ -210,6 +211,8 @@ class MountCommandService {
     if (!isConnected) {
       return const CommandActionResult.failure('No mount connected');
     }
+    final held = slewRefusal;
+    if (held != null) return CommandActionResult.failure(held);
     final refused = await confirmGoToAltitude(
       ra,
       dec,
@@ -316,6 +319,8 @@ class MountCommandService {
         }
         return CommandActionResult.ok;
       } on MountSlewException catch (e) {
+        return CommandActionResult.failure(e.message);
+      } on RigHeld catch (e) {
         return CommandActionResult.failure(e.message);
       } catch (e) {
         return CommandActionResult.failure(

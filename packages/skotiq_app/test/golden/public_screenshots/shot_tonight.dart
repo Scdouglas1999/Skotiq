@@ -614,6 +614,7 @@ NightCameraPanelVm _camera() {
   return NightCameraPanelVm(
     canCommand: true,
     runLive: true,
+    filterHeld: true,
     connected: true,
     deviceName: 'ASI1600MM-Cool',
     coolerState: CoolerState.atSetpoint,
@@ -696,7 +697,7 @@ NightFocusPanelVm _focus() {
   ];
   return NightFocusPanelVm(
     canCommand: true,
-    runLive: true,
+    focuserHeld: true,
     status: NightAutofocusStatus.done,
     focuserConnected: true,
     point: 9,

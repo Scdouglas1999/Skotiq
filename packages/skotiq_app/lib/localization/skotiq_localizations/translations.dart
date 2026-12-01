@@ -1250,7 +1250,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelSetSemantics': 'Cool to the setpoint',
     'nightPanelSetpoint': 'Setpoint',
     'nightPanelSetpointField': 'Setpoint °C',
-    'nightPanelSetpointRange': 'This camera takes setpoints from {min} to {max} °C.',
+    'nightPanelSetpointRange':
+        'This camera takes setpoints from {min} to {max} °C.',
     'nightPanelSettingsEllipsis': 'Settings…',
     'nightPanelStatusAbsent': 'not connected',
     'nightPanelStatusAttention': 'needs a look',
@@ -1311,8 +1312,10 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelWhyCoolerOff': 'The cooler is off',
     'nightPanelWhyNoAutofocus': 'No autofocus is running',
     'nightPanelWhyRunCapture': 'The run\'s step sets these values',
-    'nightPanelWhyRunFilter': 'The run changes filters while it is loaded',
-    'nightPanelWhyRunFocuser': 'The run controls focus while it is loaded',
+    'nightPanelWhyRunFilter':
+        'The run changes filters while it runs. Pause it to change the filter',
+    'nightPanelWhyRunFocuser':
+        'The run controls focus while it runs. Pause it to move the focuser',
     'nightPanelWhyWheelMoving': 'The filter wheel is moving',
     'nightCtlTitle': 'Tonight',
     'nightCtlPillNotSetUp': 'Not set up',
@@ -3149,7 +3152,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelSetSemantics': 'Enfriar a la consigna',
     'nightPanelSetpoint': 'Consigna',
     'nightPanelSetpointField': 'Consigna °C',
-    'nightPanelSetpointRange': 'Esta cámara admite consignas de {min} a {max} °C.',
+    'nightPanelSetpointRange':
+        'Esta cámara admite consignas de {min} a {max} °C.',
     'nightPanelSettingsEllipsis': 'Ajustes…',
     'nightPanelStatusAbsent': 'no conectado',
     'nightPanelStatusAttention': 'requiere revisión',
@@ -3214,9 +3218,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelWhyNoAutofocus': 'No hay un enfoque automático en curso',
     'nightPanelWhyRunCapture': 'El paso del plan fija estos valores',
     'nightPanelWhyRunFilter':
-        'El plan cambia los filtros mientras está cargado',
+        'El plan cambia los filtros mientras se ejecuta. Páusalo para cambiar el filtro',
     'nightPanelWhyRunFocuser':
-        'El plan controla el enfoque mientras está cargado',
+        'El plan controla el enfoque mientras se ejecuta. Páusalo para mover el enfocador',
     'nightPanelWhyWheelMoving': 'La rueda de filtros se está moviendo',
     'nightCtlTitle': 'Esta noche',
     'nightCtlPillNotSetUp': 'Sin preparar',

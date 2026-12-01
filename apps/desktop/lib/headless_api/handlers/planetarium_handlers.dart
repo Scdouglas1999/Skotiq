@@ -222,8 +222,8 @@ class PlanetariumHandlers implements RouteSource {
     final mountId = await resolveMount(container);
     if (mountId == null) return noMountConnected();
 
-    final guider = await mountMoveFields(
-      'GoTo',
+    final guider = await goToFields(
+      container.read,
       () => backend.mountSlewToCoordinates(
         mountId,
         ra,

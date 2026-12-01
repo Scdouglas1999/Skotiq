@@ -4,7 +4,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -325,34 +324,19 @@ class _ActionsRow extends StatelessWidget {
     }
   }
 
-  bool _runBlocksChase(BuildContext context) {
-    // A run that owns the mount is never interrupted from here: the slew would
-    // pull the scope off the run's target in the middle of its exposures.
-    final runState = ref.read(sequenceExecutionStateProvider);
-    if (runState.ownsHardware) {
-      final target = ref.read(sequenceProgressProvider).currentTarget?.trim();
-      final runLabel = target == null || target.isEmpty
-          ? 'A sequence is running'
-          : 'A sequence is running on $target';
-      context.showWarningSnackBar(
-        '$runLabel. Chase is unavailable until the run ends or is stopped, '
-        'because the slew would move the mount away from it.',
-      );
-      return true;
-    }
-    return false;
+  /// Shows why the run refuses a slew now; true when it does.
+  bool _runRefusesSlew(BuildContext context, MountCommandService mount) {
+    final refused = mount.slewRefusal;
+    if (refused == null) return false;
+    context.showWarningSnackBar(refused);
+    return true;
   }
 
-  /// Slew the mount to the candidate so the user can grab confirmation frames
-  /// before it fades — the "Re-image to confirm" loop the Narrator copy promises.
-  /// Routes through [mountCommandServiceProvider], which is backend-routed: on a
-  /// companion tablet (slave) the slew is forwarded to the imaging host. Refused
-  /// while a sequence owns the mount; otherwise confirms first because moving the
-  /// mount is consequential.
+  /// Slews to the candidate for confirmation frames before it fades, after
+  /// the operator confirms.
   Future<void> _chase(BuildContext context) async {
-    if (_runBlocksChase(context)) return;
-
     final mount = ref.read(mountCommandServiceProvider);
+    if (_runRefusesSlew(context, mount)) return;
     if (!mount.isConnected) {
       context.showWarningSnackBar(
         'No mount connected: connect a mount to chase.',
@@ -389,7 +373,7 @@ class _ActionsRow extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    if (_runBlocksChase(context)) return;
+    if (_runRefusesSlew(context, mount)) return;
 
     // RA stored in degrees on the row; slewTo expects hours.
     final result = await mount.slewTo(
@@ -403,12 +387,9 @@ class _ActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A low-confidence artefact / unreviewed candidate must not one-tap a TNS
-    // "possible SN" false alarm. Submit is enabled only for a reviewed
-    // detection whose class is one the pipeline actually reports as a
-    // transient; otherwise it is disabled and says which of the two blockers
-    // applies. The refusal quotes the class's own reason, so an unrecognised
-    // token is never described to the user as a measured dipole.
+    // A TNS report is public: an unreviewed candidate or a class the
+    // pipeline does not report as a transient is not one tap away from a
+    // "possible SN" false alarm.
     final kind = TransientKind.fromWire(detection.kind);
     final kindBlocker = kind.submissionBlockedReason;
     final canSubmit = detection.reviewed && kindBlocker == null;
@@ -467,8 +448,6 @@ class _ActionsRow extends StatelessWidget {
       ),
     );
 
-    // "Chase" closes the discovery loop: slew there now and re-image before the
-    // candidate fades, instead of hand-copying sexagesimal coords in the dark.
     final chaseAction = SkotiqButton(
       label: 'Chase',
       icon: SkotiqIcons.crosshair,

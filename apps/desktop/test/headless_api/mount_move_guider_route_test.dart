@@ -109,6 +109,33 @@ void main() {
     },
   );
 
+  test('a running run refuses every GoTo route; park still goes', () async {
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.running);
+    for (final MapEntry(key: name, value: route) in goToRoutes().entries) {
+      final (status, body) = await post(route, mountTarget);
+      expect(status, 409, reason: name);
+      expect(body['error'], 'rig_busy', reason: name);
+      expect(
+        body['message'],
+        'A sequence is running. Pause it to slew the mount by hand.',
+        reason: name,
+      );
+    }
+    expect(backend.slews, isEmpty);
+
+    final (status, _) = await post(
+      DeviceHandlers(
+        container,
+        jobManager: JobManager(emitEvent: (_) {}),
+      ).handleMountPark,
+      {'deviceId': 'sim_mount_1'},
+    );
+    expect(status, 200);
+    expect(backend.parks, 1);
+  });
+
   test('a park and a home go ahead with the guider not answering', () async {
     backend.guider = GuiderForMove.unanswered;
     final device = DeviceHandlers(

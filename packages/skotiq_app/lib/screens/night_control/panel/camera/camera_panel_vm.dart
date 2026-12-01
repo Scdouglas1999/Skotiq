@@ -104,6 +104,7 @@ class NightCameraPanelVm {
   const NightCameraPanelVm({
     required this.canCommand,
     required this.runLive,
+    this.filterHeld = false,
     required this.connected,
     required this.coolerState,
     required this.filters,
@@ -126,9 +127,12 @@ class NightCameraPanelVm {
   /// False on a viewer that cannot command the rig.
   final bool canCommand;
 
-  /// A run owns the camera, wheel and cooler: capture values are the step's
-  /// and read-only, filter changes are off.
+  /// A run owns the camera and cooler: capture values are the step's and
+  /// read-only.
   final bool runLive;
+
+  /// The run refuses a manual filter change now.
+  final bool filterHeld;
 
   final bool connected;
   final String? deviceName;
@@ -230,6 +234,9 @@ final nightCameraPanelProvider = Provider<NightCameraPanelVm>((ref) {
   return NightCameraPanelVm(
     canCommand: ref.watch(backendCanCommandProvider),
     runLive: runLive,
+    filterHeld:
+        ref.watch(manualCommandRefusalProvider(RigActivity.filterChange)) !=
+            null,
     connected: connected,
     deviceName: camera.deviceName,
     coolerState: coolerState,

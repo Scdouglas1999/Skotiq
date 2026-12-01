@@ -418,7 +418,7 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
     final String? moveBlocked = hostOrDevice ??
         (vm.status == NightAutofocusStatus.running
             ? l10n.text('nightActBusyAutofocus')
-            : vm.runLive
+            : vm.focuserHeld
                 ? l10n.text('nightPanelWhyRunFocuser')
                 : null);
     final focuser = ref.watch(connectedFocuserCapabilitiesProvider);
@@ -550,7 +550,7 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
             ),
           ],
         ),
-        if (vm.runLive && hostOrDevice == null)
+        if (vm.focuserHeld && hostOrDevice == null)
           NightPanelNote(l10n.text('nightPanelWhyRunFocuser')),
       ],
     );
