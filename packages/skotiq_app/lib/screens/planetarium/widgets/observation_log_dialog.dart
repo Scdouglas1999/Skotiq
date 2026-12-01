@@ -240,18 +240,15 @@ class _ObservationLogDialogState extends ConsumerState<ObservationLogDialog> {
                   filled: true,
                   fillColor: colors.background,
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.primary),
                   ),
                   contentPadding: const EdgeInsets.all(12),

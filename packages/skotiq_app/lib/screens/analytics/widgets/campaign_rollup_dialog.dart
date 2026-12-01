@@ -416,7 +416,7 @@ class _FilterRow extends StatelessWidget {
           if (pct != null) ...[
             const SizedBox(height: 6),
             ClipRRect(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               child: LinearProgressIndicator(
                 value: pct,
                 minHeight: 6,
@@ -464,7 +464,7 @@ class _SessionRow extends StatelessWidget {
           enabled: true,
           child: InkWell(
             onTap: onOpenReport,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             child: Container(
               padding:
                   const EdgeInsets.symmetric(vertical: SkotiqTokens.spaceSm),
@@ -550,7 +550,7 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

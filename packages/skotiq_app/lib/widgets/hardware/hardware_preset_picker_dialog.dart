@@ -353,21 +353,21 @@ class _PresetRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: SkotiqTokens.spaceSm),
-          AccessibleIconButton(
+          SkotiqIconButton(
             icon: LucideIcons.pencil,
-            label: isBuiltIn ? 'Copy and edit $title' : 'Edit $title',
+            semanticLabel: isBuiltIn ? 'Copy and edit $title' : 'Edit $title',
             tooltip: isBuiltIn ? 'Create an editable copy' : 'Edit this preset',
             color: colors.textSecondary,
-            size: SkotiqTokens.iconSm,
+            size: IconButtonSize.sm,
             onPressed: onEdit,
           ),
           if (onDelete != null)
-            AccessibleIconButton(
+            SkotiqIconButton(
               icon: LucideIcons.trash2,
-              label: 'Delete $title',
+              semanticLabel: 'Delete $title',
               tooltip: 'Delete this preset',
               color: colors.error,
-              size: SkotiqTokens.iconSm,
+              size: IconButtonSize.sm,
               onPressed: onDelete,
             ),
         ],

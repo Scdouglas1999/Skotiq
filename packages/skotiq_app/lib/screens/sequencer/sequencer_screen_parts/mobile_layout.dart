@@ -70,7 +70,6 @@ class _MobileBuilderLayout extends ConsumerWidget {
 
     final tree = SequenceTree(
       colors: colors,
-      isMobile: true,
       onNodeTap: (nodeId) {
         ref.read(selectedNodeIdProvider.notifier).state = nodeId;
         // In landscape the properties pane is already on-screen, so a tap

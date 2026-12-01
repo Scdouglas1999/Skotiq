@@ -26,7 +26,7 @@ class ReAnnotateSuggestionBanner extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: SkotiqDecorations.statusChip(
         colors.success,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -52,12 +52,12 @@ class ReAnnotateSuggestionBanner extends ConsumerWidget {
                   const ReAnnotateSuggestion.none();
               ref.read(annotationServiceProvider).reAnnotate();
             },
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: SkotiqDecorations.tintedBadge(
                 colors.success,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Text(
                 'Re-annotate',
@@ -72,7 +72,7 @@ class ReAnnotateSuggestionBanner extends ConsumerWidget {
               ref.read(reAnnotateSuggestionProvider.notifier).state =
                   const ReAnnotateSuggestion.none();
             },
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             child: Padding(
               padding: const EdgeInsets.all(4),
               child: Icon(

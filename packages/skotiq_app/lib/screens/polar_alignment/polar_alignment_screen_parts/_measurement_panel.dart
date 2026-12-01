@@ -16,7 +16,7 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
         key: TourTarget.polarImageView.key,
         decoration: BoxDecoration(
           color: colors.surfaceAlt,
-          borderRadius: SkotiqTokens.borderRadiusInline8,
+          borderRadius: SkotiqTokens.borderRadiusLg,
           border: Border.all(color: colors.border),
         ),
         child: Stack(
@@ -24,7 +24,7 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
             if (state.hasImage)
               Positioned.fill(
                 child: ClipRRect(
-                  borderRadius: SkotiqTokens.borderRadiusInline8,
+                  borderRadius: SkotiqTokens.borderRadiusLg,
                   child: Image.memory(
                     state.imageData!,
                     fit: BoxFit.contain,
@@ -76,7 +76,7 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: colors.background.withValues(alpha: 0.85),
-        borderRadius: SkotiqTokens.borderRadiusInline4,
+        borderRadius: SkotiqTokens.borderRadiusXs,
         border: Border.all(color: colors.border),
       ),
       child: Column(
@@ -137,7 +137,7 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
     return SkotiqCard(
       key: TourTarget.polarAdjustment.key,
       variant: CardVariant.subtle,
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,7 +235,7 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
           ),
           const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: SkotiqTokens.borderRadiusInline4,
+            borderRadius: SkotiqTokens.borderRadiusXs,
             child: LinearProgressIndicator(
               value: error != null
                   ? (1.0 - (error.totalError / 120.0)).clamp(0.0, 1.0)

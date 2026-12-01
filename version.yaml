@@ -1,6 +1,8 @@
 # Skotiq - Single Source of Truth for Version Info
-# The two app pubspecs and apps/desktop/installer/installer.iss repeat it by
-# hand; tools/production/version_consistency_audit.dart fails CI when they differ.
+# Change a release with `python3 scripts/version_file.py set <x.y.z> <build>`,
+# which also writes the copies other files carry (pubspecs, installer, link
+# version, Docker bundle name); tools/production/version_consistency_audit.dart
+# fails CI when they differ.
 
 version: "9.5.0"
 build_number: 48

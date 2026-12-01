@@ -17,7 +17,6 @@ class _MeridianFlipProperties extends ConsumerWidget {
           colors: colors,
           label: 'Trigger method',
           child: NodeDropdown<MeridianTriggerMethod>(
-            colors: colors,
             value: node.triggerMethod,
             items: MeridianTriggerMethod.values,
             labelBuilder: (m) {
@@ -100,7 +99,7 @@ class _MeridianFlipProperties extends ConsumerWidget {
               padding: const EdgeInsets.all(10),
               decoration: SkotiqDecorations.tintedBadge(
                 colors.info,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +221,6 @@ class _MeridianFlipProperties extends ConsumerWidget {
           colors: colors,
           label: 'Failure action',
           child: NodeDropdown<FlipFailureAction>(
-            colors: colors,
             value: node.failureAction,
             items: FlipFailureAction.values,
             labelBuilder: (a) {
@@ -244,7 +242,7 @@ class _MeridianFlipProperties extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           decoration: SkotiqDecorations.tintedBadge(
             colors.info,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,7 +283,6 @@ class _PolarAlignmentProperties extends ConsumerWidget {
           colors: colors,
           label: 'Hemisphere',
           child: NodeDropdown<bool>(
-            colors: colors,
             value: node.isNorth,
             items: const [true, false],
             labelBuilder: (v) => v ? 'Northern' : 'Southern',
@@ -454,7 +451,7 @@ class _PolarAlignmentProperties extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           decoration: SkotiqDecorations.tintedBadge(
             colors.info,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -12,8 +12,7 @@ extension _GuidingWideLayout on _GuidingScreenState {
   /// screen reflows to the stacked tab layout rather than shrinking the graph
   /// to a sliver. It is the shell's own layout breakpoint so the page agrees
   /// with the chrome around it.
-  static const double _threeColumnMinWidth =
-      ShellChromeMetrics.shellLayoutBreakpoint;
+  static const double _threeColumnMinWidth = SkotiqTokens.breakpointTablet;
 
   Widget _buildDesktopLayout(
     SkotiqColors colors,

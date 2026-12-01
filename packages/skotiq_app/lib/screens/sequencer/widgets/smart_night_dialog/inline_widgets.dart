@@ -165,7 +165,7 @@ class SmartNightNumberFieldState extends State<SmartNightNumberField> {
                 vertical: 6,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
             ),
             focusNode: _focus,
@@ -196,7 +196,7 @@ class _MissingLocationCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: SkotiqDecorations.emphasisSurface(
         colors.warning,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Row(
         children: [
@@ -233,7 +233,7 @@ class _WindowUnavailableCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: SkotiqDecorations.emphasisSurface(
         colors.error,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Row(
         children: [
@@ -427,7 +427,7 @@ class _StrategyTile extends StatelessWidget {
     final descriptors = _descriptors(strategy);
     return InkWell(
       onTap: filtersAvailable ? onSelected : null,
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+      borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(12),
@@ -435,11 +435,10 @@ class _StrategyTile extends StatelessWidget {
           color: isSelected
               ? SkotiqDecorations.tintedBadge(
                   colors.primary,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 ).color
               : colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(
             color: isSelected ? colors.primary : colors.border,
           ),
@@ -615,7 +614,7 @@ class _TargetTile extends StatelessWidget {
     final autoBorder = (isAutoMode && autoPickedTop);
     return InkWell(
       onTap: isAutoMode ? null : onToggle,
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+      borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       child: Container(
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.all(10),
@@ -623,11 +622,10 @@ class _TargetTile extends StatelessWidget {
           color: isSelected
               ? SkotiqDecorations.tintedBadge(
                   colors.primary,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 ).color
               : colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(
             color: autoBorder
                 ? colors.primary
@@ -681,7 +679,7 @@ class _TargetTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: SkotiqDecorations.emphasisSurface(
                 colors.primary,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Text(
                 '${suggestion.totalScore.toStringAsFixed(0)}/100',
@@ -749,7 +747,7 @@ class _PlannedTargetCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: SkotiqCard(
         padding: const EdgeInsets.all(12),
-        borderRadius: SkotiqTokens.radiusInline8,
+        borderRadius: SkotiqTokens.radiusLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -857,7 +855,7 @@ class _FilterRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: SkotiqDecorations.tintedBadge(
               colors.primary,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
             alignment: Alignment.center,
             child: Text(
@@ -1013,7 +1011,7 @@ class _DraftOfferCard extends ConsumerWidget {
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
       decoration: SkotiqDecorations.emphasisSurface(
         colors.primary,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -142,7 +142,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: _colors.surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8)),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
         title: Row(
           children: [
             Icon(LucideIcons.target, size: 20, color: _colors.warning),
@@ -473,8 +473,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
             child: AlertDialog(
               backgroundColor: _colors.surface,
               shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8)),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
               title: Text(
                 'Delete template',
                 style: TextStyle(color: _colors.textPrimary),

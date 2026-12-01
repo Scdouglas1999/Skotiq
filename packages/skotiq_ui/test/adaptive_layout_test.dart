@@ -76,13 +76,6 @@ void main() {
   });
 
   group('ShellChromeMetrics', () {
-    test('shell layout breakpoint matches tablet token', () {
-      expect(
-        ShellChromeMetrics.shellLayoutBreakpoint,
-        SkotiqTokens.breakpointTablet,
-      );
-    });
-
     test('bottom nav height is tokenized', () {
       expect(BottomNavMetrics.barHeight, 64.0);
     });

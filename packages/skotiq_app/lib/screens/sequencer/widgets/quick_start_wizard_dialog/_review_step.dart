@@ -122,7 +122,7 @@ extension _ReviewStep on _QuickStartWizardDialogState {
           padding: const EdgeInsets.all(12),
           decoration: SkotiqDecorations.emphasisSurface(
             colors.primary,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           ),
           child: Row(
             children: [
@@ -154,7 +154,7 @@ extension _ReviewStep on _QuickStartWizardDialogState {
         // Opt-in: persist these choices as the user's new defaults.
         InkWell(
           onTap: () => _update(() => _saveAsDefaults = !_saveAsDefaults),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
@@ -216,7 +216,7 @@ extension _ReviewStep on _QuickStartWizardDialogState {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(
@@ -328,7 +328,7 @@ extension _ReviewStep on _QuickStartWizardDialogState {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.background,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(

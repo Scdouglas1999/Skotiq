@@ -114,7 +114,7 @@ class _TransientAlertTileState extends ConsumerState<_TransientAlertTile> {
                                 decoration: BoxDecoration(
                                   color: colors.primary.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(
-                                      SkotiqTokens.radiusInline4),
+                                      SkotiqTokens.radiusXs),
                                 ),
                                 child: Text(
                                   'NEW',
@@ -132,7 +132,7 @@ class _TransientAlertTileState extends ConsumerState<_TransientAlertTile> {
                                 decoration: BoxDecoration(
                                   color: colors.success.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(
-                                      SkotiqTokens.radiusInline4),
+                                      SkotiqTokens.radiusXs),
                                 ),
                                 child: Text(
                                   'QUEUED',
@@ -150,7 +150,7 @@ class _TransientAlertTileState extends ConsumerState<_TransientAlertTile> {
                                 decoration: BoxDecoration(
                                   color: colors.info.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(
-                                      SkotiqTokens.radiusInline4),
+                                      SkotiqTokens.radiusXs),
                                 ),
                                 child: Text(
                                   'OBSERVED',

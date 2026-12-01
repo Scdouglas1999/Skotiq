@@ -94,7 +94,7 @@ class _LegendDot extends StatelessWidget {
           height: 10,
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
           ),
         ),
         const SizedBox(width: 4),

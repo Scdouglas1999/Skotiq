@@ -100,8 +100,8 @@ void main() {
       // gets the single-column phone wizard, NOT the desktop step-sidebar that
       // would clip the ~410 px height. Both orientations must lay out cleanly.
       final isPhoneColumn =
-          (size.shortestSide < BreakpointTokens.breakpointPhone) ||
-              (size.width < BreakpointTokens.breakpointPhone);
+          (size.shortestSide < SkotiqTokens.breakpointPhone) ||
+              (size.width < SkotiqTokens.breakpointPhone);
 
       testWidgets('onboarding fits $name $orientation without overflow',
           (tester) async {

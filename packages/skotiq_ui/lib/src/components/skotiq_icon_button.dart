@@ -36,6 +36,7 @@ class SkotiqIconButton extends StatefulWidget {
     this.selected = false,
     this.color,
     this.tooltipPosition,
+    this.semanticLabel,
   });
 
   /// The glyph. Lucide only — never `Icons.*`.
@@ -57,6 +58,10 @@ class SkotiqIconButton extends StatefulWidget {
   /// Overrides the resting glyph colour — a `destructive` action, a status
   /// tint. Hover and selection still apply on top.
   final Color? color;
+
+  /// The control's accessible name when it must say more than [tooltip]:
+  /// which item of a list it acts on, or why it is unavailable.
+  final String? semanticLabel;
 
   /// Where the hover label sits relative to the square.
   ///
@@ -160,7 +165,7 @@ class _SkotiqIconButtonState extends State<SkotiqIconButton> {
       container: true,
       button: true,
       enabled: !disabled,
-      label: widget.tooltip,
+      label: widget.semanticLabel ?? widget.tooltip,
       // `find.byTooltip` is the finder every Flutter test reaches for, and it
       // matches a Material `Tooltip` — not this control's own
       // `SkotiqTooltip`, which is an OverlayPortal that exists only while

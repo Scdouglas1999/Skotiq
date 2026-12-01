@@ -42,7 +42,7 @@ part 'equipment_screen/sidebar_onboarding.dart';
 final equipmentTabIndexProvider = StateProvider<int>((ref) => 0);
 
 /// Whether the right-hand side panel (profile, readiness, system health) is
-/// collapsed. Desktop-only; below [ShellChromeMetrics.shellLayoutBreakpoint]
+/// collapsed. Desktop-only; below [SkotiqTokens.breakpointTablet]
 /// its content scrolls under the device grid instead.
 final equipmentStatusRailCollapsedProvider =
     StateProvider<bool>((ref) => false);
@@ -171,7 +171,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen>
     // move into tooltips there.
     final headerWidth = MediaQuery.sizeOf(context).width;
     final narrowHeader = headerWidth < SkotiqTokens.breakpointDesktop;
-    final phoneHeader = headerWidth < BreakpointTokens.breakpointPhone;
+    final phoneHeader = headerWidth < SkotiqTokens.breakpointPhone;
 
     return FocusTraversalGroup(
       policy: ReadingOrderTraversalPolicy(),

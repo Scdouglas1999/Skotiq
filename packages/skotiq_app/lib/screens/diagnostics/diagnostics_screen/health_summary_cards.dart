@@ -224,8 +224,7 @@ class _TiltAssessmentCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: severityColor.withValues(alpha: 0.15),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 ),
                 child: Text(
                   severity,

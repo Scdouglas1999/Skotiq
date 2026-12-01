@@ -237,14 +237,13 @@ class _LayerChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: () => ScienceOverlayLegend.show(context, legendKey),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: active
                 ? SkotiqDecorations.panelSelected(colors)
                 : BoxDecoration(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     color: colors.surfaceElevated,
                     border: Border.all(color: colors.border),
                   ),

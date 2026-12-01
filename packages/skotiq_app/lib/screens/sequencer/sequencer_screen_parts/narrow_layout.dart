@@ -160,7 +160,7 @@ class _RailDraggableState extends ConsumerState<_RailDraggable> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: SkotiqDecorations.selectedSurface(
             widget.tint,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             fillAlpha: 0.2,
           ),
           child: Row(

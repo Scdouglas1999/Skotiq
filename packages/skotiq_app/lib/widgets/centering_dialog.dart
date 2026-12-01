@@ -154,7 +154,7 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
     final currentImage = ref.watch(currentImageProvider);
     final theme = Theme.of(context);
     final colors = context.skotiqColors;
-    final sideBySide = MediaQuery.sizeOf(context).width >= 760;
+    final sideBySide = !ShellLayout.of(context).narrowWindow;
 
     // Dismissal must not abandon a running operation; minimizing keeps it mounted.
     final isWideLayout = _isCentering ||
@@ -178,7 +178,9 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
             curve: Curves.easeInOut,
             width: double.infinity,
             padding: EdgeInsets.all(
-                MediaQuery.sizeOf(context).width < 600 ? 16 : 24),
+                MediaQuery.sizeOf(context).width < SkotiqTokens.breakpointPhone
+                    ? 16
+                    : 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -367,7 +369,7 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
       padding: const EdgeInsets.all(12),
       decoration: SkotiqDecorations.statusChip(
         stateColor,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,8 +402,7 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
               children: [
                 Expanded(
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                     child: LinearProgressIndicator(
                       value: (status.currentOffsetArcsec! / tolerance)
                               .clamp(0.0, 2.0) /

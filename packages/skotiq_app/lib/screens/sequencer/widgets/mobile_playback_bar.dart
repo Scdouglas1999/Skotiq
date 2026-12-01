@@ -135,7 +135,7 @@ class _MobilePlaybackButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: effectiveEnabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: Container(
             width: buttonSize,
             height: buttonSize,
@@ -150,13 +150,13 @@ class _MobilePlaybackButton extends StatelessWidget {
                   ? SkotiqDecorations.statusChip(
                       colors.success,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                       bordered: false,
                     ).color
                   : effectiveEnabled
                       ? colors.surfaceAlt
                       : colors.surface,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(
                 color: isActive
                     ? colors.success.withValues(alpha: 0.5)

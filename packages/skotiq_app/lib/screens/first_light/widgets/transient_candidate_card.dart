@@ -458,7 +458,7 @@ class _ActionsRow extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < SkotiqTokens.breakpointMobile) {
+        if (constraints.maxWidth < SkotiqTokens.compactRegionWidth) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -299,7 +299,8 @@ On Windows that's `melos run dev` instead.
 | `melos run build:desktop:linux` | Build the Linux release |
 | `melos run build:desktop:windows` | Build the Windows release |
 
-CI uses Flutter 3.44.1 and stable Rust. Platform prerequisites, and what to do when
+Builds use the Flutter SDK named in `.flutter-version` and the Rust toolchain in
+`rust-toolchain.toml` (rustup installs it on the first cargo run). Platform prerequisites, and what to do when
 the bridge misbehaves, are in the [developer docs](docs/index.md) and the
 [bridge guide](docs/FRB_TROUBLESHOOTING.md).
 

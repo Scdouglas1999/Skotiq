@@ -430,7 +430,7 @@ class _MobileNodeRow extends StatelessWidget {
         margin: EdgeInsets.fromLTRB(16 + row.depth * 16.0, 4, 16, 4),
         decoration: BoxDecoration(
           color: colors.error.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         ),
         child: Icon(
           LucideIcons.trash2,
@@ -441,21 +441,19 @@ class _MobileNodeRow extends StatelessWidget {
       onDismissed: (_) => onDismissed(),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         child: Container(
           margin: EdgeInsets.fromLTRB(16 + row.depth * 16.0, 4, 16, 4),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: isCurrent
               ? SkotiqDecorations.emphasisSurface(
                   colors.primary,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 )
               : BoxDecoration(
                   color: colors.surface,
                   border: Border.all(color: colors.border),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 ),
           child: Row(
             children: [
@@ -542,7 +540,7 @@ class _StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: SkotiqDecorations.tintedBadge(
         color,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
       ),
       child: Text(
         label,

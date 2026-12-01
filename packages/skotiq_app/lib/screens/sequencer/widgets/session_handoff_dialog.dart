@@ -227,7 +227,7 @@ class _SessionHandoffDialogState extends ConsumerState<SessionHandoffDialog> {
         .fold<double>(0.0, (sum, c) => sum + c.budgetSecs!);
     return SkotiqCard(
       padding: const EdgeInsets.all(12),
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       child: Row(
         children: [
           Expanded(
@@ -313,7 +313,7 @@ class _SessionHandoffDialogState extends ConsumerState<SessionHandoffDialog> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
             color: colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
           ),
           child: Text(
             '${e.key}: ${DurationFormat.seconds(e.value)}',
@@ -328,7 +328,7 @@ class _SessionHandoffDialogState extends ConsumerState<SessionHandoffDialog> {
     return SkotiqCard(
       variant: CardVariant.subtle,
       padding: const EdgeInsets.all(12),
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

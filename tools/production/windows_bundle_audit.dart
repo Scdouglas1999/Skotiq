@@ -26,14 +26,15 @@ const _requiredFiles = <String>[
   'data/flutter_assets/web_dashboard/js/api.js',
   'data/flutter_assets/web_dashboard/js/app.js',
   'data/flutter_assets/web_common/client.js',
+  'data/flutter_assets/web_common/tokens.css',
 ];
 
 /// Filename prefixes that must be present in the bundle.
 ///
 /// Deliberately EMPTY. This required `FF`, which matches the Fujifilm camera
-/// SDK's per-model modules (`FF0000API.dll` … `FF0020API.dll`, copied only by
-/// `scripts/copy_fujifilm_sdk.ps1` on a developer machine). `release.yml` never
-/// copies them, and it must not: the documented policy in
+/// SDK's per-model modules (`FF0000API.dll` … `FF0020API.dll`, staged only by
+/// `scripts/stage_windows_release.ps1 -IncludeFujifilmSdk` on a developer
+/// machine). `release.yml` never stages them, and it must not: the documented policy in
 /// `docs/known-limitations.md` is that official archives do not redistribute
 /// vendor SDK libraries, and native device paths are capability-gated on the
 /// user installing them.

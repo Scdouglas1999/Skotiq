@@ -226,7 +226,7 @@ class _Step3Review extends StatelessWidget {
           padding: SkotiqTokens.paddingMd,
           decoration: BoxDecoration(
             color: colors.well,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(color: colors.border),
           ),
           child: Column(

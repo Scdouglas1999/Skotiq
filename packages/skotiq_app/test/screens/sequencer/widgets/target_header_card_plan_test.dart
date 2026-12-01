@@ -39,7 +39,8 @@ Future<void> _pumpCard(
   NodeStatus? nodeStatus,
 }) async {
   tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(1200, 1400);
+  // A phone: the card folds its altitude chart there.
+  tester.view.physicalSize = const Size(560, 1400);
   addTearDown(() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -56,9 +57,6 @@ Future<void> _pumpCard(
               node: target,
               colors: SkotiqColors.dark,
               nodeStatus: nodeStatus,
-              // Mobile layout hides the altitude chart, keeping the pump to
-              // the plan line this test is about.
-              isMobile: true,
             ),
           ),
         ),

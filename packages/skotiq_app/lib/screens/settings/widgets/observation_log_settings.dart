@@ -91,7 +91,7 @@ class _ObservationLogSettingsState
                     fillColor: colors.background,
                     border: OutlineInputBorder(
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                       borderSide: BorderSide(color: colors.border),
                     ),
                     contentPadding:
@@ -217,7 +217,7 @@ class _ObservationLogSettingsState
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.background,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Row(

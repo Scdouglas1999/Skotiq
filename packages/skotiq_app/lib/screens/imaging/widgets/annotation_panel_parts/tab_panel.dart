@@ -398,7 +398,7 @@ class _AnnotationTabPanelState extends ConsumerState<AnnotationTabPanel> {
                   : InkWell(
                       onTap: _handleReAnnotate,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline4),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                       child: Tooltip(
                         message: 'Re-annotate image',
                         child: Padding(
@@ -426,7 +426,7 @@ class _AnnotationTabPanelState extends ConsumerState<AnnotationTabPanel> {
                       onTap:
                           annotation != null ? _handleSaveAnnotatedImage : null,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline4),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                       child: Tooltip(
                         message: 'Save annotated image',
                         child: Padding(

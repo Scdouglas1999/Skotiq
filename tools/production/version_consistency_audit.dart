@@ -340,12 +340,13 @@ class _OtaSource {
       );
     }
     final text = file.readAsStringSync();
-    // The builder reads version.yaml and extracts the `version:` field from it.
+    // The builder reads version.yaml and extracts the line that starts with
+    // `version:` (anchored, so a comment that mentions it cannot win).
     final readsVersionYaml = RegExp(
       r'''Get-Content\s+"?version\.yaml"?''',
     ).hasMatch(text);
     final extractsVersion = RegExp(
-      r'''Match\(\$versionYaml,\s*'version:''',
+      r'''Match\(\$versionYaml,\s*'\(\?m\)\^version:''',
     ).hasMatch(text);
     return _OtaSource(
       path: path,

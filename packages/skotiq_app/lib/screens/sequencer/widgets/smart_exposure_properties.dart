@@ -232,8 +232,7 @@ class SmartExposureProperties extends ConsumerWidget {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: colors.warning.withValues(alpha: 0.12),
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(
                         color: colors.warning.withValues(alpha: 0.4)),
                   ),
@@ -328,7 +327,7 @@ class _PlanList extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.border),
         ),
         child: Row(
@@ -449,7 +448,7 @@ class _PlanRow extends ConsumerWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.border),
         ),
         child: Column(
@@ -497,7 +496,7 @@ class _PlanRow extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: colors.surface,
                           borderRadius:
-                              BorderRadius.circular(SkotiqTokens.radiusInline8),
+                              BorderRadius.circular(SkotiqTokens.radiusLg),
                           border: Border.all(color: colors.border),
                         ),
                         child: Text(
@@ -564,7 +563,6 @@ class _PlanRow extends ConsumerWidget {
                 colors: colors,
                 label: 'Binning',
                 child: NodeDropdown<BinningMode>(
-                  colors: colors,
                   value: plan.binning,
                   items: BinningMode.values,
                   labelBuilder: (b) => b.label,
@@ -618,46 +616,15 @@ class _PlanRow extends ConsumerWidget {
     final currentIndex = filterNames.indexOf(plan.filterName);
     final effectiveIndex = currentIndex >= 0 ? currentIndex : 0;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
-        border: Border.all(color: colors.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: AccessibleDropdown<int>(
-          value: effectiveIndex,
-          isExpanded: true,
-          icon:
-              Icon(LucideIcons.chevronDown, size: 14, color: colors.textMuted),
-          dropdownColor: colors.surface,
-          // Named family: a `DropdownButton`'s own `style` replaces the
-          // ambient one rather than merging with it, so a bare TextStyle
-          // here drops the app font and the selected filter renders in
-          // whatever the platform falls back to - tofu boxes where "Ha"
-          // and "OIII" should be.
-          style: TextStyle(
-            fontFamily: SkotiqTypography.fontFamily,
-            fontSize: Responsive.fontSize(context, 12),
-            color: colors.textPrimary,
-          ),
-          items: [
-            for (var i = 0; i < filterNames.length; i++)
-              DropdownMenuItem(
-                value: i,
-                child: Text(filterNames[i]),
-              ),
-          ],
-          onChanged: (newIndex) {
-            if (newIndex == null) return;
-            onChanged(plan.copyWith(
-              filterName: filterNames[newIndex],
-              filterIndex: newIndex,
-            ));
-          },
-        ),
-      ),
+    return SkotiqDropdown.of<int>(
+      value: effectiveIndex,
+      options: [for (var i = 0; i < filterNames.length; i++) i],
+      labelOf: (i) => filterNames[i],
+      isExpanded: true,
+      onChanged: (newIndex) => onChanged(plan.copyWith(
+        filterName: filterNames[newIndex],
+        filterIndex: newIndex,
+      )),
     );
   }
 }
@@ -771,7 +738,7 @@ class _BudgetInputState extends State<_BudgetInput> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
             color: colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(color: colors.border),
           ),
           child: TextField(
@@ -862,7 +829,7 @@ class _EstimateSummary extends ConsumerWidget {
       padding: const EdgeInsets.all(12),
       decoration: SkotiqDecorations.tintedBadge(
         colors.primary,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1045,7 +1012,6 @@ class DepthGoalSelector extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: FormRow.rowGap),
           child: NodeDropdown<String>(
-            colors: colors,
             value: ids.contains(binding?.goalId ?? noneId)
                 ? (binding?.goalId ?? noneId)
                 : noneId,

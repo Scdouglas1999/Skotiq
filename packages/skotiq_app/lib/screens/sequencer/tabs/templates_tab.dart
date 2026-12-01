@@ -116,7 +116,7 @@ class TemplatesTab extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < BreakpointTokens.breakpointPhone;
+        final compact = constraints.maxWidth < SkotiqTokens.breakpointPhone;
         return ListView(
           padding: compact
               ? SkotiqTokens.screenPaddingCompact

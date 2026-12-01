@@ -449,6 +449,32 @@ void main() {
     });
   });
 
+  group('Planner header width', () {
+    Future<void> pumpAt(WidgetTester tester, double width) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(_harness());
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    testWidgets('under the desktop breakpoint the camera action is short',
+        (tester) async {
+      await pumpAt(tester, SkotiqTokens.breakpointDesktop - 10);
+      expect(find.text('Camera'), findsOneWidget);
+      expect(find.text('Camera / cooling'), findsNothing);
+    });
+
+    testWidgets('from the desktop breakpoint it names cooling too',
+        (tester) async {
+      await pumpAt(tester, SkotiqTokens.breakpointDesktop);
+      expect(find.text('Camera / cooling'), findsOneWidget);
+    });
+  });
+
   // Phone responsiveness: the five-tab bar must not overflow on a phone in
   // either orientation, and every tab must remain reachable (the bar scrolls).
   group('Planner phone responsiveness (AdaptiveTabBar)', () {

@@ -25,7 +25,7 @@ class MobileSlewControls extends ConsumerWidget {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: ImageOverlayColors.shadow.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: slewMode ? Border.all(color: colors.warning, width: 2) : null,
       ),
       child: Column(
@@ -92,7 +92,7 @@ class MobileControlButton extends StatelessWidget {
             decoration: BoxDecoration(
               color:
                   isActive ? color.withValues(alpha: 0.2) : Colors.transparent,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
             child: Icon(
               icon,

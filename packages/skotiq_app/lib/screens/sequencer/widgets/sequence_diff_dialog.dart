@@ -219,7 +219,7 @@ class SequenceDiffDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         side: BorderSide(color: colors.border),
       ),
       child: ConstrainedBox(
@@ -504,8 +504,7 @@ class _DiffNodeRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: colors.surfaceAlt,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 ),
                 child: Text(
                   entry.nodeKind,

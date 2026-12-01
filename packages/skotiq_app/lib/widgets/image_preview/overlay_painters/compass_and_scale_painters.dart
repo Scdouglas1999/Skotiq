@@ -343,7 +343,7 @@ class ScaleBarPainter extends CustomPainter {
         bgWidth,
         bgHeight,
       ),
-      const Radius.circular(SkotiqTokens.radiusInline4),
+      const Radius.circular(SkotiqTokens.radiusXs),
     );
     final bgPaint = Paint()
       ..color = ImageOverlayColors.labelBackground

@@ -30,14 +30,12 @@ class NodeNotesTab extends ConsumerWidget {
   final SkotiqColors colors;
   final SequenceNode node;
   final ScrollController? scrollController;
-  final bool isMobile;
 
   const NodeNotesTab({
     super.key,
     required this.colors,
     required this.node,
     this.scrollController,
-    this.isMobile = false,
   });
 
   @override
@@ -56,7 +54,9 @@ class NodeNotesTab extends ConsumerWidget {
         child: SingleChildScrollView(
           controller: scrollController,
           padding: EdgeInsets.all(
-            isMobile ? SkotiqTokens.spaceXl : SkotiqTokens.spaceLg,
+            ShellLayout.of(context).isPhone
+                ? SkotiqTokens.spaceXl
+                : SkotiqTokens.spaceLg,
           ),
           child: IgnorePointer(
             ignoring: !canEdit,

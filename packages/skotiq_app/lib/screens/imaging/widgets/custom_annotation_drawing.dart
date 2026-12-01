@@ -652,7 +652,7 @@ class CustomAnnotationToolbar extends ConsumerWidget {
       decoration: BoxDecoration(
         // absolute: drawing toolbar is a fixed-palette overlay on the image canvas
         color: ImageOverlayColors.shadow.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
             color: ImageOverlayColors.foreground.withValues(alpha: 0.15)),
       ),

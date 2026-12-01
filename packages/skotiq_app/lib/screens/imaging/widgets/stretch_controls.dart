@@ -484,7 +484,7 @@ class _MethodDropdown extends StatelessWidget {
               color: colors.textSecondary,
             ),
             dropdownColor: colors.surface,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             style: SkotiqTypography.caption.copyWith(color: colors.textPrimary),
             items: AutoStretchMethod.values.map((method) {
               return DropdownMenuItem<AutoStretchMethod>(
@@ -541,7 +541,7 @@ class _CompactIconButtonState extends State<_CompactIconButton> {
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: _isHovered ? widget.colors.surfaceHover : Colors.transparent,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
           ),
           child: Icon(
             widget.icon,
@@ -661,8 +661,7 @@ class _SliderSetting extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: colors.surfaceAlt,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 ),
                 child: Text(
                   formatValue(value),
@@ -727,7 +726,7 @@ class _TextButtonState extends State<_TextButton> {
             decoration: BoxDecoration(
               color:
                   _isHovered ? widget.colors.surfaceHover : Colors.transparent,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
             child: Text(
               widget.label,

@@ -311,8 +311,7 @@ class _SessionInsightTileState extends ConsumerState<_SessionInsightTile> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: SkotiqDecorations.statusChip(
                   confColor,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   bordered: false,
                 ),
                 child: Text(

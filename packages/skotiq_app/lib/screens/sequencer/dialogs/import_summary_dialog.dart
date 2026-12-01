@@ -84,7 +84,7 @@ class _ImportSummaryDialogState extends State<ImportSummaryDialog> {
     return Dialog(
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8)),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
       child: SizedBox(
         width: dialogSize.width,
         height: dialogSize.height,
@@ -190,7 +190,7 @@ class _Header extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: SkotiqDecorations.statusChip(
                 colors.warning,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

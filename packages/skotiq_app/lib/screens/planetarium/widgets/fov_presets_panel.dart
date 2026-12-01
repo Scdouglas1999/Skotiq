@@ -150,7 +150,7 @@ class _PresetRow extends StatelessWidget {
 
     return InkWell(
       onTap: onSelect,
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+      borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       child: Container(
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -158,7 +158,7 @@ class _PresetRow extends StatelessWidget {
           color: isActive
               ? preset.color.withValues(alpha: 0.10)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(
             color:
                 isActive ? preset.color.withValues(alpha: 0.55) : colors.border,
@@ -171,7 +171,7 @@ class _PresetRow extends StatelessWidget {
               height: 10,
               decoration: BoxDecoration(
                 color: preset.color,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
             ),
             const SizedBox(width: 10),
@@ -458,8 +458,7 @@ class _AddRigDialogState extends State<_AddRigDialog> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: widget.nextColor.withValues(alpha: 0.08),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   border: Border.all(
                       color: widget.nextColor.withValues(alpha: 0.4)),
                 ),

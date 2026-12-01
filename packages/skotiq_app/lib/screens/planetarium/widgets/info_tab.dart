@@ -551,7 +551,7 @@ class ImagingHistorySection extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: colors.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(
             color: colors.primary.withValues(alpha: 0.15),
           ),
@@ -666,7 +666,7 @@ class ImagingHistorySection extends ConsumerWidget {
             height: 8,
             decoration: BoxDecoration(
               color: _filterColor(filterName),
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
           ),
           const SizedBox(width: 8),

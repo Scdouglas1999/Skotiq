@@ -32,8 +32,7 @@ class EquipmentSettingsTab extends ConsumerWidget {
                 height: 180,
                 decoration: BoxDecoration(
                   color: colors.well,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 ),
               ),
             );

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
-import '../tokens/breakpoint_tokens.dart';
 import '../utils/responsive_utils.dart';
 import '../utils/shell_back_dispatcher.dart';
 
@@ -38,7 +37,7 @@ class AdaptivePanel {
 
 /// The desktop-resizable / tablet-fixed / phone-collapsing panel split.
 ///
-/// * **Desktop** (`w >= 768`, i.e. [BreakpointTokens.isAtLeastDesktop]):
+/// * **Desktop** (`w >= 768`, i.e. [SkotiqTokens.breakpointTablet]):
 ///   [primary] beside the [secondary] panel(s) with a draggable divider,
 ///   matching `ResizablePanel`'s geometry.
 /// * **Tablet** (`600 <= w < 768`): fixed-ratio columns (no drag handle).
@@ -188,7 +187,7 @@ class _AdaptivePanelLayoutState extends State<AdaptivePanelLayout> {
         final h = constraints.maxHeight;
         final isLandscape = w > h;
 
-        if (isPhoneDevice || BreakpointTokens.isPhone(w)) {
+        if (isPhoneDevice || w < SkotiqTokens.breakpointPhone) {
           // Phone landscape with enough width: a fixed side-by-side split
           // (image/canvas beside its controls) instead of a wasteful single
           // wide column.
@@ -201,7 +200,7 @@ class _AdaptivePanelLayoutState extends State<AdaptivePanelLayout> {
           return _buildPhoneCollapsed(context);
         }
 
-        if (BreakpointTokens.isAtLeastDesktop(w)) {
+        if (w >= SkotiqTokens.breakpointTablet) {
           // Desktop: resizable split.
           return _buildResizableSplit(context, available: w);
         }

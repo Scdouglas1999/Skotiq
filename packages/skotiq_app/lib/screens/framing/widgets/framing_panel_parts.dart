@@ -138,7 +138,7 @@ class _FramingPanelSectionState extends State<FramingPanelSection> {
         expanded: expanded,
         child: InkWell(
           onTap: () => setState(() => _expanded = !_expanded),
-          borderRadius: SkotiqTokens.borderRadiusInline4,
+          borderRadius: SkotiqTokens.borderRadiusXs,
           child: titleRow,
         ),
       );

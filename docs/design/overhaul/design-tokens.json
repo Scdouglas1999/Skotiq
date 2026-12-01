@@ -6,6 +6,7 @@
       "bg": "#0B0D12",
       "surface": "#12151B",
       "well": "#0E1116",
+      "surfaceAlt": "#161A21",
       "surfaceHover": "#1A1E26",
       "surfaceElevated": "#1C2129",
       "surfaceOverlay": "#222831",
@@ -46,6 +47,7 @@
       "bg": "#F3F5F8",
       "surface": "#FFFFFF",
       "well": "#EEF1F5",
+      "surfaceAlt": "#F7F8FA",
       "surfaceHover": "#E6EAEF",
       "surfaceElevated": "#FFFFFF",
       "surfaceOverlay": "#FFFFFF",
@@ -86,6 +88,7 @@
       "bg": "#0A0000",
       "surface": "#140000",
       "well": "#0F0000",
+      "surfaceAlt": "#1C0000",
       "surfaceHover": "#240000",
       "surfaceElevated": "#280000",
       "surfaceOverlay": "#300000",
@@ -300,7 +303,6 @@
     "panelGap": 16,
     "sidePanelWidth": 320,
     "sidePanelStripWidth": 44,
-    "narrowBreakpoint": 768,
     "narrowTopBarHeight": 48,
     "narrowBottomNavHeight": 64,
     "windowControlWidth": 46,
@@ -311,7 +313,19 @@
     "buttonHeightSm": 28,
     "buttonHeightLg": 40,
     "inputHeight": 32,
-    "inputHeightSm": 28
+    "inputHeightSm": 28,
+    "chipHeight": 22,
+    "filterChipHeight": 28,
+    "segmentHeight": 30,
+    "segmentHeightDense": 18,
+    "padButtonSize": 40
+  },
+  "breakpoints": {
+    "phone": 600,
+    "tablet": 768,
+    "desktop": 1024,
+    "compactRegion": 480,
+    "twoColumnContent": 1080
   },
   "motion": {
     "hoverMs": 120,

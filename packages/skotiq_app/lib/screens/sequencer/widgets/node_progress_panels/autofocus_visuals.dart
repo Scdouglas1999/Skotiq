@@ -28,7 +28,7 @@ class _StarZoomPanel extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
         border: Border.all(color: colors.border),
         boxShadow: [
           BoxShadow(

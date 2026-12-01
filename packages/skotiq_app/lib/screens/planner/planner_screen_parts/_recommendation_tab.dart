@@ -254,7 +254,7 @@ class _RecommendationTabState extends ConsumerState<_RecommendationTab> {
     // Below the shell's layout breakpoint the detail and the list cannot both
     // hold their measurements. The list takes the screen and a tapped target
     // opens its detail in a sheet.
-    final narrow = availableWidth < ShellChromeMetrics.shellLayoutBreakpoint;
+    final narrow = availableWidth < SkotiqTokens.breakpointTablet;
     final list = _CandidateList(
       candidates: candidates,
       colors: colors,

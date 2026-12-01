@@ -5,15 +5,15 @@ on:
   pull_request:
     paths:
       - '.github/workflows/linux-release-build.yml'
+      - '.github/actions/toolchain/**'
+      - '.flutter-version'
+      - 'rust-toolchain.toml'
       - 'apps/desktop/**'
       - 'native/skotiq_native/**'
       - 'packages/**'
       - 'scripts/**'
       - 'tools/production/linux_release_package_metadata.dart'
       - 'melos.yaml'
-
-env:
-  FLUTTER_VERSION: '3.44.1'
 
 jobs:
   linux-release-build:
@@ -29,20 +29,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native/skotiq_native
+          flutter: 'true'
+          rust: 'true'
 
       - name: Install Linux build dependencies
         run: |
@@ -68,24 +59,10 @@ jobs:
       - name: Bootstrap workspace
         run: dart run melos bootstrap
 
-      # The same build as release.yml's, update key included, so this
-      # artifact can verify and apply an OTA update the way a release does.
-      - name: Build Linux release bundle
-        run: |
-          set -euo pipefail
-          dart scripts/build.dart desktop linux -- "--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=${{ secrets.SKOTIQ_UPDATE_PUBLIC_KEY || secrets.NIGHTSHADE_UPDATE_PUBLIC_KEY }}"
-
-      - name: Bundle native libs + verify the bridge is present
-        run: bash scripts/package_linux.sh libs apps/desktop/build/linux/x64/release/bundle --libraw stage
-
-      - name: Build the updater binary
-        run: bash scripts/package_linux.sh updater apps/desktop/build/linux/x64/release/bundle
-
-      - name: Verify glibc floor (Bookworm / Raspberry Pi OS compatibility)
-        run: bash scripts/package_linux.sh glibc-floor apps/desktop/build/linux/x64/release/bundle --versioned-libs
-
-      - name: Add release licenses and notices
-        run: bash scripts/package_linux.sh notices apps/desktop/build/linux/x64/release/bundle "$GITHUB_SHA" --desktop-entry
+      # The release's build, update key included, so this artifact can
+      # verify and apply an OTA update the way a release does.
+      - name: Build the Linux release bundle
+        run: dart scripts/build.dart release linux --source "$GITHUB_SHA" -- "--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=${{ secrets.SKOTIQ_UPDATE_PUBLIC_KEY || secrets.NIGHTSHADE_UPDATE_PUBLIC_KEY }}"
 
       - name: Headless runtime smoke
         run: |

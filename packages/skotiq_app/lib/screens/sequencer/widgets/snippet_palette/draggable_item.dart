@@ -96,8 +96,8 @@ class _DraggableSnippetItemState extends State<_DraggableSnippetItem> {
                             ),
                             decoration: SkotiqDecorations.tintedBadge(
                               widget.colors.info,
-                              borderRadius: BorderRadius.circular(
-                                  SkotiqTokens.radiusInline4),
+                              borderRadius:
+                                  BorderRadius.circular(SkotiqTokens.radiusXs),
                             ),
                             child: Text(
                               'Built-in',
@@ -150,7 +150,7 @@ class _DraggableSnippetItemState extends State<_DraggableSnippetItem> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: widget.categoryColor.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border:
                 Border.all(color: widget.categoryColor.withValues(alpha: 0.5)),
             boxShadow: [
@@ -190,7 +190,7 @@ class _DraggableSnippetItemState extends State<_DraggableSnippetItem> {
             color: _isHovered
                 ? widget.colors.surfaceAlt
                 : widget.colors.background,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: _isHovered
                   ? widget.categoryColor.withValues(alpha: 0.5)

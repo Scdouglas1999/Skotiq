@@ -32,7 +32,7 @@ class SlewControls extends ConsumerWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: ImageOverlayColors.shadow.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: slewMode ? Border.all(color: colors.warning, width: 2) : null,
       ),
       child: Column(
@@ -124,7 +124,7 @@ class _SlewControlButtonState extends State<SlewControlButton> {
                 : _isHovered && widget.isEnabled
                     ? ImageOverlayColors.foreground.withValues(alpha: 0.1)
                     : Colors.transparent,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
           ),
           child: Icon(
             widget.icon,

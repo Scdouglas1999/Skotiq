@@ -137,9 +137,10 @@ uploaded. It refuses unless:
    the tag commit (`scripts/verify_source_commit.py` checks it).
 2. That commit is on `origin/main`. Merge a release branch with a merge commit
    (not a squash), so the tagged commit is an ancestor of `main`.
-3. Every check in `REQUIRED_CHECKS` concluded `success` on that commit: the
-   required checks of section 1 and `Rust Tests (windows)`, which runs on the
-   push to `main` and on `release/*` and `fix/*` pull requests.
+3. Every check of a job marked `# release-gate: required` in `ci.yml`
+   concluded `success` on that commit: the required checks of section 1 and
+   `Rust Tests (windows)`, which runs on the push to `main` and on `release/*`
+   and `fix/*` pull requests.
 4. No published release has the tag. A published release's packages, checksums
    and signed manifests are never replaced; a fix ships as a new version.
 
@@ -150,7 +151,8 @@ APKs are debug-signed and its OTA manifests unsigned, and nothing it builds can
 be published or installed over a release.
 
 The version must also be consistent across the tag, the app pubspecs and
-`version.yaml`, and `docs/release/<tag>.md` must exist; the `version` and
+`version.yaml` (`python3 scripts/version_file.py set <x.y.z> <build>` writes
+them all), and `docs/release/<tag>.md` must exist; the `version` and
 `publish` jobs check both.
 
 A run started before these checks existed runs the workflow file of its own

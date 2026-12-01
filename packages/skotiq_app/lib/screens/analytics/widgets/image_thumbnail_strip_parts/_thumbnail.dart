@@ -94,11 +94,11 @@ class _ImageThumbnailState extends ConsumerState<_ImageThumbnail> {
             onTap: _handleTap,
             onLongPress: () => _showFrameMenu(context),
             onSecondaryTap: () => _showFrameMenu(context),
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             child: Container(
               decoration: BoxDecoration(
                 color: colors.well,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 border: Border.all(
                   color: qualityBorderColor,
                 ),

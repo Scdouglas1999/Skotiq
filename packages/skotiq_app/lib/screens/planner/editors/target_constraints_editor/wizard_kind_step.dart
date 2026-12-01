@@ -167,12 +167,12 @@ class _KindCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: disabled ? null : onTap,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: Container(
             padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(color: borderColor, width: selected ? 2 : 1),
             ),
             child: Row(

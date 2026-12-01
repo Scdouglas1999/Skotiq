@@ -269,10 +269,15 @@ void main() {
                 'message',
                 contains('Updater executable not found'),
               )
+              .having((e) => e.message, 'message', isNot(contains('signature')))
               .having(
                 (e) => e.message,
                 'message',
-                isNot(contains('signature')),
+                allOf(
+                  contains('full release archive'),
+                  contains('scripts/build.dart release'),
+                  isNot(contains('package_windows.ps1')),
+                ),
               ),
         ),
       );

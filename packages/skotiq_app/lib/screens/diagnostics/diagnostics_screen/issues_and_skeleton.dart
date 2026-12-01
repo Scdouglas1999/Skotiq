@@ -121,7 +121,7 @@ class _DiagCard extends StatelessWidget {
       width: double.infinity,
       child: SkotiqCard(
         variant: CardVariant.subtle,
-        borderRadius: SkotiqTokens.radiusInline8,
+        borderRadius: SkotiqTokens.radiusLg,
         padding: const EdgeInsets.all(16),
         child: child,
       ),
@@ -142,7 +142,7 @@ class _DiagnosticsLoadingSkeleton extends StatelessWidget {
             height: height,
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(color: colors.border),
             ),
           ),

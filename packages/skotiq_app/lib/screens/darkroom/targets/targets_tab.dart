@@ -116,7 +116,7 @@ class _DarkroomTargetsTabState extends ConsumerState<DarkroomTargetsTab> {
     return LayoutBuilder(
       builder: (context, constraints) {
         // On a phone the list is the screen, and a target opens over it.
-        if (!BreakpointTokens.isAtLeastDesktop(constraints.maxWidth)) {
+        if (constraints.maxWidth < SkotiqTokens.breakpointTablet) {
           if (wanted == null) {
             return _TargetList(
               targets: list,

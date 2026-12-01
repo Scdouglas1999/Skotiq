@@ -97,7 +97,7 @@ class ScienceSolveRateCard extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             child: LinearProgressIndicator(
               value: total == 0 ? 0 : rate.clamp(0.0, 1.0),
               minHeight: 6,

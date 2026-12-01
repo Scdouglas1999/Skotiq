@@ -25,7 +25,7 @@ extension _WizardShell on _QuickStartWizardDialogState {
       backgroundColor: colors.surface,
       insetPadding: dialogInset,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         side: BorderSide(color: colors.border),
       ),
       child: ConstrainedBox(
@@ -154,7 +154,7 @@ extension _WizardShell on _QuickStartWizardDialogState {
                           ? colors.primary
                           : colors.border,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline2),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                     ),
                   ),
                 ),

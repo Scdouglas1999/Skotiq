@@ -48,17 +48,17 @@ class AnnotationFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+      borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: isSelected
             ? SkotiqDecorations.selectedSurface(
                 colors.primary,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               )
             : BoxDecoration(
                 color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 border: Border.all(color: colors.border),
               ),
         child: Row(

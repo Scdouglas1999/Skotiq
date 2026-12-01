@@ -95,11 +95,7 @@ abstract final class SkotiqTokens {
   // Border radius scale
 
   // There are four radii in the Observatory language and no others: 4 for
-  // chips, 6 for controls, 8 for panels, 12 for the floating layer. The
-  // previous scale (3/5/6/7/10/13) had six values and no rule, so a reviewer
-  // could not tell 5 from 6 from 7 by looking, and neither could a designer.
-  // The names are unchanged so all 979 existing call sites take the new value
-  // without an edit.
+  // chips, 6 for controls, 8 for panels, 12 for the floating layer.
 
   /// 4px - chips, badges, thumbnails, kbd
   static const double radiusXs = 4.0;
@@ -110,7 +106,7 @@ abstract final class SkotiqTokens {
   /// 6px - inputs. Deliberately equal to [radiusSm]: both mean "a control".
   static const double radiusMd = 6.0;
 
-  /// 6px - alias of [radiusSm], kept for the filled-button call sites.
+  /// 6px - every button, whatever its size or role.
   static const double radiusButton = 6.0;
 
   /// 8px - panels, rail items, device cards, score badges
@@ -122,28 +118,10 @@ abstract final class SkotiqTokens {
   /// Fully rounded (for circular elements)
   static const double radiusFull = 999.0;
 
-  // In-use migration radii — ALIASES of the semantic scale
-  //
-  // Each one forwards to the semantic radius it maps to
-  // (`docs/design/overhaul/03-tokens.md` §3.2).
-  //
-  // Do NOT add new call sites at these names in fresh code — reach for the
-  // semantic scale (radiusXs..radiusXl) instead.
-
-  /// Folds into [radiusXs].
-  static const double radiusInline2 = radiusXs;
-
-  /// Equals [radiusXs].
+  /// The old names of [radiusXs] and [radiusLg], kept until the last callers
+  /// move to the scale.
   static const double radiusInline4 = radiusXs;
-
-  /// Equals [radiusLg] — the single most common radius in the app.
   static const double radiusInline8 = radiusLg;
-
-  /// Rounds to [radiusLg].
-  static const double radiusInline9 = radiusLg;
-
-  /// Rounds to [radiusXl].
-  static const double radiusInline11 = radiusXl;
 
   // Convenience BorderRadius objects
   static final BorderRadius borderRadiusXs = BorderRadius.circular(radiusXs);
@@ -156,23 +134,6 @@ abstract final class SkotiqTokens {
   static final BorderRadius borderRadiusXl = BorderRadius.circular(radiusXl);
   static final BorderRadius borderRadiusFull = BorderRadius.circular(
     radiusFull,
-  );
-
-  // Convenience BorderRadius objects for the in-use migration radii above.
-  static final BorderRadius borderRadiusInline2 = BorderRadius.circular(
-    radiusInline2,
-  );
-  static final BorderRadius borderRadiusInline4 = BorderRadius.circular(
-    radiusInline4,
-  );
-  static final BorderRadius borderRadiusInline8 = BorderRadius.circular(
-    radiusInline8,
-  );
-  static final BorderRadius borderRadiusInline9 = BorderRadius.circular(
-    radiusInline9,
-  );
-  static final BorderRadius borderRadiusInline11 = BorderRadius.circular(
-    radiusInline11,
   );
 
   // Animation durations
@@ -315,22 +276,29 @@ abstract final class SkotiqTokens {
   /// 30 tall and 16 crowds it.
   static const double iconField = 15.0;
 
-  // Responsive breakpoints
+  // Width breakpoints
+  //
+  // The one width table. [ShellLayout] (skotiq_ui) classifies the window into
+  // a device class from the first three; a widget that lays out by its own
+  // region's width compares that width against the same names.
 
-  /// Mobile: 0 - 480px
-  static const double breakpointMobile = 480.0;
+  /// 600 - a window whose short side is under this is a phone.
+  static const double breakpointPhone = 600.0;
 
-  /// Tablet: 480 - 768px
+  /// 768 - below this the window is narrow: the shell navigates from a bottom
+  /// bar and page headers fold.
   static const double breakpointTablet = 768.0;
 
-  /// Small desktop: 768 - 1024px
+  /// 1024 - from here up the window is a desktop.
   static const double breakpointDesktop = 1024.0;
 
-  /// Large desktop: 1024 - 1440px
-  static const double breakpointDesktopLg = 1440.0;
+  /// 480 - a component region narrower than this stacks or compacts its
+  /// parts. A region width, never a device class.
+  static const double compactRegionWidth = 480.0;
 
-  /// Ultra-wide: 1440px+
-  static const double breakpointUltraWide = 1920.0;
+  /// 1080 - content narrower than this stacks its two side-by-side columns.
+  /// A region width, never a device class.
+  static const double twoColumnContentWidth = 1080.0;
 
   // Component sizes
 
@@ -349,6 +317,21 @@ abstract final class SkotiqTokens {
 
   /// 28px - the dense field, inside a toolbar or a side panel row.
   static const double inputHeightSm = 28.0;
+
+  /// 22px - a status or count chip.
+  static const double chipHeight = 22.0;
+
+  /// 28px - a filter chip: a chip that opens a choice.
+  static const double filterChipHeight = 28.0;
+
+  /// 30px - one segment of a segmented control.
+  static const double segmentHeight = 30.0;
+
+  /// 18px - one segment of a dense segmented control in a panel head.
+  static const double segmentHeightDense = 18.0;
+
+  /// 40px - a square pad button: the mount's jog and pulse pads.
+  static const double padButtonSize = 40.0;
 
   /// Navigation sidebar width (collapsed)
   static const double sidebarCollapsed = 64.0;

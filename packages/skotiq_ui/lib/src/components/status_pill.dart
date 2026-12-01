@@ -1,7 +1,20 @@
 import 'package:skotiq_design/skotiq_design.dart';
 import 'package:flutter/material.dart';
 
-enum StatusPillStatus { active, warning, error, inactive, success }
+import 'instrument_pill.dart';
+
+enum StatusPillStatus {
+  active(InstrumentTone.success),
+  warning(InstrumentTone.warning),
+  error(InstrumentTone.error),
+  inactive(InstrumentTone.idle),
+  success(InstrumentTone.success);
+
+  const StatusPillStatus(this.tone);
+
+  /// The tone the pill's dot and tint take.
+  final InstrumentTone tone;
+}
 
 class StatusPill extends StatefulWidget {
   final IconData icon;
@@ -87,25 +100,10 @@ class _StatusPillState extends State<StatusPill>
     super.dispose();
   }
 
-  Color _getStatusColor(SkotiqColors colors) {
-    switch (widget.status) {
-      case StatusPillStatus.active:
-        return colors.success;
-      case StatusPillStatus.success:
-        return colors.success;
-      case StatusPillStatus.warning:
-        return colors.warning;
-      case StatusPillStatus.error:
-        return colors.error;
-      case StatusPillStatus.inactive:
-        return colors.textMuted;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
-    final statusColor = _getStatusColor(colors);
+    final statusColor = widget.status.tone.color(colors);
     final isLive = widget.status != StatusPillStatus.inactive;
 
     final pill = MouseRegion(

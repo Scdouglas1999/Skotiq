@@ -202,7 +202,6 @@ class TargetGroupProperties extends ConsumerWidget {
             colors: colors,
             label: 'Adaptive brightness tier',
             child: NodeDropdown<_BrightnessTierChoice>(
-              colors: colors,
               value: _BrightnessTierChoice.fromTier(node.brightnessTierHint),
               items: _BrightnessTierChoice.values,
               labelBuilder: (choice) => choice.label,
@@ -277,7 +276,7 @@ class TargetGroupProperties extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: colors.surfaceAlt,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline8),
+                            BorderRadius.circular(SkotiqTokens.radiusLg),
                         border: Border.all(color: colors.border),
                       ),
                       child: Row(
@@ -340,7 +339,7 @@ class TargetGroupProperties extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: colors.surfaceAlt,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline8),
+                            BorderRadius.circular(SkotiqTokens.radiusLg),
                         border: Border.all(color: colors.border),
                       ),
                       child: Row(

@@ -235,7 +235,7 @@ class FramingMosaicSection extends ConsumerWidget {
                 label: panel.name,
                 child: InkWell(
                   onTap: () => notifier.selectPanel(index),
-                  borderRadius: SkotiqTokens.borderRadiusInline4,
+                  borderRadius: SkotiqTokens.borderRadiusXs,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: SkotiqTokens.spaceXs,
@@ -246,7 +246,7 @@ class FramingMosaicSection extends ConsumerWidget {
                               alpha: PanelTabStrip.selectedAlpha,
                             )
                           : null,
-                      borderRadius: SkotiqTokens.borderRadiusInline4,
+                      borderRadius: SkotiqTokens.borderRadiusXs,
                     ),
                     child: Row(
                       children: [

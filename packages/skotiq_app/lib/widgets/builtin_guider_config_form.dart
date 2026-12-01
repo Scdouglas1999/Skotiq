@@ -38,7 +38,7 @@ class BuiltinGuiderSettings extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: SkotiqDecorations.tintedBadge(
                 isConnected ? colors.success : colors.textMuted,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Text(
                 isConnected ? 'Active' : 'Standby',

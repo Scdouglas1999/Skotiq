@@ -21,8 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
+        with:
+          rust: 'true'
+          rust-cache: 'false'
 
       - name: Install INDI simulators
         if: runner.os == 'Linux'

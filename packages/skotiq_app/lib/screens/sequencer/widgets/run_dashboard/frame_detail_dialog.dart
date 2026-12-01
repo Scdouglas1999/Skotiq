@@ -434,7 +434,7 @@ class _DetailSidePanel extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: causeColor,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline2),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                       ),
                     ),
                   ),

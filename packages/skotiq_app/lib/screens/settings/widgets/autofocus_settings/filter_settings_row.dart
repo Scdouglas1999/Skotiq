@@ -143,7 +143,7 @@ class _FilterCellBox extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
         border: Border.all(
           color: parts.hasProblem ? colors.error : colors.border,
         ),

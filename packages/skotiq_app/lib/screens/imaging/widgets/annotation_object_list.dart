@@ -91,7 +91,7 @@ class AnnotationObjectListItem extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: colors.surfaceAlt,
-                  borderRadius: SkotiqTokens.borderRadiusInline4,
+                  borderRadius: SkotiqTokens.borderRadiusXs,
                 ),
                 child: Text(
                   'm${object.magnitude!.toStringAsFixed(1)}',

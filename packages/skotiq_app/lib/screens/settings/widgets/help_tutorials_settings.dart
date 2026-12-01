@@ -177,7 +177,7 @@ class HelpTutorialsSettings extends ConsumerWidget {
         return AlertDialog(
           backgroundColor: colors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             side: BorderSide(color: colors.border),
           ),
           title: Row(
@@ -338,7 +338,7 @@ class _TutorialRowState extends State<_TutorialRow> {
                   : BoxDecoration(
                       color: colors.well,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                     ),
               child: Icon(
                 widget.icon,

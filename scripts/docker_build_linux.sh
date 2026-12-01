@@ -25,6 +25,10 @@ if [ ! -d "$SOURCE_ROOT" ]; then
   SOURCE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fi
 
+# The toolchains CI builds with (.github/actions/toolchain reads the same files).
+FLUTTER_PIN="$(tr -d '[:space:]' < "$SOURCE_ROOT/.flutter-version")"
+RUST_PIN="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$SOURCE_ROOT/rust-toolchain.toml")"
+
 HOST_ARCH="${SKOTIQ_LINUX_ARCH:-$(uname -m)}"
 case "$HOST_ARCH" in
   x86_64|amd64) FLUTTER_ARCH=x64 ;;
@@ -68,7 +72,7 @@ apt-get install -y build-essential clang cmake ninja-build pkg-config \
   curl git unzip xz-utils tar ca-certificates rsync xvfb xauth binutils
 
 echo "== [2/7] rust toolchain =="
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$RUST_PIN"
 # shellcheck disable=SC1091
 . "$HOME/.cargo/env"
 rustc --version
@@ -117,10 +121,10 @@ echo "== [4/7] flutter linux desktop =="
 # When the base image doesn't already ship Flutter (e.g. a plain
 # debian:bookworm-slim chosen so the bundle's glibc floor matches Raspberry Pi
 # OS Bookworm), bootstrap a pinned SDK here. cirruslabs/flutter images already
-# have `flutter` on PATH, so this is a no-op there. Pin with SKOTIQ_FLUTTER_REF
-# (defaults to the version CI builds with).
+# have `flutter` on PATH, so this is a no-op there. SKOTIQ_FLUTTER_REF overrides
+# the version in .flutter-version.
 if ! command -v flutter >/dev/null 2>&1; then
-  FLUTTER_REF="${SKOTIQ_FLUTTER_REF:-3.44.1}"
+  FLUTTER_REF="${SKOTIQ_FLUTTER_REF:-$FLUTTER_PIN}"
   echo "flutter not found; cloning SDK ($FLUTTER_REF) into /opt/flutter"
   git config --global --add safe.directory /opt/flutter || true
   git clone --depth 1 --branch "$FLUTTER_REF" \

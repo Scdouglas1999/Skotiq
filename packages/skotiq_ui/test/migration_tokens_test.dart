@@ -6,14 +6,10 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// swap `BorderRadius.circular(8)` / `fontSize: 13` for a NAMED token. The
 /// font-size half is still value-preserving and still locked below.
 ///
-/// The RADIUS half is not: there are four radii — 4, 6, 8, 12
-/// (`docs/design/overhaul/03-tokens.md` §3.2) — and every `radiusInline*`
-/// forwards to the one it maps to. What this group locks is "each token
-/// equals the scale value it folds onto".
-///
-/// Mapping table of record: docs/design/overhaul/03-tokens.md §3.2.
+/// The RADIUS half is the four radii — 4, 6, 8, 12
+/// (`docs/design/overhaul/03-tokens.md` §3.2).
 void main() {
-  group('In-use radius tokens fold onto the Observatory scale', () {
+  group('The radius scale', () {
     test('the scale is the four values and nothing else', () {
       expect(SkotiqTokens.radiusXs, 4.0);
       expect(SkotiqTokens.radiusSm, 6.0);
@@ -22,37 +18,6 @@ void main() {
       expect(SkotiqTokens.radiusLg, 8.0);
       expect(SkotiqTokens.radiusXl, 12.0);
       expect(SkotiqTokens.radiusFull, 999.0);
-    });
-
-    test('every migration alias equals its wave-4 replacement', () {
-      expect(SkotiqTokens.radiusInline2, SkotiqTokens.radiusXs);
-      expect(SkotiqTokens.radiusInline4, SkotiqTokens.radiusXs);
-      expect(SkotiqTokens.radiusInline8, SkotiqTokens.radiusLg);
-      expect(SkotiqTokens.radiusInline9, SkotiqTokens.radiusLg);
-      expect(SkotiqTokens.radiusInline11, SkotiqTokens.radiusXl);
-    });
-
-    test('convenience BorderRadius objects match their double tokens', () {
-      expect(
-        SkotiqTokens.borderRadiusInline2,
-        BorderRadius.circular(SkotiqTokens.radiusInline2),
-      );
-      expect(
-        SkotiqTokens.borderRadiusInline4,
-        BorderRadius.circular(SkotiqTokens.radiusInline4),
-      );
-      expect(
-        SkotiqTokens.borderRadiusInline8,
-        BorderRadius.circular(SkotiqTokens.radiusInline8),
-      );
-      expect(
-        SkotiqTokens.borderRadiusInline9,
-        BorderRadius.circular(SkotiqTokens.radiusInline9),
-      );
-      expect(
-        SkotiqTokens.borderRadiusInline11,
-        BorderRadius.circular(SkotiqTokens.radiusInline11),
-      );
     });
   });
 

@@ -42,7 +42,7 @@ class _SlewPopupMenuButtonState extends State<SlewPopupMenuButton> {
         }
       },
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8)),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
       color: widget.colors.surface,
       itemBuilder: (context) => [
         PopupMenuItem<SlewMode>(
@@ -92,7 +92,7 @@ class _SlewPopupMenuButtonState extends State<SlewPopupMenuButton> {
             color: _isHovered
                 ? widget.colors.primary.withValues(alpha: 0.92)
                 : widget.colors.primary,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: widget.colors.primary.withValues(alpha: 0.85),
             ),
@@ -253,7 +253,7 @@ class _PopupActionButtonState extends State<PopupActionButton> {
                 : _isHovered
                     ? widget.colors.surfaceHover
                     : widget.colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: widget.isPrimary
                   ? widget.colors.primary.withValues(alpha: 0.85)

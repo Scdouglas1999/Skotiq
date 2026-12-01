@@ -211,7 +211,7 @@ class _SessionTabState extends ConsumerState<_SessionTab> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isPhone = constraints.maxWidth < BreakpointTokens.breakpointPhone;
+        final isPhone = constraints.maxWidth < SkotiqTokens.breakpointPhone;
         // 24 px page gutter (02 "generous page gutters"), 16 on a phone.
         final outerPadding = EdgeInsets.all(
           isPhone ? SkotiqTokens.spaceLg : SkotiqTokens.space2xl,
@@ -266,7 +266,7 @@ class _SessionTabState extends ConsumerState<_SessionTab> {
             trailing: [
               SegmentedControl(
                 dense: true,
-                segments: const ['Charts', 'Optics'],
+                segments: [for (final view in SessionView.values) view.label],
                 selectedIndex: widget.view.index,
                 onSelected: (index) =>
                     widget.onViewPicked(SessionView.values[index]),

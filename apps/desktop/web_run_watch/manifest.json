@@ -6,8 +6,8 @@
   "scope": "/run-watch/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0A0C0F",
-  "theme_color": "#0A0C0F",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
   "lang": "en",
   "icons": [
     {

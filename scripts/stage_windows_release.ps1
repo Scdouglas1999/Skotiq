@@ -1,18 +1,32 @@
-# Stage native/runtime DLLs next to the Windows desktop executable.
-# Required after `flutter build windows` — Flutter does not copy the Rust bridge
-# or LibRaw dependency into build\windows\x64\runner\Release.
+# Stage native/runtime DLLs next to the Windows desktop executable: the one
+# list of what a Windows bundle carries besides the Flutter build. Required
+# after `flutter build windows`, which does not copy LibRaw, the MSVC runtime
+# or the vendor SDKs into build\windows\x64\runner\<Profile>.
 #
 # Usage:
 #   .\scripts\stage_windows_release.ps1              # Release output
 #   .\scripts\stage_windows_release.ps1 -Profile Debug
+#   .\scripts\stage_windows_release.ps1 -Dev -IncludeFujifilmSdk   # scripts/dev.ps1
 
 param(
     [ValidateSet('Release', 'Debug')]
     [string]$Profile = 'Release',
 
+    # Where to stage; defaults to the Flutter runner output of -Profile.
+    [string]$OutputDir = '',
+
+    # A development run before `flutter run` has built the output directory:
+    # create it, and take the Dart native assets only when they exist
+    # (`flutter run` installs them itself).
+    [switch]$Dev,
+
     # Local development only. Official artifacts must leave this disabled
     # until every included vendor's redistribution terms are cleared.
-    [switch]$IncludeVendorSdks
+    [switch]$IncludeVendorSdks,
+
+    # Local development only, for the same reason: the Fujifilm X Acquire SDK
+    # DLLs from the SDK download or the X Acquire install.
+    [switch]$IncludeFujifilmSdk
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,10 +34,15 @@ $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $NativeDir = Join-Path $ProjectRoot 'native\skotiq_native'
 $DesktopDir = Join-Path $ProjectRoot 'apps\desktop'
-$OutputDir = Join-Path $DesktopDir "build\windows\x64\runner\$Profile"
+if ([string]::IsNullOrWhiteSpace($OutputDir)) {
+    $OutputDir = Join-Path $DesktopDir "build\windows\x64\runner\$Profile"
+}
 
 if (-not (Test-Path $OutputDir)) {
-    throw "Flutter output directory not found: $OutputDir`nRun flutter build windows first."
+    if (-not $Dev) {
+        throw "Flutter output directory not found: $OutputDir`nRun flutter build windows first."
+    }
+    New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 }
 
 function Copy-RequiredFile($source, $dest) {
@@ -55,16 +74,15 @@ Write-Host "Staging native DLLs for Windows $Profile -> $OutputDir" -ForegroundC
 # ---------------------------------------------------------------------------
 # skotiq_bridge.dll (Rust)
 # ---------------------------------------------------------------------------
-$bridgeSource = Join-Path $NativeDir "target\$($Profile.ToLower())\skotiq_bridge.dll"
+# The bridge is always the release build: the Flutter runner bundles
+# target\release whatever its own mode is (apps/desktop/windows/CMakeLists.txt).
+$bridgeSource = Join-Path $NativeDir 'target\release\skotiq_bridge.dll'
 if (-not (Test-Path $bridgeSource)) {
-    Write-Host "Bridge DLL missing; building cargo release..." -ForegroundColor Yellow
-    Push-Location $NativeDir
-    if ($Profile -eq 'Release') {
-        cargo build --release --package skotiq_bridge
-    } else {
-        cargo build --package skotiq_bridge
+    Write-Host "Bridge DLL missing; building it..." -ForegroundColor Yellow
+    dart (Join-Path $PSScriptRoot 'build.dart') bridge
+    if ($LASTEXITCODE -ne 0) {
+        throw "Bridge build failed (exit $LASTEXITCODE)"
     }
-    Pop-Location
 }
 
 $bridgeDest = Join-Path $OutputDir 'skotiq_bridge.dll'
@@ -114,8 +132,6 @@ libraw.dll not found. skotiq_bridge.dll depends on it and will not load.
 
 Place a 64-bit RELEASE libraw.dll at:
   lib\libraw\libraw.dll
-
-Or run: .\scripts\copy_libraw.ps1
 "@
 }
 
@@ -128,14 +144,18 @@ Assert-Dll64Bit $librawDest
 # Dart native assets (sqlite3 and any future package build-hook outputs)
 # ---------------------------------------------------------------------------
 $nativeAssetsDir = Join-Path $DesktopDir 'build\native_assets\windows'
-if (-not (Test-Path $nativeAssetsDir)) {
-    throw "Dart native-assets directory not found: $nativeAssetsDir"
+$nativeAssetDlls = @()
+if (Test-Path $nativeAssetsDir) {
+    $nativeAssetDlls = @(Get-ChildItem -Path $nativeAssetsDir -Filter '*.dll' -File)
 }
-
-Write-Host "Copying Dart native assets"
-$nativeAssetDlls = @(Get-ChildItem -Path $nativeAssetsDir -Filter '*.dll' -File)
 if ($nativeAssetDlls.Count -eq 0) {
-    throw "No Dart native-asset DLLs found in: $nativeAssetsDir"
+    if (-not $Dev) {
+        throw "No Dart native-asset DLLs found in: $nativeAssetsDir"
+    }
+    Write-Host "No Dart native assets yet (flutter run installs them)" -ForegroundColor DarkYellow
+}
+else {
+    Write-Host "Copying Dart native assets"
 }
 foreach ($dll in $nativeAssetDlls) {
     $dest = Join-Path $OutputDir $dll.Name
@@ -144,7 +164,7 @@ foreach ($dll in $nativeAssetDlls) {
 }
 
 $sqliteDest = Join-Path $OutputDir 'sqlite3.dll'
-if (-not (Test-Path $sqliteDest)) {
+if (-not $Dev -and -not (Test-Path $sqliteDest)) {
     throw "sqlite3.dll was not produced by Dart build hooks"
 }
 
@@ -191,9 +211,40 @@ else {
 }
 
 # ---------------------------------------------------------------------------
+# Fujifilm X Acquire SDK (XAPI.dll and the per-model FF0000API.dll ...
+# FF0020API.dll modules), from the SDK download or the X Acquire install.
+# ---------------------------------------------------------------------------
+if ($IncludeFujifilmSdk) {
+    $fujiSearchPaths = @(
+        (Join-Path $env:USERPROFILE 'Downloads\SDK13200\SDK13200\REDISTRIBUTABLES\Windows\64bit'),
+        'C:\Program Files\Fujifilm\X Acquire',
+        'C:\Program Files (x86)\Fujifilm\X Acquire'
+    )
+    $fujiSource = $fujiSearchPaths | Where-Object { Test-Path (Join-Path $_ 'XAPI.dll') } | Select-Object -First 1
+    if ($fujiSource) {
+        $fujiDlls = @('XAPI.dll')
+        for ($i = 0; $i -le 20; $i++) {
+            $fujiDlls += ('FF{0:D4}API.dll' -f $i)
+        }
+        Write-Host "Copying Fujifilm SDK DLLs from $fujiSource" -ForegroundColor Cyan
+        foreach ($dll in $fujiDlls) {
+            Copy-OptionalFile (Join-Path $fujiSource $dll) (Join-Path $OutputDir $dll)
+        }
+    }
+    else {
+        Write-Host "Fujifilm SDK not found (only needed for Fujifilm cameras); searched:" -ForegroundColor DarkYellow
+        $fujiSearchPaths | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkYellow }
+    }
+}
+
+# ---------------------------------------------------------------------------
 # Verify load chain
 # ---------------------------------------------------------------------------
-foreach ($required in @('skotiq_bridge.dll', 'libraw.dll', 'sqlite3.dll')) {
+$requiredDlls = @('skotiq_bridge.dll', 'libraw.dll')
+if (-not $Dev) {
+    $requiredDlls += 'sqlite3.dll'
+}
+foreach ($required in $requiredDlls) {
     $path = Join-Path $OutputDir $required
     if (-not (Test-Path $path)) {
         throw "Staging incomplete: missing $required"
