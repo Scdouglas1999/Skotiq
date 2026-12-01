@@ -244,7 +244,9 @@ class AppSettingsState {
   final bool? sequencerToolboxCollapsed;
   /// Whether the sequencer's right properties panel is collapsed.
   final bool? sequencerPropertiesCollapsed;
-  /// Whether the snippet palette is visible in the sequencer.
+  /// Once meant to keep the snippet palette open. The palette is a toolbox
+  /// tab now (`sequencerToolboxTab`); nothing reads this, and the row is kept
+  /// so stored settings load as they did.
   final bool? sequencerSnippetPaletteVisible;
   /// Active toolbox tab id within the sequencer toolbox panel.
   final String? sequencerToolboxTab;

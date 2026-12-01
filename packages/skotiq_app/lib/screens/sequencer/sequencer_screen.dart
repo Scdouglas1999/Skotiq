@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -5,10 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_core/database.dart' show StoredSettings;
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
+import 'package:skotiq_core/utils.dart' show Log;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../localization/skotiq_localizations.dart';
@@ -61,21 +64,115 @@ part 'sequencer_screen_parts/mobile_layout.dart';
 /// visible effect even when the user is on the Targets tab.
 enum SequencerToolboxTab { nodes, snippets, targets }
 
-final sequencerTabProvider =
-    StateProvider<int>((ref) => SequencerTab.builder.index);
+/// A sequencer layout choice, held for the session and kept in [setting] for
+/// the next launch: seeded from it once settings have loaded (unless the
+/// operator changed it first), and written back to its row after each
+/// change. Only this provider reads it, so the write does not go through
+/// [appSettingsProvider]: a panel drag does not rebuild everything that watches
+/// the settings. Until settings load, or when a write fails, the choice still
+/// holds for the session.
+StateNotifierProvider<StateController<T>, T> _storedLayout<T, S>(
+  Setting<S> setting, {
+  required T Function(S stored) read,
+  required S Function(T value) stored,
+}) {
+  return StateNotifierProvider<StateController<T>, T>((ref) {
+    final loaded = ref.read(appSettingsProvider).valueOrNull;
+    final controller = _StoredLayoutController<T>(
+      loaded == null ? read(setting.fallback) : read(loaded.valueOf(setting)),
+      save: (value) =>
+          ref.read(settingsDaoProvider).write(setting, stored(value)),
+      what: setting.key,
+    );
+    if (loaded == null) {
+      ref.listen<AsyncValue<AppSettingsState>>(appSettingsProvider, (_, next) {
+        final settings = next.valueOrNull;
+        if (settings != null) controller.seed(read(settings.valueOf(setting)));
+      });
+    }
+    return controller;
+  });
+}
+
+class _StoredLayoutController<T> extends StateController<T> {
+  _StoredLayoutController(
+    super.state, {
+    required this.save,
+    required this.what,
+  });
+
+  final Future<void> Function(T value) save;
+  final String what;
+  bool _changed = false;
+  bool _seeded = false;
+  bool _saving = false;
+  bool _disposed = false;
+
+  /// Take the stored value, once, unless the operator already chose.
+  void seed(T value) {
+    if (_seeded || _changed) return;
+    _seeded = true;
+    super.state = value;
+  }
+
+  @override
+  set state(T value) {
+    if (value == super.state) return;
+    _changed = true;
+    super.state = value;
+    if (!_saving) _saveLatest();
+  }
+
+  /// One write at a time; a change made during a write is saved after it,
+  /// latest value only.
+  Future<void> _saveLatest() async {
+    _saving = true;
+    try {
+      T saved;
+      do {
+        saved = super.state;
+        try {
+          await save(saved);
+        } catch (e) {
+          Log.warning(
+            'Could not save the sequencer layout ($what): $e',
+            source: 'Sequencer',
+          );
+          return;
+        }
+      } while (!_disposed && super.state != saved);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// Which top tab (builder, library, templates) is showing.
+final sequencerTabProvider = _storedLayout<int, int?>(
+  AppSettingDefs.sequencerActiveTab,
+  read: (stored) => stored ?? SequencerTab.builder.index,
+  stored: (value) => value,
+);
 
 /// Whether the toolbox panel is collapsed (icon-only mode).
-///
-/// Seeded once from the persisted [AppSettingsState] panel preference (when
-/// present) and written back through the setter on every toggle. Until the
-/// core settings field lands (see the area's modelChangeRequests) this falls
-/// back to an in-session [StateProvider], which still survives rebuilds /
-/// navigation within a session.
-final sequencerToolboxCollapsedProvider = StateProvider<bool>((ref) => false);
+final sequencerToolboxCollapsedProvider = _storedLayout<bool, bool?>(
+  AppSettingDefs.sequencerToolboxCollapsed,
+  read: (stored) => stored ?? false,
+  stored: (value) => value,
+);
 
 /// Whether the properties panel is collapsed (icon-only mode).
-final sequencerPropertiesCollapsedProvider =
-    StateProvider<bool>((ref) => false);
+final sequencerPropertiesCollapsedProvider = _storedLayout<bool, bool?>(
+  AppSettingDefs.sequencerPropertiesCollapsed,
+  read: (stored) => stored ?? false,
+  stored: (value) => value,
+);
 
 /// "Show me the toolbox anyway", set when the operator opens a pane the narrow
 /// layout had auto-collapsed.
@@ -93,28 +190,34 @@ final sequencerPropertiesForceOpenProvider =
     StateProvider<bool>((ref) => false);
 
 /// Which toolbox sub-tab is active (Nodes / Snippets / Targets).
-///
-/// Drives the toolbox [TabController] index. Persisted in-session; the
-/// modelChangeRequests record the optional cross-restart settings field.
-final sequencerToolboxTabProvider =
-    StateProvider<SequencerToolboxTab>((ref) => SequencerToolboxTab.nodes);
+final sequencerToolboxTabProvider = _storedLayout<SequencerToolboxTab, String?>(
+  AppSettingDefs.sequencerToolboxTab,
+  read: (stored) => SequencerToolboxTab.values.firstWhere(
+    (tab) => tab.name == stored,
+    orElse: () => SequencerToolboxTab.nodes,
+  ),
+  stored: (value) => value.name,
+);
 
-/// Backwards-compatible "reveal the snippets palette" trigger.
-///
-/// [sequencerToolboxTabProvider] owns the toolbox tab. One cross-area caller
-/// (Templates tab → "Go to Builder") flips this to `true` to surface snippets,
-/// so it stays a *write-only intent flag* that the toolbox panel bridges
-/// one-way into the enum (setting it back to false after acting). There is no
-/// bidirectional coupling.
+/// "Reveal the snippets palette", a one-shot request: the Templates tab's
+/// "Go to Builder" sets it, and the toolbox panel turns it into a
+/// [sequencerToolboxTabProvider] change and clears it.
 final snippetPaletteVisibleProvider = StateProvider<bool>((ref) => false);
 
-/// User-dragged width of the desktop left (toolbox) panel, or null to fall
-/// back to the derived responsive width. Persisted in-session so a drag does
-/// not snap back on the next layout pass.
-final sequencerLeftPanelWidthProvider = StateProvider<double?>((ref) => null);
+/// User-dragged width of the desktop left (toolbox) panel, or null for the
+/// derived responsive width.
+final sequencerLeftPanelWidthProvider = _storedLayout<double?, double?>(
+  AppSettingDefs.sequencerLeftPanelWidth,
+  read: (stored) => stored,
+  stored: (value) => value,
+);
 
 /// User-dragged width of the desktop right (properties) panel.
-final sequencerRightPanelWidthProvider = StateProvider<double?>((ref) => null);
+final sequencerRightPanelWidthProvider = _storedLayout<double?, double?>(
+  AppSettingDefs.sequencerRightPanelWidth,
+  read: (stored) => stored,
+  stored: (value) => value,
+);
 
 /// The palette's items with their groups, for the narrow-desktop icon rail.
 /// The group, not a color, is carried so each row takes its color from the

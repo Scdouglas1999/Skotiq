@@ -241,18 +241,14 @@ const List<Setting<Object?>> kAppSettingsTable = [
     SafetyFailMode.values,
     seeded: true,
   ),
-  // Sequencer editor layout — cross-restart UI persistence.
-  //
-  // All nullable: `null` = "no stored preference, use the responsive
-  // default". The sequencer screen seeds its in-session StateProviders from
-  // these on first read and writes back through the matching setters on
-  // change, so a dragged panel / collapsed toolbox / chosen tab survives an
-  // app restart.
+  // The sequencer editor's layout, restored at the next launch. Null is no
+  // stored choice: the screen's own default.
   /// Whether the sequencer's left toolbox panel is collapsed.
   OptionalBoolSetting(
     'sequencerToolboxCollapsed',
     'sequencer.toolbox_collapsed',
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Whether the sequencer's right properties panel is collapsed.
@@ -260,9 +256,12 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencerPropertiesCollapsed',
     'sequencer.properties_collapsed',
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
-  /// Whether the snippet palette is visible in the sequencer.
+  /// Once meant to keep the snippet palette open. The palette is a toolbox
+  /// tab now (`sequencerToolboxTab`); nothing reads this, and the row is kept
+  /// so stored settings load as they did.
   OptionalBoolSetting(
     'sequencerSnippetPaletteVisible',
     'sequencer.snippet_palette_visible',
@@ -274,6 +273,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencerToolboxTab',
     'sequencer.toolbox_tab',
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Active editor tab index in the sequencer.
@@ -282,6 +282,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencer.active_tab',
     null,
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Persisted width (px) of the sequencer's left panel after a drag.
@@ -290,6 +291,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencer.left_panel_width',
     null,
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Persisted width (px) of the sequencer's right panel after a drag.
@@ -298,6 +300,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencer.right_panel_width',
     null,
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// The label of the native plate-solver preference's choice.

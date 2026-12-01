@@ -230,6 +230,7 @@ final class OptionalBoolSetting extends Setting<bool?> {
     String field,
     String key, {
     super.sync,
+    super.clientKeepsOwn,
     super.wireKey,
     super.runConfig,
     super.seeded,
@@ -403,6 +404,7 @@ final class OptionalIntSetting extends Setting<int?> {
     super.key,
     super.fallback, {
     super.sync,
+    super.clientKeepsOwn,
     super.wireKey,
     super.runConfig,
     super.seeded,
@@ -438,6 +440,7 @@ final class OptionalDoubleSetting extends Setting<double?> {
     super.key,
     super.fallback, {
     super.sync,
+    super.clientKeepsOwn,
     super.wireKey,
     super.runConfig,
     super.seeded,
@@ -556,6 +559,7 @@ final class OptionalTextSetting extends Setting<String?> {
     String key, {
     this.unsetText = 'null',
     super.sync,
+    super.clientKeepsOwn,
     super.wireKey,
     super.runConfig,
     super.seeded,
