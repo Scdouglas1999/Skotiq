@@ -63,7 +63,7 @@ void main() {
         board: NightFixtures.autofocus(),
         focus: NightFocusPanelVm(
           canCommand: true,
-          runLive: true,
+          focuserHeld: true,
           status: NightAutofocusStatus.done,
           points: const <VCurvePoint>[
             VCurvePoint(position: 45607, hfr: 7.57, starCount: 85),
@@ -347,7 +347,7 @@ void main() {
         board: NightFixtures.running(),
         focus: const NightFocusPanelVm(
           canCommand: true,
-          runLive: true,
+          focuserHeld: true,
           status: NightAutofocusStatus.done,
           points: PanelFixtures.sixPoints,
           bestPosition: 45470,

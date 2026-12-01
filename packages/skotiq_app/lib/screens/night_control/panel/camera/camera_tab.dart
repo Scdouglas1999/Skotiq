@@ -399,7 +399,7 @@ class NightFilterSection extends ConsumerWidget {
       blocked = l10n.text('nightActWhyNoHost');
     } else if (!filters.connected) {
       blocked = l10n.text('nightPanelWheelNotConnected');
-    } else if (vm.runLive) {
+    } else if (vm.filterHeld) {
       blocked = l10n.text('nightPanelWhyRunFilter');
     } else if (filters.moving) {
       blocked = l10n.text('nightPanelWhyWheelMoving');
@@ -463,7 +463,7 @@ class NightFilterSection extends ConsumerWidget {
                 ),
             ],
           ),
-        if (vm.runLive && filters.connected && count > 0)
+        if (vm.filterHeld && filters.connected && count > 0)
           NightPanelNote(l10n.text('nightPanelWhyRunFilter')),
         if (offsetNote != null) NightPanelNote(offsetNote),
       ],

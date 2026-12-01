@@ -123,6 +123,7 @@ abstract final class PanelFixtures {
   static const NightCameraPanelVm cameraRunning = NightCameraPanelVm(
     canCommand: true,
     runLive: true,
+    filterHeld: true,
     connected: true,
     deviceName: 'ASI1600MM',
     coolerState: CoolerState.atSetpoint,
@@ -219,7 +220,7 @@ abstract final class PanelFixtures {
   }) =>
       NightFocusPanelVm(
         canCommand: true,
-        runLive: true,
+        focuserHeld: true,
         status: NightAutofocusStatus.running,
         point: 6,
         totalPoints: 9,
@@ -255,7 +256,7 @@ abstract final class PanelFixtures {
   /// No run, no autofocus, compensation off.
   static const NightFocusPanelVm focusIdle = NightFocusPanelVm(
     canCommand: true,
-    runLive: false,
+    focuserHeld: false,
     status: NightAutofocusStatus.idle,
     focuserConnected: true,
     focuserName: 'EAF',

@@ -12,7 +12,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart' show TemperatureCompensation;
 
 import '../../../../services/night_actions/night_action_controller.dart';
-import '../../../../services/run_control/run_control.dart';
 import '../../../../services/night_session/night_session_events.dart';
 import '../../night_control_contracts.dart';
 
@@ -57,7 +56,7 @@ class NightTempCompVm {
 class NightFocusPanelVm {
   const NightFocusPanelVm({
     required this.canCommand,
-    required this.runLive,
+    required this.focuserHeld,
     required this.status,
     required this.focuserConnected,
     this.point,
@@ -79,7 +78,9 @@ class NightFocusPanelVm {
   });
 
   final bool canCommand;
-  final bool runLive;
+
+  /// The run refuses a manual focuser move now.
+  final bool focuserHeld;
   final NightAutofocusStatus status;
 
   /// "point 6 of 9" while running.
@@ -160,7 +161,9 @@ final nightFocusPanelProvider = Provider<NightFocusPanelVm>((ref) {
 
   return NightFocusPanelVm(
     canCommand: ref.watch(backendCanCommandProvider),
-    runLive: ref.watch(nightRunPhaseProvider).isRunLive,
+    focuserHeld:
+        ref.watch(manualCommandRefusalProvider(RigActivity.focuserMove)) !=
+            null,
     status: status,
     point: overlay.isRunning && overlay.currentPoint > 0
         ? overlay.currentPoint

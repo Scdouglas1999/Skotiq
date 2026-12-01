@@ -296,7 +296,7 @@ void main() {
       tester.getSemantics(_button('Filter SII, slot 6')),
       matchesSemantics(
         label: 'Filter SII, slot 6',
-        hint: 'The run changes filters while it is loaded',
+        hint: 'The run changes filters while it runs. Pause it to change the filter',
         isButton: true,
         hasEnabledState: true,
         isEnabled: false,
@@ -307,7 +307,7 @@ void main() {
       tester.getSemantics(_button('Filter Ha, slot 5')),
       matchesSemantics(
         label: 'Filter Ha, slot 5',
-        hint: 'The run changes filters while it is loaded',
+        hint: 'The run changes filters while it runs. Pause it to change the filter',
         isButton: true,
         hasEnabledState: true,
         hasSelectedState: true,
