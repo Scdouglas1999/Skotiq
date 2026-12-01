@@ -11,16 +11,16 @@
 //   dart scripts/build.dart release  <linux|windows> [--source <commit>] [-- <flutter args>]
 //   dart scripts/build.dart generate [--check]
 //
-// `desktop` is `bridge` followed by `flutter`. The Rust side is always a
-// release build: the Flutter runner bundles target/release whatever its own
-// mode is. `--unlocked` drops cargo's `--locked` for the one case that needs
+// `desktop` is `bridge` followed by `flutter`; on Windows it then stages the
+// native DLLs the executable loads (scripts/stage_windows_release.ps1). The
+// Rust side is always a release build: the Flutter runner bundles
+// target/release whatever its own mode is. `--unlocked` drops cargo's `--locked` for the one case that needs
 // it, a build that is meant to rewrite Cargo.lock.
 //
 // `release` builds the bundle the release workflows package. On Linux it is
 // `desktop` followed by scripts/package_linux.sh (libraries, updater, glibc
 // floor, licenses and SOURCE-COMMIT.txt naming `--source`, by default HEAD).
-// On Windows it is `desktop`, then scripts/stage_windows_release.ps1 (the
-// native DLLs the executable loads), then the updater next to the executable.
+// On Windows it is `desktop` followed by the updater next to the executable.
 //
 // `generate` rewrites the Dart that is generated from the bridge bindings and
 // the native fixtures (run it after flutter_rust_bridge_codegen); with
@@ -130,6 +130,7 @@ List<_Step> _desktop(
 }) => [
   _cargo('skotiq_bridge', target: target, locked: locked),
   _flutter(platform, debug: debug, extra: extra),
+  if (platform == 'windows') _stageWindows(debug: debug),
 ];
 
 List<_Step> _release(
@@ -164,14 +165,6 @@ List<_Step> _release(
     case 'windows':
       return [
         ...build,
-        _Run(_powershell(), [
-          '-ExecutionPolicy',
-          'Bypass',
-          '-File',
-          'scripts/stage_windows_release.ps1',
-          '-Profile',
-          'Release',
-        ]),
         _cargo('skotiq_updater', target: null, locked: true),
         _Copy(
           '$_nativeWorkspace/target/release/updater.exe',
@@ -182,6 +175,15 @@ List<_Step> _release(
       _usage('release builds linux or windows, not $platform');
   }
 }
+
+_Step _stageWindows({required bool debug}) => _Run(_powershell(), [
+  '-ExecutionPolicy',
+  'Bypass',
+  '-File',
+  'scripts/stage_windows_release.ps1',
+  '-Profile',
+  debug ? 'Debug' : 'Release',
+]);
 
 _Step _cargo(String package, {required String? target, required bool locked}) =>
     _Run('cargo', [

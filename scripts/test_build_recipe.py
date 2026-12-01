@@ -47,6 +47,12 @@ class ReleaseRecipeTest(unittest.TestCase):
             " -> apps/desktop/build/windows/x64/runner/Release/updater.exe",
         ])
 
+    def test_a_windows_desktop_build_stages_the_dlls(self):
+        steps = plan("desktop", "windows")
+        self.assertEqual(len(steps), 3)
+        self.assertTrue(steps[2].endswith(
+            "-File scripts/stage_windows_release.ps1 -Profile Release  (.)"), steps[2])
+
     def test_generate_check_runs_every_generator_in_check_mode(self):
         steps = plan("generate", "--check")
         self.assertEqual(len(steps), 5)

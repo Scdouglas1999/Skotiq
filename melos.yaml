@@ -263,10 +263,7 @@ scripts:
   # ==========================================================================
 
   build:desktop:windows:
-    run: |
-      set -euo pipefail
-      dart scripts/build.dart desktop windows
-      powershell -ExecutionPolicy Bypass -File scripts/stage_windows_release.ps1 -Profile Release
+    run: dart scripts/build.dart desktop windows
     description: Build Windows desktop app (Rust + Flutter + stage native DLLs)
 
   stage:desktop:windows:
