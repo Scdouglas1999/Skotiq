@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
-import '../imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
+import '../../services/live_stack_darkroom_provider.dart';
 import 'edit/darkroom_image_library.dart';
 
 /// Open in Darkroom: persist the active live stack for [filterKey] as a

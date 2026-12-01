@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_formatters.dart';
+import 'package:skotiq_app/widgets/live_stack/live_stack_formatters.dart';
 
 // The live stack's integration readout is DurationFormat's short style: a
 // positive time never reads "0s", and nothing stacked reads an em dash.

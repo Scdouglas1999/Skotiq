@@ -7,7 +7,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
+import 'package:skotiq_app/services/live_stack_darkroom_provider.dart';
 import 'package:skotiq_core/models.dart'
     show DarkroomCatalog, recipeSchemaVersion;
 import 'package:skotiq_core/services.dart' show decodeDarkroomCatalog;

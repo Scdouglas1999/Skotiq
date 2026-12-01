@@ -8,10 +8,10 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../widgets/image_preview/frame_overlay_controls.dart';
-import '../../imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
-import '../../imaging/widgets/live_stack/live_stack_filter_pills.dart';
-import '../../imaging/widgets/live_stack/live_stack_formatters.dart';
-import '../../imaging/widgets/live_stack/live_stack_rgba_image.dart';
+import '../../../services/live_stack_darkroom_provider.dart';
+import '../../../widgets/live_stack/live_stack_filter_pills.dart';
+import '../../../widgets/live_stack/live_stack_formatters.dart';
+import '../../../widgets/live_stack/live_stack_rgba_image.dart';
 import '../../imaging/widgets/live_stack_canvas.dart' show StackedImageSource;
 import '../../imaging/widgets/preview_viewport.dart';
 import '../../imaging/widgets/stacking_panel.dart'

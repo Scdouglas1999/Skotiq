@@ -18,7 +18,7 @@ import '../../../services/path_picker_port.dart';
 import 'recent_stacks_panel.dart';
 import 'stack_and_share_dialog.dart';
 import '../../../widgets/osc_stacking_controls.dart';
-import 'live_stack/live_stack_formatters.dart';
+import '../../../widgets/live_stack/live_stack_formatters.dart';
 import 'panel_widgets.dart';
 import 'session_stack_plan.dart';
 import '../../../utils/snackbar_helper.dart';
