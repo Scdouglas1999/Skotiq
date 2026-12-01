@@ -228,8 +228,8 @@ final List<HostStartupStep> hostStartupSteps = [
     phase: _services,
     only: _daemon,
     because:
-        "the GUI's sequencer controller listens to the same watchdog and "
-        'pauses the run itself',
+        "a window's runs watch the disk themselves; the daemon also watches "
+        'with no run, so its log shows a disk filling overnight',
     run: (host) async {
       final stop = await startDiskSpaceWatchdog(
         container: host.container,

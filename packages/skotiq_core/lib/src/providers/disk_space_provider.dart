@@ -14,6 +14,9 @@ import 'settings_provider.dart';
 import 'logging_service_provider.dart';
 import '../models/disk_space.dart';
 import '../utils/logging_service.dart';
+import '../models/notification/notification_categories.dart';
+import 'notification_router_provider.dart';
+import 'safe_rig_service.dart';
 
 /// Host-OS disk-space query backend.
 ///
@@ -349,3 +352,21 @@ class DiskSpaceRunReaction {
     }
   }
 }
+
+/// The run reaction for a run this process's executor did not start its own
+/// watch for (a run loaded and started over the API).
+final diskSpaceRunReactionProvider = Provider<DiskSpaceRunReaction>((ref) {
+  return DiskSpaceRunReaction(
+    safeTheRig: (reason) async {
+      await ref
+          .read(safeRigServiceProvider)
+          .safeTheRig(reason: reason, park: true);
+    },
+    notifyDiskLow: (message) => ref.read(notificationRouterProvider).route(
+      NotificationCategory.diskSpaceLow,
+      {'disk.message': message},
+      severity: NotificationCategory.diskSpaceLow.defaultSeverity,
+    ),
+    logger: () => ref.read(loggingServiceProvider),
+  );
+});
