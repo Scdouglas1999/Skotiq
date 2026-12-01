@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_error;
-import 'package:skotiq_desktop/headless_api/validation.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 import 'package:shelf/shelf.dart';
 
 /// Pins the `SkotiqError` -> HTTP status table in

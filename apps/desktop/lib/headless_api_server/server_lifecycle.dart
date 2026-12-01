@@ -6,7 +6,7 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
         // First, so every middleware below reads the request's policy from
         // the route it matched.
         .addMiddleware(_routeTable.resolveMiddleware)
-        .addMiddleware(_requestTrackingMiddleware())
+        .addMiddleware(_http.requestTracking())
         // Inside request tracking, so a request answered by its budget is
         // still logged as completed with status 503.
         .addMiddleware(
@@ -31,26 +31,26 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
             shouldBypass: (request) => RouteTable.of(request).isWebSocket,
           ),
         )
-        .addMiddleware(_corsMiddleware())
+        .addMiddleware(_http.cors())
         // The declared-Content-Length ceiling (header-only, no body read)
         // stays ahead of auth so an over-large declared upload is still
         // rejected with 413 without credentials; the chunked-body buffering is
-        // deferred to _chunkedBodyLimitMiddleware below, AFTER auth, so an
+        // deferred to the chunked-body limit below, AFTER auth, so an
         // unauthenticated client cannot force the server to buffer a body up to
         // the per-path cap before its token is checked.
-        .addMiddleware(_contentLengthLimitMiddleware())
-        .addMiddleware(_linkVersionMiddleware())
+        .addMiddleware(_http.contentLengthLimit())
+        .addMiddleware(_http.linkVersion())
         .addMiddleware(_pairedTokenHydrationGate())
         .addMiddleware(_authMiddleware())
-        .addMiddleware(_linkedWindowMiddleware())
-        .addMiddleware(_chunkedBodyLimitMiddleware())
+        .addMiddleware(_http.linkedWindow())
+        .addMiddleware(_http.chunkedBodyLimit())
         .addMiddleware(_rateLimitMiddleware())
         .addMiddleware(_highRiskAuditMiddleware())
         // ownership gate runs AFTER auth so we only check ownership
         // for requests that already presented a valid token. Placed
         // before the router so the 409 short-circuits the handler.
         .addMiddleware(_sessionOwnershipMiddleware())
-        .addMiddleware(_statusShareMiddleware())
+        .addMiddleware(_http.statusShare())
         .addHandler(_routeTable.dispatch);
 
     // Paired session tokens load from the pairing database, whose file only

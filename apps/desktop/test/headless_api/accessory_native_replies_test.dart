@@ -14,7 +14,7 @@ import 'package:skotiq_desktop/headless_api/handlers/imaging_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/post_session_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/sequencer_handlers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
-import 'package:skotiq_desktop/headless_api/validation.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 

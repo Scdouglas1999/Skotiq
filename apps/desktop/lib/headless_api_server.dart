@@ -7,7 +7,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
@@ -40,14 +39,12 @@ import 'headless_api/route_table.dart';
 import 'headless_api/job_manager.dart';
 import 'headless_api/request_context.dart' as ctx;
 import 'headless_api/response_helpers.dart';
-import 'headless_api/body_limits.dart';
 import 'headless_api/bounded_window.dart';
 import 'headless_api/rate_limiting.dart';
 import 'headless_api/session_ownership.dart';
-import 'headless_api/validation.dart';
+import 'headless_api_server/http_middleware.dart';
 import 'package:skotiq_core/utils.dart';
 
-part 'headless_api_server/http_middleware.dart';
 part 'headless_api_server/auth_middleware.dart';
 part 'headless_api_server/rate_limit_middleware.dart';
 part 'headless_api_server/websocket_sessions.dart';
@@ -219,7 +216,6 @@ class HeadlessApiServer {
   final StreamController<int> _connectedClientCountController =
       StreamController<int>.broadcast();
   Timer? _webSocketHeartbeatTimer;
-  int _requestCounter = 0;
   StreamSubscription? _eventSubscription;
   StreamSubscription? _collaborationSubscription;
   StreamSubscription? _catalogUpdateSubscription;
@@ -354,13 +350,6 @@ class HeadlessApiServer {
 
   LoggingService get _logger => container.read(loggingServiceProvider);
 
-  String _nextRequestId() {
-    _requestCounter = (_requestCounter + 1) % 0xFFFFF;
-    final ts = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
-    final seq = _requestCounter.toRadixString(36);
-    return '$ts-$seq';
-  }
-
   String _requestIdFrom(Request request) =>
       request.context[_requestIdContextKey] as String? ?? 'unknown';
 
@@ -372,6 +361,7 @@ class HeadlessApiServer {
       _logger.error(message, source: 'HeadlessApiServer', fields: fields);
 
   late final RouteTable _routeTable;
+  late final HostHttpMiddleware _http;
 
   // The handler classes the server itself calls into, beyond routing.
   late final EquipmentHandlers _equipmentHandlers;
@@ -497,6 +487,11 @@ class HeadlessApiServer {
     _pairingAttempts = PairingAttemptTracker();
 
     _routeTable = RouteTable(_initializeHandlers());
+    _http = HostHttpMiddleware(
+      container: container,
+      corsAllowList: _corsAllowList,
+      forgetSharedStatus: () => _equipmentHandlers.forgetSharedStatus(),
+    );
   }
 
   /// Sorted, deduplicated list of scope names present in the configured
@@ -708,33 +703,5 @@ class HeadlessApiServer {
   void _publishConnectedClientCount() {
     if (_connectedClientCountController.isClosed) return;
     _connectedClientCountController.add(_sockets.length);
-  }
-}
-
-class _RequestBodyLimitResult {
-  final bool accepted;
-  final Uint8List bytes;
-  final int receivedBytes;
-
-  const _RequestBodyLimitResult._({
-    required this.accepted,
-    required this.bytes,
-    required this.receivedBytes,
-  });
-
-  factory _RequestBodyLimitResult.accepted(Uint8List bytes, int receivedBytes) {
-    return _RequestBodyLimitResult._(
-      accepted: true,
-      bytes: bytes,
-      receivedBytes: receivedBytes,
-    );
-  }
-
-  factory _RequestBodyLimitResult.rejected(int receivedBytes) {
-    return _RequestBodyLimitResult._(
-      accepted: false,
-      bytes: Uint8List(0),
-      receivedBytes: receivedBytes,
-    );
   }
 }

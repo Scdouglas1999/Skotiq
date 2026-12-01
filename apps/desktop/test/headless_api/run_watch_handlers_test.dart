@@ -17,7 +17,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_desktop/headless_api/handlers/run_watch_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/sequencer_status_body.dart';
-import 'package:skotiq_desktop/headless_api/validation.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';

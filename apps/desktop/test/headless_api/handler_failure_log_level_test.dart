@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_desktop/headless_api/validation.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 
 /// A handler's refusal (a 4xx the caller can act on, such as a run a manual
 /// action holds) is logged as a warning; only a 5xx is an error in the log.

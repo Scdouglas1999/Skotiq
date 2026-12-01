@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_desktop/headless_api/validation.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 import 'package:shelf/shelf.dart';
 
 /// What the GUI reads (core's error) and what a remote client reads (the

@@ -16,7 +16,7 @@ import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_desktop/headless_api/handlers/device_handlers.dart';
 import 'package:skotiq_remote_protocol/wire.dart'
     show kFrameHostAtHeader, kFrameHostPathHeader;
-import 'package:skotiq_desktop/headless_api/validation.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';

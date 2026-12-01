@@ -9,7 +9,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/handlers/framing_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/planetarium_handlers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
-import 'package:skotiq_desktop/headless_api/validation.dart';
+import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';

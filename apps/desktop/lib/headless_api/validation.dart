@@ -4,14 +4,12 @@ import 'dart:convert';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_error;
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_core/errors.dart' show bridgeErrorSentence;
-import 'package:skotiq_core/services.dart' show SecretsUnavailableException;
 
-import 'response_helpers.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
 /// Operator-readable sentence for an arbitrary thrown object, for handlers
-/// that build their own error body instead of letting
-/// [errorTranslationMiddleware] do it.
+/// that build their own error body instead of letting the host's error
+/// translation (`errorTranslationMiddleware`) do it.
 ///
 /// `$e` on a bridge error is its debug form, and remote clients
 /// render `message` verbatim — so any handler interpolating a caught backend
@@ -36,6 +34,9 @@ String describeBackendError(Object error) => error is bridge_error.SkotiqError
 /// all-zero, wrong pixel count) is 422: the request was well-formed and the
 /// driver worked, so it is not an internal fault, and a retry-on-5xx client
 /// must not retry a request that cannot succeed until the exposure changes.
+(int, String)? backendErrorReply(Object error) =>
+    error is bridge_error.SkotiqError ? _backendErrorReply(error) : null;
+
 (int, String) _backendErrorReply(bridge_error.SkotiqError e) {
   final status = switch (e.kind) {
     bridge_error.ErrorKind.deviceNotFound => 404,
@@ -89,31 +90,13 @@ String describeBackendError(Object error) => error is bridge_error.SkotiqError
   );
 }
 
-/// Produce a short, single-line message from an arbitrary thrown object for the
-/// generic-500 wire body. Strips the `Exception:`/`StateError:` prefixes, keeps
-/// only the first line (so a multi-line message can't smuggle a stack trace),
-/// and caps the length.
-String _sanitizeErrorDetail(Object e) {
-  var msg = e.toString().trim();
-  for (final prefix in const ['Exception: ', 'StateError: ', 'Bad state: ']) {
-    if (msg.startsWith(prefix)) {
-      msg = msg.substring(prefix.length).trim();
-    }
-  }
-  final firstLine = msg.split('\n').first.trim();
-  const maxLen = 300;
-  return firstLine.length > maxLen
-      ? '${firstLine.substring(0, maxLen)}…'
-      : firstLine;
-}
-
 /// The wire `error` code for a mapped backend status.
 ///
 /// Only a genuine 500 is `internal_error`. 501, 502 and 504 name the real
 /// condition instead: a capability the camera does not have, a driver that is
 /// unreachable, a driver that is slow. None of those is a fault of the host,
 /// and labelling them one sends a client looking in the wrong place.
-String _backendErrorCode(int statusCode) => switch (statusCode) {
+String backendErrorCode(int statusCode) => switch (statusCode) {
   501 => 'not_supported',
   502 => 'device_unreachable',
   504 => 'device_timeout',
@@ -126,9 +109,9 @@ String _backendErrorCode(int statusCode) => switch (statusCode) {
 /// A missing or wrong-type field must become a structured 400 naming the
 /// field, never a [TypeError] the trap formats into a 500 body — that leaks
 /// stack traces and internal Dart type names to the wire. These helpers raise
-/// one [BadRequestError] type that [errorMiddleware] (or per-handler glue)
-/// translates. A genuine internal error becomes a 500 carrying a request-id
-/// reference and never echoes `e.toString()`.
+/// one [BadRequestError] type that the host's error translation (or
+/// per-handler glue) translates. A genuine internal error becomes a 500
+/// carrying a request-id reference and never echoes `e.toString()`.
 
 class BadRequestError implements Exception {
   final String field;
@@ -791,118 +774,4 @@ void _checkRange(String field, double value, double? min, double? max) {
       message: 'Value must be <= $max',
     );
   }
-}
-
-/// Translates uncaught exceptions into structured error responses.
-///
-/// No handler may ship `e.toString()` to the wire — that leaks stack traces
-/// and Dart type names. This middleware catches [BadRequestError] (-> 400 with
-/// a structured body) and any other exception (-> 500 with `internal_error` +
-/// `requestId`). Full exception detail goes to the structured log only: a
-/// [HandlerFailure] below 500 to [logWarning] (to [logError] when none is
-/// given), everything else to [logError].
-Middleware errorTranslationMiddleware({
-  required void Function(String message, {Map<String, Object?>? fields})
-  logError,
-  void Function(String message, {Map<String, Object?>? fields})? logWarning,
-  required String Function(Request request) requestIdFor,
-  bool Function(Request request)? shouldBypass,
-}) {
-  return (innerHandler) {
-    return (request) async {
-      if (shouldBypass?.call(request) ?? false) {
-        return innerHandler(request);
-      }
-      try {
-        return await innerHandler(request);
-      } on BadRequestError catch (e) {
-        return jsonBadRequest(e.toJsonBody());
-      } on SecretsUnavailableException catch (e) {
-        // The host has no keyring it can unlock: a state of the host the
-        // client can only report, said in plain words.
-        (logWarning ?? logError)(
-          '[REQ][${requestIdFor(request)}] ${request.method} '
-          '/${request.url.path}: ${e.cause}',
-        );
-        return jsonResponse(
-          ApiErrorBody(
-            code: 'secrets_unavailable',
-            message: SecretsUnavailableException.message,
-            requestId: requestIdFor(request),
-          ).toJson(),
-          statusCode: 409,
-        );
-      } on HandlerFailure catch (e, stackTrace) {
-        final requestId = requestIdFor(request);
-        // The full detail (cause + stack) stays on the server side; the wire
-        // body only carries the curated code/message/details. A 4xx is a
-        // refusal the caller can act on, logged as a warning; a 5xx is an
-        // error.
-        final log = e.statusCode < 500 ? logWarning ?? logError : logError;
-        log(
-          '[HANDLER-FAIL][$requestId] ${e.code}: ${e.message}',
-          fields: {
-            'requestId': requestId,
-            'code': e.code,
-            'statusCode': e.statusCode,
-            if (e.cause != null) 'cause': e.cause.toString(),
-            if (e.stackTrace != null) 'cause_stack': e.stackTrace.toString(),
-            'handler_stack': stackTrace.toString(),
-          },
-        );
-        return jsonResponse(
-          e.toJsonBody(requestId: requestId),
-          statusCode: e.statusCode,
-        );
-      } on bridge_error.SkotiqError catch (e, stackTrace) {
-        // Device-operation errors from the native bridge: map the structured
-        // category to a meaningful HTTP status (501 not-supported, 409
-        // not-connected/busy, 404 not-found, 400 bad-params, 504 timeout, 502
-        // unreachable) so a remote client gets an actionable response instead
-        // of an opaque 500. Genuinely internal/driver faults fall through to
-        // 500 via the mapper's orElse.
-        final requestId = requestIdFor(request);
-        final (statusCode, message) = _backendErrorReply(e);
-        if (statusCode >= 500) {
-          logError(
-            '[ERR][$requestId] Backend error: $message',
-            fields: {
-              'requestId': requestId,
-              'error': message,
-              'stack': stackTrace.toString(),
-            },
-          );
-        }
-        return jsonResponse({
-          'error': _backendErrorCode(statusCode),
-          'message': message,
-          'requestId': requestId,
-        }, statusCode: statusCode);
-      } catch (e, stackTrace) {
-        final requestId = requestIdFor(request);
-        logError(
-          '[ERR][$requestId] Unhandled error: $e',
-          fields: {
-            'requestId': requestId,
-            'error': e.toString(),
-            'stack': stackTrace.toString(),
-          },
-        );
-        // Surface a sanitized, truncated message even for unanticipated
-        // exceptions. This is a self-hosted appliance accessed by its owner, so
-        // "PHD2 launch failed: ..." / "session 1 not found" is far more useful
-        // than a bare `internal_error` — and it turns the many precondition /
-        // environment failures (a guider not running, no report data, a feature
-        // not configured) into something a remote client can actually act on.
-        // The full cause + stack stay server-side (logged above). Auth failures
-        // never reach here (they're BadRequestError / HandlerFailure above).
-        final detail = _sanitizeErrorDetail(e);
-        return jsonInternalServerError({
-          'error': 'internal_error',
-          if (detail.isNotEmpty) 'message': detail,
-          'requestId': requestId,
-        });
-      }
-    };
-  };
 }
