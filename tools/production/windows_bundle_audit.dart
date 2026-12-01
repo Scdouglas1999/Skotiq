@@ -24,6 +24,7 @@ const _requiredFiles = <String>[
   'data/flutter_assets/web_dashboard/css/dashboard.css',
   'data/flutter_assets/web_dashboard/js/api.js',
   'data/flutter_assets/web_dashboard/js/app.js',
+  'data/flutter_assets/web_common/client.js',
 ];
 
 /// Filename prefixes that must be present in the bundle.
