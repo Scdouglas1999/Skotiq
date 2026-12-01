@@ -157,13 +157,19 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
     }
   }
 
+  // A text tinted with no search target is tinted by something else.
+  final tintedAnyway = {
+    for (final (element, text) in _paneTexts())
+      if (_marked(element)) text,
+  };
   final landed = <String>{};
   for (final term in targets) {
     target.value = term;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final want = _normalized(term);
-    if (_paneTexts().any((e) => e.$2 == want && _marked(e.$1))) {
+    if (!tintedAnyway.contains(want) &&
+        _paneTexts().any((e) => e.$2 == want && _marked(e.$1))) {
       landed.add(term);
     }
   }
