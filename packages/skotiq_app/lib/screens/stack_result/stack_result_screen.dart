@@ -18,6 +18,7 @@ import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import '../../utils/darkroom_navigation.dart';
+import '../../utils/host_only.dart';
 import '../../widgets/astro_image_viewer.dart';
 import '../../utils/snackbar_helper.dart';
 
@@ -207,7 +208,7 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
     // host, so a remote client has nothing to open. Asked HERE rather than in
     // the tap handler, so the button reads refused instead of looking live and
     // refusing after the press.
-    final hostOnly = watchDarkroomHostOnlyRefusal(ref);
+    final hostOnly = watchHostOnlyRefusal(ref, HostOnlyFeature.darkroom);
     final darkroomReason = sessionId == null
         ? 'This stack has no imaging session, so there is no linear master to '
             'refine.'

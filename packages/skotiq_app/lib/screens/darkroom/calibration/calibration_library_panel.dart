@@ -11,7 +11,6 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../../services/file_download_service.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'calibration_panel.dart';
 
@@ -49,7 +48,6 @@ class CalibrationLibraryPanelState
   bool _loading = true;
   Object? _error;
   List<CalibrationMasterRecord> _records = const [];
-  int? _downloadingId;
 
   /// Every load and edit belongs to the library it started on, which changes
   /// with the imaging host.
@@ -121,8 +119,8 @@ class CalibrationLibraryPanelState
     return ref.watch(cameraSensitivityProvider);
   }
 
+  @override
   Widget build(BuildContext context) {
-    final isRemote = ref.watch(isRemoteModeProvider);
     final shown = _typeFilter == null
         ? _records
         : _records.where((r) => r.type == _typeFilter).toList();
@@ -130,10 +128,8 @@ class CalibrationLibraryPanelState
 
     return CalibrationSection(
       title: 'Library',
-      note: isRemote
-          ? 'Masters on the imaging computer'
-          : 'Masters the Darkroom, live calibration and the night-end '
-              'build use',
+      note: 'Masters the Darkroom, live calibration and the night-end build '
+          'use',
       actions: [
         SkotiqIconButton(
           icon: LucideIcons.refreshCw,
@@ -182,7 +178,7 @@ class CalibrationLibraryPanelState
               ),
             ),
           const SizedBox(height: SkotiqTokens.spaceXs),
-          ..._list(context, shown, isRemote),
+          ..._list(context, shown),
         ],
       ),
     );
@@ -198,7 +194,6 @@ class CalibrationLibraryPanelState
   List<Widget> _list(
     BuildContext context,
     List<CalibrationMasterRecord> shown,
-    bool isRemote,
   ) {
     final colors = context.skotiqColors;
     if (_loading) {
@@ -257,7 +252,6 @@ class CalibrationLibraryPanelState
             record: record,
             sensitivity: _sensitivityOf(record),
             last: i == ofType.length - 1,
-            downloading: _downloadingId == record.id,
             onEditTags: () => _editTags(record),
             onDelete: () => _confirmDelete(record),
             onPublish: (record.isMaster &&
@@ -268,11 +262,6 @@ class CalibrationLibraryPanelState
                 : null,
             onRetract: (record.isPublished && !record.isRemote)
                 ? () => _retract(record)
-                : null,
-            onDownload: isRemote &&
-                    (record.type == CalibrationMasterType.dark ||
-                        record.type == CalibrationMasterType.bias)
-                ? () => _download(record)
                 : null,
           ),
         );
@@ -565,36 +554,6 @@ class CalibrationLibraryPanelState
         _ => 'Finished (${kind ?? 'unknown outcome'}).',
       };
 
-  Future<void> _download(CalibrationMasterRecord record) async {
-    final scope = _scopes.begin();
-    final download = scope.value.masterFileDownload(record);
-    if (download == null || _downloadingId != null) return;
-    setState(() => _downloadingId = record.id);
-    try {
-      final name = (record.filePath ?? '').split(RegExp(r'[/\\]')).last;
-      final key = '${calibrationMasterTypeWireName(record.type)}-${record.id}';
-      final outcome = await downloadFileToDevice(
-        fileName: name.isEmpty ? '$key.fits' : name,
-        tempKey: key,
-        fetch: (localPath, onProgress) =>
-            download(localPath, onProgress: onProgress),
-      );
-      if (!mounted || scope.isStale) return;
-      switch (outcome.status) {
-        case FileDownloadStatus.saved:
-          context.showSuccessSnackBar('Saved to ${outcome.savedPath}');
-        case FileDownloadStatus.shared:
-          context.showSuccessSnackBar('Calibration frame ready to share');
-        case FileDownloadStatus.cancelled:
-          break;
-        case FileDownloadStatus.failed:
-          context.showErrorSnackBar(outcome.error ?? 'Download failed');
-      }
-    } finally {
-      if (mounted) setState(() => _downloadingId = null);
-    }
-  }
-
   Future<ContributionConsent?> _collectConsent(CalibrationMasterRecord record) {
     return showDialog<ContributionConsent>(
       context: context,
@@ -622,8 +581,6 @@ class CalibrationMasterRow extends StatelessWidget {
     required this.onDelete,
     this.onPublish,
     this.onRetract,
-    this.onDownload,
-    this.downloading = false,
     this.last = false,
     this.sensitivity = const GainSensitivity(),
   });
@@ -636,8 +593,6 @@ class CalibrationMasterRow extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback? onPublish;
   final VoidCallback? onRetract;
-  final VoidCallback? onDownload;
-  final bool downloading;
   final bool last;
 
   @override
@@ -716,18 +671,6 @@ class CalibrationMasterRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: SkotiqTokens.spaceSm),
-              if (onDownload != null)
-                downloading
-                    ? const Padding(
-                        padding: EdgeInsets.all(SkotiqTokens.spaceSm),
-                        child: SkotiqSpinner(size: 14),
-                      )
-                    : SkotiqIconButton(
-                        icon: LucideIcons.download,
-                        tooltip: 'Download to this device',
-                        size: IconButtonSize.sm,
-                        onPressed: onDownload,
-                      ),
               if (onPublish != null)
                 SkotiqIconButton(
                   icon: LucideIcons.share2,

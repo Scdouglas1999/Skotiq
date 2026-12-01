@@ -84,11 +84,6 @@ class _ActiveLiveStacksStripState
 
   Future<void> _promote(String filterKey) async {
     if (_promotingKey != null) return;
-    final refusal = darkroomHostOnlyRefusal(ref);
-    if (refusal != null) {
-      context.showInfoSnackBar(refusal);
-      return;
-    }
     setState(() => _promotingKey = filterKey);
     try {
       final promoted = await promoteLiveStackToDarkroom(
@@ -115,7 +110,6 @@ class _ActiveLiveStacksStripState
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(isRemoteClientProvider)) return const SizedBox.shrink();
     final hasStacks = ref.watch(
       liveStackingProvider.select((s) => s.hasStackedFrames),
     );

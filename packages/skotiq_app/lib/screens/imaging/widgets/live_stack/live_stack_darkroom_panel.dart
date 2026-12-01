@@ -8,6 +8,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../utils/darkroom_navigation.dart';
+import '../../../../utils/host_only.dart';
 import '../../../../utils/snackbar_helper.dart';
 import '../panel_widgets.dart';
 import 'live_stack_darkroom_provider.dart';
@@ -36,7 +37,7 @@ class _LiveStackDarkroomPanelState
 
   Future<void> _openInFullDarkroom(String filterKey) async {
     if (_isPromoting) return;
-    final refusal = darkroomHostOnlyRefusal(ref);
+    final refusal = hostOnlyRefusal(ref, HostOnlyFeature.darkroom);
     if (refusal != null) {
       context.showInfoSnackBar(refusal);
       return;
@@ -72,16 +73,16 @@ class _LiveStackDarkroomPanelState
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final isRemoteClient = ref.watch(isRemoteClientProvider);
+    final refusal = watchHostOnlyRefusal(ref, HostOnlyFeature.darkroom);
     final stack = ref.watch(liveStackingProvider);
     final dr = ref.watch(liveStackDarkroomProvider);
     final drNotifier = ref.read(liveStackDarkroomProvider.notifier);
 
-    if (isRemoteClient) {
-      return const EmptyState.compact(
+    if (refusal != null) {
+      return EmptyState.compact(
         icon: SkotiqIcons.aperture,
         title: 'Live Darkroom runs on the host',
-        body: kDarkroomHostOnlyRefusal,
+        body: refusal,
       );
     }
 

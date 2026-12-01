@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:skotiq_core/errors.dart';
 
 import '../../../../utils/darkroom_navigation.dart';
+import '../../../../utils/host_only.dart';
 import '../../../../utils/snackbar_helper.dart';
 import 'live_stack_darkroom_provider.dart';
 
@@ -20,7 +21,7 @@ Future<void> openLiveStackInDarkroom(
   String filterKey, {
   required void Function(bool busy) setBusy,
 }) async {
-  final refusal = darkroomHostOnlyRefusal(ref);
+  final refusal = hostOnlyRefusal(ref, HostOnlyFeature.darkroom);
   if (refusal != null) {
     context.showInfoSnackBar(refusal);
     return;

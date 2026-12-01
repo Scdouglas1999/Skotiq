@@ -14,6 +14,7 @@ import 'package:skotiq_core/models.dart' show IntegratedMaster;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/darkroom_navigation.dart';
+import '../../../utils/host_only.dart';
 
 /// Where the build button goes for [targetName]: the target's framing check,
 /// or the Darkroom's target list when the session names no target.
@@ -44,7 +45,7 @@ class BuildInDarkroomButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final refusal = watchDarkroomHostOnlyRefusal(ref);
+    final refusal = watchHostOnlyRefusal(ref, HostOnlyFeature.darkroom);
     final name = targetName?.trim();
     final where = name == null || name.isEmpty
         ? 'Opens the Darkroom target list, where every target\'s nights are '
@@ -104,7 +105,7 @@ class EditMasterInDarkroomButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final refusal = watchDarkroomHostOnlyRefusal(ref);
+    final refusal = watchHostOnlyRefusal(ref, HostOnlyFeature.darkroom);
     const label = 'Edit in the Darkroom';
     final button = SkotiqButton(
       key: const ValueKey('session_review_edit_in_darkroom'),
