@@ -1,4 +1,4 @@
-/// Bodies of the switch routes (`AuxiliaryApi`). The host reads request bodies
+/// Bodies of the switch and cover routes (`AuxiliaryApi`). The host reads request bodies
 /// with its own request validation (a 400 per field); clients encode them
 /// here, and read the host's answers with the `fromJson` readers.
 library;
@@ -140,4 +140,55 @@ class SwitchSetRequest {
     'switchId': switchId,
     'value': value,
   };
+}
+
+/// `GET /api/cover/status?deviceId=`: one connected cover/calibrator.
+/// [coverState] and [calibratorState] are the device status enum names
+/// (`notPresent` when the device has no such half).
+class CoverCalibratorStatusAnswer {
+  const CoverCalibratorStatusAnswer({
+    required this.connected,
+    required this.deviceId,
+    required this.deviceName,
+    required this.coverState,
+    required this.calibratorState,
+    required this.brightness,
+    required this.maxBrightness,
+  });
+
+  final bool connected;
+  final String deviceId;
+  final String deviceName;
+  final String coverState;
+  final String calibratorState;
+  final int brightness;
+  final int maxBrightness;
+
+  bool get hasCover => coverState != 'notPresent';
+  bool get hasCalibrator => calibratorState != 'notPresent';
+
+  Map<String, Object?> toJson() => {
+    'connected': connected,
+    'deviceId': deviceId,
+    'deviceName': deviceName,
+    'coverState': coverState,
+    'calibratorState': calibratorState,
+    'brightness': brightness,
+    'maxBrightness': maxBrightness,
+    'hasCover': hasCover,
+    'hasCalibrator': hasCalibrator,
+  };
+
+  factory CoverCalibratorStatusAnswer.fromJson(Map<String, dynamic> json) {
+    const row = 'cover status';
+    return CoverCalibratorStatusAnswer(
+      connected: requiredBool(json, 'connected', row),
+      deviceId: requiredString(json, 'deviceId', row),
+      deviceName: requiredString(json, 'deviceName', row, allowEmpty: true),
+      coverState: requiredString(json, 'coverState', row),
+      calibratorState: requiredString(json, 'calibratorState', row),
+      brightness: requiredInt(json, 'brightness', row, min: 0),
+      maxBrightness: requiredInt(json, 'maxBrightness', row, min: 0),
+    );
+  }
 }

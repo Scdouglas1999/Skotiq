@@ -65,9 +65,11 @@ mixin HostDeviceControl on NetworkBackendTransport {
     return DomeCapabilities.fromJson(json);
   }
 
-  Future<Map<String, dynamic>> getCoverStatus(String deviceId) async {
-    return await _get(AuxiliaryApi.coverStatus, query: {'deviceId': deviceId});
-  }
+  /// The state of the host's cover/calibrator [deviceId].
+  Future<CoverCalibratorStatusAnswer> getCoverStatus(String deviceId) async =>
+      CoverCalibratorStatusAnswer.fromJson(
+        await _get(AuxiliaryApi.coverStatus, query: {'deviceId': deviceId}),
+      );
 
   /// `GET /api/devices`: the devices the host knows about.
   Future<KnownDevices> knownDevices() async =>

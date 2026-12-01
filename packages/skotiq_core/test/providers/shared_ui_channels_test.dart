@@ -256,13 +256,15 @@ void main() {
       var fetches = 0;
       when(() => backend.getCoverStatus('cover-1')).thenAnswer((_) async {
         fetches++;
-        return {
-          'hasCover': true,
-          'hasCalibrator': true,
-          'coverState': 'closed',
-          'calibratorState': 'off',
-          'maxBrightness': 255,
-        };
+        return const CoverCalibratorStatusAnswer(
+          connected: true,
+          deviceId: 'cover-1',
+          deviceName: 'Flip-flat',
+          coverState: 'closed',
+          calibratorState: 'off',
+          brightness: 0,
+          maxBrightness: 255,
+        );
       });
       final client = _client(backend);
       addTearDown(client.dispose);

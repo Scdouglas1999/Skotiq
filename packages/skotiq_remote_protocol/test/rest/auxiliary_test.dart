@@ -93,4 +93,21 @@ void main() {
       {'deviceId': 'switch-1', 'switchId': 1, 'value': 60.0},
     );
   });
+
+  test('a cover status reads back as written, with its halves present', () {
+    const status = CoverCalibratorStatusAnswer(
+      connected: true,
+      deviceId: 'cover-1',
+      deviceName: 'Flip-flat',
+      coverState: 'notPresent',
+      calibratorState: 'ready',
+      brightness: 77,
+      maxBrightness: 255,
+    );
+    final body = _overTheLink(status.toJson());
+    expect(body['hasCover'], isFalse);
+    expect(body['hasCalibrator'], isTrue);
+    final read = CoverCalibratorStatusAnswer.fromJson(body);
+    expect(read.toJson(), status.toJson());
+  });
 }

@@ -47,15 +47,26 @@ void main() {
       final fake = FakeNetworkClient()
         ..setResponse(
           '/api/cover/status',
-          body: '{"connected":true,"hasCover":true}',
+          body: jsonEncode(
+            const CoverCalibratorStatusAnswer(
+              connected: true,
+              deviceId: 'cover-2',
+              deviceName: 'Flip-flat',
+              coverState: 'open',
+              calibratorState: 'notPresent',
+              brightness: 0,
+              maxBrightness: 255,
+            ).toJson(),
+          ),
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
       final status = await backend.getCoverStatus('cover-2');
 
-      expect(status['connected'], isTrue);
-      expect(status['hasCover'], isTrue);
+      expect(status.connected, isTrue);
+      expect(status.hasCover, isTrue);
+      expect(status.hasCalibrator, isFalse);
       expect(
         fake.requestsFor('/api/cover/status').single.url.queryParameters,
         containsPair('deviceId', 'cover-2'),

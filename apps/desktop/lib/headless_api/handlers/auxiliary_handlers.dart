@@ -233,20 +233,17 @@ class AuxiliaryHandlers implements RouteSource {
     final device = matchingCovers.first;
 
     final status = await accessoriesOf(container).readCoverCalibrator(deviceId);
-    final hasCover = status.cover != CoverStatus.notPresent;
-    final hasCalibrator = status.calibrator != CalibratorStatus.notPresent;
-
-    return jsonOk({
-      'connected': status.connected,
-      'deviceId': deviceId,
-      'deviceName': device.name,
-      'coverState': status.cover.name,
-      'calibratorState': status.calibrator.name,
-      'brightness': status.brightness,
-      'maxBrightness': status.maxBrightness,
-      'hasCover': hasCover,
-      'hasCalibrator': hasCalibrator,
-    });
+    return jsonOk(
+      CoverCalibratorStatusAnswer(
+        connected: status.connected,
+        deviceId: deviceId,
+        deviceName: device.name,
+        coverState: status.cover.name,
+        calibratorState: status.calibrator.name,
+        brightness: status.brightness,
+        maxBrightness: status.maxBrightness,
+      ).toJson(),
+    );
   }
 
   /// Returns a 404 "not connected" response when [deviceId] is not a currently
