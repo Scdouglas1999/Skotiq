@@ -29,7 +29,7 @@ class SessionOwnershipHandlers implements RouteSource {
   final SessionOwnershipManager manager;
 
   /// The caller's identity, which the manager keys the slot on.
-  final String? Function(Request request) identityOf;
+  final String Function(Request request) identityOf;
 
   SessionOwnershipHandlers({required this.manager, required this.identityOf});
 
@@ -42,7 +42,7 @@ class SessionOwnershipHandlers implements RouteSource {
     final payload = await readJsonObject(request);
     final clientName = optionalString(payload, 'clientName', maxLength: 120);
     final clientId = optionalString(payload, 'clientId', maxLength: 120);
-    final identity = _requireIdentity(request);
+    final identity = identityOf(request);
 
     final claimed = manager.claim(
       identity: identity,
@@ -75,7 +75,7 @@ class SessionOwnershipHandlers implements RouteSource {
     final reason = requireString(payload, 'reason', maxLength: 240);
     final clientName = optionalString(payload, 'clientName', maxLength: 120);
     final clientId = optionalString(payload, 'clientId', maxLength: 120);
-    final identity = _requireIdentity(request);
+    final identity = identityOf(request);
 
     final owner = manager.takeOver(
       identity: identity,
@@ -96,7 +96,7 @@ class SessionOwnershipHandlers implements RouteSource {
   /// only the operator may voluntarily release. Idempotent: releasing
   /// an already-empty slot succeeds.
   Future<Response> handleRelease(Request request) async {
-    final ok = manager.release(_requireIdentity(request));
+    final ok = manager.release(identityOf(request));
     if (!ok) {
       return jsonForbidden({
         'error': 'not_owner',
@@ -119,8 +119,7 @@ class SessionOwnershipHandlers implements RouteSource {
   /// caller-relative view (`isYouTheOwner`, `mode`).
   Future<Response> handleGetStatus(Request request) async {
     final owner = manager.current;
-    final identity = identityOf(request);
-    final isOwner = identity != null && manager.isOwner(identity);
+    final isOwner = manager.isOwner(identityOf(request));
     final mode = owner == null
         ? 'unowned'
         : isOwner
@@ -132,18 +131,5 @@ class SessionOwnershipHandlers implements RouteSource {
       'mode': mode,
       'heartbeatTimeoutSeconds': manager.heartbeatTimeout.inSeconds,
     });
-  }
-
-  String _requireIdentity(Request request) {
-    final identity = identityOf(request);
-    if (identity == null) {
-      throw HandlerFailure(
-        code: 'auth_required',
-        message:
-            'Session ownership endpoints require an authenticated bearer token.',
-        statusCode: 401,
-      );
-    }
-    return identity;
   }
 }

@@ -343,36 +343,14 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
     return value is ApiBucket ? value : null;
   }
 
-  /// The identity the operator slot knows [request]'s client by: the digest
-  /// of the bearer the request carries in its header or cookie.
-  String? _sessionIdentityOf(Request request) {
-    final token = _extractBearerToken(request);
-    return token == null || token.isEmpty
-        ? null
-        : computeServerFingerprint(token);
-  }
+  /// The identity the operator slot knows [request]'s client by: the one the
+  /// auth middleware let it in with, or, on a server that asks for no token,
+  /// one name for every client ([ctx.actionHolderFor]).
+  String _sessionIdentityOf(Request request) =>
+      ctx.actionHolderFor(_authIdentityFrom(request));
 
-  String? _extractBearerToken(Request request) {
-    final authHeader = request.headers['authorization'];
-    if (authHeader != null && authHeader.startsWith('Bearer ')) {
-      return authHeader.substring(7);
-    }
-    final cookieHeader = request.headers['cookie'];
-    final sessionCookie = AuthCookieManager.extractCookie(cookieHeader);
-    if (sessionCookie != null) {
-      final cookieBearer = _authCookieManager.resolveBearer(sessionCookie);
-      if (cookieBearer != null) {
-        return cookieBearer;
-      }
-    }
-    return null;
-  }
-
-  /// gate destructive POSTs on the operator slot. Read-only and
-  /// status endpoints fall through unchanged. The middleware also
-  /// refreshes the owner's heartbeat on every authenticated mutating
-  /// request so a phone polling the rig stays the owner without an
-  /// explicit WS frame.
+  /// While a client holds the operator slot, a `sessionOwner` route answers
+  /// 409 to everyone else; the holder's own call refreshes its heartbeat.
   Middleware _sessionOwnershipMiddleware() {
     return createMiddleware(
       requestHandler: (request) {
@@ -386,13 +364,6 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
           return null;
         }
         final identity = _sessionIdentityOf(request);
-        if (identity == null) {
-          return jsonForbidden({
-            'error': 'auth_required',
-            'message':
-                'Session-ownership-gated endpoints require a bearer token.',
-          });
-        }
         if (!_sessionOwnership.isOwner(identity)) {
           return jsonConflict({
             'error': 'not_session_owner',
