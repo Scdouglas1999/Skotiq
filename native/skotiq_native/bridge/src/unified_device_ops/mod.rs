@@ -184,8 +184,6 @@ impl UnifiedDeviceOps {
     }
 }
 
-// Factory function
-
 /// Create a unified DeviceOps instance for the sequencer
 ///
 /// This is the recommended way to get a DeviceOps implementation.

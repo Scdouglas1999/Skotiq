@@ -102,8 +102,8 @@ pub async fn execute_recovery(
                 RecoveryAction::CustomBranch => execute_custom_branch_children(node, context).await,
                 RecoveryAction::ParkAndAbort => {
                     // Both ParkAndAbort recovery paths
-                    // (here and in executor.rs) route through
-                    // `device_ops::try_park_with_retry` so park behaviour is
+                    // (here and in `device_ops::park_and_close_safe_state`)
+                    // route through `device_ops::try_park_with_retry` so park behaviour is
                     // consistent.
                     if let Some(mount_id) = &context.run.rig.mount_id {
                         tracing::warn!(

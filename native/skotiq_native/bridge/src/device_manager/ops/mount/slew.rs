@@ -4,8 +4,6 @@ use crate::device_manager::DeviceManager;
 use crate::event::equipment::EquipmentEvent;
 
 impl DeviceManager {
-    // Mount control
-
     /// Slew to J2000 coordinates and leave the mount tracking.
     ///
     /// Every goto ends tracking the target: tracking is switched on before the

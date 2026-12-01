@@ -939,7 +939,7 @@ impl CameraDriver for TouptekCamera {
     async fn is_exposure_complete(&self) -> Result<bool, DriverError> {
         self.core.require_connected()?;
         // The pull-mode event callback flips these when the SDK delivers a frame or reports a
-        // fault. Reflecting them here lets the shared poll loop (`wait_for_exposure`) complete;
+        // fault. Reflecting them here lets the shared poll loop complete;
         // returning `true` on a fault lets the following `download_image` surface it.
         if let Some(es) = self.event_state.as_ref() {
             if es.image_ready.load(Ordering::SeqCst)

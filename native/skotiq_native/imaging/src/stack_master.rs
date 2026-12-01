@@ -29,7 +29,8 @@ const DATE_OBS_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%.3f";
 
 /// What a frame's own header told the stacker, when it had one.
 ///
-/// Every field is `Option` because the in-memory ingest path (`from_data`)
+/// Every field is `Option` because the in-memory ingest path (the bridge's
+/// `*_from_data` entry points)
 /// genuinely has none of them: a raw `u16` buffer has no keywords. `None`
 /// means "unknown", never "zero".
 #[derive(Debug, Clone, Default, PartialEq)]

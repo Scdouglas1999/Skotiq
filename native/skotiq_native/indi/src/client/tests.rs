@@ -399,7 +399,6 @@ fn malformed_indi_number_parse_returns_none_with_context() {
 async fn test_reader_status() {
     let client = IndiClient::new("localhost", Some(7624));
 
-    // Should be stopped initially
     let status = client.reader_status().await;
     assert_eq!(status, ReaderStatus::Stopped);
 }
@@ -426,16 +425,13 @@ async fn test_can_reconnect_when_restarting() {
 async fn test_can_reconnect_when_connected() {
     let client = IndiClient::new("localhost", Some(7624));
 
-    // Simulate connected state
     client.connected.store(true, Ordering::SeqCst);
 
-    // Should not be able to reconnect when already connected
     assert!(!client.can_reconnect().await);
 }
 
 #[tokio::test]
 async fn test_reader_status_enum_values() {
-    // Test that all enum variants exist and are distinct
     let running = ReaderStatus::Running;
     let stopped = ReaderStatus::Stopped;
     let crashed = ReaderStatus::Crashed;
@@ -460,7 +456,6 @@ async fn test_keepalive_in_progress_flag_initial_state() {
 async fn test_keepalive_in_progress_prevents_concurrent_checks() {
     let client = IndiClient::new("localhost", Some(7624));
 
-    // Simulate a keepalive in progress
     client.keepalive_in_progress.store(true, Ordering::SeqCst);
     assert!(client.is_keepalive_in_progress());
 
@@ -539,7 +534,6 @@ async fn test_time_since_last_keepalive_response() {
         time_since
     );
 
-    // Simulate old response
     let old_time = current_time_ms() - 10000; // 10 seconds ago
     client
         .last_keepalive_response_ms
@@ -565,13 +559,11 @@ async fn test_is_connection_healthy_initial_state() {
 async fn test_is_connection_healthy_when_connected() {
     let client = IndiClient::new("localhost", Some(7624));
 
-    // Simulate connected state with recent keepalive response
     client.connected.store(true, Ordering::SeqCst);
     client
         .last_keepalive_response_ms
         .store(current_time_ms(), Ordering::SeqCst);
 
-    // Should be healthy
     assert!(client.is_connection_healthy());
 }
 
@@ -579,7 +571,6 @@ async fn test_is_connection_healthy_when_connected() {
 async fn test_is_connection_healthy_when_stale() {
     let client = IndiClient::new("localhost", Some(7624));
 
-    // Simulate connected state with old keepalive response
     client.connected.store(true, Ordering::SeqCst);
     let keepalive_interval_ms = client.timeout_config.keepalive_interval_secs * 1000;
     let old_time = current_time_ms() - (keepalive_interval_ms * 3); // 3x interval ago
@@ -595,7 +586,6 @@ async fn test_is_connection_healthy_when_stale() {
 async fn test_disconnect_resets_keepalive_state() {
     let mut client = IndiClient::new("localhost", Some(7624));
 
-    // Simulate various keepalive states
     client.keepalive_in_progress.store(true, Ordering::SeqCst);
     client.reconnecting.store(true, Ordering::SeqCst);
     client.reconnect_attempts.store(3, Ordering::SeqCst);
@@ -615,12 +605,10 @@ async fn test_disconnect_resets_keepalive_state() {
 async fn test_can_reconnect_when_reconnecting() {
     let client = IndiClient::new("localhost", Some(7624));
 
-    // Initially can reconnect
     assert!(client.can_reconnect().await);
 
     client.reconnecting.store(true, Ordering::SeqCst);
 
-    // Should not be able to reconnect
     assert!(!client.can_reconnect().await);
 }
 
@@ -628,7 +616,6 @@ async fn test_can_reconnect_when_reconnecting() {
 async fn test_keepalive_response_timeout_detection() {
     let mut client = IndiClient::new("localhost", Some(7624));
 
-    // Simulate connected state with very old keepalive response
     client.connected.store(true, Ordering::SeqCst);
     let keepalive_interval_ms = client.timeout_config.keepalive_interval_secs * 1000;
     let timeout_ms = keepalive_interval_ms * 2;
@@ -637,7 +624,6 @@ async fn test_keepalive_response_timeout_detection() {
         .last_keepalive_response_ms
         .store(old_time, Ordering::SeqCst);
 
-    // check_keepalive should detect the timeout
     let result = client.check_keepalive().await;
     assert!(result.is_err());
     if let Err(IndiError::OperationTimeout { operation, .. }) = result {
@@ -651,11 +637,9 @@ async fn test_keepalive_response_timeout_detection() {
 async fn test_connect_resets_keepalive_state() {
     let client = IndiClient::new("localhost", Some(7624));
 
-    // Verify initial state has keepalive timestamps set
     let last_sent = client.last_keepalive_ms.load(Ordering::SeqCst);
     let last_response = client.last_keepalive_response_ms.load(Ordering::SeqCst);
 
-    // Both timestamps should be close to current time
     let now = current_time_ms();
     assert!(
         now.saturating_sub(last_sent) < 100,
@@ -680,7 +664,6 @@ async fn test_keepalive_atomic_guard_acquire_release() {
     assert!(acquired);
     assert!(client.is_keepalive_in_progress());
 
-    // Try to acquire again (should fail)
     let acquired_again = client
         .keepalive_in_progress
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -690,7 +673,6 @@ async fn test_keepalive_atomic_guard_acquire_release() {
     client.keepalive_in_progress.store(false, Ordering::SeqCst);
     assert!(!client.is_keepalive_in_progress());
 
-    // Should be able to acquire again
     let acquired_after_release = client
         .keepalive_in_progress
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -1037,7 +1019,7 @@ async fn test_parser_recovers_from_unbalanced_end_tag() {
 async fn test_parser_does_not_retain_blob_base64_in_property_values() {
     // Why: `property_values` is only cleared on disconnect, so storing the
     // base64 body of a BLOB there pins ~1.33x the frame size for the whole
-    // session on top of the decoded copy in `latest_blobs`.
+    // session on top of the decoded copy in the BLOB store.
     let xml = r#"
         <setBLOBVector device="CCD" name="CCD1">
             <oneBLOB name="Image" size="6" format=".fits">/9j/4AAA</oneBLOB>

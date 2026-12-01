@@ -87,7 +87,6 @@ pub struct QhyFilterWheelInfo {
     pub sdk_version: Option<String>,
 }
 
-/// QHY Filter Wheel implementation
 #[derive(Debug)]
 pub struct QhyFilterWheel {
     pub(crate) camera_id: String,

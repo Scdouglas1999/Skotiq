@@ -32,8 +32,6 @@ use skotiq_imaging::{read_frame, write_fits, FitsHeader, SipWcs};
 use skotiq_imaging::{MasterFrameKind, MasterHeader, ProductCards};
 use std::path::Path;
 
-// JSON contracts
-
 /// One panel feeding the mosaic.
 ///
 /// `fits_path` is the integrated, plate-solved panel master. The panel WCS is
@@ -133,8 +131,6 @@ struct StitchMosaicResult {
     /// Mean of the solved per-panel gains (diagnostic).
     mean_panel_gain: f64,
 }
-
-// Public FFI entry point
 
 /// The work behind the bridge's `api_stitch_mosaic`, which describes the request
 /// and the reply.

@@ -112,7 +112,7 @@ pub struct ObserverProfile {
 ///
 /// Both default to parking, which is what the shipped settings say. The app
 /// pushes the operator's own values at launch and whenever they change
-/// ([`SequenceExecutor::set_park_policy`]). With parking off the trigger still
+/// (the run config's `park_policy`). With parking off the trigger still
 /// protects the data: unsafe weather holds the run in the weather recovery
 /// ladder, and dawn ends the run. Neither moves or closes anything.
 ///

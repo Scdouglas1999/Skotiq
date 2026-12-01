@@ -365,7 +365,6 @@ pub(super) fn variant_to_string(var: &VARIANT) -> Option<String> {
     unsafe {
         if (*var.Anonymous.Anonymous).vt == VT_BSTR {
             let bstr = &(*var.Anonymous.Anonymous).Anonymous.bstrVal;
-            // BSTR can be dereferenced to get the string
             if bstr.is_empty() {
                 return Some(String::new());
             }
@@ -411,7 +410,7 @@ impl OwnedExcepInfo {
     /// the structure empty (the caller's signal to fall back to the HRESULT).
     ///
     /// The three parts are all worth keeping. Measured on the Pegasus NYX101,
-    /// 2026-08-09, setting `Tracking = true` on the parked mount:
+    /// setting `Tracking = true` on the parked mount:
     /// `bstrDescription = "Object reference not set to an instance of an
     /// object."`, `bstrSource = "ASCOM.PegasusAstroUnityServer"`,
     /// `scode = 0x80004003`. The description says what happened, the source

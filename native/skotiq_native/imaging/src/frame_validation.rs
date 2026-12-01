@@ -119,7 +119,7 @@ pub fn validate_image(
                 // night survives.
                 //
                 // A validation error fails the whole exposure
-                // (`unified_device_ops.rs`: `if !validation.is_valid { return
+                // (`DeviceManager::capture_once`: `if !validation.is_valid { return
                 // Err(..) }`). All-zero deserves that — there is no data. An
                 // all-saturated frame is real data that is merely clipped, and
                 // the condition is recoverable by lowering the exposure.
@@ -643,7 +643,7 @@ pub fn validate_image_comprehensive(
             //
             // WARNING, not an error, and this is the surface where that
             // distinction bites: THIS is the validator the capture path runs
-            // (`unified_device_ops.rs` `camera_start_exposure_configured` calls
+            // (`DeviceManager::capture_once` calls
             // `validate_image_comprehensive` with the camera's own `max_adu`,
             // then `if !validation.is_valid { return Err(..) }`). An error here
             // does not annotate the frame, it
@@ -1129,10 +1129,10 @@ mod tests {
         // and the SVBony RAW8 connect fallback land on 255.
         //
         // Driven with NO declared ceiling, which is a live production branch and
-        // not a contrivance: `unified_device_ops.rs` asks the camera for its
-        // status best-effort and passes `sensor_max_adu: None` whenever the
-        // driver cannot answer, and the three `validate_image` call sites in
-        // `api/imaging.rs` have no camera to ask at all. The frame's own pile-up
+        // not a contrivance: `DeviceManager::capture_once` asks the camera for
+        // its status best-effort and passes `sensor_max_adu: None` whenever the
+        // driver cannot answer, and the `validate_image` call in the bridge's
+        // `frame_header` has no camera to ask at all. The frame's own pile-up
         // is then the only evidence of where the sensor clips.
         //
         // Each frame clips a few ADU UNDER its container ceiling, the way real

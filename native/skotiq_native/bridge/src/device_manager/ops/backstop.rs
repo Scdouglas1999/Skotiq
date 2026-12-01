@@ -2,8 +2,8 @@
 //!
 //! Every command Skotiq sends publishes its own event (see `state_events`).
 //! A focuser turned with its hand controller, a wheel moved from the vendor's
-//! app or a rotator moved by another program publishes nothing, so the host
-//! UI kept the old value for good and a linked client caught up only on its
+//! app or a rotator moved by another program publishes nothing; without this
+//! the host UI keeps the old value and a linked client catches up only on its
 //! 30 s re-read. Every [`BACKSTOP_INTERVAL`] this reads each connected
 //! focuser, filter wheel and rotator once and, when the reading differs from
 //! the last one published for that device, publishes the event a command

@@ -628,7 +628,7 @@ fn emit_below_floor_skipped(
 ///
 /// The refusal has to leave the log. `InstructionFailed` is one of the two
 /// channels the run's terminal handler drains for `SequenceFailed { error }`
-/// (`executor::failure_cause::run_failure_report`), and the bridge already
+/// (`executor::failure_cause::FailureCollector`), and the bridge already
 /// re-publishes it as a mid-run `SequencerEvent::Error`. Publishing here is
 /// therefore what puts the reason on `/api/sequencer/status`, in the run's
 /// `statsJson.errorMessages` and in the Session Report — instead of the
@@ -1376,7 +1376,7 @@ mod tests {
     /// children, and must unwind to Cancelled when the sequence is cancelled while
     /// paused. This exercises the `execute_children_with_end_when` walker
     /// (end_when set, not satisfied at entry): a walker that checks only
-    /// `is_cancelled` / `is_skip_to_next_target` keeps exposing and slewing on an
+    /// `is_cancelled` / `is_skip_to_next_target_requested` keeps exposing and slewing on an
     /// autopilot/scheduler-built target — which always carries an end_when — while
     /// the UI shows "Paused".
     ///

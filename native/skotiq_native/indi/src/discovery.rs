@@ -207,7 +207,6 @@ pub async fn discover_mdns(timeout: Duration) -> Vec<IndiServer> {
                                     port
                                 );
 
-                                // Try to connect and enumerate devices
                                 if let Some(server) = discover_server(&host_ip, port).await {
                                     discovered_servers.push(server);
                                 } else {
@@ -265,7 +264,6 @@ pub async fn discover_mdns(timeout: Duration) -> Vec<IndiServer> {
 pub async fn discover_local_network(timeout: Duration) -> Vec<IndiServer> {
     let mut servers = Vec::new();
 
-    // Get local IP addresses to determine subnets to scan
     let subnets = get_local_subnets();
 
     for subnet in subnets {

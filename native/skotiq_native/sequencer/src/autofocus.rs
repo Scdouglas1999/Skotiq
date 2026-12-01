@@ -65,7 +65,7 @@ const DROPOUT_TREND_MIN_PX: f64 = 0.5;
 
 /// A point whose star count is below this fraction of its neighbors' has
 /// lost most of its stars to something other than focus. Across the clean
-/// sweeps of 2026-11-07 (broadband and narrowband, 60 and 100 steps) no point
+/// sweeps on the owner's rig (broadband and narrowband, 60 and 100 steps) no point
 /// fell below 0.46 of the smaller neighbor; the dropouts were 0.05-0.3.
 const STAR_COUNT_COLLAPSE_FRACTION: f64 = 0.35;
 
@@ -83,7 +83,7 @@ const SCREEN_MIN_KEPT: usize = 5;
 /// Far from focus an obstructed telescope's stars become donuts, and the star
 /// detector misses most of them. What it does find is a few specks, so the
 /// frame reports a fraction of the stars and an HFR far BELOW the true one:
-/// on the owner's 10" f/4 Newtonian on 2026-11-07 the outer points of a
+/// on the owner's 10" f/4 Newtonian the outer points of a
 /// 100-step sweep found 7-32 stars against ~90 and read 4.6-9 px where the
 /// curve stood at 12-17, so the curve became a W.
 ///
@@ -255,7 +255,6 @@ impl VCurveAutofocus {
         Self { config }
     }
 
-    /// Calculate the focus sweep positions
     pub fn calculate_positions(&self, starting_position: i32) -> Vec<i32> {
         // Why: steps_out is a u32 user-config value but operationally bounded
         // (UI ranges 1..50). saturating to i32::MAX would silently produce
@@ -929,7 +928,6 @@ impl BacklashCompensation {
         }
     }
 
-    /// Check if backlash compensation is needed for this move
     pub fn is_needed(&self, current: i32, target: i32) -> bool {
         (target < current && self.backlash_in_steps > 0)
             || (target > current && self.backlash_out_steps > 0)

@@ -68,11 +68,11 @@ pub const DEFAULT_STAR_COUNT_DROP_PERCENT: f64 = 50.0;
 /// absolute check on. The app ships it off; [`DEFAULT_ECCENTRICITY_BASELINE_PERCENT`]
 /// is the shape check that runs by default.
 ///
-/// Chosen from the owner's frames of 2026-09-14 (10" f/4 Newtonian,
+/// Chosen from the owner's frames (10" f/4 Newtonian,
 /// `test-fixtures/rig-2026-09-14`), measured by the grader itself. In focus:
 /// 0.51, 0.54 and 0.68 on the full frames, 0.66 and 0.77 on the 1024 px
 /// crops. Trailed by a dead guider: 0.82, 0.83 and 0.97 on the crops, 0.83,
-/// 0.85 and 0.97 on the full frames. The old 0.7 rejected an in-focus frame;
+/// 0.85 and 0.97 on the full frames. 0.7 would reject an in-focus frame;
 /// 0.8 (a 1.67:1 axis ratio) passes every in-focus frame and still rejects
 /// every trailed one.
 pub const DEFAULT_ECCENTRICITY_THRESHOLD: f64 = 0.8;
@@ -81,7 +81,7 @@ pub const DEFAULT_ECCENTRICITY_THRESHOLD: f64 = 0.8;
 /// before it is rejected, in percent: the default of the Dart setting
 /// `imageGradingEccentricityBaselinePercent`.
 ///
-/// From the same 2026-09-14 frames: in focus 0.51 to 0.68, trailed 0.82 to
+/// From the same frames: in focus 0.51 to 0.68, trailed 0.82 to
 /// 0.97. Against an in-focus baseline of about 0.55, +40% is a 0.77 limit:
 /// it keeps the roundest and the softest in-focus frames and rejects every
 /// trailed one.
@@ -422,7 +422,7 @@ pub fn grade_frame_with_baselines(
     // `Some(0)` and `None` are emphatically different: `None` means the
     // detector never ran (the caller skips it for darks/flats/bias) and
     // stays honest ignorance, while `Some(0)` is a measurement.
-    // `run_exposure_loop` only grades light frames, so a calibration burst
+    // The exposure instruction only grades light frames, so a calibration burst
     // can never reach this branch.
     if metrics.star_count == Some(0) {
         return FrameGrade::Reject {

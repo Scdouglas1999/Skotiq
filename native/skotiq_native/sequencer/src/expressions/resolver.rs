@@ -18,9 +18,8 @@ pub(crate) const NO_FILTER_LABEL: &str = "nofilter";
 
 /// Synthetic target label for a run with no TargetHeader in scope.
 ///
-/// Must match the label used by the non-template filename path in
-/// `instructions.rs`, which already substitutes `"untargeted"` (with a
-/// `warn!`) rather than refusing to save the frame.
+/// A frame from a run with no target is saved under this label rather than
+/// refused.
 pub(crate) const NO_TARGET_LABEL: &str = "untargeted";
 
 /// Per-call values that vary frame-to-frame inside a single
@@ -649,8 +648,7 @@ mod tests {
 /// A rig with no filter wheel must still render the default save-path
 /// template: an Unresolvable `${filter}` aborts frame 1 of every sequence on
 /// an OSC/DSLR rig ("Save-path template render failed … no filter set"). The
-/// label matches the non-template filename path in `instructions.rs` and is
-/// deliberately NOT "L".
+/// label is deliberately NOT "L".
 #[test]
 fn filter_falls_back_to_nofilter_label_when_unset() {
     let mut ctx = ExecutionContext::new_for_test("root".to_string());
@@ -685,8 +683,7 @@ fn filter_uses_the_real_name_when_set() {
 /// A calibration / untargeted run must still render the default save-path
 /// template: an Unresolvable `${target.name}` aborts frame 1 of every sequence
 /// with no TargetHeader ("Save-path template render failed … no active
-/// target"). The label matches the non-template filename path in
-/// `instructions.rs`.
+/// target").
 #[test]
 fn target_name_falls_back_to_untargeted_label_when_unset() {
     let mut ctx = ExecutionContext::new_for_test("root".to_string());

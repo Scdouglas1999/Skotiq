@@ -51,8 +51,6 @@ fn difference_pool() -> Result<&'static rayon::ThreadPool, String> {
     .map_err(Clone::clone)
 }
 
-// difference_image
-
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DifferenceArgs {
@@ -296,7 +294,6 @@ fn difference_impl(args: DifferenceArgs) -> Result<DifferenceResultJson, String>
         star_cfg.max_area = v;
     }
 
-    // Every tile the frame footprint covers.
     let tiles = tile_ids_for_frame(&args.wcs, frame.width, frame.height, args.order);
     if tiles.is_empty() {
         return Err("frame footprint covers no tiles (off-sky / empty)".to_string());

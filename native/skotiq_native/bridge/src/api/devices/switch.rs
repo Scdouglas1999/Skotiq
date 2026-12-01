@@ -1,8 +1,6 @@
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 
-// Switch control
-
 /// Get the number of switches exposed by a switch device
 pub async fn api_switch_get_max(device_id: String) -> Result<i32, SkotiqError> {
     let mgr = get_device_manager();

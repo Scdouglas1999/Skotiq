@@ -404,7 +404,6 @@ async fn connect_endpoint(host: String, port: u16) -> Result<(), SkotiqError> {
                     frame.dec_distance,
                     frame.snr
                 );
-                // Forward guide step correction data
                 let event_id = get_state().publish_guiding_event(
                     GuidingEvent::Correction {
                         ra: frame.ra_distance,
@@ -1531,12 +1530,10 @@ mod connected_devices_registry_tests {
         );
     }
 
-    /// `device_manager/connection.rs:912` special-cases PHD2 ids so the generic
-    /// disconnect route tears the PHD2 socket down. That branch was
-    /// **unreachable**: `disconnect_device` bails with "Device not found"
-    /// before it, because PHD2 was never in the DeviceManager registry. The
-    /// existing `disconnect_phd2_via_generic_route_calls_phd2_disconnect` test
-    /// pins the id list structurally; this one drives the route.
+    /// The generic disconnect route special-cases PHD2 ids so it tears the
+    /// PHD2 socket down. PHD2 is not in the DeviceManager registry, so a
+    /// registry lookup answers "Device not found" and must not come first.
+    /// This test drives the route.
     #[tokio::test]
     async fn the_generic_disconnect_route_reaches_a_connected_phd2() {
         let _slot = sim_singleton_test_lock().lock().await;

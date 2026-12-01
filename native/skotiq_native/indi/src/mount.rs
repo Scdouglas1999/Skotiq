@@ -217,9 +217,9 @@ impl IndiMount {
     /// Sending the target only queues it; the cached coordinate state still
     /// says Ok at the old position until the driver's Busy comes back. The
     /// sequencer polls `is_slewing` the moment the goto returns and takes the
-    /// first "not slewing" as arrival, so a goto that returned on send read as
-    /// a slew that had already ended where it started, and was then failed as
-    /// a position mismatch while the mount was still moving.
+    /// first "not slewing" as arrival, so a goto that returns on send reads as
+    /// a slew that already ended where it started, and fails as a position
+    /// mismatch while the mount is still moving.
     ///
     /// Busy is the answer. Alert is the driver refusing the goto (a limit, a
     /// parked mount) and is returned as an error. An Ok update already at the

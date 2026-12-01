@@ -122,15 +122,11 @@ struct DrizzleIntegrateResult {
     channels: u32,
 }
 
-// Public FFI entry points
-
 /// The work behind the bridge's `api_drizzle_integrate`, which describes the request
 /// and the reply.
 pub fn drizzle_integrate(args_json: String) -> Result<String, JsonCallError> {
     json_call::json_call::<DrizzleIntegrateArgs, _>("drizzle", &args_json, drizzle_integrate_impl)
 }
-
-// drizzle_integrate implementation
 
 fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrateResult, String> {
     if args.frames.is_empty() {
@@ -406,8 +402,6 @@ fn build_drizzle_config(a: &DrizzleConfigArgs) -> Result<DrizzleConfig, String> 
     };
     Ok(cfg)
 }
-
-// Shared helpers
 
 #[cfg(test)]
 mod tests {

@@ -52,7 +52,6 @@ pub struct EquipmentProfile {
 }
 
 impl AppState {
-    /// Create a new application state
     pub fn new() -> Arc<Self> {
         Arc::new(Self {
             event_bus: Arc::new(EventBus::new(crate::event::bus::DEFAULT_EVENT_BUFFER_SIZE)),

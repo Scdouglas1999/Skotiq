@@ -172,7 +172,7 @@ impl WizardProgressReporter for NoopProgressReporter {
 }
 
 /// Adapter that bridges the legacy borrowed-closure progress callback
-/// shape `Fn(f64, String)` (used throughout `instructions.rs`) to the
+/// shape `Fn(f64, String)` to the
 /// `WizardProgressReporter` trait. Wizards that are invoked from the
 /// legacy dispatcher use this to plug into the executor without
 /// allocating or extending the callback's lifetime.

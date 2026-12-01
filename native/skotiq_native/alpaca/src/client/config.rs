@@ -63,7 +63,6 @@ impl TimeoutConfig {
         }
     }
 
-    /// Create timeout config optimized for focuser operations
     pub fn for_focuser() -> Self {
         Self {
             quick_query_ms: 5000,
@@ -74,7 +73,6 @@ impl TimeoutConfig {
         }
     }
 
-    /// Create timeout config optimized for filter wheel operations
     pub fn for_filter_wheel() -> Self {
         Self {
             quick_query_ms: 5000,
@@ -85,7 +83,6 @@ impl TimeoutConfig {
         }
     }
 
-    /// Create timeout config optimized for rotator operations
     pub fn for_rotator() -> Self {
         Self {
             quick_query_ms: 5000,

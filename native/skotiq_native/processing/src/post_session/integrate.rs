@@ -644,7 +644,6 @@ pub(crate) fn run_integration_within(
         None
     };
 
-    // Optional stretched preview PNG.
     let preview_path = if let Some(p) = args.output.preview_png_path.as_ref() {
         if !p.trim().is_empty() {
             write_preview_png(&master, Path::new(p))?;

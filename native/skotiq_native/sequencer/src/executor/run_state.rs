@@ -21,7 +21,7 @@ struct Inner {
     progress: RwLock<SequenceProgress>,
     events: broadcast::Sender<ExecutorEvent>,
     /// The operator's own Stop ended the run in flight. Read by the one rule
-    /// on how a run ends ([`super::start::night_end::owes_end_steps`]).
+    /// on how a run ends ([`super::start::night_end::run_owed_end_steps`]).
     stopped_by_operator: AtomicBool,
     /// The manual action's hold on the run, while one holds it. See
     /// [`RunCell::take_action_hold`].

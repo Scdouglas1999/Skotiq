@@ -9,8 +9,8 @@ pub trait DomeOps: Send + Sync {
     /// carries no dome role assignment.
     ///
     /// The executor's dome/cover-calibrator role slots are filled only by
-    /// `SequenceExecutor::set_dome` / `set_cover_calibrator`, and the Dart
-    /// runtime-config path never calls them — its `sequencerSetDevices` contract
+    /// `SequenceExecutor::set_devices`, and the Dart runtime-config path never
+    /// fills them — its `sequencerSetDevices` contract
     /// carries camera, mount, focuser, filter wheel and rotator only. The device
     /// layer is the only component that knows what is actually connected, so it
     /// answers the question, on the same "resolve the active device for me"
@@ -29,7 +29,6 @@ pub trait DomeOps: Send + Sync {
     /// Close dome shutter
     async fn dome_close(&self, dome_id: &str) -> DeviceResult<()>;
 
-    /// Park dome
     async fn dome_park(&self, dome_id: &str) -> DeviceResult<()>;
 
     async fn dome_get_shutter_status(&self, dome_id: &str) -> DeviceResult<String>;

@@ -52,8 +52,8 @@ impl IndiFilterWheel {
     /// INDI accepts the new slot before the wheel turns, and the property only
     /// goes Busy once the driver's reply arrives, so neither the slot value nor
     /// the Busy state read right after the send says where the wheel is: a
-    /// caller that read back at once saw the old slot, not moving, and took the
-    /// move for a stall. This waits for the slot reading to equal the target
+    /// read right after the send sees the old slot, not moving, which reads as
+    /// a stall. This waits for the slot reading to equal the target
     /// with the property no longer Busy, and fails when the property goes
     /// Alert or after the filter-change timeout.
     pub async fn move_to_position(&self, zero_based: i32) -> IndiResult<()> {

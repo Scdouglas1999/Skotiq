@@ -202,10 +202,8 @@ async fn heartbeat_reflects_simulator_singleton_state() {
         .await
         .expect("connect_simulator should succeed");
 
-    // Health check uses the private `perform_health_check`; exercise it
-    // through `perform_simulator_health_check` directly via the public
-    // surface that exists. Because `perform_health_check` is private to
-    // the device_manager module we can call it from this in-module test.
+    // `perform_health_check` is private to the device_manager module; this
+    // in-module test calls it directly.
     let healthy = manager
         .perform_health_check(device_id, &DeviceKind::Mount, &DriverType::Simulator)
         .await

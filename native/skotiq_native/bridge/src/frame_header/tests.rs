@@ -46,7 +46,7 @@ fn temp_scratch_dir(tag: &str) -> TempDir {
 }
 
 /// End-to-end: build a FrameContext with every meaningful field set,
-/// route it through `save_fits_file_rich`, then read the FITS back from
+/// route it through `write_capture_frame`, then read the FITS back from
 /// disk and assert every keyword survived.
 ///
 /// The gate is what a reader sees: open the file and every keyword the context
@@ -418,7 +418,7 @@ async fn above_horizon_altitude_writes_airmass() {
 /// where the mount was pointed.
 ///
 /// This drives the production line: a `FrameContext` carrying exactly the
-/// telemetry the sequencer stamps onto one (`instructions.rs` reads the
+/// telemetry the sequencer stamps onto one (its instructions read the
 /// mount's coordinates and derives alt/az from the site in the same
 /// breath), through the real `from_frame_context` and the real writer, and
 /// reads the cards back off disk. OBJCTALT and AIRMASS have to be on the frame

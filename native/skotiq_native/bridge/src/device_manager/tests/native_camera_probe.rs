@@ -139,9 +139,9 @@ async fn manager_with(device_id: &str, camera: ThermometerlessCamera) -> Arc<Dev
     manager
 }
 
-/// The probe used to be `get_temperature`, which a Fujifilm or gPhoto2 body
-/// answers "not supported": every poll failed, and three failures tore a
-/// working camera down about 30 seconds after it connected.
+/// The probe is not `get_temperature`, which a Fujifilm or gPhoto2 body
+/// answers "not supported": every poll would fail, and three failures would
+/// tear a working camera down about 30 seconds after it connected.
 #[tokio::test]
 async fn a_connected_camera_without_a_thermometer_is_healthy() {
     let device_id = "native:test:mirrorless_ok";

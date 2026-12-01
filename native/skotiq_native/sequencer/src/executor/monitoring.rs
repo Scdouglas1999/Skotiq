@@ -557,9 +557,7 @@ pub enum EscalationDisposition {
 ///
 /// Derived from the operator's
 /// [`RecoveryRuntimeConfig::park_and_close_when_recovery_gives_up`] setting,
-/// which is off by default and documents why. It replaces an inferred
-/// `operator_present` flag that had no writer anywhere in the product, and so
-/// read "nobody is here" on every run.
+/// which is off by default and documents why.
 ///
 /// The enum exists rather than passing the bool around because three separate
 /// sites decide on it — the `PauseForOperator` escalation, the retry ladder's

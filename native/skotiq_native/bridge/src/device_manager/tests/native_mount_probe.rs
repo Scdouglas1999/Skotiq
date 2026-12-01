@@ -139,9 +139,9 @@ async fn manager_with(device_id: &str, mount: SerialMount) -> Arc<DeviceManager>
     manager
 }
 
-/// The probe used to be `get_tracking`, which a Meade-protocol mount answers
-/// from memory: an unplugged or powered-off mount passed every heartbeat and
-/// was never reported lost.
+/// The probe is not `get_tracking`, which a Meade-protocol mount answers
+/// from memory: an unplugged or powered-off mount would pass every heartbeat
+/// and never be reported lost.
 #[tokio::test]
 async fn a_mount_that_stopped_answering_fails_the_probe() {
     let device_id = "native:meade:test_gone";

@@ -21,7 +21,6 @@ impl DeviceManager {
     // (`CameraSettingsChanged`, see `state_events`), so every UI shows the new
     // setting without waiting for its next status poll.
 
-    /// Set camera gain
     pub async fn camera_set_gain(&self, device_id: &str, gain: i32) -> Result<(), DeviceOpError> {
         self.camera_set_gain_dispatch(device_id, gain).await?;
         self.hold_camera_state(device_id, |held| held.gain = Some(gain))
@@ -37,7 +36,6 @@ impl DeviceManager {
         Ok(())
     }
 
-    /// Set camera offset
     pub async fn camera_set_offset(
         &self,
         device_id: &str,
@@ -179,7 +177,7 @@ impl DeviceManager {
     ///
     /// Switching a cooler **off** carries no setpoint: the TEC stops, and no
     /// temperature needs naming to make that happen. End-of-night warm-up and
-    /// the `safe_rig` shutdown path are both `enabled = false` with no target,
+    /// the shutdown path are both `enabled = false` with no target,
     /// so this is the shape that matters.
     pub(crate) fn cooler_setpoint_to_command(
         enabled: bool,
@@ -202,7 +200,6 @@ impl DeviceManager {
         }
     }
 
-    /// Set camera cooler
     pub async fn camera_set_cooler(
         &self,
         device_id: &str,

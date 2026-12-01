@@ -14,7 +14,7 @@
 //! because ASCOM registers drivers independently of devices. On the reference
 //! imaging laptop that is `ASCOM.ASIMount.Telescope`: the owner has ZWO
 //! cameras, so the ASI mount driver is installed, but there is no ASI mount.
-//! Measured 2026-08-09, it accepts `Connected = true` in 54 ms and then reports
+//! It accepts `Connected = true` in 54 ms and then reports
 //! `Connected = False` indefinitely.
 //!
 //! Because that fixture is machine-specific, the test is `#[ignore]`d and the
@@ -100,8 +100,7 @@ fn connect_refuses_a_driver_that_never_reports_connected() {
     // `Timeouts::connection()` (30 s). Overrun it and the caller has already
     // dropped the receiver, so the operator sees a bare
     // "<device> connect timed out after 30s" and every message asserted above
-    // is composed and thrown away. Measured 2026-08-09 with the budget set to
-    // 30 s, this call returned at 30.064 s and did exactly that.
+    // is composed and thrown away.
     assert!(
         elapsed < std::time::Duration::from_secs(30),
         "connect() took {elapsed:?}, at or past the bridge's Timeouts::connection() deadline of \
@@ -135,7 +134,7 @@ fn connect_refuses_a_driver_that_never_reports_connected() {
 /// `ASCOM.ASICamera2_2.Camera` (the ASI178MM in the second ZWO slot) is real,
 /// attached, and not claimed by the running appliance.
 ///
-/// **Caveat, observed 2026-08-09:** "not claimed" has to mean the whole COM
+/// **Caveat:** "not claimed" has to mean the whole COM
 /// server, not just the ProgID. ZWO serves `ASCOM.ASICamera2.Camera` and
 /// `ASCOM.ASICamera2_2.Camera` from one shared local server, so running this
 /// test against slot 2 while an appliance holds slot 1 drops the appliance's

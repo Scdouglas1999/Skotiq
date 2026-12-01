@@ -62,7 +62,7 @@ pub(crate) async fn sim_sky_view(
         // a plate solve of this frame disagree with the mount's read-back by
         // exactly the precession offset, as it does on the rig.
         // After a simulated restart the tube points somewhere other than the
-        // home position the mount reports (`sim_runaway`).
+        // home position the mount reports (`simulator::runaway`).
         let (pointing_ra, pointing_dec) = crate::simulator::runaway::physical_pointing()
             .unwrap_or((mount.status.right_ascension, mount.status.declination));
         let (ra_hours, dec_deg) = crate::device_manager::epoch::MountFrame::for_driver(

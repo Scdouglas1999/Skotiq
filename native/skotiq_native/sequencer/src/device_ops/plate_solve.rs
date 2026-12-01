@@ -3,7 +3,6 @@
 use super::{DeviceResult, ImageData};
 use async_trait::async_trait;
 
-/// Plate solve result
 #[derive(Debug, Clone)]
 pub struct PlateSolveResult {
     pub ra_degrees: f64,

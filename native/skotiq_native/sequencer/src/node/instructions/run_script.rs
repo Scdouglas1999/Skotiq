@@ -41,8 +41,7 @@ pub(crate) async fn execute(
             }
         }
     }
-    // Interpolate the script path too — useful for templates like
-    // `${observer.scripts_dir}/notify.sh`. Same hard-failure policy.
+    // Interpolate the script path too. Same hard-failure policy.
     let rendered_path = match interpolate(&config.script_path, context, &frame) {
         Ok(p) => p,
         Err(e) => {

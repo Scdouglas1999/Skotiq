@@ -215,7 +215,6 @@ async fn connect_device_expecting(
         }
     }
 
-    // Use the DeviceManager to handle the connection
     device_manager
         .connect_device_expecting(&device_id, expected_model.as_deref())
         .await
@@ -233,7 +232,6 @@ pub async fn api_disconnect_device(
         device_id
     );
 
-    // Use the DeviceManager to handle disconnection
     get_device_manager()
         .disconnect_device(&device_id)
         .await

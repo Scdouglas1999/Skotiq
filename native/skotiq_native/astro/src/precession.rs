@@ -151,7 +151,7 @@ mod tests {
         }
     }
 
-    /// The owner's OnStep measurement on 2026-09-14: NGC7380 at J2000
+    /// A measurement on the owner's OnStep mount: NGC7380 at J2000
     /// 22.7892h/58.1324deg was commanded as 22.8070h/58.2738deg of date.
     #[test]
     fn onstep_ngc7380_reference() {

@@ -112,14 +112,13 @@ pub(crate) fn pick_raw_format_choice(choices: &[String]) -> Option<String> {
 ///
 /// 1. `measured_white_level`: LibRaw `color.maximum` for the last decoded
 ///    frame, surfaced as `skotiq_frame_codec::RawFrame::white_level`. Exact.
-/// 2. `(1 << bit_depth) - 1` from the model table in
-///    `detect_sensor_dimensions()`, used only before the first frame has been
+/// 2. `(1 << bit_depth) - 1` from the model table
+///    (`models::sensor_spec`), used only before the first frame has been
 ///    decoded (and clamped to a sane 8..=16 so a corrupt depth cannot panic
 ///    the shift or publish an absurd ceiling).
 ///
-/// The DSLR decode path is `libraw_unpack` + `libraw_raw2image` and
-/// deliberately never `libraw_dcraw_process` (imaging/src/raw.rs:1097-1108;
-/// contract comment in imaging/src/libraw_shim.c:98-102), so samples are
+/// The DSLR decode path (`skotiq_frame_codec::raw`) reads LibRaw's unpacked
+/// raw samples and never runs `libraw_dcraw_process`, so samples are
 /// RIGHT-JUSTIFIED at the sensor's native depth. `(1 << bits) - 1` is therefore
 /// the correct shape here, and this path must NEVER left-shift the value into a
 /// 16-bit container the way a left-justifying astro-CMOS SDK requires — see the

@@ -2,8 +2,6 @@
 
 use super::*;
 
-// Camera COOLING/WARMING instructions
-
 /// What a cool or warm step knows about the camera at one moment of its run.
 /// A field is `None` when the step did not read it.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]

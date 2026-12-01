@@ -91,7 +91,6 @@ load_vendor_sdk! {
     }
 }
 
-/// Check EFW error code and convert to DriverError
 pub(crate) fn check_efw_error(code: c_int) -> Result<(), DriverError> {
     match code {
         0 => Ok(()),

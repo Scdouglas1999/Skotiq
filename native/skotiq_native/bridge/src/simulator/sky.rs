@@ -819,8 +819,7 @@ pub(crate) mod astap_integration {
     ///
     /// This is the THIRD `.wcs` card reader in the repo, and it is deliberately
     /// not folded into the other two. The shared conformance fixture at
-    /// `test_fixtures/wcs_conformance/` pins the production pair
-    /// (`platesolve::fits_header_cards` and the Dart `_fitsHeaderCards`), which
+    /// `test_fixtures/wcs_conformance/` pins the production readers, which
     /// honour line terminators before card-splitting; this one chunks the raw
     /// bytes by 80 unconditionally and would therefore misread a
     /// newline-delimited header. That is correct for its one and only input —

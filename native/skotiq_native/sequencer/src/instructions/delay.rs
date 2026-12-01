@@ -2,8 +2,6 @@
 
 use super::*;
 
-// Delay instruction
-
 pub async fn execute_delay(
     config: &DelayConfig,
     ctx: &crate::node::context::ExecutionContext,

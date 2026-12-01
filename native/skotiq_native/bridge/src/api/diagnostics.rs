@@ -1,7 +1,5 @@
 use crate::error::SkotiqError;
 
-// Device capability reporting API
-
 /// Get capabilities for any device by its device ID.
 ///
 /// This function queries the actual device to determine what features it supports.

@@ -3,8 +3,6 @@
 
 use super::*;
 
-// Autofocus instruction
-
 /// Where the focuser is, or `None` with no focuser or a driver that will not
 /// answer. Read either side of a sweep so a failure notice can name the focus
 /// the run kept.
@@ -1678,11 +1676,11 @@ pub(crate) async fn execute_autofocus_sweep_around(
         //
         // The sweep always ends at its far extreme, so a direct move to best
         // focus arrives DOWNWARD — the opposite face of the gear's backlash.
-        // Measured on the owner's ZWO EAF on 2026-09-14: the from-below optimum
-        // was 6620 and the from-above optimum 6515, so landing from above left
-        // the optics 105 steps out and the same commanded 6620 measured
-        // HFR 5.60 instead of 2.94. Stars were visibly donut-shaped while the
-        // curve and its reported HFR looked perfect.
+        // Measured on the owner's ZWO EAF: the from-below optimum is 6620
+        // and the from-above optimum 6515, so landing from above leaves
+        // the optics 105 steps out and the same commanded 6620 measures
+        // HFR 5.60 instead of 2.94. The stars are visibly donut-shaped while
+        // the curve and its reported HFR look perfect.
         //
         // So the final approach is ALWAYS a run-up from below, regardless of
         // travel direction and regardless of whether the operator has entered a

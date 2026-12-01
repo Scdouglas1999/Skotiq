@@ -1,5 +1,5 @@
 //! bridge ExecutorEvents from one-shot bridge-API instruction
-//! sites (e.g. `api_autofocus`, `api_start_polar_alignment`) into the bridge's
+//! sites (e.g. `api_run_autofocus`, `api_start_polar_alignment`) into the bridge's
 //! shared SkotiqEvent bus.
 //!
 //! ## Why

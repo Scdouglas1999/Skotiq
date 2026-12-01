@@ -220,7 +220,7 @@ fn weather_verdict_staleness_is_clamped_and_defaulted() {
 /// edge, is RATE-LIMITED while the feed stays stale, and RE-ARMS once a fresh
 /// verdict clears the stale condition. This is the "emits the warning" half
 /// of the stale-verdict requirement (the "stays unsafe / does NOT resume"
-/// half is pinned by `triggers.rs`
+/// half is pinned by `triggers::tests`
 /// `weather_verdict_stale_unsafe_stays_unsafe_and_is_detected`).
 #[test]
 fn weather_verdict_stale_warning_emits_once_then_rearms() {

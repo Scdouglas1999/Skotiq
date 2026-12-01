@@ -953,7 +953,7 @@ macro_rules! load_vendor_sdk {
                             // SAFETY: `resolve_symbol::<F>` is `unsafe` because
                             // the caller asserts that the symbol's ABI matches
                             // the supplied `F = $sig`. The macro caller (vendor
-                            // SDK declaration site — e.g. zwo.rs, fli.rs)
+                            // SDK declaration site — e.g. zwo/sdk.rs, fli/sdk.rs)
                             // hand-derives each signature from the vendor C
                             // header, and any mismatch will fail at the first
                             // FFI call. `library` outlives the returned function

@@ -155,7 +155,6 @@ impl DeviceManager {
                     .collect()
             };
 
-            // Attempt reconnection for each device
             for (device_id, device) in devices_to_reconnect {
                 tracing::info!(
                     "Attempting reconnection for {} (attempt {})",
@@ -257,7 +256,6 @@ impl DeviceManager {
         }
     }
 
-    /// Calculate backoff delay for reconnection
     pub(crate) fn calculate_backoff_delay(&self, attempts: u32) -> u64 {
         // Why: u64 (initial_delay_secs) → f64 has bounded
         // precision loss for any realistic config (seconds, not nanoseconds).
@@ -582,7 +580,7 @@ impl DeviceManager {
         // so the next list tells the truth instead of continuing to offer
         // hardware that is gone.
         //
-        // The discovery cache holds for 60 s (`DISCOVERY_CACHE_TTL`), so
+        // The discovery cache holds for 60 s (`discovery::CACHE_TTL`), so
         // without this a client that retries — or an unattended rig
         // auto-connecting at dusk — keeps failing against a list nobody has
         // refreshed. This is the automatic form of the manual rescan that

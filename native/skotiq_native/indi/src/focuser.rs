@@ -57,9 +57,9 @@ impl IndiFocuser {
     /// Sending the target only queues it; the cached property still says Ok at
     /// the old position until the driver's Busy comes back. The sequencer polls
     /// `is_moving` the moment the move returns and takes the first "not
-    /// moving" as arrival, so a move that returned on send read as a move that
-    /// had already ended where it started, and the next autofocus frame was
-    /// exposed while the focuser was still travelling.
+    /// moving" as arrival, so a move that returns on send reads as a move that
+    /// already ended where it started, and the next autofocus frame is
+    /// exposed while the focuser is still travelling.
     ///
     /// Busy is the answer. Alert is the driver refusing the move and is
     /// returned as an error. An Ok update already at `target` (or any Ok update

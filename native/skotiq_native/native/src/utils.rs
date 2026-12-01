@@ -162,10 +162,8 @@ mod tests {
         // Normal case
         assert_eq!(calculate_buffer_size_i32(100, 100, 2).unwrap(), 20000);
 
-        // Negative width
         assert!(calculate_buffer_size_i32(-100, 100, 2).is_err());
 
-        // Negative height
         assert!(calculate_buffer_size_i32(100, -100, 2).is_err());
 
         // Zero bytes per pixel
@@ -239,7 +237,6 @@ mod tests {
             });
             // guard is dropped here without defuse
         }
-        // Should have cleaned up
         assert!(cleaned_up.load(Ordering::SeqCst));
     }
 }

@@ -126,9 +126,8 @@ pub async fn execute_slew(
         }
     }
     // A mount that stopped tracking during the slew drifts in RA while it
-    // settles and lands a few arcminutes off (the NYX on 2026-11-08, parked
-    // past its meridian limit, ignored the tracking command and arrived
-    // 2.11' off). Tracking is back on by now, so one more slew lands it.
+    // settles and lands a few arcminutes off (a NYX parked past its meridian
+    // limit ignores the tracking command and arrives about 2' off). Tracking is back on by now, so one more slew lands it.
     if result.setback() == Some(Setback::OffTarget) {
         tracing::info!("Slew landed off target; slewing once more");
         result = slew_mount(mount_id, ra, dec, ctx, progress_callback).await;
@@ -314,11 +313,10 @@ async fn slew_mount(
                                     // the way out and leaves read-backs alone,
                                     // so comparing the raw target against a
                                     // read-back fails by the precession offset —
-                                    // 16.00' of RA and 8.49' of Dec measured on
-                                    // the owner's OnStep mount on 2026-09-14,
-                                    // against a 1' tolerance, on a slew that had
-                                    // in fact landed within 0.4". Every sequence
-                                    // with a target node died on its first slew.
+                                    // 16.00' of RA and 8.49' of Dec on the
+                                    // owner's OnStep mount, against a 1'
+                                    // tolerance, even when the slew landed
+                                    // within 0.4".
                                     let (expect_ra, expect_dec) = match &readback_frame {
                                         Ok(pair) => *pair,
                                         // Without the mount's frame there is no

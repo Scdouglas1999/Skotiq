@@ -106,7 +106,6 @@ load_vendor_sdk! {
     }
 }
 
-/// Check EAF error code and convert to DriverError
 pub(crate) fn check_eaf_error(code: c_int) -> Result<(), DriverError> {
     match code {
         0 => Ok(()),

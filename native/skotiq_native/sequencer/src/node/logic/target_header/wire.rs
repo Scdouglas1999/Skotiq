@@ -82,14 +82,13 @@ pub struct TargetHeaderConfig {
     /// crossing.
     #[serde(default = "default_trigger_poll_interval_secs")]
     pub trigger_poll_interval_secs: u32,
-    // Per-target integration budget.
-    // `scheduling::integration_budget`. `#[serde(default)]` keeps backward
-    // compatibility with previously-saved sequences that lack the field.
+    // Per-target integration budget (`scheduling::integration_budget`).
+    // `#[serde(default)]` keeps sequences saved without the field loading.
     //
-    // The Smart Exposure and Target Scheduler
-    // nodes both read this struct via `TargetHeaderConfig::integration_budget()`
-    // and consult the per-run `BudgetState` cache that `target_header.rs`
-    // installs on the ExecutionContext.
+    // The Smart Exposure and Target Scheduler nodes both read this through
+    // `TargetHeaderConfig::integration_budget()` and consult the per-run
+    // `BudgetState` the target header registers on the executor's
+    // `BudgetRegistry`.
     #[serde(default)]
     pub integration_budget: Option<IntegrationBudget>,
 
@@ -289,12 +288,10 @@ impl IntegrationBudget {
 }
 
 impl TargetHeaderConfig {
-    /// Check if this target has time constraints
     pub fn has_time_constraints(&self) -> bool {
         self.start_after.is_some() || self.end_before.is_some()
     }
 
-    /// Check if this target has altitude constraints
     pub fn has_altitude_constraints(&self) -> bool {
         self.min_altitude.is_some() || self.max_altitude.is_some()
     }

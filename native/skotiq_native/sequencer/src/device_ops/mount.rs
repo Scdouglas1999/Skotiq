@@ -13,7 +13,6 @@ pub trait MountOps: Send + Sync {
         dec_degrees: f64,
     ) -> DeviceResult<()>;
 
-    /// Abort mount slew
     async fn mount_abort_slew(&self, mount_id: &str) -> DeviceResult<()>;
 
     /// Get current mount coordinates (returns RA hours, Dec degrees)
@@ -72,14 +71,11 @@ pub trait MountOps: Send + Sync {
         false
     }
 
-    /// Sync mount to coordinates
     async fn mount_sync(&self, mount_id: &str, ra_hours: f64, dec_degrees: f64)
         -> DeviceResult<()>;
 
-    /// Park the mount
     async fn mount_park(&self, mount_id: &str) -> DeviceResult<()>;
 
-    /// Unpark the mount
     async fn mount_unpark(&self, mount_id: &str) -> DeviceResult<()>;
 
     /// Send the mount to its mechanical home position.
@@ -120,7 +116,6 @@ pub trait MountOps: Send + Sync {
     /// Returns true if mount supports flipping, false otherwise
     async fn mount_can_flip(&self, mount_id: &str) -> DeviceResult<bool>;
 
-    /// Get the side of the pier the mount is currently on
     async fn mount_side_of_pier(&self, mount_id: &str) -> DeviceResult<crate::meridian::PierSide>;
 
     async fn mount_is_tracking(&self, mount_id: &str) -> DeviceResult<bool>;

@@ -237,7 +237,7 @@ fn shipped_check() -> ImageQualityCheck {
     }
 }
 
-/// Grades frames in capture order the way `run_exposure_loop` does: the HFR
+/// Grades frames in capture order the way the sequencer's exposure does: the HFR
 /// and star-count baselines per filter (the filter's first-frames HFR until it
 /// has one), fed only by accepted frames.
 struct Run {

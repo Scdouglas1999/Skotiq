@@ -37,7 +37,7 @@ use crate::{LiveStackingConfig, NodeStatus};
 // The node carries no OSC / color descriptor: the unattended broadcast path
 // does not debayer (the Dart `FrameAccepted` handler does not feed accepted
 // frames into `LiveStackingBroadcastService.publishFrame`), so the broadcast
-// renders mono. Color stacking lives in the bridge stacker (`stacking_api.rs`).
+// renders mono. Color stacking lives in the bridge stacker (`api::live_stacking`).
 
 pub(crate) async fn execute(
     node_id: &str,

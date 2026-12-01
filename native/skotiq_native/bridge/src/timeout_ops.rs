@@ -100,8 +100,6 @@ impl Timeouts {
     }
 }
 
-// Timeout wrapper functions
-
 /// Execute a future with a timeout, reporting an expiry as
 /// a timeout naming `device_id` and `operation`.
 pub async fn with_timeout<T, F>(
@@ -234,11 +232,6 @@ mod tests {
     /// `"... connect timed out after 30s"` and the message naming the real
     /// causes — not powered, not plugged in, already open elsewhere — is
     /// discarded unread.
-    ///
-    /// That is not hypothetical. Measured on the reference rig 2026-08-09 with
-    /// the budget set equal to the transport deadline, the phantom
-    /// `ASCOM.ASIMount.Telescope` was correctly refused — at 30.064 s, i.e.
-    /// after `Timeouts::connection()` had already fired, on every attempt.
     ///
     /// This test is the only place in the tree that can see both numbers, so it
     /// is what stops either of them drifting back into collision.

@@ -380,7 +380,6 @@ impl SessionCheckpoint {
             .collect()
     }
 
-    /// Check if this checkpoint can be resumed
     pub fn can_resume(&self) -> bool {
         // Resumability requires three things: (1) the session was alive at
         // checkpoint time (idle/completed sessions don't make sense to
@@ -422,7 +421,6 @@ impl CheckpointManager {
         &self.checkpoint_dir
     }
 
-    /// Create a new checkpoint manager with the given directory
     pub fn new<P: AsRef<Path>>(checkpoint_dir: P) -> Self {
         Self {
             checkpoint_dir: checkpoint_dir.as_ref().to_path_buf(),
@@ -430,17 +428,14 @@ impl CheckpointManager {
         }
     }
 
-    /// Get the checkpoint file path
     fn checkpoint_path(&self) -> PathBuf {
         self.checkpoint_dir.join(Self::CHECKPOINT_FILENAME)
     }
 
-    /// Get the backup checkpoint file path
     fn backup_path(&self) -> PathBuf {
         self.checkpoint_dir.join(Self::CHECKPOINT_BACKUP)
     }
 
-    /// Save a checkpoint to disk
     pub fn save(&self, checkpoint: &SessionCheckpoint) -> Result<(), String> {
         std::fs::create_dir_all(&self.checkpoint_dir)
             .map_err(|e| format!("Failed to create checkpoint directory: {}", e))?;
@@ -473,7 +468,6 @@ impl CheckpointManager {
         Ok(())
     }
 
-    /// Load a checkpoint from disk
     pub fn load(&self) -> Result<Option<SessionCheckpoint>, String> {
         let path = self.checkpoint_path();
         let backup = self.backup_path();
@@ -640,7 +634,6 @@ impl CheckpointManager {
         *self.info_cache.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
-    /// Check if a recoverable checkpoint exists
     pub fn has_recoverable_checkpoint(&self) -> bool {
         self.cached_checkpoint_info()
             .map(|info| info.is_some_and(|checkpoint| checkpoint.can_resume))

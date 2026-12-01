@@ -114,7 +114,6 @@ pub enum AlpacaError {
 }
 
 impl AlpacaError {
-    /// Create a timeout error with operation context
     pub fn timeout(operation: impl Into<String>, duration_ms: u64) -> Self {
         AlpacaError::Timeout {
             operation: operation.into(),

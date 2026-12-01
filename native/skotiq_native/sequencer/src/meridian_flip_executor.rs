@@ -902,7 +902,6 @@ impl MeridianFlipExecutor {
         }
     }
 
-    /// Build the sequence of steps based on configuration
     fn build_step_sequence(&self) -> Vec<FlipStep> {
         let mut steps = Vec::new();
 
@@ -932,7 +931,6 @@ impl MeridianFlipExecutor {
         steps
     }
 
-    /// Execute all steps in sequence
     async fn execute_steps(
         &mut self,
         steps: &[FlipStep],
@@ -2419,7 +2417,6 @@ mod tests {
     use std::sync::atomic::AtomicI32;
     use std::sync::Mutex;
 
-    /// Test step sequence building with all options enabled
     #[test]
     fn test_build_step_sequence_all_options() {
         let config = MeridianFlipConfig {
@@ -2444,7 +2441,6 @@ mod tests {
         assert_eq!(steps[8], FlipStep::Settling);
     }
 
-    /// Test step sequence building with minimal options
     #[test]
     fn test_build_step_sequence_minimal() {
         let config = MeridianFlipConfig {

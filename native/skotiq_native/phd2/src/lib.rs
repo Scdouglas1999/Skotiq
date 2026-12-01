@@ -201,7 +201,6 @@ impl Default for RollingGuideStats {
 }
 
 impl RollingGuideStats {
-    /// Create a new rolling stats calculator with specified window size
     pub fn new(max_samples: usize) -> Self {
         Self {
             max_samples,
@@ -222,7 +221,6 @@ impl RollingGuideStats {
         self.total_frame_count += 1;
         self.cache_valid = false;
 
-        // Add samples, removing oldest if at capacity
         if self.ra_samples.len() >= self.max_samples {
             self.ra_samples.remove(0);
             self.dec_samples.remove(0);
@@ -364,7 +362,6 @@ pub struct GuideFrame {
 #[derive(Debug, Clone)]
 pub enum Phd2Event {
     StateChanged(Phd2State),
-    /// New guide frame
     GuideStep(GuideFrame),
     SettleBegin,
     SettleDone {
@@ -503,7 +500,7 @@ impl std::error::Error for SettleError {}
 /// A detached handle that can wait for the current settle to complete WITHOUT
 /// borrowing the `Phd2Client`.
 ///
-/// Why: the bridge's `api_phd2_dither` holds a global async write-lock over the
+/// Why: the bridge's dither holds a global async write-lock over the
 /// PHD2 client storage. Blocking on the multi-second settle while holding that
 /// lock would stall every other PHD2 operation (status polls, stop, etc.). The
 /// bridge instead issues the dither RPC under the lock, takes one of these
@@ -920,7 +917,6 @@ impl Phd2Client {
         self.received_lines = Arc::new(std::sync::atomic::AtomicU64::new(0));
         self.write_stream = Some(stream);
 
-        // Start event listener thread with the dedicated read stream
         self.start_event_listener(read_stream);
 
         tracing::info!("Connected to PHD2");
@@ -1000,7 +996,6 @@ impl Phd2Client {
                 }
                 match result {
                     Ok(0) => {
-                        // EOF - connection closed
                         tracing::info!("PHD2: Reader thread got EOF, connection closed");
                         running.store(false, Ordering::SeqCst);
                         let request_waiting = response_registry
@@ -1415,7 +1410,6 @@ impl Phd2Client {
         Ok(parse_phd2_app_state(state_str))
     }
 
-    /// Get connected equipment
     pub fn get_connected(&mut self) -> Result<bool, Phd2Error> {
         let result = self.send_request("get_connected", None)?;
         // A non-bool here is protocol corruption or schema drift, not "not

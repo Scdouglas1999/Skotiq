@@ -182,7 +182,6 @@ static PANIC_HANDLER_INSTALLED: AtomicBool = AtomicBool::new(false);
 /// Initialize panic handler to catch panics and log them.
 /// This function is idempotent - repeated calls are ignored after the first.
 pub(crate) fn init_panic_handler() {
-    // Use compare_exchange to ensure we only install the handler once
     if PANIC_HANDLER_INSTALLED
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()

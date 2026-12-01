@@ -282,8 +282,8 @@ fn run_recovery_attempt_guide_star_lost_with_null_ops_succeeds_when_guiding() {
 /// directly — implementing a partial DeviceOps mock would require
 /// reimplementing the entire 50+ method trait surface. The
 /// dispatch logic itself is exercised by the
-/// `guide_star_lost_with_null_ops_succeeds_when_guiding` test and
-/// the integration tests in `recovery::tests`.
+/// `run_recovery_attempt_guide_star_lost_with_null_ops_succeeds_when_guiding`
+/// test and the guide-star recovery tests in this file.
 #[test]
 fn attempt_outcome_failed_variant_carries_message() {
     let outcome = crate::recovery::AttemptOutcome::Failed {
@@ -649,7 +649,7 @@ async fn restore_tracking_after_recovery_noop_when_tracking_not_stopped() {
     );
 }
 
-/// The status API (`sequencer_get_status`) renders `progress.message`, which
+/// The status API (`api_sequencer_get_state`) renders `progress.message`, which
 /// is a different surface from the event stream. A failed tracking restore on
 /// an ATTENDED escalation must reach the snapshot as well as the event.
 #[tokio::test]
