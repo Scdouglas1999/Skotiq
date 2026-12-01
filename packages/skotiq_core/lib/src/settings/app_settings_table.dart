@@ -64,7 +64,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     seeded: true,
   ),
 
-  /// `Small`, `Medium` or `Large`.
+  /// A `FontSize` token.
   TextSetting(
     'fontSize',
     'font_size',
@@ -73,8 +73,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     seeded: true,
   ),
 
-  /// `Auto`, `Small (0.8x)`, `Normal (1.0x)`, `Large (1.2x)` or
-  /// `Extra Large (1.4x)`.
+  /// A `UiScale` token.
   TextSetting(
     'uiScale',
     'ui_scale',

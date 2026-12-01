@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show FontSize, UiScale;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
@@ -14,24 +15,6 @@ const List<(String value, String label)> _themeChoices = [
   ('dark', 'Dark'),
   ('light', 'Light'),
   ('redNight', 'Red night'),
-];
-
-/// The five stored UI-scale values (`app.dart`) and their labels. The VALUES
-/// are the contract with the settings store and must not change; only the way
-/// they read does.
-const List<String> _uiScaleValues = [
-  'Auto',
-  'Small (0.8x)',
-  'Normal (1.0x)',
-  'Large (1.2x)',
-  'Extra Large (1.4x)',
-];
-const List<String> _uiScaleLabels = [
-  'Auto',
-  'Compact 0.8×',
-  'Comfortable 1.0×',
-  'Large 1.2×',
-  'Extra large 1.4×',
 ];
 
 class AppearanceSettings extends ConsumerWidget {
@@ -144,7 +127,7 @@ class AppearanceSettings extends ConsumerWidget {
                   subtitle: 'Scales every label and readout.',
                   trailing: SettingsDropdown(
                     value: settings.fontSize,
-                    items: const ['Small', 'Medium', 'Large'],
+                    items: [for (final size in FontSize.values) size.token],
                     onChanged: (value) => ref
                         .read(appSettingsProvider.notifier)
                         .setFontSize(value),
@@ -157,8 +140,10 @@ class AppearanceSettings extends ConsumerWidget {
                       'for a wall display.',
                   trailing: SettingsDropdown(
                     value: settings.uiScale,
-                    items: _uiScaleValues,
-                    itemLabels: _uiScaleLabels,
+                    items: [for (final scale in UiScale.values) scale.token],
+                    itemLabels: [
+                      for (final scale in UiScale.values) scale.label,
+                    ],
                     onChanged: (value) => ref
                         .read(appSettingsProvider.notifier)
                         .setUiScale(value),

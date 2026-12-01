@@ -2,7 +2,8 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:skotiq_core/settings.dart' show AppSettingsState;
+import 'package:skotiq_core/settings.dart'
+    show AppSettingsState, FontSize, UiScale;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'screens/shell/shell_chrome.dart' show DeviceShellLayoutScope;
@@ -39,13 +40,13 @@ class SkotiqAppLook {
           accentColorHex: settings?.accentColor,
         ),
         locale = _localeOf(settings?.language),
-        _fontScale = _fontScaleOf(settings?.fontSize ?? 'Medium'),
-        _uiScaleSetting = settings?.uiScale;
+        _fontScale = FontSize.fromToken(settings?.fontSize).factor,
+        _uiScale = UiScale.fromToken(settings?.uiScale);
 
   final ThemeData theme;
   final Locale? locale;
   final double _fontScale;
-  final String? _uiScaleSetting;
+  final UiScale _uiScale;
 
   /// [child] at the chosen text scale. Call from `MaterialApp.builder`: the
   /// automatic UI scale reads the window's pixel ratio from [context].
@@ -63,16 +64,8 @@ class SkotiqAppLook {
   }
 
   double _uiScaleOf(BuildContext context) {
-    switch (_uiScaleSetting) {
-      case 'Small (0.8x)':
-        return 0.8;
-      case 'Normal (1.0x)':
-        return 1.0;
-      case 'Large (1.2x)':
-        return 1.2;
-      case 'Extra Large (1.4x)':
-        return 1.4;
-    }
+    final chosen = _uiScale.factor;
+    if (chosen != null) return chosen;
     // Auto. Linux under Wayland/X11 does not always scale Flutter for a
     // high-DPI display (pixel ratio above 1.5): DPR 2.0 -> 1.25x, 2.5 -> 1.5x,
     // 3.0 -> 1.75x.
@@ -82,18 +75,6 @@ class SkotiqAppLook {
       return extraScale.clamp(1.0, 1.75);
     }
     return 1.0;
-  }
-
-  static double _fontScaleOf(String fontSize) {
-    switch (fontSize) {
-      case 'Small':
-        return 0.85;
-      case 'Large':
-        return 1.15;
-      case 'Medium':
-      default:
-        return 1.0;
-    }
   }
 
   static Locale? _localeOf(String? languageCode) {

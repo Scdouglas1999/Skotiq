@@ -22,5 +22,6 @@ export 'src/settings/setting.dart'
         SettingFamily,
         SettingSync,
         SettingValue;
+export 'src/settings/text_scale.dart';
 export 'src/settings/store_settings.dart'
     show StoreSettings, defaultSkyAtlasLimitGb;
