@@ -61,8 +61,8 @@ extension _WeatherCard on _ConnectedDeviceCardState {
       ),
       (
         'Wind Speed',
-        state.windSpeed != null
-            ? '${state.windSpeed!.toStringAsFixed(1)} km/h'
+        state.windSpeedKph != null
+            ? '${state.windSpeedKph!.toStringAsFixed(1)} km/h'
             : kReadoutUnknown
       ),
       (
