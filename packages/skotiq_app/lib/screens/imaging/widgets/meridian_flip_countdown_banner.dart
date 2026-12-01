@@ -369,9 +369,7 @@ _BannerSpec? _resolveSpec(MeridianCountdownState state) {
 
 /// The calm meridian-flip countdown, as a compact chip for the viewer toolbar:
 /// "Flip in 3h 6m", or "Flip armed" when the flip is armed against a tracking
-/// limit and has no countdown to show. The explanation the banner used to
-/// spell out ("Automatic — the watchdog will run this for you") is in the
-/// tooltip.
+/// limit and has no countdown to show. The tooltip explains it.
 ///
 /// Renders nothing when no flip is armed, and nothing once the flip needs
 /// attention: from [MeridianFlipCountdownBanner.kWarningThreshold] on, the
