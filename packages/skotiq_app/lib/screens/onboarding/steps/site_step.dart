@@ -9,13 +9,14 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_astro/skotiq_astro.dart' show roundSiteEstimate;
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show SiteEntry, roundSiteEstimate, siteFieldText;
 
 import '../../../services/site_detection.dart';
-import '../../../utils/site_angle.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/geolocation_consent.dart';
 import '../../../widgets/site/place_search.dart';
+import '../../../widgets/site/site_editor.dart';
 
 /// Why the observing-site step will not let the wizard advance, or null when the
 /// current entry is acceptable.
@@ -78,7 +79,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   final _latController = TextEditingController();
   final _lonController = TextEditingController();
   final _elevController = TextEditingController();
-  final _placeSearch = PlaceSearch();
+  late final _editor = SiteEditorController(target: SettingsSiteTarget(ref));
 
   String? _latError;
   String? _lonError;
@@ -93,7 +94,6 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   /// Guards the one-time controller seed from persisted settings. Re-seeding on
   /// every rebuild would fight the user's in-progress typing.
   bool _seeded = false;
-  bool _locating = false;
 
   /// IP-derived starting point, offered only when there is no site on record.
   (double, double, String?)? _ipEstimate;
@@ -105,19 +105,30 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   bool _ipLookupStarted = false;
   bool _ipLookupRunning = false;
 
-  /// Set when a lookup ran and the precise Wi-Fi tier was skipped because the
-  /// radio is off — the one failure the operator can fix from here, so the
-  /// offer only appears once we know it applies.
-  bool _wifiRadioOffersPrecision = false;
+  @override
+  void initState() {
+    super.initState();
+    _editor.addListener(_onEditorChanged);
+  }
+
+  void _onEditorChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
     _latController.dispose();
     _lonController.dispose();
     _elevController.dispose();
-    _placeSearch.dispose();
+    _editor.dispose();
     super.dispose();
   }
+
+  SiteEntry get _entry => SiteEntry(
+        latitude: _latController.text,
+        longitude: _lonController.text,
+        elevation: _elevController.text,
+      );
 
   /// Prefill the fields from persisted settings, but only when the user has an
   /// actual site on record. lat/lon both at 0.0 is the "null island" default,
@@ -130,8 +141,8 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
     _baselineLat = settings.latitude;
     _baselineLon = settings.longitude;
     if (hasSite) {
-      _latController.text = _trimNumber(settings.latitude);
-      _lonController.text = _trimNumber(settings.longitude);
+      _latController.text = siteFieldText(settings.latitude);
+      _lonController.text = siteFieldText(settings.longitude);
     }
     if (settings.elevation != 0.0) {
       _elevController.text = settings.elevation.toStringAsFixed(0);
@@ -155,11 +166,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   /// banner directly above the fields reading "No site on record yet", and
   /// still offering to estimate one, after "Use my current location" filled
   /// them in.
-  bool get _siteEntered =>
-      _validateLatitude(_latController.text.trim()) == null &&
-      _validateLongitude(_lonController.text.trim()) == null &&
-      _latController.text.trim().isNotEmpty &&
-      _lonController.text.trim().isNotEmpty;
+  bool get _siteEntered => _entry.hasSite;
 
   /// Fetch an approximate position to *offer*, once the operator has asked for
   /// it and agreed to the request. Failure is silent: a first run with no
@@ -194,7 +201,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   Future<void> _applyIpEstimate() async {
     final detected = _detectedEstimate;
     if (detected != null) {
-      final stored = await acceptEstimatedSite(context, ref, detected);
+      final stored = await _editor.accept(context, ref, detected);
       if (stored == null || !mounted) return;
       setState(() {
         _detectedEstimate = null;
@@ -206,63 +213,38 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
     final estimate = _ipEstimate;
     if (estimate == null) return;
     final (lat, lon, _) = estimate;
-    _latController.text = _trimNumber(roundSiteEstimate(lat));
-    _lonController.text = _trimNumber(roundSiteEstimate(lon));
+    _latController.text = siteFieldText(roundSiteEstimate(lat));
+    _lonController.text = siteFieldText(roundSiteEstimate(lon));
     _onFieldChanged();
   }
 
   /// Put a searched place in the fields, the same way typing it would.
   void _applyPlace(PlaceSearchHit hit) {
-    _latController.text = _trimNumber(roundSiteEstimate(hit.latitude));
-    _lonController.text = _trimNumber(roundSiteEstimate(hit.longitude));
+    _latController.text = siteFieldText(roundSiteEstimate(hit.latitude));
+    _lonController.text = siteFieldText(roundSiteEstimate(hit.longitude));
     final elevation = hit.elevation;
     _elevController.text =
         elevation == null ? '' : elevation.round().toString();
-    _placeSearch.clear();
+    _editor.placeSearch.clear();
     _onFieldChanged();
-  }
-
-  static String? _validateLatitude(String raw) {
-    if (raw.isEmpty || parseSiteLatitude(raw) != null) return null;
-    return 'Latitude must be between -90 and 90: decimal degrees (40.71) or '
-        'degrees, minutes, seconds (40 42 36 N).';
-  }
-
-  static String? _validateLongitude(String raw) {
-    if (raw.isEmpty || parseSiteLongitude(raw) != null) return null;
-    return 'Longitude must be between -180 and 180: decimal degrees (-74.01) '
-        'or degrees, minutes, seconds (74 0 36 W).';
-  }
-
-  static String? _validateElevation(String raw) {
-    if (raw.isEmpty) return null;
-    final value = double.tryParse(raw);
-    if (value == null || value < -500 || value > 10000) {
-      return 'Elevation must be between -500 and 10000 m.';
-    }
-    return null;
   }
 
   /// Validate every field on each keystroke so the inline error is immediate,
   /// publish the shell's blocking reason, then reconcile settings.
   void _onFieldChanged() {
+    final entry = _entry;
     setState(() {
-      _latError = _validateLatitude(_latController.text.trim());
-      _lonError = _validateLongitude(_lonController.text.trim());
-      _elevError = _validateElevation(_elevController.text.trim());
+      _latError = entry.latitudeError;
+      _lonError = entry.longitudeError;
+      _elevError = entry.elevationError;
     });
     _publishBlockingReason();
     unawaited(_commitIfValid());
   }
 
   void _publishBlockingReason() {
-    final latRaw = _latController.text.trim();
-    final lonRaw = _lonController.text.trim();
-    final halfASite = latRaw.isEmpty != lonRaw.isEmpty
-        ? 'Enter both latitude and longitude, or clear both to skip this step.'
-        : null;
-    final reason = _latError ?? _lonError ?? _elevError ?? halfASite;
-    ref.read(onboardingSiteEntryErrorProvider.notifier).state = reason;
+    ref.read(onboardingSiteEntryErrorProvider.notifier).state =
+        _entry.blockingReason;
   }
 
   /// Reconcile persisted settings with what is currently in the fields.
@@ -280,30 +262,20 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   ///    destroying a site that was already saved.
   Future<void> _commitIfValid() async {
     if (!mounted) return;
-    final latRaw = _latController.text.trim();
-    final lonRaw = _lonController.text.trim();
-    final elevRaw = _elevController.text.trim();
-
+    final entry = _entry;
     final double latitude;
     final double longitude;
-    final entryIsUsable = _validateLatitude(latRaw) == null &&
-        _validateLongitude(lonRaw) == null &&
-        latRaw.isNotEmpty &&
-        lonRaw.isNotEmpty;
-    if (entryIsUsable) {
-      latitude = parseSiteLatitude(latRaw)!;
-      longitude = parseSiteLongitude(lonRaw)!;
-    } else if (latRaw.isEmpty && lonRaw.isEmpty) {
+    if (entry.hasSite) {
+      latitude = entry.latitudeDeg!;
+      longitude = entry.longitudeDeg!;
+    } else if (entry.isCleared) {
       latitude = 0.0;
       longitude = 0.0;
     } else {
       latitude = _baselineLat;
       longitude = _baselineLon;
     }
-
-    final elevation = _validateElevation(elevRaw) != null || elevRaw.isEmpty
-        ? null
-        : double.parse(elevRaw);
+    final elevation = entry.elevationM;
 
     final current = ref.read(appSettingsProvider).valueOrNull;
     if (current != null &&
@@ -312,35 +284,23 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
         (elevation == null || current.elevation == elevation)) {
       return;
     }
-    await ref.read(appSettingsProvider.notifier).updateLocation(
-          latitude: latitude,
-          longitude: longitude,
-          elevation: elevation,
-        );
-  }
-
-  /// Render a coordinate without a trailing ".0" so a whole-degree site does
-  /// not display as "45.0".
-  static String _trimNumber(double value) {
-    if (value == value.roundToDouble()) return value.toStringAsFixed(0);
-    return value.toString();
+    await _editor.target.store(
+      latitude: latitude,
+      longitude: longitude,
+      elevation: elevation,
+    );
   }
 
   /// "Use my current location": [detectSite], then the fields show what was
   /// stored.
   Future<void> _useDeviceLocation({bool mayEnableWifiRadio = false}) async {
-    if (_locating) return;
     try {
-      final detection = await detectSite(
+      final detection = await _editor.detect(
         context,
         ref,
         mayEnableWifiRadio: mayEnableWifiRadio,
-        onLookingUp: () => setState(() => _locating = true),
       );
       if (detection == null || !mounted) return;
-      setState(
-        () => _wifiRadioOffersPrecision = detection.attempt.canRetryWithWifi,
-      );
       switch (detection) {
         case SiteNotFound(:final attempt):
           context.showWarningSnackBar(
@@ -363,8 +323,6 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
         context.showErrorSnackBar(
             'Could not read device location: ${userFacingError(error)}');
       }
-    } finally {
-      if (mounted) setState(() => _locating = false);
     }
   }
 
@@ -372,11 +330,11 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   /// from.
   void _showStored(SiteDetected detection) {
     final fix = detection.fix;
-    _latController.text = _trimNumber(detection.latitude);
-    _lonController.text = _trimNumber(detection.longitude);
+    _latController.text = siteFieldText(detection.latitude);
+    _lonController.text = siteFieldText(detection.longitude);
     final measured = detection.measuredElevation;
     if (measured != null) {
-      _elevController.text = _trimNumber(measured);
+      _elevController.text = siteFieldText(measured);
     } else if (!detection.keptElevation) {
       _elevController.clear();
     }
@@ -407,7 +365,8 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
       return SkotiqBanner(
         icon: LucideIcons.globe,
         title: 'Approximate location from your IP address.',
-        message: '${_trimNumber(estimate.$1)}°, ${_trimNumber(estimate.$2)}°'
+        message:
+            '${siteFieldText(estimate.$1)}°, ${siteFieldText(estimate.$2)}°'
             '${estimate.$3 != null ? ': ${estimate.$3}' : ''}. '
             'This is where your internet provider appears to be, not where '
             'your telescope is, so it can be tens of kilometers out. Use it '
@@ -493,13 +452,14 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
                       label: 'Use my current location',
                       variant: ButtonVariant.secondary,
                       size: ButtonSize.small,
-                      isLoading: _locating,
-                      onPressed: _locating ? null : () => _useDeviceLocation(),
+                      isLoading: _editor.locating,
+                      onPressed:
+                          _editor.locating ? null : () => _useDeviceLocation(),
                     ),
                   ),
                 ],
               ),
-              if (_wifiRadioOffersPrecision) ...[
+              if (_editor.wifiRadioOffersPrecision) ...[
                 const SizedBox(height: SkotiqTokens.spaceMd),
                 SkotiqBanner(
                   icon: LucideIcons.wifi,
@@ -512,8 +472,8 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
                     label: 'Scan',
                     variant: ButtonVariant.secondary,
                     size: ButtonSize.small,
-                    isLoading: _locating,
-                    onPressed: _locating
+                    isLoading: _editor.locating,
+                    onPressed: _editor.locating
                         ? null
                         : () => unawaited(
                               _useDeviceLocation(mayEnableWifiRadio: true),
@@ -531,7 +491,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
               FormRow(
                 label: 'Search place',
                 help: 'Town or observatory by name',
-                child: PlaceSearchInput(search: _placeSearch),
+                child: PlaceSearchInput(search: _editor.placeSearch),
               ),
               // Under the field, in the form's control column.
               LayoutBuilder(
@@ -544,7 +504,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
                         FormRow.columnGap,
                   ),
                   child: PlaceSearchResults(
-                    search: _placeSearch,
+                    search: _editor.placeSearch,
                     onPicked: _applyPlace,
                   ),
                 ),

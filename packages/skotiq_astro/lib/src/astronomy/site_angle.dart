@@ -19,15 +19,18 @@ double? parseSiteAngle(
   // are told apart by whether the string uses the other unit letters: in
   // `44d03m29s` the trailing s closes a d/m/s triple, while in `44 03 29 S` it
   // is a hemisphere. Nothing else is ambiguous — n/e/w are never units.
-  final usesUnitLetters = RegExp(r'\d\s*[dm]', caseSensitive: false)
-      .hasMatch(text.replaceAll(RegExp('[^0-9a-zA-Z ]'), ''));
+  final usesUnitLetters = RegExp(
+    r'\d\s*[dm]',
+    caseSensitive: false,
+  ).hasMatch(text.replaceAll(RegExp('[^0-9a-zA-Z ]'), ''));
 
   // ...and, when they are, by whether the trailing letter is GLUED to a digit.
   // `44d03m29s` closes a triple; `44d03m29s S` says South after it, and
   // reading that as a second seconds marker put the site 88 degrees away in
   // the wrong hemisphere without saying so.
   final lowered = input.trim().toLowerCase();
-  final trailingLetterFollowsDigit = lowered.length >= 2 &&
+  final trailingLetterFollowsDigit =
+      lowered.length >= 2 &&
       RegExp(r'\d').hasMatch(lowered[lowered.length - 2]);
 
   bool? negativeHemisphereSeen;
@@ -35,7 +38,8 @@ double? parseSiteAngle(
     (positiveHemisphere, false),
     (negativeHemisphere, true),
   ]) {
-    final ambiguousSeconds = usesUnitLetters &&
+    final ambiguousSeconds =
+        usesUnitLetters &&
         letter.toLowerCase() == 's' &&
         trailingLetterFollowsDigit;
     if (text.toLowerCase().startsWith(letter.toLowerCase())) {
@@ -87,16 +91,16 @@ double? parseSiteAngle(
 
 /// A site latitude in any form [parseSiteAngle] reads, N positive.
 double? parseSiteLatitude(String input) => parseSiteAngle(
-      input,
-      maxDegrees: 90,
-      positiveHemisphere: 'N',
-      negativeHemisphere: 'S',
-    );
+  input,
+  maxDegrees: 90,
+  positiveHemisphere: 'N',
+  negativeHemisphere: 'S',
+);
 
 /// A site longitude in any form [parseSiteAngle] reads, E positive.
 double? parseSiteLongitude(String input) => parseSiteAngle(
-      input,
-      maxDegrees: 180,
-      positiveHemisphere: 'E',
-      negativeHemisphere: 'W',
-    );
+  input,
+  maxDegrees: 180,
+  positiveHemisphere: 'E',
+  negativeHemisphere: 'W',
+);
