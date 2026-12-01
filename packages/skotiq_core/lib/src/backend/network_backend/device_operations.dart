@@ -417,11 +417,6 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   }
 
   @override
-  Future<dynamic> mountGetStatus(String deviceId) async {
-    return await _get(DeviceApi.mountGetStatus, query: {'deviceId': deviceId});
-  }
-
-  @override
   Future<void> mountSetTrackingRate(String deviceId, int rate) async {
     await _post(
       DeviceApi.mountSetTrackingRate,

@@ -218,11 +218,6 @@ extension MountDeviceHandlers on DeviceHandlers {
       deviceId = mountId;
     }
 
-    // Use getMountStatus (returns the domain MountStatus with a real toJson())
-    // rather than mountGetStatus (returns the raw flutter_rust_bridge object,
-    // which has no toJson and so makes jsonEncode throw -> internal_error for
-    // every remote client). Both route through the same native apiGetMountStatus
-    // under the hood, so simulator and real mounts are handled identically.
     final status = await backend.getMountStatus(deviceId);
 
     return jsonOk(status.toJson());
