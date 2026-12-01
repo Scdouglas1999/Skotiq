@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
 
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 import '../utils/snackbar_helper.dart';
 
 /// Shows what the night-end automation did as a toast on whatever screen is
@@ -25,7 +25,7 @@ class _NightEndToastsState extends ConsumerState<NightEndToasts> {
       (previous, next) {
         if (!mounted || next == null) return;
         if (previous?.generation == next.generation) return;
-        final ui = resolveStartupUiContext(ref, context);
+        final ui = appUiContext(ref.read, context);
         if (ui == null || !ui.mounted) return;
         if (next.toast.failed) {
           ui.showErrorSnackBar(next.toast.message);

@@ -7,7 +7,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../utils/startup_surface_queue.dart';
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 import 'package:skotiq_core/utils.dart';
 
 /// The background full check's request for a repair at the next start, set by
@@ -98,7 +98,7 @@ class _DatabaseRecoveryLauncherState
     ref.read(databaseRepairNoticeProvider.notifier).state = null;
     await _queue.run(() async {
       if (!mounted) return;
-      final uiContext = resolveStartupUiContext(ref, context);
+      final uiContext = appUiContext(ref.read, context);
       if (uiContext == null || !uiContext.mounted) {
         ref.read(uiNotificationProvider.notifier).showWarning(
               notice.message,
@@ -210,7 +210,7 @@ class _DatabaseRecoveryLauncherState
   ) {
     return _queue.turn(StartupSurface.databaseRecovery, () async {
       if (!mounted) return false;
-      final uiContext = resolveStartupUiContext(ref, context);
+      final uiContext = appUiContext(ref.read, context);
       if (uiContext == null || !uiContext.mounted) return false;
       final canRestore = check?.canRestore == true;
       await showDialog<void>(

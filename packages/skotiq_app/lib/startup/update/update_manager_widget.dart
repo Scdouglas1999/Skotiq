@@ -11,6 +11,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
 import '../../services/app_update.dart';
+import '../app_ui_context.dart';
 import 'update_dialogs.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -18,22 +19,14 @@ import 'package:skotiq_core/utils.dart';
 ///
 /// This widget should be placed inside MaterialApp's builder. It uses
 /// a Stack-based approach to show update banners (no Overlay required).
-///
-/// The builder sits above the app's Navigator, so the dialogs (update
-/// available, download progress, ready to install) need [navigatorKey] to
-/// reach it. Without one they cannot open: every call threw "Navigator
-/// operation requested with a context that does not include a Navigator",
-/// and the offer the whole prompt gate exists to time was never seen.
+/// Its dialogs (update available, download progress, ready to install) open
+/// on [appUiContext].
 class UpdateManagerWidget extends ConsumerStatefulWidget {
   final Widget child;
-
-  /// The app's root Navigator, used when this widget is mounted above it.
-  final GlobalKey<NavigatorState>? navigatorKey;
 
   const UpdateManagerWidget({
     super.key,
     required this.child,
-    this.navigatorKey,
   });
 
   @override
@@ -182,12 +175,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
     await updateNotifier.checkForUpdatesIfDue();
   }
 
-  /// A context below the app's Navigator, or null when there is none yet.
-  BuildContext? _dialogContext() {
-    if (Navigator.maybeOf(context) != null) return context;
-    final key = widget.navigatorKey;
-    return key?.currentState?.overlay?.context ?? key?.currentContext;
-  }
+  BuildContext? _dialogContext() => appUiContext(ref.read, context);
 
   void _showUpdateAvailableDialog(UpdateState state) {
     if (_hasShownUpdateDialog) return;

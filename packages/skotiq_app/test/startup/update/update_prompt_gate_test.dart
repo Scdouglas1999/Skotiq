@@ -10,6 +10,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:skotiq_app/router/app_router.dart';
 import 'package:skotiq_app/services/app_update.dart';
 import 'package:skotiq_app/startup/update/update_manager_widget.dart';
 import 'package:skotiq_core/models.dart';
@@ -165,26 +167,31 @@ void main() {
     tester,
   ) async {
     // SkotiqApp wraps the router's output in UpdateManagerWidget from
-    // MaterialApp.router's `builder`, which sits ABOVE the Navigator. The
-    // tests above mount it under `home:`, below one, which is why they
-    // passed while the Android rehearsal found the check and the manifest
-    // fetched and no offer ever shown.
+    // MaterialApp.router's `builder`, which sits above the Navigator. The
+    // tests above mount it under `home:`, below one.
     final notifier = _TestNotifier(dir);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(body: Text('App')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
     final container = ProviderContainer(
-      overrides: [updateProvider.overrideWith((ref) => notifier)],
+      overrides: [
+        updateProvider.overrideWith((ref) => notifier),
+        appRouterProvider.overrideWithValue(router),
+      ],
     );
     addTearDown(container.dispose);
-    // MaterialApp's builder wraps the Navigator exactly as the router
-    // variant's does; the app hands the manager the router's navigator key.
-    final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          navigatorKey: navigatorKey,
-          builder: (context, child) =>
-              UpdateManagerWidget(navigatorKey: navigatorKey, child: child!),
-          home: const Scaffold(body: Text('App')),
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => UpdateManagerWidget(child: child!),
         ),
       ),
     );

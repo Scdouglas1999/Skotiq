@@ -9,7 +9,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../utils/startup_surface_queue.dart';
-import 'startup_ui_context.dart';
+import 'app_ui_context.dart';
 import '../widgets/your_sky_opt_in.dart';
 
 /// Tells the user once, after Your Sky became opt-in, that it is now off on
@@ -63,7 +63,7 @@ class _YourSkyOffNoticeCheckerState
       return;
     }
     await _queue.turn<void>(StartupSurface.yourSkyOffNotice, () async {
-      final uiContext = resolveStartupUiContext(ref, context);
+      final uiContext = appUiContext(ref.read, context);
       if (uiContext == null || !uiContext.mounted) return;
       await showDialog<void>(
         context: uiContext,

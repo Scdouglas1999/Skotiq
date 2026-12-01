@@ -65,12 +65,7 @@ class SkotiqApp extends ConsumerWidget {
             // releases (the APK is sideloaded, not from a store), so both
             // can update in place. iOS cannot sideload an update.
             if (isDesktop || (!kIsWeb && Platform.isAndroid)) {
-              result = UpdateManagerWidget(
-                // This builder sits above the router's Navigator; the
-                // update dialogs need the key to reach it.
-                navigatorKey: router.routerDelegate.navigatorKey,
-                child: result,
-              );
+              result = UpdateManagerWidget(child: result);
             }
             return skotiqAppFrame(result);
           },
