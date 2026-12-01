@@ -302,25 +302,6 @@ class SkotiqApi extends SkotiqClient {
     return this._call('DeviceApi.cameraGetCooling', { query: { deviceId: deviceId || '' } });
   }
 
-  // Binning and subframe are committed by cameraExpose's binX/binY/x/y/
-  // width/height body fields. Why no separate /api/camera/binning or
-  // /api/camera/subframe endpoint: ASCOM cameras only commit these at
-  // StartExposure time, so a standalone setter would either no-op or
-  // fight the next expose body. The dashboard sends them per-expose.
-  // These no-op shims keep the endpoint names alive in the
-  // client surface so future code can call them uniformly.
-  async cameraSetBinning(_deviceId, _binX, _binY) {
-    return { status: 'queued', message: 'Binning applies on next Expose' };
-  }
-
-  async cameraSetSubframe(_deviceId, _x, _y, _width, _height) {
-    return { status: 'queued', message: 'Subframe applies on next Expose' };
-  }
-
-  // Reset any pending subframe state — currently a no-op (subframe lives in
-  // the input fields), kept so callers can express intent uniformly.
-  clearPendingSubframe() { /* nothing to clear today */ }
-
   // =========================================================================
   // Equipment Status
   // =========================================================================
@@ -755,22 +736,12 @@ class SkotiqApi extends SkotiqClient {
   // Checkpoint resume — ops panels
   // =========================================================================
 
-  // TODO: the sequencer supports a single active checkpoint, not a list.
-  // /api/sequencer/checkpoint/has + /api/sequencer/checkpoint/info return
-  // that single entry. The UI renders a picker, so normalise the response to
-  // an array of length 0 or 1; multi-checkpoint support would change the wire
-  // format here and nothing in the UI, which already iterates over an array.
-  async sequencerListCheckpoints() {
-    const hasResp = await this._call('SequencerApi.hasCheckpoint');
-    if (!hasResp || !hasResp.hasCheckpoint) {
-      return { checkpoints: [] };
-    }
-    const infoResp = await this._call('SequencerApi.getCheckpointInfo');
-    const info = infoResp && infoResp.info;
-    if (!info) {
-      return { checkpoints: [] };
-    }
-    return { checkpoints: [info] };
+  async sequencerHasCheckpoint() {
+    return this._call('SequencerApi.hasCheckpoint');
+  }
+
+  async sequencerGetCheckpointInfo() {
+    return this._call('SequencerApi.getCheckpointInfo');
   }
 
   async sequencerResumeCheckpoint() {
@@ -828,52 +799,18 @@ class SkotiqApi extends SkotiqClient {
     return this._call('ProfileApi.loadProfile', { params: { profileId }, body: {} });
   }
 
-  // TODO: no /api/profiles/reload endpoint exists. The desktop UI re-reads
-  // the active profile to pick up out-of-band edits; re-activating the active
-  // profile id has equivalent effect here, forcing device caches + filter
-  // offsets to repopulate from disk.
-  async profilesReload() {
-    const active = await this.profilesGetActive();
-    const profile = active && active.profile;
-    if (!profile || !profile.id) {
-      throw new Error('No active profile to reload');
-    }
-    return this.profilesActivate(profile.id);
-  }
-
   // =========================================================================
-  // Analytics — session summary (ops panels)
+  // Analytics — ops panels
   // =========================================================================
 
-  // TODO: there is no /api/analytics/session-summary endpoint. The closest
-  // are /api/sessions/active (the row with totalExposures /
-  // totalIntegrationSecs / avgHfr) and the science bundle (the transparency
-  // sample series behind the sparkline). Compose them so the dashboard panel
-  // has both the headline stats and the transparency trend without a new
-  // server route.
-  async analyticsGetSessionSummary() {
-    const active = await this._call('AnalyticsApi.getActiveSession');
-    const session = active && active.session;
-    if (!session) {
-      return {
-        session: null,
-        transparency: [],
-      };
-    }
-    let transparency = [];
-    try {
-      const bundle = await this._call('ScienceApi.getSessionBundle', {
-        params: { sessionId: session.id },
-      });
-      transparency = (bundle && bundle.transparency) || [];
-    } catch (e) {
-      // Why swallow: science telemetry is optional — many sessions are
-      // imaging-only and have no transparency samples recorded. A 404 or
-      // empty bundle is not an error condition for the analytics panel.
-      transparency = [];
-    }
-    return { session, transparency };
+  async analyticsGetActiveSession() {
+    return this._call('AnalyticsApi.getActiveSession');
   }
+
+  async scienceGetSessionBundle(sessionId) {
+    return this._call('ScienceApi.getSessionBundle', { params: { sessionId } });
+  }
+
   // =========================================================================
   // Plate Solve
   // =========================================================================

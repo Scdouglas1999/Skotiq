@@ -2874,9 +2874,8 @@
   function handleCameraBinningChange() {
     if (!state.cameraDeviceId) return;
     const v = parseInt(document.getElementById('camera-binning').value, 10) || 1;
-    // Queue the binning for the next expose; ASCOM commits binning at
-    // StartExposure time so applying it standalone wouldn't survive.
-    api.cameraSetBinning(state.cameraDeviceId, v, v);
+    // The next expose sends the binning (cameraExpose reads this field);
+    // cameras commit it at the start of an exposure.
     addLogEntry('camera', 'Binning queued: ' + v + 'x' + v);
   }
 
@@ -2896,8 +2895,6 @@
         document.getElementById(id).value = '';
       }
     }
-    // Drop any queued subframe so cameraExpose ships full-frame defaults.
-    api.clearPendingSubframe();
     addLogEntry('camera', 'Subframe reset to full sensor');
   }
 
@@ -5363,9 +5360,15 @@
 
   async function fetchOpsCheckpoints() {
     try {
-      const result = await api.sequencerListCheckpoints();
-      state.ops.checkpoints = requireWireList(
-        result, 'checkpoints', 'Checkpoint list');
+      // The sequencer keeps one checkpoint; the picker lists it while it
+      // can be resumed.
+      const has = await api.sequencerHasCheckpoint();
+      let checkpoints = [];
+      if (has && has.hasCheckpoint) {
+        const answer = await api.sequencerGetCheckpointInfo();
+        if (answer && answer.info) checkpoints = [answer.info];
+      }
+      state.ops.checkpoints = checkpoints;
       renderOpsCheckpointPanel();
     } catch (e) {
       reportRefreshFailure(null, e, 'Checkpoint fetch');
@@ -5535,7 +5538,14 @@
 
   async function handleOpsProfileReload() {
     try {
-      await api.profilesReload();
+      // Applying the active profile again re-reads its devices, filter
+      // offsets and settings from the stored profile.
+      const active = await api.profilesGetActive();
+      const profile = active && active.profile;
+      if (!profile || !profile.id) {
+        throw new Error('No active profile to reload');
+      }
+      await api.profilesActivate(profile.id);
       addLogEntry('profile', 'Reloaded active profile');
       showToast('Profile reloaded');
       fetchOpsProfiles();
@@ -5551,14 +5561,30 @@
 
   async function fetchOpsAnalyticsSummary() {
     try {
-      const summary = await api.analyticsGetSessionSummary();
-      state.ops.sessionSummary = summary;
+      state.ops.sessionSummary = await readOpsSessionSummary();
       markPanelFresh('analytics');
       renderOpsAnalyticsPanel();
       renderOpsSequencerLoadPanel();
     } catch (e) {
       reportRefreshFailure('analytics', e, 'Analytics fetch');
     }
+  }
+
+  // The active session's row and, when the science pipeline recorded any,
+  // its transparency samples. Many sessions have none, so a missing bundle is
+  // an empty trend, not a failure.
+  async function readOpsSessionSummary() {
+    const active = await api.analyticsGetActiveSession();
+    const session = active && active.session;
+    if (!session) return { session: null, transparency: [] };
+    let transparency = [];
+    try {
+      const bundle = await api.scienceGetSessionBundle(session.id);
+      transparency = (bundle && bundle.transparency) || [];
+    } catch (e) {
+      transparency = [];
+    }
+    return { session, transparency };
   }
 
   function renderOpsAnalyticsPanel() {
