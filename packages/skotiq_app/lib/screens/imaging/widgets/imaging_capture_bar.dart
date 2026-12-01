@@ -35,24 +35,42 @@ final runIsExposingProvider = Provider<bool>((ref) {
       !ref.watch(manualLoopStatusProvider.select((l) => l.looping));
 });
 
+/// " (host)" after a capture control's name while the camera is on a linked
+/// imaging host; empty on the rig itself.
+final captureHostSuffixProvider = Provider<String>(
+  (ref) => ref.watch(isRemoteModeProvider) ? ' (host)' : '',
+);
+
+/// How a Snapshot or Loop button looks and whether it can be pressed.
+typedef CaptureButtonFace = ({
+  String label,
+  IconData icon,
+  bool loading,
+  ButtonVariant variant,
+  bool enabled,
+});
+
 /// What the Snapshot button shows for the capture in flight.
 ///
 /// While a run exposes, the frame is the run's: the button says so, and is
 /// not the page's primary while it cannot be pressed.
-({String label, IconData icon, bool loading, ButtonVariant variant})
-    snapshotButtonFace({
+CaptureButtonFace snapshotButtonFace({
+  required bool connected,
+  required bool isLooping,
   required bool isSingleCapture,
   required bool isSavingCapture,
   required bool isStoppingCapture,
   required bool runIsExposing,
-  String hostSuffix = '',
+  required String hostSuffix,
 }) {
+  final enabled = connected && !isSingleCapture && !isLooping;
   if (runIsExposing) {
     return (
       label: 'Run capturing',
       icon: SkotiqIcons.camera,
       loading: false,
       variant: ButtonVariant.secondary,
+      enabled: enabled,
     );
   }
   if (!isSingleCapture) {
@@ -61,6 +79,7 @@ final runIsExposingProvider = Provider<bool>((ref) {
       icon: SkotiqIcons.camera,
       loading: false,
       variant: ButtonVariant.primary,
+      enabled: enabled,
     );
   }
   return (
@@ -72,8 +91,33 @@ final runIsExposingProvider = Provider<bool>((ref) {
     icon: SkotiqIcons.loading,
     loading: true,
     variant: ButtonVariant.primary,
+    enabled: enabled,
   );
 }
+
+/// What the Loop button shows: Loop, Stop while looping, Stopping… while a
+/// stop is in flight.
+CaptureButtonFace loopButtonFace({
+  required bool connected,
+  required bool isLooping,
+  required bool isSingleCapture,
+  required bool isStoppingCapture,
+}) =>
+    (
+      label: isStoppingCapture
+          ? 'Stopping…'
+          : isLooping
+              ? 'Stop'
+              : 'Loop',
+      icon: isStoppingCapture
+          ? SkotiqIcons.loading
+          : isLooping
+              ? SkotiqIcons.stop
+              : SkotiqIcons.repeat,
+      loading: false,
+      variant: isLooping ? ButtonVariant.destructive : ButtonVariant.secondary,
+      enabled: connected && !isSingleCapture && !isStoppingCapture,
+    );
 
 /// The glass capture bar, docked bottom-centre over the frame (06 §Imaging).
 ///
@@ -184,24 +228,22 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
     final saveLoopFrames = ref.watch(loopSavesFramesProvider);
     final isConnected =
         cameraState.connectionState == DeviceConnectionState.connected;
-    final isCapturing = isSingleCapture || isLooping;
-    final isRemoteMode = ref.watch(isRemoteModeProvider);
-    final hostSuffix = isRemoteMode ? ' (host)' : '';
-
-    final snapshotEnabled = isConnected && !isCapturing;
-    final loopEnabled = isConnected && !isSingleCapture && !isStoppingCapture;
+    final hostSuffix = ref.watch(captureHostSuffixProvider);
     final snapshot = snapshotButtonFace(
+      connected: isConnected,
+      isLooping: isLooping,
       isSingleCapture: isSingleCapture,
       isSavingCapture: isSavingCapture,
       isStoppingCapture: isStoppingCapture,
       runIsExposing: ref.watch(runIsExposingProvider),
       hostSuffix: hostSuffix,
     );
-    final loopLabel = isStoppingCapture
-        ? 'Stopping…'
-        : isLooping
-            ? 'Stop'
-            : 'Loop';
+    final loop = loopButtonFace(
+      connected: isConnected,
+      isLooping: isLooping,
+      isSingleCapture: isSingleCapture,
+      isStoppingCapture: isStoppingCapture,
+    );
 
     return MeasuredWidth(
       onWidth: (double width) {
@@ -238,7 +280,7 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                   // this bar's contract is pinned by its own test.
                   _BarAction(
                     label: snapshot.label,
-                    enabled: snapshotEnabled,
+                    enabled: snapshot.enabled,
                     onTap: onSnapshot,
                     child: SkotiqButton(
                       key: TourTarget.imagingSnapshotButton.key,
@@ -249,29 +291,23 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                       semanticsHint: isConnected
                           ? null
                           : 'Connect a camera in Equipment first',
-                      onPressed: snapshotEnabled ? onSnapshot : null,
+                      onPressed: snapshot.enabled ? onSnapshot : null,
                     ),
                   ),
                   const SizedBox(width: SkotiqTokens.spaceSm),
                   _BarAction(
-                    label: loopLabel,
-                    enabled: loopEnabled,
+                    label: loop.label,
+                    enabled: loop.enabled,
                     onTap: onToggleLoop,
                     child: SkotiqButton(
                       key: TourTarget.imagingLoopButton.key,
-                      label: loopLabel,
-                      icon: isStoppingCapture
-                          ? SkotiqIcons.loading
-                          : isLooping
-                              ? SkotiqIcons.stop
-                              : SkotiqIcons.repeat,
-                      variant: isLooping
-                          ? ButtonVariant.destructive
-                          : ButtonVariant.secondary,
+                      label: loop.label,
+                      icon: loop.icon,
+                      variant: loop.variant,
                       semanticsHint: isConnected
                           ? null
                           : 'Connect a camera in Equipment first',
-                      onPressed: loopEnabled ? onToggleLoop : null,
+                      onPressed: loop.enabled ? onToggleLoop : null,
                     ),
                   ),
                   const _BarSeparator(),

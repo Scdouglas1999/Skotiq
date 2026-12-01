@@ -713,12 +713,14 @@ class _SheetSnapshotButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final connected = ref.watch(cameraStateProvider).connectionState ==
         DeviceConnectionState.connected;
-    final enabled = connected && !isSingleCapture && !isLooping;
     final face = snapshotButtonFace(
+      connected: connected,
+      isLooping: isLooping,
       isSingleCapture: isSingleCapture,
       isSavingCapture: isSavingCapture,
       isStoppingCapture: isStoppingCapture,
       runIsExposing: ref.watch(runIsExposingProvider),
+      hostSuffix: '',
     );
     return SkotiqButton(
       key: TourTarget.imagingSnapshotButton.key,
@@ -728,7 +730,7 @@ class _SheetSnapshotButton extends ConsumerWidget {
       variant: face.variant,
       isLoading: face.loading,
       semanticsHint: connected ? null : 'Connect a camera in Equipment first',
-      onPressed: enabled ? onSnapshot : null,
+      onPressed: face.enabled ? onSnapshot : null,
     );
   }
 }
@@ -750,23 +752,20 @@ class _SheetLoopButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final connected = ref.watch(cameraStateProvider).connectionState ==
         DeviceConnectionState.connected;
-    final enabled = connected && !isSingleCapture && !isStoppingCapture;
+    final face = loopButtonFace(
+      connected: connected,
+      isLooping: isLooping,
+      isSingleCapture: isSingleCapture,
+      isStoppingCapture: isStoppingCapture,
+    );
     return SkotiqButton(
       key: TourTarget.imagingLoopButton.key,
-      label: isStoppingCapture
-          ? 'Stopping…'
-          : isLooping
-              ? 'Stop'
-              : 'Loop',
-      icon: isStoppingCapture
-          ? SkotiqIcons.loading
-          : isLooping
-              ? SkotiqIcons.stop
-              : SkotiqIcons.repeat,
+      label: face.label,
+      icon: face.icon,
       size: ButtonSize.large,
-      variant: isLooping ? ButtonVariant.destructive : ButtonVariant.secondary,
+      variant: face.variant,
       semanticsHint: connected ? null : 'Connect a camera in Equipment first',
-      onPressed: enabled ? onToggleLoop : null,
+      onPressed: face.enabled ? onToggleLoop : null,
     );
   }
 }
