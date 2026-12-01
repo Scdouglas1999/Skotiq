@@ -180,7 +180,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'not-a-position');
     await tester.tap(find.text('Move'));
     await tester.pump();
-    expect(find.text('Enter a whole-number focuser position.'), findsOneWidget);
+    expect(find.text('Enter a whole number.'), findsOneWidget);
     verifyNever(() => service.moveFocuserTo(any()));
 
     await tester.enterText(find.byType(TextField), '123');

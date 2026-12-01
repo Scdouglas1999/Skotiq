@@ -5,167 +5,27 @@ part of '../connected_device_card.dart';
 extension _ConnectedDeviceMotionDialogs on _ConnectedDeviceCardState {
   void _showMoveDialog(BuildContext context) async {
     final focuserState = ref.read(focuserStateProvider);
-    final reportedMax = focuserState.maxPosition;
-    final maxPosition =
-        reportedMax != null && reportedMax > 0 ? reportedMax : null;
-    var positionText = focuserState.position?.toString() ?? '0';
-    var isMoving = false;
-    var isHalting = false;
-    String? errorText;
     final pageContext = context;
-
     await showHostBoundDialog<void>(
       context: context,
       ref: ref,
       barrierDismissible: false,
-      builder: (dialogContext, host) => StatefulBuilder(
-        builder: (dialogContext, setState) {
-          final colors = SkotiqColors.of(dialogContext);
-          Future<void> haltMove() async {
-            if (!isMoving || isHalting) return;
-            setState(() {
-              isHalting = true;
-              errorText = null;
-            });
-            try {
-              await ref.read(deviceServiceProvider).haltFocuser();
-              if (!dialogContext.mounted || host.isStale) return;
-              Navigator.pop(dialogContext);
-              if (pageContext.mounted) {
-                pageContext.showInfoSnackBar('Focuser halted');
-              }
-            } catch (e) {
-              if (!dialogContext.mounted || host.isStale) return;
-              setState(() {
-                isHalting = false;
-                errorText = 'Failed to halt focuser: ${userFacingError(e)}';
-              });
-            }
+      builder: (dialogContext, host) => GoToPositionDialog<int>(
+        title: 'Move focuser',
+        submitLabel: 'Move',
+        initialPosition: focuserState.position ?? 0,
+        maxPosition: focuserState.maxPosition,
+        onSubmit: (position) async {
+          await ref.read(deviceServiceProvider).moveFocuserTo(position);
+          if (!host.isStale && pageContext.mounted) {
+            pageContext.showSuccessSnackBar('Focuser moved to $position');
           }
-
-          return PopScope(
-            canPop: !isMoving,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && isMoving) {
-                unawaited(haltMove());
-              }
-            },
-            child: SkotiqDialog(
-              title: 'Move focuser',
-              icon: LucideIcons.focus,
-              width: 400,
-              actions: [
-                if (!isMoving)
-                  SkotiqButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    label: 'Cancel',
-                    variant: ButtonVariant.ghost,
-                    size: ButtonSize.small,
-                  )
-                else
-                  SkotiqButton(
-                    onPressed: isHalting ? null : haltMove,
-                    label: isHalting ? 'Stopping...' : 'Stop',
-                    isLoading: isHalting,
-                    variant: ButtonVariant.destructive,
-                    size: ButtonSize.small,
-                  ),
-                SkotiqButton(
-                  onPressed: isMoving
-                      ? null
-                      : () async {
-                          if (isMoving) return;
-                          final position = int.tryParse(positionText.trim());
-                          if (position == null) {
-                            setState(() => errorText =
-                                'Enter a whole-number focuser position.');
-                            return;
-                          }
-                          if (position < 0) {
-                            setState(() =>
-                                errorText = 'Position cannot be negative.');
-                            return;
-                          }
-                          if (maxPosition != null && position > maxPosition) {
-                            setState(() => errorText =
-                                'Position must be between 0 and $maxPosition.');
-                            return;
-                          }
-
-                          setState(() {
-                            errorText = null;
-                            isMoving = true;
-                          });
-                          try {
-                            await ref
-                                .read(deviceServiceProvider)
-                                .moveFocuserTo(position);
-                            if (!dialogContext.mounted || host.isStale) return;
-                            Navigator.pop(dialogContext);
-                            if (pageContext.mounted) {
-                              pageContext.showSuccessSnackBar(
-                                'Focuser moved to $position',
-                              );
-                            }
-                          } catch (e) {
-                            if (!dialogContext.mounted || host.isStale) return;
-                            setState(() {
-                              isMoving = false;
-                              errorText =
-                                  'Failed to move focuser: ${userFacingError(e)}';
-                            });
-                          }
-                        },
-                  label: isMoving ? 'Moving...' : 'Move',
-                  variant: ButtonVariant.primary,
-                  size: ButtonSize.small,
-                ),
-              ],
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    maxPosition == null
-                        ? 'Enter a target position of 0 or greater. '
-                            'The driver did not report a maximum.'
-                        : 'Enter target position (0 - $maxPosition):',
-                    style: SkotiqTypography.bodySm
-                        .copyWith(color: colors.textSecondary),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    initialValue: positionText,
-                    onChanged: (value) => positionText = value,
-                    enabled: !isMoving,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    style: SkotiqTypography.body
-                        .copyWith(color: colors.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Position',
-                      hintStyle: SkotiqTypography.bodySm
-                          .copyWith(color: colors.textMuted),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: colors.border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: colors.primary),
-                      ),
-                    ),
-                  ),
-                  if (errorText != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      errorText!,
-                      style:
-                          SkotiqTypography.bodySm.copyWith(color: colors.error),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
+        },
+        onHalt: () async {
+          await ref.read(deviceServiceProvider).haltFocuser();
+          if (!host.isStale && pageContext.mounted) {
+            pageContext.showInfoSnackBar('Focuser halted');
+          }
         },
       ),
     );
@@ -173,185 +33,55 @@ extension _ConnectedDeviceMotionDialogs on _ConnectedDeviceCardState {
 
   void _showRotateDialog(BuildContext context) async {
     final rotatorState = ref.read(rotatorStateProvider);
-    var angleText = rotatorState.position?.toStringAsFixed(1) ?? '0.0';
-
     RotatorCapabilities? caps;
+    String? capsError;
     final rotatorId = rotatorState.deviceId;
     if (rotatorId != null && rotatorId.isNotEmpty) {
       try {
         caps = await ref.read(
           equipmentRotatorCapabilitiesProvider(rotatorId).future,
         );
-      } catch (_) {
-        // Unknown bounds fall back to the full mechanical turn below.
+      } catch (e) {
+        capsError = userFacingError(e);
       }
     }
-    if (!context.mounted) {
-      return;
-    }
+    if (!context.mounted) return;
     final range = rotatorAngleRange(caps);
-    final minAngle = range.min;
-    final maxAngle = range.max;
-    final canHalt = caps?.canHalt == true;
-    String formatBound(double value) => value == value.roundToDouble()
-        ? value.toStringAsFixed(0)
-        : value.toStringAsFixed(1);
-    var isRotating = false;
-    var isHalting = false;
-    String? errorText;
     final pageContext = context;
-
     await showHostBoundDialog<void>(
       context: context,
       ref: ref,
       barrierDismissible: false,
-      builder: (dialogContext, host) => StatefulBuilder(
-        builder: (dialogContext, setState) {
-          final dialogColors = SkotiqColors.of(dialogContext);
-          Future<void> haltRotation() async {
-            if (!isRotating || isHalting || !canHalt) return;
-            setState(() {
-              isHalting = true;
-              errorText = null;
-            });
-            try {
-              await ref.read(deviceServiceProvider).haltRotator();
-              if (!dialogContext.mounted || host.isStale) return;
-              Navigator.pop(dialogContext);
-              if (pageContext.mounted) {
-                pageContext.showInfoSnackBar('Rotator halted');
-              }
-            } catch (e) {
-              if (!dialogContext.mounted || host.isStale) return;
-              setState(() {
-                isHalting = false;
-                errorText = 'Failed to halt rotator: ${userFacingError(e)}';
-              });
-            }
+      builder: (dialogContext, host) => GoToPositionDialog<double>(
+        title: 'Rotate to angle',
+        fieldLabel: 'Angle',
+        submitLabel: 'Rotate',
+        busyLabel: 'Rotating...',
+        unit: 'degrees',
+        initialPosition: rotatorState.position ?? 0.0,
+        minPosition: range.min,
+        maxPosition: range.max,
+        notice: capsError == null
+            ? null
+            : "Could not read the rotator's range ($capsError). Angles "
+                '${range.min.toStringAsFixed(0)} to '
+                '${range.max.toStringAsFixed(0)} degrees are allowed.',
+        onSubmit: (angle) async {
+          await ref.read(deviceServiceProvider).moveRotatorTo(angle);
+          if (!host.isStale && pageContext.mounted) {
+            pageContext.showSuccessSnackBar(
+              'Rotated to ${angle.toStringAsFixed(1)} degrees',
+            );
           }
-
-          return PopScope(
-            canPop: !isRotating,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && isRotating && canHalt) {
-                unawaited(haltRotation());
-              }
-            },
-            child: SkotiqDialog(
-              title: 'Rotate to angle',
-              icon: LucideIcons.rotateCcw,
-              width: 400,
-              actions: [
-                if (!isRotating)
-                  SkotiqButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    label: 'Cancel',
-                    variant: ButtonVariant.ghost,
-                    size: ButtonSize.small,
-                  )
-                else if (canHalt)
-                  SkotiqButton(
-                    onPressed: isHalting ? null : haltRotation,
-                    label: isHalting ? 'Stopping...' : 'Stop',
-                    isLoading: isHalting,
-                    variant: ButtonVariant.destructive,
-                    size: ButtonSize.small,
-                  ),
-                SkotiqButton(
-                  onPressed: isRotating
-                      ? null
-                      : () async {
-                          if (isRotating) return;
-                          final angle = double.tryParse(angleText.trim());
-                          if (angle == null || !angle.isFinite) {
-                            setState(() =>
-                                errorText = 'Enter a finite angle in degrees.');
-                            return;
-                          }
-                          if (angle < minAngle || angle > maxAngle) {
-                            setState(() => errorText = 'Angle must be between '
-                                '${formatBound(minAngle)} and '
-                                '${formatBound(maxAngle)} degrees.');
-                            return;
-                          }
-
-                          setState(() {
-                            errorText = null;
-                            isRotating = true;
-                          });
-                          try {
-                            await ref
-                                .read(deviceServiceProvider)
-                                .moveRotatorTo(angle);
-                            if (!dialogContext.mounted || host.isStale) return;
-                            Navigator.pop(dialogContext);
-                            if (pageContext.mounted) {
-                              pageContext.showSuccessSnackBar(
-                                'Rotated to ${angle.toStringAsFixed(1)} degrees',
-                              );
-                            }
-                          } catch (e) {
-                            if (!dialogContext.mounted || host.isStale) return;
-                            setState(() {
-                              isRotating = false;
-                              errorText =
-                                  'Failed to rotate: ${userFacingError(e)}';
-                            });
-                          }
-                        },
-                  label: isRotating ? 'Rotating...' : 'Rotate',
-                  variant: ButtonVariant.primary,
-                  size: ButtonSize.small,
-                ),
-              ],
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Enter target angle (${formatBound(minAngle)} - '
-                    '${formatBound(maxAngle)} degrees):',
-                    style: SkotiqTypography.bodySm
-                        .copyWith(color: dialogColors.textSecondary),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    initialValue: angleText,
-                    onChanged: (value) => angleText = value,
-                    enabled: !isRotating,
-                    autofocus: true,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    style: SkotiqTypography.body
-                        .copyWith(color: dialogColors.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Angle',
-                      suffixText: 'degrees',
-                      suffixStyle: SkotiqTypography.bodySm
-                          .copyWith(color: dialogColors.textMuted),
-                      hintStyle: SkotiqTypography.bodySm
-                          .copyWith(color: dialogColors.textMuted),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: dialogColors.border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: dialogColors.primary),
-                      ),
-                    ),
-                  ),
-                  if (errorText != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      errorText!,
-                      style: SkotiqTypography.bodySm
-                          .copyWith(color: dialogColors.error),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
         },
+        onHalt: caps?.canHalt == true
+            ? () async {
+                await ref.read(deviceServiceProvider).haltRotator();
+                if (!host.isStale && pageContext.mounted) {
+                  pageContext.showInfoSnackBar('Rotator halted');
+                }
+              }
+            : null,
       ),
     );
   }

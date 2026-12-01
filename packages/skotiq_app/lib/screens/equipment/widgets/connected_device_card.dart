@@ -13,8 +13,10 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import '../../../services/mount_command_service.dart';
 import '../../../services/night_actions/manual_action_gating.dart';
-import '../../../services/night_actions/night_action_api.dart' show ManualActionId;
+import '../../../services/night_actions/night_action_api.dart'
+    show ManualActionId;
 import '../../../services/night_actions/night_action_controller.dart';
+import '../../../widgets/go_to_position_dialog.dart';
 import '../../../widgets/mount/flip_now.dart';
 import '../../../utils/authority_bound_dialog.dart';
 import '../../../utils/cooled_camera_guard.dart';

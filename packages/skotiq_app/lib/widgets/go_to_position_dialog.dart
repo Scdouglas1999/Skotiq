@@ -73,7 +73,7 @@ class _GoToPositionDialogState<T extends num>
   String? _errorText;
   String? _haltError;
 
-  bool get _whole => 0 is T;
+  bool get _whole => T == int;
 
   /// True while either the move or the halt is still resolving. Both the pop
   /// guard and the control layout key off this so nothing dismisses or
@@ -113,6 +113,15 @@ class _GoToPositionDialogState<T extends num>
     return max != null
         ? '${_format(_min)} - ${_format(max)}$unit'
         : '${_format(_min)} or greater$unit';
+  }
+
+  String get _rangeLine {
+    final label = widget.fieldLabel.toLowerCase();
+    final max = _knownMax;
+    return max != null
+        ? 'Enter target $label ($_rangeHint):'
+        : 'Enter a target $label of ${_format(_min)} or greater. The driver '
+            'did not report a maximum.';
   }
 
   /// Pops the route at most once. The move and halt futures can resolve in
@@ -217,6 +226,10 @@ class _GoToPositionDialogState<T extends num>
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(notice, style: SkotiqTypography.caption),
               ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(_rangeLine, style: SkotiqTypography.bodySm),
+            ),
             SkotiqTextField(
               label: widget.fieldLabel,
               hint: _rangeHint,

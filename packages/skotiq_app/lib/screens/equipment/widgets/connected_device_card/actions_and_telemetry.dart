@@ -436,6 +436,9 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
           capabilities,
           (caps) => caps.canMoveAbsolute,
         );
+        final capabilitiesError = capabilities.whenOrNull(
+          error: (error, _) => userFacingError(error),
+        );
         return [
           _ActionButton(
             label: 'Rotate to…',
@@ -444,6 +447,10 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
                     canMoveAbsolute
                 ? () => _showRotateDialog(context)
                 : null,
+            tooltip: capabilitiesError == null
+                ? null
+                : "Could not read the rotator's capabilities: "
+                    '$capabilitiesError',
             colors: colors,
           ),
         ];
