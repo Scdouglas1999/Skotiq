@@ -1,5 +1,4 @@
-import 'dart:convert';
-
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +6,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/planetarium/widgets/lists_tab.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
@@ -43,6 +44,28 @@ void main() {
     sortOrder: 0,
     addedAt: now,
   );
+  final andromeda = ObservingListItem(
+    id: 9,
+    listId: 4,
+    objectName: 'Andromeda Galaxy',
+    catalogId: 'M31',
+    ra: 0.712,
+    dec: 41.269,
+    sortOrder: 1,
+    addedAt: now,
+  );
+
+  void expectListTargets(Sequence? saved) {
+    expect(saved, isNotNull);
+    expect(saved!.name, 'Winter targets');
+    final targets = saved.childrenOf(saved.rootNodeId!);
+    expect(targets.map((n) => n.name), ['Orion Nebula', 'Andromeda Galaxy']);
+    final orion = targets.first as TargetHeaderNode;
+    expect(orion.targetName, 'Orion Nebula');
+    expect(orion.raHours, 5.588);
+    expect(orion.decDegrees, -5.391);
+    expect((targets.last as TargetHeaderNode).decDegrees, 41.269);
+  }
 
   Future<void> pumpList(
     WidgetTester tester,
@@ -50,6 +73,7 @@ void main() {
     List<ObservingListItem>? items,
     bool phone = false,
     bool showSelector = false,
+    SequenceRepository? repository,
   }) async {
     if (phone) {
       tester.view.devicePixelRatio = 1;
@@ -74,6 +98,8 @@ void main() {
           activeObservingListIdProvider.overrideWith(
             (ref) => showSelector ? null : list.id,
           ),
+          if (repository != null)
+            sequenceRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
@@ -90,49 +116,77 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('remote export creates the sequence and nodes on the host',
-      (tester) async {
-    final backend = _MockNetworkBackend();
-    when(() => backend.createSequence(any())).thenAnswer((_) async => 73);
-    when(
-      () => backend.createSequenceNode(any(), any()),
-    ).thenAnswer((_) async {});
+  /// The host's save-full route: parse the document and save it through the
+  /// host's repository, as `handleSaveFullSequence` does.
+  Future<int> hostSaveFull(SequenceRepository hostRepo, Map sequence) =>
+      hostRepo.saveSequence(
+        SequenceFileService().parseFromMap(Map<String, dynamic>.from(sequence)),
+      );
 
-    await pumpList(tester, backend);
+  testWidgets('a linked export saves a sequence the host can open',
+      (tester) async {
+    final hostDb = SkotiqDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(hostDb.close);
+    final hostRepo = LocalSequenceRepository(hostDb.sequencesDao);
+    final backend = _MockNetworkBackend();
+    when(
+      () => backend.saveFullSequence(
+        any(),
+        isTemplate: any(named: 'isTemplate'),
+        databaseId: any(named: 'databaseId'),
+      ),
+    ).thenAnswer(
+      (call) => hostSaveFull(hostRepo, call.positionalArguments.first as Map),
+    );
+
+    await pumpList(tester, backend, items: [item, andromeda]);
     await tester.tap(find.byTooltip('Export to Sequence'));
     await tester.pumpAndSettle();
 
-    final sequenceRequest = verify(
-      () => backend.createSequence(captureAny()),
-    ).captured.single as Map<String, dynamic>;
-    expect(sequenceRequest['name'], 'Winter targets');
-
-    final nodeRequest = verify(
-      () => backend.createSequenceNode(73, captureAny()),
-    ).captured.single as Map<String, dynamic>;
-    expect(nodeRequest['name'], 'Orion Nebula');
-    expect(
-      jsonDecode(nodeRequest['properties'] as String)['catalogId'],
-      'M"42',
-      reason: 'Catalog IDs must be JSON-escaped, not string-interpolated.',
-    );
     expect(find.textContaining('Created sequence'), findsOneWidget);
+    final saved = await tester.runAsync(() async {
+      final summaries = await hostRepo.loadSequenceSummaries();
+      return hostRepo.loadSequence(summaries.single.id);
+    });
+    expectListTargets(saved);
   });
 
-  testWidgets('a failed node write removes the partial remote sequence',
-      (tester) async {
+  testWidgets('a local export saves a sequence that opens', (tester) async {
+    final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = LocalSequenceRepository(db.sequencesDao);
+
+    await pumpList(
+      tester,
+      _MockNetworkBackend(),
+      items: [item, andromeda],
+      repository: repo,
+    );
+    await tester.tap(find.byTooltip('Export to Sequence'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Created sequence'), findsOneWidget);
+    final saved = await tester.runAsync(() async {
+      final summaries = await repo.loadSequenceSummaries();
+      return repo.loadSequence(summaries.single.id);
+    });
+    expectListTargets(saved);
+  });
+
+  testWidgets('a refused save reports it', (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.createSequence(any())).thenAnswer((_) async => 91);
     when(
-      () => backend.createSequenceNode(any(), any()),
+      () => backend.saveFullSequence(
+        any(),
+        isTemplate: any(named: 'isTemplate'),
+        databaseId: any(named: 'databaseId'),
+      ),
     ).thenThrow(StateError('host write failed'));
-    when(() => backend.deleteSequence(91)).thenAnswer((_) async {});
 
     await pumpList(tester, backend);
     await tester.tap(find.byTooltip('Export to Sequence'));
     await tester.pumpAndSettle();
 
-    verify(() => backend.deleteSequence(91)).called(1);
     expect(find.textContaining('Could not create sequence'), findsOneWidget);
   });
 

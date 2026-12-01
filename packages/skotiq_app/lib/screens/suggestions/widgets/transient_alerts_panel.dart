@@ -5,7 +5,6 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/transient_type_style.dart';
@@ -26,16 +25,6 @@ Future<void> _runAlertStateAction(
     }
   }
 }
-
-/// Whether TNS credentials are on record, so the panel can say why a fetch is
-/// unavailable rather than reporting an empty feed.
-final transientPanelTnsCredentialsReadyProvider =
-    FutureProvider<bool>((ref) async {
-  if (ref.watch(isRemoteModeProvider)) return true;
-  final science = await ref.watch(scienceSettingsProvider.future);
-  if (science.tnsBotId <= 0 || science.tnsBotName.trim().isEmpty) return false;
-  return ref.watch(secretsStoreProvider).has(SecretField.tnsApiKey);
-});
 
 /// Panel displaying astronomical transient alerts (novae, supernovae, …) with
 /// the ability to queue them as observation targets.
@@ -64,7 +53,7 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
     final alertsAsync = ref.watch(activeTransientAlertsProvider);
     final alertStates = ref.watch(transientAlertStatesProvider);
     final settings = ref.watch(transientAlertSettingsProvider);
-    final credentials = ref.watch(transientPanelTnsCredentialsReadyProvider);
+    final credentials = ref.watch(tnsCredentialsReadyProvider);
     final feedCheck = ref.watch(transientFeedCheckProvider);
     final tnsNeedsSetup =
         settings.enabledSources.contains(TransientSource.tns) &&
@@ -177,9 +166,15 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'TNS alerts are enabled but not configured. Add '
-                              'your bot credentials in Science settings to fetch '
-                              'live alerts; manual alerts remain available.',
+                              ref.watch(linkedHostTransientsProvider) == null
+                                  ? 'TNS alerts are enabled but not configured. '
+                                      'Add your bot credentials in Science '
+                                      'settings to fetch live alerts; manual '
+                                      'alerts remain available.'
+                                  : 'TNS alerts are enabled but the imaging '
+                                      'computer has no TNS bot credentials. Add '
+                                      'them in Science settings there; manual '
+                                      'alerts remain available.',
                               style: TextStyle(
                                 fontSize: SkotiqTypography.fontSize12,
                                 color: colors.textSecondary,

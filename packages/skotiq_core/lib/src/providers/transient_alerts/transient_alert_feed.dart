@@ -123,8 +123,7 @@ final activeTransientAlertsProvider =
             var tnsApiKey = '';
             if (settings.enabledSources.contains(TransientSource.tns) &&
                 scienceSettings != null &&
-                scienceSettings.tnsBotId > 0 &&
-                scienceSettings.tnsBotName.trim().isNotEmpty) {
+                tnsBotConfigured(scienceSettings)) {
               try {
                 tnsApiKey = await secretsStore.read(SecretField.tnsApiKey);
               } catch (error) {

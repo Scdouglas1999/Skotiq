@@ -10,7 +10,7 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
 
   /// Whether an appliance-reported catalog status counts as usable there.
   static bool _rigHasCatalog(String status) =>
-      status == 'installed' || status == 'ok';
+      RemoteCatalogStatus.isInstalledStatus(status);
 
   /// [rigStatus] is the connected appliance's status for this catalog, or null
   /// for a local session. When it is set, the install badges name WHICH machine

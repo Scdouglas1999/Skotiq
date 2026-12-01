@@ -83,6 +83,26 @@ class ProfileService {
     );
   }
 
+  /// Adds [deleted] back as a new profile with every field it had, and gives
+  /// it back its default and active flags. Returns the new id.
+  Future<int> restoreDeleted(EquipmentProfileModel deleted) async {
+    final authority = _authority;
+    final id = await _profilesNotifier.saveProfile(
+      deleted.toInsertionCopy(name: deleted.name),
+    );
+    _requireAuthority(authority);
+    // Asked for again after each write: a write rebuilds the profile list.
+    if (deleted.isDefault) {
+      await _profilesNotifier.setDefaultProfile(
+        id,
+        makeActive: deleted.isActive,
+      );
+    } else if (deleted.isActive) {
+      await _profilesNotifier.setActiveProfile(id);
+    }
+    return id;
+  }
+
   /// Auto-connect to the startup profile's devices on startup.
   ///
   /// Contract:

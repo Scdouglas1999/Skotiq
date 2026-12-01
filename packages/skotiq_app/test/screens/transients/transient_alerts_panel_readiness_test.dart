@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/suggestions/widgets/transient_alerts_panel.dart';
+import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -17,6 +18,14 @@ import 'package:skotiq_core/utils.dart';
 class _Dao extends Mock implements SettingsDao {}
 
 class _Logger extends Mock implements LoggingService {}
+
+class _Host extends Mock implements NetworkBackend {}
+
+class _FixedBackendNotifier extends BackendNotifier {
+  _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
+    state = backend;
+  }
+}
 
 class _Science extends ScienceSettingsNotifier {
   _Science(this.configured);
@@ -44,7 +53,7 @@ TransientAlert _alert() => TransientAlert(
 Future<void> _pump(
   WidgetTester tester, {
   required bool configured,
-  bool remote = false,
+  bool? hostReady,
   bool initiallyExpanded = false,
   Set<TransientSource> enabledSources = const {TransientSource.tns},
   Stream<List<TransientAlert>>? alerts,
@@ -68,7 +77,12 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         secretsStoreProvider.overrideWithValue(secrets),
-        isRemoteModeProvider.overrideWithValue(remote),
+        if (hostReady != null)
+          backendProvider.overrideWith((ref) {
+            final host = _Host();
+            when(host.tnsCredentialsReady).thenAnswer((_) async => hostReady);
+            return _FixedBackendNotifier(ref, host);
+          }),
         scienceSettingsProvider.overrideWith(() => _Science(configured)),
         transientAlertSettingsProvider
             .overrideWith((ref) => TransientAlertSettingsNotifier(
@@ -159,12 +173,12 @@ void main() {
     expect(find.textContaining('not configured'), findsNothing);
   });
 
-  testWidgets('remote empty state does not require local credentials',
+  testWidgets('a linked client lacking local credentials reads the host\'s',
       (tester) async {
     await _pump(
       tester,
       configured: false,
-      remote: true,
+      hostReady: true,
       alerts: Stream.value(const <TransientAlert>[]),
       feedCheck: TransientFeedCheck(
         checkedAt: DateTime.now(),
@@ -173,6 +187,28 @@ void main() {
     );
     expect(find.textContaining('No active alerts'), findsOneWidget);
     expect(find.textContaining('Setup needed'), findsNothing);
+  });
+
+  testWidgets('a linked client says setup is needed when the host lacks TNS',
+      (tester) async {
+    await _pump(
+      tester,
+      configured: true,
+      hostReady: false,
+      alerts: Stream.value(const <TransientAlert>[]),
+      feedCheck: TransientFeedCheck(
+        checkedAt: DateTime.now(),
+        queriedSources: const {TransientSource.tns},
+      ),
+    );
+    expect(find.text('Setup needed for live TNS alerts'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Expand alerts'));
+    await tester.pump();
+    expect(
+      find.textContaining('the imaging computer has no TNS bot credentials'),
+      findsOneWidget,
+    );
   });
 
   // "No active alerts" is indistinguishable from "we never asked" on the app's
@@ -263,7 +299,7 @@ void main() {
     await _pump(
       tester,
       configured: false,
-      remote: true,
+      hostReady: true,
       alerts: Stream<List<TransientAlert>>.error(
         StateError('remote transient service unavailable'),
       ),

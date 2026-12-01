@@ -47,8 +47,7 @@ class TransientHandlers implements RouteSource {
     final science = await container.read(scienceSettingsProvider.future);
     var apiKey = '';
     if (settings.enabledSources.contains(TransientSource.tns) &&
-        science.tnsBotId > 0 &&
-        science.tnsBotName.trim().isNotEmpty) {
+        tnsBotConfigured(science)) {
       try {
         apiKey = await container
             .read(secretsStoreProvider)
@@ -128,10 +127,29 @@ class TransientHandlers implements RouteSource {
     });
   }
 
+  /// Whether this host can query TNS. A keyring that cannot be read answers
+  /// false: the settings stay readable without it.
+  Future<bool> _tnsReady() async {
+    try {
+      return await tnsCredentialsReadyHere(
+        await container.read(scienceSettingsProvider.future),
+        container.read(secretsStoreProvider),
+      );
+    } catch (error) {
+      _logger.warning(
+        'Could not read the TNS API key; reporting TNS as not ready: $error',
+        source: 'TransientHandlers',
+      );
+      return false;
+    }
+  }
+
   Future<Response> handleGetSettings(Request request) async {
     final settings = await _readSettings();
+    final tnsReady = await _tnsReady();
 
     return jsonOk({
+      "tnsReady": tnsReady,
       "settings": {
         "enabledSources": settings.enabledSources.map((s) => s.name).toList(),
         "typesToMonitor": settings.typesToMonitor.map((t) => t.name).toList(),

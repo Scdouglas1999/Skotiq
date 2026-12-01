@@ -16,6 +16,10 @@ class RemoteCatalogStatus {
   final String status;
   final List<String> errors;
 
+  /// Whether a host catalog [status] word means the catalog is there whole.
+  static bool isInstalledStatus(String status) =>
+      status.toLowerCase() == 'installed';
+
   const RemoteCatalogStatus({
     required this.name,
     required this.status,
@@ -30,7 +34,8 @@ class RemoteCatalogStatus {
     this.errors = const [],
   });
 
-  bool get isInstalled => status == 'installed';
+  /// Whether the host holds this catalog whole.
+  bool get isInstalled => isInstalledStatus(status);
 
   factory RemoteCatalogStatus.fromJson(Map<String, dynamic> json) {
     final rawErrors = json['errors'];

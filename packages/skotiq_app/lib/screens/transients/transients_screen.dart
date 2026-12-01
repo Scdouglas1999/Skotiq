@@ -6,7 +6,6 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../utils/transient_type_style.dart';
@@ -38,17 +37,6 @@ final _transientFilterProvider = StateProvider<TransientFilter>((ref) {
 /// is byte-identical before and after a refresh, which makes a broken upstream
 /// indistinguishable from a quiet sky.
 final _lastAlertCheckProvider = StateProvider<DateTime?>((ref) => null);
-
-/// Whether TNS is actually usable: bot identity configured in Science settings
-/// AND an API key in the secrets store. The alert settings sheet has no key
-/// field, so enabling the TNS chip alone changes nothing.
-final _tnsCredentialsReadyProvider = FutureProvider.autoDispose<bool>((
-  ref,
-) async {
-  final science = await ref.watch(scienceSettingsProvider.future);
-  if (science.tnsBotId <= 0 || science.tnsBotName.trim().isEmpty) return false;
-  return ref.watch(secretsStoreProvider).has(SecretField.tnsApiKey);
-});
 
 /// Transient-alerts content: citizen-science strip, filter bar and the
 /// filtered alert list. It is a tab of the Science screen, whose header row
@@ -337,7 +325,7 @@ class _SourceStatusStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(transientAlertSettingsProvider);
     final lastCheck = ref.watch(_lastAlertCheckProvider);
-    final tnsReady = ref.watch(_tnsCredentialsReadyProvider).valueOrNull;
+    final tnsReady = ref.watch(tnsCredentialsReadyProvider).valueOrNull;
     final alerts = alertsAsync.valueOrNull;
 
     final enabledFetchable = kFetchableTransientSources
@@ -545,6 +533,11 @@ class _TransientSettingsDialogState
     final colors = SkotiqColors.of(context);
     final settings = ref.watch(transientAlertSettingsProvider);
     final notifier = ref.read(transientAlertSettingsProvider.notifier);
+    // A linked client's own Science page fills this machine's keyring, which
+    // the host never reads.
+    final keyHome = ref.watch(linkedHostTransientsProvider) == null
+        ? ''
+        : ' on the imaging computer';
 
     return SkotiqDialog(
       title: 'Alert settings',
@@ -592,9 +585,10 @@ class _TransientSettingsDialogState
           const SizedBox(height: SkotiqTokens.spaceSm),
           Text(
             'TNS is the only feed this build queries, and it needs a bot ID, '
-            'bot name and API key from Settings > Science. AAVSO, MPEC and '
-            'CBAT have no working feed: VSX answers positional catalog '
-            'queries, not alert notices.',
+            'bot name and API key from Settings > Science'
+            '$keyHome. '
+            'AAVSO, MPEC and CBAT have no working feed: VSX answers '
+            'positional catalog queries, not alert notices.',
             style: SkotiqTypography.captionSm.copyWith(color: colors.textMuted),
           ),
           const SizedBox(height: SkotiqTokens.spaceLg),

@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -14,6 +11,7 @@ import 'package:skotiq_core/providers.dart';
 import '../../../utils/authority_bound_dialog.dart';
 import '../../../utils/count_label.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../../../services/observing_list_sequence.dart';
 
 class ListsTab extends ConsumerStatefulWidget {
   final SkotiqColors colors;
@@ -677,13 +675,7 @@ class _ExportToSequenceButtonState
 
   Future<void> _exportToSequence() async {
     setState(() => _exporting = true);
-    final hostSequences = ref.read(linkedHostSequencesProvider);
-    final sequencesDao =
-        hostSequences != null ? null : ref.read(sequencesDaoProvider);
-    int? sequenceId;
     try {
-      // Read items through the remote-aware provider so a slave exports the
-      // master's list (the local DAO is empty on a NetworkBackend).
       final items =
           await ref.read(observingListItemsProvider(widget.listId).future);
 
@@ -694,79 +686,24 @@ class _ExportToSequenceButtonState
         return;
       }
 
-      if (hostSequences != null) {
-        sequenceId = await hostSequences.createSequence({
-          'name': widget.listName,
-          'isTemplate': false,
-        });
-      } else {
-        sequenceId = await sequencesDao!.createSequence(
-          SequencesCompanion.insert(
-            name: widget.listName,
-            isTemplate: const Value(false),
-          ),
-        );
-      }
-
-      final nodeStamp = DateTime.now().microsecondsSinceEpoch;
-      for (var i = 0; i < items.length; i++) {
-        final item = items[i];
-        final nodeId = 'target_${nodeStamp}_$i';
-        final properties = jsonEncode({
-          'ra': item.ra,
-          'dec': item.dec,
-          if (item.catalogId != null) 'catalogId': item.catalogId,
-        });
-        if (hostSequences != null) {
-          await hostSequences.createSequenceNode(sequenceId, {
-            'nodeId': nodeId,
-            'nodeType': 'target',
-            'specificType': 'target',
-            'name': item.objectName,
-            'properties': properties,
-            'orderIndex': i,
-          });
-        } else {
-          await sequencesDao!.createNode(
-            SequenceNodesCompanion.insert(
-              nodeId: nodeId,
-              sequenceId: sequenceId,
-              nodeType: 'target',
-              specificType: 'target',
-              name: item.objectName,
-              properties: Value(properties),
-              orderIndex: Value(i),
-            ),
-          );
-        }
-      }
-
-      if (mounted) {
-        context.showInfoSnackBar(
-          'Created sequence "${widget.listName}" with '
-          '${countLabel(items.length, 'target')}',
-        );
-      }
+      final sequence = observingListSequence(widget.listName, items);
+      final sequenceId =
+          await ref.read(sequenceRepositoryProvider).saveSequence(sequence);
+      if (!mounted) return;
+      notifySequenceCatalogChanged(
+        ref,
+        sequenceId: sequenceId,
+        action: 'saved',
+        name: sequence.name,
+      );
+      context.showInfoSnackBar(
+        'Created sequence "${widget.listName}" with '
+        '${countLabel(items.length, 'target')}',
+      );
     } catch (error) {
-      Object? rollbackError;
-      if (sequenceId != null) {
-        try {
-          if (hostSequences != null) {
-            await hostSequences.deleteSequence(sequenceId);
-          } else {
-            await sequencesDao!.deleteSequence(sequenceId);
-          }
-        } catch (cleanupError) {
-          rollbackError = cleanupError;
-        }
-      }
       if (mounted) {
-        final cleanupDetail = rollbackError == null
-            ? ''
-            : ' The partial sequence could not be removed: '
-                '${userFacingError(rollbackError)}';
         context.showErrorSnackBar(
-          'Could not create sequence: ${userFacingError(error)}.$cleanupDetail',
+          'Could not create sequence: ${userFacingError(error)}.',
         );
       }
     } finally {

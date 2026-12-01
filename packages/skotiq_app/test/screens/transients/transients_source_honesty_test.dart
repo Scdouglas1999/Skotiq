@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/transients/transients_screen.dart';
+import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -20,6 +21,14 @@ import 'package:skotiq_core/utils.dart';
 class _MockSettingsDao extends Mock implements SettingsDao {}
 
 class _MockLogger extends Mock implements LoggingService {}
+
+class _Host extends Mock implements NetworkBackend {}
+
+class _FixedBackendNotifier extends BackendNotifier {
+  _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
+    state = backend;
+  }
+}
 
 class _FixedScienceSettings extends ScienceSettingsNotifier {
   @override
@@ -39,6 +48,7 @@ Future<void> _pumpAlerts(
   required List<TransientSource> enabledSources,
   List<TransientAlert>? alerts,
   bool tnsConfigured = false,
+  bool? hostReady,
 }) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(1100, 900);
@@ -71,6 +81,12 @@ Future<void> _pumpAlerts(
         scienceSettingsProvider.overrideWith(
           tnsConfigured ? _KeyedScienceSettings.new : _FixedScienceSettings.new,
         ),
+        if (hostReady != null)
+          backendProvider.overrideWith((ref) {
+            final host = _Host();
+            when(host.tnsCredentialsReady).thenAnswer((_) async => hostReady);
+            return _FixedBackendNotifier(ref, host);
+          }),
         activeTransientAlertsProvider.overrideWith(
           (ref) => alerts == null
               // Never completes: the "fetch is still in flight" state.
@@ -185,6 +201,39 @@ void main() {
 
     expect(find.textContaining('TNS: skipped: no API key'), findsOneWidget);
     expect(find.textContaining('TNS: 0 alerts'), findsNothing);
+  });
+
+  group('a linked client reads TNS readiness from the host', () {
+    testWidgets('the host has the key, this device has none', (tester) async {
+      await _pumpAlerts(
+        tester,
+        enabledSources: const [TransientSource.tns],
+        alerts: const <TransientAlert>[],
+        hostReady: true,
+      );
+
+      expect(find.textContaining('TNS: 0 alerts'), findsOneWidget);
+      expect(find.textContaining('skipped: no API key'), findsNothing);
+    });
+
+    testWidgets('the host lacks the key, this device has one', (tester) async {
+      await _pumpAlerts(
+        tester,
+        enabledSources: const [TransientSource.tns],
+        alerts: const <TransientAlert>[],
+        tnsConfigured: true,
+        hostReady: false,
+      );
+
+      expect(find.textContaining('TNS: skipped: no API key'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Alert settings'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Settings > Science on the imaging computer'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('a fetch that has not returned yet says so', (tester) async {

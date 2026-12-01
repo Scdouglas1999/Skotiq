@@ -14,7 +14,7 @@ import '../../../session_review/session_review_controller.dart'
     show GrowthPoint, ReviewBestNight;
 import '../../../session_review/widgets/growth_curve_panel.dart';
 import '../../../session_review/widgets/improvement_curve_panel.dart';
-import '../../../session_review/widgets/night_report_panel.dart';
+import '../../../session_review/widgets/night_report_view.dart';
 import '../../../settings/widgets/admin_only.dart';
 
 /// The Report of one night on a linked client, as the imaging host's own
@@ -198,69 +198,44 @@ class _LinkedNightReportState extends ConsumerState<LinkedNightReport> {
             child: SkotiqMark(motion: SkotiqMarkMotion.loading, size: 36),
           );
         }
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ReviewParts(
-                review: _review,
-                builder: (review) => _Hero(review: review),
-              ),
-              const SizedBox(height: SkotiqTokens.spaceLg),
-              NightReportPanel(
-                report: report,
-                section: NightReportSection.verdict,
-                onEvidenceTap: (id) => _openEvidence(report, id),
-              ),
-              const SizedBox(height: SkotiqTokens.spaceLg),
-              const SectionTitle(title: 'How deep is deep enough?'),
-              const SizedBox(height: SkotiqTokens.spaceSm),
-              _ReviewParts(
-                review: _review,
-                builder: (review) =>
-                    ImprovementCurvePanel(curve: review?.curve),
-              ),
-              if (report.findings.isNotEmpty) ...[
-                const SizedBox(height: SkotiqTokens.spaceLg),
-                const SectionTitle(title: 'What I fixed and found'),
-                const SizedBox(height: SkotiqTokens.spaceSm),
-                NightReportPanel(
-                  report: report,
-                  section: NightReportSection.findings,
-                  onEvidenceTap: (id) => _openEvidence(report, id),
-                ),
-              ],
-              const SizedBox(height: SkotiqTokens.spaceLg),
-              const SectionTitle(title: 'This project over time'),
-              const SizedBox(height: SkotiqTokens.spaceSm),
-              _ReviewParts(
-                review: _review,
-                builder: (review) => GrowthCurvePanel(
-                  points: [
-                    for (final p
-                        in review?.growth ?? const <IntegrationGrowthPoint>[])
-                      GrowthPoint.fromCore(p),
-                  ],
-                  best: switch (review?.bestNight) {
-                    final best? => ReviewBestNight.fromCore(best),
-                    null => null,
-                  },
-                ),
-              ),
-              const SizedBox(height: SkotiqTokens.spaceMd),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SkotiqButton(
-                  label: 'Analyze again',
-                  variant: ButtonVariant.secondary,
-                  size: ButtonSize.small,
-                  isLoading: _analyzing,
-                  onPressed: _analyzing ? null : _analyzeAgain,
-                ),
-              ),
-            ],
+        return NightReportView(
+          report: report,
+          onEvidenceTap: (id) => _openEvidence(report, id),
+          hero: _ReviewParts(
+            review: _review,
+            builder: (review) => _Hero(review: review),
           ),
+          curve: _ReviewParts(
+            review: _review,
+            builder: (review) => ImprovementCurvePanel(curve: review?.curve),
+          ),
+          growth: _ReviewParts(
+            review: _review,
+            builder: (review) => GrowthCurvePanel(
+              points: [
+                for (final p
+                    in review?.growth ?? const <IntegrationGrowthPoint>[])
+                  GrowthPoint.fromCore(p),
+              ],
+              best: switch (review?.bestNight) {
+                final best? => ReviewBestNight.fromCore(best),
+                null => null,
+              },
+            ),
+          ),
+          footer: [
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SkotiqButton(
+                label: 'Analyze again',
+                variant: ButtonVariant.secondary,
+                size: ButtonSize.small,
+                isLoading: _analyzing,
+                onPressed: _analyzing ? null : _analyzeAgain,
+              ),
+            ),
+          ],
         );
       },
     );
