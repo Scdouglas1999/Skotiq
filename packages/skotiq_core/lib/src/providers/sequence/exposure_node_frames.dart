@@ -69,11 +69,19 @@ ExposureNodeFrames? exposureNodeFrames({
       running && captured < planned ? captured + 1 : 0;
 
   if (tally != null) {
-    final captured = tally.captured.clamp(0, tally.planned);
+    final planned = tally.planned > 0 ? tally.planned : plannedFallback;
+    if (planned == null) {
+      return ExposureNodeFrames(
+        captured: tally.captured,
+        planned: null,
+        inFlight: running ? tally.captured + 1 : 0,
+      );
+    }
+    final captured = tally.captured.clamp(0, planned);
     return ExposureNodeFrames(
       captured: captured,
-      planned: tally.planned,
-      inFlight: exposingAfter(captured, tally.planned),
+      planned: planned,
+      inFlight: exposingAfter(captured, planned),
     );
   }
 

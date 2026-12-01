@@ -37,16 +37,26 @@ class NodeExposureTally {
   /// Frames the executor has reported CAPTURED for this node.
   final int captured;
 
-  /// Frames the node planned for this pass.
+  /// Frames the node planned for this pass; 0 when its report gives no total
+  /// (a Smart Exposure, whose count is the step's own).
   final int planned;
 
-  const NodeExposureTally({required this.captured, required this.planned});
+  /// A Smart Exposure's frames by filter, as its step reports them; null for
+  /// a step counted by its exposure bursts.
+  final Map<String, int>? byFilter;
+
+  const NodeExposureTally({
+    required this.captured,
+    required this.planned,
+    this.byFilter,
+  });
 
   @override
   bool operator ==(Object other) =>
       other is NodeExposureTally &&
       other.captured == captured &&
-      other.planned == planned;
+      other.planned == planned &&
+      _sameCounts(other.byFilter, byFilter);
 
   @override
   int get hashCode => Object.hash(captured, planned);
@@ -75,13 +85,32 @@ void applyRunEventToNodeExposureTally(
         when nodeId.isNotEmpty:
       // The native per-frame callback fires after a frame lands, so `frame` is
       // the number of frames CAPTURED, not the one in flight.
-      if (event.report case InstructionProgressDetail_Exposure(
-        :final frame,
-        :final total,
-      )) {
-        tally.recordFrames(nodeId, captured: frame, planned: total);
+      switch (event.report) {
+        case InstructionProgressDetail_Exposure(:final frame, :final total):
+          tally.recordFrames(nodeId, captured: frame, planned: total);
+        // A Smart Exposure's bursts report under its node id, each counting
+        // from 1; the step's own report after each burst holds its count.
+        case InstructionProgressDetail_SmartExposure(
+          :final currentFilter,
+          :final frameInPlan,
+        ):
+          tally.recordFilterFrames(
+            nodeId,
+            filter: currentFilter,
+            frames: frameInPlan,
+          );
+        default:
       }
     default:
       return;
   }
+}
+
+bool _sameCounts(Map<String, int>? a, Map<String, int>? b) {
+  if (a == null || b == null) return a == b;
+  if (a.length != b.length) return false;
+  for (final MapEntry(:key, :value) in a.entries) {
+    if (b[key] != value) return false;
+  }
+  return true;
 }

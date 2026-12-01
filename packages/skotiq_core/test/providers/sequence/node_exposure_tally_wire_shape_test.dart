@@ -37,6 +37,26 @@ SkotiqEvent _exposureProgress(String nodeId, int frame, int total) =>
       },
     });
 
+/// A Smart Exposure step's report after a burst, as the wire carries it.
+SkotiqEvent _smartProgress(
+  String nodeId,
+  String filter,
+  int frameInPlan,
+  int totalFrames,
+) => _seq('InstructionProgress', {
+  'node_id': nodeId,
+  'instruction': 'Smart Exposure',
+  'progress_percent': 0.0,
+  'report': {
+    'kind': 'SmartExposure',
+    'current_filter': filter,
+    'plan_index': 0,
+    'total_plans': 2,
+    'frame_in_plan': frameInPlan,
+    'total_frames': totalFrames,
+  },
+});
+
 void main() {
   const node1 = '7837c026-node-one';
   const node2 = '9617e5f0-node-two';
@@ -130,6 +150,46 @@ void main() {
     _applyTally(tally, _seq('NodeStarted', {'node_id': node1}));
 
     expect(tally.state.tally[node1], isNull);
+  });
+
+  // A Smart Exposure takes its frames in bursts it delegates under its own
+  // node id: each burst reports Exposure k/batch, then the step reports its
+  // per-filter count (`total_frames` 0 when it loops until stopped).
+  test(
+    'a looping Smart Exposure counts every frame it took, with no total',
+    () {
+      final tally = RunRecordNotifier();
+      _applyTally(tally, _seq('NodeStarted', {'node_id': node1}));
+      for (final (filter, n) in [('L', 1), ('R', 1), ('L', 2), ('R', 2)]) {
+        _applyTally(tally, _exposureProgress(node1, 1, 1));
+        _applyTally(tally, _smartProgress(node1, filter, n, 0));
+      }
+
+      final frames = exposureNodeFrames(
+        tally: tally.state.tally[node1],
+        status: NodeStatus.running,
+      );
+      expect(frames?.captured, 4);
+      expect(frames?.planned, isNull);
+    },
+  );
+
+  test('a Smart Exposure with counts counts its frames across bursts', () {
+    final tally = RunRecordNotifier();
+    _applyTally(tally, _seq('NodeStarted', {'node_id': node1}));
+    for (final (filter, n) in [('L', 2), ('R', 2), ('L', 4)]) {
+      _applyTally(tally, _exposureProgress(node1, 1, 2));
+      _applyTally(tally, _exposureProgress(node1, 2, 2));
+      _applyTally(tally, _smartProgress(node1, filter, n, 4));
+    }
+
+    final frames = exposureNodeFrames(
+      tally: tally.state.tally[node1],
+      status: NodeStatus.running,
+      plannedFallback: 8,
+    );
+    expect(frames?.captured, 6);
+    expect(frames?.planned, 8);
   });
 }
 
