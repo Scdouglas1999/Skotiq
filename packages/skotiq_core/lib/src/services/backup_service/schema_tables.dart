@@ -7,11 +7,20 @@ const Map<String, String> backupExcludedTables = {
   'sequence_checkpoints':
       "a run's crash-recovery point on this machine; restored, it would offer "
       'to resume a run that never ran here',
-  'darkroom_jobs':
-      'the Darkroom work queue; a queued or running job restored from a '
-      'backup would start by itself',
   'delivery_journal':
-      'the send log of darkroom_jobs rows, which a backup does not hold',
+      'the send log of the Darkroom passes and deliveries, which a backup '
+      'does not hold',
+};
+
+/// The tables a backup holds only some rows of: the SQL condition the rows it
+/// holds meet, and why the others are left out.
+const Map<String, ({String where, String why})> backupPartialTables = {
+  'darkroom_jobs': (
+    where: "kind IN ('build', 'night_end')",
+    why:
+        'only the master builds and night-end runs: a pass or delivery '
+        'restored from a backup would start by itself',
+  ),
 };
 
 /// The tables a backup holds in a section of their own, not row by row.

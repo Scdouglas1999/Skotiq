@@ -14,6 +14,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
+import 'backup_restore_support.dart';
 import 'darkroom_fake_native.dart';
 
 class _Seam extends Fake implements PostSessionSeam {
@@ -563,5 +564,74 @@ void main() {
       expect(after.read(darkroomBuildJobsProvider)!.target, 'NGC891');
       expect(after.read(darkroomRecentBuildsProvider).single.target, 'M81');
     });
+
+    test(
+      'the builds ride a backup: a merge into an empty database and a '
+      'replace both bring back the waiting build and the finished one',
+      () async {
+        final other = await db.targetsDao.createTarget(
+          TargetsCompanion.insert(name: 'M81', ra: 9.9, dec: 69),
+        );
+        final file = File('${folder.path}/M81_L.fits');
+        await file.writeAsString('raw');
+        await db.imagesDao.createImage(
+          CapturedImagesCompanion.insert(
+            targetId: Value(other),
+            filePath: file.path,
+            fileName: 'M81_L.fits',
+            exposureDuration: 120,
+            filter: const Value('L'),
+            sensorTemp: const Value(-10),
+            capturedAt: DateTime(2026, 10, 22, 23),
+          ),
+        );
+        final jobs = container.read(darkroomBuildJobsProvider.notifier);
+        await jobs.startUnattended('M81', requireCalibration: false);
+        native.retained = .55;
+        await jobs.startUnattended('NGC891', requireCalibration: false);
+        await jobs.flush();
+
+        final logger = testLogger(folder);
+        final backup = '${folder.path}/builds.skbackup';
+        final made = await BackupService(
+          database: db,
+          logger: logger,
+          backupDirectoryProvider: () async =>
+              Directory('${folder.path}/backups'),
+        ).createBackup(customPath: backup);
+        expect(made.success, isTrue, reason: made.errorMessage);
+
+        final merged = SkotiqDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(merged.close);
+        final restored = await BackupService(
+          database: merged,
+          logger: logger,
+          backupDirectoryProvider: () async =>
+              Directory('${folder.path}/backups'),
+        ).restoreBackup(filePath: backup);
+        expect(restored.success, isTrue, reason: restored.errorMessage);
+        final replaced = await replacedDatabase(folder, backup, logger);
+        addTearDown(replaced.close);
+
+        for (final restoredDb in [merged, replaced]) {
+          final next = ProviderContainer(
+            overrides: [databaseProvider.overrideWithValue(restoredDb)],
+          );
+          addTearDown(next.dispose);
+          await next.read(darkroomBuildJobsProvider.notifier).restore();
+          final waiting = next.read(darkroomBuildJobsProvider)!;
+          expect(waiting.target, 'NGC891');
+          expect(waiting.stage, DarkroomJobStage.awaitingReview);
+          expect(waiting.plan!.lights, hasLength(6));
+          expect(waiting.preview!.retainedArea, .55);
+          expect(waiting.unattended, isTrue);
+          final recent = next.read(darkroomRecentBuildsProvider).single;
+          expect(recent.target, 'M81');
+          expect(recent.stage, DarkroomJobStage.done);
+          expect(recent.report, isNotNull);
+          expect(next.read(darkroomHeldBuildsProvider), isEmpty);
+        }
+      },
+    );
   });
 }

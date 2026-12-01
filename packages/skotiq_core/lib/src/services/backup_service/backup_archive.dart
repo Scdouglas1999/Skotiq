@@ -16,6 +16,8 @@ import 'dart:typed_data';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../database/legacy_darkroom_state.dart';
+
 /// The format this build writes.
 const String backupArchiveVersion = '3.1';
 
@@ -104,7 +106,8 @@ FutureOr<T> Function() _onIsolate<T>(
 /// Writes the settings (the stored rows but for [omitSettings], then
 /// [settingsOverlay]) and the rows of [tables] in the
 /// database file at [databasePath] to [outputPath] as a 3.1 archive, and
-/// returns the rows written per table. [head] holds the head line's fields.
+/// returns the rows written per table. Of a table in [rowsKept] only the rows
+/// meeting its SQL condition are written. [head] holds the head line's fields.
 Map<String, int> writeBackupArchive({
   required String databasePath,
   required String outputPath,
@@ -113,12 +116,20 @@ Map<String, int> writeBackupArchive({
   required Set<String> omitSettings,
   required void Function(double fraction) report,
   Map<String, String> settingsOverlay = const {},
+  Map<String, String> rowsKept = const {},
 }) {
   final db = sqlite3.open(databasePath, mode: OpenMode.readOnly);
   final out = File(outputPath).openSync(mode: FileMode.write);
+  String rowsWhere(String table) => switch (rowsKept[table]) {
+    final where? => ' WHERE $where',
+    null => '',
+  };
   try {
     int rowsOf(String table) =>
-        db.select('SELECT count(*) AS n FROM "$table"').first['n'] as int;
+        db
+                .select('SELECT count(*) AS n FROM "$table"${rowsWhere(table)}')
+                .first['n']
+            as int;
     final counts = <String, int>{
       for (final table in tables) table: rowsOf(table),
     };
@@ -155,7 +166,9 @@ Map<String, int> writeBackupArchive({
     var written = 0;
     for (var t = 0; t < tables.length; t++) {
       final table = tables[t];
-      final statement = db.prepare('SELECT * FROM "$table" ORDER BY rowid');
+      final statement = db.prepare(
+        'SELECT * FROM "$table"${rowsWhere(table)} ORDER BY rowid',
+      );
       try {
         final cursor = statement.selectCursor();
         var first = true;
@@ -421,11 +434,18 @@ class _TableLoader {
   List<int> _kept = const [];
   int _width = 0;
   _LegacyJoinRows? _legacyJoins;
+  _LegacyDarkroomState? _legacyDarkroom;
 
   void beginTable(String table, List<String> columns) {
     endTable();
     _table = table;
     _width = columns.length;
+    if (table == 'darkroom_state') {
+      _legacyDarkroom = _LegacyDarkroomState.of(_db, columns);
+      loaded['darkroom_jobs'] ??= 0;
+      (carried['darkroom_jobs'] ??= {}).addAll(LegacyDarkroomJobRow.columns);
+      return;
+    }
     _legacyJoins = table == 'constellation_contributions'
         ? _LegacyJoinRows.of(_db, columns)
         : null;
@@ -464,6 +484,11 @@ class _TableLoader {
         '$_width columns',
       );
     }
+    if (_legacyDarkroom case final legacy?) {
+      loaded['darkroom_jobs'] =
+          loaded['darkroom_jobs']! + legacy.take(row, where);
+      return;
+    }
     final insert = _insert;
     if (insert == null) return;
     switch (_legacyJoins?.take(row, where)) {
@@ -497,6 +522,8 @@ class _TableLoader {
     _insert = null;
     _legacyJoins?.close();
     _legacyJoins = null;
+    _legacyDarkroom?.close();
+    _legacyDarkroom = null;
     _table = null;
   }
 
@@ -604,6 +631,46 @@ class _LegacyJoinRows {
       cell('updated_at'),
     ]);
     return true;
+  }
+
+  void close() => _insert.close();
+}
+
+/// The `darkroom_state` rows of a backup written before schema 78, which kept
+/// the master builds and night-end runs as documents. Each document becomes
+/// the `darkroom_jobs` rows the schema-78 upgrade makes of it.
+class _LegacyDarkroomState {
+  _LegacyDarkroomState._(this._key, this._value, this._insert);
+
+  static _LegacyDarkroomState? of(Database db, List<String> columns) {
+    final key = columns.indexOf('key');
+    final value = columns.indexOf('value');
+    if (key < 0 || value < 0) return null;
+    return _LegacyDarkroomState._(
+      key,
+      value,
+      db.prepare(
+        'INSERT INTO darkroom_jobs '
+        '(${LegacyDarkroomJobRow.columns.join(', ')}) '
+        'VALUES (${List.filled(LegacyDarkroomJobRow.columns.length, '?').join(', ')})',
+      ),
+    );
+  }
+
+  final int _key;
+  final int _value;
+  final PreparedStatement _insert;
+
+  /// Write the rows [row]'s document makes, and return how many.
+  int take(List<dynamic> row, String where) {
+    final key = decodeBackupCell(row[_key], where);
+    final value = decodeBackupCell(row[_value], where);
+    if (key is! String || value is! String) return 0;
+    final rows = darkroomJobRowsOfLegacyState(key, value);
+    for (final job in rows) {
+      _insert.execute(job.values);
+    }
+    return rows.length;
   }
 
   void close() => _insert.close();

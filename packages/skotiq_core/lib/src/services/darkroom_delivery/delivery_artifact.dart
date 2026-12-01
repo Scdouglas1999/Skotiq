@@ -148,7 +148,17 @@ class DeliveryArtifactSet {
   /// order.
   final List<DeliveryArtifact> artifacts;
 
-  const DeliveryArtifactSet({required this.jobId, required this.artifacts});
+  /// Earlier deliveries of the same artifacts. A file one of them journalled
+  /// is theirs: sent already, or owed by the retry sweep under its own job.
+  /// Only a file none of them started, or one they gave up on, is sent under
+  /// [jobId].
+  final List<int> earlierJobIds;
+
+  const DeliveryArtifactSet({
+    required this.jobId,
+    required this.artifacts,
+    this.earlierJobIds = const [],
+  });
 
   /// The artifacts a destination has selected, in set order.
   List<DeliveryArtifact> selectedFor(ArtifactDestination destination) =>

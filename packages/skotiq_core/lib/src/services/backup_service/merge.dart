@@ -118,7 +118,14 @@ const Map<String, BackupMergeRule> backupMergeRules = {
       ['file_path', 'created_at'],
     ],
   ),
-  'darkroom_state': BackupMergeRule(),
+  // A backup holds only builds and night-end runs (backupPartialTables). A
+  // kind this database already holds rows of stays as it is; the backup's
+  // rows of a kind come in only where this database has none.
+  'darkroom_jobs': BackupMergeRule(
+    keys: [
+      ['kind'],
+    ],
+  ),
   'defect_maps': BackupMergeRule(
     keys: [
       ['camera_id', 'width', 'height', 'temperature_bucket_decicelsius'],

@@ -12,6 +12,7 @@ import '../models/sequence/sequence_models.dart';
 import '../utils/logging_service.dart';
 import 'sequence_file_service.dart';
 import 'local_sequence_repository.dart';
+import 'darkroom_job_store.dart';
 import 'backup_service/backup_archive.dart';
 import 'backup_service/backup_file_names.dart';
 import '../utils/atomic_file.dart';
@@ -43,6 +44,10 @@ Future<Map<String, int>> Function(void Function(double)) _archiveWriter({
       outputPath: outputPath,
       head: head,
       tables: tables,
+      rowsKept: {
+        for (final MapEntry(:key, :value) in backupPartialTables.entries)
+          key: value.where,
+      },
       omitSettings: {
         BackupService.backupDirectorySettingKey,
         BackupService.restoredSolverRowsSettingKey,
@@ -102,7 +107,7 @@ class BackupService {
   final Future<bool> Function()? _reloadRestored;
 
   /// 3.x holds every table of the schema in `tables` (see
-  /// [backupExcludedTables]); 2.x backups carry a hand-picked set under their
+  /// [backupExcludedTables] and [backupPartialTables]); 2.x backups carry a hand-picked set under their
   /// own keys and are still restored.
   static const String backupVersion = backupArchiveVersion;
 
@@ -166,7 +171,8 @@ class BackupService {
        _logger = logger;
 
   /// Create a full backup of the database: the settings and every table the
-  /// schema has except [backupExcludedTables].
+  /// schema has except [backupExcludedTables], and of [backupPartialTables]
+  /// the rows they keep.
   ///
   /// The database is copied to a scratch file in one step (so the backup is
   /// one moment in time and the live database is held only for the copy),
@@ -404,6 +410,9 @@ class BackupService {
       if (backupPredatesQualityNotices(contents.sections)) {
         await db.moveQualityStopsOfRestored();
       }
+      await DarkroomJobStore(
+        db.darkroomJobsDao,
+      ).endRestoredNightEndRuns(DateTime.now());
     } finally {
       await db.close();
     }

@@ -139,7 +139,9 @@ class CrashRecoveryService {
   /// Re-queue the Darkroom passes a previous process left `running`, or fail
   /// the ones that already used [kDarkroomJobMaxAttempts] starts so a job that
   /// kills the process cannot re-queue itself forever. Deliveries are ended
-  /// instead (see [_endInterruptedDeliveries]).
+  /// instead (see [_endInterruptedDeliveries]). Builds and night-end runs are
+  /// their owners' to restore: a build left running comes back stopped, and a
+  /// night-end run carries on.
   ///
   /// A re-queued row keeps its progress (the report states how far the dead
   /// attempt got) and its attempts (they count starts; the restart adds one).
@@ -190,12 +192,12 @@ class CrashRecoveryService {
   /// delivery row is live only while its delivery call runs, so none is run
   /// again from its row: the delivery retry re-attempts every file whose
   /// attempt was recorded, and a night-end run that still owes the delivery
-  /// sends it again.
+  /// sends only the files no earlier delivery of the build started.
   Future<void> _endInterruptedDeliveries(List<DarkroomJob> running) async {
     var ended = 0;
     for (final job in running) {
       final id = job.id;
-      if (id == null || job.kind.isPass) continue;
+      if (id == null || job.kind != DarkroomJobKind.delivery) continue;
       await _jobs.markFailed(
         id,
         'Interrupted when the previous process exited during the delivery. '
@@ -206,7 +208,7 @@ class CrashRecoveryService {
     }
     for (final job in await _jobs.listByState(DarkroomJobState.queued)) {
       final id = job.id;
-      if (id == null || job.kind.isPass) continue;
+      if (id == null || job.kind != DarkroomJobKind.delivery) continue;
       await _jobs.markCancelled(
         id,
         reason:

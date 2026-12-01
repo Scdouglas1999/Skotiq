@@ -46,7 +46,9 @@ class GuidedBuildDeliveryOutcome {
 ///
 /// The job row is a [DarkroomJobKind.delivery] row with no session: it exists
 /// to key the delivery journal, so the retry sweep can finish an interrupted
-/// copy.
+/// copy. A night-end run's delivery names the run and the target, and a
+/// second delivery of the same build sends only what the earlier ones never
+/// started (or gave up on): a file they journalled is theirs.
 class GuidedBuildDelivery {
   GuidedBuildDelivery({
     required DarkroomJobsDao jobs,
@@ -76,9 +78,19 @@ class GuidedBuildDelivery {
       throw StateError('${job.target}: the build has no masters to deliver.');
     }
     final summary = summarizeGuidedBuild(job);
+    final nightRunId = job.nightRunId;
+    final earlier = nightRunId == null
+        ? const <int>[]
+        : await _jobs.deliveriesOfBuild(
+            nightRunId: nightRunId,
+            target: job.target,
+          );
     final jobId = await _jobs.enqueue(
       kind: DarkroomJobKind.delivery,
       note: 'Guided master build delivery: ${job.target}',
+      payload: nightRunId == null
+          ? null
+          : {'nightRunId': nightRunId, 'target': job.target},
     );
     await _jobs.markRunning(jobId);
 
@@ -104,7 +116,11 @@ class GuidedBuildDelivery {
     DeliveryRunReport? delivered;
     if (artifacts.isNotEmpty) {
       delivered = await _delivery.deliverJobArtifacts(
-        DeliveryArtifactSet(jobId: jobId, artifacts: artifacts),
+        DeliveryArtifactSet(
+          jobId: jobId,
+          artifacts: artifacts,
+          earlierJobIds: earlier,
+        ),
       );
       problems
         ..addAll(delivered.problems)
@@ -116,8 +132,8 @@ class GuidedBuildDelivery {
     final lines = [
       summary,
       if (delivered != null && delivered.destinations.isNotEmpty)
-        'Delivered ${delivered.delivered} file'
-            '${delivered.delivered == 1 ? '' : 's'} to '
+        'Delivered ${delivered.arrived} file'
+            '${delivered.arrived == 1 ? '' : 's'} to '
             '${delivered.destinations.length} destination'
             '${delivered.destinations.length == 1 ? '' : 's'}.',
       if (delivered != null && delivered.destinations.isEmpty)

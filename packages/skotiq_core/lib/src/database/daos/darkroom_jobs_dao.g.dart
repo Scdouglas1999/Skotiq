@@ -14,7 +14,6 @@ mixin _$DarkroomJobsDaoMixin on DatabaseAccessor<SkotiqDatabase> {
   DarkroomJobs get darkroomJobs => attachedDatabase.darkroomJobs;
   DeliveryTargets get deliveryTargets => attachedDatabase.deliveryTargets;
   DeliveryJournal get deliveryJournal => attachedDatabase.deliveryJournal;
-  DarkroomState get darkroomState => attachedDatabase.darkroomState;
   StackedResults get stackedResults => attachedDatabase.stackedResults;
   $CapturedImagesTable get capturedImages => attachedDatabase.capturedImages;
   IntegratedMasterFrames get integratedMasterFrames =>
@@ -61,8 +60,6 @@ class DarkroomJobsDaoManager {
       $DeliveryTargetsTableManager(_db.attachedDatabase, _db.deliveryTargets);
   $DeliveryJournalTableManager get deliveryJournal =>
       $DeliveryJournalTableManager(_db.attachedDatabase, _db.deliveryJournal);
-  $DarkroomStateTableManager get darkroomState =>
-      $DarkroomStateTableManager(_db.attachedDatabase, _db.darkroomState);
   $StackedResultsTableManager get stackedResults =>
       $StackedResultsTableManager(_db.attachedDatabase, _db.stackedResults);
   $$CapturedImagesTableTableManager get capturedImages =>

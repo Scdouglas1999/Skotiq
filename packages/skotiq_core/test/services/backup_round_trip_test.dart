@@ -1,5 +1,6 @@
-// A backup holds every table of the schema except the named exclusions, and a
-// restore into a fresh database brings every row back. Every table is seeded
+// A backup holds every table of the schema except the named exclusions (and
+// of a partial table the rows it keeps), and a restore into a fresh database
+// brings every row back. Every table is seeded
 // with one row from its own schema (PRAGMA table_info / foreign_key_list), so
 // a table added later is covered without this test listing it.
 //
@@ -17,9 +18,14 @@ import 'package:skotiq_core/services.dart';
 import 'backup_restore_support.dart';
 import 'package:skotiq_core/models.dart';
 
-/// [t]'s rows, with every link to a profile written as the profile's name: a
-/// restore matches profiles by name, so their ids may differ.
-Future<List<Map<String, Object?>>> _rows(SkotiqDatabase db, String t) async {
+/// [t]'s rows (those meeting [where], when given), with every link to a
+/// profile written as the profile's name: a restore matches profiles by name,
+/// so their ids may differ.
+Future<List<Map<String, Object?>>> _rows(
+  SkotiqDatabase db,
+  String t, {
+  String? where,
+}) async {
   final profileNames = {
     for (final r
         in await db
@@ -35,7 +41,12 @@ Future<List<Map<String, Object?>>> _rows(SkotiqDatabase db, String t) async {
   ];
   return [
     for (final r
-        in await db.customSelect('SELECT * FROM "$t" ORDER BY rowid').get())
+        in await db
+            .customSelect(
+              'SELECT * FROM "$t"${where == null ? '' : ' WHERE $where'} '
+              'ORDER BY rowid',
+            )
+            .get())
       {
         ...r.data,
         for (final c in profileLinks)
@@ -64,6 +75,19 @@ Future<void> _roundTrip(
   void Function(String step)? lap,
 }) async {
   final seeded = await seedEveryTable(source);
+  // The seeded job is a pass, which a backup leaves out; a build rides it.
+  await source.darkroomJobsDao.replaceDocuments(DarkroomJobKind.build, [
+    DarkroomJobDocument(
+      state: DarkroomJobState.queued,
+      createdAt: DateTime.utc(2026, 10, 23, 5),
+      startedAt: DateTime.utc(2026, 10, 23, 5),
+      note: 'Check framing',
+      payload: const {
+        'place': 'held',
+        'job': {'target': 'M31', 'stage': 'awaitingReview'},
+      },
+    ),
+  ]);
   final file = '${dir.path}/round-trip.skbackup';
   lap?.call('seeded');
   final made = await _service(source, dir).createBackup(customPath: file);
@@ -94,7 +118,11 @@ Future<void> _roundTrip(
       );
       continue;
     }
-    expect(there, await _rows(source, t), reason: '$t comes back row for row');
+    expect(
+      there,
+      await _rows(source, t, where: backupPartialTables[t]?.where),
+      reason: '$t comes back row for row',
+    );
   }
 
   // Rows deleted since come back, beside the rows that are still here.
@@ -143,7 +171,11 @@ Future<void> _roundTrip(
     if (backupExcludedTables.containsKey(t)) {
       expect(there, isEmpty, reason: t);
     } else if (t != 'app_settings') {
-      expect(there, await _rows(source, t), reason: '$t is the backup\'s');
+      expect(
+        there,
+        await _rows(source, t, where: backupPartialTables[t]?.where),
+        reason: '$t is the backup\'s',
+      );
     }
   }
   final settingsHere = await SettingsDao(source).getAllSettings()
@@ -178,6 +210,7 @@ void main() {
     addTearDown(db.close);
     final names = {for (final t in db.allTables) t.actualTableName};
     expect(names, containsAll(backupExcludedTables.keys));
+    expect(names, containsAll(backupPartialTables.keys));
     expect(names, containsAll(backupOwnSectionTables.keys));
     expect(names, containsAll(backupMergeKeepsYours.keys));
     expect(names, containsAll(backupMergeRules.keys));

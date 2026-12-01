@@ -224,10 +224,6 @@ class DarkroomBuildJob {
   };
 }
 
-/// What the Darkroom keeps across restarts: the current build, the builds
-/// waiting at the framing check, and the latest finished ones.
-const String darkroomBuildJobsStateKey = 'build_jobs.v1';
-
 /// How many finished builds are kept for the Activity tab.
 const int darkroomRecentBuildsKept = 20;
 

@@ -6,7 +6,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -208,18 +208,18 @@ void main() {
     await app.read(nightEndRunnerProvider).idle();
 
     final builtAt = DateTime.now().add(const Duration(minutes: 5));
-    await DarkroomStateStore(db).write(darkroomBuildJobsStateKey, {
-      'current': DarkroomBuildJob(
+    await DarkroomJobStore(db.darkroomJobsDao).saveBuilds(
+      current: DarkroomBuildJob(
         target: 'NGC891',
         stage: DarkroomJobStage.done,
         message: 'Masters ready',
         startedAt: builtAt.subtract(const Duration(minutes: 2)),
         finishedAt: builtAt,
         directory: '${folder.path}/by-hand',
-      ).toJson(),
-      'held': const [],
-      'recent': const [],
-    });
+      ),
+      held: const [],
+      recent: const [],
+    );
     final later = launch();
     await later.read(nightEndRunnerProvider).start();
     await later.read(nightEndRunnerProvider).idle();
@@ -403,23 +403,21 @@ void main() {
       'launch', () async {
     await night(DateTime(2026, 10, 21, 20), ['L']);
     final tonight = await night(DateTime(2026, 10, 22, 20), ['L']);
-    await DarkroomStateStore(db).write(nightEndRunsStateKey, {
-      'runs': [
-        NightEndRun(
-          id: 'night-cut-short',
-          sessionId: tonight,
-          startedAt: DateTime(2026, 10, 23, 6),
-          reason: 'dawn ended imaging',
-          calibrate: const NightEndStep(NightEndStepState.done),
-          targets: const [
-            NightEndTarget(
-              target: 'NGC891',
-              build: NightEndStep(NightEndStepState.running),
-            ),
-          ],
-        ).toJson(),
-      ],
-    });
+    await DarkroomJobStore(db.darkroomJobsDao).saveNightEndRuns([
+      NightEndRun(
+        id: 'night-cut-short',
+        sessionId: tonight,
+        startedAt: DateTime(2026, 10, 23, 6),
+        reason: 'dawn ended imaging',
+        calibrate: const NightEndStep(NightEndStepState.done),
+        targets: const [
+          NightEndTarget(
+            target: 'NGC891',
+            build: NightEndStep(NightEndStepState.running),
+          ),
+        ],
+      ),
+    ]);
     final app = launch();
     final run = await nightEndRun(app, 1);
     expect(run.id, 'night-cut-short');
@@ -453,9 +451,9 @@ void main() {
           'NGC891',
           (t) => t.copyWith(deliver: NightEndStep.pending),
         );
-    await DarkroomStateStore(db).write(nightEndRunsStateKey, {
-      'runs': [cut.toJson()],
-    });
+    await DarkroomJobStore(db.darkroomJobsDao).saveNightEndRuns([cut]);
+    await db
+        .customStatement("DELETE FROM darkroom_jobs WHERE kind = 'delivery'");
     native.built.clear();
     notifications.sent.clear();
     for (final entry in drop.listSync()) {
@@ -471,6 +469,140 @@ void main() {
     expect(resumed.targets.single.deliver.state, NightEndStepState.done);
     expect(drop.listSync(recursive: true).whereType<File>(), isNotEmpty);
     expect(notifications.sent.single.title, 'Masters ready: NGC891');
+  });
+
+  /// Whether [source] is in the drop folder, under its delivered name.
+  bool dropped(String source) => drop
+      .listSync(recursive: true)
+      .whereType<File>()
+      .any((f) => p.basename(f.path).endsWith(p.basename(source)));
+
+  /// Run a night to its end with every file delivered, then rewrite what it
+  /// saved to the seam a process killed in the delivery leaves: the run still
+  /// owes the delivery, the delivery row is running, and its journal says the
+  /// first [arrived] files arrived, the next one was being sent, and the rest
+  /// were never started (every file arrived when [arrived] is null). The folder's watcher has already taken the files
+  /// that arrived, so a second send of one puts it back; the others are not
+  /// there either.
+  Future<({String runId, List<String> files})> killedInTheDelivery({
+    required int? arrived,
+  }) async {
+    final tonight = await night(
+      DateTime(2026, 10, 22, 20),
+      ['L', 'R'],
+      runId: ++run,
+    );
+    final first = launch();
+    dawnEnds(first, tonight, run);
+    final done = await nightEndRun(first, 1);
+    expect(done.targets.single.deliver.state, NightEndStepState.done);
+    await first.read(nightEndRunnerProvider).idle();
+    first.dispose();
+
+    final job = (await db
+            .customSelect(
+                "SELECT id FROM darkroom_jobs WHERE kind = 'delivery'")
+            .getSingle())
+        .read<int>('id');
+    final files = [
+      for (final row in await db.customSelect(
+          'SELECT file_path FROM delivery_journal WHERE job_id = ? '
+          'ORDER BY id',
+          variables: [Variable.withInt(job)]).get())
+        row.read<String>('file_path'),
+    ];
+    for (final source in files) {
+      expect(dropped(source), isTrue, reason: '$source was delivered');
+    }
+    for (final f in drop.listSync(recursive: true).whereType<File>()) {
+      f.deleteSync();
+    }
+    await db.customStatement(
+      "UPDATE darkroom_jobs SET state = 'running', finished_at = NULL "
+      'WHERE id = $job',
+    );
+    if (arrived != null) {
+      expect(files.length, greaterThan(arrived + 1));
+      await db.customStatement(
+        "UPDATE delivery_journal SET state = 'retrying', delivered_at = NULL, "
+        'updated_at = updated_at - 3600 WHERE job_id = ? AND file_path = ?',
+        [job, files[arrived]],
+      );
+      await db.customStatement(
+        'DELETE FROM delivery_journal WHERE job_id = ? AND file_path NOT IN '
+        '(${List.filled(arrived + 1, '?').join(', ')})',
+        [job, ...files.take(arrived + 1)],
+      );
+    }
+    await DarkroomJobStore(db.darkroomJobsDao).saveNightEndRuns([
+      done
+          .copyWith(clearFinishedAt: true, message: NightEndStep.pending)
+          .withTarget(
+            'NGC891',
+            (t) => t.copyWith(deliver: NightEndStep.pending),
+          ),
+    ]);
+    notifications.sent.clear();
+    return (runId: done.id, files: files);
+  }
+
+  DeliveryService sweeper() => DeliveryService(
+        targets: DeliveryTargetsDao(db),
+        journal: DeliveryJournalDao(db),
+        transportFactory: (destination, jobId) =>
+            WatchedFolderTransport(destination: destination, jobId: jobId),
+      );
+
+  /// How many times each of [files] is journalled as arrived, across every
+  /// delivery.
+  Future<Map<String, int>> arrivals(List<String> files) async => {
+        for (final source in files)
+          p.basename(source): (await db.customSelect(
+                  "SELECT count(*) AS n FROM delivery_journal WHERE "
+                  "state = 'delivered' AND file_path = ?",
+                  variables: [Variable.withString(source)]).getSingle())
+              .read<int>('n'),
+      };
+
+  for (final sweepFirst in [false, true]) {
+    test(
+        'a delivery killed mid-way sends each file once: the files that '
+        'arrived are not sent again, the one in flight goes once, and the '
+        'rest go with the carried-on run '
+        '(${sweepFirst ? 'retry sweep first' : 'carry-on first'})', () async {
+      final cut = await killedInTheDelivery(arrived: 1);
+      await recoverFromPreviousProcessExit(db);
+
+      if (sweepFirst) await sweeper().sweepDueRetries();
+      final restarted = launch();
+      final resumed = await nightEndRun(restarted, 1);
+      if (!sweepFirst) await sweeper().sweepDueRetries();
+
+      expect(resumed.id, cut.runId);
+      expect(resumed.targets.single.deliver.state, NightEndStepState.done);
+      expect(dropped(cut.files.first), isFalse,
+          reason: 'the file that arrived before the kill is not sent again');
+      for (final source in cut.files.skip(1)) {
+        expect(dropped(source), isTrue, reason: source);
+      }
+      expect(await arrivals(cut.files),
+          {for (final f in cut.files) p.basename(f): 1});
+    });
+  }
+
+  test(
+      'a run killed after its delivery and before it recorded it sends '
+      'nothing again', () async {
+    // Every file arrived; only the run's own record was not written.
+    final cut = await killedInTheDelivery(arrived: null);
+    await recoverFromPreviousProcessExit(db);
+
+    final resumed = await nightEndRun(launch(), 1);
+    expect(resumed.targets.single.deliver.state, NightEndStepState.done);
+    expect(drop.listSync(recursive: true).whereType<File>(), isEmpty,
+        reason: 'the watcher took every file; none is sent again');
+    expect(await arrivals(cut.files),
+        {for (final f in cut.files) p.basename(f): 1});
   });
 
   test(

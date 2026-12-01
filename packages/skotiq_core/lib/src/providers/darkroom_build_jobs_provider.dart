@@ -13,10 +13,11 @@ import '../services/catalog_target_types.dart';
 import '../services/darkroom_target_frames.dart';
 import '../services/darkroom_build_jobs.dart';
 import '../services/darkroom_build_service.dart';
+import '../services/darkroom_job_store.dart';
 import '../services/notification_service.dart';
 import 'darkroom_build_service_provider.dart';
 import 'output_locations_provider.dart';
-import 'darkroom_state_store_provider.dart';
+import 'darkroom_job_store_provider.dart';
 import 'notification_service_provider.dart';
 import 'post_session_seam_provider.dart';
 import '../utils/logging_service.dart';
@@ -120,28 +121,31 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?>
   Future<void> restore() => _restored ??= _restore();
 
   Future<void> _restore() async {
-    Map<String, dynamic>? saved;
+    List<SavedDarkroomBuild> saved;
     try {
-      saved = await ref
-          .read(darkroomStateStoreProvider)
-          .read(darkroomBuildJobsStateKey);
+      saved = await ref.read(darkroomJobStoreProvider).readBuilds();
     } catch (e) {
       _restored = null;
       Log.debug('Darkroom: saved builds not read: $e', source: 'darkroom');
       return;
     }
-    if (_disposed || saved == null) return;
-    List<DarkroomBuildJob> jobs(String key) => [
-      for (final j in saved![key] as List? ?? const [])
-        if (_decode(j) case final job?) job,
+    if (_disposed) return;
+    List<DarkroomBuildJob> jobs(DarkroomBuildPlace place) => [
+      for (final s in saved)
+        if (s.place == place)
+          if (_decode(s.job) case final job?) job,
     ];
     if (ref.read(darkroomHeldBuildsProvider).isEmpty) {
-      ref.read(darkroomHeldBuildsProvider.notifier)._set(jobs('held'));
+      ref
+          .read(darkroomHeldBuildsProvider.notifier)
+          ._set(jobs(DarkroomBuildPlace.held));
     }
     if (ref.read(darkroomRecentBuildsProvider).isEmpty) {
-      ref.read(darkroomRecentBuildsProvider.notifier)._set(jobs('recent'));
+      ref
+          .read(darkroomRecentBuildsProvider.notifier)
+          ._set(jobs(DarkroomBuildPlace.recent));
     }
-    final current = _decode(saved['current']);
+    final current = jobs(DarkroomBuildPlace.current).firstOrNull;
     if (current == null || state != null) return;
     if (current.active) {
       final resumable =
@@ -200,19 +204,13 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?>
 
   /// Save the builds. Writes are chained so the last state always lands last.
   void _save() {
-    final snapshot = {
-      'current': state?.toJson(),
-      'held': [
-        for (final j in ref.read(darkroomHeldBuildsProvider)) j.toJson(),
-      ],
-      'recent': [
-        for (final j in ref.read(darkroomRecentBuildsProvider)) j.toJson(),
-      ],
-    };
-    final store = ref.read(darkroomStateStoreProvider);
+    final current = state;
+    final held = ref.read(darkroomHeldBuildsProvider);
+    final recent = ref.read(darkroomRecentBuildsProvider);
+    final store = ref.read(darkroomJobStoreProvider);
     _saving = _saving.then((_) async {
       try {
-        await store.write(darkroomBuildJobsStateKey, snapshot);
+        await store.saveBuilds(current: current, held: held, recent: recent);
       } catch (e) {
         Log.debug('Darkroom: builds not saved: $e', source: 'darkroom');
       }

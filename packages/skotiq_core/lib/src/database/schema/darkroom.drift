@@ -1,6 +1,5 @@
--- Darkroom: recipes, the durable job queue, delivery destinations and the
--- delivery journal, plus the key/value store for state that outlives the
--- process.
+-- Darkroom: recipes, the durable job store, delivery destinations and the
+-- delivery journal.
 -- Timestamps are INTEGER unix seconds (UTC) unless a column says otherwise.
 --
 -- Every enum-valued column carries a CHECK listing its legal wire strings, so
@@ -53,13 +52,19 @@ CREATE INDEX IF NOT EXISTS idx_recipes_parent ON recipes (parent_recipe_id);
 CREATE INDEX IF NOT EXISTS idx_recipes_base_master ON recipes (base_master_path);
 CREATE INDEX IF NOT EXISTS idx_recipes_created ON recipes (created_at);
 
--- The durable Darkroom job queue (dawn and manual passes, and the deliveries
--- of guided builds); it is what survives safing, a force quit and a power cut.
+-- The durable Darkroom jobs: dawn and manual passes, the deliveries of guided
+-- builds, the master builds and the night-end runs. It is what survives
+-- safing, a force quit and a power cut.
 --
--- A row is 'running' only while a live executor in this process holds it, so a
--- 'running' row found at start-up belongs to a process that died. Start-up
--- recovery re-queues it (note stamped, started_at cleared, progress kept), or
--- fails it once attempts has reached kDarkroomJobMaxAttempts.
+-- A pass row is 'running' only while a live executor in this process holds
+-- it, so a 'running' pass found at start-up belongs to a process that died.
+-- Start-up recovery re-queues it (note stamped, started_at cleared, progress
+-- kept), or fails it once attempts has reached kDarkroomJobMaxAttempts.
+--
+-- A 'build' or 'night_end' row is saved whole by its owner: payload_json is
+-- the build's or the run's own record, and state is derived from it. Only
+-- these two kinds ride a backup. Their session, if any, is in the payload, so
+-- deleting a session leaves their history.
 CREATE TABLE darkroom_jobs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   session_id INTEGER REFERENCES imaging_sessions(id) ON DELETE CASCADE,
@@ -72,7 +77,8 @@ CREATE TABLE darkroom_jobs (
   created_at INTEGER NOT NULL,
   started_at INTEGER,
   finished_at INTEGER,
-  CHECK (kind IN ('dawn', 'manual', 'delivery')),
+  payload_json TEXT,
+  CHECK (kind IN ('dawn', 'manual', 'delivery', 'build', 'night_end')),
   CHECK (state IN ('queued', 'running', 'cancelled', 'done', 'failed')),
   CHECK (progress >= 0.0 AND progress <= 1.0),
   CHECK (attempts >= 0)
@@ -132,11 +138,3 @@ CREATE TABLE delivery_journal (
 CREATE INDEX IF NOT EXISTS idx_delivery_journal_target ON delivery_journal (target_id, state);
 CREATE INDEX IF NOT EXISTS idx_delivery_journal_job ON delivery_journal (job_id);
 CREATE INDEX IF NOT EXISTS idx_delivery_journal_state ON delivery_journal (state, updated_at);
-
--- One JSON document per key (master builds, night-end runs). Not app_settings
--- rows because those are watched as a whole. updated_at is ISO-8601 text.
-CREATE TABLE darkroom_state (
-  "key" TEXT NOT NULL PRIMARY KEY,
-  value TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-) AS DarkroomStateRow;

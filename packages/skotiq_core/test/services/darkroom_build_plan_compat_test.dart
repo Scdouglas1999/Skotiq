@@ -1,7 +1,8 @@
 // Build plans written by the 9.5 code (test_fixtures/persisted_values/
 // darkroom_build_plan.json, made by its own writers) still read, and read
-// back to the same JSON: they live in `build_jobs.v1`, each build folder's
-// `plan.json` and `report.json`, and the masters' settings.
+// back to the same JSON: they live in the saved builds (`darkroom_jobs`),
+// each build folder's `plan.json` and `report.json`, and the masters'
+// settings.
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

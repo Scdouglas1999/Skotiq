@@ -5,7 +5,7 @@ import '../calibration_backlog_service_provider.dart';
 import '../darkroom_autopilot/guided_build_delivery_provider.dart';
 import '../darkroom_build_jobs_provider.dart';
 import '../darkroom_build_service_provider.dart';
-import '../darkroom_state_store_provider.dart';
+import '../darkroom_job_store_provider.dart';
 import '../database_provider.dart';
 import '../logging_service_provider.dart';
 import '../notification_service_provider.dart';
@@ -29,7 +29,7 @@ final nightEndRunnerProvider = Provider<NightEndRunner>((ref) {
     recentBuilds: () => ref.read(darkroomRecentBuildsProvider),
     runs: () => ref.read(nightEndRunsProvider),
     setRuns: (runs) => ref.read(nightEndRunsProvider.notifier)._set(runs),
-    stateStore: () => ref.read(darkroomStateStoreProvider),
+    store: () => ref.read(darkroomJobStoreProvider),
     log: () => ref.read(loggingServiceProvider),
     settingsDao: () => ref.read(settingsDaoProvider),
     imagesDao: () => ref.read(imagesDaoProvider),

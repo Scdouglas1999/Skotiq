@@ -14,7 +14,6 @@ mixin _$IntegratedMastersDaoMixin on DatabaseAccessor<SkotiqDatabase> {
   DarkroomJobs get darkroomJobs => attachedDatabase.darkroomJobs;
   DeliveryTargets get deliveryTargets => attachedDatabase.deliveryTargets;
   DeliveryJournal get deliveryJournal => attachedDatabase.deliveryJournal;
-  DarkroomState get darkroomState => attachedDatabase.darkroomState;
   $SequenceNodesTable get sequenceNodes => attachedDatabase.sequenceNodes;
   $SequenceCheckpointsTable get sequenceCheckpoints =>
       attachedDatabase.sequenceCheckpoints;
@@ -61,8 +60,6 @@ class IntegratedMastersDaoManager {
       $DeliveryTargetsTableManager(_db.attachedDatabase, _db.deliveryTargets);
   $DeliveryJournalTableManager get deliveryJournal =>
       $DeliveryJournalTableManager(_db.attachedDatabase, _db.deliveryJournal);
-  $DarkroomStateTableManager get darkroomState =>
-      $DarkroomStateTableManager(_db.attachedDatabase, _db.darkroomState);
   $$SequenceNodesTableTableManager get sequenceNodes =>
       $$SequenceNodesTableTableManager(_db.attachedDatabase, _db.sequenceNodes);
   $$SequenceCheckpointsTableTableManager get sequenceCheckpoints =>
