@@ -49,16 +49,12 @@ extension _ReviewStep on _QuickStartWizardDialogState {
             // rows are preserved.
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+              child: SkotiqButton(
+                label: 'Re-preview recommended exposures',
+                icon: LucideIcons.refreshCw,
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
                 onPressed: _rePreviewExposures,
-                icon: Icon(LucideIcons.refreshCw,
-                    size: 14, color: colors.primary),
-                label: Text(
-                  'Re-preview recommended exposures',
-                  style: TextStyle(
-                      color: colors.primary,
-                      fontSize: SkotiqTypography.fontSize12),
-                ),
               ),
             ),
           ],

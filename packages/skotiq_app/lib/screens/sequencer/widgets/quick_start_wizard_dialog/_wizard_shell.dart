@@ -101,13 +101,10 @@ extension _WizardShell on _QuickStartWizardDialogState {
               ],
             ),
           ),
-          IconButton(
-            icon: Icon(LucideIcons.x, color: colors.textSecondary, size: 20),
+          SkotiqIconButton(
+            icon: LucideIcons.x,
             tooltip: 'Close',
-            visualDensity: compact ? VisualDensity.compact : null,
-            constraints: compact
-                ? const BoxConstraints.tightFor(width: 36, height: 36)
-                : null,
+            size: IconButtonSize.sm,
             onPressed: _finishingAsTemplate == null
                 ? () => Navigator.of(context).pop()
                 : null,
@@ -201,29 +198,23 @@ extension _WizardShell on _QuickStartWizardDialogState {
               children: [
                 Row(
                   children: [
-                    TextButton.icon(
+                    SkotiqButton(
+                      label: 'Back',
+                      icon: LucideIcons.chevronLeft,
+                      variant: ButtonVariant.ghost,
+                      size: ButtonSize.small,
                       onPressed: _finishingAsTemplate == null
                           ? () => _update(() => _currentStep--)
                           : null,
-                      icon: Icon(
-                        LucideIcons.chevronLeft,
-                        size: 16,
-                        color: colors.textSecondary,
-                      ),
-                      label: Text(
-                        'Back',
-                        style: TextStyle(color: colors.textSecondary),
-                      ),
                     ),
                     const Spacer(),
-                    TextButton(
+                    SkotiqButton(
+                      label: 'Cancel',
+                      variant: ButtonVariant.ghost,
+                      size: ButtonSize.small,
                       onPressed: _finishingAsTemplate == null
                           ? () => Navigator.of(context).pop()
                           : null,
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(color: colors.textMuted),
-                      ),
                     ),
                   ],
                 ),
@@ -261,17 +252,12 @@ extension _WizardShell on _QuickStartWizardDialogState {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 if (_currentStep > 0)
-                  TextButton.icon(
+                  SkotiqButton(
+                    label: 'Back',
+                    icon: LucideIcons.chevronLeft,
+                    variant: ButtonVariant.ghost,
+                    size: ButtonSize.small,
                     onPressed: () => _update(() => _currentStep--),
-                    icon: Icon(
-                      LucideIcons.chevronLeft,
-                      size: 16,
-                      color: colors.textSecondary,
-                    ),
-                    label: Text(
-                      'Back',
-                      style: TextStyle(color: colors.textSecondary),
-                    ),
                   )
                 else
                   const SizedBox.shrink(),

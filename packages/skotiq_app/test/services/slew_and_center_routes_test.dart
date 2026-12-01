@@ -217,7 +217,9 @@ void main() {
           .widget<FullScreenSkyView>(find.byType(FullScreenSkyView))
           .onObjectTapped!(target, target.coordinates, const Offset(500, 400));
       await tester.pump();
-      await tester.tap(find.byType(PopupMenuButton<SlewMode>));
+      await tester.tap(find.byWidgetPredicate(
+        (w) => w is SkotiqButton && w.label == 'More slew options',
+      ));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }

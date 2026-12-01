@@ -132,7 +132,7 @@ class _SkotiqIconButtonState extends State<SkotiqIconButton> {
         curve: SkotiqTokens.curveStandard,
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: SkotiqTokens.borderRadiusSm,
+          borderRadius: SkotiqTokens.borderRadiusButton,
           border: Border.all(
             color: _focused && !disabled ? colors.primary : Colors.transparent,
           ),

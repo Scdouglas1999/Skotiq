@@ -60,9 +60,10 @@ class _FilterRow extends StatelessWidget {
               }
             },
           ),
-          IconButton(
-            icon: Icon(LucideIcons.x, size: 14, color: colors.textMuted),
+          SkotiqIconButton(
+            icon: LucideIcons.x,
             tooltip: 'Remove $filterName',
+            size: IconButtonSize.sm,
             onPressed: onRemove,
           ),
         ],
@@ -179,7 +180,11 @@ class _AddFilterRowState extends State<_AddFilterRow> {
             ),
           ),
           const SizedBox(width: 6),
-          TextButton.icon(
+          SkotiqButton(
+            label: 'Add',
+            icon: LucideIcons.plus,
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () {
               final name = _ctl.text.trim();
               if (name.isEmpty) return;
@@ -187,14 +192,6 @@ class _AddFilterRowState extends State<_AddFilterRow> {
               widget.onAdd(name);
               _ctl.clear();
             },
-            icon:
-                Icon(LucideIcons.plus, size: 14, color: widget.colors.primary),
-            label: Text(
-              'Add',
-              style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize12,
-                  color: widget.colors.primary),
-            ),
           ),
         ],
       ),

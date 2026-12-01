@@ -149,4 +149,29 @@ void main() {
       'Solve first',
     );
   });
+
+  testWidgets(
+    'a panel button is the small button: 28 px, the button radius',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SkotiqTheme.dark.copyWith(platform: TargetPlatform.linux),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 120,
+                child: NightPanelButton(label: 'Loop', onPressed: () {}),
+              ),
+            ),
+          ),
+        ),
+      );
+      final surface = find.descendant(
+        of: find.byType(NightPanelButton),
+        matching: find.byType(Material),
+      );
+      expect(tester.getSize(surface).height, SkotiqTokens.buttonHeightSm);
+      expect(_surface(tester).borderRadius, SkotiqTokens.borderRadiusButton);
+    },
+  );
 }

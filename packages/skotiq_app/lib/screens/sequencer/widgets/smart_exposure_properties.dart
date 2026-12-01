@@ -79,7 +79,11 @@ class SmartExposureProperties extends ConsumerWidget {
           ),
 
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          SkotiqButton(
+            label: 'Add filter plan',
+            icon: LucideIcons.plus,
+            variant: ButtonVariant.secondary,
+            size: ButtonSize.small,
             onPressed: () {
               final defaultFilter =
                   filterNames.isNotEmpty ? filterNames.first : '';
@@ -100,14 +104,6 @@ class SmartExposureProperties extends ConsumerWidget {
                     node.copyWith(plans: newPlans),
                   );
             },
-            icon: Icon(LucideIcons.plus, size: 14, color: colors.primary),
-            label: Text(
-              'Add filter plan',
-              style: TextStyle(
-                fontSize: Responsive.fontSize(context, 12),
-                color: colors.primary,
-              ),
-            ),
           ),
 
           // Author the counts from what the bound goals still need, rather
@@ -467,15 +463,12 @@ class _PlanRow extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(child: _buildFilterDropdown(context)),
                 const SizedBox(width: 8),
-                IconButton(
-                  onPressed: onDelete,
-                  icon: Icon(
-                    LucideIcons.trash2,
-                    size: 14,
-                    color: colors.error,
-                  ),
+                SkotiqIconButton(
+                  icon: LucideIcons.trash2,
                   tooltip: 'Remove plan',
-                  visualDensity: VisualDensity.compact,
+                  size: IconButtonSize.sm,
+                  color: colors.error,
+                  onPressed: onDelete,
                 ),
               ],
             ),
@@ -535,21 +528,14 @@ class _PlanRow extends ConsumerWidget {
               const SizedBox(height: 2),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton.icon(
+                child: SkotiqButton(
+                  label:
+                      'Suggested ${'${QuantityFormat.trimmed(recommendation.seconds)}s'}',
+                  icon: LucideIcons.sparkles,
+                  variant: ButtonVariant.ghost,
+                  size: ButtonSize.small,
                   onPressed: () => onChanged(
                     plan.copyWith(durationSecs: recommendation.seconds),
-                  ),
-                  icon: Icon(
-                    LucideIcons.sparkles,
-                    size: 13,
-                    color: colors.primary,
-                  ),
-                  label: Text(
-                    'Suggested ${'${QuantityFormat.trimmed(recommendation.seconds)}s'}',
-                    style: TextStyle(
-                      fontSize: Responsive.fontSize(context, 11),
-                      color: colors.primary,
-                    ),
                   ),
                 ),
               ),

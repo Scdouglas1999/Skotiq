@@ -1,8 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:skotiq_design/skotiq_design.dart';
 import '../utils/text_measure.dart';
 import '../utils/touch_target.dart';
 import 'skotiq_chip.dart';
+import 'skotiq_menu_chip.dart';
+import 'skotiq_tooltip.dart';
+import '../theme/skotiq_icons.dart';
 
 /// The five button faces.
 ///
@@ -135,7 +140,22 @@ class SkotiqButton extends StatefulWidget {
     this.badge,
     this.badgeSemanticsLabel,
     this.badgeTone,
-  });
+  }) : _part = _SplitPart.whole;
+
+  const SkotiqButton._part(
+    this._part, {
+    required this.label,
+    this.icon,
+    this.onPressed,
+    this.variant = ButtonVariant.primary,
+    this.size = ButtonSize.medium,
+    this.isLoading = false,
+    this.semanticsHint,
+  }) : badge = null,
+       badgeSemanticsLabel = null,
+       badgeTone = null;
+
+  final _SplitPart _part;
 
   /// The button's height in logical pixels.
   double get height => switch (size) {
@@ -243,6 +263,17 @@ class _SkotiqButtonState extends State<SkotiqButton>
   double get _minInteractiveExtent => SkotiqTouchTarget.minExtent(context);
 
   double get _horizontalPadding => _horizontalPaddingFor(widget.size);
+
+  BorderRadius get _radius => _partRadius(SkotiqTokens.radiusButton);
+
+  BorderRadius get _ringRadius =>
+      _partRadius(SkotiqTokens.radiusButton + _focusRingOffset);
+
+  BorderRadius _partRadius(double r) => switch (widget._part) {
+    _SplitPart.whole => BorderRadius.circular(r),
+    _SplitPart.main => BorderRadius.horizontal(left: Radius.circular(r)),
+    _SplitPart.chevron => BorderRadius.horizontal(right: Radius.circular(r)),
+  };
 
   TextStyle get _textStyle => _textStyleFor(widget.size);
 
@@ -421,57 +452,66 @@ class _SkotiqButtonState extends State<SkotiqButton>
           // than extra padding so the fill and border grow with it and the
           // whole visible control is the target, not a small shape inside a
           // larger invisible one.
+          width: widget._part == _SplitPart.chevron
+              ? math.max(widget.height, _minInteractiveExtent)
+              : null,
           constraints: BoxConstraints(
             minWidth: _minInteractiveExtent,
             minHeight: _minInteractiveExtent,
           ),
-          padding: EdgeInsets.symmetric(horizontal: _horizontalPadding),
+          padding: widget._part == _SplitPart.chevron
+              ? EdgeInsets.zero
+              : EdgeInsets.symmetric(horizontal: _horizontalPadding),
           decoration: BoxDecoration(
             color: face.fill,
-            borderRadius: SkotiqTokens.borderRadiusSm,
+            borderRadius: _radius,
             border: Border.all(color: face.border),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              if (widget.isLoading) ...<Widget>[
-                SizedBox(
-                  width: _iconSize,
-                  height: _iconSize,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(face.ink),
-                  ),
+          child: widget._part == _SplitPart.chevron
+              ? Center(
+                  child: Icon(widget.icon, size: _iconSize, color: face.ink),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    if (widget.isLoading) ...<Widget>[
+                      SizedBox(
+                        width: _iconSize,
+                        height: _iconSize,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(face.ink),
+                        ),
+                      ),
+                      const SizedBox(width: _buttonIconGap),
+                    ] else if (widget.icon != null) ...<Widget>[
+                      Icon(widget.icon, size: _iconSize, color: face.ink),
+                      const SizedBox(width: _buttonIconGap),
+                    ],
+                    // The button's own node already carries the label; the painted
+                    // Text would merge into it and read it a second time.
+                    Flexible(
+                      child: ExcludeSemantics(
+                        child: Text(
+                          widget.label,
+                          style: _textStyle.copyWith(color: face.ink),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                    if (widget.badge != null) ...<Widget>[
+                      const SizedBox(width: _buttonIconGap),
+                      _Badge(
+                        value: widget.badge!,
+                        ink: face.ink,
+                        tone: widget.badgeTone,
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: _buttonIconGap),
-              ] else if (widget.icon != null) ...<Widget>[
-                Icon(widget.icon, size: _iconSize, color: face.ink),
-                const SizedBox(width: _buttonIconGap),
-              ],
-              // The button's own node already carries the label; the painted
-              // Text would merge into it and read it a second time.
-              Flexible(
-                child: ExcludeSemantics(
-                  child: Text(
-                    widget.label,
-                    style: _textStyle.copyWith(color: face.ink),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-                ),
-              ),
-              if (widget.badge != null) ...<Widget>[
-                const SizedBox(width: _buttonIconGap),
-                _Badge(
-                  value: widget.badge!,
-                  ink: face.ink,
-                  tone: widget.badgeTone,
-                ),
-              ],
-            ],
-          ),
         ),
         if (_isFocused && widget.onPressed != null)
           Positioned(
@@ -484,9 +524,7 @@ class _SkotiqButtonState extends State<SkotiqButton>
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(
-                    SkotiqTokens.radiusSm + _focusRingOffset,
-                  ),
+                  borderRadius: _ringRadius,
                   border: Border.all(
                     color: colors.primary,
                     width: _focusRingWidth,
@@ -541,6 +579,101 @@ class _Badge extends StatelessWidget {
           maxLines: 1,
         ),
       ),
+    );
+  }
+}
+
+/// Which part of a [SkotiqSplitButton] a [SkotiqButton] paints.
+enum _SplitPart { whole, main, chevron }
+
+/// A button whose face runs the default action and whose chevron segment, at
+/// the same height and in the same face, opens the alternatives.
+///
+/// It fills the width it is given, so it sits in a bounded slot.
+class SkotiqSplitButton<T> extends StatelessWidget {
+  const SkotiqSplitButton({
+    super.key,
+    required this.label,
+    required this.menuTooltip,
+    required this.entries,
+    required this.onSelected,
+    this.icon,
+    this.onPressed,
+    this.variant = ButtonVariant.primary,
+    this.size = ButtonSize.medium,
+    this.isLoading = false,
+    this.semanticsHint,
+  });
+
+  final String label;
+  final IconData? icon;
+
+  /// The default action. Null disables the face.
+  final VoidCallback? onPressed;
+
+  /// Names what the chevron opens: "More slew options".
+  final String menuTooltip;
+  final List<SkotiqMenuEntry<T>> entries;
+
+  /// Called with the picked alternative. Null disables the chevron.
+  final ValueChanged<T>? onSelected;
+
+  final ButtonVariant variant;
+  final ButtonSize size;
+  final bool isLoading;
+  final String? semanticsHint;
+
+  /// The gap between the face and the chevron segment.
+  static const double gap = 1;
+
+  /// The width of the chevron segment and its gap, which a layout that
+  /// measures the label with [SkotiqButton.measureWidth] adds.
+  static double chevronExtent(BuildContext context, ButtonSize size) =>
+      gap +
+      math.max(switch (size) {
+        ButtonSize.small => _buttonHeightSm,
+        ButtonSize.medium => _buttonHeightMd,
+        ButtonSize.large => _buttonHeightLg,
+      }, SkotiqTouchTarget.minExtent(context));
+
+  @override
+  Widget build(BuildContext context) {
+    final select = onSelected;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Expanded(
+          child: SkotiqButton._part(
+            _SplitPart.main,
+            label: label,
+            icon: icon,
+            onPressed: onPressed,
+            variant: variant,
+            size: size,
+            isLoading: isLoading,
+            semanticsHint: semanticsHint,
+          ),
+        ),
+        const SizedBox(width: gap),
+        Builder(
+          builder: (anchor) => SkotiqTooltip(
+            message: menuTooltip,
+            child: SkotiqButton._part(
+              _SplitPart.chevron,
+              label: menuTooltip,
+              icon: SkotiqIcons.chevronDown,
+              variant: variant,
+              size: size,
+              onPressed: select == null
+                  ? null
+                  : () async {
+                      final picked = await showSkotiqMenu<T>(anchor, entries);
+                      if (picked != null) select(picked.$1);
+                    },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

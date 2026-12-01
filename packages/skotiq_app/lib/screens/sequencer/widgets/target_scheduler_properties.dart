@@ -399,13 +399,15 @@ class _WeightSumIndicator extends StatelessWidget {
               ),
             ),
           ),
-          TextButton(
+          SkotiqButton(
+            label: 'Normalize',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: normalised
                 ? null
                 : () => ref
                     .read(currentSequenceProvider.notifier)
                     .updateNode(node.normalisedWeights()),
-            child: const Text('Normalize'),
           ),
         ],
       ),

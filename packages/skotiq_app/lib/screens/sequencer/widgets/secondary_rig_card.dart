@@ -182,16 +182,20 @@ class SecondaryRigCard extends ConsumerWidget {
             Row(
               children: [
                 if (statusAsync.hasError) ...[
-                  FilledButton.tonalIcon(
-                    icon: const Icon(Icons.stop),
-                    label: const Text('Stop defensively'),
+                  SkotiqButton(
+                    label: 'Stop defensively',
+                    icon: Icons.stop,
+                    variant: ButtonVariant.secondary,
+                    size: ButtonSize.small,
                     onPressed:
                         operationInProgress ? null : () => _stop(context, ref),
                   ),
                   const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry status'),
+                  SkotiqButton(
+                    label: 'Retry status',
+                    icon: Icons.refresh,
+                    variant: ButtonVariant.secondary,
+                    size: ButtonSize.small,
                     onPressed: operationInProgress
                         ? null
                         : () => ref.invalidate(secondaryRigStatusProvider),
@@ -199,9 +203,11 @@ class SecondaryRigCard extends ConsumerWidget {
                 ] else if (!statusKnown)
                   const Text('Checking secondary rig status…')
                 else if (!isArmed)
-                  FilledButton.icon(
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Start secondary'),
+                  SkotiqButton(
+                    label: 'Start secondary',
+                    icon: Icons.play_arrow,
+                    variant: ButtonVariant.primary,
+                    size: ButtonSize.small,
                     onPressed: config.isValid &&
                             selectedCameraAvailable &&
                             !operationInProgress
@@ -209,9 +215,11 @@ class SecondaryRigCard extends ConsumerWidget {
                         : null,
                   )
                 else
-                  FilledButton.tonalIcon(
-                    icon: const Icon(Icons.stop),
-                    label: const Text('Stop secondary'),
+                  SkotiqButton(
+                    label: 'Stop secondary',
+                    icon: Icons.stop,
+                    variant: ButtonVariant.secondary,
+                    size: ButtonSize.small,
                     onPressed:
                         operationInProgress ? null : () => _stop(context, ref),
                   ),

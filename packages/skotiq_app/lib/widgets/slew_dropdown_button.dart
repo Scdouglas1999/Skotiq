@@ -191,6 +191,8 @@ class SlewDropdownButton extends ConsumerStatefulWidget {
 
   final ButtonVariant variant;
 
+  final ButtonSize size;
+
   final IconData? icon;
 
   /// Mode executed by the main button.
@@ -209,6 +211,27 @@ class SlewDropdownButton extends ConsumerStatefulWidget {
   /// See [SlewPress.afterSlew].
   final VoidCallback? afterSlew;
 
+  /// The chevron segment's tooltip and accessible label.
+  static const String menuTooltip = 'More slew options';
+
+  /// The same split button, disabled, for a place that has no target yet,
+  /// so the control keeps its shape when one arrives.
+  static Widget disabled({
+    Key? key,
+    ButtonSize size = ButtonSize.medium,
+    ButtonVariant variant = ButtonVariant.primary,
+  }) =>
+      SkotiqSplitButton<SlewMode>(
+        key: key,
+        label: 'Slew',
+        icon: LucideIcons.move,
+        variant: variant,
+        size: size,
+        menuTooltip: menuTooltip,
+        entries: const <SkotiqMenuEntry<SlewMode>>[],
+        onSelected: null,
+      );
+
   const SlewDropdownButton({
     super.key,
     required this.ra,
@@ -217,6 +240,7 @@ class SlewDropdownButton extends ConsumerStatefulWidget {
     this.targetRotation,
     this.isEnabled = true,
     this.variant = ButtonVariant.primary,
+    this.size = ButtonSize.medium,
     this.icon,
     this.label,
     this.defaultMode = SlewMode.slew,
@@ -274,7 +298,6 @@ class _SlewDropdownButtonState extends ConsumerState<SlewDropdownButton> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
     final rotatorState = ref.watch(rotatorStateProvider);
     final hasRotator =
         rotatorState.connectionState == DeviceConnectionState.connected;
@@ -302,116 +325,42 @@ class _SlewDropdownButtonState extends ConsumerState<SlewDropdownButton> {
               SlewMode.slewCenterRotate => 'Slew, Center & Rotate',
             };
 
-    // The filled half runs the default action; the chevron opens alternatives.
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Expanded(
-          // Carries its own name/role/state: SkotiqButton already publishes
-          // Semantics(button, enabled, label) and is keyboard-focusable.
-          child: SkotiqButton(
-            label: visibleLabel,
-            icon: widget.icon ?? LucideIcons.move,
-            variant: widget.variant,
-            onPressed: enabled ? () => _handleSlewMode(mainMode) : null,
-          ),
-        ),
-        const SizedBox(width: 4),
-        // PopupMenuButton publishes no name of its own — its child path is
-        // Tooltip('Show menu') > InkWell — so the chevron would reach a screen
-        // reader as an unnamed control sitting beside "Slew". Name it for what
-        // it opens.
-        Semantics(
-          button: true,
-          enabled: enabled,
-          label: 'More slew options',
-          child: PopupMenuButton<SlewMode>(
-            enabled: enabled,
-            onSelected: _handleSlewMode,
-            offset: const Offset(0, 40),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-            ),
-            color: colors.surface,
-            tooltip: 'More slew options',
-            itemBuilder: (context) => [
-              PopupMenuItem<SlewMode>(
-                value: SlewMode.slew,
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.move, size: 16, color: colors.textPrimary),
-                    const SizedBox(width: 8),
-                    Text('Slew', style: TextStyle(color: colors.textPrimary)),
-                  ],
-                ),
-              ),
-              _centeringItem(
-                colors,
-                mode: SlewMode.slewAndCenter,
-                icon: LucideIcons.target,
-                label: 'Slew & center',
-                solverMissing: solverMissing,
-              ),
-              if (showRotateOption)
-                _centeringItem(
-                  colors,
-                  mode: SlewMode.slewCenterRotate,
-                  icon: LucideIcons.rotateCw,
-                  label: 'Slew, Center & Rotate',
-                  solverMissing: solverMissing,
-                ),
-            ],
-            // Keep the alternatives menu large enough for touch input.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: SkotiqTokens.minTouchTarget,
-                minHeight: SkotiqTokens.minTouchTarget,
-              ),
-              child: Icon(
-                LucideIcons.chevronDown,
-                size: 16,
-                color: enabled ? colors.textPrimary : colors.textMuted,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+    SkotiqMenuChoice<SlewMode> centering(
+      SlewMode mode,
+      IconData icon,
+      String label,
+    ) =>
+        SkotiqMenuChoice<SlewMode>(
+          mode,
+          label,
+          icon: icon,
+          enabled: !solverMissing,
+          subtitle: solverMissing ? 'Needs a plate solver' : null,
+        );
 
-  PopupMenuItem<SlewMode> _centeringItem(
-    SkotiqColors colors, {
-    required SlewMode mode,
-    required IconData icon,
-    required String label,
-    required bool solverMissing,
-  }) {
-    final ink = solverMissing ? colors.textMuted : colors.textPrimary;
-    return PopupMenuItem<SlewMode>(
-      value: mode,
-      enabled: !solverMissing,
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: ink),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label, style: TextStyle(color: ink)),
-                if (solverMissing)
-                  Text(
-                    'Needs a plate solver',
-                    style: SkotiqTypography.caption.copyWith(
-                      color: colors.textMuted,
-                    ),
-                  ),
-              ],
-            ),
+    // The face runs the default action; the chevron opens the alternatives.
+    return SkotiqSplitButton<SlewMode>(
+      label: visibleLabel,
+      icon: widget.icon ?? LucideIcons.move,
+      variant: widget.variant,
+      size: widget.size,
+      onPressed: enabled ? () => _handleSlewMode(mainMode) : null,
+      menuTooltip: SlewDropdownButton.menuTooltip,
+      onSelected: enabled ? _handleSlewMode : null,
+      entries: <SkotiqMenuEntry<SlewMode>>[
+        const SkotiqMenuChoice<SlewMode>(
+          SlewMode.slew,
+          'Slew',
+          icon: LucideIcons.move,
+        ),
+        centering(SlewMode.slewAndCenter, LucideIcons.target, 'Slew & center'),
+        if (showRotateOption)
+          centering(
+            SlewMode.slewCenterRotate,
+            LucideIcons.rotateCw,
+            'Slew, Center & Rotate',
           ),
-        ],
-      ),
+      ],
     );
   }
 }

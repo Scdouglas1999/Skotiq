@@ -12,7 +12,6 @@ import 'package:skotiq_app/screens/planetarium/planetarium_screen.dart';
 import 'package:skotiq_app/screens/planetarium/widgets/full_screen_sky_view.dart';
 import 'package:skotiq_app/screens/planetarium/widgets/object_info_popup.dart';
 import 'package:skotiq_app/services/goto_altitude_check.dart';
-import 'package:skotiq_app/widgets/slew_dropdown_button.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -179,7 +178,9 @@ Future<void> _closePopup(WidgetTester tester) async {
 }
 
 Future<void> _pickFromMenu(WidgetTester tester, String item) async {
-  await tester.tap(find.byType(PopupMenuButton<SlewMode>));
+  await tester.tap(find.byWidgetPredicate(
+    (w) => w is SkotiqButton && w.label == 'More slew options',
+  ));
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }

@@ -376,34 +376,23 @@ class _SessionInsightTileState extends ConsumerState<_SessionInsightTile> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (widget.insight.isActionable)
-                TextButton(
+                SkotiqButton(
+                  label: _actionLabel,
+                  variant: ButtonVariant.ghost,
+                  size: ButtonSize.small,
                   onPressed: _onApply,
-                  child: Text(
-                    _actionLabel,
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize11,
-                      color: c.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
                 ),
-              TextButton(
+              SkotiqButton(
+                label: 'Dismiss',
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
                 onPressed: () => _onDismiss(sticky: false),
-                child: Text(
-                  'Dismiss',
-                  style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize11,
-                      color: c.textMuted),
-                ),
               ),
-              TextButton(
+              SkotiqButton(
+                label: "Don't suggest again",
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
                 onPressed: () => _onDismiss(sticky: true),
-                child: Text(
-                  "Don't suggest again",
-                  style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize11,
-                      color: c.textMuted),
-                ),
               ),
             ],
           ),

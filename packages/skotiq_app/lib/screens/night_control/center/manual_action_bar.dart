@@ -152,67 +152,123 @@ class _ActionButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.skotiqColors;
     final l10n = context.l10n;
-    final label = action.label.resolve(l10n);
-    final sub = hideSub ? null : action.sub?.resolve(l10n);
     final reason = action.enabled ? null : action.disabledReason?.resolve(l10n);
-    final running = action.running;
-    // Outlined while its tab is the one open, so a press visibly lands
-    // somewhere: the button and the tab light up together.
-    final showing = ref.watch(nightPanelTabProvider) == action.id.panelTab;
     final opens = l10n.text(
       'nightActOpensTab',
       params: <String, String>{'tab': l10n.text(action.id.panelTab.labelKey)},
     );
-    final note = reason == null ? opens : '$reason · $opens';
+    return _BarButton(
+      label: action.label.resolve(l10n),
+      sub: hideSub ? null : action.sub?.resolve(l10n),
+      note: reason == null ? opens : '$reason · $opens',
+      face: action.running
+          ? _BarFace.running
+          : action.enabled
+              ? _BarFace.normal
+              : _BarFace.muted,
+      // Outlined while its tab is the one open, so a press visibly lands
+      // somewhere: the button and the tab light up together.
+      showing: ref.watch(nightPanelTabProvider) == action.id.panelTab,
+      onTap: () => nightOpenPanelTab(ref, action.id.panelTab),
+    );
+  }
+}
 
-    final Color fill;
-    final Color ink;
-    if (running) {
-      fill = colors.warning.withValues(alpha: SkotiqTokens.opacityStatusFill);
-      ink = colors.warning;
-    } else if (action.enabled) {
-      fill = colors.surfaceHover;
-      ink = colors.textPrimary;
-    } else {
-      fill = colors.surfaceHover.withValues(alpha: SkotiqTokens.opacityMuted);
-      ink = colors.textMuted;
-    }
+class _CancelButton extends StatelessWidget {
+  const _CancelButton({required this.onPressed});
 
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => _BarButton(
+        label: context.l10n.text('nightActCancel'),
+        face: _BarFace.outlined,
+        onTap: onPressed,
+      );
+}
+
+enum _BarFace { normal, muted, running, outlined }
+
+/// The face every button of the bar shares: the small button's height and
+/// the button radius, a label with an optional muted sub-label.
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    super.key,
+    required this.label,
+    required this.face,
+    required this.onTap,
+    this.sub,
+    this.note,
+    this.showing = false,
+  });
+
+  final String label;
+  final String? sub;
+
+  /// The tooltip and semantics hint.
+  final String? note;
+  final _BarFace face;
+
+  /// Outlined in the primary color: what the button shows is on screen.
+  final bool showing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.skotiqColors;
+    final (Color fill, Color ink) = switch (face) {
+      _BarFace.running => (
+          colors.warning.withValues(alpha: SkotiqTokens.opacityStatusFill),
+          colors.warning,
+        ),
+      _BarFace.normal => (colors.surfaceHover, colors.textPrimary),
+      _BarFace.muted => (
+          colors.surfaceHover.withValues(alpha: SkotiqTokens.opacityMuted),
+          colors.textMuted,
+        ),
+      _BarFace.outlined => (Colors.transparent, colors.textPrimary),
+    };
+    final side = switch (face) {
+      _BarFace.running => BorderSide(
+          color: colors.warning.withValues(
+            alpha: SkotiqTokens.opacityEmphasisBorder,
+          ),
+        ),
+      _BarFace.outlined => BorderSide(color: colors.borderHighlight),
+      _ when showing => BorderSide(
+          color: colors.primary.withValues(
+            alpha: SkotiqTokens.opacityEmphasisBorder,
+          ),
+        ),
+      _ => BorderSide.none,
+    };
+    final sub = this.sub;
     final button = Semantics(
       button: true,
       enabled: true,
       label: sub == null ? label : '$label, $sub',
       hint: note,
       excludeSemantics: true,
-      onTap: () => _press(ref),
+      onTap: onTap,
       child: Material(
         color: fill,
         shape: RoundedRectangleBorder(
-          borderRadius: SkotiqTokens.borderRadiusLg,
-          side: running
-              ? BorderSide(
-                  color: colors.warning.withValues(
-                    alpha: SkotiqTokens.opacityEmphasisBorder,
-                  ),
-                )
-              : showing
-                  ? BorderSide(
-                      color: colors.primary.withValues(
-                        alpha: SkotiqTokens.opacityEmphasisBorder,
-                      ),
-                    )
-                  : BorderSide.none,
+          borderRadius: SkotiqTokens.borderRadiusButton,
+          side: side,
         ),
         child: InkWell(
-          onTap: () => _press(ref),
-          borderRadius: SkotiqTokens.borderRadiusLg,
+          onTap: onTap,
+          borderRadius: SkotiqTokens.borderRadiusButton,
           child: ConstrainedBox(
-            constraints:
-                SkotiqTouchTarget.constraints(context, desktopExtent: 30),
+            constraints: SkotiqTouchTarget.constraints(
+              context,
+              desktopExtent: SkotiqTokens.buttonHeightSm,
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: SkotiqTokens.buttonPaddingSm,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -221,11 +277,12 @@ class _ActionButton extends ConsumerWidget {
                     style: SkotiqTypography.labelStrongSm.copyWith(color: ink),
                   ),
                   if (sub != null) ...<Widget>[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: SkotiqTokens.spaceXs + 2),
                     Text(
                       sub,
                       style: SkotiqTypography.captionSm.copyWith(
-                        color: running ? ink : colors.textMuted,
+                        color:
+                            face == _BarFace.running ? ink : colors.textMuted,
                       ),
                     ),
                   ],
@@ -236,54 +293,9 @@ class _ActionButton extends ConsumerWidget {
         ),
       ),
     );
-    return Tooltip(message: note, excludeFromSemantics: true, child: button);
-  }
-
-  void _press(WidgetRef ref) => nightOpenPanelTab(ref, action.id.panelTab);
-}
-
-class _CancelButton extends StatelessWidget {
-  const _CancelButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.skotiqColors;
-    final label = context.l10n.text('nightActCancel');
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onPressed,
-      child: Material(
-        color: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: SkotiqTokens.borderRadiusLg,
-          side: BorderSide(color: colors.borderHighlight),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: SkotiqTokens.borderRadiusLg,
-          child: ConstrainedBox(
-            constraints:
-                SkotiqTouchTarget.constraints(context, desktopExtent: 30),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  label,
-                  style: SkotiqTypography.labelStrongSm.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final message = note;
+    if (message == null) return button;
+    return Tooltip(message: message, excludeFromSemantics: true, child: button);
   }
 }
 
@@ -379,20 +391,17 @@ class _LiveStackActionButton extends ConsumerWidget {
         ? 'Live stack ($totalFrames)'
         : 'Live stack';
 
-    return Tooltip(
-      message: activeOrArmed
+    return _BarButton(
+      key: const ValueKey('night_action_live_stack_btn'),
+      label: label,
+      note: activeOrArmed
           ? (showingStack
               ? 'Switch stage back to single sub view'
               : 'View active per-filter live stacks')
           : 'Arm live stacking to build per-filter live stacks as exposures arrive',
-      child: SkotiqButton(
-        key: const ValueKey('night_action_live_stack_btn'),
-        label: label,
-        icon: SkotiqIcons.layers,
-        size: ButtonSize.small,
-        variant: showingStack ? ButtonVariant.secondary : ButtonVariant.ghost,
-        onPressed: () => nightToggleLiveStack(ref),
-      ),
+      face: _BarFace.normal,
+      showing: showingStack,
+      onTap: () => nightToggleLiveStack(ref),
     );
   }
 }

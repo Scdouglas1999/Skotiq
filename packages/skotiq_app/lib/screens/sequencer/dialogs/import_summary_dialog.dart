@@ -535,15 +535,19 @@ class _Footer extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: onCancel,
-            child: Text('Cancel', style: TextStyle(color: colors.textMuted)),
           ),
           const SizedBox(width: 8),
-          FilledButton.icon(
+          SkotiqButton(
+            label: 'Import',
+            icon: LucideIcons.check,
+            variant: ButtonVariant.primary,
+            size: ButtonSize.small,
             onPressed: onImport,
-            icon: const Icon(LucideIcons.check, size: 14),
-            label: const Text('Import'),
           ),
         ],
       ),

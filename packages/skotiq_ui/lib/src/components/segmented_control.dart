@@ -169,7 +169,7 @@ class _SegmentState extends State<_Segment> {
         if (widget.selected) WidgetState.selected,
         if (_hovered) WidgetState.hovered,
       }),
-      borderRadius: SkotiqTokens.borderRadiusSm,
+      borderRadius: SkotiqTokens.borderRadiusButton,
     ),
     child: Center(
       widthFactor: 1,

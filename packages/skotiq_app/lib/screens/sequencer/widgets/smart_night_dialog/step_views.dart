@@ -15,9 +15,10 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
           ),
         ),
         const Spacer(),
-        IconButton(
-          icon: const Icon(LucideIcons.x, size: 18),
+        SkotiqIconButton(
+          icon: LucideIcons.x,
           tooltip: 'Close',
+          size: IconButtonSize.sm,
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
@@ -69,29 +70,24 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
     return Row(
       children: [
         if (_step > 0)
-          TextButton.icon(
-            icon: const Icon(LucideIcons.chevronLeft, size: 16),
-            label: const Text('Back'),
+          SkotiqButton(
+            label: 'Back',
+            icon: LucideIcons.chevronLeft,
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => _update(() => _step--),
           ),
         const Spacer(),
         // No footer "Cancel" — the header ✕ is the single dismissal affordance
         // (matches the AlertDialog/full-screen-wizard convention). A duplicate
         // Cancel here just competed with it for the same action.
-        FilledButton.icon(
-          icon: _isBuildingPreview
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: SkotiqSpinner(size: 16, color: colors.primary),
-                )
-              : Icon(
-                  isLast ? LucideIcons.play : LucideIcons.chevronRight,
-                  size: 16,
-                ),
-          label: Text(_isBuildingPreview
+        SkotiqButton(
+          label: _isBuildingPreview
               ? 'Building…'
-              : (isLast ? 'Start Sequence' : 'Next')),
+              : (isLast ? 'Start Sequence' : 'Next'),
+          icon: isLast ? LucideIcons.play : LucideIcons.chevronRight,
+          isLoading: _isBuildingPreview,
+          size: ButtonSize.small,
           onPressed: primaryDisabled ? null : _onPrimaryPressed,
         ),
       ],
@@ -179,12 +175,14 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
                         ),
                       ),
                       const Spacer(),
-                      TextButton(
+                      SkotiqButton(
+                        label: 'Change',
+                        variant: ButtonVariant.ghost,
+                        size: ButtonSize.small,
                         onPressed: () => _pickDateTime(
                           initial: start,
                           onPicked: (dt) => _update(() => _windowStart = dt),
                         ),
-                        child: const Text('Change'),
                       ),
                     ],
                   ),
@@ -202,12 +200,14 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
                         ),
                       ),
                       const Spacer(),
-                      TextButton(
+                      SkotiqButton(
+                        label: 'Change',
+                        variant: ButtonVariant.ghost,
+                        size: ButtonSize.small,
                         onPressed: () => _pickDateTime(
                           initial: end,
                           onPicked: (dt) => _update(() => _windowEnd = dt),
                         ),
-                        child: const Text('Change'),
                       ),
                     ],
                   ),
@@ -783,9 +783,11 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
               ),
             ),
             const SizedBox(height: 12),
-            TextButton.icon(
-              icon: const Icon(LucideIcons.chevronLeft, size: 14),
-              label: const Text('Back to strategy'),
+            SkotiqButton(
+              label: 'Back to strategy',
+              icon: LucideIcons.chevronLeft,
+              variant: ButtonVariant.ghost,
+              size: ButtonSize.small,
               onPressed: () => _update(() => _step = 3),
             ),
           ],

@@ -204,9 +204,11 @@ class SequenceDiffDialog extends StatelessWidget {
           child: Text(message),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'OK',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
           ),
         ],
       ),
@@ -272,10 +274,11 @@ class SequenceDiffDialog extends StatelessWidget {
             ),
           ),
           _SummaryChip(colors: colors, diff: diff),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: Icon(LucideIcons.x, color: colors.textMuted),
+          SkotiqIconButton(
+            icon: LucideIcons.x,
             tooltip: 'Close',
+            size: IconButtonSize.sm,
+            onPressed: () => Navigator.of(context).pop(),
           ),
         ],
       ),
@@ -358,9 +361,11 @@ class SequenceDiffDialog extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          TextButton(
+          SkotiqButton(
+            label: 'Close',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
           ),
         ],
       ),

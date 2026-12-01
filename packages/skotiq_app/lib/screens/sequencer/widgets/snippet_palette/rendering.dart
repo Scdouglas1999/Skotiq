@@ -46,26 +46,23 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
                       ),
                     ),
                   ),
-                  Tooltip(
-                    message: 'Import snippet from file…',
-                    child: IconButton(
-                      onPressed: _isSnippetFileActionRunning
-                          ? null
-                          : _handleImportSnippet,
-                      icon: _isSnippetFileActionRunning
-                          ? SizedBox.square(
-                              dimension: 18,
-                              child: SkotiqSpinner(
-                                  size: 18, color: widget.colors.primary),
-                            )
-                          : Icon(
-                              LucideIcons.fileInput,
-                              size: 20,
-                              color: widget.colors.primary,
-                            ),
-                      tooltip: 'Import snippet from file',
+                  if (_isSnippetFileActionRunning)
+                    SizedBox.square(
+                      dimension: SkotiqTokens.iconButtonSize,
+                      child: Center(
+                        child: SkotiqSpinner(
+                          size: 16,
+                          color: widget.colors.primary,
+                        ),
+                      ),
+                    )
+                  else
+                    SkotiqIconButton(
+                      icon: LucideIcons.fileInput,
+                      tooltip: 'Import snippet from file…',
+                      color: widget.colors.primary,
+                      onPressed: _handleImportSnippet,
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: 12),

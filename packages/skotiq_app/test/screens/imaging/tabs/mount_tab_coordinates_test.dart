@@ -66,6 +66,30 @@ void main() {
     expect(find.byType(SlewDropdownButton), findsNothing);
   });
 
+  testWidgets(
+      'Slew is the same small split button with and without a target, '
+      'disabled without one', (tester) async {
+    await pumpAppScreen(tester, const MountTab());
+
+    SkotiqSplitButton<SlewMode> split() =>
+        tester.widget<SkotiqSplitButton<SlewMode>>(
+            find.byType(SkotiqSplitButton<SlewMode>));
+    expect(split().size, ButtonSize.small);
+    expect(split().onPressed, isNull);
+    expect(split().onSelected, isNull);
+
+    await tester.enterText(
+      find.widgetWithText(SkotiqTextField, 'RA'),
+      '05:30:00',
+    );
+    await tester.enterText(
+      find.widgetWithText(SkotiqTextField, 'Dec'),
+      '-20:15:00',
+    );
+    await tester.pump();
+    expect(split().size, ButtonSize.small);
+  });
+
   testWidgets('Sync is disabled while the mount is disconnected',
       (tester) async {
     await pumpAppScreen(tester, const MountTab());

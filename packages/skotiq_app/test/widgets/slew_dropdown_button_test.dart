@@ -152,16 +152,24 @@ Widget _harness({required bool mountConnected, double width = 220}) {
   );
 }
 
+/// The split button's chevron segment.
+final Finder _chevron = find.byWidgetPredicate(
+  (w) => w is SkotiqButton && w.label == 'More slew options',
+);
+
+/// The split button's face.
+final Finder _face = find.byWidgetPredicate(
+  (w) => w is SkotiqButton && w.label != 'More slew options',
+);
+
 void main() {
   testWidgets('the chevron half opens the menu', (tester) async {
     await tester.pumpWidget(_harness(mountConnected: true));
 
-    final visualButton = tester.widget<SkotiqButton>(
-      find.byType(SkotiqButton),
-    );
+    final visualButton = tester.widget<SkotiqButton>(_face);
     expect(visualButton.onPressed, isNotNull);
 
-    await tester.tap(find.byType(PopupMenuButton<SlewMode>));
+    await tester.tap(_chevron);
     await tester.pumpAndSettle();
 
     expect(find.text('Slew & center'), findsOneWidget);
@@ -226,7 +234,7 @@ void main() {
     // and Slew, Center & Rotate, so it is a first-class control and owes
     // SkotiqTokens.minTouchTarget (48dp — see the token's own comment) in
     // both axes. Padding it to 28x36 is not a touch target.
-    final chevron = tester.getSize(find.byType(PopupMenuButton<SlewMode>));
+    final chevron = tester.getSize(_chevron);
     expect(
       chevron.width,
       greaterThanOrEqualTo(SkotiqTokens.minTouchTarget),
@@ -250,14 +258,8 @@ void main() {
   testWidgets('disconnected popup trigger paints as disabled', (tester) async {
     await tester.pumpWidget(_harness(mountConnected: false));
 
-    final visualButton = tester.widget<SkotiqButton>(
-      find.byType(SkotiqButton),
-    );
-    final popup = tester.widget<PopupMenuButton<SlewMode>>(
-      find.byType(PopupMenuButton<SlewMode>),
-    );
-    expect(visualButton.onPressed, isNull);
-    expect(popup.enabled, isFalse);
+    expect(tester.widget<SkotiqButton>(_face).onPressed, isNull);
+    expect(tester.widget<SkotiqButton>(_chevron).onPressed, isNull);
   });
 
   // SkotiqButton's rendered text can merge into its semantic label, so
@@ -522,7 +524,7 @@ void main() {
       final service =
           await pumpSlew(tester, dec: belowHorizonDec, canCenter: true);
 
-      await tester.tap(find.byType(PopupMenuButton<SlewMode>));
+      await tester.tap(_chevron);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Slew & center'));
       await tester.pumpAndSettle();

@@ -155,7 +155,7 @@ class _ToggleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
-    final radius = BorderRadius.circular(SkotiqTokens.radiusLg);
+    final radius = SkotiqTokens.borderRadiusButton;
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
@@ -349,7 +349,7 @@ class _CollapsedRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.skotiqColors;
     final l10n = context.l10n;
-    final radius = BorderRadius.circular(SkotiqTokens.radiusLg);
+    final radius = SkotiqTokens.borderRadiusButton;
     return SizedBox(
       height: NightSetupStrip.collapsedHeight,
       child: SingleChildScrollView(
