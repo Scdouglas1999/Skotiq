@@ -416,8 +416,7 @@ class _RigCatalogSettingsState extends ConsumerState<RigCatalogSettings> {
   }
 
   Widget _installedTile(SkotiqColors colors, RemoteCatalogStatus c) {
-    final ok =
-        c.status.toLowerCase() == 'ok' || c.status.toLowerCase() == 'installed';
+    final ok = c.isInstalled;
     return SkotiqPanel(
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
       child: Column(
