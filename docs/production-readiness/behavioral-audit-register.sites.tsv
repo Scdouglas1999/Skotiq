@@ -73,7 +73,6 @@ apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleDeleteI
 apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleDeleteTargetConstraint	literal_null_coalesce	1	V0225	final deleteAll = optionalQueryBool(query, 'all') ?? false;
 apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleRemoveSchedulerTarget	literal_null_coalesce	1	V0225	final removeAll = optionalBool(body, 'all') ?? false;
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	ProfileHandlers	literal_null_coalesce	1	V0139	canonical?.elevation ?? 0.0,
-apps/desktop/lib/headless_api/handlers/profile_handlers.dart	_homeAssistantHostSettingsJson	literal_null_coalesce	1	V0139	'brokerPasswordConfigured': broker.password?.isNotEmpty ?? false,
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSaveProfile	literal_null_coalesce	1	V0139	final postedId = int.tryParse(postedJson['id']?.toString() ?? '');
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSetLocation	literal_null_coalesce	1	V0139	elevation: location?.elevation ?? 0.0,
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSetLocation	literal_null_coalesce	1	V0139	latitude: location?.latitude ?? 0.0,
@@ -1873,9 +1872,6 @@ packages/skotiq_core/lib/src/backend/network_backend/remote_calibration_catalog_
 packages/skotiq_core/lib/src/backend/network_backend/remote_live_view_operations.dart	subscribeLiveView	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/network_backend/remote_log_operations.dart	scheduleReconnect	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/network_backend/remote_log_operations.dart	tailServerLogs	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	elevation: (response['elevation'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	latitude: (response['latitude'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	longitude: (response['longitude'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/webrtc_subscription.dart	dispose	comment_best_effort	1	V0121	// Best-effort DELETE so the server reaps the session immediately
 packages/skotiq_core/lib/src/backend/network_backend/webrtc_subscription.dart	_handleSseEvent	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/network_backend/webrtc_subscription.dart	dispose	empty_catch	5	V0121	} catch (_) {
@@ -2233,7 +2229,6 @@ packages/skotiq_core/lib/src/models/notes/journal_note.dart	JournalNote.fromJson
 packages/skotiq_core/lib/src/models/notification/home_assistant_discovery_config.dart	HomeAssistantDiscoveryConfig.fromJson	literal_null_coalesce	1	V0121	allowControl: json['allowControl'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/notification/home_assistant_discovery_config.dart	HomeAssistantDiscoveryConfig.fromJson	literal_null_coalesce	1	V0121	deviceName: json['deviceName'] as String? ?? '',
 packages/skotiq_core/lib/src/models/notification/home_assistant_discovery_config.dart	HomeAssistantDiscoveryConfig.fromJson	literal_null_coalesce	1	V0121	enabled: json['enabled'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/notification/home_assistant_host_settings.dart	HomeAssistantHostSettings.fromJson	literal_null_coalesce	1	V0242	json['brokerPasswordConfigured'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	fromJsonStringOrEmpty	empty_catch	1	V0094	} catch (_) {
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	OnboardingDraft.fromJson	guessed_numeric_fallback	1	V0094	reducerFactor: (json['reducerFactor'] as num?)?.toDouble() ?? 1.0,
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	OnboardingDraft.fromJson	literal_null_coalesce	1	V0094	coolOnConnect: json['coolOnConnect'] as bool? ?? false,
