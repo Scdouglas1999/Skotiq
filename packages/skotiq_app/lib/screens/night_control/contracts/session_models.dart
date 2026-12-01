@@ -2,8 +2,7 @@
 part of '../night_control_contracts.dart';
 
 /// One thumbnail in the frame strip.
-@immutable
-class StripFrameVm {
+class StripFrameVm extends Equatable {
   const StripFrameVm({
     required this.id,
     required this.capturedAt,
@@ -55,24 +54,7 @@ class StripFrameVm {
   final bool isNewest;
 
   @override
-  bool operator ==(Object other) =>
-      other is StripFrameVm &&
-      other.id == id &&
-      other.frameNumber == frameNumber &&
-      other.capturedAt == capturedAt &&
-      other.filter == filter &&
-      other.exposureSecs == exposureSecs &&
-      other.hfr == hfr &&
-      other.starCount == starCount &&
-      other.accepted == accepted &&
-      other.exclusion == exclusion &&
-      other.thumbnailPath == thumbnailPath &&
-      other.filePath == filePath &&
-      other.hostPath == hostPath &&
-      other.isNewest == isNewest;
-
-  @override
-  int get hashCode => Object.hash(
+  List<Object?> get props => <Object?>[
         id,
         frameNumber,
         capturedAt,
@@ -86,25 +68,23 @@ class StripFrameVm {
         filePath,
         hostPath,
         isNewest,
-      );
+      ];
 }
 
 enum SeriesMarkerKind { autofocus, dither, flip, reject }
 
 /// A vertical event line on a session chart.
-@immutable
-class SeriesMarker {
+class SeriesMarker extends Equatable {
   const SeriesMarker(this.t, this.kind);
 
   final DateTime t;
   final SeriesMarkerKind kind;
 
   @override
-  bool operator ==(Object other) =>
-      other is SeriesMarker && other.t == t && other.kind == kind;
-
-  @override
-  int get hashCode => Object.hash(t, kind);
+  List<Object?> get props => <Object?>[
+        t,
+        kind,
+      ];
 }
 
 /// Which quantity a series line is. The unit is fixed by the id, so the guide
@@ -130,8 +110,7 @@ enum NightSeriesId {
 }
 
 /// One line of a session chart.
-@immutable
-class SeriesLineVm {
+class SeriesLineVm extends Equatable {
   const SeriesLineVm({
     required this.id,
     required this.points,
@@ -157,30 +136,19 @@ class SeriesLineVm {
   final bool stepped;
 
   @override
-  bool operator ==(Object other) =>
-      other is SeriesLineVm &&
-      other.id == id &&
-      listEquals(other.points, points) &&
-      other.tone == tone &&
-      other.secondaryAxis == secondaryAxis &&
-      other.dashed == dashed &&
-      other.stepped == stepped;
-
-  @override
-  int get hashCode => Object.hash(
+  List<Object?> get props => <Object?>[
         id,
-        Object.hashAll(points),
+        points,
         tone,
         secondaryAxis,
         dashed,
         stepped,
-      );
+      ];
 }
 
 /// One of the three session charts (HFR · stars, guiding, temperature ·
 /// focus) with its legend values.
-@immutable
-class NightSeriesVm {
+class NightSeriesVm extends Equatable {
   const NightSeriesVm({
     required this.lines,
     this.markers = const <SeriesMarker>[],
@@ -207,29 +175,18 @@ class NightSeriesVm {
   bool get isEmpty => lines.every((l) => l.points.isEmpty);
 
   @override
-  bool operator ==(Object other) =>
-      other is NightSeriesVm &&
-      listEquals(other.lines, lines) &&
-      listEquals(other.markers, markers) &&
-      other.from == from &&
-      other.to == to &&
-      listEquals(other.legend, legend) &&
-      other.sampleCount == sampleCount;
-
-  @override
-  int get hashCode => Object.hash(
-        Object.hashAll(lines),
-        Object.hashAll(markers),
+  List<Object?> get props => <Object?>[
+        lines,
+        markers,
         from,
         to,
-        Object.hashAll(legend),
+        legend,
         sampleCount,
-      );
+      ];
 }
 
 /// One cell of a metric grid ("2.13 / HFR −0.04").
-@immutable
-class MetricVm {
+class MetricVm extends Equatable {
   const MetricVm({
     required this.label,
     this.value,
@@ -249,21 +206,17 @@ class MetricVm {
   final MetricGridTone valueTone;
 
   @override
-  bool operator ==(Object other) =>
-      other is MetricVm &&
-      other.label == label &&
-      other.value == value &&
-      other.delta == delta &&
-      other.deltaTone == deltaTone &&
-      other.valueTone == valueTone;
-
-  @override
-  int get hashCode => Object.hash(label, value, delta, deltaTone, valueTone);
+  List<Object?> get props => <Object?>[
+        label,
+        value,
+        delta,
+        deltaTone,
+        valueTone,
+      ];
 }
 
 /// Overview's "Last frame · #43" block.
-@immutable
-class NightLastFrameVm {
+class NightLastFrameVm extends Equatable {
   const NightLastFrameVm({
     required this.metrics,
     this.frameNumber,
@@ -288,27 +241,17 @@ class NightLastFrameVm {
   final List<int>? histogram;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightLastFrameVm &&
-      other.frameNumber == frameNumber &&
-      other.accepted == accepted &&
-      other.rejectReason == rejectReason &&
-      listEquals(other.metrics, metrics) &&
-      _nullableListEquals(other.histogram, histogram);
-
-  @override
-  int get hashCode => Object.hash(
+  List<Object?> get props => <Object?>[
         frameNumber,
         accepted,
         rejectReason,
-        Object.hashAll(metrics),
-        _nullableListHash(histogram),
-      );
+        metrics,
+        histogram,
+      ];
 }
 
 /// Overview's "Session · 87 frames · 4 h 21 m" block.
-@immutable
-class NightSessionVm {
+class NightSessionVm extends Equatable {
   const NightSessionVm({
     required this.metrics,
     this.frameCount,
@@ -328,16 +271,12 @@ class NightSessionVm {
   final NightText? rejectStreak;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightSessionVm &&
-      other.frameCount == frameCount &&
-      other.elapsed == elapsed &&
-      other.rejectStreak == rejectStreak &&
-      listEquals(other.metrics, metrics);
-
-  @override
-  int get hashCode =>
-      Object.hash(frameCount, elapsed, rejectStreak, Object.hashAll(metrics));
+  List<Object?> get props => <Object?>[
+        frameCount,
+        elapsed,
+        metrics,
+        rejectStreak,
+      ];
 }
 
 enum EquipmentKind { camera, filterWheel, focuser, mount, guider, rotator }
@@ -358,8 +297,7 @@ enum EquipmentStatus {
 }
 
 /// One Equipment row ("Camera  −10.0 °C · 20% · g139 o21 · 1×1").
-@immutable
-class EquipmentRowVm {
+class EquipmentRowVm extends Equatable {
   const EquipmentRowVm({
     required this.kind,
     required this.status,
@@ -375,16 +313,12 @@ class EquipmentRowVm {
   final List<NightText> details;
 
   @override
-  bool operator ==(Object other) =>
-      other is EquipmentRowVm &&
-      other.kind == kind &&
-      other.status == status &&
-      other.deviceName == deviceName &&
-      listEquals(other.details, details);
-
-  @override
-  int get hashCode =>
-      Object.hash(kind, status, deviceName, Object.hashAll(details));
+  List<Object?> get props => <Object?>[
+        kind,
+        status,
+        deviceName,
+        details,
+      ];
 }
 
 /// Where the Conditions block gets its numbers.
@@ -401,8 +335,7 @@ enum ConditionsSource {
 }
 
 /// Overview's Conditions block.
-@immutable
-class NightConditionsVm {
+class NightConditionsVm extends Equatable {
   const NightConditionsVm({
     required this.source,
     this.safe,
@@ -433,24 +366,14 @@ class NightConditionsVm {
   final NightSkyOverride skyOverride;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightConditionsVm &&
-      other.source == source &&
-      other.safe == safe &&
-      listEquals(other.metrics, metrics) &&
-      listEquals(other.notes, notes) &&
-      other.skyOverride == skyOverride &&
-      other.verdictUnknown == verdictUnknown;
-
-  @override
-  int get hashCode => Object.hash(
-        verdictUnknown,
+  List<Object?> get props => <Object?>[
         source,
+        verdictUnknown,
         safe,
-        Object.hashAll(metrics),
-        Object.hashAll(notes),
+        metrics,
+        notes,
         skyOverride,
-      );
+      ];
 }
 
 /// The operator's "the sky is clear" override on the Conditions block.
@@ -466,8 +389,7 @@ enum NightSkyOverride {
 }
 
 /// One Log line ("23:49  #43 Ha accepted · HFR 2.13").
-@immutable
-class NightLogEntryVm {
+class NightLogEntryVm extends Equatable {
   const NightLogEntryVm({
     required this.at,
     required this.message,
@@ -481,14 +403,11 @@ class NightLogEntryVm {
   final MetricGridTone tone;
 
   @override
-  bool operator ==(Object other) =>
-      other is NightLogEntryVm &&
-      other.at == at &&
-      other.message == message &&
-      other.tone == tone;
-
-  @override
-  int get hashCode => Object.hash(at, message, tone);
+  List<Object?> get props => <Object?>[
+        at,
+        message,
+        tone,
+      ];
 }
 
 /// The rows of "Before you start". The widget maps an id to its in-place
@@ -521,8 +440,7 @@ enum ChecklistItemState {
 }
 
 /// One row of "Before you start".
-@immutable
-class ChecklistItemVm {
+class ChecklistItemVm extends Equatable {
   const ChecklistItemVm({
     required this.id,
     required this.state,
@@ -552,17 +470,13 @@ class ChecklistItemVm {
   final bool connectsProfile;
 
   @override
-  bool operator ==(Object other) =>
-      other is ChecklistItemVm &&
-      other.id == id &&
-      other.state == state &&
-      other.title == title &&
-      other.detail == detail &&
-      other.actionLabel == actionLabel &&
-      other.route == route &&
-      other.connectsProfile == connectsProfile;
-
-  @override
-  int get hashCode => Object.hash(
-      id, state, title, detail, actionLabel, route, connectsProfile);
+  List<Object?> get props => <Object?>[
+        id,
+        state,
+        title,
+        detail,
+        actionLabel,
+        route,
+        connectsProfile,
+      ];
 }
