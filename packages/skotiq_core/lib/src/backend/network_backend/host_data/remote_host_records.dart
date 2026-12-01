@@ -219,23 +219,27 @@ Map<String, dynamic> _targetCreateJson(db.TargetsCompanion target) {
 }
 
 /// The host's target rows as library rows, in the host's order. A row
-/// without a numeric RA and Dec is left out and logged: a coordinate made up
-/// for it would point a mount at 0h/+0°, which a real target cannot be told
-/// apart from.
+/// without a numeric RA and Dec, or with a field of the wrong type, is left
+/// out and logged: a coordinate made up for it would point a mount at
+/// 0h/+0°, which a real target cannot be told apart from.
 List<db.DbTarget> targetsFromHostRows(List<Map<String, dynamic>> rows) {
   final targets = <db.DbTarget>[];
   for (final row in rows) {
     try {
       targets.add(_targetFromJson(row));
     } on FormatException catch (e) {
-      Log.warning(
-        'Skipping a target from the imaging host: $e',
-        source: 'RemoteHostRecords',
-      );
+      _skipHostTarget(e);
+    } on TypeError catch (e) {
+      _skipHostTarget(e);
     }
   }
   return targets;
 }
+
+void _skipHostTarget(Object error) => Log.warning(
+  'Skipping a target from the imaging host: $error',
+  source: 'RemoteHostRecords',
+);
 
 db.DbTarget _targetFromJson(Map<String, dynamic> json) {
   double coordinate(String key) {

@@ -60,4 +60,13 @@ void main() {
 
     expect([for (final t in found) t.name], ['M1']);
   });
+
+  test('a row with a malformed field is left out, not the whole list', () {
+    final read = targetsFromHostRows([
+      _row(1, 'M1'),
+      {..._row(2, 'Counted'), 'capturedSubs': 'twelve'},
+    ]);
+
+    expect([for (final t in read) t.name], ['M1']);
+  });
 }
