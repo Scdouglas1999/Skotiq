@@ -143,6 +143,10 @@ class SwitchSetRequest {
   };
 }
 
+/// The device reports brightness as a 32-bit integer; the reader takes the
+/// value as the driver gave it.
+const int _i32Min = -2147483648;
+
 /// `GET /api/cover/status?deviceId=`: one connected cover/calibrator.
 /// [coverState] and [calibratorState] are the device status enum names
 /// (`notPresent` when the device has no such half).
@@ -188,8 +192,8 @@ class CoverCalibratorStatusAnswer {
       deviceName: requiredString(json, 'deviceName', row, allowEmpty: true),
       coverState: requiredString(json, 'coverState', row),
       calibratorState: requiredString(json, 'calibratorState', row),
-      brightness: requiredInt(json, 'brightness', row, min: 0),
-      maxBrightness: requiredInt(json, 'maxBrightness', row, min: 0),
+      brightness: requiredInt(json, 'brightness', row, min: _i32Min),
+      maxBrightness: requiredInt(json, 'maxBrightness', row, min: _i32Min),
     );
   }
 }

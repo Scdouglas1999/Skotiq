@@ -232,15 +232,15 @@ Future<void> mountAbort(String deviceId)
 
 **Note:** Currently throws `UnimplementedError` - not yet exposed in bridge API.
 
-### `mountGetStatus`
+### `getMountStatus`
 
 Get current mount status.
 
 ```dart
-Future<dynamic> mountGetStatus(String deviceId)
+Future<MountStatus> getMountStatus(String deviceId)
 ```
 
-**Returns:** `MountStatus` object with RA, Dec, tracking state, slewing state, etc.
+**Returns:** `MountStatus` with RA, Dec, tracking state, slewing state, etc.
 
 ## Focuser Control
 
