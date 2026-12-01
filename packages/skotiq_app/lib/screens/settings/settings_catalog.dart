@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../localization/skotiq_localizations.dart';
 import 'catalog_settings_screen.dart';
@@ -51,7 +50,7 @@ class SettingsSectionDef {
   /// Display label in the current language.
   final String label;
 
-  final IconData icon;
+  IconData get icon => id.icon;
 
   /// Hand-written synonyms: terms a user might type that appear nowhere in the
   /// section's own text ('dark mode' for Appearance, 'ASCOM' for a page headed
@@ -75,7 +74,6 @@ class SettingsSectionDef {
   const SettingsSectionDef({
     required this.id,
     required this.label,
-    required this.icon,
     required this.build,
     this.keywords = const [],
     this.opensIn,
@@ -105,13 +103,12 @@ class SettingsGroupDef {
   /// What the user reads, in the current language.
   final String displayTitle;
 
-  final IconData icon;
+  IconData get icon => id.icon;
   final List<SettingsSectionDef> sections;
 
   const SettingsGroupDef({
     required this.id,
     required this.displayTitle,
-    required this.icon,
     required this.sections,
   });
 
@@ -134,7 +131,6 @@ List<SettingsGroupDef> buildSettingsGroups(BuildContext context) {
       SettingsGroupDef(
         id: group,
         displayTitle: t(group.titleKey),
-        icon: _groupIcon(group),
         sections: [
           for (final id in group.sections) _sectionDef(id, t),
         ],
@@ -142,25 +138,25 @@ List<SettingsGroupDef> buildSettingsGroups(BuildContext context) {
   ];
 }
 
-IconData _groupIcon(SettingsGroupId group) => switch (group) {
-      SettingsGroupId.general => LucideIcons.settings,
-      SettingsGroupId.equipment => LucideIcons.boxes,
-      SettingsGroupId.imaging => LucideIcons.camera,
-      SettingsGroupId.automationSafety => LucideIcons.listOrdered,
-      SettingsGroupId.science => LucideIcons.flaskConical,
-      SettingsGroupId.notificationsRemote => LucideIcons.bell,
-      SettingsGroupId.advanced => LucideIcons.bug,
-    };
-
 SettingsSectionDef _sectionDef(
   SettingsSectionId id,
   String Function(String key) t,
 ) {
-  return switch (id) {
-    SettingsSectionId.general => SettingsSectionDef(
+  SettingsSectionDef page({
+    List<String> keywords = const [],
+    required WidgetBuilder build,
+    String? opensIn,
+  }) =>
+      SettingsSectionDef(
         id: id,
-        label: t('settingsGeneral'),
-        icon: LucideIcons.settings,
+        label: id.label(t),
+        keywords: keywords,
+        build: build,
+        opensIn: opensIn,
+      );
+
+  return switch (id) {
+    SettingsSectionId.general => page(
         keywords: const [
           'language',
           'units',
@@ -170,10 +166,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const GeneralSettings(),
       ),
-    SettingsSectionId.appearance => SettingsSectionDef(
-        id: id,
-        label: t('settingsAppearance'),
-        icon: LucideIcons.palette,
+    SettingsSectionId.appearance => page(
         keywords: const [
           'theme',
           'dark mode',
@@ -184,10 +177,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const AppearanceSettings(),
       ),
-    SettingsSectionId.location => SettingsSectionDef(
-        id: id,
-        label: t('settingsLocation'),
-        icon: LucideIcons.mapPin,
+    SettingsSectionId.location => page(
         keywords: const [
           'latitude',
           'longitude',
@@ -199,10 +189,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const LocationSettingsPage(),
       ),
-    SettingsSectionId.filesStorage => SettingsSectionDef(
-        id: id,
-        label: t('settingsFilesStorage'),
-        icon: LucideIcons.folder,
+    SettingsSectionId.filesStorage => page(
         keywords: const [
           'file paths',
           'image output',
@@ -226,10 +213,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const FilesAndStorageSettings(),
       ),
-    SettingsSectionId.help => SettingsSectionDef(
-        id: id,
-        label: t('settingsHelpTutorials'),
-        icon: LucideIcons.helpCircle,
+    SettingsSectionId.help => page(
         keywords: const [
           'tutorials',
           'tours',
@@ -239,10 +223,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const HelpTutorialsSettings(),
       ),
-    SettingsSectionId.about => SettingsSectionDef(
-        id: id,
-        label: t('settingsAbout'),
-        icon: LucideIcons.info,
+    SettingsSectionId.about => page(
         keywords: const [
           'version',
           'license',
@@ -252,10 +233,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const AboutSettings(),
       ),
-    SettingsSectionId.connection => SettingsSectionDef(
-        id: id,
-        label: t('settingsConnection'),
-        icon: LucideIcons.wifi,
+    SettingsSectionId.connection => page(
         keywords: const [
           'ascom',
           'alpaca',
@@ -268,10 +246,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const ConnectionSettings(),
       ),
-    SettingsSectionId.equipmentProfiles => SettingsSectionDef(
-        id: id,
-        label: t('settingsEquipmentProfiles'),
-        icon: LucideIcons.boxes,
+    SettingsSectionId.equipmentProfiles => page(
         keywords: const [
           'camera',
           'mount',
@@ -283,10 +258,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const ProfilesManager(),
       ),
-    SettingsSectionId.phd2Guiding => SettingsSectionDef(
-        id: id,
-        label: t('settingsPhd2Guiding'),
-        icon: LucideIcons.target,
+    SettingsSectionId.phd2Guiding => page(
         keywords: const [
           'phd2',
           'guiding',
@@ -297,10 +269,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const Phd2GuidingSettings(),
       ),
-    SettingsSectionId.plateSolving => SettingsSectionDef(
-        id: id,
-        label: t('settingsPlateSolving'),
-        icon: LucideIcons.crosshair,
+    SettingsSectionId.plateSolving => page(
         keywords: const [
           'astap',
           'astrometry',
@@ -312,10 +281,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const PlateSolvingSettings(),
       ),
-    SettingsSectionId.autofocus => SettingsSectionDef(
-        id: id,
-        label: t('settingsAutofocus'),
-        icon: LucideIcons.focus,
+    SettingsSectionId.autofocus => page(
         keywords: const [
           'focus',
           'hfr',
@@ -330,10 +296,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const AutofocusMergedSettings(),
       ),
-    SettingsSectionId.calibration => SettingsSectionDef(
-        id: id,
-        label: t('settingsCalibration'),
-        icon: LucideIcons.sliders,
+    SettingsSectionId.calibration => page(
         keywords: const [
           'flats',
           'darks',
@@ -349,10 +312,7 @@ SettingsSectionDef _sectionDef(
         build: (context) => const CalibrationSettingsRedirect(),
         opensIn: 'Darkroom',
       ),
-    SettingsSectionId.imaging => SettingsSectionDef(
-        id: id,
-        label: t('settingsImaging'),
-        icon: LucideIcons.camera,
+    SettingsSectionId.imaging => page(
         keywords: const [
           'exposure',
           'gain',
@@ -364,10 +324,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const ImagingSettings(),
       ),
-    SettingsSectionId.adaptiveExposure => SettingsSectionDef(
-        id: id,
-        label: t('settingsAdaptiveExposure'),
-        icon: LucideIcons.sun,
+    SettingsSectionId.adaptiveExposure => page(
         keywords: const [
           'auto exposure',
           'sky background',
@@ -377,10 +334,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const AdaptiveExposureSettings(),
       ),
-    SettingsSectionId.imageGrading => SettingsSectionDef(
-        id: id,
-        label: t('settingsImageGrading'),
-        icon: LucideIcons.star,
+    SettingsSectionId.imageGrading => page(
         keywords: const [
           'hfr',
           'eccentricity',
@@ -391,10 +345,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const ImageGradingSettings(),
       ),
-    SettingsSectionId.annotations => SettingsSectionDef(
-        id: id,
-        label: t('settingsAnnotations'),
-        icon: LucideIcons.tag,
+    SettingsSectionId.annotations => page(
         keywords: const [
           'labels',
           'overlay',
@@ -405,10 +356,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const AnnotationSettingsPage(),
       ),
-    SettingsSectionId.catalogs => SettingsSectionDef(
-        id: id,
-        label: t('settingsCatalogs'),
-        icon: LucideIcons.database,
+    SettingsSectionId.catalogs => page(
         keywords: const [
           'messier',
           'ngc',
@@ -419,10 +367,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const CatalogSettingsScreen(),
       ),
-    SettingsSectionId.sequencer => SettingsSectionDef(
-        id: id,
-        label: t('settingsSequencer'),
-        icon: LucideIcons.listOrdered,
+    SettingsSectionId.sequencer => page(
         keywords: const [
           'sequence',
           'automation',
@@ -433,10 +378,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const SequencerSettings(),
       ),
-    SettingsSectionId.preflight => SettingsSectionDef(
-        id: id,
-        label: t('settingsPreflight'),
-        icon: LucideIcons.clipboardCheck,
+    SettingsSectionId.preflight => page(
         keywords: const [
           'preflight',
           'checklist',
@@ -446,10 +388,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const PreflightSettings(),
       ),
-    SettingsSectionId.weatherSafety => SettingsSectionDef(
-        id: id,
-        label: t('settingsWeatherSafety'),
-        icon: LucideIcons.cloudSun,
+    SettingsSectionId.weatherSafety => page(
         keywords: const [
           'clouds',
           'rain',
@@ -461,10 +400,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const WeatherSafetySettings(),
       ),
-    SettingsSectionId.adaptiveConditions => SettingsSectionDef(
-        id: id,
-        label: t('settingsAdaptiveConditions'),
-        icon: LucideIcons.cloud,
+    SettingsSectionId.adaptiveConditions => page(
         keywords: const [
           'seeing',
           'transparency',
@@ -474,10 +410,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const AdaptiveConditionsSettings(),
       ),
-    SettingsSectionId.endOfNightCalibration => SettingsSectionDef(
-        id: id,
-        label: 'End-of-night calibration',
-        icon: LucideIcons.moonStar,
+    SettingsSectionId.endOfNightCalibration => page(
         keywords: const [
           'darks',
           'bias',
@@ -492,10 +425,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const EndOfNightCalibrationSettings(),
       ),
-    SettingsSectionId.darkroom => SettingsSectionDef(
-        id: id,
-        label: 'Night-end automation',
-        icon: LucideIcons.sparkles,
+    SettingsSectionId.darkroom => page(
         keywords: const [
           'darkroom',
           'autopilot',
@@ -513,10 +443,7 @@ SettingsSectionDef _sectionDef(
         build: (context) => const DarkroomAutopilotSettings(),
         opensIn: 'Darkroom',
       ),
-    SettingsSectionId.delivery => SettingsSectionDef(
-        id: id,
-        label: 'Delivery',
-        icon: LucideIcons.send,
+    SettingsSectionId.delivery => page(
         keywords: const [
           'delivery',
           'destination',
@@ -531,10 +458,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const DeliverySettings(),
       ),
-    SettingsSectionId.science => SettingsSectionDef(
-        id: id,
-        label: t('settingsScience'),
-        icon: LucideIcons.flaskConical,
+    SettingsSectionId.science => page(
         keywords: const [
           'photometry',
           'astrometry',
@@ -545,10 +469,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const ScienceSettingsPage(),
       ),
-    SettingsSectionId.observationLog => SettingsSectionDef(
-        id: id,
-        label: t('settingsObservationLog'),
-        icon: LucideIcons.bookOpen,
+    SettingsSectionId.observationLog => page(
         keywords: const [
           'log',
           'journal',
@@ -558,10 +479,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const ObservationLogSettings(),
       ),
-    SettingsSectionId.observingLists => SettingsSectionDef(
-        id: id,
-        label: t('settingsObservingLists'),
-        icon: LucideIcons.list,
+    SettingsSectionId.observingLists => page(
         keywords: const [
           'target list',
           'wishlist',
@@ -571,10 +489,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const ObservingListsSettings(),
       ),
-    SettingsSectionId.notifications => SettingsSectionDef(
-        id: id,
-        label: t('settingsNotifications'),
-        icon: LucideIcons.bell,
+    SettingsSectionId.notifications => page(
         keywords: const [
           'alerts',
           'push',
@@ -590,10 +505,7 @@ SettingsSectionDef _sectionDef(
         // resolves here and the page surfaces both — no second stack needed.
         build: (context) => const NotificationSettings(),
       ),
-    SettingsSectionId.integrations => SettingsSectionDef(
-        id: id,
-        label: t('settingsIntegrations'),
-        icon: LucideIcons.puzzle,
+    SettingsSectionId.integrations => page(
         keywords: const [
           'plugins',
           'discord',
@@ -604,10 +516,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const IntegrationsSettings(),
       ),
-    SettingsSectionId.remoteAccess => SettingsSectionDef(
-        id: id,
-        label: t('settingsRemoteAccess'),
-        icon: LucideIcons.globe,
+    SettingsSectionId.remoteAccess => page(
         keywords: const [
           'remote control',
           'imaging computer',
@@ -627,10 +536,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const RemoteAccessSettings(),
       ),
-    SettingsSectionId.logs => SettingsSectionDef(
-        id: id,
-        label: t('settingsLogs'),
-        icon: LucideIcons.fileText,
+    SettingsSectionId.logs => page(
         keywords: const [
           'log viewer',
           'diagnostics',
@@ -640,10 +546,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const LogViewer(),
       ),
-    SettingsSectionId.backup => SettingsSectionDef(
-        id: id,
-        label: 'Backup & restore',
-        icon: LucideIcons.archive,
+    SettingsSectionId.backup => page(
         keywords: const [
           'backup',
           'restore',
@@ -655,10 +558,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const BackupScreen(),
       ),
-    SettingsSectionId.updates => SettingsSectionDef(
-        id: id,
-        label: 'Appliance updates',
-        icon: LucideIcons.downloadCloud,
+    SettingsSectionId.updates => page(
         keywords: const [
           'update',
           'ota',
@@ -670,10 +570,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const UpdateSettings(),
       ),
-    SettingsSectionId.rigCatalogs => SettingsSectionDef(
-        id: id,
-        label: 'Appliance catalogs',
-        icon: LucideIcons.library,
+    SettingsSectionId.rigCatalogs => page(
         keywords: const [
           'catalog',
           'plate solve',
@@ -685,10 +582,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const RigCatalogSettings(),
       ),
-    SettingsSectionId.capturedImages => SettingsSectionDef(
-        id: id,
-        label: 'Captured images',
-        icon: LucideIcons.image,
+    SettingsSectionId.capturedImages => page(
         keywords: const [
           'gallery',
           'images',
@@ -700,10 +594,7 @@ SettingsSectionDef _sectionDef(
         ],
         build: (context) => const CapturedImagesSettings(),
       ),
-    SettingsSectionId.replayDebug => SettingsSectionDef(
-        id: id,
-        label: t('settingsReplayDebug'),
-        icon: LucideIcons.bug,
+    SettingsSectionId.replayDebug => page(
         keywords: const [
           'replay',
           'debug',
