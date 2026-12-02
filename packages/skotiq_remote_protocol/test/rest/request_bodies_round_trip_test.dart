@@ -1037,6 +1037,53 @@ void main() {
     );
   });
 
+  test(
+    'predictive-focus config, end-of-night start and update-channel bodies',
+    () {
+      expectRoundTrip(
+        const PredictiveAfConfigUpdate(
+          enabled: true,
+          minSamplesForTrust: 5,
+          highConfidenceThreshold: 0.8,
+          lowConfidenceThreshold: 0.4,
+          minCorrectionFactor: 0.5,
+          driftThresholdSteps: 100,
+          driftRunsBeforeWarn: 3,
+        ).toJson(),
+        PredictiveAfConfigUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const EndOfNightStartRequest(retake: true).toJson(),
+        EndOfNightStartRequest.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const UpdateChannelRequest(channel: 'beta').toJson(),
+        UpdateChannelRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    },
+  );
+
+  test('a low threshold above the high one is refused before later fields', () {
+    expect(
+      () => PredictiveAfConfigUpdate.fromBody(
+        const RequestBody({
+          'highConfidenceThreshold': 0.6,
+          'lowConfidenceThreshold': 0.8,
+        }),
+      ),
+      throwsA(
+        isA<BadRequestError>().having(
+          (e) => e.field,
+          'field',
+          'lowConfidenceThreshold',
+        ),
+      ),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

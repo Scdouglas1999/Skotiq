@@ -446,3 +446,16 @@ DateTime _wireTimestamp(String raw) =>
       expected: 'ISO-8601 timestamp',
       message: 'timestamp must be a valid ISO-8601 timestamp',
     ));
+
+/// The update channel a `UpdateApi` write names in its body, when the query
+/// does not name one.
+class UpdateChannelRequest {
+  const UpdateChannelRequest({this.channel});
+
+  final String? channel;
+
+  Map<String, Object?> toJson() => {'channel': ?channel};
+
+  factory UpdateChannelRequest.fromBody(RequestBody body) =>
+      UpdateChannelRequest(channel: body.optionalString('channel'));
+}

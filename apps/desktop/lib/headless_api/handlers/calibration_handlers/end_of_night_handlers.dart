@@ -90,7 +90,11 @@ extension CalibrationEndOfNightHandlers on CalibrationHandlers {
   Future<Response> handleStartEndOfNight(Request request) async {
     _logInfo('[API] POST /api/calibration/end-of-night/start');
     final retake =
-        optionalBool(await readJsonObjectOrEmpty(request), 'retake') ?? false;
+        (await readBodyOrEmpty(
+          request,
+          EndOfNightStartRequest.fromBody,
+        )).retake ??
+        false;
     final service = container.read(endOfNightCalibrationProvider.notifier);
     if (service.isRunning) {
       return jsonConflict({

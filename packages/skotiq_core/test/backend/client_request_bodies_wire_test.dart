@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart' show LightFrameContext;
+import 'package:skotiq_core/services.dart' show PredictiveAfConfig;
 import 'package:skotiq_remote_protocol/wire_models.dart';
 
 void main() {
@@ -23,4 +24,15 @@ void main() {
     );
     expect(body.toJson(), context.toJson());
   });
+
+  test(
+    'the predictive-focus config a client sends is the body the host reads',
+    () {
+      const config = PredictiveAfConfig();
+      final body = PredictiveAfConfigUpdate.fromBody(
+        RequestBody(config.toJson()),
+      );
+      expect(body.toJson(), config.toJson());
+    },
+  );
 }

@@ -307,3 +307,17 @@ class DefectMapBuildRequest {
         darkFramesDirectory: body.optionalString('darkFramesDirectory'),
       );
 }
+
+/// `CalibrationApi.startEndOfNight`: start the end-of-night calibration;
+/// with [retake] it also takes the sets the library already holds (the
+/// host reads false when absent).
+class EndOfNightStartRequest {
+  const EndOfNightStartRequest({this.retake});
+
+  final bool? retake;
+
+  Map<String, Object?> toJson() => {'retake': ?retake};
+
+  factory EndOfNightStartRequest.fromBody(RequestBody body) =>
+      EndOfNightStartRequest(retake: body.optionalBool('retake'));
+}

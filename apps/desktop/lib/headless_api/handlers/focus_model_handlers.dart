@@ -104,54 +104,15 @@ class FocusModelHandlers implements RouteSource {
 
   Future<Response> handleUpdatePredictiveConfig(Request request) async {
     _logInfo('[API] POST /api/focus-model/predictive/config');
-    final payload = await readJsonObject(request);
-    final high = requireDouble(
-      payload,
-      'highConfidenceThreshold',
-      min: 0.5,
-      max: 1,
-    );
-    final low = requireDouble(
-      payload,
-      'lowConfidenceThreshold',
-      min: 0,
-      max: 0.9,
-    );
-    if (low > high) {
-      throw BadRequestError(
-        field: 'lowConfidenceThreshold',
-        expected: 'number_lte_high_threshold',
-        message: 'Low-confidence threshold must not exceed the high threshold',
-      );
-    }
+    final body = await readBody(request, PredictiveAfConfigUpdate.fromBody);
     final config = PredictiveAfConfig(
-      enabled: requireBool(payload, 'enabled'),
-      minSamplesForTrust: requireInt(
-        payload,
-        'minSamplesForTrust',
-        min: 3,
-        max: 50,
-      ),
-      highConfidenceThreshold: high,
-      lowConfidenceThreshold: low,
-      minCorrectionFactor: requireDouble(
-        payload,
-        'minCorrectionFactor',
-        min: 0,
-        max: 1,
-      ),
-      driftThresholdSteps: requireInt(
-        payload,
-        'driftThresholdSteps',
-        min: 20,
-        max: 2000,
-      ),
-      driftRunsBeforeWarn: requireInt(
-        payload,
-        'driftRunsBeforeWarn',
-        min: 1,
-        max: 20,
-      ),
+      enabled: body.enabled,
+      minSamplesForTrust: body.minSamplesForTrust,
+      highConfidenceThreshold: body.highConfidenceThreshold,
+      lowConfidenceThreshold: body.lowConfidenceThreshold,
+      minCorrectionFactor: body.minCorrectionFactor,
+      driftThresholdSteps: body.driftThresholdSteps,
+      driftRunsBeforeWarn: body.driftRunsBeforeWarn,
     );
     await _predictiveAf.updateConfig(config);
     return jsonOk({'status': 'updated', 'config': config.toJson()});
