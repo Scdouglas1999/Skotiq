@@ -1331,4 +1331,29 @@ void main() {
       isNull,
     );
   });
+
+  test('atlas region body', () {
+    for (final body in [
+      const AtlasRegionCreateRequest(
+        name: 'M31',
+        centerRaDeg: 10.7,
+        centerDecDeg: 41.3,
+        radiusDeg: 2,
+      ),
+      const AtlasRegionCreateRequest(
+        name: 'M31',
+        centerRaDeg: 10.7,
+        centerDecDeg: 41.3,
+        radiusDeg: 2,
+        kind: 'target',
+        targetId: 9,
+      ),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        AtlasRegionCreateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+  });
 }

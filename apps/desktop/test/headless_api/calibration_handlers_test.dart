@@ -449,11 +449,7 @@ void main() {
               (
                 handlers.handleDeleteDarkGroup,
                 {...group, 'gain': -1, 'deleteFiles': 'maybe'},
-                badField(
-                  'gain',
-                  'number',
-                  message: 'Value must be >= 0.0',
-                ),
+                badField('gain', 'number', message: 'Value must be >= 0.0'),
               ),
               (
                 handlers.handleDeleteDarkGroup,
@@ -487,6 +483,61 @@ void main() {
         }
       },
     );
+
+    test('a refused sequencer defect-map body names the first field', () async {
+      const apply = {
+        'cameraId': 'cam',
+        'width': 10,
+        'height': 10,
+        'sensorTemperatureCelsius': -10,
+        'enabled': true,
+      };
+      final cases = <(Map<String, Object?>, Object?)>[
+        (
+          {...apply, 'width': 0, 'method': 'x'},
+          badField('width', 'number', message: 'Value must be >= 1.0'),
+        ),
+        (
+          {...apply, 'sensorTemperatureCelsius': 101, 'enabled': 'x'},
+          badField(
+            'sensorTemperatureCelsius',
+            'number',
+            message: 'Value must be <= 100.0',
+          ),
+        ),
+        (
+          {...apply, 'method': 'blur', 'kernelDiameter': 4},
+          badField(
+            'method',
+            'one_of:median,mean,gaussian',
+            error: 'Invalid request',
+          ),
+        ),
+        (
+          {...apply, 'method': 'mean', 'kernelDiameter': 4},
+          badField('kernelDiameter', 'one_of:3,5,7', error: 'Invalid request'),
+        ),
+        (
+          {...apply, 'method': 'mean', 'kernelDiameter': 5},
+          badField('saveOriginal', 'boolean'),
+        ),
+      ];
+      for (final (body, answer) in cases) {
+        expect(
+          await refusalOf(
+            handlers.handleApplyDefectMapToSequencer(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/x'),
+                body: jsonEncode(body),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
 
     test('POST find-match returns 404 when nothing matches', () async {
       final response = await translateHandlerErrors(
