@@ -94,7 +94,7 @@ void main() {
     );
 
     expect(find.text('Solving frame 4'), findsOneWidget);
-    expect(find.text('Frame 4'), findsOneWidget);
+    expect(find.textContaining('no frame solved'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

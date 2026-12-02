@@ -114,11 +114,12 @@ PolarRunActivityView polarStepActivityView(
     ),
     now,
   );
-  // A step's report does not carry when the last frame solved.
+  // A step's report does not carry when the last frame solved, and its
+  // label already names the frame.
   return (
     label: view.label,
     timer: view.timer,
-    detail: adjusting ? 'Frame ${report.iteration}' : null,
+    detail: null,
     failed: view.failed,
   );
 }
