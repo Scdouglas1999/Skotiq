@@ -1883,19 +1883,28 @@ impl MeridianFlipExecutor {
         } = crate::instructions::sample_post_settle_rms(&ctx.run.device_ops, &stop)
             .await
             .map_err(|()| "Abort requested while validating post-flip guiding RMS".to_string())?;
-        if sample_count > 0 && max_rms > rms_ceiling {
-            let problem = format!(
+        let problem = if sample_count == 0 {
+            Some(
+                "Post-flip guiding RMS could not be checked: the guider gave no guide samples"
+                    .to_string(),
+            )
+        } else if max_rms > rms_ceiling {
+            Some(format!(
                 "Post-flip guiding RMS too high: {max_rms:.2}px (limit {rms_ceiling:.2}px)"
-            );
-            // How well a guiding guider tracks is a judgment: the operator is
+            ))
+        } else {
+            None
+        };
+        if let Some(problem) = problem {
+            // How well a locked guider tracks is a judgment: the operator is
             // told and the run images on, as after Start Guiding.
             if crate::triggers::stops_on_quality_problems(ctx.run.trigger_state.as_ref()).await {
                 return Err(problem);
             }
             self.notify_quality_problem(ctx, &format!("{problem}. Imaging continues."));
-        }
-        if sample_count == 0 {
-            return Err("Post-flip guiding could not be verified".into());
+            if sample_count == 0 {
+                return Ok(());
+            }
         }
 
         tracing::info!(
@@ -2575,6 +2584,9 @@ mod tests {
         guider_rms_total: Mutex<Option<f64>>,
         /// Status reads that report an empty RMS window (0) before the RMS.
         guider_empty_reads: AtomicI32,
+        /// Status reads answered before every later one fails; `None`
+        /// answers all.
+        guider_status_answers: Mutex<Option<u32>>,
         /// Slewing reads left before a commanded slew reads as done; each
         /// slew that moves the mount reports slewing once.
         slewing_reads_left: AtomicI32,
@@ -2886,6 +2898,14 @@ mod tests {
         }
 
         async fn guider_get_status(&self) -> DeviceResult<GuidingStatus> {
+            if let Some(left) = self.state.guider_status_answers.lock().unwrap().as_mut() {
+                if *left == 0 {
+                    return Err(crate::device_ops::DeviceError::Timeout(
+                        "guider status".to_string(),
+                    ));
+                }
+                *left -= 1;
+            }
             Ok(GuidingStatus {
                 is_guiding: !self.state.guider_stopped.load(Ordering::Relaxed),
                 stop_reason: None,
@@ -5831,6 +5851,47 @@ mod tests {
         // Two empty reads two seconds apart, then the lock; the RMS check
         // samples three times two seconds apart.
         assert_eq!(started.elapsed(), std::time::Duration::from_secs(10));
+    }
+
+    /// A guider that locked after the flip and then answers no RMS sample
+    /// cannot be judged: the operator is told there were no guide samples
+    /// and the flip goes on, unless quality problems stop the run.
+    #[tokio::test(start_paused = true)]
+    async fn post_flip_guiding_with_no_guide_samples_notifies_and_goes_on() {
+        for stops in [false, true] {
+            let state = Arc::new(MockDeviceOpsState::default());
+            *state.guider_status_answers.lock().unwrap() = Some(1);
+            let (event_tx, mut events) = tokio::sync::broadcast::channel(16);
+            let mut run = RunShared::new(Arc::new(MockDeviceOps::new(state.clone())));
+            run.event_tx = Some(event_tx);
+            let mut executor = TestExecutor::in_run(
+                MeridianFlipConfig {
+                    settle_time: 0.0,
+                    ..Default::default()
+                },
+                run,
+            );
+            let ctx = if stops {
+                make_ctx_stopping_on_quality_problems(&state)
+            } else {
+                make_ctx(&state)
+            };
+            let result = executor.restart_guider(&ctx).await;
+            let mut notices = Vec::new();
+            while let Ok(event) = events.try_recv() {
+                notices.push(format!("{event:?}"));
+            }
+            let problem =
+                "Post-flip guiding RMS could not be checked: the guider gave no guide samples";
+            let told = notices.iter().any(|n| n.contains(problem));
+            if stops {
+                assert_eq!(result, Err(problem.to_string()));
+                assert!(!told, "{notices:?}");
+            } else {
+                assert_eq!(result, Ok(()));
+                assert!(told, "{notices:?}");
+            }
+        }
     }
 
     /// Post-flip guiding over the RMS ceiling is a quality problem: the
