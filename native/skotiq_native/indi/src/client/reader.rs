@@ -16,12 +16,11 @@ impl IndiClient {
         epoch: u64,
         connection_epoch: Arc<AtomicU64>,
     ) {
-        while let Some(cmd) = rx.recv().await {
-            let write_result = async {
-                writer.write_all(cmd.as_bytes()).await?;
-                writer.write_all(b"\n").await
-            }
-            .await;
+        while let Some(mut cmd) = rx.recv().await {
+            // One write per command: a server reads a command whose newline
+            // arrives in a later segment only once that segment lands.
+            cmd.push('\n');
+            let write_result = writer.write_all(cmd.as_bytes()).await;
 
             if let Err(e) = write_result {
                 if connection_epoch.load(Ordering::SeqCst) != epoch {

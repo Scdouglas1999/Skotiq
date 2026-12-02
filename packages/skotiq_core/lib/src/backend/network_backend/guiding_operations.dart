@@ -97,8 +97,14 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
         time: settleTime,
         timeout: settleTimeout,
       ).toJson(),
+      timeout: _settleWait(settleTimeout) + guideCalibrationAllowance,
     );
   }
+
+  /// The host answers a start or a dither once its guider settled, or once
+  /// [settleTimeout] seconds ran out.
+  Duration _settleWait(double settleTimeout) =>
+      requestTimeout + Duration(milliseconds: (settleTimeout * 1000).ceil());
 
   @override
   Future<void> guiderStopGuiding() async {
@@ -124,6 +130,7 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
           timeout: settleTimeout,
         ),
       ).toJson(),
+      timeout: _settleWait(settleTimeout),
     );
   }
 

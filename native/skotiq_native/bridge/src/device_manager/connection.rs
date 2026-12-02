@@ -315,10 +315,7 @@ impl DeviceManager {
                 last_successful_comm: None,
                 heartbeat_deferred_at: None,
                 heartbeat_active: false,
-                desired_cooler: None,
-                held_camera_state: None,
-                held_tracking: None,
-                declared_mount_frame: None,
+                held: Default::default(),
             },
         );
     }
@@ -491,7 +488,7 @@ impl DeviceManager {
             let mut devices = self.devices.write().await;
             if let Some(dev) = devices.get_mut(device_id) {
                 dev.connection_state = ConnectionState::Connecting;
-                dev.held_tracking
+                dev.held.mount().and_then(|mount| mount.tracking)
             } else {
                 None
             }

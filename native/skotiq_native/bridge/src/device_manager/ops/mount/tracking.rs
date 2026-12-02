@@ -10,16 +10,14 @@ impl DeviceManager {
     ) -> Result<(), DeviceOpError> {
         let result = self.mount_set_tracking_dispatch(device_id, enabled).await;
 
-        // Record the commanded tracking state so an unplanned reconnect (USB /
-        // serial yank mid-run) can re-apply it. A mount that comes back from a
-        // reconnect is parked / not tracking; without this the sequence would
-        // "resume" while the mount sits still. Only record on success so a
-        // failed command does not clobber the last known good desired state.
+        // A reconnect keeps the tracking last commanded; a failed command
+        // leaves the record alone.
         if result.is_ok() {
             let mut devices = self.devices.write().await;
             if let Some(dev) = devices.get_mut(device_id) {
-                let held = dev.held_tracking;
-                dev.held_tracking = Some(crate::device_manager::HeldTracking {
+                let mount = dev.held.mount_mut();
+                let held = mount.tracking;
+                mount.tracking = Some(crate::device_manager::HeldTracking {
                     tracking: enabled,
                     rate: held.and_then(|held| held.rate),
                     at_home: held.and_then(|held| held.at_home),
@@ -94,7 +92,7 @@ impl DeviceManager {
             let mut devices = self.devices.write().await;
             if let Some(held) = devices
                 .get_mut(device_id)
-                .and_then(|dev| dev.held_tracking.as_mut())
+                .and_then(|dev| dev.held.mount_mut().tracking.as_mut())
             {
                 held.rate = Some(rate);
             }

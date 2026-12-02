@@ -1241,6 +1241,52 @@ async fn test_writer_task_clean_shutdown_leaves_connected_untouched() {
     assert!(connected.load(Ordering::SeqCst));
 }
 
+#[tokio::test]
+async fn a_command_and_its_newline_go_out_in_one_write() {
+    use std::pin::Pin;
+    use std::task::{Context, Poll};
+
+    #[derive(Default)]
+    struct RecordingWriter(Vec<Vec<u8>>);
+    impl tokio::io::AsyncWrite for RecordingWriter {
+        fn poll_write(
+            mut self: Pin<&mut Self>,
+            _cx: &mut Context<'_>,
+            buf: &[u8],
+        ) -> Poll<std::io::Result<usize>> {
+            self.0.push(buf.to_vec());
+            Poll::Ready(Ok(buf.len()))
+        }
+        fn poll_flush(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+            Poll::Ready(Ok(()))
+        }
+        fn poll_shutdown(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+            Poll::Ready(Ok(()))
+        }
+    }
+
+    let connected = Arc::new(AtomicBool::new(true));
+    let (tx, rx) = mpsc::channel::<String>(4);
+    tx.send("<newNumberVector device=\"Mount\" name=\"TELESCOPE_TIMED_GUIDE_NS\"/>".into())
+        .await
+        .unwrap();
+    tx.send("<getProperties/>".into()).await.unwrap();
+    drop(tx);
+
+    let mut writer = RecordingWriter::default();
+    let epoch = Arc::new(AtomicU64::new(1));
+    IndiClient::writer_task(&mut writer, rx, connected, 1, epoch).await;
+
+    assert_eq!(
+        writer.0,
+        vec![
+            b"<newNumberVector device=\"Mount\" name=\"TELESCOPE_TIMED_GUIDE_NS\"/>\n".to_vec(),
+            b"<getProperties/>\n".to_vec(),
+        ],
+        "each command must reach the socket with its newline in a single write"
+    );
+}
+
 /// A port that refuses connections: bind, read the port, drop the listener.
 async fn refusing_port() -> u16 {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

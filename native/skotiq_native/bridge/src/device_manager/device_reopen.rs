@@ -126,9 +126,11 @@ impl DeviceManager {
         let current = {
             let devices = self.devices.read().await;
             match devices.get(device_id) {
-                Some(dev) if dev.info.device_type == DeviceKind::Camera => {
-                    dev.held_camera_state.unwrap_or_default()
-                }
+                Some(dev) if dev.info.device_type == DeviceKind::Camera => dev
+                    .held
+                    .camera()
+                    .and_then(|camera| camera.state)
+                    .unwrap_or_default(),
                 _ => return,
             }
         };
@@ -138,7 +140,7 @@ impl DeviceManager {
             return;
         }
         if let Some(dev) = self.devices.write().await.get_mut(device_id) {
-            dev.held_camera_state = Some(next);
+            dev.held.camera_mut().state = Some(next);
         }
     }
 
@@ -389,12 +391,15 @@ impl DeviceManager {
         let Some(dev) = devices.get_mut(device_id) else {
             return;
         };
-        let Some(held) = dev.held_camera_state.as_mut() else {
+        let Some(camera) = dev.held.camera.as_mut() else {
+            return;
+        };
+        let Some(held) = camera.state.as_mut() else {
             return;
         };
         if let Some((at, running)) = held.cooler_off.take() {
             if at.elapsed() <= FOR_THE_DISCONNECT {
-                dev.desired_cooler = Some(running);
+                camera.desired_cooler = Some(running);
             }
         }
     }
@@ -430,10 +435,13 @@ impl DeviceManager {
         let (commanded, held) = {
             let devices = self.devices.read().await;
             match devices.get(device_id) {
-                Some(dev) => (
-                    dev.desired_cooler,
-                    dev.held_camera_state.unwrap_or_default(),
-                ),
+                Some(dev) => {
+                    let camera = dev.held.camera();
+                    (
+                        camera.and_then(|camera| camera.desired_cooler),
+                        camera.and_then(|camera| camera.state).unwrap_or_default(),
+                    )
+                }
                 None => return false,
             }
         };

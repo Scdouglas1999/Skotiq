@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:shelf/shelf.dart';
 
@@ -46,7 +47,19 @@ class GuidingHandlers implements RouteSource {
   Future<void>? _startDrain;
   bool _stopInFlight = false;
 
-  GuidingHandlers(this.container);
+  GuidingHandlers(this.container, {Future<GuideSettle> Function()? savedSettle})
+    : _savedSettle = savedSettle;
+
+  final Future<GuideSettle> Function()? _savedSettle;
+
+  /// The operator's saved guide settings, once they have been read from the
+  /// database (until then the provider holds the declared defaults).
+  Future<GuideSettle> _saved() async {
+    final load = _savedSettle;
+    if (load != null) return load();
+    await container.read(sequencerDefaultsProvider.notifier).ensureLoaded();
+    return container.read(guideSettleProvider);
+  }
 
   /// Upper bound for a guide-star crop edge (pixels). The built-in guider clamps
   /// the crop to the frame, but PHD2's `get_star_image` (min 15, default 32)
@@ -264,7 +277,7 @@ class GuidingHandlers implements RouteSource {
   Future<Response> handleGuiderStartGuiding(Request request) async {
     _logInfo('[API] POST /api/guider/start-guiding');
     final payload = await readJsonObject(request);
-    final settle = _readSettle(payload);
+    final settle = _readSettle(payload, await _saved());
 
     final backend = container.read(guidingBackendProvider);
     await _runStart(
@@ -301,19 +314,20 @@ class GuidingHandlers implements RouteSource {
   Future<Response> handleGuiderDither(Request request) async {
     _logInfo('[API] POST /api/guider/dither');
     final payload = await readJsonObject(request);
-    final amount = optionalDouble(payload, 'amount') ?? 5.0;
+    final saved = await _saved();
+    final amount = optionalDouble(payload, 'amount') ?? saved.ditherPixels;
     if (!amount.isFinite || amount < 0.1 || amount > 100) {
       throw BadRequestError(
         field: 'amount',
         expected: 'finite number from 0.1 to 100',
       );
     }
-    final settle = _readSettle(payload);
+    final settle = _readSettle(payload, saved);
 
     final backend = container.read(guidingBackendProvider);
     await backend.guiderDither(
       amount: amount,
-      raOnly: optionalBool(payload, 'raOnly') ?? false,
+      raOnly: optionalBool(payload, 'raOnly') ?? saved.ditherRaOnly,
       settlePixels: settle.pixels,
       settleTime: settle.time,
       settleTimeout: settle.timeout,
@@ -437,12 +451,15 @@ class GuidingHandlers implements RouteSource {
     return jsonOk({"status": "ok"});
   }
 
+  /// The settle a request asks for; a value it omits is the saved one.
   ({double pixels, double time, double timeout}) _readSettle(
     Map<String, dynamic> payload,
+    GuideSettle saved,
   ) {
-    final pixels = optionalDouble(payload, 'settlePixels') ?? 1.0;
-    final time = optionalDouble(payload, 'settleTime') ?? 10.0;
-    final requestedTimeout = optionalDouble(payload, 'settleTimeout') ?? 60.0;
+    final pixels = optionalDouble(payload, 'settlePixels') ?? saved.pixels;
+    final time = optionalDouble(payload, 'settleTime') ?? saved.seconds;
+    final requestedTimeout =
+        optionalDouble(payload, 'settleTimeout') ?? saved.timeoutSeconds;
     if (!pixels.isFinite || pixels < 0.05 || pixels > 20) {
       throw BadRequestError(
         field: 'settlePixels',

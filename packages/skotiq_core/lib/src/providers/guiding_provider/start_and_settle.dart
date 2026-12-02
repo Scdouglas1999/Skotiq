@@ -1,10 +1,5 @@
 part of '../guiding_provider.dart';
 
-/// What a start of guiding gets on top of the settle timeout before it
-/// fails: calibration can precede the first settle. One figure for every
-/// caller that waits for the settle.
-const Duration guideCalibrationAllowance = Duration(seconds: 300);
-
 /// Starts guiding through [guider] and completes once [events] reports that
 /// the guider settled.
 ///

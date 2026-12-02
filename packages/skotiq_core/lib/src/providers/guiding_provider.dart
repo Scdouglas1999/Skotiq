@@ -10,6 +10,7 @@ import '../backend/remote_host.dart';
 import '../models/backend/event_types.dart' as core_events;
 import '../backend/network_backend.dart';
 import '../backend/skotiq_backend.dart';
+import '../backend/roles/guiding_backend.dart' show guideCalibrationAllowance;
 import '../models/equipment/equipment_models.dart';
 import '../models/phd2_models.dart';
 import '../services/device_exceptions.dart';

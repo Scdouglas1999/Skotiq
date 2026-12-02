@@ -342,7 +342,10 @@ async fn a_reconnect_refused_at_the_old_id_follows_the_camera_to_its_new_id() {
             "the old id is not retried for the camera that left it"
         );
         assert_eq!(
-            devices[SIM_GUIDE_CAMERA_ID].desired_cooler,
+            devices[SIM_GUIDE_CAMERA_ID]
+                .held
+                .camera()
+                .and_then(|camera| camera.desired_cooler),
             Some((true, Some(-10.0)))
         );
     }

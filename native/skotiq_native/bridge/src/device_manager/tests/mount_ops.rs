@@ -19,10 +19,7 @@ async fn register_sim_mount(manager: &DeviceManager, device_id: &str) {
             last_successful_comm: None,
             heartbeat_deferred_at: None,
             heartbeat_active: false,
-            desired_cooler: None,
-            held_camera_state: None,
-            held_tracking: None,
-            declared_mount_frame: None,
+            held: Default::default(),
         },
     );
 }
@@ -141,10 +138,7 @@ async fn test_mount_get_status_uses_ascom_can_park() {
             last_successful_comm: None,
             heartbeat_deferred_at: None,
             heartbeat_active: false,
-            desired_cooler: None,
-            held_camera_state: None,
-            held_tracking: None,
-            declared_mount_frame: None,
+            held: Default::default(),
         },
     );
 

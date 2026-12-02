@@ -35,6 +35,14 @@ class _PHD2Settings extends AppSettingsNotifier {
   );
 }
 
+const _savedSettle = GuideSettle(
+  pixels: 0.8,
+  seconds: 5,
+  timeoutSeconds: 45,
+  ditherPixels: 3,
+  ditherRaOnly: true,
+);
+
 void main() {
   group('GuidingHandlers', () {
     late ProviderContainer container;
@@ -42,7 +50,10 @@ void main() {
 
     setUp(() {
       container = ProviderContainer();
-      handlers = GuidingHandlers(container);
+      handlers = GuidingHandlers(
+        container,
+        savedSettle: () async => _savedSettle,
+      );
     });
 
     tearDown(() {
@@ -143,8 +154,11 @@ void main() {
           ],
         );
         addTearDown(hostContainer.dispose);
-        final response = await GuidingHandlers(hostContainer)
-            .handleGuiderGetStatus(
+        final response =
+            await GuidingHandlers(
+              hostContainer,
+              savedSettle: () async => _savedSettle,
+            ).handleGuiderGetStatus(
               Request('GET', Uri.parse('http://localhost/api/guider/status')),
             );
         final body = jsonDecode(await response.readAsString()) as Map;
@@ -178,8 +192,11 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final response = await GuidingHandlers(hostContainer)
-          .handleGuiderGetStatus(
+      final response =
+          await GuidingHandlers(
+            hostContainer,
+            savedSettle: () async => _savedSettle,
+          ).handleGuiderGetStatus(
             Request('GET', Uri.parse('http://localhost/api/guider/status')),
           );
       final body = jsonDecode(await response.readAsString()) as Map;
@@ -219,7 +236,10 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final handlers = GuidingHandlers(hostContainer);
+      final handlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
 
       final status =
           jsonDecode(
@@ -282,7 +302,10 @@ void main() {
         );
         addTearDown(hostContainer.dispose);
 
-        final handlers = GuidingHandlers(hostContainer);
+        final handlers = GuidingHandlers(
+          hostContainer,
+          savedSettle: () async => _savedSettle,
+        );
         final response =
             await errorTranslationMiddleware(
               logError: (_, {fields}) {},
@@ -319,7 +342,10 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final handlers = GuidingHandlers(hostContainer);
+      final handlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
 
       for (final paused in [true, false]) {
         final response = await handlers.handleGuiderSetPaused(
@@ -370,7 +396,10 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final hostHandlers = GuidingHandlers(hostContainer);
+      final hostHandlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
 
       final response = await hostHandlers.handlePhd2Connect(
         Request(
@@ -425,7 +454,10 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final hostHandlers = GuidingHandlers(hostContainer);
+      final hostHandlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
       final start = hostHandlers.handleGuiderStartGuiding(
         Request(
           'POST',
@@ -449,6 +481,86 @@ void main() {
       await stop;
       verify(() => backend.guiderStopGuiding()).called(1);
     });
+
+    group('a request that omits values takes the saved guide settings', () {
+      late _MockBackend backend;
+      late GuidingHandlers hostHandlers;
+
+      setUp(() {
+        backend = _MockBackend();
+        when(
+          () => backend.eventStream,
+        ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
+        when(
+          () => backend.guiderStartGuiding(
+            settlePixels: any(named: 'settlePixels'),
+            settleTime: any(named: 'settleTime'),
+            settleTimeout: any(named: 'settleTimeout'),
+          ),
+        ).thenAnswer((_) async {});
+        when(
+          () => backend.guiderDither(
+            amount: any(named: 'amount'),
+            raOnly: any(named: 'raOnly'),
+            settlePixels: any(named: 'settlePixels'),
+            settleTime: any(named: 'settleTime'),
+            settleTimeout: any(named: 'settleTimeout'),
+          ),
+        ).thenAnswer((_) async {});
+        final hostContainer = ProviderContainer(
+          overrides: [
+            backendProvider.overrideWith(
+              (ref) => _FixedBackendNotifier(ref, backend),
+            ),
+          ],
+        );
+        addTearDown(hostContainer.dispose);
+        hostHandlers = GuidingHandlers(
+          hostContainer,
+          savedSettle: () async => _savedSettle,
+        );
+      });
+
+      test('start guiding', () async {
+        final response = await hostHandlers.handleGuiderStartGuiding(
+          Request(
+            'POST',
+            Uri.parse('http://localhost/api/guider/start-guiding'),
+            body: jsonEncode(<String, Object?>{}),
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.ok);
+        verify(
+          () => backend.guiderStartGuiding(
+            settlePixels: 0.8,
+            settleTime: 5,
+            settleTimeout: 45,
+          ),
+        ).called(1);
+      });
+
+      test('dither', () async {
+        final response = await hostHandlers.handleGuiderDither(
+          Request(
+            'POST',
+            Uri.parse('http://localhost/api/guider/dither'),
+            body: jsonEncode(<String, Object?>{}),
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.ok);
+        verify(
+          () => backend.guiderDither(
+            amount: 3,
+            raOnly: true,
+            settlePixels: 0.8,
+            settleTime: 5,
+            settleTimeout: 45,
+          ),
+        ).called(1);
+      });
+    });
   });
 
   // Fail-closed semantic validation of the GET/query endpoints: a supplied but
@@ -469,7 +581,10 @@ void main() {
           ),
         ],
       );
-      handlers = GuidingHandlers(container);
+      handlers = GuidingHandlers(
+        container,
+        savedSettle: () async => _savedSettle,
+      );
     });
 
     tearDown(() => container.dispose());
@@ -604,7 +719,10 @@ void main() {
           ),
         ],
       );
-      handlers = GuidingHandlers(container);
+      handlers = GuidingHandlers(
+        container,
+        savedSettle: () async => _savedSettle,
+      );
     });
 
     tearDown(() => container.dispose());
