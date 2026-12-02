@@ -30,8 +30,8 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         if (linked) ...[
           const MachineSectionHeader(
             SettingsMachine.imagingComputer,
-            note: 'Plate solving, framing and annotation of the rig\'s '
-                'frames use these.',
+            note: 'Sky search from linked phones and browsers, and the '
+                'photometry of the rig\'s frames, use these.',
           ),
           const HostCatalogsSection(),
           const SizedBox(height: 32),
