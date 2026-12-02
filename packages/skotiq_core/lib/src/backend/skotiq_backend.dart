@@ -12,6 +12,7 @@ import 'roles/sequencer_backend.dart';
 // stay on the skotiq_backend import path.
 export 'package:skotiq_bridge/skotiq_bridge.dart'
     show
+        PlateSolveFailure,
         PlateSolveResult,
         CameraRecommendedSettings,
         FitsReadResult,

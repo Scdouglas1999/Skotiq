@@ -406,6 +406,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide dco_decode_box_autoadd_pier_side(dynamic raw);
 
   @protected
+  PlateSolveFailure dco_decode_box_autoadd_plate_solve_failure(dynamic raw);
+
+  @protected
   PlateSolverPreference dco_decode_box_autoadd_plate_solver_preference(
     dynamic raw,
   );
@@ -917,6 +920,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide? dco_decode_opt_box_autoadd_pier_side(dynamic raw);
 
   @protected
+  PlateSolveFailure? dco_decode_opt_box_autoadd_plate_solve_failure(
+    dynamic raw,
+  );
+
+  @protected
   PolarAlignActivity? dco_decode_opt_box_autoadd_polar_align_activity(
     dynamic raw,
   );
@@ -959,6 +967,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PierSide dco_decode_pier_side(dynamic raw);
+
+  @protected
+  PlateSolveFailure dco_decode_plate_solve_failure(dynamic raw);
 
   @protected
   PlateSolveResult dco_decode_plate_solve_result(dynamic raw);
@@ -1561,6 +1572,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PierSide sse_decode_box_autoadd_pier_side(SseDeserializer deserializer);
+
+  @protected
+  PlateSolveFailure sse_decode_box_autoadd_plate_solve_failure(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlateSolverPreference sse_decode_box_autoadd_plate_solver_preference(
@@ -2190,6 +2206,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide? sse_decode_opt_box_autoadd_pier_side(SseDeserializer deserializer);
 
   @protected
+  PlateSolveFailure? sse_decode_opt_box_autoadd_plate_solve_failure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PolarAlignActivity? sse_decode_opt_box_autoadd_polar_align_activity(
     SseDeserializer deserializer,
   );
@@ -2238,6 +2259,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PierSide sse_decode_pier_side(SseDeserializer deserializer);
+
+  @protected
+  PlateSolveFailure sse_decode_plate_solve_failure(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlateSolveResult sse_decode_plate_solve_result(SseDeserializer deserializer);
@@ -2972,6 +2998,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_pier_side(PierSide raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return wire.cst_new_box_autoadd_pier_side(cst_encode_pier_side(raw));
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_plate_solve_failure(
+    PlateSolveFailure raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return wire.cst_new_box_autoadd_plate_solve_failure(
+      cst_encode_plate_solve_failure(raw),
+    );
   }
 
   @protected
@@ -3847,6 +3883,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_pier_side(PierSide? raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw == null ? ffi.nullptr : cst_encode_box_autoadd_pier_side(raw);
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_plate_solve_failure(
+    PlateSolveFailure? raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null
+        ? ffi.nullptr
+        : cst_encode_box_autoadd_plate_solve_failure(raw);
   }
 
   @protected
@@ -7062,6 +7108,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.field_height = cst_encode_f_64(apiObj.fieldHeight);
     wireObj.solve_time_secs = cst_encode_f_64(apiObj.solveTimeSecs);
     wireObj.error = cst_encode_opt_String(apiObj.error);
+    wireObj.failure = cst_encode_opt_box_autoadd_plate_solve_failure(
+      apiObj.failure,
+    );
     wireObj.cd1_1 = cst_encode_f_64(apiObj.cd11);
     wireObj.cd1_2 = cst_encode_f_64(apiObj.cd12);
     wireObj.cd2_1 = cst_encode_f_64(apiObj.cd21);
@@ -8398,6 +8447,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int cst_encode_pier_side(PierSide raw);
 
   @protected
+  int cst_encode_plate_solve_failure(PlateSolveFailure raw);
+
+  @protected
   int cst_encode_polar_align_activity(PolarAlignActivity raw);
 
   @protected
@@ -8967,6 +9019,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_pier_side(
     PierSide self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_plate_solve_failure(
+    PlateSolveFailure self,
     SseSerializer serializer,
   );
 
@@ -9793,6 +9851,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_plate_solve_failure(
+    PlateSolveFailure? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_polar_align_activity(
     PolarAlignActivity? self,
     SseSerializer serializer,
@@ -9848,6 +9912,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_pier_side(PierSide self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plate_solve_failure(
+    PlateSolveFailure self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_plate_solve_result(
@@ -18814,6 +18884,18 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_pier_side = _cst_new_box_autoadd_pier_sidePtr
       .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_plate_solve_failure(int value) {
+    return _cst_new_box_autoadd_plate_solve_failure(value);
+  }
+
+  late final _cst_new_box_autoadd_plate_solve_failurePtr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solve_failure',
+      );
+  late final _cst_new_box_autoadd_plate_solve_failure =
+      _cst_new_box_autoadd_plate_solve_failurePtr
+          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
+
   ffi.Pointer<wire_cst_plate_solver_preference>
   cst_new_box_autoadd_plate_solver_preference() {
     return _cst_new_box_autoadd_plate_solver_preference();
@@ -24299,6 +24381,8 @@ final class wire_cst_plate_solve_result extends ffi.Struct {
   external double solve_time_secs;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> error;
+
+  external ffi.Pointer<ffi.Int32> failure;
 
   @ffi.Double()
   external double cd1_1;

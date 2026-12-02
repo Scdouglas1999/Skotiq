@@ -506,9 +506,9 @@ fn verify_solver_with_timeout(
     })?;
     program.arg("--help");
     let output = run_solver_command(program, timeout_secs, "plate-solver verification").map_err(
-        |message| SolverVerifyError::Execution {
+        |error| SolverVerifyError::Execution {
             path: path.to_path_buf(),
-            message,
+            message: error.message,
         },
     )?;
 
@@ -967,6 +967,7 @@ impl AstapSolver {
             None => {
                 return PlateSolveResult {
                     success: false,
+                    failure: Some(skotiq_imaging::PlateSolveFailure::SolverNotInstalled),
                     error: Some("ASTAP not found".to_string()),
                     solve_time_secs: 0.0,
                     ..Default::default()
@@ -981,6 +982,7 @@ impl AstapSolver {
             Err(error) => {
                 return PlateSolveResult {
                     success: false,
+                    failure: Some(skotiq_imaging::PlateSolveFailure::Other),
                     error: Some(error),
                     solve_time_secs: start.elapsed().as_secs_f64(),
                     ..Default::default()
@@ -999,6 +1001,7 @@ impl AstapSolver {
             Err(e) => {
                 return PlateSolveResult {
                     success: false,
+                    failure: Some(skotiq_imaging::PlateSolveFailure::LaunchFailed),
                     error: Some(format!("Failed to launch ASTAP at {:?}: {}", astap_path, e)),
                     solve_time_secs: start.elapsed().as_secs_f64(),
                     ..Default::default()
@@ -1023,7 +1026,8 @@ impl AstapSolver {
             Err(error) => {
                 return PlateSolveResult {
                     success: false,
-                    error: Some(error),
+                    failure: Some(error.failure),
+                    error: Some(error.message),
                     solve_time_secs: start.elapsed().as_secs_f64(),
                     ..Default::default()
                 }
@@ -1061,6 +1065,7 @@ impl AstapSolver {
             );
             return PlateSolveResult {
                 success: false,
+                failure: Some(skotiq_imaging::PlateSolveFailure::Other),
                 error: Some(format!(
                     "ASTAP exited with status {}: {}",
                     exit_code, detail
@@ -1125,6 +1130,7 @@ impl AstapSolver {
                         // `scratch` removes the artifacts as it drops.
                         return PlateSolveResult {
                             success: false,
+                            failure: Some(astap_failure(&ini_reason)),
                             error: Some(msg),
                             solve_time_secs: solve_time,
                             ..Default::default()
@@ -1153,6 +1159,7 @@ impl AstapSolver {
                     tracing::error!("{}", msg);
                     PlateSolveResult {
                         success: false,
+                        failure: Some(skotiq_imaging::PlateSolveFailure::NoSolutionFile),
                         error: Some(msg),
                         solve_time_secs: solve_time,
                         ..Default::default()
@@ -1180,6 +1187,7 @@ impl AstapSolver {
         tracing::error!("{}", msg);
         PlateSolveResult {
             success: false,
+            failure: Some(skotiq_imaging::PlateSolveFailure::NoSolutionFile),
             error: Some(msg),
             solve_time_secs: solve_time,
             ..Default::default()
@@ -1203,6 +1211,7 @@ impl AstapSolver {
             }
             Err(err) => PlateSolveResult {
                 success: false,
+                failure: Some(skotiq_imaging::PlateSolveFailure::NoSolutionFile),
                 error: Some(err.to_string()),
                 solve_time_secs: solve_time,
                 ..Default::default()
@@ -1361,6 +1370,7 @@ fn parse_wcs_file_with_image_size(
         field_height,
         success: true,
         error: None,
+        failure: None,
         solve_time_secs: solve_time,
         cd1_1,
         cd1_2,
@@ -1462,6 +1472,7 @@ fn parse_astap_ini_inner(
         field_height: 0.0,
         success: true,
         error: None,
+        failure: None,
         solve_time_secs: solve_time,
         ..Default::default()
     })
@@ -1585,6 +1596,7 @@ fn solve_with_external_config(
             if config.astap_path.is_none() {
                 return PlateSolveResult {
                     success: false,
+                    failure: Some(skotiq_imaging::PlateSolveFailure::SolverNotInstalled),
                     error: Some("ASTAP is selected but is not available".to_string()),
                     solve_time_secs: start.elapsed().as_secs_f64(),
                     ..Default::default()
@@ -1596,6 +1608,7 @@ fn solve_with_external_config(
             let Some(astrometry_path) = config.astrometry_path.as_deref() else {
                 return PlateSolveResult {
                     success: false,
+                    failure: Some(skotiq_imaging::PlateSolveFailure::SolverNotInstalled),
                     error: Some(
                         "Astrometry.net is selected but solve-field is not available".to_string(),
                     ),
@@ -1674,11 +1687,37 @@ struct SolverCommandOutput {
 }
 
 /// Run a solver, killing it (and all it started) after `timeout_secs`.
+/// Why a solver run gave no output to read, and its words.
+#[derive(Debug)]
+struct SolverRunError {
+    failure: skotiq_imaging::PlateSolveFailure,
+    message: String,
+}
+
+impl SolverRunError {
+    fn new(failure: skotiq_imaging::PlateSolveFailure, message: String) -> Self {
+        Self { failure, message }
+    }
+}
+
+/// ASTAP's reason for an unsolved frame, as its `.ini` states it.
+fn astap_failure(reason: &str) -> skotiq_imaging::PlateSolveFailure {
+    let reason = reason.to_ascii_lowercase();
+    if ["not enough stars", "too few stars", "no stars"]
+        .iter()
+        .any(|words| reason.contains(words))
+    {
+        skotiq_imaging::PlateSolveFailure::TooFewStars
+    } else {
+        skotiq_imaging::PlateSolveFailure::NoMatch
+    }
+}
+
 fn run_solver_command(
     program: Program,
     timeout_secs: u32,
     label: &str,
-) -> Result<SolverCommandOutput, String> {
+) -> Result<SolverCommandOutput, SolverRunError> {
     let limit = std::time::Duration::from_secs(u64::from(timeout_secs));
     match program.output_within(limit) {
         Ok(Finished::Exited(output)) => Ok(SolverCommandOutput {
@@ -1688,10 +1727,19 @@ fn run_solver_command(
         }),
         Ok(Finished::TimedOut) => {
             tracing::error!("{label} timed out after {timeout_secs} seconds; it was terminated");
-            Err(format!("{label} timed out after {timeout_secs} seconds"))
+            Err(SolverRunError::new(
+                skotiq_imaging::PlateSolveFailure::TimedOut,
+                format!("{label} timed out after {timeout_secs} seconds"),
+            ))
         }
-        Ok(Finished::Stopped) => Err(format!("{label} was stopped")),
-        Err(error) => Err(format!("Failed to launch {label}: {error}")),
+        Ok(Finished::Stopped) => Err(SolverRunError::new(
+            skotiq_imaging::PlateSolveFailure::Other,
+            format!("{label} was stopped"),
+        )),
+        Err(error) => Err(SolverRunError::new(
+            skotiq_imaging::PlateSolveFailure::LaunchFailed,
+            format!("Failed to launch {label}: {error}"),
+        )),
     }
 }
 
@@ -1756,6 +1804,7 @@ fn solve_with_astrometry(
         Err(error) => {
             return PlateSolveResult {
                 success: false,
+                failure: Some(skotiq_imaging::PlateSolveFailure::Other),
                 error: Some(error),
                 solve_time_secs: start.elapsed().as_secs_f64(),
                 ..Default::default()
@@ -1771,6 +1820,7 @@ fn solve_with_astrometry(
         if let Err(error) = fs::remove_file(&wcs_path) {
             return PlateSolveResult {
                 success: false,
+                failure: Some(skotiq_imaging::PlateSolveFailure::Other),
                 error: Some(format!(
                     "Failed to remove stale astrometry.net WCS output {:?}: {}",
                     wcs_path, error
@@ -1788,7 +1838,12 @@ fn solve_with_astrometry(
         args
     );
     let output = match Program::new(astrometry_path)
-        .map_err(|error| format!("Failed to launch astrometry.net solve-field: {error}"))
+        .map_err(|error| {
+            SolverRunError::new(
+                skotiq_imaging::PlateSolveFailure::LaunchFailed,
+                format!("Failed to launch astrometry.net solve-field: {error}"),
+            )
+        })
         .and_then(|mut program| {
             program.args(args);
             run_solver_command(program, timeout_secs, "astrometry.net solve-field")
@@ -1797,7 +1852,8 @@ fn solve_with_astrometry(
         Err(error) => {
             return PlateSolveResult {
                 success: false,
-                error: Some(error),
+                failure: Some(error.failure),
+                error: Some(error.message),
                 solve_time_secs: start.elapsed().as_secs_f64(),
                 ..Default::default()
             }
@@ -1817,6 +1873,7 @@ fn solve_with_astrometry(
         };
         return PlateSolveResult {
             success: false,
+            failure: Some(skotiq_imaging::PlateSolveFailure::NoMatch),
             error: Some(format!("astrometry.net solve-field failed: {}", detail)),
             solve_time_secs: solve_time,
             ..Default::default()
@@ -1827,6 +1884,7 @@ fn solve_with_astrometry(
         Ok(result) => result,
         Err(error) => PlateSolveResult {
             success: false,
+            failure: Some(skotiq_imaging::PlateSolveFailure::NoSolutionFile),
             error: Some(error.to_string()),
             solve_time_secs: solve_time,
             ..Default::default()
@@ -1840,6 +1898,7 @@ pub const NO_SOLVER_GUIDANCE: &str = "No supported external plate solver is conf
 fn external_solver_unavailable(start: std::time::Instant) -> PlateSolveResult {
     PlateSolveResult {
         success: false,
+        failure: Some(skotiq_imaging::PlateSolveFailure::SolverNotInstalled),
         error: Some(NO_SOLVER_GUIDANCE.to_string()),
         solve_time_secs: start.elapsed().as_secs_f64(),
         ..Default::default()
@@ -1961,7 +2020,8 @@ mod tests {
         let result = super::run_solver_command(program, 1, "test solver");
 
         assert!(
-            matches!(&result, Err(message) if message == "test solver timed out after 1 seconds"),
+            matches!(&result, Err(error) if error.message == "test solver timed out after 1 seconds"
+                && error.failure == skotiq_imaging::PlateSolveFailure::TimedOut),
             "{:?}",
             result.as_ref().err()
         );

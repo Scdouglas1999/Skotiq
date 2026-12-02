@@ -368,9 +368,30 @@ class AnnotationService {
     return null;
   }
 
-  /// Convert a raw plate-solve error string into a user-facing description
-  /// with actionable advice.
-  String _describePlateSolveFailure(String? raw) {
+  /// Convert a failed plate solve into a user-facing description with
+  /// actionable advice: by the solver's [failure] where it says why, else
+  /// from its words.
+  String _describePlateSolveFailure(
+    String? raw, {
+    PlateSolveFailure? failure,
+  }) {
+    switch (failure) {
+      case PlateSolveFailure.solverNotInstalled:
+        return 'Plate solver not installed \u2014 install ASTAP or configure a solver in Settings';
+      case PlateSolveFailure.timedOut:
+        return 'Solver timed out \u2014 try a longer timeout, shorter exposure, or add coordinate hints from mount';
+      case PlateSolveFailure.launchFailed:
+        return 'Could not launch plate solver \u2014 verify the solver path in Settings';
+      case PlateSolveFailure.tooFewStars:
+        return 'Too few stars found \u2014 increase exposure time or check focus';
+      case PlateSolveFailure.noMatch:
+        return 'No pattern match \u2014 try a longer exposure, verify focus, or widen the search radius';
+      case PlateSolveFailure.noSolutionFile:
+        return 'Solver did not produce a solution file \u2014 check ASTAP logs for details';
+      case PlateSolveFailure.other:
+      case null:
+        break;
+    }
     if (raw == null || raw.isEmpty) return 'Unknown plate solve error';
 
     final lower = raw.toLowerCase();

@@ -101,6 +101,26 @@ pub struct SipWcs {
     pub bp_coeffs: Vec<f64>,
 }
 
+/// Why a solve produced no solution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlateSolveFailure {
+    /// No solver is installed, or the chosen one is not available.
+    SolverNotInstalled,
+    /// The solver ran past its time limit and was stopped.
+    TimedOut,
+    /// The solver could not be started.
+    LaunchFailed,
+    /// The solver found too few stars in the frame.
+    TooFewStars,
+    /// The solver ran and matched no part of the sky.
+    NoMatch,
+    /// The solver said it solved but left no readable solution file.
+    NoSolutionFile,
+    /// Anything else: the frame could not be prepared, the solver exited
+    /// with an error.
+    Other,
+}
+
 /// One solve, referenced at the frame center: `ra`/`dec` are the solution's
 /// reference point (`CRVAL`) with the center pixel as its reference pixel, and
 /// the CD matrix and SIP polynomials are those about that pixel. Every solver
@@ -123,6 +143,8 @@ pub struct PlateSolveResult {
     pub field_height: f64,
     pub success: bool,
     pub error: Option<String>,
+    /// Why the solve failed; `None` for a solution.
+    pub failure: Option<PlateSolveFailure>,
     /// Time taken to solve in seconds
     pub solve_time_secs: f64,
     /// Raw CD matrix (deg/pixel) as read from the WCS — the full anisotropic

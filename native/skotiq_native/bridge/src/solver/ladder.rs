@@ -142,7 +142,10 @@ pub(super) async fn solve_ladder(
     // Without a solver every rung fails the same way at once; the answer is
     // that there is none, not a list of searches that never ran.
     if !skotiq_platesolve::is_solver_available() {
-        return Ok(empty_solve_result(skotiq_platesolve::NO_SOLVER_GUIDANCE));
+        return Ok(empty_solve_result(
+            skotiq_imaging::PlateSolveFailure::SolverNotInstalled,
+            skotiq_platesolve::NO_SOLVER_GUIDANCE,
+        ));
     }
     let total = f64::from(validate_solver_timeout(timeout_secs)?);
     if !std::path::Path::new(file_path).exists() {
@@ -250,7 +253,12 @@ where
 
         // Everything failed. The operator gets the list, because a bare "plate
         // solve failed" against a stale hint reads as "solving is broken".
-        let mut result = last.unwrap_or_else(|| empty_solve_result("No solve was attempted"));
+        let mut result = last.unwrap_or_else(|| {
+            empty_solve_result(
+                skotiq_imaging::PlateSolveFailure::Other,
+                "No solve was attempted",
+            )
+        });
         result.success = false;
         result.error = Some(match hint {
             Some(hint) => format!(
@@ -285,10 +293,14 @@ fn rung_timeout(secs: f64) -> u32 {
 
 /// A failed result with nothing measured in it, for the case where no solver
 /// ever ran.
-pub(super) fn empty_solve_result(error: &str) -> PlateSolveResult {
+pub(super) fn empty_solve_result(
+    failure: skotiq_imaging::PlateSolveFailure,
+    error: &str,
+) -> PlateSolveResult {
     PlateSolveResult {
         success: false,
         error: Some(error.to_string()),
+        failure: Some(failure),
         ..PlateSolveResult::default()
     }
 }
@@ -519,7 +531,10 @@ mod tests {
             coalesced_solve(&key, "test", || async {
                 runs.fetch_add(1, AtomicOrdering::SeqCst);
                 finish.notified().await;
-                let mut escalated = empty_solve_result("first rung failed");
+                let mut escalated = empty_solve_result(
+                    skotiq_imaging::PlateSolveFailure::NoMatch,
+                    "first rung failed",
+                );
                 escalated.success = true;
                 escalated.error = None;
                 escalated.ra = 42.0;
