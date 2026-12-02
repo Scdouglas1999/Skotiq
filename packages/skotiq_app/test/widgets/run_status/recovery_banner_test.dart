@@ -172,6 +172,31 @@ void main() {
       expect(weather!.snoozes.single.$1, const Duration(minutes: 30));
     });
 
+    testWidgets('says how long the recovery has been going, while attempting',
+        (tester) async {
+      final backend = _SpyBackend();
+      final recovery = RecoveryStatus(
+        startedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 3)),
+        cause: RecoveryCause.guideStarLost(),
+        lastAttemptAt: DateTime.now().toUtc(),
+        attemptCount: 2,
+        maxAttempts: 9,
+        retryIntervalSecs: 600,
+        maxDurationSecs: 5400,
+        phase: RecoveryPhase.attempting,
+        lastError: null,
+      );
+      await tester.pumpWidget(_harness(
+        backend: backend,
+        recovery: recovery,
+        child: const RunDashboardRecoveryBanner(),
+      ));
+      await tester.pump();
+
+      expect(find.textContaining('for 3m'), findsOneWidget);
+      expect(find.textContaining('attempting now'), findsOneWidget);
+    });
+
     testWidgets('hides itself when no recovery is in flight', (tester) async {
       final backend = _SpyBackend();
       await tester.pumpWidget(_harness(
