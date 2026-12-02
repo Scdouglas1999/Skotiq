@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_match_panel.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show RemoteCalibrationBacklogGroup;
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_panel.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_settings_panel.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_tab.dart';
@@ -386,6 +388,49 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('a linked client lists what waits on the imaging computer',
+      (tester) async {
+    final rig = await _rig();
+    await pumpAppScreen(
+      tester,
+      const SingleChildScrollView(child: CalibrationWaitingPanel()),
+      database: rig.database,
+      settle: false,
+      extraOverrides: [
+        hostCalibrationBacklogProvider.overrideWithValue(
+          () async => [
+            RemoteCalibrationBacklogGroup(
+              key: 'flat|L|100|10|1x1|2026-12-01',
+              kind: 'flat',
+              filter: 'L',
+              gain: 100,
+              offset: 10,
+              binX: 1,
+              binY: 1,
+              night: '2026-12-01',
+              lastCapturedAt: DateTime.utc(2026, 12, 2, 4, 30),
+              frameIds: const [7, 8, 9],
+              buildable: true,
+              missingFiles: 0,
+              scheduled: true,
+            ),
+          ],
+        ),
+        calibrationBacklogProvider.overrideWith(
+          (ref) => CalibrationBacklogNotifier(ref, remote: true),
+        ),
+      ],
+    );
+    await _settle(tester);
+
+    expect(find.text('Flat L'), findsOneWidget);
+    expect(find.text('3 frames'), findsOneWidget);
+    expect(find.text('Builds at night end'), findsOneWidget);
+    expect(
+        find.textContaining('built on the imaging computer'), findsOneWidget);
+    expect(find.widgetWithText(SkotiqButton, 'Build'), findsNothing);
   });
 
   group('layout', () {

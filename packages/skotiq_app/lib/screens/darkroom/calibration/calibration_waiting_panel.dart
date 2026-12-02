@@ -4,6 +4,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show RemoteCalibrationBacklogGroup;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'calibration_panel.dart';
@@ -33,10 +35,13 @@ class CalibrationWaitingPanel extends ConsumerWidget {
 
     return CalibrationSection(
       title: 'Waiting to be built',
-      note:
-          'Select Night end only for flats taken with the intended optical setup. '
-          'They will be built after darks and bias, before the matching lights. '
-          'Gain and offset below describe the captured flat files, not your light-frame presets.',
+      // The night-end choice is made where the frames are.
+      note: state.remote
+          ? 'Captured darks, bias and flats on the imaging computer that have '
+              'no master yet.'
+          : 'Select Night end only for flats taken with the intended optical setup. '
+              'They will be built after darks and bias, before the matching lights. '
+              'Gain and offset below describe the captured flat files, not your light-frame presets.',
       actions: [
         if (buildable > 1)
           SkotiqButton(
@@ -49,7 +54,7 @@ class CalibrationWaitingPanel extends ConsumerWidget {
           icon: LucideIcons.refreshCw,
           tooltip: 'Look again',
           size: IconButtonSize.sm,
-          onPressed: state.remote ? null : notifier.refresh,
+          onPressed: notifier.refresh,
         ),
       ],
       child: Column(
@@ -81,15 +86,7 @@ class CalibrationWaitingPanel extends ConsumerWidget {
     List<CalibrationBacklogGroup> groups,
     CalibrationBacklogNotifier notifier,
   ) {
-    if (state.remote) {
-      return const [
-        CalibrationEmpty(
-          'Calibration frames are built on the imaging computer. Open the '
-          'Darkroom there to build them.',
-          icon: LucideIcons.server,
-        ),
-      ];
-    }
+    if (state.remote) return _hostBody(state, notifier);
     final error = state.groups.error;
     if (error != null && !state.groups.hasValue) {
       return [
@@ -139,6 +136,143 @@ class CalibrationWaitingPanel extends ConsumerWidget {
       );
     }
     return out;
+  }
+}
+
+/// A linked client lists what waits on the imaging computer; it is built
+/// there.
+List<Widget> _hostBody(
+  CalibrationBacklogState state,
+  CalibrationBacklogNotifier notifier,
+) {
+  const builtThere = CalibrationEmpty(
+    'Calibration frames are built on the imaging computer. Open the '
+    'Darkroom there to build them.',
+    icon: LucideIcons.server,
+  );
+  final hostGroups = state.hostGroups;
+  final error = hostGroups.error;
+  if (error != null && !hostGroups.hasValue) {
+    return [
+      _ErrorLine(
+        message: 'Could not read the imaging computer\'s calibration frames: '
+            '${userFacingError(error)}',
+        onRetry: notifier.refresh,
+      ),
+    ];
+  }
+  final groups = hostGroups.valueOrNull;
+  if (groups == null) {
+    return const [
+      Padding(
+        padding: EdgeInsets.symmetric(vertical: SkotiqTokens.spaceXl),
+        child: Center(child: SkotiqSpinner(size: 20)),
+      ),
+    ];
+  }
+  if (groups.isEmpty) return const [builtThere];
+  final out = <Widget>[builtThere];
+  String? night;
+  for (var i = 0; i < groups.length; i++) {
+    final g = groups[i];
+    if (g.night != night) {
+      night = g.night;
+      out.add(CalibrationOverline('Night of ${_nightLabel(g.night)}'));
+    }
+    final next = i + 1 < groups.length ? groups[i + 1] : null;
+    out.add(
+      _HostGroupRow(group: g, last: next == null || next.night != g.night),
+    );
+  }
+  return out;
+}
+
+/// One group waiting on the imaging computer, read-only.
+class _HostGroupRow extends StatelessWidget {
+  const _HostGroupRow({required this.group, required this.last});
+
+  final RemoteCalibrationBacklogGroup group;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.skotiqColors;
+    final kind = CalibrationFrameKind.values
+        .where((k) => k.name == group.kind)
+        .firstOrNull;
+    final title = switch (kind) {
+      CalibrationFrameKind.dark => 'Dark',
+      CalibrationFrameKind.bias => 'Bias',
+      CalibrationFrameKind.flat => 'Flat ${group.filter ?? 'no filter'}',
+      null => group.kind,
+    };
+    final settings = [
+      if (group.gain != null) 'gain ${group.gain}',
+      if (group.offset != null) 'offset ${group.offset}',
+      'bin ${group.binX}x${group.binY}',
+    ].join(' · ');
+    final frames = group.frameIds.length;
+    final notes = [
+      if (group.scheduled) 'Builds at night end',
+      if (group.missingFiles > 0)
+        '${group.missingFiles} of $frames frames are not on the imaging '
+            'computer',
+      if (!group.buildable && group.missingFiles == 0)
+        'Not enough frames for a master yet',
+    ];
+    return CalibrationRow(
+      last: last,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (kind != null) ...[
+                _KindMark(kind: kind),
+                const SizedBox(width: SkotiqTokens.spaceMd),
+              ],
+              Text(
+                title,
+                style: SkotiqTypography.labelStrong.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: SkotiqTokens.spaceMd),
+              Expanded(
+                child: Text(
+                  settings,
+                  style: SkotiqTypography.monoSm.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: SkotiqTokens.spaceMd),
+              Text(
+                '$frames frames',
+                style: SkotiqTypography.bodySm.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          if (notes.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(
+                top: SkotiqTokens.spaceXs,
+                left: kind == null ? 0 : 14 + SkotiqTokens.spaceMd,
+              ),
+              child: Text(
+                notes.join(' · '),
+                style: SkotiqTypography.caption.copyWith(
+                  color: colors.textMuted,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 

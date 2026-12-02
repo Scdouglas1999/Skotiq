@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show RemoteCalibrationBacklogGroup;
 import '../database/database.dart';
 import '../services/calibration/calibration_frame_groups.dart';
 import 'host_role.dart';
@@ -17,6 +19,14 @@ final _backlogOnAnotherMachineProvider = hostRoleProvider<bool>(
   here: (_) => false,
   linked: (_, _) => true,
 );
+
+/// Reads the linked host's backlog; null when the frames are on this machine
+/// or no host is linked.
+final hostCalibrationBacklogProvider =
+    hostRoleProvider<Future<List<RemoteCalibrationBacklogGroup>> Function()?>(
+      here: (_) => null,
+      linked: (_, host) => host.calibrationBacklog,
+    );
 
 final calibrationBacklogProvider =
     StateNotifierProvider<CalibrationBacklogNotifier, CalibrationBacklogState>(
@@ -52,6 +62,7 @@ class CalibrationBacklogState {
     this.builds = const {},
     this.remote = false,
     this.scheduled = const {},
+    this.hostGroups = const AsyncValue.loading(),
   });
 
   final AsyncValue<List<CalibrationBacklogGroup>> groups;
@@ -64,15 +75,21 @@ class CalibrationBacklogState {
   final bool remote;
   final Set<String> scheduled;
 
+  /// On a linked client, the host's groups that wait, to show; this app
+  /// builds none of them.
+  final AsyncValue<List<RemoteCalibrationBacklogGroup>> hostGroups;
+
   CalibrationBacklogState copyWith({
     AsyncValue<List<CalibrationBacklogGroup>>? groups,
     Map<String, CalibrationBuildStatus>? builds,
     Set<String>? scheduled,
+    AsyncValue<List<RemoteCalibrationBacklogGroup>>? hostGroups,
   }) => CalibrationBacklogState(
     groups: groups ?? this.groups,
     builds: builds ?? this.builds,
     remote: remote,
     scheduled: scheduled ?? this.scheduled,
+    hostGroups: hostGroups ?? this.hostGroups,
   );
 }
 
@@ -84,9 +101,8 @@ class CalibrationBacklogNotifier
     : super(CalibrationBacklogState(remote: remote)) {
     if (remote) {
       state = state.copyWith(groups: const AsyncValue.data([]));
-    } else {
-      refresh();
     }
+    refresh();
   }
 
   final Ref _ref;
@@ -98,7 +114,7 @@ class CalibrationBacklogNotifier
       _ref.read(calibrationBacklogServiceProvider);
 
   Future<void> refresh() async {
-    if (state.remote) return;
+    if (state.remote) return _refreshHost();
     if (!state.groups.hasValue) {
       state = state.copyWith(groups: const AsyncValue.loading());
     }
@@ -113,6 +129,25 @@ class CalibrationBacklogNotifier
     } catch (e, st) {
       if (!mounted) return;
       state = state.copyWith(groups: AsyncValue.error(e, st));
+    }
+  }
+
+  Future<void> _refreshHost() async {
+    final read = _ref.read(hostCalibrationBacklogProvider);
+    if (read == null) {
+      state = state.copyWith(hostGroups: const AsyncValue.data([]));
+      return;
+    }
+    if (!state.hostGroups.hasValue) {
+      state = state.copyWith(hostGroups: const AsyncValue.loading());
+    }
+    try {
+      final groups = await read();
+      if (!mounted) return;
+      state = state.copyWith(hostGroups: AsyncValue.data(groups));
+    } catch (e, st) {
+      if (!mounted) return;
+      state = state.copyWith(hostGroups: AsyncValue.error(e, st));
     }
   }
 
