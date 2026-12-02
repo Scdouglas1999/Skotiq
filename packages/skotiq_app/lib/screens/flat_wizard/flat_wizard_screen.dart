@@ -19,6 +19,7 @@ import 'widgets/flat_wizard_panel.dart';
 import 'widgets/flat_wizard_split_view.dart';
 import 'widgets/flat_preview_panel.dart';
 import 'widgets/save_path_dialog.dart';
+import '../../widgets/flat_frame_count_input.dart';
 import '../../widgets/sensitivity_field.dart';
 
 part 'flat_wizard_screen/capture_mode_controls.dart';
