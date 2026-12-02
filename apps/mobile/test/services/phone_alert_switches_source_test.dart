@@ -6,6 +6,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart' show PushNotificationConfig;
 import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_mobile/services/mobile_sequence_hooks.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show DevicePushPreferences;
 
 void main() {
   test('before the host store is read, the phone store silences nothing', () {
@@ -41,6 +43,33 @@ void main() {
         NotificationCategory.meridianFlipPerformed,
         readsHostStore: true,
         settings: const AppSettingsState(notifyOnMeridianFlip: false),
+      ),
+      isFalse,
+    );
+  });
+  test("the host's row for this phone mutes its own alerts too", () {
+    const muted = DevicePushPreferences(muteGuidingLost: true);
+    expect(
+      phoneAlertAllowed(
+        NotificationCategory.guidingLost,
+        readsHostStore: true,
+        device: muted,
+      ),
+      isFalse,
+    );
+    expect(
+      phoneAlertAllowed(
+        NotificationCategory.weatherUnsafe,
+        readsHostStore: true,
+        device: muted,
+      ),
+      isTrue,
+    );
+    expect(
+      phoneAlertAllowed(
+        NotificationCategory.weatherUnsafe,
+        readsHostStore: true,
+        device: const DevicePushPreferences(enabled: false),
       ),
       isFalse,
     );

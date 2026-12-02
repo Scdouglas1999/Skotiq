@@ -64,6 +64,34 @@ class HostNotifications extends _HostDomain {
     return notificationResultFromJson(response);
   }
 
+  /// The per-device alert switches the host keeps for this client's paired
+  /// [deviceId]: the cellular pushes it sends and this phone's own alerts both
+  /// obey them. A device with no row reads as every alert on.
+  Future<DevicePushPreferences> getDevicePushPreferences(
+    String deviceId,
+  ) async {
+    final response = await _get(
+      PushApi.getPreferences,
+      query: {'deviceId': deviceId},
+    );
+    return DevicePushPreferencesBody.fromJson(response).preferences;
+  }
+
+  /// Replace the per-device alert switches the host keeps for [deviceId].
+  Future<DevicePushPreferences> updateDevicePushPreferences(
+    String deviceId,
+    DevicePushPreferences preferences,
+  ) async {
+    final response = await _put(
+      PushApi.putPreferences,
+      body: DevicePushPreferencesBody(
+        deviceId: deviceId,
+        preferences: preferences,
+      ).toJson(),
+    );
+    return DevicePushPreferencesBody.fromJson(response).preferences;
+  }
+
   /// Have the host send a test push to the phones paired with it.
   Future<NotificationResult> sendTestPush() async {
     final response = await _post(PushApi.sendTest, maxAttempts: 1);
