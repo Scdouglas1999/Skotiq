@@ -23,7 +23,7 @@ import '../../utils/darkroom_navigation.dart'
 import '../../utils/host_only.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/live_stack/live_stack_formatters.dart';
-import 'live_stack_promotion.dart';
+import '../../services/live_stack_promotion.dart';
 import '../../router/darkroom_route.dart';
 import 'activity/activity_tab.dart';
 import 'calibration/calibration_tab.dart';

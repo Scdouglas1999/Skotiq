@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_core/errors.dart';
 
-import '../../../../utils/darkroom_navigation.dart';
-import '../../../../utils/host_only.dart';
-import '../../../../utils/snackbar_helper.dart';
-import '../../../darkroom/live_stack_promotion.dart';
+import '../../utils/darkroom_navigation.dart';
+import '../../utils/host_only.dart';
+import '../../utils/snackbar_helper.dart';
+import '../../services/live_stack_promotion.dart';
 
 /// Open in Darkroom from a live stack view: promotes the [filterKey] stack
 /// and pushes the editor on it, or says why it cannot.

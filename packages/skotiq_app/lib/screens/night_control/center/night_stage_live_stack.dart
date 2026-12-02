@@ -12,11 +12,9 @@ import '../../../services/live_stack_darkroom_provider.dart';
 import '../../../widgets/live_stack/live_stack_filter_pills.dart';
 import '../../../widgets/live_stack/live_stack_formatters.dart';
 import '../../../widgets/live_stack/live_stack_rgba_image.dart';
-import '../../imaging/widgets/live_stack_canvas.dart' show StackedImageSource;
-import '../../imaging/widgets/preview_viewport.dart';
-import '../../imaging/widgets/stacking_panel.dart'
-    show stackedPreviewStretchAsyncProvider;
-import '../../imaging/widgets/live_stack/live_stack_open_in_darkroom.dart';
+import '../../../widgets/image_preview/preview_viewport.dart';
+import '../../../widgets/live_stack/stacked_image_source.dart';
+import '../../../widgets/live_stack/live_stack_open_in_darkroom.dart';
 
 /// Whether Night Control's stage shows the single captured sub or the active
 /// per-filter live stack.

@@ -11,7 +11,7 @@ import 'package:skotiq_app/services/live_stack_darkroom_provider.dart';
 import 'package:skotiq_app/widgets/live_stack/live_stack_formatters.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_frame_log_panel.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_tuning_panel.dart';
-import 'package:skotiq_app/screens/imaging/widgets/stacking_panel.dart'
+import 'package:skotiq_app/widgets/live_stack/stacked_image_source.dart'
     show stackedPreviewStretchProvider;
 import 'package:skotiq_app/screens/night_control/center/frame_stage.dart';
 import 'package:skotiq_core/models.dart';
