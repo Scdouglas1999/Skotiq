@@ -266,7 +266,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Change Filter".to_string(),
                     message: "Operation cancelled".to_string(),
-                    cancelled: false,
+                    cancelled: true,
                 },
             ],
             None,
@@ -429,7 +429,7 @@ mod tests {
         tx.send(ExecutorEvent::InstructionFailed {
             node_name: "Change Filter".to_string(),
             message: "Operation cancelled".to_string(),
-            cancelled: false,
+            cancelled: true,
         })
         .expect("receiver is alive");
 
