@@ -87,6 +87,30 @@ class DarkroomWireFormatException implements Exception {
 /// One line of a draft's own account of how it was composed: what the operation
 /// registry decided about one operation, and why.
 ///
+/// A draft's whole composition account: [notes], plus one `included` line for
+/// every operation in [carriedOpIds] that no note other than an `omitted` one
+/// already explains. A step the draft carries after an omission (a stretch
+/// skipped at one point and measured at another) is still included.
+///
+/// The one rule the dawn pass and the Darkroom editor build their accounts by.
+List<RecipeDraftNote> draftAccountWithIncluded(
+  Iterable<String> carriedOpIds,
+  List<RecipeDraftNote> notes,
+) {
+  final account = <RecipeDraftNote>[...notes];
+  for (final opId in carriedOpIds) {
+    if (account.any((n) => n.opId == opId && n.outcome != 'omitted')) continue;
+    account.add(
+      RecipeDraftNote(
+        opId: opId,
+        outcome: 'included',
+        reason: 'measured from this master by Skotiq',
+      ),
+    );
+  }
+  return account;
+}
+
 /// The same three fields the dawn pass writes into its night report, stored in
 /// `recipes.draft_notes_json` so the account survives the pass that made it.
 /// The reasons an operation was left OUT are the part of a draft the step list
