@@ -19,14 +19,19 @@ class CatalogState {
   });
 }
 
+/// This process's catalog manager, the one the app installs catalogs into.
+final skyCatalogManagerProvider = Provider<CatalogManager>(
+  (_) => CatalogManager.instance,
+);
+
 /// Follows the catalog manager: status at startup, then again after every
 /// install or removal anywhere in the app (settings, host API).
 class CatalogStateNotifier extends StateNotifier<CatalogState> {
-  CatalogStateNotifier() : super(const CatalogState()) {
+  CatalogStateNotifier(this._manager) : super(const CatalogState()) {
     // The catalog directory is wired up during app bootstrap, before this
     // notifier is first read.
     unawaited(refreshStatus());
-    _changes = CatalogManager.instance.changes.listen((_) {
+    _changes = _manager.changes.listen((_) {
       state = CatalogState(
         starCatalogStatus: state.starCatalogStatus,
         dsoCatalogStatus: state.dsoCatalogStatus,
@@ -36,6 +41,7 @@ class CatalogStateNotifier extends StateNotifier<CatalogState> {
     });
   }
 
+  final CatalogManager _manager;
   late final StreamSubscription<SkyCatalog> _changes;
 
   @override
@@ -45,9 +51,8 @@ class CatalogStateNotifier extends StateNotifier<CatalogState> {
   }
 
   Future<void> refreshStatus() async {
-    final manager = CatalogManager.instance;
-    final stars = await manager.status(SkyCatalog.stars);
-    final dsos = await manager.status(SkyCatalog.dso);
+    final stars = await _manager.status(SkyCatalog.stars);
+    final dsos = await _manager.status(SkyCatalog.dso);
     if (!mounted) return;
     state = CatalogState(
       starCatalogStatus: stars,
@@ -59,14 +64,14 @@ class CatalogStateNotifier extends StateNotifier<CatalogState> {
 
 final catalogStateProvider =
     StateNotifierProvider<CatalogStateNotifier, CatalogState>(
-      (ref) => CatalogStateNotifier(),
+      (ref) => CatalogStateNotifier(ref.watch(skyCatalogManagerProvider)),
     );
 
 /// The catalog manager's reader for the installed HYG file, re-read after an
 /// install or removal. Overridable so a test can serve a fixture.
 final starCatalogProvider = Provider<HygStarCatalog>((ref) {
   ref.watch(catalogStateProvider.select((s) => s.installRevision));
-  return CatalogManager.instance.stars;
+  return ref.watch(skyCatalogManagerProvider).stars;
 });
 
 /// The stars the renderer and search draw from: magnitude 12 is the depth the
@@ -193,5 +198,7 @@ class SkyCatalogInstallNotifier extends StateNotifier<SkyCatalogInstallState> {
 
 final skyCatalogInstallProvider =
     StateNotifierProvider<SkyCatalogInstallNotifier, SkyCatalogInstallState>(
-      (ref) => SkyCatalogInstallNotifier(CatalogManager.instance.install),
+      (ref) => SkyCatalogInstallNotifier(
+        ref.watch(skyCatalogManagerProvider).install,
+      ),
     );

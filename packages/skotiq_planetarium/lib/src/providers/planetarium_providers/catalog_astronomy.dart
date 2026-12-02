@@ -6,7 +6,7 @@ final _planetariumLog = Logger('skotiq.planetarium');
 /// zoomed in; the dynamic magnitude limit filters them per frame.
 final loadedDsosProvider = FutureProvider<List<DeepSkyObject>>((ref) async {
   ref.watch(catalogStateProvider.select((s) => s.installRevision));
-  return CatalogManager.instance.dsos.brighterThan(16.0);
+  return ref.watch(skyCatalogManagerProvider).dsos.brighterThan(16.0);
 });
 
 /// Spatial index for stars to avoid scanning full catalogs per frame.
