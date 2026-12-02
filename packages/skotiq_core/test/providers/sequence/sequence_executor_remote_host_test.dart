@@ -371,8 +371,8 @@ void main() {
                   ignoreUnavailableHistory: false,
                 ),
               ).captured.single
-              as Map<String, String>;
-      expect(sent, {'7': 'resume'});
+              as Map<int, String>;
+      expect(sent, {7: 'resume'});
       verifyNever(() => host.sequencerStart());
     },
   );

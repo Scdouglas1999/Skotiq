@@ -48,7 +48,10 @@ class HostProfiles extends _HostDomain {
   /// Persist [orderedIds] as the host's profile display order. Routes to the
   /// dedicated host endpoint because saveProfile preserves the host row's
   /// existing `sortOrder`. NetworkBackend-only.
-  Future<void> reorderProfilesRemote(List<String> orderedIds) async {
-    await _post(ProfileApi.reorderProfiles, body: {'profileIds': orderedIds});
+  Future<void> reorderProfilesRemote(List<int> orderedIds) async {
+    await _post(
+      ProfileApi.reorderProfiles,
+      body: ProfileReorderRequest(orderedIds).toJson(),
+    );
   }
 }

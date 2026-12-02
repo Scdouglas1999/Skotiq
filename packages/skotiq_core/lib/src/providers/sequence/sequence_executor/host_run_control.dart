@@ -115,9 +115,9 @@ class HostRunControl {
   /// own history after Start, so the choices have to travel with the request.
   /// A history read that throws is not "no history": without an explicit
   /// confirmation the start fails and the host is not asked to run.
-  Future<Map<String, String>> _clientHandoffForHost(bool ignoreHistory) async {
+  Future<Map<int, String>> _clientHandoffForHost(bool ignoreHistory) async {
     final sequence = _ref.read(currentSequenceProvider);
-    final decisions = <String, String>{};
+    final decisions = <int, String>{};
     if (sequence != null && sequence.targetHeaders.isNotEmpty) {
       List<SessionCarryOver> carry = const [];
       try {
@@ -135,7 +135,7 @@ class HostRunControl {
           )),
         );
         if (decision != null) {
-          decisions['${entry.targetId}'] = decision.name;
+          decisions[entry.targetId] = decision.name;
         }
       }
     }

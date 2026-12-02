@@ -36,9 +36,9 @@ class HostImagingRecords extends _HostDomain {
     ).id;
   }
 
-  Future<int> createSession(Map<String, dynamic> session) async {
+  Future<int> createSession(SessionCreateRequest session) async {
     return StoredRow.fromJson(
-      await _post(AnalyticsApi.createSession, body: session),
+      await _post(AnalyticsApi.createSession, body: session.toJson()),
     ).id;
   }
 
