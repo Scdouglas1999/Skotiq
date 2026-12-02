@@ -174,6 +174,11 @@ specific module rather than reverting the workspace-level `-D`.
    output. The same command runs locally; clippy's annotations include the
    file/line.
 
+Tests of `apps/desktop`, `packages/skotiq_updater` and `apps/mobile_e2e` open
+SQLite through the sqlite3 package's build hook, which downloads libsqlite3.
+To run them without network access, run `scripts/prime_native_assets.sh`
+online once per checkout (and again after the sqlite3 version changes).
+
 If the gate output is unclear, the audit scripts under
 `tools/production/*.dart` are short (a few hundred lines each) and document
 their flags in the source.
