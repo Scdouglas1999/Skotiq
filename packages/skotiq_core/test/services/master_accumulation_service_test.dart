@@ -42,7 +42,11 @@ void main() {
     await db.close();
   });
 
-  Future<DbCapturedImage> insertSub(String path, {String filter = 'L'}) async {
+  Future<DbCapturedImage> insertSub(
+    String path, {
+    String filter = 'L',
+    double exposure = 180.0,
+  }) async {
     final id = await db
         .into(db.capturedImages)
         .insert(
@@ -50,7 +54,7 @@ void main() {
             filePath: path,
             fileName: path.split('/').last,
             frameType: const Value('light'),
-            exposureDuration: 180.0,
+            exposureDuration: exposure,
             capturedAt: DateTime(2026, 6, 7, 22),
             gain: const Value(100),
             offset: const Value(10),
@@ -248,6 +252,69 @@ void main() {
     final calibration = addCall['calibration'] as Map<String, dynamic>;
     expect(calibration['dark'], '/cal/dark_180.fits');
     expect(calibration['darkTemperatureToleranceC'], 3.5);
+  });
+
+  test('addNight leaves out a dark of another exposure when there is no bias '
+      'to scale it with', () async {
+    await DarkLibraryDao(db).addEntry(
+      DarkLibraryCompanion.insert(
+        filePath: '/cal/dark_10_4.fits',
+        exposureTime: 10.4,
+        frameType: const Value('dark'),
+        temperature: const Value(-10.0),
+        gain: const Value(100),
+        offset: const Value(10),
+        binX: const Value(1),
+        binY: const Value(1),
+        masterDarkPath: const Value('/cal/dark_10_4.fits'),
+        masterFrameCount: const Value(20),
+      ),
+    );
+    final ref = await insertSub('/n1/ref.fits', exposure: 10);
+    seam.scriptedAccumulate['create'] = [
+      const MasterAccumulateResult(
+        sidecarPath: '/m/m.skmaster',
+        masterPath: null,
+        previewPath: null,
+        frameCount: 0,
+        totalIntegrationSec: 0.0,
+        width: 100,
+        height: 80,
+        channels: 1,
+        framesAdded: 0,
+        rejected: 0,
+      ),
+    ];
+    final masterId = await service.createMaster(
+      referenceSub: ref,
+      sidecarPath: '/m/m.skmaster',
+      targetName: 'M51',
+      filter: 'L',
+    );
+    seam.scriptedAccumulate['add'] = [
+      const MasterAccumulateResult(
+        sidecarPath: '/m/m.skmaster',
+        masterPath: null,
+        previewPath: null,
+        frameCount: 1,
+        totalIntegrationSec: 10.0,
+        width: 100,
+        height: 80,
+        channels: 1,
+        framesAdded: 1,
+        rejected: 0,
+      ),
+    ];
+    await service.addNight(
+      masterId: masterId,
+      subs: [await insertSub('/n1/a.fits', exposure: 10)],
+      label: '2026-06-07',
+    );
+
+    final addCall = seam.accumulateCalls.firstWhere((c) => c['op'] == 'add');
+    final calibration = addCall['calibration'] as Map<String, dynamic>;
+    expect(calibration.containsKey('dark'), isFalse);
+    expect(calibration.containsKey('scaleDark'), isFalse);
   });
 
   test('addNight dedups subs already folded (idempotent re-add)', () async {

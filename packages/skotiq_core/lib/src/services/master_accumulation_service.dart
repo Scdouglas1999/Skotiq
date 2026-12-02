@@ -525,14 +525,25 @@ class MasterAccumulationService {
       ),
     );
 
-    final darkPath = dark?.calibrationPath;
+    final darkAndBias = lightDarkAndBias(
+      dark: dark == null ? null : darkLibraryRecord(dark),
+      biasPath: (biasPath != null && biasPath.trim().isNotEmpty)
+          ? biasPath
+          : null,
+      exposureSeconds: anchor.exposureDuration,
+    );
+    if (darkAndBias.warning case final warning?) {
+      Log.warning(warning, source: 'MasterAccumulation');
+    }
+    final darkPath = darkAndBias.darkPath;
     return {
       if (darkPath != null) ...{
         'dark': darkPath,
         'darkTemperatureToleranceC': _darkTolerances.temperatureC,
       },
+      if (darkAndBias.scaleDark) 'scaleDark': true,
       if (flat != null) 'flat': flat.filePath,
-      if (biasPath != null && biasPath.trim().isNotEmpty) 'bias': biasPath,
+      if (darkAndBias.biasPath case final bias?) 'bias': bias,
       'cosmeticCorrection': cosmeticCorrection,
     };
   }
