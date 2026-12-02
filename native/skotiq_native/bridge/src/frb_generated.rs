@@ -9694,10 +9694,12 @@ impl SseDecode for crate::event::equipment::EquipmentEvent {
                 let mut var_deviceType = <String>::sse_decode(deserializer);
                 let mut var_deviceId = <String>::sse_decode(deserializer);
                 let mut var_message = <String>::sse_decode(deserializer);
+                let mut var_kind = <Option<crate::error::ErrorKind>>::sse_decode(deserializer);
                 return crate::event::equipment::EquipmentEvent::Error {
                     device_type: var_deviceType,
                     device_id: var_deviceId,
                     message: var_message,
+                    kind: var_kind,
                 };
             }
             5 => {
@@ -12163,6 +12165,17 @@ impl SseDecode for Option<crate::state::EquipmentProfile> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::state::EquipmentProfile>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::error::ErrorKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::error::ErrorKind>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -15981,11 +15994,13 @@ impl flutter_rust_bridge::IntoDart for crate::event::equipment::EquipmentEvent {
                 device_type,
                 device_id,
                 message,
+                kind,
             } => [
                 4.into_dart(),
                 device_type.into_into_dart().into_dart(),
                 device_id.into_into_dart().into_dart(),
                 message.into_into_dart().into_dart(),
+                kind.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::event::equipment::EquipmentEvent::MountSlewStarted { device_id, ra, dec } => [
@@ -20907,11 +20922,13 @@ impl SseEncode for crate::event::equipment::EquipmentEvent {
                 device_type,
                 device_id,
                 message,
+                kind,
             } => {
                 <i32>::sse_encode(4, serializer);
                 <String>::sse_encode(device_type, serializer);
                 <String>::sse_encode(device_id, serializer);
                 <String>::sse_encode(message, serializer);
+                <Option<crate::error::ErrorKind>>::sse_encode(kind, serializer);
             }
             crate::event::equipment::EquipmentEvent::MountSlewStarted { device_id, ra, dec } => {
                 <i32>::sse_encode(5, serializer);
@@ -22871,6 +22888,16 @@ impl SseEncode for Option<crate::state::EquipmentProfile> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::state::EquipmentProfile>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::error::ErrorKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::error::ErrorKind>::sse_encode(value, serializer);
         }
     }
 }
@@ -25418,6 +25445,13 @@ mod io {
             CstDecode::<crate::state::EquipmentProfile>::cst_decode(*wrap).into()
         }
     }
+    impl CstDecode<crate::error::ErrorKind> for *mut i32 {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::error::ErrorKind {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::error::ErrorKind>::cst_decode(*wrap).into()
+        }
+    }
     impl CstDecode<f32> for *mut f32 {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> f32 {
@@ -26164,6 +26198,7 @@ mod io {
                         device_type: ans.device_type.cst_decode(),
                         device_id: ans.device_id.cst_decode(),
                         message: ans.message.cst_decode(),
+                        kind: ans.kind.cst_decode(),
                     }
                 }
                 5 => {
@@ -34382,6 +34417,11 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_error_kind(value: i32) -> *mut i32 {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_f_32(value: f32) -> *mut f32 {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
     }
@@ -36121,6 +36161,7 @@ mod io {
         device_type: *mut wire_cst_list_prim_u_8_strict,
         device_id: *mut wire_cst_list_prim_u_8_strict,
         message: *mut wire_cst_list_prim_u_8_strict,
+        kind: *mut i32,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

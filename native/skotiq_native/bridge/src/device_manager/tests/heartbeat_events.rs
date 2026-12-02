@@ -407,10 +407,12 @@ async fn a_failed_reconnect_attempt_publishes_one_event() {
                 if let EventPayload::Equipment(EquipmentEvent::Error {
                     device_id: id,
                     message,
+                    kind,
                     ..
                 }) = &event.payload
                 {
                     if id == device_id {
+                        assert_eq!(*kind, Some(crate::error::ErrorKind::ConnectionFailed));
                         errors.push(message.clone());
                     }
                 }

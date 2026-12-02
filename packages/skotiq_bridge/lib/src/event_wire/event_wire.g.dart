@@ -7,6 +7,7 @@
 import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../device.dart' show FrameType, PierSide;
+import '../error.dart' show ErrorKind;
 import '../event.dart';
 import 'event_wire_custom.dart';
 
@@ -130,6 +131,7 @@ WireEvent _encodeEquipmentEvent(EquipmentEvent event) => switch (event) {
       'device_type': event.deviceType,
       'device_id': event.deviceId,
       'message': event.message,
+      'kind': event.kind == null ? null : encodeErrorKind(event.kind!),
     },
   ),
   EquipmentEvent_MountSlewStarted() => (
@@ -348,6 +350,7 @@ EquipmentEvent? _decodeEquipmentEvent(
         deviceType: wireString(d, 'device_type'),
         deviceId: wireString(d, 'device_id'),
         message: wireString(d, 'message'),
+        kind: decodeErrorKind(d['kind']),
       );
     case 'MountSlewStarted':
       return EquipmentEvent.mountSlewStarted(
@@ -2053,6 +2056,89 @@ FlipReport decodeFlipReport(Map<String, Object?> d) {
   }
   throw FormatException('No FlipReport of kind ${d['kind']}');
 }
+
+String encodeErrorKind(ErrorKind value) => switch (value) {
+  ErrorKind.deviceNotFound => 'device_not_found',
+  ErrorKind.connectionFailed => 'connection_failed',
+  ErrorKind.notConnected => 'not_connected',
+  ErrorKind.disconnected => 'disconnected',
+  ErrorKind.hardware => 'hardware',
+  ErrorKind.timeout => 'timeout',
+  ErrorKind.invalidParameter => 'invalid_parameter',
+  ErrorKind.invalidInput => 'invalid_input',
+  ErrorKind.invalidDeviceId => 'invalid_device_id',
+  ErrorKind.operationFailed => 'operation_failed',
+  ErrorKind.notSupported => 'not_supported',
+  ErrorKind.busy => 'busy',
+  ErrorKind.invalidState => 'invalid_state',
+  ErrorKind.runStillPaused => 'run_still_paused',
+  ErrorKind.image => 'image',
+  ErrorKind.noImageAvailable => 'no_image_available',
+  ErrorKind.exposureCancelled => 'exposure_cancelled',
+  ErrorKind.exposureFailed => 'exposure_failed',
+  ErrorKind.io => 'io',
+  ErrorKind.serialization => 'serialization',
+  ErrorKind.internal => 'internal',
+  ErrorKind.cancelled => 'cancelled',
+  ErrorKind.runtimeInitFailed => 'runtime_init_failed',
+  ErrorKind.noLockPosition => 'no_lock_position',
+  ErrorKind.noStarSelected => 'no_star_selected',
+  ErrorKind.noGuideStarFound => 'no_guide_star_found',
+  ErrorKind.executorNotIdle => 'executor_not_idle',
+  ErrorKind.noSequenceLoaded => 'no_sequence_loaded',
+  ErrorKind.runHeldByAction => 'run_held_by_action',
+  ErrorKind.depthLockNoSuchGoal => 'depth_lock_no_such_goal',
+  ErrorKind.depthLockStaleRevision => 'depth_lock_stale_revision',
+  ErrorKind.depthLockUnavailable => 'depth_lock_unavailable',
+  ErrorKind.lightLeak => 'light_leak',
+  ErrorKind.liveStackMisaligned => 'live_stack_misaligned',
+  ErrorKind.liveStackOtherFilter => 'live_stack_other_filter',
+  ErrorKind.liveStackUnreadable => 'live_stack_unreadable',
+  ErrorKind.liveStackTooFewReferenceStars =>
+    'live_stack_too_few_reference_stars',
+};
+
+ErrorKind? decodeErrorKind(Object? raw) => switch (raw) {
+  'device_not_found' => ErrorKind.deviceNotFound,
+  'connection_failed' => ErrorKind.connectionFailed,
+  'not_connected' => ErrorKind.notConnected,
+  'disconnected' => ErrorKind.disconnected,
+  'hardware' => ErrorKind.hardware,
+  'timeout' => ErrorKind.timeout,
+  'invalid_parameter' => ErrorKind.invalidParameter,
+  'invalid_input' => ErrorKind.invalidInput,
+  'invalid_device_id' => ErrorKind.invalidDeviceId,
+  'operation_failed' => ErrorKind.operationFailed,
+  'not_supported' => ErrorKind.notSupported,
+  'busy' => ErrorKind.busy,
+  'invalid_state' => ErrorKind.invalidState,
+  'run_still_paused' => ErrorKind.runStillPaused,
+  'image' => ErrorKind.image,
+  'no_image_available' => ErrorKind.noImageAvailable,
+  'exposure_cancelled' => ErrorKind.exposureCancelled,
+  'exposure_failed' => ErrorKind.exposureFailed,
+  'io' => ErrorKind.io,
+  'serialization' => ErrorKind.serialization,
+  'internal' => ErrorKind.internal,
+  'cancelled' => ErrorKind.cancelled,
+  'runtime_init_failed' => ErrorKind.runtimeInitFailed,
+  'no_lock_position' => ErrorKind.noLockPosition,
+  'no_star_selected' => ErrorKind.noStarSelected,
+  'no_guide_star_found' => ErrorKind.noGuideStarFound,
+  'executor_not_idle' => ErrorKind.executorNotIdle,
+  'no_sequence_loaded' => ErrorKind.noSequenceLoaded,
+  'run_held_by_action' => ErrorKind.runHeldByAction,
+  'depth_lock_no_such_goal' => ErrorKind.depthLockNoSuchGoal,
+  'depth_lock_stale_revision' => ErrorKind.depthLockStaleRevision,
+  'depth_lock_unavailable' => ErrorKind.depthLockUnavailable,
+  'light_leak' => ErrorKind.lightLeak,
+  'live_stack_misaligned' => ErrorKind.liveStackMisaligned,
+  'live_stack_other_filter' => ErrorKind.liveStackOtherFilter,
+  'live_stack_unreadable' => ErrorKind.liveStackUnreadable,
+  'live_stack_too_few_reference_stars' =>
+    ErrorKind.liveStackTooFewReferenceStars,
+  _ => null,
+};
 
 String encodeFlipOutcome(FlipOutcome value) => switch (value) {
   FlipOutcome.pierChanged => 'pier_changed',

@@ -313,6 +313,7 @@ impl DeviceManager {
                         message: format!(
                             "Heartbeat supervisor gave up after repeated panics: {panic_msg}"
                         ),
+                        kind: Some(crate::error::ErrorKind::Internal),
                     },
                     EventSeverity::Error,
                 );

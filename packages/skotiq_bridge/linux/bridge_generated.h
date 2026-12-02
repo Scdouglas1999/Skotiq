@@ -698,6 +698,7 @@ typedef struct wire_cst_EquipmentEvent_Error {
   struct wire_cst_list_prim_u_8_strict *device_type;
   struct wire_cst_list_prim_u_8_strict *device_id;
   struct wire_cst_list_prim_u_8_strict *message;
+  int32_t *kind;
 } wire_cst_EquipmentEvent_Error;
 
 typedef struct wire_cst_EquipmentEvent_MountSlewStarted {
@@ -3890,6 +3891,8 @@ struct wire_cst_equipment_event *frbgen_skotiq_bridge_cst_new_box_autoadd_equipm
 
 struct wire_cst_equipment_profile *frbgen_skotiq_bridge_cst_new_box_autoadd_equipment_profile(void);
 
+int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_error_kind(int32_t value);
+
 float *frbgen_skotiq_bridge_cst_new_box_autoadd_f_32(float value);
 
 double *frbgen_skotiq_bridge_cst_new_box_autoadd_f_64(double value);
@@ -4087,6 +4090,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_dome_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_equipment_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_equipment_profile);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_error_kind);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_f_32);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_f_64);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_filter_wheel_capabilities);

@@ -821,7 +821,7 @@ the grading result for sequencer-captured frames.
 | `Connecting` | `{ "device_type": string, "device_id": string }` |
 | `Connected` | `{ "device_type": string, "device_id": string }` |
 | `Disconnected` | `{ "device_type": string, "device_id": string }` |
-| `Error` | `{ "device_type": string, "device_id": string, "message": string }` |
+| `Error` | `{ "device_type": string, "device_id": string, "message": string, "kind": string \| null }`: `kind` is the failure as an FFI error kind in snake_case (`connection_failed`, `disconnected`, `operation_failed`, `internal`, ...); null for a notice that is no failure |
 | `MountSlewStarted` | `{ "device_id": string, "ra": number, "dec": number }` |
 | `MountSlewCompleted` | `{ "device_id": string, "ra": number, "dec": number }` |
 | `MountTrackingStarted` / `MountTrackingStopped` | `{ "device_id": string }` |

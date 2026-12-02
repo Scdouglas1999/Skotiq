@@ -514,11 +514,15 @@ async fn a_heartbeat_checks_the_manager_that_started_it() {
                 Ok(event) => {
                     if let crate::event::bus::EventPayload::Equipment(
                         crate::event::equipment::EquipmentEvent::Error {
-                            device_id, message, ..
+                            device_id,
+                            message,
+                            kind,
+                            ..
                         },
                     ) = &event.payload
                     {
                         if device_id == id {
+                            assert_eq!(*kind, Some(crate::error::ErrorKind::Disconnected));
                             return message.clone();
                         }
                     }
