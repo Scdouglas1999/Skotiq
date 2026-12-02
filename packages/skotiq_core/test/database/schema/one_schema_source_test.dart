@@ -117,11 +117,13 @@ const _columnsDroppedAfterBase = {
 /// CHECK constraints schema steps after the base build replaced in the tables
 /// they rebuilt, as `dumpSchema` prints them. Schema 77: a guided build's
 /// delivery is a job kind of its own. Schema 78: so are builds and night-end
-/// runs.
+/// runs. Schema 80 respells the canceled job state.
 const _checksChangedAfterBase = {
   'darkroom_jobs': {
     "kindin('dawn','manual')":
         "kindin('dawn','manual','delivery','build','night_end')",
+    "statein('queued','running','cancelled','done','failed')":
+        "statein('queued','running','canceled','done','failed')",
   },
 };
 
@@ -180,6 +182,11 @@ File _unpackPopulatedFixture(Directory dir) {
   return File('${dir.path}/skotiq.db')..writeAsBytesSync(bytes);
 }
 
+Set<String> _settingKeys(raw.Database db) => {
+  for (final row in db.select('SELECT key FROM app_settings'))
+    row['key'] as String,
+};
+
 T _withRaw<T>(File file, T Function(raw.Database db) body) {
   final db = raw.sqlite3.open(file.path);
   try {
@@ -218,6 +225,7 @@ void main() {
       );
       final tablesBefore = _withRaw(file, dumpSchema)['tables']! as Map;
       final countsBefore = _withRaw(file, dumpRowCounts);
+      final keysBefore = _withRaw(file, _settingKeys);
       expect(
         _withRaw(file, (db) => db.select('PRAGMA user_version').first.values),
         [64],
@@ -229,7 +237,7 @@ void main() {
       _withRaw(file, (db) {
         expect(db.select('PRAGMA integrity_check').first.values, ['ok']);
         expect(db.select('PRAGMA foreign_key_check'), isEmpty);
-        expect(db.select('PRAGMA user_version').first.values, [78]);
+        expect(db.select('PRAGMA user_version').first.values, [80]);
       });
       // Same tables, same indexes, same SQL text: nothing was rebuilt,
       // altered or added but the tables later steps rebuilt, which keep their
@@ -269,10 +277,23 @@ void main() {
       }
 
       final countsAfter = _withRaw(file, dumpRowCounts);
-      // The settings seed may grow with the build; nothing else may change.
+      final keysAfter = _withRaw(file, _settingKeys);
+      // Schema 76 carries the old calibration switch. Schema 79 drops four
+      // unused guiding settings. Every other key from this fixture survives.
+      expect(keysBefore.difference(keysAfter), {
+        'dark_library.auto_subtract',
+        'dither_scale',
+        'settle_threshold',
+        'settle_time',
+        'settle_timeout',
+      });
       expect(
-        countsAfter['app_settings'],
-        greaterThanOrEqualTo(countsBefore['app_settings']!),
+        keysAfter.difference(keysBefore),
+        containsAll([
+          'calibration.auto_calibrate',
+          'centering_tolerance_arcsec',
+          'image_grading.relative_defaults_migrated',
+        ]),
       );
       // The tables later steps add start empty.
       for (final table in _tablesAddedAfterBase) {
@@ -301,17 +322,9 @@ void main() {
       for (final table in db.allTables) {
         final rows = await db.select(table).get();
         if (table.actualTableName == 'app_settings') {
-          // Upgrades and one-shot migrations seed new default settings (e.g.
-          // centering_tolerance_arcsec, grading_relative_defaults_migrated)
-          // when opening the v64 fixture; verify Drift reads every row now on
-          // disk without losing any pre-upgrade row.
-          final afterOpen = _withRaw(file, dumpRowCounts)['app_settings'] ?? 0;
+          // Drift must read every setting after the upgrade, including seeds.
+          final afterOpen = _withRaw(file, dumpRowCounts)['app_settings']!;
           expect(rows.length, afterOpen, reason: table.actualTableName);
-          expect(
-            rows.length,
-            greaterThanOrEqualTo(onDisk['app_settings'] ?? 0),
-            reason: table.actualTableName,
-          );
           continue;
         }
         expect(
@@ -467,7 +480,7 @@ void main() {
     await _openAndClose(file);
 
     _withRaw(file, (db) {
-      expect(db.select('PRAGMA user_version').first.values, [78]);
+      expect(db.select('PRAGMA user_version').first.values, [80]);
       expect(db.select('SELECT COUNT(*) AS n FROM sky_tiles').first['n'], 2);
       expect(
         db.select(

@@ -35,6 +35,7 @@ native/skotiq_native/sequencer/src/checkpoint.rs | cancelled | asserts a re-save
 test_fixtures/checkpoint/v9_6_0_canceled_run.json | cancelled | a run checkpoint as 9.6.0 wrote it
 packages/skotiq_core/drift_schemas/drift_schema_v7*.json | cancelled | schema dumps of shipped databases
 packages/skotiq_core/test/database/generated_schemas/schema_v7*.dart | cancelled | schemas of shipped databases
+packages/skotiq_core/test/database/schema/one_schema_source_test.dart | cancelled | CHECK constraint of the schema-64 fixture
 packages/skotiq_core/test/database/schema/fixtures/base_*.json | cancelled | schema of a shipped database
 packages/skotiq_core/lib/src/database/stored_spelling_v80.dart | * | the stored spellings schema 80 renames
 packages/skotiq_core/test/database/migration_v79_to_v80_test.dart | * | rows as 9.6.0 stored them
