@@ -30,11 +30,12 @@ pub async fn execute_filter_change(
             Ok(claim) => claim,
             Err(cancelled) => return cancelled,
         };
-    let result = execute_filter_change_holding_train(config, ctx, progress_callback).await;
+    let (result, position) =
+        execute_filter_change_holding_train(config, ctx, progress_callback).await;
     claim.release(ctx).await;
     result.moved(CursorMove::FilterChanged {
         name: config.filter_name.clone(),
-        index: config.filter_index.or(ctx.current_filter_index),
+        index: position,
     })
 }
 
@@ -42,10 +43,10 @@ async fn execute_filter_change_holding_train(
     config: &FilterConfig,
     ctx: &InstructionContext,
     progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
-) -> InstructionResult {
+) -> (InstructionResult, Option<i32>) {
     let fw_id = match ctx.filterwheel_id() {
         Ok(id) => id.to_string(),
-        Err(e) => return e,
+        Err(e) => return (e, None),
     };
 
     // A per-filter timeout serves slow wheels (many positions, motorized
@@ -87,16 +88,17 @@ async fn execute_filter_change_holding_train(
     };
     let position = match change_filter(ctx, &fw_id, change).await {
         Ok(position) => position,
-        Err(error) => return error.into_failure("Filter change failed"),
+        Err(error) => return (error.into_failure("Filter change failed"), None),
     };
-    if config.filter_index.is_some() {
+    let result = if config.filter_index.is_some() {
         InstructionResult::success_with_message(format!("Changed to filter position: {}", position))
     } else {
         InstructionResult::success_with_message(format!(
             "Changed to filter: {} (pos {})",
             config.filter_name, position
         ))
-    }
+    };
+    (result, Some(position))
 }
 
 /// The slot a filter-wheel move is aimed at.
