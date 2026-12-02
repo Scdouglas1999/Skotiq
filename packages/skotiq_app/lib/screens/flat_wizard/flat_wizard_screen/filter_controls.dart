@@ -385,8 +385,8 @@ class _FilterSettingsRow extends ConsumerWidget {
             filter.frameCountOverride,
             state.globalSettings.frameCount,
             (v) => update(current().copyWith(frameCountOverride: v)),
-            min: 1,
-            max: 999),
+            min: FlatWizardLimits.minFrameCount,
+            max: FlatWizardLimits.maxFrameCount),
       ),
     ]);
   }

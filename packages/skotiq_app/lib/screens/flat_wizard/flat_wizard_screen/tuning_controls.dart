@@ -98,8 +98,8 @@ class _ExposurePanel extends ConsumerWidget {
             help: targetAdu,
             child: _SliderWithReadout(
               value: target,
-              min: 10,
-              max: 90,
+              min: FlatWizardLimits.histogramTargetPercent.min,
+              max: FlatWizardLimits.histogramTargetPercent.max,
               readout: '${target.toStringAsFixed(0)}%',
               onChanged: notifier.setHistogramTarget,
             ),
@@ -110,8 +110,8 @@ class _ExposurePanel extends ConsumerWidget {
             labelWidth: _formLabelWidth,
             child: _SliderWithReadout(
               value: state.globalSettings.tolerancePercent,
-              min: 1,
-              max: 25,
+              min: FlatWizardLimits.tolerancePercent.min,
+              max: FlatWizardLimits.tolerancePercent.max,
               readout:
                   '±${state.globalSettings.tolerancePercent.toStringAsFixed(0)}%',
               onChanged: notifier.setTolerance,
@@ -217,8 +217,8 @@ class _FrameCountInput extends StatefulWidget {
   /// The range `FlatWizardNotifier.setFrameCount` clamps to. Mirrored here so a
   /// typed value is corrected in the field the user is looking at rather than
   /// silently snapping somewhere else.
-  static const int minFrames = 1;
-  static const int maxFrames = 999;
+  static const int minFrames = FlatWizardLimits.minFrameCount;
+  static const int maxFrames = FlatWizardLimits.maxFrameCount;
 
   /// The range this field accepts; the frame count's unless given.
   final int minValue;
@@ -346,8 +346,8 @@ class _FrameCountInputState extends State<_FrameCountInput> {
 class _CalibrationAttemptsRow extends ConsumerWidget {
   const _CalibrationAttemptsRow();
 
-  static const int minAttempts = 1;
-  static const int maxAttempts = 100;
+  static const int minAttempts = FlatWizardLimits.minFindAttempts;
+  static const int maxAttempts = FlatWizardLimits.maxFindAttempts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
