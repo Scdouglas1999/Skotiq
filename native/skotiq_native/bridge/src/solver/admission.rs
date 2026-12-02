@@ -185,14 +185,16 @@ mod tests {
             Ok::<_, SkotiqError>(result_at(1.0))
         };
 
-        let _ = coalesced_solve("/tmp/skotiq-coalesce-a.fits", "near", || {
+        coalesced_solve("/tmp/skotiq-coalesce-a.fits", "near", || {
             solve(runs.clone())
         })
-        .await;
-        let _ = coalesced_solve("/tmp/skotiq-coalesce-b.fits", "near", || {
+        .await
+        .unwrap();
+        coalesced_solve("/tmp/skotiq-coalesce-b.fits", "near", || {
             solve(runs.clone())
         })
-        .await;
+        .await
+        .unwrap();
 
         assert_eq!(runs.load(Ordering::SeqCst), 2);
     }
@@ -299,8 +301,12 @@ mod tests {
             Ok::<_, SkotiqError>(result_at(7.0))
         };
 
-        let _ = coalesced_solve(path, "near", || solve(runs.clone())).await;
-        let _ = coalesced_solve(path, "near", || solve(runs.clone())).await;
+        coalesced_solve(path, "near", || solve(runs.clone()))
+            .await
+            .unwrap();
+        coalesced_solve(path, "near", || solve(runs.clone()))
+            .await
+            .unwrap();
 
         assert_eq!(runs.load(Ordering::SeqCst), 2);
     }

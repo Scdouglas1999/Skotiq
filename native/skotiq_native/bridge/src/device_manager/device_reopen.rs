@@ -436,8 +436,11 @@ impl DeviceManager {
             let devices = self.devices.read().await;
             match devices.get(device_id) {
                 Some(dev) => {
-                    let camera = dev.held.camera().copied().unwrap_or_default();
-                    (camera.desired_cooler, camera.state.unwrap_or_default())
+                    let camera = dev.held.camera();
+                    (
+                        camera.and_then(|camera| camera.desired_cooler),
+                        camera.and_then(|camera| camera.state).unwrap_or_default(),
+                    )
                 }
                 None => return false,
             }
