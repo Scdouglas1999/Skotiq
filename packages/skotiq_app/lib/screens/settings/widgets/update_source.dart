@@ -7,8 +7,9 @@ import '../../../services/app_update.dart';
 import 'machine_section.dart';
 
 /// The update steps a Settings page asks of one machine's updater, whichever
-/// machine it is. Each call returns once the machine has accepted the step;
-/// the page follows the result through that machine's own update status.
+/// machine it is. On this machine a call returns when the step ends; on the
+/// imaging computer it returns when the host has queued the step's job. Each
+/// page follows the outcome through that machine's own update status.
 abstract interface class UpdateSource {
   /// Look for a newer build now.
   Future<void> check();
