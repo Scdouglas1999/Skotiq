@@ -80,6 +80,7 @@ void main() {
       _update(
         1,
         LiveStackSummary(
+          config: const LiveStackingConfig(),
           armed: true,
           slots: [_slot('L', 3, 3), _slot('R', 2, 2)],
         ),
@@ -109,6 +110,7 @@ void main() {
       _update(
         2,
         LiveStackSummary(
+          config: const LiveStackingConfig(),
           armed: true,
           slots: [_slot('L', 4, 4), _slot('R', 2, 2)],
         ),
@@ -130,7 +132,14 @@ void main() {
   test('when the host stack ends the client view ends without a stop sent '
       'back', () async {
     hostHolds = [
-      _update(1, LiveStackSummary(armed: true, slots: [_slot('L', 1, 1)])),
+      _update(
+        1,
+        LiveStackSummary(
+          config: const LiveStackingConfig(),
+          armed: true,
+          slots: [_slot('L', 1, 1)],
+        ),
+      ),
     ];
     final client = linked();
     client.container.read(liveStackingServiceProvider);
@@ -153,7 +162,14 @@ void main() {
 
   test('Stop on a client reaches a stack the host started', () async {
     hostHolds = [
-      _update(1, LiveStackSummary(armed: true, slots: [_slot('L', 1, 1)])),
+      _update(
+        1,
+        LiveStackSummary(
+          config: const LiveStackingConfig(),
+          armed: true,
+          slots: [_slot('L', 1, 1)],
+        ),
+      ),
     ];
     final client = linked();
     client.container.read(liveStackingServiceProvider);
@@ -170,7 +186,16 @@ void main() {
   });
 
   test('an armed host stack with no frame yet is not polled', () async {
-    hostHolds = [_update(1, const LiveStackSummary(armed: true, slots: []))];
+    hostHolds = [
+      _update(
+        1,
+        const LiveStackSummary(
+          config: LiveStackingConfig(),
+          armed: true,
+          slots: [],
+        ),
+      ),
+    ];
     final client = linked();
     client.container.read(liveStackingServiceProvider);
     await hydrateHostRuntimeState(client.container, client.backend);

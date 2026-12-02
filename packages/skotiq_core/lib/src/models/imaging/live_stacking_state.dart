@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:skotiq_astro/filters.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show LiveStackConfigWire;
 
 import 'live_stacking_models.dart';
 
@@ -332,13 +334,18 @@ class LiveStackSlotSummary {
 /// waits for frames and what each filter slot holds. Pixels are fetched per
 /// slot over the stacking routes.
 class LiveStackSummary {
-  const LiveStackSummary({required this.armed, required this.slots});
+  const LiveStackSummary({
+    required this.armed,
+    required this.slots,
+    required this.config,
+  });
 
   /// Null when no stack is running, including one whose start failed.
   static LiveStackSummary? of(LiveStackingState state) {
     if (state.status != LiveStackingStatus.running) return null;
     return LiveStackSummary(
       armed: state.isArmed,
+      config: state.config,
       slots: [
         for (final key in state.availableFilters)
           if (state.filterStacks[key] case final slot?)
@@ -357,20 +364,27 @@ class LiveStackSummary {
   final bool armed;
   final List<LiveStackSlotSummary> slots;
 
+  /// The settings the host stacks with, which a linked client shows in place
+  /// of its own.
+  final LiveStackingConfig config;
+
   Map<String, Object?> toJson() => {
     'armed': armed,
     'slots': [for (final slot in slots) slot.toJson()],
+    'config': config.toWireJson(),
   };
 
   /// Throws [FormatException] for a value the two ends disagree about.
   factory LiveStackSummary.fromJson(Map<String, dynamic> json) {
     final armed = json['armed'];
     final slots = json['slots'];
-    if (armed is! bool || slots is! List) {
+    final config = json['config'];
+    if (armed is! bool || slots is! List || config is! Map<String, dynamic>) {
       throw const FormatException('Live stack summary is incomplete');
     }
     return LiveStackSummary(
       armed: armed,
+      config: LiveStackingConfig.fromWire(LiveStackConfigWire.fromJson(config)),
       slots: [
         for (final slot in slots)
           if (slot is Map<String, dynamic>)
