@@ -51,12 +51,12 @@ void main() {
   });
 
   test('an event with no typed form is named by category and severity', () {
-    final job = SkotiqEvent(
+    const job = SkotiqEvent(
       timestamp: 1000,
       severity: EventSeverity.warning,
       category: EventCategory.job,
       eventType: 'JobFailed',
-      data: const {'message': 'Plate solve failed'},
+      data: {'message': 'Plate solve failed'},
     );
     expect(eventTitle(job), 'Job Warning');
   });
