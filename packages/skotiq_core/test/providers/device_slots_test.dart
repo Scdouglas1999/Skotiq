@@ -26,6 +26,13 @@ class _ThrowingCameraNotifier extends StateNotifier<CameraStateSnapshot>
 }
 
 void main() {
+  test('the device table holds every slot kind, in the kinds\' order', () {
+    expect([for (final slot in deviceSlots) slot.kind], deviceSlotKinds);
+    for (final kind in deviceSlotKinds) {
+      expect(kind.type.slot.kind, same(kind));
+    }
+  });
+
   group('deviceTypeFromWireName', () {
     test('accepts every alias the retired switches enumerated', () {
       const accepted = <String, DeviceType>{

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import 'device_connection_notifier.dart';
+import '../../services/device_service/device_ports.dart' show WeatherSink;
 
 // Note: All async callbacks and stream listeners check `mounted`
 // before updating state to prevent updates after disposal.
@@ -11,7 +12,8 @@ final weatherStateProvider =
       return WeatherStateNotifier(ref);
     });
 
-class WeatherStateNotifier extends DeviceSlotNotifier<WeatherState> {
+class WeatherStateNotifier extends DeviceSlotNotifier<WeatherState>
+    implements WeatherSink {
   WeatherStateNotifier(Ref ref)
     : super(ref, DeviceType.weather, const WeatherState());
 

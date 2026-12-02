@@ -313,7 +313,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
 
       final elevation = comparison.elevationToAdopt;
       if (elevation != null) {
-        await _ports.appSettingsWriter.updateLocation(elevation: elevation);
+        await _ports.adoptSiteElevation(elevation);
         _ports.log(
           (l) => l.info(
             'The site elevation was not set; using the '

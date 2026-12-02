@@ -46,7 +46,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     // slot, and connects as a second camera.
     final entries =
         <(String?, String, Future<void> Function(String), String?, DeviceType)>[
-          for (final slot in deviceSlots) ...[
+          for (final slot in deviceSlotKinds) ...[
             if (slot.type == DeviceType.guider)
               (
                 profile.guideCameraId,
@@ -252,7 +252,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     if (corrections.isNotEmpty && profileId != null) {
       try {
         await _ports.profileService.updateProfileDevices(profileId, {
-          for (final slot in deviceSlots)
+          for (final slot in deviceSlotKinds)
             if (corrections[slot.noun] case final id?) slot.type: id,
         }, guideCameraId: corrections['guide camera']);
       } catch (e) {
@@ -283,7 +283,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     if (label == 'guide camera') {
       (id, name) = (profile.guideCameraId, profile.guideCameraName);
     } else {
-      for (final slot in deviceSlots) {
+      for (final slot in deviceSlotKinds) {
         if (slot.checksModel && slot.noun == label) {
           id = profile.deviceIdFor(slot.type);
           name = profile.deviceNameFor(slot.type);
@@ -306,8 +306,8 @@ extension _DeviceServiceProfileConnections on DeviceService {
   /// so the sweep's record does not keep calling a connected device failed.
   Future<void> _retryConnect(DeviceType type) async {
     final deviceId = _ports.slot(type).retryDeviceId;
-    if (deviceId == null) throw DeviceNotConnectedException(type.slot.noun);
-    final label = type.slot.noun;
+    if (deviceId == null) throw DeviceNotConnectedException(type.slotKind.noun);
+    final label = type.slotKind.noun;
     final recorded = _ports.connectProgress.byDevice[label];
     if (recorded == null ||
         recorded.status != DeviceConnectProgressStatus.failed ||
@@ -329,7 +329,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     final last = _ports.connectProgress;
     final labels = only == null
         ? null
-        : {only, if (only == DeviceType.guider.slot.noun) guideCameraLabel};
+        : {only, if (only == DeviceType.guider.slotKind.noun) guideCameraLabel};
     final failed = [
       for (final event in last.byDeviceType.values)
         if (event.status == DeviceConnectProgressStatus.failed &&
@@ -354,7 +354,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
           if (label == 'guide camera') {
             await _connectGuideCamera(event.deviceId);
           } else {
-            final slot = deviceSlots.firstWhere((s) => s.noun == label);
+            final slot = deviceSlotKinds.firstWhere((s) => s.noun == label);
             await _connect(slot.type, event.deviceId);
           }
           yield DeviceConnectProgress(

@@ -32,6 +32,7 @@ import 'ui_notification_provider.dart';
 import '../models/backend/backend_types.dart';
 import 'device_service_providers.dart';
 import 'logging_service_provider.dart';
+import '../services/device_service/device_ports.dart' show GuideStarter;
 
 part 'guiding_provider/stats_and_graph.dart';
 part 'guiding_provider/controller.dart';

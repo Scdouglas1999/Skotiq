@@ -32,6 +32,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'mock_backend.dart';
 import 'mock_database.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// Test-only subclass of [BackendNotifier] that bypasses the real
 /// [BackendNotifier.useLocalBackend]/`.connect` logic and pins the state to

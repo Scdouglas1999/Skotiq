@@ -30,5 +30,6 @@ import 'host_reread.dart';
 
 import '../database/rows/equipment_profile_remote_mapping.dart';
 import '../database/rows/equipment_profile_rows.dart';
+
 part 'profiles/equipment_profiles_notifier.dart';
 part 'profiles/profile_derived_providers.dart';

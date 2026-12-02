@@ -17,7 +17,7 @@ extension _DeviceServiceConnections on DeviceService {
       if (type == DeviceType.guider && isPhd2DeviceId(deviceId)) {
         return _connectPhd2(host: host, port: port);
       }
-      final slot = type.slot;
+      final slot = type.slotKind;
       final notifier = _ports.connection(slot.type);
 
       // A format check only. Discovery is not a precondition for connect; the
@@ -42,7 +42,7 @@ extension _DeviceServiceConnections on DeviceService {
     String deviceName, {
     required bool alreadyOpen,
   }) async {
-    final slot = type.slot;
+    final slot = type.slotKind;
     _attempts.began(deviceId);
     var opened = alreadyOpen;
     try {
@@ -125,7 +125,7 @@ extension _DeviceServiceConnections on DeviceService {
 
   Future<void> _disconnect(DeviceType type) {
     return _trackInFlight(() async {
-      final slot = type.slot;
+      final slot = type.slotKind;
       final deviceId = _ports.slot(slot.type).deviceId;
       _quiesce(type);
 
@@ -254,7 +254,7 @@ extension _DeviceServiceConnections on DeviceService {
         );
       }
     }
-    for (final slot in deviceSlots) {
+    for (final slot in deviceSlotKinds) {
       try {
         await _disconnect(slot.type);
         disconnected++;

@@ -8,6 +8,7 @@ import 'package:skotiq_app/startup/location_sync_service.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 class _FixedSettings extends AppSettingsNotifier {
   _FixedSettings(this._fixed);

@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../models/backend/device_slot_kinds.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../device_heartbeat_health_provider.dart';
@@ -27,36 +28,26 @@ import 'safety_monitor_state_provider.dart';
 import 'switch_state_provider.dart';
 import 'weather_state_provider.dart';
 
+/// A [DeviceSlotKind] with where its state lives.
 class DeviceSlot {
   const DeviceSlot({
-    required this.type,
-    required this.wireNames,
+    required this.kind,
     required this.state,
     required this.notifier,
-    this.isCore = false,
-    this.checksModel = false,
     this.readings,
   });
 
-  final DeviceType type;
+  final DeviceSlotKind kind;
 
-  String get label => type.displayName;
-  String get noun => type.noun;
-
-  /// Lower-case spellings of this type on the wire (bridge events, the host
-  /// API, remote-sync payloads). The first is the canonical one.
-  final List<String> wireNames;
+  DeviceType get type => kind.type;
+  String get label => kind.label;
+  String get noun => kind.noun;
+  List<String> get wireNames => kind.wireNames;
+  bool get isCore => kind.isCore;
+  bool get checksModel => kind.checksModel;
 
   final ProviderBase<DeviceSlotState<Object?>> state;
   final ProviderListenable<DeviceConnectionNotifier> notifier;
-
-  /// Part of the imaging chain that the profile list summarizes as
-  /// connection dots and a connected/total count.
-  final bool isCore;
-
-  /// Connect passes the profile's saved model so a positional id that now
-  /// points at different hardware is refused.
-  final bool checksModel;
 
   /// The readings a linked client's card takes from the host with the
   /// slot's connection state; null for a slot that mirrors its connection
@@ -68,84 +59,62 @@ class DeviceSlot {
 /// Every device slot, in the order the app lists devices.
 final List<DeviceSlot> deviceSlots = List.unmodifiable([
   DeviceSlot(
-    type: DeviceType.camera,
-    wireNames: const ['camera'],
+    kind: DeviceType.camera.slotKind,
     state: cameraStateProvider,
     notifier: cameraStateProvider.notifier,
-    isCore: true,
-    checksModel: true,
     readings: cameraReadings,
   ),
   DeviceSlot(
-    type: DeviceType.mount,
-    wireNames: const ['mount'],
+    kind: DeviceType.mount.slotKind,
     state: mountStateProvider,
     notifier: mountStateProvider.notifier,
-    isCore: true,
-    checksModel: true,
     readings: mountReadings,
   ),
   DeviceSlot(
-    type: DeviceType.focuser,
-    wireNames: const ['focuser'],
+    kind: DeviceType.focuser.slotKind,
     state: focuserStateProvider,
     notifier: focuserStateProvider.notifier,
-    isCore: true,
-    checksModel: true,
     readings: focuserReadings,
   ),
   DeviceSlot(
-    type: DeviceType.filterWheel,
-    wireNames: const ['filterwheel', 'filter wheel'],
+    kind: DeviceType.filterWheel.slotKind,
     state: filterWheelStateProvider,
     notifier: filterWheelStateProvider.notifier,
-    isCore: true,
-    checksModel: true,
     readings: filterWheelReadings,
   ),
   DeviceSlot(
-    type: DeviceType.guider,
-    wireNames: const ['guider'],
+    kind: DeviceType.guider.slotKind,
     state: guiderStateProvider,
     notifier: guiderStateProvider.notifier,
-    isCore: true,
   ),
   DeviceSlot(
-    type: DeviceType.rotator,
-    wireNames: const ['rotator'],
+    kind: DeviceType.rotator.slotKind,
     state: rotatorStateProvider,
     notifier: rotatorStateProvider.notifier,
-    isCore: true,
-    checksModel: true,
     readings: rotatorReadings,
   ),
   DeviceSlot(
-    type: DeviceType.dome,
-    wireNames: const ['dome'],
+    kind: DeviceType.dome.slotKind,
     state: domeStateProvider,
     notifier: domeStateProvider.notifier,
   ),
   DeviceSlot(
-    type: DeviceType.weather,
-    wireNames: const ['weather'],
+    kind: DeviceType.weather.slotKind,
     state: weatherStateProvider,
     notifier: weatherStateProvider.notifier,
   ),
   DeviceSlot(
-    type: DeviceType.safetyMonitor,
-    wireNames: const ['safetymonitor', 'safety monitor'],
+    kind: DeviceType.safetyMonitor.slotKind,
     state: safetyMonitorStateProvider,
     notifier: safetyMonitorStateProvider.notifier,
   ),
   DeviceSlot(
-    type: DeviceType.switch_,
-    wireNames: const ['switch', 'switch_'],
+    kind: DeviceType.switch_.slotKind,
     state: switchStateProvider,
     notifier: switchStateProvider.notifier,
   ),
   DeviceSlot(
-    type: DeviceType.coverCalibrator,
-    wireNames: const ['covercalibrator', 'cover calibrator'],
+    kind: DeviceType.coverCalibrator.slotKind,
     state: coverCalibratorStateProvider,
     notifier: coverCalibratorStateProvider.notifier,
   ),
@@ -155,20 +124,9 @@ final Map<DeviceType, DeviceSlot> _slotByType = {
   for (final slot in deviceSlots) slot.type: slot,
 };
 
-final Map<String, DeviceType> _typeByWireName = {
-  for (final slot in deviceSlots)
-    for (final name in slot.wireNames) name: slot.type,
-};
-
 extension DeviceTypeSlot on DeviceType {
   DeviceSlot get slot => _slotByType[this]!;
 }
-
-/// Parse a device type as it arrives on the wire. Case-insensitive; anything
-/// that is not a [DeviceSlot.wireNames] spelling is null, which callers treat
-/// as "not one of ours".
-DeviceType? deviceTypeFromWireName(String raw) =>
-    _typeByWireName[raw.toLowerCase()];
 
 /// The live state of [deviceType]'s slot.
 DeviceSlotState<Object?> readDeviceSlot(

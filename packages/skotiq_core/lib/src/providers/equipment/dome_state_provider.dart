@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import 'device_connection_notifier.dart';
+import '../../services/device_service/device_ports.dart' show DomeSink;
 
 // Note: All async callbacks and stream listeners check `mounted`
 // before updating state to prevent updates after disposal.
@@ -12,7 +13,8 @@ final domeStateProvider = StateNotifierProvider<DomeStateNotifier, DomeState>((
   return DomeStateNotifier(ref);
 });
 
-class DomeStateNotifier extends DeviceSlotNotifier<DomeState> {
+class DomeStateNotifier extends DeviceSlotNotifier<DomeState>
+    implements DomeSink {
   DomeStateNotifier(Ref ref) : super(ref, DeviceType.dome, const DomeState());
 
   void updateAzimuth(double azimuth) {

@@ -15,6 +15,7 @@ import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 
 import '../headless_api/handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 const _token = 'tls-host-test-token';
 

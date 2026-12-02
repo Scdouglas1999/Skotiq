@@ -7,6 +7,7 @@ import 'location_sync_service.dart' show planetariumInputOverrides;
 import 'go_to_altitude_ask_wiring.dart';
 import 'plugin_enablement_wiring.dart';
 import 'silent_guider_ask_wiring.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// The provider overrides every Skotiq process starts with, whatever its
 /// role: the desktop window, the daemon and the phone app.

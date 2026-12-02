@@ -18,6 +18,7 @@ import '../services/session_service.dart';
 import '../database/daos/sequence_checkpoints_dao.dart';
 import 'logging_service_provider.dart';
 import '../backend/roles/host_data/imaging_records.dart';
+import '../services/device_service/device_ports.dart' show AutofocusingFlag;
 
 class SessionState extends Equatable {
   final bool isActive;
@@ -161,7 +162,8 @@ class SessionState extends Equatable {
   ];
 }
 
-class SessionStateNotifier extends StateNotifier<SessionState> {
+class SessionStateNotifier extends StateNotifier<SessionState>
+    implements AutofocusingFlag {
   final Ref _ref;
   int _autofocusCount = 0;
 

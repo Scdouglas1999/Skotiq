@@ -4,7 +4,7 @@ import '../backend/skotiq_backend.dart';
 import '../models/backend/backend_types.dart';
 import '../models/notification/notification_categories.dart'
     show NotificationCategory;
-import '../providers/equipment/device_slots.dart' show DeviceTypeSlot;
+import '../models/backend/device_slot_kinds.dart' show DeviceTypeSlotKind;
 import '../utils/logging_service.dart' show LoggingService;
 import 'notification/notification_router.dart' show NotificationRouter;
 
@@ -191,7 +191,7 @@ class DeviceReconnectCoordinator {
   ) async {
     if (_hostOwnsRecovery) return;
     try {
-      await _backend.sequencerDeviceBack(type.slot.wireNames.first);
+      await _backend.sequencerDeviceBack(type.slotKind.wireNames.first);
     } catch (e) {
       _log(
         (logger) => logger.warning(

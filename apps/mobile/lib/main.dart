@@ -37,6 +37,7 @@ import 'widgets/phone_standalone_app.dart';
 import 'widgets/relay_connect_dialog.dart';
 import 'widgets/tailscale_setup_sheet.dart';
 import 'package:skotiq_app/utils/snackbar_helper.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 part 'main_parts/mobile_connect_actions.dart';
 

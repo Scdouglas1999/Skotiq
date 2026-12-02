@@ -10,6 +10,7 @@ import 'backend_provider.dart';
 import '../models/operation_type.dart';
 import 'operation_progress_provider.dart';
 import '../models/backend/backend_types.dart';
+import '../services/device_service/device_ports.dart' show AutofocusOverlaySink;
 
 /// State for the non-blocking autofocus progress overlay
 class AutofocusOverlayState {
@@ -110,7 +111,8 @@ class AutofocusOverlayState {
 }
 
 /// Notifier that tracks autofocus progress from the backend event stream
-class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
+class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState>
+    implements AutofocusOverlaySink {
   final Ref _ref;
   StreamSubscription? _eventSubscription;
   int _backendGeneration = 0;

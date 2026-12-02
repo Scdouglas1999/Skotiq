@@ -22,6 +22,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_backend.dart';
 import '../../harness/pump_app_screen.dart' show TestBackendNotifier;
 import '../surface_golden_harness.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// One public screenshot: where the app is, at what size, and what it shows
 /// beyond the shared night.

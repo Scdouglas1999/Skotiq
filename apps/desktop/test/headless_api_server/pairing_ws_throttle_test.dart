@@ -18,6 +18,7 @@ import '../headless_api/handler_test_helpers.dart';
 import '../support/route_policy.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_remote_protocol/host.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 void main() {
   group('pairing + WS throttling', () {

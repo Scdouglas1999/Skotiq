@@ -94,7 +94,7 @@ class _GuidingCommandGate {
   }
 }
 
-class Phd2Controller {
+class Phd2Controller implements GuideStarter {
   final Ref ref;
   final SkotiqBackend backend;
   StreamSubscription? _eventSub;

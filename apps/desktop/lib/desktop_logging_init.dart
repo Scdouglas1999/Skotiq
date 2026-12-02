@@ -5,13 +5,13 @@ import 'package:ffi/ffi.dart';
 // bridge-boundary: desktop_logging_init
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/database.dart';
-import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as path;
 
 import 'desktop_instance.dart';
 import 'startup_timeline.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// Pre-Riverpod boot artifacts captured during early initialization so they
 /// can be reused later by Riverpod-aware services without round-tripping

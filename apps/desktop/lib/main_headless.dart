@@ -17,6 +17,7 @@ import 'launch_arguments.dart';
 import 'startup_timeline.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 const _headlessLogSource = 'HeadlessMain';
 

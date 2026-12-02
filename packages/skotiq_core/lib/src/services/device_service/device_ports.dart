@@ -1,6 +1,7 @@
 import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
 import '../../backend/skotiq_backend.dart';
+import '../../models/backend/autofocus_result.dart';
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../models/equipment_profile_model.dart';
@@ -8,9 +9,11 @@ import '../../models/imaging/imaging_models.dart'
     show CoolingSettings, CoolingStatus;
 import '../../models/notification/notification_categories.dart'
     show NotificationCategory;
+import '../../models/mount_site_reconciliation.dart';
 import '../../models/operation_type.dart';
 import '../../settings/app_settings_state.g.dart' show AppSettingsState;
 import '../../utils/logging_service.dart';
+import '../device_exceptions.dart' show DeviceConnectProgress;
 import '../mount_home_watcher.dart';
 import '../mount_slew_watcher.dart';
 
@@ -48,6 +51,86 @@ abstract interface class DeviceConnectionNotifier {
     required String? deviceName,
     required DeviceError? lastError,
     Object? Function(Object? current)? readings,
+  });
+}
+
+/// The dome slot's readings, as the device layer writes them.
+abstract interface class DomeSink implements DeviceConnectionNotifier {
+  /// One telemetry read from the driver; a null field leaves the previous
+  /// reading in place.
+  void applyStatus({
+    double? azimuth,
+    ShutterStatus? shutterStatus,
+    bool? isSlewing,
+    bool? isAtHome,
+    bool? isParked,
+    bool? isSlaved,
+  });
+}
+
+/// The weather slot's readings, as the device layer writes them.
+abstract interface class WeatherSink implements DeviceConnectionNotifier {
+  void updateConditions({
+    double? temperature,
+    double? humidity,
+    double? pressure,
+    double? cloudCover,
+    double? dewPoint,
+    double? windSpeed,
+    double? windDirection,
+    double? skyQuality,
+    double? skyTemperature,
+    double? rainRate,
+    DateTime? sampledAt,
+  });
+}
+
+/// The safety monitor slot's verdict, as the device layer writes it.
+abstract interface class SafetyMonitorSink implements DeviceConnectionNotifier {
+  void updateSafetyStatus(bool isSafe, {DateTime? checkedAt});
+}
+
+/// The "Connect All" sweep's progress, as the device layer reports it.
+abstract interface class DeviceConnectProgressSink {
+  void startSweep({String source});
+  void record(DeviceConnectProgress event);
+  void endSweep({DateTime? at});
+}
+
+/// The mount-versus-app site comparison waiting for the operator.
+abstract interface class MountSitePrompt {
+  void raise(MountSiteReconciliation comparison);
+
+  /// Drops the prompt if it belongs to [deviceId].
+  void clearFor(String deviceId);
+}
+
+/// The autofocus overlay, as a run reports to it.
+abstract interface class AutofocusOverlaySink {
+  void onAutofocusStarted();
+  void onAutofocusCompleted(AutofocusResult result);
+  void onAutofocusFailed(String error);
+  void onAutofocusCancellationRequested();
+  void onAutofocusCancelFailed();
+  void onAutofocusCancelled();
+}
+
+/// The session's autofocus flag.
+abstract interface class AutofocusingFlag {
+  void setAutofocusing(bool isAutofocusing);
+}
+
+/// The guider, as an autofocus run resumes it.
+abstract interface class GuideStarter {
+  /// Starts guiding and waits for it to settle.
+  Future<void> startGuiding();
+}
+
+/// The focuser backlash offer, told of each autofocus outcome.
+abstract interface class FocuserBacklashOfferSink {
+  void noteAutofocusOutcome({
+    required String focuserId,
+    String? failureMessage,
   });
 }
 

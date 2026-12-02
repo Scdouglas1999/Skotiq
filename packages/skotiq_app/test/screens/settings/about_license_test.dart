@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/widgets/about_settings.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 Future<void> _pumpAbout(
   WidgetTester tester, {

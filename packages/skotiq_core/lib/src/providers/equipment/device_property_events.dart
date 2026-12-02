@@ -12,6 +12,7 @@ import 'rotator_state_provider.dart';
 import 'switch_state_provider.dart';
 import '../../backend/bridge_events.dart' as ev;
 import '../../models/backend/device_types.dart';
+import '../../models/backend/device_slot_kinds.dart';
 
 /// The `PropertyChanged.property` names the native `DeviceManager` publishes
 /// (`state_events.rs`), as `test_fixtures/wire_words/device_properties.json`
