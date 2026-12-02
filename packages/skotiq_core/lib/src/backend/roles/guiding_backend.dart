@@ -5,6 +5,11 @@ import '../../models/phd2_models.dart';
 import '../phd2_probe.dart';
 import 'backend_role.dart';
 
+/// What a start of guiding gets on top of the settle timeout before it
+/// fails: calibration can precede the first settle. One figure for every
+/// caller that waits for the settle.
+const Duration guideCalibrationAllowance = Duration(seconds: 300);
+
 /// Role interface covering guiding operations.
 ///
 /// Guiding goes through one family, `guider*`, which the host answers with
