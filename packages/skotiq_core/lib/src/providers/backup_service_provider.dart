@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'database_provider.dart';
+import 'darkroom_build_jobs_provider.dart';
+import 'night_end/night_end_runner_provider.dart';
 import 'app_version_provider.dart';
 import 'backend_provider.dart' show isRemoteClientProvider;
 import '../services/backup_service.dart';
@@ -71,6 +73,14 @@ BackupService backupServiceFor(
         ..invalidate(appSettingsProvider)
         ..invalidate(equipmentProfilesProvider)
         ..invalidate(savedSequencesProvider);
+      // The builds and night-end runs this process holds are saved whole
+      // on every change, so they read what the merge added first.
+      if (ref.exists(darkroomBuildJobsProvider)) {
+        await ref.read(darkroomBuildJobsProvider.notifier).reloadSaved();
+      }
+      if (ref.exists(nightEndRunnerProvider)) {
+        await ref.read(nightEndRunnerProvider).reloadSaved();
+      }
       try {
         await ref.read(appSettingsProvider.future);
         return true;

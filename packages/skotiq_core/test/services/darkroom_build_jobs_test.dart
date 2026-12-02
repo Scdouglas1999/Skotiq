@@ -633,5 +633,52 @@ void main() {
         }
       },
     );
+
+    test('a merge into the running app shows the merged builds, and its next '
+        'save keeps them', () async {
+      final jobs = container.read(darkroomBuildJobsProvider.notifier);
+      native.retained = .55;
+      await jobs.startUnattended('NGC891', requireCalibration: false);
+      await jobs.flush();
+      final logger = testLogger(folder);
+      final backup = '${folder.path}/builds.skbackup';
+      final made = await BackupService(
+        database: db,
+        logger: logger,
+        backupDirectoryProvider: () async =>
+            Directory('${folder.path}/backups'),
+      ).createBackup(customPath: backup);
+      expect(made.success, isTrue, reason: made.errorMessage);
+
+      final running = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(running.close);
+      final backups = Provider(
+        (ref) => backupServiceFor(
+          ref,
+          backupDirectory: () async => Directory('${folder.path}/backups'),
+        ),
+      );
+      final app = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(running),
+          loggingServiceProvider.overrideWithValue(logger),
+        ],
+      );
+      addTearDown(app.dispose);
+      final appJobs = app.read(darkroomBuildJobsProvider.notifier);
+      await appJobs.restore();
+      expect(app.read(darkroomBuildJobsProvider), isNull);
+
+      final restored = await app.read(backups).restoreBackup(filePath: backup);
+      expect(restored.success, isTrue, reason: restored.errorMessage);
+      expect(app.read(darkroomBuildJobsProvider)?.target, 'NGC891');
+
+      appJobs.discardHeld('M81');
+      await appJobs.flush();
+      final saved = await DarkroomJobStore(
+        DarkroomJobsDao(running),
+      ).readBuilds();
+      expect(saved.map((s) => s.job['target']), ['NGC891']);
+    });
   });
 }
