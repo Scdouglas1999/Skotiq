@@ -2,6 +2,8 @@
 // generated codec, so a test cannot feed a shape production does not send.
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import 'package:skotiq_core/backend.dart'
+    show kMeridianFlipInstruction, kMeridianFlipProgressNodeId;
 import 'package:skotiq_core/models.dart';
 
 /// [event] as a wire event.
@@ -21,6 +23,18 @@ SkotiqEvent sequencerWireEvent(
     data: Map<String, dynamic>.from(data),
   );
 }
+
+/// A step of a running meridian flip, as the run reports it.
+SkotiqEvent flipStepEvent(bridge.FlipReport report) => sequencerWireEvent(
+  bridge.SequencerEvent.instructionProgress(
+    nodeId: kMeridianFlipProgressNodeId,
+    instruction: kMeridianFlipInstruction,
+    progressPercent: 0,
+    detail: '',
+    report: bridge.InstructionProgressDetail.meridianFlip(report: report),
+  ),
+  timestamp: 0,
+);
 
 /// The capture record of a light frame of [exposureSecs], binned [bin], from
 /// a camera that reported [gain] and [offset].
