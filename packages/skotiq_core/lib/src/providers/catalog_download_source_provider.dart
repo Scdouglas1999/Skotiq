@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
 
+import 'installed_catalogs_provider.dart';
 import 'settings_provider.dart';
 import 'logging_service_provider.dart';
 
@@ -12,10 +12,11 @@ final catalogDownloadSourceSyncProvider = Provider<void>((ref) {
     appSettingsProvider.select((s) => s.valueOrNull?.catalogBaseUrl),
   );
   if (url == null) return;
+  final manager = ref.watch(catalogManagerProvider);
   try {
-    CatalogManager.instance.setCatalogBaseUrl(url);
+    manager.setCatalogBaseUrl(url);
   } on ArgumentError catch (e) {
-    CatalogManager.instance.setCatalogBaseUrl('');
+    manager.setCatalogBaseUrl('');
     ref
         .read(loggingServiceProvider)
         .warning(

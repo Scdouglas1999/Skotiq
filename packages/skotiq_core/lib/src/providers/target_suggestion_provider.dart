@@ -13,6 +13,7 @@ import '../services/tonight_dark_window.dart';
 import 'clock_provider.dart';
 import 'database_provider.dart';
 import 'hardware_presets_provider.dart';
+import 'installed_catalogs_provider.dart';
 import 'profiles_provider.dart';
 import 'scheduler_provider.dart' show altitudeFloorProvider;
 import 'settings_provider.dart';
@@ -46,7 +47,7 @@ final smartNightServiceProvider = Provider<SmartNightService>((ref) {
 final catalogEmissionObjectsProvider = FutureProvider<List<DeepSkyObject>>((
   ref,
 ) async {
-  final manager = CatalogManager.instance;
+  final manager = ref.watch(installedCatalogsProvider);
   if (!manager.isInitialized ||
       !(await manager.status(SkyCatalog.dso)).isInstalled) {
     return const [];
@@ -87,7 +88,7 @@ final _catalogTargetsCacheProvider = Provider<_CatalogTargetsCache>(
 /// Fires when a catalog file is installed or removed. Suggestions watch this
 /// so a list scored before the file arrived is dropped.
 final catalogChangeProvider = StreamProvider<SkyCatalog>((ref) {
-  return CatalogManager.instance.changes;
+  return ref.watch(catalogManagerProvider).changes;
 });
 
 /// The user's own targets and the catalog's, one entry per object. A user
@@ -220,6 +221,7 @@ final localTonightSuggestionsProvider = FutureProvider.autoDispose
         );
 
         final catalogTargets = await _loadCatalogTargets(
+          ref.read(installedCatalogsProvider),
           ref.read(_catalogTargetsCacheProvider),
           logging,
         );
@@ -267,11 +269,10 @@ final localTonightSuggestionsProvider = FutureProvider.autoDispose
 /// magnitude 14 (which covers most imageable objects), as [db.DbTarget] rows
 /// with negative ids so they cannot be mistaken for the user's own targets.
 Future<List<db.DbTarget>> _loadCatalogTargets(
+  InstalledCatalogs manager,
   _CatalogTargetsCache cache,
   LoggingService logging,
 ) async {
-  final manager = CatalogManager.instance;
-
   if (!manager.isInitialized) {
     logging.warning(
       'CatalogManager not initialized - no catalog suggestions available',
