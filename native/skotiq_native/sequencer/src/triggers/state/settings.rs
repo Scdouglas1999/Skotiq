@@ -5,10 +5,9 @@ use super::TriggerState;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-/// The run's observing site, the safety fail mode for the recovery's weather
-/// check, and the guider settle of the standard flip trigger. The operator's
-/// other settings are read from [`TriggerState::run_config`]. Never reset by a
-/// run.
+/// The run's observing site and the guider settle of the standard flip
+/// trigger. The operator's other settings are read from
+/// [`TriggerState::run_config`]. Never reset by a run.
 #[derive(Debug, Clone, Default)]
 pub struct TriggerSettings {
     /// The run's observing site, as the trigger monitor last read it
@@ -18,10 +17,6 @@ pub struct TriggerSettings {
     /// The operator's guider settle settings (carried on the meridian-flip
     /// config), when known.
     pub guiding_settle: Option<crate::GuiderSettle>,
-    /// The run's safety fail mode, copied from the run's settings, so the
-    /// weather hold resolves a missing safety reading the same way the
-    /// monitor does.
-    pub safety_fail_mode: crate::SafetyFailMode,
 }
 
 state_part! {
