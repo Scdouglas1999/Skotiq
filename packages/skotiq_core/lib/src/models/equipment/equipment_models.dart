@@ -159,6 +159,7 @@ class DeviceError extends Equatable {
     SkotiqErrorKind.sequence ||
     SkotiqErrorKind.driver => DeviceErrorType.driverError,
     SkotiqErrorKind.system ||
+    SkotiqErrorKind.canceled ||
     SkotiqErrorKind.unknown => DeviceErrorType.unknown,
   };
 

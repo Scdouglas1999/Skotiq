@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 
@@ -55,6 +56,28 @@ void main() {
       expect(DeviceError.fromException(Exception(text)).type, want.$3);
     });
   }
+
+  test('a canceled operation is read by its kind, not its words', () {
+    final native = skotiqErrorFromBridge(
+      const bridge.SkotiqError(
+        kind: bridge.ErrorKind.exposureCancelled,
+        message: '',
+        retryable: false,
+      ),
+    );
+    expect(native.kind, SkotiqErrorKind.canceled);
+    expect(native.isCancellation, isTrue);
+    final raised = ImagingException.cancelled(deviceId: 'cam');
+    expect(raised.kind, SkotiqErrorKind.canceled);
+    expect(raised.deviceId, 'cam');
+    const stopped = SkotiqException(
+      category: BackendErrorCategory.imaging,
+      kind: SkotiqErrorKind.canceled,
+      message: 'Stopped by the operator',
+      userMessage: 'Stopped by the operator',
+    );
+    expect(stopped.isCancellation, isTrue);
+  });
 
   test('a device error passes through unchanged', () {
     final error = DeviceError(

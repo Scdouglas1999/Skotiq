@@ -55,7 +55,7 @@ class SkotiqError implements Exception {
   final String? reason;
 
   /// [kind] says more than [category] where it can; it is one of the
-  /// category's kinds.
+  /// category's kinds, or [SkotiqErrorKind.canceled].
   const SkotiqError({
     required this.category,
     SkotiqErrorKind? kind,
@@ -95,7 +95,10 @@ class SkotiqError implements Exception {
 
   bool get isTimeout => category == BackendErrorCategory.timeout;
 
-  bool get isCancellation => saysCanceled(message);
+  /// The operation was canceled: by its kind, or for an error that arrived
+  /// as text alone, by its words.
+  bool get isCancellation =>
+      _kind == SkotiqErrorKind.canceled || saysCanceled(message);
 
   @override
   String toString() => message;

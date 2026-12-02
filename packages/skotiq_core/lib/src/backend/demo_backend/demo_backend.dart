@@ -9,6 +9,7 @@ import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 
 import '../../errors/skotiq_error.dart' show BackendErrorCategory;
+import '../../errors/skotiq_error_kind.dart' show SkotiqErrorKind;
 import '../../errors/skotiq_exception.dart'
     show DeviceBusyException, SkotiqException, ValidationException;
 import '../../models/backend/backend_types.dart';

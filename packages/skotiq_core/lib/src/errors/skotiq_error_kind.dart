@@ -18,6 +18,10 @@ enum SkotiqErrorKind {
   sequence(BackendErrorCategory.sequence),
   driver(BackendErrorCategory.driver),
   system(BackendErrorCategory.system),
+
+  /// The operation was canceled: stopped on purpose, not broken. Filed under
+  /// whatever category the operation's own errors are.
+  canceled(BackendErrorCategory.system),
   unknown(BackendErrorCategory.unknown);
 
   const SkotiqErrorKind(

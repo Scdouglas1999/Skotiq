@@ -97,7 +97,8 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
   final notConnected = id == null ? message : "'$id' is not connected";
   SkotiqError failed() =>
       core(system, 'Operation failed: $message', reason: message);
-  SkotiqError canceled() => core(system, 'Operation cancelled');
+  SkotiqError canceled() =>
+      core(system, 'Operation cancelled', kind: SkotiqErrorKind.canceled);
   return switch (kind) {
     bridge.ErrorKind.deviceNotFound => told(
       core(
