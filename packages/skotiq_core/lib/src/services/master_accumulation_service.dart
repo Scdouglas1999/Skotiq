@@ -128,10 +128,18 @@ class MasterAccumulationService {
     double? onlineClipLow = 4.0,
     double? onlineClipHigh = 4.0,
   }) async {
+    // The reference is calibrated with its own masters, as each fold's subs
+    // are with theirs.
+    final calibration = await _resolveCalibration(
+      subs: [referenceSub],
+      filter: filter,
+      cosmeticCorrection: settings.cosmeticCorrection,
+    );
     final result = await _seam.masterAccumulate({
       'op': 'create',
       'referencePath': referenceSub.filePath,
       'sidecarPath': sidecarPath,
+      'calibration': calibration,
       'settings': {
         if (onlineClipLow != null) 'onlineClipLow': onlineClipLow,
         if (onlineClipHigh != null) 'onlineClipHigh': onlineClipHigh,
@@ -321,10 +329,17 @@ class MasterAccumulationService {
     final archivedLog = _archiveAside('$sidecar.calib.json');
 
     final newSidecar = _freeSidecarPath(sidecar);
+    final calibration = await _resolveCalibration(
+      subs: [subs.first],
+      filter: retired.filter,
+      biasPath: biasPath,
+      cosmeticCorrection: settings.cosmeticCorrection,
+    );
     final created = await _seam.masterAccumulate({
       'op': 'create',
       'referencePath': subs.first.filePath,
       'sidecarPath': newSidecar,
+      'calibration': calibration,
       'settings': <String, dynamic>{},
       if (retired.filter != null && retired.filter!.trim().isNotEmpty)
         'filter': retired.filter!.trim(),

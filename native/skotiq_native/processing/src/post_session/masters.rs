@@ -106,6 +106,9 @@ pub(crate) struct MasterCreateArgs {
     pub(crate) settings: MasterSettingsArgs,
     pub(crate) filter: Option<String>,
     pub(crate) target: Option<String>,
+    /// The reference sub's own calibration masters, matched to it as a
+    /// fold's are to its subs.
+    pub(crate) calibration: CalibrationArgs,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -208,6 +211,17 @@ pub(crate) fn master_create(args_json: &str) -> Result<MasterAccumulateResult, S
     };
     let master = IntegratedMaster::create(&reference, &cfg)
         .map_err(|e| format!("master create failed: {e}"))?;
+    // Every `add` registers and normalizes its subs onto this one frame, so
+    // the geometry and photometric scale stay the same whatever the fold
+    // order. It is calibrated with its own masters, as the build's grid
+    // reference is and as every sub is before it is registered.
+    let masters = LightCalibration::for_lights(&args.calibration)?;
+    let calibrated = calibrate_for_fold(
+        &args.reference_path,
+        None,
+        &masters,
+        master.geometry.channels,
+    )?;
 
     let sidecar = Path::new(&args.sidecar_path);
     ensure_parent_dir(sidecar)?;
@@ -216,15 +230,15 @@ pub(crate) fn master_create(args_json: &str) -> Result<MasterAccumulateResult, S
     std::fs::write(sidecar, master.serialize())
         .map_err(|e| format!("failed to write sidecar: {e}"))?;
 
-    // Every `add` registers and normalizes its subs onto this one frame, so
-    // the geometry and photometric scale stay the same whatever the fold
-    // order. It is kept as the camera wrote it and calibrated by the first
-    // fold, with that fold's masters, as the subs are.
-    let mut header = read.header;
+    let mut header = FitsHeader::new();
     ProductCards::image_type("MASTER_REF").write_to(&mut header);
-    header.set_string(COMPANION_STATE_KEYWORD, COMPANION_UNCALIBRATED);
-    write_fits(&reference_companion_path(sidecar), &read.image, &header)
-        .map_err(|e| format!("failed to write reference companion: {e:?}"))?;
+    header.set_string(COMPANION_STATE_KEYWORD, COMPANION_CALIBRATED);
+    write_fits(
+        &reference_companion_path(sidecar),
+        &calibrated.image,
+        &header,
+    )
+    .map_err(|e| format!("failed to write reference companion: {e:?}"))?;
 
     Ok(MasterAccumulateResult {
         sidecar_path: args.sidecar_path,
@@ -316,14 +330,9 @@ impl OpenMaster {
         Ok(())
     }
 
-    /// Read the reference companion once. One the first fold has not
-    /// calibrated yet is calibrated with `calibration` and written back, so
-    /// every later fold reads the same frame.
-    fn prepare_reference(
-        &mut self,
-        reg_cfg: &RegistrationConfig,
-        calibration: &LightCalibration,
-    ) -> Result<(), String> {
+    /// Read the reference companion once: the reference sub calibrated at
+    /// `create`, or the 16-bit copy a master created before that holds.
+    fn prepare_reference(&mut self, reg_cfg: &RegistrationConfig) -> Result<(), String> {
         if self.reference.is_some() {
             return Ok(());
         }
@@ -340,17 +349,6 @@ impl OpenMaster {
             .get(COMPANION_STATE_KEYWORD)
             .map(|v| v.to_header_string().trim().trim_matches('\'').to_string());
         let (image, detection) = match state.as_deref() {
-            Some(COMPANION_UNCALIBRATED) => {
-                let path = companion.to_string_lossy();
-                let calibrated =
-                    calibrate_for_fold(&path, None, calibration, self.master.geometry.channels)?;
-                let mut header = FitsHeader::new();
-                ProductCards::image_type("MASTER_REF").write_to(&mut header);
-                header.set_string(COMPANION_STATE_KEYWORD, COMPANION_CALIBRATED);
-                write_fits(&companion, &calibrated.image, &header)
-                    .map_err(|e| format!("failed to write reference companion: {e:?}"))?;
-                (calibrated.image, calibrated.sixteen_bit)
-            }
             Some(COMPANION_CALIBRATED) => {
                 let pedestal = automatic_pedestal(&read.image.samples_f64()) as f32;
                 let detection = sixteen_bit_copy(&read.image, pedestal);
@@ -491,7 +489,7 @@ fn fold_into(
     } else {
         None
     };
-    open.prepare_reference(&reg_cfg, &masters)?;
+    open.prepare_reference(&reg_cfg)?;
     let reference = open.reference.as_ref().expect("prepared above");
     let reference_dispersions: Vec<Option<f64>> = match &norm_cfg {
         Some(cfg) => reference
@@ -818,10 +816,8 @@ pub(crate) fn master_info(args_json: &str) -> Result<MasterAccumulateResult, Str
     Ok(result_of(open, args.sidecar_path))
 }
 
-/// The reference companion's card that says whether its samples are
-/// calibrated.
+/// The reference companion's card that says its samples are calibrated.
 const COMPANION_STATE_KEYWORD: &str = "REFSTATE";
-const COMPANION_UNCALIBRATED: &str = "RAW";
 const COMPANION_CALIBRATED: &str = "CALIBRATED";
 
 /// Path of the frozen registration-reference companion FITS written next to a

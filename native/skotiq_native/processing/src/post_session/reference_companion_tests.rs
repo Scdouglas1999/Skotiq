@@ -143,7 +143,8 @@ fn sky_levels(night: &Night, calibration: serde_json::Value) -> (f64, f64) {
     let sidecar = night.root.join("acc.skacc");
     let accumulated = night.root.join("acc.fits");
     for op in [
-        serde_json::json!({"op": "create", "referencePath": night.lights[0], "sidecarPath": sidecar}),
+        serde_json::json!({"op": "create", "referencePath": night.lights[0], "sidecarPath": sidecar,
+            "calibration": calibration}),
         serde_json::json!({"op": "add", "sidecarPath": sidecar, "lightPaths": night.lights,
             "exposuresSec": vec![60.0; night.lights.len()], "calibration": calibration}),
         serde_json::json!({"op": "finalize", "sidecarPath": sidecar, "masterFitsPath": accumulated}),
@@ -177,5 +178,91 @@ fn an_accumulating_master_of_float_subs_keeps_their_scale() {
     assert!(
         (accumulated - built).abs() < 5.0,
         "accumulated {accumulated:.1} vs build {built:.1}"
+    );
+}
+
+/// The reference is calibrated with its own masters, whatever night is
+/// folded first: a master created from one night's sub and folded first with
+/// another night of another dark level reads the sky as the build of both
+/// nights does.
+#[test]
+fn the_reference_is_calibrated_with_its_own_masters_whatever_night_folds_first() {
+    let first = night(DARK, false);
+    let other = night(300.0, false);
+    let own = serde_json::json!({"dark": first.dark});
+    let theirs = serde_json::json!({"dark": other.dark});
+
+    let built = first.root.join("build.fits");
+    let group = |n: &Night, calibration: &serde_json::Value, label: &str| {
+        let lights: Vec<_> = n
+            .lights
+            .iter()
+            .map(|p| serde_json::json!({"path": p, "exposureSec": 60.0}))
+            .collect();
+        serde_json::json!({"label": label, "lights": lights, "calibration": calibration})
+    };
+    master_build(
+        serde_json::json!({"runId": "",
+            "gridReference": {"path": first.lights[0], "calibration": own},
+            "groups": [group(&other, &theirs, "b"), group(&first, &own, "a")],
+            "filter": "L", "masterFitsPath": built})
+        .to_string(),
+    )
+    .expect("build");
+
+    let sidecar = first.root.join("acc.skacc");
+    let accumulated = first.root.join("acc.fits");
+    for op in [
+        serde_json::json!({"op": "create", "referencePath": first.lights[0],
+            "sidecarPath": sidecar, "calibration": own}),
+        serde_json::json!({"op": "add", "sidecarPath": sidecar, "lightPaths": other.lights,
+            "exposuresSec": vec![60.0; other.lights.len()], "calibration": theirs}),
+        serde_json::json!({"op": "add", "sidecarPath": sidecar, "lightPaths": first.lights,
+            "exposuresSec": vec![60.0; first.lights.len()], "calibration": own}),
+        serde_json::json!({"op": "finalize", "sidecarPath": sidecar, "masterFitsPath": accumulated}),
+    ] {
+        master_accumulate(op.to_string()).expect("accumulate");
+    }
+    let (accumulated, built) = (median_sky(&accumulated), median_sky(&built));
+    println!("other night first: accumulated {accumulated:.1}, build {built:.1}");
+    assert!(
+        (accumulated - built).abs() < 5.0,
+        "accumulated {accumulated:.1} vs build {built:.1}"
+    );
+}
+
+/// A real camera frame, with every card the camera wrote, is a reference:
+/// the master is created from one rig frame and folds the next.
+#[test]
+fn a_rig_frame_is_a_reference() {
+    let dir = tempfile::tempdir().unwrap();
+    let frame = |name: &str| {
+        skotiq_wire_fixtures::real_fixture(&format!("rig-2026-09-14/{name}"))
+            .to_string_lossy()
+            .to_string()
+    };
+    let sidecar = dir.path().join("acc.skacc");
+    let accumulated = dir.path().join("acc.fits");
+    let lights = [frame("focused_L_0005.fits"), frame("focused_L_0006.fits")];
+    for op in [
+        serde_json::json!({"op": "create", "referencePath": lights[0], "sidecarPath": sidecar,
+            "calibration": {}}),
+        serde_json::json!({"op": "add", "sidecarPath": sidecar, "lightPaths": lights,
+            "exposuresSec": [60.0, 60.0], "calibration": {}}),
+        serde_json::json!({"op": "finalize", "sidecarPath": sidecar, "masterFitsPath": accumulated}),
+    ] {
+        master_accumulate(op.to_string()).expect("accumulate");
+    }
+    let reference = read_image(Path::new(&lights[0])).unwrap().image;
+    let master = read_image(&accumulated).unwrap().image;
+    assert_eq!(
+        (master.width, master.height),
+        (reference.width, reference.height)
+    );
+    let (sky, master_sky) = (median_sky(Path::new(&lights[0])), median_sky(&accumulated));
+    println!("rig frame sky {sky:.1}, master sky {master_sky:.1}");
+    assert!(
+        (master_sky / sky - 1.0).abs() < 0.05,
+        "{sky} vs {master_sky}"
     );
 }
