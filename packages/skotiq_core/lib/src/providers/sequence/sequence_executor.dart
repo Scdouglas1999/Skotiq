@@ -2425,6 +2425,11 @@ class SequenceExecutor {
         await _ref
             .read(sessionStateProvider.notifier)
             .recoverSession(checkpointSession);
+        if (_ref.read(sessionStateProvider).targetName == null) {
+          _ref
+              .read(sessionStateProvider.notifier)
+              .setTarget(name: info.sequenceName);
+        }
         _logger.info(
           'Continuing "${info.sequenceName}" in session '
           '${checkpointSession.sessionId}, where its checkpoint filed its '

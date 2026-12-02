@@ -239,6 +239,7 @@ void main() {
       final active = await sessionsDao.getActiveSessions();
       expect(active.map((s) => s.id), [interrupted]);
       expect(c.read(sessionStateProvider).dbSessionId, interrupted);
+      expect(c.read(sessionStateProvider).targetName, 'M31 LRGB');
     },
   );
 
