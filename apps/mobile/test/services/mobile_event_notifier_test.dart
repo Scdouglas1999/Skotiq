@@ -714,8 +714,7 @@ void main() {
     });
 
     test('the host push for the same fault is not doubled', () async {
-      notifier.recordPushReceived(NotificationCategory.mountFault.storageKey);
-      await emitTyped(
+      final fault = _fromHost(
         sk.EventCategory.safety,
         const sk.EventPayload.safety(
           sk.SafetyEvent.mountMotionFault(
@@ -726,6 +725,8 @@ void main() {
         ),
         severity: sk.EventSeverity.critical,
       );
+      notifier.recordPushReceived(fault.identity);
+      await emit(fault);
       expect(notifications.calls, isEmpty);
     });
   });
@@ -743,31 +744,34 @@ void main() {
   });
 
   group('Host push dedupe', () {
-    // The host's push carries the notification category's storage key as
-    // its `eventType`.
-    test('a direct alert right after the host pushed it is skipped', () async {
-      notifier.recordPushReceived(
-        NotificationCategory.weatherUnsafe.storageKey,
-      );
-      await emitTyped(
-        sk.EventCategory.safety,
-        const sk.EventPayload.safety(
-          sk.SafetyEvent.weatherUnsafe(reason: 'rain'),
-        ),
-      );
+    SkotiqEvent weatherUnsafeAt(int timestamp) => _fromHost(
+      sk.EventCategory.safety,
+      const sk.EventPayload.safety(
+        sk.SafetyEvent.weatherUnsafe(reason: 'rain'),
+      ),
+      timestamp: timestamp,
+    );
+
+    // The host's push names the event it tells by its identity.
+    test('a direct alert for an event the host pushed is skipped', () async {
+      final event = weatherUnsafeAt(1000);
+      notifier.recordPushReceived(event.identity);
+      await emit(event);
       expect(notifications.calls, isEmpty);
     });
 
-    test('a push about something else does not skip it', () async {
-      notifier.recordPushReceived(
-        NotificationCategory.sequenceCompleted.storageKey,
-      );
-      await emitTyped(
-        sk.EventCategory.safety,
-        const sk.EventPayload.safety(
-          sk.SafetyEvent.weatherUnsafe(reason: 'rain'),
-        ),
-      );
+    test(
+      'a push about another event of the same kind does not skip it',
+      () async {
+        notifier.recordPushReceived(weatherUnsafeAt(1000).identity);
+        await emit(weatherUnsafeAt(2000));
+        expect(notifications.calls, hasLength(1));
+      },
+    );
+
+    test('a push that names no event skips nothing', () async {
+      notifier.recordPushReceived(null);
+      await emit(weatherUnsafeAt(1000));
       expect(notifications.calls, hasLength(1));
     });
   });

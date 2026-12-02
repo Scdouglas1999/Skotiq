@@ -28,6 +28,10 @@ class NotificationMessage {
   /// keeps quiet while the operator is on one of them.
   final Set<AppScreen> quietOn;
 
+  /// The [SkotiqEvent.identity] of the event the message tells; null for a
+  /// message no one event raised.
+  final String? sourceEvent;
+
   NotificationMessage({
     required this.category,
     required this.title,
@@ -35,6 +39,7 @@ class NotificationMessage {
     EventSeverity? severity,
     this.deepLink,
     this.quietOn = const {},
+    this.sourceEvent,
   }) : severity = severity ?? category.defaultSeverity;
 }
 

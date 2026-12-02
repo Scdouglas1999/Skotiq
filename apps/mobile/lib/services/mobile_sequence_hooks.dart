@@ -215,12 +215,9 @@ class MobileSequenceHooks {
                 'Received push notification: ${data['title']}',
                 source: 'MobileSequenceHooks',
               );
-              // Inform the mobile-direct notifier so it can suppress a duplicate
-              // for the same eventType within its dedupe window.
-              final eventType = data['eventType'] as String?;
-              if (eventType != null) {
-                _eventNotifier?.recordPushReceived(eventType);
-              }
+              _eventNotifier?.recordPushReceived(
+                data['sourceEvent'] as String?,
+              );
               // record the WS-delivered frame id so the LAN UDP copy
               // (which carries the same id) is suppressed. The desktop side
               // generates the id during the broadcaster fan-out and stamps
@@ -307,12 +304,8 @@ class MobileSequenceHooks {
           'warning' => 'high',
           _ => 'normal',
         };
-        // Suppress the mobile-direct notifier's own fire for this event
-        // type — the OS notification we're about to surface IS the user
-        // signal.
-        if (eventType != null) {
-          _eventNotifier?.recordPushReceived(eventType);
-        }
+        final sourceEvent = frame.data['sourceEvent'] as String?;
+        _eventNotifier?.recordPushReceived(sourceEvent);
         _notificationService.notifyPush(<String, dynamic>{
           'title': frame.title,
           'body': frame.body,
@@ -320,6 +313,7 @@ class MobileSequenceHooks {
           if (eventType != null) 'eventType': eventType,
           if (category != null) 'category': category,
           if (deepLink != null) 'deepLink': deepLink,
+          if (sourceEvent != null) 'sourceEvent': sourceEvent,
           'timestamp': frame.timestamp.millisecondsSinceEpoch,
           'id': frame.id,
           'source': 'lan_udp',
