@@ -120,7 +120,11 @@ void main() {
     addTearDown(container.dispose);
     final notifier = container.read(liveStackingProvider.notifier);
     notifier.applyHostStack(
-      const LiveStackSummary(armed: true, slots: []),
+      const LiveStackSummary(
+        config: LiveStackingConfig(),
+        armed: true,
+        slots: [],
+      ),
       DisconnectedBackend(),
     );
     expect(

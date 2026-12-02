@@ -1,0 +1,480 @@
+// Each request class reads back the body it encodes: the client's words and
+// the host's are one.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
+
+/// [encoded] read through [read] encodes to the same body.
+void expectRoundTrip<T>(
+  Map<String, Object?> encoded,
+  T Function(RequestBody body) read,
+  Map<String, Object?> Function(T value) encode,
+) {
+  final json = Map<String, dynamic>.from(encoded);
+  expect(encode(read(RequestBody(json))), encoded);
+}
+
+void main() {
+  test('mount bodies', () {
+    expectRoundTrip(
+      const DeviceCommand('m').toJson(),
+      DeviceCommand.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountSlewRequest(
+        deviceId: 'm',
+        ra: 1,
+        dec: 2,
+        guiderSilentOk: true,
+      ).toJson(),
+      MountSlewRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountSlewAltAzRequest(
+        deviceId: 'm',
+        altitude: 30,
+        azimuth: 180,
+        guiderSilentOk: false,
+      ).toJson(),
+      MountSlewAltAzRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountSyncRequest(deviceId: 'm', ra: 3, dec: -4).toJson(),
+      MountSyncRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountParkRequest(deviceId: 'm', forSafety: true).toJson(),
+      MountParkRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountTrackingRequest(deviceId: 'm', enabled: true).toJson(),
+      MountTrackingRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountTrackingRateRequest(deviceId: 'm', rate: 2).toJson(),
+      MountTrackingRateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountPulseGuideRequest(
+        deviceId: 'm',
+        direction: 'north',
+        durationMs: 300,
+      ).toJson(),
+      MountPulseGuideRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountMoveAxisRequest(
+        deviceId: 'm',
+        axis: 1,
+        rate: 0.5,
+        rateIndex: 2,
+      ).toJson(),
+      MountMoveAxisRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountSetSiteRequest(
+        deviceId: 'm',
+        latitudeDeg: 40,
+        longitudeDeg: -75,
+        elevationM: 100,
+      ).toJson(),
+      MountSetSiteRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MountSetTimeRequest(
+        deviceId: 'm',
+        utcUnixSeconds: 1700000000,
+        utcOffsetHours: -5,
+      ).toJson(),
+      MountSetTimeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('focuser, filter wheel, rotator and dome bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const DevicePositionRequest(deviceId: 'f', position: 5).toJson(),
+      DevicePositionRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const FocuserMoveRelativeRequest(deviceId: 'f', delta: -20).toJson(),
+      FocuserMoveRelativeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const BacklashCalibrationStartRequest(
+        deviceId: 'f',
+        cameraId: 'c',
+        config: '{"steps":3}',
+      ).toJson(),
+      BacklashCalibrationStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const BacklashCalibrationPlanRequest(
+        config: '{}',
+        centerPosition: 9,
+      ).toJson(),
+      BacklashCalibrationPlanRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const FilterWheelNames(deviceId: 'w', names: ['L', 'R']).toJson(),
+      FilterWheelNames.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const FilterWheelByNameRequest(deviceId: 'w', name: 'Ha').toJson(),
+      FilterWheelByNameRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorMoveToRequest(deviceId: 'r', angle: 12.5).toJson(),
+      RotatorMoveToRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorMoveRelativeRequest(deviceId: 'r', delta: -3).toJson(),
+      RotatorMoveRelativeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorReverseRequest(deviceId: 'r', reverse: true).toJson(),
+      RotatorReverseRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorSyncRequest(deviceId: 'r', positionAngle: 90).toJson(),
+      RotatorSyncRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DomeSlewRequest(deviceId: 'd', azimuth: 270).toJson(),
+      DomeSlewRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DomeSyncRequest(deviceId: 'd', enable: false).toJson(),
+      DomeSyncRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('camera, mount guard and connect bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const CameraExposeRequest(
+        deviceId: 'c',
+        exposureTime: 2,
+        frameType: 'dark',
+        gain: 100,
+        offset: 10,
+        binX: 2,
+        binY: 2,
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 50,
+      ).toJson(),
+      CameraExposeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraCoolingRequest(
+        deviceId: 'c',
+        enabled: true,
+        targetTemp: -10,
+      ).toJson(),
+      CameraCoolingRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraGainRequest(deviceId: 'c', gain: 120).toJson(),
+      CameraGainRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraOffsetRequest(deviceId: 'c', offset: 30).toJson(),
+      CameraOffsetRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RetainedCaptureRequest(deviceId: 'c', location: 'x').toJson(),
+      RetainedCaptureRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraWarmUpRequest(ratePerMin: 3).toJson(),
+      CameraWarmUpRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraWarmUpCancelRequest(restorePriorSetting: false).toJson(),
+      CameraWarmUpCancelRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const MountGuardSolveRequest(
+        deviceId: 'm',
+        cameraId: 'c',
+        exposureSecs: 4,
+      ).toJson(),
+      MountGuardSolveRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const MountGuardRecoverySyncRequest(
+        deviceId: 'm',
+        raHours: 5,
+        decDegrees: 20,
+      ).toJson(),
+      MountGuardRecoverySyncRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DeviceConnectRequest(deviceType: 'mount', deviceId: 'm').toJson(),
+      DeviceConnectRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('guiding bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const GuideLockRequest(x: 1, y: 2, exact: true).toJson(),
+      GuideLockRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuideSettleRequest(pixels: 1.5, time: 10, timeout: 60).toJson(),
+      GuideSettleRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuideSettleRequest().toJson(),
+      GuideSettleRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuideDitherRequest(
+        amount: 3,
+        raOnly: true,
+        settle: GuideSettleRequest(pixels: 1, time: 5, timeout: 30),
+      ).toJson(),
+      GuideDitherRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuidePauseRequest(paused: true).toJson(),
+      GuidePauseRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const Phd2Endpoint(host: 'h', port: 4401).toJson(),
+      Phd2Endpoint.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const Phd2ClearCalibrationRequest(which: 'ra').toJson(),
+      Phd2ClearCalibrationRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const Phd2AlgoParamValue(axis: 'dec', name: 'Agg', value: 0.7).toJson(),
+      Phd2AlgoParamValue.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('sequencer bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const SkipToNodeRequest(nodeId: 'n').toJson(),
+      SkipToNodeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const PluginNodeFinishedRequest(
+        nodeId: 'n',
+        requestId: 'r',
+        success: false,
+        message: 'm',
+        structuredDetailJson: '{}',
+      ).toJson(),
+      PluginNodeFinishedRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SequenceLoadRequest(json: '{}').toJson(),
+      SequenceLoadRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SequencerDevicesRequest(cameraId: 'c', filterNames: ['L']).toJson(),
+      SequencerDevicesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SequencerPathRequest(path: '/x').toJson(),
+      SequencerPathRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const ActiveSequenceRunRequest(
+        sequenceRunId: 4,
+        imagingSessionId: 5,
+      ).toJson(),
+      ActiveSequenceRunRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const IntegrationCarryOverRequest(
+        carryOver: {
+          'M31': {'L': 60.0},
+        },
+      ).toJson(),
+      IntegrationCarryOverRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CloudMotionUpdate(currentCoverPercent: 30).toJson(),
+      CloudMotionUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const WeatherVerdictUpdate(unsafeOverride: true, advisory: true).toJson(),
+      WeatherVerdictUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const WeatherOperatorClearRequest(
+        durationSecs: 600,
+        reason: 'r',
+      ).toJson(),
+      WeatherOperatorClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SkyBrightnessUpdate(mag: 20.5).toJson(),
+      SkyBrightnessUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('science, post-session and DepthLock bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const ScienceReprocessRequest(force: true, lightOnly: false).toJson(),
+      ScienceReprocessRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const AavsoExportRequest(
+        targetStarName: 'SS Cyg',
+        filterBand: 'V',
+        chartId: 'X1',
+      ).toJson(),
+      AavsoExportRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const PostSessionSettings(autoIntegrate: false).toJson(),
+      PostSessionSettings.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DepthLockPreferencesRequest(
+        expectedRevision: 3,
+        enabled: true,
+        automaticCompletion: false,
+      ).toJson(),
+      DepthLockPreferencesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DepthLockPathRequest(path: '/f.fits').toJson(),
+      DepthLockPathRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DepthLockFloorRequest(
+        referencePath: 'r',
+        darkPath: 'd',
+        flatPath: 'f',
+        scaleArcsec: 2,
+      ).toJson(),
+      DepthLockFloorRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('push registration and dark-library bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const PushTokenRegistration(
+        deviceId: 'd',
+        platform: PushPlatform.fcm,
+        token: 't',
+      ).toJson(),
+      PushTokenRegistration.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DarkLibrarySettingsUpdate(temperatureTolerance: 2).toJson(),
+      DarkLibrarySettingsUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DarkLibraryClearRequest(deleteFiles: true).toJson(),
+      DarkLibraryClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('a refused field is a BadRequestError naming it', () {
+    expect(
+      () => MountPulseGuideRequest.fromBody(
+        const RequestBody({'deviceId': 'm', 'direction': 'up'}),
+      ),
+      throwsA(
+        isA<BadRequestError>().having((e) => e.field, 'field', 'direction'),
+      ),
+    );
+  });
+}

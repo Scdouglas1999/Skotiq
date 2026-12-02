@@ -57,12 +57,11 @@ class HostScience extends _HostDomain implements FrameReview {
     return _postRawBytes(
       ScienceApi.exportAavso,
       path: {'sessionId': sessionId},
-      body: {
-        'targetStarName': targetStarName,
-        if (filterBand != null && filterBand.isNotEmpty)
-          'filterBand': filterBand,
-        if (chartId != null && chartId.isNotEmpty) 'chartId': chartId,
-      },
+      body: AavsoExportRequest(
+        targetStarName: targetStarName,
+        filterBand: filterBand,
+        chartId: chartId,
+      ).toJson(),
     );
   }
 

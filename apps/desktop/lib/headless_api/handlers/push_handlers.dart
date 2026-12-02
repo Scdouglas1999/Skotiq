@@ -148,19 +148,10 @@ class PushHandlers implements RouteSource {
   /// 404 so a deauthorized client cannot keep a recipient alive.
   Future<Response> handleRegisterToken(Request request) async {
     final requestId = requestIdFrom(request);
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId', maxLength: 128);
-    final platformWord = requireString(payload, 'platform', maxLength: 16);
-    final token = requireString(payload, 'token', maxLength: 4096);
-    final platform = PushPlatform.fromWire(platformWord);
-    if (platform == null) {
-      final words = PushPlatform.values.map((p) => p.wire);
-      throw BadRequestError(
-        field: 'platform',
-        expected: words.map((w) => "'$w'").join(' | '),
-        message: 'platform must be one of: ${words.join(', ')}',
-      );
-    }
+    final PushTokenRegistration(:deviceId, :platform, :token) = await readBody(
+      request,
+      PushTokenRegistration.fromBody,
+    );
 
     // A device may only register a token for ITSELF. Resolve the
     // caller from the authenticated session and require deviceId == caller.

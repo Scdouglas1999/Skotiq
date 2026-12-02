@@ -19,12 +19,11 @@
 // transport), read through a [PushoverCredentialStore], so they are entered
 // once and never embedded in saved sequences.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../src/plugin_api.dart';
-import '../src/plugin_http.dart';
+import '../src/plugin_notifications.dart';
 
 /// A Pushover application token and user/group key.
 typedef PushoverCredentials = ({String apiToken, String userKey});
@@ -49,16 +48,20 @@ const String _storedUserKeyKey = 'pushover.userKey';
 
 /// Plugin entry point. Exposes a single `pushover.notify` sequence node.
 class PushoverNotificationPlugin extends SequencePlugin {
-  /// Optional HTTP client override. Tests inject a mock client; production
-  /// code leaves this null and we instantiate a fresh `http.Client` per
-  /// node invocation (the client is cheap and lets each node tear down
-  /// cleanly after a single POST).
-  final http.Client Function()? clientBuilder;
+  /// Where the node sends: the app's notification senders, else
+  /// [HttpPluginNotificationHook] posting with [clientBuilder]'s client.
+  final PluginNotificationHook notifications;
 
   /// Null: the plugin has no credentials (the package alone, a test).
   final PushoverCredentialStore? credentials;
 
-  PushoverNotificationPlugin({this.clientBuilder, this.credentials});
+  PushoverNotificationPlugin({
+    http.Client Function()? clientBuilder,
+    PluginNotificationHook? notifications,
+    this.credentials,
+  }) : notifications =
+           notifications ??
+           HttpPluginNotificationHook(clientBuilder: clientBuilder);
 
   @override
   String get id => 'com.skotiq.examples.pushover';
@@ -155,7 +158,7 @@ class PushoverNotificationPlugin extends SequencePlugin {
           message: message,
           priority: priority,
           device: (device == null || device.isEmpty) ? null : device,
-          clientBuilder: clientBuilder ?? http.Client.new,
+          notifications: notifications,
           credentials: credentials,
         );
       },
@@ -168,7 +171,7 @@ class _PushoverNotificationNode implements PluginSequenceNode {
   final String message;
   final int priority;
   final String? device;
-  final http.Client Function() clientBuilder;
+  final PluginNotificationHook notifications;
   final PushoverCredentialStore? credentials;
 
   _PushoverNotificationNode({
@@ -176,7 +179,7 @@ class _PushoverNotificationNode implements PluginSequenceNode {
     required this.message,
     required this.priority,
     required this.device,
-    required this.clientBuilder,
+    required this.notifications,
     required this.credentials,
   });
 
@@ -211,64 +214,30 @@ class _PushoverNotificationNode implements PluginSequenceNode {
     }
     final (:apiToken, :userKey) = stored;
 
-    final client = clientBuilder();
-    try {
-      final body = <String, String>{
-        'token': apiToken,
-        'user': userKey,
-        'title': title,
-        'message': message,
-        'priority': '$priority',
-      };
-      if (device != null) body['device'] = device!;
-
-      context.logger.info(
-        'Sending Pushover notification: priority=$priority, '
-        'device=${device ?? "(any)"}',
-      );
-
-      final response = await client
-          .post(
-            Uri.parse('https://api.pushover.net/1/messages.json'),
-            body: body,
-          )
-          .timeout(pluginHttpTimeout);
-
-      if (response.statusCode != 200) {
-        context.logger.error(
-          'Pushover responded ${response.statusCode}: ${response.body}',
-        );
-        return false;
-      }
-
-      // Pushover returns { status: 1, request: "..." } on success and
-      // { status: 0, errors: [ ... ] } on failure.
-      try {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        if (decoded['status'] != 1) {
-          context.logger.error(
-            'Pushover refused: ${decoded['errors'] ?? decoded}',
-          );
-          return false;
-        }
-        context.eventBus.emit('plugin.pushover.sent', {
-          'title': title,
-          'priority': priority,
-          'request_id': decoded['request'],
-        });
-        return true;
-      } on FormatException catch (e) {
-        context.logger.error(
-          'Pushover returned non-JSON body: ${response.body}',
-          e,
-        );
-        return false;
-      }
-    } catch (e, stackTrace) {
-      context.logger.error('Pushover POST threw', e, stackTrace);
+    context.logger.info(
+      'Sending Pushover notification: priority=$priority, '
+      'device=${device ?? "(any)"}',
+    );
+    final result = await notifications.sendPushover(
+      PluginPushoverMessage(
+        apiToken: apiToken,
+        userKey: userKey,
+        title: title,
+        message: message,
+        priority: priority,
+        device: device,
+      ),
+    );
+    final error = result.error;
+    if (error != null) {
+      context.logger.error(error, result.cause, result.stackTrace);
       return false;
-    } finally {
-      client.close();
     }
+    context.eventBus.emit('plugin.pushover.sent', {
+      'title': title,
+      'priority': priority,
+      'request_id': result.requestId,
+    });
+    return true;
   }
 }

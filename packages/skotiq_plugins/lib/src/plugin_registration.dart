@@ -16,6 +16,7 @@ import '../examples/pushover_notification_plugin.dart';
 import '../examples/weather_logger_plugin.dart';
 import 'plugin_api.dart';
 import 'plugin_host.dart';
+import 'plugin_notifications.dart';
 
 /// Descriptor for a user-facing example plugin shipped with Skotiq.
 ///
@@ -56,7 +57,8 @@ class ExamplePluginDescriptor {
 
 /// The user-facing example plugins Skotiq registers at startup, in
 /// registration order. [pushoverCredentials] is where the Pushover plugin
-/// reads its credentials.
+/// reads its credentials; [notifications] is where the Discord and Pushover
+/// plugins send (their own HTTP posts when null).
 ///
 /// Each [ExamplePluginDescriptor.firedEvent] must be the event name the plugin
 /// actually passes to `eventBus.emit(...)`, or the activity tracker watches a
@@ -64,15 +66,19 @@ class ExamplePluginDescriptor {
 /// activity is its reading count — so its `firedEvent` is null.
 List<ExamplePluginDescriptor> userFacingExamplePlugins({
   PushoverCredentialStore? pushoverCredentials,
+  PluginNotificationHook? notifications,
 }) => List<ExamplePluginDescriptor>.unmodifiable([
-  const ExamplePluginDescriptor(
+  ExamplePluginDescriptor(
     id: 'com.skotiq.examples.discord_webhook',
-    create: DiscordWebhookPlugin.new,
+    create: () => DiscordWebhookPlugin(notifications: notifications),
     firedEvent: 'plugin.discord.sent',
   ),
   ExamplePluginDescriptor(
     id: 'com.skotiq.examples.pushover',
-    create: () => PushoverNotificationPlugin(credentials: pushoverCredentials),
+    create: () => PushoverNotificationPlugin(
+      credentials: pushoverCredentials,
+      notifications: notifications,
+    ),
     firedEvent: 'plugin.pushover.sent',
   ),
   const ExamplePluginDescriptor(
@@ -97,6 +103,13 @@ final List<ExamplePluginDescriptor> kUserFacingExamplePlugins =
 /// it with its Pushover notification settings; with nothing installed the
 /// plugin has none.
 final pushoverCredentialStoreProvider = Provider<PushoverCredentialStore?>(
+  (ref) => null,
+);
+
+/// Where the bundled Discord and Pushover plugins send. The app overrides it
+/// with its own notification senders; with nothing installed the plugins post
+/// themselves.
+final pluginNotificationHookProvider = Provider<PluginNotificationHook?>(
   (ref) => null,
 );
 
@@ -161,6 +174,7 @@ final pluginRegistrationProvider = FutureProvider<void>((ref) async {
     store: store,
     descriptors: userFacingExamplePlugins(
       pushoverCredentials: ref.watch(pushoverCredentialStoreProvider),
+      notifications: ref.watch(pluginNotificationHookProvider),
     ),
   );
 });

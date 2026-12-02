@@ -114,6 +114,7 @@ void main() {
         value: slots == null
             ? null
             : LiveStackSummary(
+                config: const LiveStackingConfig(),
                 armed: armed,
                 slots: [
                   for (final MapEntry(:key, :value) in slots.entries)

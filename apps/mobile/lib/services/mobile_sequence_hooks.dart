@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skotiq_app/skotiq_app.dart'
     show
         androidNotificationsAuthorizedProvider,
@@ -16,7 +17,9 @@ import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_remote_protocol/client.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import 'foreground_service.dart';
+import 'device_alert_switches.dart';
 import 'lan_push_notification_receiver.dart';
+import 'mobile_pairing_service.dart';
 import 'mobile_event_notifier.dart';
 import 'notification_service.dart';
 import 'phone_run_snapshot.dart';
@@ -27,17 +30,30 @@ import 'package:skotiq_core/utils.dart';
 /// Whether the host's Settings → Notifications let [category] reach this
 /// phone. [pushConfig] and [settings] count only while [readsHostStore]: until
 /// then they are the phone's own store, which no screen edits. A store that
-/// has not loaded lets it through.
+/// has not loaded lets it through. [device] is the host's alert row for this
+/// phone, which mutes it the same way it mutes the host's pushes to it; none
+/// read yet mutes nothing.
 @visibleForTesting
 bool phoneAlertAllowed(
   NotificationCategory category, {
   required bool readsHostStore,
   PushNotificationConfig? pushConfig,
   AppSettingsState? settings,
-}) => NotificationPresentation.of(category).reachesPhone(
-  pushConfig: readsHostStore ? pushConfig : null,
-  settings: readsHostStore ? settings : null,
-);
+  DevicePushPreferences? device,
+}) =>
+    NotificationPresentation.of(category).reachesPhone(
+      pushConfig: readsHostStore ? pushConfig : null,
+      settings: readsHostStore ? settings : null,
+    ) &&
+    (device?.allows(category.storageKey) ?? true);
+
+/// Whether a host push of [eventType] reaches this phone. The host sends its
+/// socket and LAN copies to every linked phone, so each phone applies its own
+/// row ([device]) as the host does for cellular pushes; none read yet lets
+/// every push through.
+@visibleForTesting
+bool phonePushAllowed(String? eventType, DevicePushPreferences? device) =>
+    device?.allows(eventType) ?? true;
 
 /// Mobile-specific hooks for sequence execution
 /// This class listens to sequence state changes and manages foreground service,
@@ -57,6 +73,9 @@ class MobileSequenceHooks {
   // Held so the host's notification switches stay loaded for [_allows].
   ProviderSubscription<AsyncValue<PushNotificationConfig>>? _pushConfig;
   ProviderSubscription<AsyncValue<AppSettingsState>>? _settings;
+  // The host's alert row for this phone, read on each link.
+  DevicePushPreferences? _deviceSwitches;
+  int _deviceSwitchesGeneration = 0;
 
   // LAN UDP push notification receiver. Lifecycle is tied to the
   // backend — created when the mobile pairs (NetworkBackend with a saved
@@ -198,7 +217,28 @@ class MobileSequenceHooks {
     readsHostStore: _ref.read(hostSettingsStoreProvider) != null,
     pushConfig: _pushConfig?.read().valueOrNull,
     settings: _settings?.read().valueOrNull,
+    device: _deviceSwitches,
   );
+
+  /// Reads this phone's alert row from [host], the linked host. A link
+  /// replaced while the read is out keeps the row of the newer one.
+  Future<void> _loadDeviceSwitches(HostNotifications host) async {
+    final generation = ++_deviceSwitchesGeneration;
+    try {
+      final deviceId = await MobilePairingService.deviceId();
+      final row = await DeviceAlertSwitches(
+        prefs: await SharedPreferences.getInstance(),
+        read: () => host.getDevicePushPreferences(deviceId),
+        write: (row) => host.updateDevicePushPreferences(deviceId, row),
+      ).load();
+      if (generation == _deviceSwitchesGeneration) _deviceSwitches = row;
+    } catch (e) {
+      Log.warning(
+        "Could not read this phone's alert switches from the host: $e",
+        source: 'MobileSequenceHooks',
+      );
+    }
+  }
 
   /// Subscribe to push notifications from the desktop server.
   ///
@@ -207,7 +247,10 @@ class MobileSequenceHooks {
   void _setupPushNotificationListener(HostNotifications? hostNotifications) {
     _pushNotificationSubscription?.cancel();
     _pushNotificationSubscription = null;
+    _deviceSwitches = null;
+    _deviceSwitchesGeneration++;
     if (hostNotifications != null) {
+      unawaited(_loadDeviceSwitches(hostNotifications));
       _pushNotificationSubscription = hostNotifications.pushNotificationStream
           .listen(
             (data) {
@@ -227,6 +270,12 @@ class MobileSequenceHooks {
               final id = data['id'] as String?;
               if (id != null && id.isNotEmpty) {
                 _lanPushReceiver?.recordSeenFrameId(id);
+              }
+              if (!phonePushAllowed(
+                data['eventType'] as String?,
+                _deviceSwitches,
+              )) {
+                return;
               }
               _notificationService.notifyPush(data);
             },
@@ -307,6 +356,7 @@ class MobileSequenceHooks {
         };
         final sourceEvent = frame.data['sourceEvent'] as String?;
         _eventNotifier?.recordPushReceived(sourceEvent, eventType: eventType);
+        if (!phonePushAllowed(eventType, _deviceSwitches)) return;
         _notificationService.notifyPush(<String, dynamic>{
           'title': frame.title,
           'body': frame.body,

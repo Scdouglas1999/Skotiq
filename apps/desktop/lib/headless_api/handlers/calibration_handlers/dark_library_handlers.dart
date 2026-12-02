@@ -95,21 +95,13 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
 
   Future<Response> handleUpdateDarkSettings(Request request) async {
     _logInfo('[API] POST /api/calibration/darks/settings');
-    final payload = await readJsonObject(request);
-    final autoCalibrate = optionalBool(payload, 'autoCalibrate');
-    final temperature = optionalDouble(
-      payload,
-      'temperatureTolerance',
-      min: 0,
-      max: 20,
+    final DarkLibrarySettingsUpdate(
+      :autoCalibrate,
+      temperatureTolerance: temperature,
+    ) = await readBody(
+      request,
+      DarkLibrarySettingsUpdate.fromBody,
     );
-    if (autoCalibrate == null && temperature == null) {
-      throw BadRequestError(
-        field: 'body',
-        expected: 'autoCalibrate_or_temperatureTolerance',
-        message: 'At least one dark-library setting is required',
-      );
-    }
     await container.read(settingsDaoProvider).writeAll([
       if (autoCalibrate != null)
         StoreSettings.calibrationAutoCalibrate.to(autoCalibrate),
@@ -248,8 +240,10 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
 
   Future<Response> handleClearDarkLibrary(Request request) async {
     _logInfo('[API] POST /api/calibration/darks/clear');
-    final payload = await readJsonObject(request);
-    final deleteFiles = optionalBool(payload, 'deleteFiles') ?? false;
+    final DarkLibraryClearRequest(:deleteFiles) = await readBody(
+      request,
+      DarkLibraryClearRequest.fromBody,
+    );
     final service = container.read(darkLibraryServiceProvider);
     final removed = (await service.getAllEntries()).length;
     await service.clearLibrary(deleteFiles: deleteFiles);

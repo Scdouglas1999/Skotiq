@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show LiveStackConfigWire;
 
 /// Default filter key when a frame carries no optical filter.
 const String kDefaultLiveStackFilterKey = 'Unfiltered';
@@ -233,24 +235,60 @@ class LiveStackingConfig {
   /// engine's, and the feeder's ([separateByFilter], [autoFeedEnabled], and
   /// the [maxHfrPx] / [minStarCount] gates, null when off), which the host's
   /// feeder applies to the frames of its run.
-  Map<String, Object?> toWireJson() => {
-    'sigmaClipEnabled': sigmaClipEnabled,
-    'sigmaClipThreshold': sigmaClipThreshold,
-    'maxMatchStars': maxMatchStars,
-    'matchRadiusPx': matchRadiusPx,
-    'matchFluxTolerance': matchFluxTolerance,
-    'minMatchedPairs': minMatchedPairs,
-    'maxAlignmentResidualPx': maxAlignmentResidualPx,
-    'starDetectionSigma': starDetectionSigma,
-    'starDetectionMinSnr': starDetectionMinSnr,
-    'sensorMode': sensorMode.wireName,
-    if (bayerPattern != null) 'bayerPattern': bayerPattern,
-    'demosaicQuality': demosaicQuality.wireName,
-    'separateByFilter': separateByFilter,
-    'autoFeedEnabled': autoFeedEnabled,
-    'maxHfrPx': maxHfrPx,
-    'minStarCount': minStarCount,
-  };
+  LiveStackConfigWire toWire() => LiveStackConfigWire(
+    sigmaClipEnabled: sigmaClipEnabled,
+    sigmaClipThreshold: sigmaClipThreshold,
+    maxMatchStars: maxMatchStars,
+    matchRadiusPx: matchRadiusPx,
+    matchFluxTolerance: matchFluxTolerance,
+    minMatchedPairs: minMatchedPairs,
+    maxAlignmentResidualPx: maxAlignmentResidualPx,
+    starDetectionSigma: starDetectionSigma,
+    starDetectionMinSnr: starDetectionMinSnr,
+    sensorMode: sensorMode.wireName,
+    bayerPattern: bayerPattern,
+    demosaicQuality: demosaicQuality.wireName,
+    separateByFilter: separateByFilter,
+    autoFeedEnabled: autoFeedEnabled,
+    maxHfrPx: maxHfrPx,
+    minStarCount: minStarCount,
+  );
+
+  Map<String, Object?> toWireJson() => toWire().toJson();
+
+  /// The settings [wire] carries. A sensor mode or demosaic word this
+  /// release does not know is refused.
+  factory LiveStackingConfig.fromWire(LiveStackConfigWire wire) {
+    final sensorMode =
+        sensorModeFromWire(wire.sensorMode) ??
+        (throw FormatException(
+          'live stack config.sensorMode has no meaning here: ${wire.sensorMode}',
+        ));
+    final demosaicQuality =
+        debayerAlgorithmFromWire(wire.demosaicQuality) ??
+        (throw FormatException(
+          'live stack config.demosaicQuality has no meaning here: '
+          '${wire.demosaicQuality}',
+        ));
+    return LiveStackingConfig(
+      sigmaClipEnabled: wire.sigmaClipEnabled,
+      sigmaClipThreshold: wire.sigmaClipThreshold,
+      maxMatchStars: wire.maxMatchStars,
+      matchRadiusPx: wire.matchRadiusPx,
+      matchFluxTolerance: wire.matchFluxTolerance,
+      minMatchedPairs: wire.minMatchedPairs,
+      maxAlignmentResidualPx: wire.maxAlignmentResidualPx,
+      starDetectionSigma: wire.starDetectionSigma,
+      starDetectionMinSnr: wire.starDetectionMinSnr,
+      separateByFilter: wire.separateByFilter,
+      autoFeedEnabled: wire.autoFeedEnabled,
+      maxHfrPx: wire.maxHfrPx,
+      minStarCount: wire.minStarCount,
+      sensorMode: sensorMode,
+      bayerPattern: wire.bayerPattern,
+      demosaicQuality: demosaicQuality,
+    );
+  }
 
   /// The wire fields that differ from [before], a cleared one as null: the
   /// partial update the host's config route merges into its own config.

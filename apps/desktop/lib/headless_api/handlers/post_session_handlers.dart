@@ -76,17 +76,19 @@ class PostSessionHandlers implements RouteSource {
         .read(settingsDaoProvider)
         .getSetting(_autoIntegrateSettingKey);
     // An unset key reads as on, as NightEndAutomationSettings reads it.
-    return jsonOk({'autoIntegrate': raw != 'false'});
+    return jsonOk(PostSessionSettings(autoIntegrate: raw != 'false').toJson());
   }
 
   /// POST /api/post-session/settings
   Future<Response> handleUpdateSettings(Request request) async {
-    final body = await readJsonObject(request);
-    final enabled = requireBool(body, 'autoIntegrate');
+    final PostSessionSettings(autoIntegrate: enabled) = await readBody(
+      request,
+      PostSessionSettings.fromBody,
+    );
     await container
         .read(settingsDaoProvider)
         .setSetting(_autoIntegrateSettingKey, enabled.toString());
-    return jsonOk({'autoIntegrate': enabled});
+    return jsonOk(PostSessionSettings(autoIntegrate: enabled).toJson());
   }
 
   /// The scalar fields of a job result, for the log line that records it.

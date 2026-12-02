@@ -9,6 +9,9 @@ import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'response_helpers.dart';
 
+export 'package:skotiq_remote_protocol/wire_models.dart'
+    show BadRequestError, RequestBody;
+
 /// Operator-readable sentence for an arbitrary thrown object, for handlers
 /// that build their own error body instead of letting the host's error
 /// translation (`errorTranslationMiddleware`) do it.
@@ -220,37 +223,6 @@ String backendErrorCode(int statusCode) => switch (statusCode) {
 /// per-handler glue) translates. A genuine internal error becomes a 500
 /// carrying a request-id reference and never echoes `e.toString()`.
 
-class BadRequestError implements Exception {
-  final String field;
-  final String expected;
-  final String? message;
-
-  BadRequestError({required this.field, required this.expected, this.message});
-
-  @override
-  String toString() => 'BadRequestError(field=$field, expected=$expected)';
-
-  String get displayMessage {
-    if (message != null) return message!;
-    return switch (expected) {
-      'string' => '$field is required',
-      'number' => '$field is required',
-      'integer' => '$field is required',
-      'boolean' => '$field is required',
-      'object' => '$field is required',
-      _ => 'Invalid request',
-    };
-  }
-
-  Map<String, Object?> toJsonBody() => {
-    'error': displayMessage,
-    'code': 'invalid_request',
-    'field': field,
-    'expected': expected,
-    if (message != null) 'message': message,
-  };
-}
-
 /// Handler-level structured failure for fail-closed responses.
 ///
 /// Why: handlers must not return `{'status': 'failed', 'error': e.toString()}`
@@ -442,6 +414,19 @@ Future<Map<String, dynamic>> readJsonObjectOrEmpty(Request request) async {
   return _decodeJsonObject(raw);
 }
 
+/// The body of [request] read by a request class's `fromBody`: a 400 for a
+/// missing or malformed body, or for the first field [read] refuses.
+Future<T> readBody<T>(
+  Request request,
+  T Function(RequestBody body) read,
+) async => read(RequestBody(await readJsonObject(request)));
+
+/// [readBody] for a route whose body may be empty (read as `{}`).
+Future<T> readBodyOrEmpty<T>(
+  Request request,
+  T Function(RequestBody body) read,
+) async => read(RequestBody(await readJsonObjectOrEmpty(request)));
+
 Map<String, dynamic> _decodeJsonObject(String raw) {
   Object? decoded;
   try {
@@ -463,282 +448,96 @@ Map<String, dynamic> _decodeJsonObject(String raw) {
   return decoded;
 }
 
+// The body readers below read through [RequestBody], the reader request
+// classes use in their `fromBody`.
+
 /// Required string. Empty strings throw unless [allowEmpty] is true.
 String requireString(
   Map<String, dynamic> payload,
   String field, {
   bool allowEmpty = false,
   int? maxLength,
-}) {
-  final value = payload[field];
-  if (value == null) {
-    throw BadRequestError(field: field, expected: 'string');
-  }
-  if (value is! String) {
-    throw BadRequestError(field: field, expected: 'string');
-  }
-  if (!allowEmpty && value.isEmpty) {
-    throw BadRequestError(
-      field: field,
-      expected: 'string',
-      message: 'Value must not be empty',
-    );
-  }
-  if (maxLength != null && value.length > maxLength) {
-    throw BadRequestError(
-      field: field,
-      expected: 'string',
-      message: 'Value exceeds maximum length of $maxLength',
-    );
-  }
-  return value;
-}
+}) => RequestBody(
+  payload,
+).requireString(field, allowEmpty: allowEmpty, maxLength: maxLength);
 
 String? optionalString(
   Map<String, dynamic> payload,
   String field, {
   bool allowEmpty = false,
   int? maxLength,
-}) {
-  final value = payload[field];
-  if (value == null) return null;
-  if (value is! String) {
-    throw BadRequestError(field: field, expected: 'string');
-  }
-  if (!allowEmpty && value.isEmpty) {
-    return null;
-  }
-  if (maxLength != null && value.length > maxLength) {
-    throw BadRequestError(
-      field: field,
-      expected: 'string',
-      message: 'Value exceeds maximum length of $maxLength',
-    );
-  }
-  return value;
-}
+}) => RequestBody(
+  payload,
+).optionalString(field, allowEmpty: allowEmpty, maxLength: maxLength);
 
 int requireInt(
   Map<String, dynamic> payload,
   String field, {
   int? min,
   int? max,
-}) {
-  final value = payload[field];
-  if (value == null) {
-    throw BadRequestError(field: field, expected: 'integer');
-  }
-  int parsed;
-  if (value is int) {
-    parsed = value;
-  } else if (value is double &&
-      value.isFinite &&
-      value == value.toInt().toDouble()) {
-    parsed = value.toInt();
-  } else if (value is String) {
-    final maybe = int.tryParse(value);
-    if (maybe == null) {
-      throw BadRequestError(field: field, expected: 'integer');
-    }
-    parsed = maybe;
-  } else {
-    throw BadRequestError(field: field, expected: 'integer');
-  }
-  _checkRange(field, parsed.toDouble(), min?.toDouble(), max?.toDouble());
-  return parsed;
-}
+}) => RequestBody(payload).requireInt(field, min: min, max: max);
 
 int? optionalInt(
   Map<String, dynamic> payload,
   String field, {
   int? min,
   int? max,
-}) {
-  final value = payload[field];
-  if (value == null) return null;
-  return requireInt(payload, field, min: min, max: max);
-}
+}) => RequestBody(payload).optionalInt(field, min: min, max: max);
 
 double requireDouble(
   Map<String, dynamic> payload,
   String field, {
   double? min,
   double? max,
-}) {
-  final value = payload[field];
-  if (value == null) {
-    throw BadRequestError(field: field, expected: 'number');
-  }
-  double parsed;
-  if (value is num) {
-    parsed = value.toDouble();
-  } else if (value is String) {
-    final maybe = double.tryParse(value);
-    if (maybe == null) {
-      throw BadRequestError(field: field, expected: 'number');
-    }
-    parsed = maybe;
-  } else {
-    throw BadRequestError(field: field, expected: 'number');
-  }
-  if (!parsed.isFinite) {
-    throw BadRequestError(
-      field: field,
-      expected: 'number',
-      message: 'Value must be finite',
-    );
-  }
-  _checkRange(field, parsed, min, max);
-  return parsed;
-}
+}) => RequestBody(payload).requireDouble(field, min: min, max: max);
 
 double? optionalDouble(
   Map<String, dynamic> payload,
   String field, {
   double? min,
   double? max,
-}) {
-  final value = payload[field];
-  if (value == null) return null;
-  return requireDouble(payload, field, min: min, max: max);
-}
+}) => RequestBody(payload).optionalDouble(field, min: min, max: max);
 
-bool requireBool(Map<String, dynamic> payload, String field) {
-  final value = payload[field];
-  if (value == null) {
-    throw BadRequestError(field: field, expected: 'boolean');
-  }
-  if (value is bool) return value;
-  if (value is String) {
-    final lower = value.toLowerCase();
-    if (lower == 'true' || lower == '1' || lower == 'yes') return true;
-    if (lower == 'false' || lower == '0' || lower == 'no') return false;
-  }
-  throw BadRequestError(field: field, expected: 'boolean');
-}
+bool requireBool(Map<String, dynamic> payload, String field) =>
+    RequestBody(payload).requireBool(field);
 
-bool? optionalBool(Map<String, dynamic> payload, String field) {
-  final value = payload[field];
-  if (value == null) return null;
-  return requireBool(payload, field);
-}
+bool? optionalBool(Map<String, dynamic> payload, String field) =>
+    RequestBody(payload).optionalBool(field);
 
-Map<String, dynamic> requireObject(Map<String, dynamic> payload, String field) {
-  final value = payload[field];
-  if (value == null) {
-    throw BadRequestError(field: field, expected: 'object');
-  }
-  if (value is! Map<String, dynamic>) {
-    throw BadRequestError(field: field, expected: 'object');
-  }
-  return value;
-}
+Map<String, dynamic> requireObject(
+  Map<String, dynamic> payload,
+  String field,
+) => RequestBody(payload).requireObject(field);
 
 Map<String, dynamic>? optionalObject(
   Map<String, dynamic> payload,
   String field,
-) {
-  final value = payload[field];
-  if (value == null) return null;
-  if (value is! Map<String, dynamic>) {
-    throw BadRequestError(field: field, expected: 'object');
-  }
-  return value;
-}
+) => RequestBody(payload).optionalObject(field);
 
-List<T> requireList<T>(Map<String, dynamic> payload, String field) {
-  final value = payload[field];
-  if (value == null) {
-    throw BadRequestError(field: field, expected: 'array');
-  }
-  if (value is! List) {
-    throw BadRequestError(field: field, expected: 'array');
-  }
-  for (final element in value) {
-    if (element is! T) {
-      throw BadRequestError(field: field, expected: 'array<${T.toString()}>');
-    }
-  }
-  return value.cast<T>();
-}
+List<T> requireList<T>(Map<String, dynamic> payload, String field) =>
+    RequestBody(payload).requireList<T>(field);
 
-List<T>? optionalList<T>(Map<String, dynamic> payload, String field) {
-  if (payload[field] == null) return null;
-  return requireList<T>(payload, field);
-}
+List<T>? optionalList<T>(Map<String, dynamic> payload, String field) =>
+    RequestBody(payload).optionalList<T>(field);
 
 /// Optional `{ "<key>": <number> }` object — e.g. a per-filter exposure floor.
-/// Absent or null yields an empty map. A bad entry names its own path
-/// (`perFilterMinSecs.L`) so the client knows which key to fix.
 Map<String, double> optionalStringDoubleMap(
   Map<String, dynamic> payload,
   String field,
-) {
-  final value = payload[field];
-  if (value == null) return const {};
-  if (value is! Map) {
-    throw BadRequestError(field: field, expected: 'object');
-  }
-  final parsed = <String, double>{};
-  value.forEach((key, entry) {
-    if (entry is! num) {
-      throw BadRequestError(field: '$field.$key', expected: 'number');
-    }
-    parsed[key.toString()] = entry.toDouble();
-  });
-  return parsed;
-}
+) => RequestBody(payload).optionalStringDoubleMap(field);
 
 /// Optional `{ "<key>": <bool> }` object — e.g. a per-filter enable flag.
 Map<String, bool> optionalStringBoolMap(
   Map<String, dynamic> payload,
   String field,
-) {
-  final value = payload[field];
-  if (value == null) return const {};
-  if (value is! Map) {
-    throw BadRequestError(field: field, expected: 'object');
-  }
-  final parsed = <String, bool>{};
-  value.forEach((key, entry) {
-    if (entry is! bool) {
-      throw BadRequestError(field: '$field.$key', expected: 'boolean');
-    }
-    parsed[key.toString()] = entry;
-  });
-  return parsed;
-}
+) => RequestBody(payload).optionalStringBoolMap(field);
 
 /// Optional `{ "<outer>": { "<inner>": <number> } }` object — e.g. carried-over
 /// integration keyed by target and then by filter.
 Map<String, Map<String, double>> optionalNestedDoubleMap(
   Map<String, dynamic> payload,
   String field,
-) {
-  final value = payload[field];
-  if (value == null) return const {};
-  if (value is! Map) {
-    throw BadRequestError(field: field, expected: 'object');
-  }
-  final parsed = <String, Map<String, double>>{};
-  value.forEach((outerKey, inner) {
-    if (inner is! Map) {
-      throw BadRequestError(field: '$field.$outerKey', expected: 'object');
-    }
-    final entries = <String, double>{};
-    inner.forEach((innerKey, entry) {
-      if (entry is! num) {
-        throw BadRequestError(
-          field: '$field.$outerKey.$innerKey',
-          expected: 'number',
-        );
-      }
-      entries[innerKey.toString()] = entry.toDouble();
-    });
-    parsed[outerKey.toString()] = entries;
-  });
-  return parsed;
-}
+) => RequestBody(payload).optionalNestedDoubleMap(field);
 
 /// A whole-number path parameter. [raw] is the segment as routed; [field]
 /// names it in the 400 a malformed one gets. A [positive] id refuses zero and
@@ -796,7 +595,7 @@ double requireQueryDouble(
       message: '$field must be a finite number',
     );
   }
-  _checkRange(field, parsed, min, max);
+  RequestBody.checkRange(field, parsed, min, max);
   return parsed;
 }
 
@@ -835,7 +634,12 @@ int requireQueryInt(
       message: '$field must be an integer, got "$raw"',
     );
   }
-  _checkRange(field, parsed.toDouble(), min?.toDouble(), max?.toDouble());
+  RequestBody.checkRange(
+    field,
+    parsed.toDouble(),
+    min?.toDouble(),
+    max?.toDouble(),
+  );
   return parsed;
 }
 
@@ -864,21 +668,4 @@ bool? optionalQueryBool(Map<String, String> query, String field) {
   if (lower == 'true' || lower == '1' || lower == 'yes') return true;
   if (lower == 'false' || lower == '0' || lower == 'no') return false;
   throw BadRequestError(field: field, expected: 'boolean');
-}
-
-void _checkRange(String field, double value, double? min, double? max) {
-  if (min != null && value < min) {
-    throw BadRequestError(
-      field: field,
-      expected: 'number',
-      message: 'Value must be >= $min',
-    );
-  }
-  if (max != null && value > max) {
-    throw BadRequestError(
-      field: field,
-      expected: 'number',
-      message: 'Value must be <= $max',
-    );
-  }
 }

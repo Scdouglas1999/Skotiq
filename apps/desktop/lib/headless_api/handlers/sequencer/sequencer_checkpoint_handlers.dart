@@ -11,9 +11,11 @@ extension _SequencerCheckpoints on SequencerHandlers {
   /// crash unrecoverable.
   Future<Response> _handleSequencerSetCheckpointDir(Request request) async {
     _logInfo('[API] POST /api/sequencer/checkpoint/dir');
-    final payload = await readJsonObject(request);
-    final requested = optionalString(payload, 'path')?.trim();
-    if (requested != null && requested.isNotEmpty) {
+    final SequencerPathRequest(path: requested) = await readBody(
+      request,
+      SequencerPathRequest.fromBody,
+    );
+    if (requested != null) {
       _logger.warning(
         'Refused client-supplied checkpoint directory "$requested" — the host '
         'owns its crash-recovery storage layout',

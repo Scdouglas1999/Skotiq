@@ -211,6 +211,7 @@ void main() {
       unawaited(notifier.arm());
       async.flushMicrotasks();
       LiveStackSummary described(int revision) => LiveStackSummary(
+        config: const LiveStackingConfig(),
         armed: true,
         slots: [
           LiveStackSlotSummary(

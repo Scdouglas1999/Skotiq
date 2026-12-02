@@ -30,9 +30,8 @@ extension DeviceConnectionHandlers on DeviceHandlers {
   /// hints the desktop dialog does.
   Future<Response> handleConnectDevice(Request request) async {
     _logInfo('[API] POST /api/devices/connect');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final deviceTypeStr = requireString(payload, 'deviceType');
+    final DeviceConnectRequest(:deviceId, deviceType: deviceTypeStr) =
+        await readBody(request, DeviceConnectRequest.fromBody);
     final deviceType = parseDeviceType(deviceTypeStr);
     if (deviceType == null) {
       throw BadRequestError(
@@ -125,9 +124,8 @@ extension DeviceConnectionHandlers on DeviceHandlers {
   /// success; only a device neither surface knows about is a 409.
   Future<Response> handleDisconnectDevice(Request request) async {
     _logInfo('[API] POST /api/devices/disconnect');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final deviceTypeStr = requireString(payload, 'deviceType');
+    final DeviceConnectRequest(:deviceId, deviceType: deviceTypeStr) =
+        await readBody(request, DeviceConnectRequest.fromBody);
     final deviceType = parseDeviceType(deviceTypeStr);
     if (deviceType == null) {
       throw BadRequestError(

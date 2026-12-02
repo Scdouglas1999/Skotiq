@@ -88,11 +88,11 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
     final response = await _post(
       DepthLockApi.setPreferences,
       path: {'goalId': goalId},
-      body: {
-        'expectedRevision': expectedRevision,
-        'enabled': enabled,
-        'automaticCompletion': automaticCompletion,
-      },
+      body: DepthLockPreferencesRequest(
+        expectedRevision: expectedRevision,
+        enabled: enabled,
+        automaticCompletion: automaticCompletion,
+      ).toJson(),
     );
     return DepthLockGoal.fromJson(_depthLockObject(response, 'goal'));
   }
@@ -130,7 +130,7 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
   Future<DepthLockReferenceInfo> inspectDepthLockReference(String path) async {
     final response = await _post(
       DepthLockApi.inspectReference,
-      body: {'path': path},
+      body: DepthLockPathRequest(path: path).toJson(),
     );
     return DepthLockReferenceInfo.fromJson(
       _depthLockObject(response, 'reference'),
@@ -168,16 +168,13 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
   }) async {
     final response = await _post(
       DepthLockApi.suggestFloor,
-      body: {
-        'referencePath': referencePath,
-        'darkPath': darkPath,
-        'flatPath': flatPath,
-        'scaleArcsec': scaleArcsec,
-        // Omitted rather than null when the caller has no scale of its own, so
-        // the host reads it from the reference's TAN header exactly as a local
-        // call would.
-        if (pixelScaleArcsec != null) 'pixelScaleArcsec': pixelScaleArcsec,
-      },
+      body: DepthLockFloorRequest(
+        referencePath: referencePath,
+        darkPath: darkPath,
+        flatPath: flatPath,
+        scaleArcsec: scaleArcsec,
+        pixelScaleArcsec: pixelScaleArcsec,
+      ).toJson(),
     );
     return DepthLockFloorSuggestion.fromJson(
       _depthLockObject(response, 'suggestion'),
@@ -210,7 +207,7 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
     final response = await _post(
       DepthLockApi.ingestFrame,
       path: {'goalId': goalId},
-      body: {'path': path},
+      body: DepthLockPathRequest(path: path).toJson(),
     );
     return DepthLockIngestOutcome.fromJson(
       _depthLockObject(response, 'outcome'),

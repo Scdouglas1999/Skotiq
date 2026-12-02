@@ -144,21 +144,21 @@ class HostPostSession extends _HostDomain {
   /// Read the host-owned automatic post-session integration preference.
   Future<bool> getAutoIntegrationEnabled() async {
     final response = await _get(PostSessionApi.getSettings);
-    final enabled = response['autoIntegrate'];
-    if (enabled is! bool) {
+    try {
+      return PostSessionSettings.fromJson(response).autoIntegrate;
+    } on FormatException {
       throw const ValidationException(
         message: 'post-session settings returned a non-boolean autoIntegrate',
         userMessage: 'The host returned invalid post-session settings.',
       );
     }
-    return enabled;
   }
 
   /// Change the host-owned automatic post-session integration preference.
   Future<void> setAutoIntegrationEnabled(bool enabled) async {
     await _post(
       PostSessionApi.updateSettings,
-      body: {'autoIntegrate': enabled},
+      body: PostSessionSettings(autoIntegrate: enabled).toJson(),
     );
   }
 

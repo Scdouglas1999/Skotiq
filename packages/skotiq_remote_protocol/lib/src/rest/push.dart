@@ -4,6 +4,7 @@ library;
 import '../push/device_push_preferences.dart';
 import '../wire/json_fields.dart';
 import '../wire/wire_enum.dart';
+import 'request_body.dart';
 
 /// The cloud service a phone's push token belongs to. The words are also the
 /// `platform` column of the host's `device_push_tokens` table.
@@ -22,8 +23,8 @@ enum PushPlatform {
 
 /// `POST /api/push/register-token`: the phone hands the host the token its
 /// push service issued, for the device id it paired as. The host reads the
-/// fields with its request validation (length limits, a 400 per field) and
-/// the platform with [PushPlatform.fromWire].
+/// fields through [PushTokenRegistration.fromBody] (length limits, a 400 per
+/// field).
 class PushTokenRegistration {
   const PushTokenRegistration({
     required this.deviceId,
@@ -40,6 +41,26 @@ class PushTokenRegistration {
     'platform': platform.wire,
     'token': token,
   };
+
+  factory PushTokenRegistration.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId', maxLength: 128);
+    final platformWord = body.requireString('platform', maxLength: 16);
+    final token = body.requireString('token', maxLength: 4096);
+    final platform = PushPlatform.fromWire(platformWord);
+    if (platform == null) {
+      final words = PushPlatform.values.map((p) => p.wire);
+      throw BadRequestError(
+        field: 'platform',
+        expected: words.map((w) => "'$w'").join(' | '),
+        message: 'platform must be one of: ${words.join(', ')}',
+      );
+    }
+    return PushTokenRegistration(
+      deviceId: deviceId,
+      platform: platform,
+      token: token,
+    );
+  }
 }
 
 /// One device's cellular push preferences: the `GET /api/push/preferences`

@@ -5,7 +5,10 @@
 /// here.
 library;
 
+import 'dart:convert';
+
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// A command whose body is only the device it drives: park, unpark, abort,
 /// halt, set-park, find-home, the dome shutter and the mount guard's
@@ -16,6 +19,9 @@ class DeviceCommand {
   final String deviceId;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId};
+
+  factory DeviceCommand.fromBody(RequestBody body) =>
+      DeviceCommand(body.requireString('deviceId'));
 }
 
 /// `POST /api/devices/connect` and `/api/devices/disconnect`. [deviceType]
@@ -33,6 +39,14 @@ class DeviceConnectRequest {
     'deviceType': deviceType,
     'deviceId': deviceId,
   };
+
+  factory DeviceConnectRequest.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId');
+    return DeviceConnectRequest(
+      deviceType: body.requireString('deviceType'),
+      deviceId: deviceId,
+    );
+  }
 }
 
 /// `POST /api/camera/expose`. [frameType] is the frame type's record word;
@@ -77,6 +91,52 @@ class CameraExposeRequest {
     'width': ?width,
     'height': ?height,
   };
+
+  /// The fields a subframe needs together; none of them is a full frame.
+  static const subframeFields = ['x', 'y', 'width', 'height'];
+
+  /// [checkFrameType] refuses a frame type word the host does not know, read
+  /// in its place among the fields.
+  factory CameraExposeRequest.fromBody(
+    RequestBody body, {
+    void Function(String frameType)? checkFrameType,
+  }) {
+    final deviceId = body.requireString('deviceId');
+    final exposureTime = body.requireDouble(
+      'exposureTime',
+      min: 0.001,
+      max: 86400,
+    );
+    final frameType = body.optionalString('frameType') ?? 'light';
+    checkFrameType?.call(frameType);
+    final binX = body.optionalInt('binX', min: 1, max: 16) ?? 1;
+    final binY = body.optionalInt('binY', min: 1, max: 16) ?? 1;
+    // A partial subframe is refused, never read as a full frame.
+    final supplied = subframeFields
+        .where((field) => body.json[field] != null)
+        .length;
+    if (supplied != 0 && supplied != subframeFields.length) {
+      throw BadRequestError(
+        field: 'subframe',
+        expected: 'x, y, width, and height together',
+        message:
+            'Subframe requires x, y, width, and height; omit all four for full frame',
+      );
+    }
+    return CameraExposeRequest(
+      deviceId: deviceId,
+      exposureTime: exposureTime,
+      frameType: frameType,
+      binX: binX,
+      binY: binY,
+      x: body.optionalInt('x', min: 0),
+      y: body.optionalInt('y', min: 0),
+      width: body.optionalInt('width', min: 1),
+      height: body.optionalInt('height', min: 1),
+      gain: body.optionalInt('gain', min: 0),
+      offset: body.optionalInt('offset', min: 0),
+    );
+  }
 }
 
 /// `POST /api/camera/cooling`. A null [targetTemp] keeps the set-point.
@@ -96,6 +156,13 @@ class CameraCoolingRequest {
     'enabled': enabled,
     'targetTemp': ?targetTemp,
   };
+
+  factory CameraCoolingRequest.fromBody(RequestBody body) =>
+      CameraCoolingRequest(
+        deviceId: body.requireString('deviceId'),
+        enabled: body.requireBool('enabled'),
+        targetTemp: body.optionalDouble('targetTemp'),
+      );
 }
 
 /// `POST /api/camera/gain`.
@@ -106,6 +173,11 @@ class CameraGainRequest {
   final int gain;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'gain': gain};
+
+  factory CameraGainRequest.fromBody(RequestBody body) => CameraGainRequest(
+    deviceId: body.requireString('deviceId'),
+    gain: body.requireInt('gain', min: 0),
+  );
 }
 
 /// `POST /api/camera/offset`.
@@ -116,6 +188,11 @@ class CameraOffsetRequest {
   final int offset;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'offset': offset};
+
+  factory CameraOffsetRequest.fromBody(RequestBody body) => CameraOffsetRequest(
+    deviceId: body.requireString('deviceId'),
+    offset: body.requireInt('offset', min: 0),
+  );
 }
 
 /// `POST /api/camera/retained-captures/retrieve`: [location] names the
@@ -130,6 +207,12 @@ class RetainedCaptureRequest {
   final String location;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'location': location};
+
+  factory RetainedCaptureRequest.fromBody(RequestBody body) =>
+      RetainedCaptureRequest(
+        deviceId: body.requireString('deviceId'),
+        location: body.requireString('location'),
+      );
 }
 
 /// The answer to [RetainedCaptureRequest]: where the host saved the file.
@@ -153,6 +236,18 @@ class CameraWarmUpRequest {
   final double ratePerMin;
 
   Map<String, Object?> toJson() => {'ratePerMin': ratePerMin};
+
+  /// An empty body warms at 2 degrees a minute.
+  factory CameraWarmUpRequest.fromBody(RequestBody body) {
+    final rate = body.optionalDouble('ratePerMin') ?? 2.0;
+    if (rate <= 0) {
+      throw BadRequestError(
+        field: 'ratePerMin',
+        expected: 'finite positive number',
+      );
+    }
+    return CameraWarmUpRequest(ratePerMin: rate);
+  }
 }
 
 /// `POST /api/camera/warm-up/cancel`. [restorePriorSetting] puts the cooler
@@ -163,6 +258,12 @@ class CameraWarmUpCancelRequest {
   final bool restorePriorSetting;
 
   Map<String, Object?> toJson() => {'restorePriorSetting': restorePriorSetting};
+
+  /// An empty body puts the prior cooler setting back.
+  factory CameraWarmUpCancelRequest.fromBody(RequestBody body) =>
+      CameraWarmUpCancelRequest(
+        restorePriorSetting: body.optionalBool('restorePriorSetting') ?? true,
+      );
 }
 
 /// Whether the host is warming the camera: the `GET /api/camera/warm-up`
@@ -209,6 +310,14 @@ class MountSlewRequest {
 
   /// The body key a mount move carries its guider choice under.
   static const guiderSilentOkKey = 'guiderSilentOk';
+
+  factory MountSlewRequest.fromBody(RequestBody body) => MountSlewRequest(
+    deviceId: body.requireString('deviceId'),
+    ra: body.requireDouble('ra', min: 0, max: 24),
+    dec: body.requireDouble('dec', min: -90, max: 90),
+    guiderSilentOk:
+        body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+  );
 }
 
 /// `POST /api/mount/slew-alt-az`.
@@ -231,6 +340,15 @@ class MountSlewAltAzRequest {
     'azimuth': azimuth,
     MountSlewRequest.guiderSilentOkKey: guiderSilentOk,
   };
+
+  factory MountSlewAltAzRequest.fromBody(RequestBody body) =>
+      MountSlewAltAzRequest(
+        deviceId: body.requireString('deviceId'),
+        altitude: body.requireDouble('altitude', min: -90, max: 90),
+        azimuth: body.requireDouble('azimuth', min: 0, max: 360),
+        guiderSilentOk:
+            body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+      );
 }
 
 /// `POST /api/mount/sync`.
@@ -246,6 +364,12 @@ class MountSyncRequest {
   final double dec;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'ra': ra, 'dec': dec};
+
+  factory MountSyncRequest.fromBody(RequestBody body) => MountSyncRequest(
+    deviceId: body.requireString('deviceId'),
+    ra: body.requireDouble('ra', min: 0, max: 24),
+    dec: body.requireDouble('dec', min: -90, max: 90),
+  );
 }
 
 /// `POST /api/mount/park`. [forSafety] marks a park a safety rule asked for.
@@ -259,6 +383,11 @@ class MountParkRequest {
     'deviceId': deviceId,
     'forSafety': forSafety,
   };
+
+  factory MountParkRequest.fromBody(RequestBody body) => MountParkRequest(
+    deviceId: body.requireString('deviceId'),
+    forSafety: body.optionalBool('forSafety') ?? false,
+  );
 }
 
 /// `POST /api/mount/tracking`.
@@ -269,6 +398,12 @@ class MountTrackingRequest {
   final bool enabled;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'enabled': enabled};
+
+  factory MountTrackingRequest.fromBody(RequestBody body) =>
+      MountTrackingRequest(
+        deviceId: body.requireString('deviceId'),
+        enabled: body.requireBool('enabled'),
+      );
 }
 
 /// `POST /api/mount/set-tracking-rate`: the driver's rate index.
@@ -279,6 +414,12 @@ class MountTrackingRateRequest {
   final int rate;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'rate': rate};
+
+  factory MountTrackingRateRequest.fromBody(RequestBody body) =>
+      MountTrackingRateRequest(
+        deviceId: body.requireString('deviceId'),
+        rate: body.requireInt('rate', min: 0, max: 3),
+      );
 }
 
 /// `POST /api/mount/pulse-guide`.
@@ -298,6 +439,26 @@ class MountPulseGuideRequest {
     'direction': direction,
     'durationMs': durationMs,
   };
+
+  /// The directions a pulse can go, in any case.
+  static const directions = {'north', 'south', 'east', 'west'};
+
+  factory MountPulseGuideRequest.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId');
+    final direction = body.requireString('direction');
+    if (!directions.contains(direction.toLowerCase())) {
+      throw BadRequestError(
+        field: 'direction',
+        expected: 'north|south|east|west',
+        message: 'direction must be north, south, east, or west',
+      );
+    }
+    return MountPulseGuideRequest(
+      deviceId: deviceId,
+      direction: direction,
+      durationMs: body.requireInt('durationMs', min: 1),
+    );
+  }
 }
 
 /// `POST /api/mount/move-axis`. [rateIndex] names the hand-pad rate the
@@ -321,6 +482,14 @@ class MountMoveAxisRequest {
     'rate': rate,
     'rateIndex': ?rateIndex,
   };
+
+  factory MountMoveAxisRequest.fromBody(RequestBody body) =>
+      MountMoveAxisRequest(
+        deviceId: body.requireString('deviceId'),
+        axis: body.requireInt('axis', min: 0, max: 1),
+        rate: body.requireDouble('rate'),
+        rateIndex: body.optionalInt('rateIndex', min: 0),
+      );
 }
 
 /// `POST /api/mount/site`. Longitude is east-positive.
@@ -343,6 +512,13 @@ class MountSetSiteRequest {
     'longitudeDeg': longitudeDeg,
     'elevationM': ?elevationM,
   };
+
+  factory MountSetSiteRequest.fromBody(RequestBody body) => MountSetSiteRequest(
+    deviceId: body.requireString('deviceId'),
+    latitudeDeg: body.requireDouble('latitudeDeg', min: -90, max: 90),
+    longitudeDeg: body.requireDouble('longitudeDeg', min: -180, max: 180),
+    elevationM: body.optionalDouble('elevationM', min: -500, max: 9000),
+  );
 }
 
 /// `POST /api/mount/time`.
@@ -362,6 +538,12 @@ class MountSetTimeRequest {
     'utcUnixSeconds': utcUnixSeconds,
     'utcOffsetHours': utcOffsetHours,
   };
+
+  factory MountSetTimeRequest.fromBody(RequestBody body) => MountSetTimeRequest(
+    deviceId: body.requireString('deviceId'),
+    utcUnixSeconds: body.requireInt('utcUnixSeconds'),
+    utcOffsetHours: body.requireDouble('utcOffsetHours', min: -14, max: 14),
+  );
 }
 
 /// `POST /api/mount/guard/solve`: plate-solve where the mount points.
@@ -381,6 +563,14 @@ class MountGuardSolveRequest {
     'cameraId': ?cameraId,
     'exposureSecs': exposureSecs,
   };
+
+  factory MountGuardSolveRequest.fromBody(RequestBody body) =>
+      MountGuardSolveRequest(
+        deviceId: body.requireString('deviceId'),
+        cameraId: body.optionalString('cameraId'),
+        exposureSecs:
+            body.optionalDouble('exposureSecs', min: 0.5, max: 60) ?? 5,
+      );
 }
 
 /// `POST /api/mount/guard/recovery-sync`: J2000 coordinates.
@@ -400,6 +590,13 @@ class MountGuardRecoverySyncRequest {
     'raHours': raHours,
     'decDegrees': decDegrees,
   };
+
+  factory MountGuardRecoverySyncRequest.fromBody(RequestBody body) =>
+      MountGuardRecoverySyncRequest(
+        deviceId: body.requireString('deviceId'),
+        raHours: body.requireDouble('raHours', min: 0, max: 24),
+        decDegrees: body.requireDouble('decDegrees', min: -90, max: 90),
+      );
 }
 
 /// An absolute position: `POST /api/focuser/move-to` (steps) and
@@ -411,6 +608,12 @@ class DevicePositionRequest {
   final int position;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'position': position};
+
+  factory DevicePositionRequest.fromBody(RequestBody body) =>
+      DevicePositionRequest(
+        deviceId: body.requireString('deviceId'),
+        position: body.requireInt('position', min: 0),
+      );
 }
 
 /// `POST /api/focuser/move-relative`: steps from where the focuser is.
@@ -424,6 +627,12 @@ class FocuserMoveRelativeRequest {
   final int delta;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'delta': delta};
+
+  factory FocuserMoveRelativeRequest.fromBody(RequestBody body) =>
+      FocuserMoveRelativeRequest(
+        deviceId: body.requireString('deviceId'),
+        delta: body.requireInt('delta'),
+      );
 }
 
 /// `POST /api/focuser/backlash-calibration/start`. [config] is the
@@ -444,6 +653,29 @@ class BacklashCalibrationStartRequest {
     'cameraId': cameraId,
     'config': config,
   };
+
+  factory BacklashCalibrationStartRequest.fromBody(RequestBody body) =>
+      BacklashCalibrationStartRequest(
+        deviceId: body.requireString('deviceId'),
+        cameraId: body.requireString('cameraId'),
+        config: backlashConfigOf(body),
+      );
+
+  /// The calibration config as the JSON text native reads: an object or its
+  /// text, `{}` (native's defaults) when absent. It is passed through, not
+  /// checked field by field: every default and bound lives in the native
+  /// routine.
+  static String backlashConfigOf(RequestBody body) {
+    final config = body.json['config'];
+    if (config == null) return '{}';
+    if (config is String) return config;
+    if (config is Map) return jsonEncode(config);
+    throw BadRequestError(
+      field: 'config',
+      expected: 'a JSON object or a JSON string',
+      message: 'Calibration config must be a JSON object or a JSON string',
+    );
+  }
 }
 
 /// `POST /api/focuser/backlash-calibration/plan`.
@@ -460,6 +692,12 @@ class BacklashCalibrationPlanRequest {
     'config': config,
     'centerPosition': centerPosition,
   };
+
+  factory BacklashCalibrationPlanRequest.fromBody(RequestBody body) =>
+      BacklashCalibrationPlanRequest(
+        centerPosition: body.requireInt('centerPosition', min: 0),
+        config: BacklashCalibrationStartRequest.backlashConfigOf(body),
+      );
 }
 
 /// The filter names of a wheel: the `GET /api/filter-wheel/names` answer
@@ -479,6 +717,12 @@ class FilterWheelNames {
       names: [...requiredStringList(json, 'names', row, allowEmpty: true)],
     );
   }
+
+  /// The `POST /api/filter-wheel/names` body.
+  factory FilterWheelNames.fromBody(RequestBody body) => FilterWheelNames(
+    deviceId: body.requireString('deviceId'),
+    names: body.requireList<String>('names'),
+  );
 }
 
 /// `POST /api/filter-wheel/set-by-name`.
@@ -489,6 +733,12 @@ class FilterWheelByNameRequest {
   final String name;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'name': name};
+
+  factory FilterWheelByNameRequest.fromBody(RequestBody body) =>
+      FilterWheelByNameRequest(
+        deviceId: body.requireString('deviceId'),
+        name: body.requireString('name'),
+      );
 }
 
 /// `POST /api/rotator/move-to`: sky position angle in degrees.
@@ -499,6 +749,12 @@ class RotatorMoveToRequest {
   final double angle;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'angle': angle};
+
+  factory RotatorMoveToRequest.fromBody(RequestBody body) =>
+      RotatorMoveToRequest(
+        deviceId: body.requireString('deviceId'),
+        angle: body.requireDouble('angle'),
+      );
 }
 
 /// `POST /api/rotator/move-relative`: degrees from where the rotator is.
@@ -512,6 +768,12 @@ class RotatorMoveRelativeRequest {
   final double delta;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'delta': delta};
+
+  factory RotatorMoveRelativeRequest.fromBody(RequestBody body) =>
+      RotatorMoveRelativeRequest(
+        deviceId: body.requireString('deviceId'),
+        delta: body.requireDouble('delta'),
+      );
 }
 
 /// `POST /api/rotator/set-reverse`.
@@ -522,6 +784,12 @@ class RotatorReverseRequest {
   final bool reverse;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'reverse': reverse};
+
+  factory RotatorReverseRequest.fromBody(RequestBody body) =>
+      RotatorReverseRequest(
+        deviceId: body.requireString('deviceId'),
+        reverse: body.requireBool('reverse'),
+      );
 }
 
 /// `POST /api/rotator/sync`: the sky position angle the rotator is at now.
@@ -538,6 +806,21 @@ class RotatorSyncRequest {
     'deviceId': deviceId,
     'positionAngle': positionAngle,
   };
+
+  /// [positionAngle] is also read as `angle`, the move-to word.
+  factory RotatorSyncRequest.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId');
+    final pa =
+        body.optionalDouble('positionAngle') ?? body.optionalDouble('angle');
+    if (pa == null) {
+      throw BadRequestError(
+        field: 'positionAngle',
+        expected: 'number',
+        message: "Body must include 'positionAngle' (degrees)",
+      );
+    }
+    return RotatorSyncRequest(deviceId: deviceId, positionAngle: pa);
+  }
 }
 
 /// `POST /api/dome/slew`: azimuth in degrees, 0 to under 360.
@@ -548,6 +831,11 @@ class DomeSlewRequest {
   final double azimuth;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'azimuth': azimuth};
+
+  factory DomeSlewRequest.fromBody(RequestBody body) => DomeSlewRequest(
+    deviceId: body.requireString('deviceId'),
+    azimuth: body.requireDouble('azimuth', min: 0, max: 359.999999),
+  );
 }
 
 /// `POST /api/dome/sync`: slave the dome to the mount, or stop.
@@ -558,4 +846,9 @@ class DomeSyncRequest {
   final bool enable;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'enable': enable};
+
+  factory DomeSyncRequest.fromBody(RequestBody body) => DomeSyncRequest(
+    deviceId: body.requireString('deviceId'),
+    enable: body.optionalBool('enable') ?? true,
+  );
 }

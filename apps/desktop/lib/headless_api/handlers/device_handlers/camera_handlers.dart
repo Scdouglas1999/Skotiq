@@ -146,42 +146,24 @@ extension CameraDeviceHandlers on DeviceHandlers {
   }
 
   Future<Response> handleCameraExpose(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final exposureTime = requireDouble(
-      payload,
-      'exposureTime',
-      min: 0.001,
-      max: 86400,
+    final CameraExposeRequest(
+      :deviceId,
+      :exposureTime,
+      frameType: frameTypeStr,
+      :binX,
+      :binY,
+      :x,
+      :y,
+      :width,
+      :height,
+      :gain,
+      :offset,
+    ) = await readBody(
+      request,
+      (body) =>
+          CameraExposeRequest.fromBody(body, checkFrameType: _parseFrameType),
     );
-    final frameTypeStr = optionalString(payload, 'frameType') ?? 'light';
     final frameType = _parseFrameType(frameTypeStr);
-    final binX = optionalInt(payload, 'binX', min: 1, max: 16) ?? 1;
-    final binY = optionalInt(payload, 'binY', min: 1, max: 16) ?? 1;
-
-    // A partial ROI is never useful: silently treating it as full-frame can
-    // turn a carefully framed test exposure into a multi-megabyte download.
-    // Require all four coordinates together and reject impossible dimensions
-    // before registering a command or touching the camera driver.
-    const subframeFields = ['x', 'y', 'width', 'height'];
-    final suppliedSubframeFields = subframeFields
-        .where((field) => payload[field] != null)
-        .length;
-    if (suppliedSubframeFields != 0 &&
-        suppliedSubframeFields != subframeFields.length) {
-      throw BadRequestError(
-        field: 'subframe',
-        expected: 'x, y, width, and height together',
-        message:
-            'Subframe requires x, y, width, and height; omit all four for full frame',
-      );
-    }
-    final x = optionalInt(payload, 'x', min: 0);
-    final y = optionalInt(payload, 'y', min: 0);
-    final width = optionalInt(payload, 'width', min: 1);
-    final height = optionalInt(payload, 'height', min: 1);
-    final gain = optionalInt(payload, 'gain', min: 0);
-    final offset = optionalInt(payload, 'offset', min: 0);
 
     final backend = container.read(deviceBackendProvider);
 
@@ -324,8 +306,10 @@ extension CameraDeviceHandlers on DeviceHandlers {
   /// exposure was running rather than reading as "the exposure was stopped".
   Future<Response> handleCameraAbort(Request request) async {
     _logInfo('[API] POST /api/camera/abort');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
 
@@ -646,10 +630,8 @@ extension CameraDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleCameraSetCooling(Request request) async {
     _logInfo('[API] POST /api/camera/cooling');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final enabled = requireBool(payload, 'enabled');
-    final targetTemp = optionalDouble(payload, 'targetTemp');
+    final CameraCoolingRequest(:deviceId, :enabled, :targetTemp) =
+        await readBody(request, CameraCoolingRequest.fromBody);
 
     final backend = container.read(deviceBackendProvider);
     // Why: a physically impossible setpoint was accepted and then reported back
@@ -720,14 +702,10 @@ extension CameraDeviceHandlers on DeviceHandlers {
   /// that asked goes away and a cancel from any client stops it.
   Future<Response> handleCameraStartWarmUp(Request request) async {
     _logInfo('[API] POST /api/camera/warm-up');
-    final payload = await readJsonObjectOrEmpty(request);
-    final rate = optionalDouble(payload, 'ratePerMin') ?? 2.0;
-    if (!rate.isFinite || rate <= 0) {
-      throw BadRequestError(
-        field: 'ratePerMin',
-        expected: 'finite positive number',
-      );
-    }
+    final CameraWarmUpRequest(ratePerMin: rate) = await readBodyOrEmpty(
+      request,
+      CameraWarmUpRequest.fromBody,
+    );
     final camera = container.read(cameraStateProvider);
     if (camera.connectionState != DeviceConnectionState.connected) {
       return jsonConflict({
@@ -758,8 +736,8 @@ extension CameraDeviceHandlers on DeviceHandlers {
   /// cooler goes back to the set-point it held before the warm-up.
   Future<Response> handleCameraCancelWarmUp(Request request) async {
     _logInfo('[API] POST /api/camera/warm-up/cancel');
-    final payload = await readJsonObjectOrEmpty(request);
-    final restore = optionalBool(payload, 'restorePriorSetting') ?? true;
+    final CameraWarmUpCancelRequest(restorePriorSetting: restore) =
+        await readBodyOrEmpty(request, CameraWarmUpCancelRequest.fromBody);
     final service = container.read(deviceServiceProvider);
     final wasWarming = container.read(cameraStateProvider).isWarming;
     service.cancelWarmCamera(restorePriorSetting: restore);
@@ -837,9 +815,10 @@ extension CameraDeviceHandlers on DeviceHandlers {
   /// its camera and save the camera's file on the host.
   Future<Response> handleCameraRetrieveRetainedCapture(Request request) async {
     _logInfo('[API] POST /api/camera/retained-captures/retrieve');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final location = requireString(payload, 'location');
+    final RetainedCaptureRequest(:deviceId, :location) = await readBody(
+      request,
+      RetainedCaptureRequest.fromBody,
+    );
 
     late final String savedTo;
     await runDeviceCommand(deviceId, () async {
@@ -853,9 +832,10 @@ extension CameraDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleCameraSetGain(Request request) async {
     _logInfo('[API] POST /api/camera/gain');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final gain = requireInt(payload, 'gain', min: 0);
+    final CameraGainRequest(:deviceId, :gain) = await readBody(
+      request,
+      CameraGainRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     // Same silent-clamp problem as POST /api/camera/expose; see
@@ -882,9 +862,10 @@ extension CameraDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleCameraSetOffset(Request request) async {
     _logInfo('[API] POST /api/camera/offset');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final offset = requireInt(payload, 'offset', min: 0);
+    final CameraOffsetRequest(:deviceId, :offset) = await readBody(
+      request,
+      CameraOffsetRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     // Same silent-clamp problem as POST /api/camera/expose; see

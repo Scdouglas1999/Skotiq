@@ -23,7 +23,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
 
     // Created here rather than in start() so the handler keeps its stream
     // across a stop()/start() pair.
-    _runWatchEventBroadcast = StreamController<SkotiqEvent>.broadcast();
+    _fanOut.runWatchEventBroadcast = StreamController<SkotiqEvent>.broadcast();
 
     // The hub owns the producer loop and the subscriber registry across socket
     // churn. The WebSocket handler and each WebRTC session attach to the same
@@ -45,18 +45,18 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
         // advances on every broadcast.
         view: SystemServerView(
           fingerprint: () => _serverFingerprint,
-          instanceId: () => _serverInstanceId,
-          currentEventSeq: () => _eventSeq,
+          instanceId: () => _fanOut.serverInstanceId,
+          currentEventSeq: () => _fanOut.eventSeq,
           eventReplayBufferSize: () => eventReplayBufferSize,
-          eventReplayBufferOldestSeq: () => _eventReplayBuffer.oldestSeq,
+          eventReplayBufferOldestSeq: () => _fanOut.eventReplayBuffer.oldestSeq,
           port: () => port,
           bindLocalOnly: () => bindLocalOnly,
           authRequired: () => isAuthRequired,
-          availableAuthScopes: _availableAuthScopes,
+          availableAuthScopes: _auth.availableAuthScopes,
           pairingModeWire: () => pairingMode.wire,
           tailscaleHost: () => remoteAccessHints.tailscaleHost,
           relayApplianceId: () => remoteAccessHints.relayApplianceId,
-          pairedSessionsUnread: () => _pairedTokenHydrationFailed,
+          pairedSessionsUnread: () => _auth.pairedTokenHydrationFailed,
           hostMode: hostMode,
           hostName: hostComputerName(),
         ),
@@ -64,16 +64,16 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
         logger: logger,
       ),
       PairingHandlers(
-        pairingAttempts: _pairingAttempts,
-        ensurePairingService: _ensurePairingService,
+        pairingAttempts: _auth.pairingAttempts,
+        ensurePairingService: _auth.ensurePairingService,
         recordPairedSession: (token, grant) {
-          _pairedSessionTokens[token] = grant;
+          _auth.pairedSessionTokens[token] = grant;
         },
-        rateLimitClientKey: _rateLimitClientKey,
+        rateLimitClientKey: hostClientKey,
         // A completed pairing is proof the operator is legitimate, so it also
         // lifts the bearer-token failure lockout; the middleware's own
         // clear-on-success is unreachable once that limiter has tripped.
-        clearAuthFailures: _tokenResolver.clearFailures,
+        clearAuthFailures: _auth.tokenResolver.clearFailures,
         pairingPrintCodes: pairingPrintCodes,
         pairingMode: () => pairingMode,
         logger: logger,
@@ -81,21 +81,21 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       // Shares the pairing service so the push token and preference tables
       // live in the same database as the paired-device rows they reference.
       PushHandlers(
-        ensurePairingService: _ensurePairingService,
+        ensurePairingService: _auth.ensurePairingService,
         logger: logger,
         // A closure: delivery is wired or cleared after the handlers are
         // built. A mock records what it would have sent and reaches no phone,
         // so it never reports as a cloud channel.
-        deliveryChannel: () => switch (_remotePushDelivery) {
+        deliveryChannel: () => switch (_fanOut.remotePushDelivery) {
           null => PushDeliveryChannel.none,
           MockRemotePushDelivery() => PushDeliveryChannel.mock,
           _ => PushDeliveryChannel.cloud,
         },
       ),
       AuthHandlers(
-        wsTicketManager: _wsTicketManager,
-        authCookieManager: _authCookieManager,
-        scopeForToken: _scopeForToken,
+        wsTicketManager: _auth.wsTicketManager,
+        authCookieManager: _auth.authCookieManager,
+        scopeForToken: _auth.scopeForToken,
         logger: logger,
       ),
       CollaborationHandlers(manager: _collaborationManager, logger: logger),
@@ -129,7 +129,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       AtlasHandlers(container),
       BackupHandlers(container),
       SyncHandlers(container),
-      RuntimeStateHandlers(container, nightEvents: _nightEventLog),
+      RuntimeStateHandlers(container, nightEvents: _fanOut.nightEventLog),
       FramingHandlers(container, jobManager: _jobManager),
       PlanetariumHandlers(container),
       DomeHandlers(container),
@@ -148,14 +148,14 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       JobHandlers(jobManager: _jobManager),
       SessionOwnershipHandlers(
         manager: _sessionOwnership,
-        identityOf: _sessionIdentityOf,
+        identityOf: HostAuth.sessionIdentityOf,
       ),
       // The update stack is provisioned after the server starts; the routes
       // answer 503 until then.
       UpdateRoutes(() => _updateHandlers),
       RunWatchHandlers(
         container: container,
-        eventBroadcast: _runWatchEventBroadcast!.stream,
+        eventBroadcast: _fanOut.runWatchEventBroadcast!.stream,
       ),
       BroadcastHandlers(container: container),
       LogHandlers(container),
@@ -193,9 +193,13 @@ class _WebSocketRoutes implements RouteSource {
     final query = request.url.queryParameters;
     // The collaboration viewer id is the authenticated principal, whatever the
     // client puts in its `collaboration.join` payload.
-    final authIdentity = _server._authIdentityFrom(request);
+    final authIdentity = ctx.authIdentityFrom(request);
     return webSocketHandler((socket, _) {
-      _server._handleWebSocketWithQuery(socket, query, authIdentity);
+      _server._sockets.open(
+        socket,
+        authIdentity,
+        catchUp: () => _server._fanOut.catchUp(socket, query),
+      );
     }).call(request);
   }
 
