@@ -140,12 +140,13 @@ bool isCriticalEvent(SkotiqEvent event) {
   };
 }
 
-/// The device kind a title starts with ("Camera", "Filter wheel"), or
-/// "Device" when the event names none.
+/// The device kind a title starts with, in sentence case ("Camera",
+/// "Filter wheel" from the wire's "Filter Wheel"), or "Device" when the event
+/// names none.
 String _deviceKind(String type) {
   final kind = type.trim();
   if (kind.isEmpty) return 'Device';
-  return kind[0].toUpperCase() + kind.substring(1);
+  return kind[0].toUpperCase() + kind.substring(1).toLowerCase();
 }
 
 String _equipmentTitle(EquipmentEvent v, EventSeverity severity) {

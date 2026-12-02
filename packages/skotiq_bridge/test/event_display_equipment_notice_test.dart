@@ -40,7 +40,7 @@ void main() {
   test('the title names the device kind, or says device without one', () {
     expect(
       skotiqEventDisplayTitle(
-        _equipmentError(EventSeverity.error, deviceType: 'filter wheel'),
+        _equipmentError(EventSeverity.error, deviceType: 'Filter Wheel'),
       ),
       'Filter wheel error',
     );
