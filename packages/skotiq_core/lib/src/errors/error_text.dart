@@ -24,6 +24,7 @@ import 'device_connect_exception.dart';
 import 'skotiq_exception.dart';
 import 'server_error.dart';
 import 'skotiq_error.dart';
+import 'skotiq_error_kind.dart';
 
 /// What a person reads about a failure.
 class ErrorText {
@@ -94,7 +95,7 @@ ErrorText describeError(Object? error, {ErrorDomain? domain}) {
       _clean(error.userMessage),
       suggestion: error.shouldReconnect
           ? 'Reconnect the device, then try again.'
-          : null,
+          : _kindSuggestion(error.kind),
       isRecoverable: error.isRecoverable,
     );
   }
@@ -261,6 +262,39 @@ String _sentence(String text) {
       ? capitalized
       : '$capitalized.';
 }
+
+/// What to do about a typed error of [kind]; null where its message is all
+/// there is to say.
+String? _kindSuggestion(SkotiqErrorKind kind) => switch (kind) {
+  SkotiqErrorKind.timeout =>
+    'Check that the device is responding, then try again.',
+  SkotiqErrorKind.notFound =>
+    'Check that the device is powered on, connected, and the driver is '
+        'installed.',
+  SkotiqErrorKind.permission =>
+    'Check that Skotiq is allowed to use the device or file.',
+  SkotiqErrorKind.busy => 'Wait for the device to finish, then try again.',
+  SkotiqErrorKind.hardware =>
+    'Check the device, its power and its cable, then try again.',
+  SkotiqErrorKind.unsupported =>
+    'This device or its driver does not do this; use another device or '
+        'driver for it.',
+  SkotiqErrorKind.imaging =>
+    'Check camera connection and settings, then try again.',
+  SkotiqErrorKind.io =>
+    'Check that the save location is accessible and has sufficient disk '
+        'space.',
+  SkotiqErrorKind.driver =>
+    "Check that the device's driver is installed and configured correctly.",
+  // A link that reconnecting can mend says so by shouldReconnect; one
+  // refused for who the host is (version, identity) has nothing to retry.
+  SkotiqErrorKind.connection ||
+  SkotiqErrorKind.invalid ||
+  SkotiqErrorKind.sequence ||
+  SkotiqErrorKind.system ||
+  SkotiqErrorKind.canceled ||
+  SkotiqErrorKind.unknown => null,
+};
 
 _KnownFailure? _knownFailure(String raw, ErrorDomain? domain) {
   _KnownFailure? search(Iterable<_KnownFailure> rows) {

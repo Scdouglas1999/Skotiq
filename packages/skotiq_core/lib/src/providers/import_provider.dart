@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/import/astrobin_importer.dart';
 import '../services/import/sequence_importer.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
 import 'host_role.dart';
+import 'installed_catalogs_provider.dart';
 import 'sesame_name_resolver_provider.dart';
 
 /// Provides the singleton [SequenceImporter] used by the UI.
@@ -11,7 +11,10 @@ import 'sesame_name_resolver_provider.dart';
 /// the linked host's.
 final _installedCatalogLookupProvider = hostRoleProvider<CatalogLookup>(
   phoneKeeps: true,
-  here: (_) => ResolverCatalogLookup(() => CatalogManager.instance.dsos.load()),
+  here: (ref) {
+    final catalogs = ref.watch(installedCatalogsProvider);
+    return ResolverCatalogLookup(() => catalogs.dsos.load());
+  },
   linked: (_, host) => CatalogSearchLookup((designation) async {
     final response = await host.planning.planetariumCatalogSearch(designation);
     final rawResults = response['results'];

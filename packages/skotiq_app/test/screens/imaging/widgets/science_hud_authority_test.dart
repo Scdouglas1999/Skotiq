@@ -7,6 +7,7 @@ import 'package:skotiq_app/screens/imaging/widgets/science_hud.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show ScienceSettings;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 class _ActiveSession extends SessionStateNotifier {

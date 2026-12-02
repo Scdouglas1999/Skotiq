@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:path/path.dart' as p;
 
+import 'frame_naming_labels.g.dart';
 import 'imaging_models.dart';
 
 /// The Settings file naming pattern, where its frames go, and in which format.
@@ -27,21 +28,15 @@ class NamingPattern extends Equatable {
   /// literal separator (`$TARGET_$FILTER` is two tokens).
   static final RegExp tokenSyntax = RegExp(r'\$[A-Z]+');
 
-  /// `$FILTER` of a frame taken with no filter. The run's label
-  /// (`NO_FILTER_LABEL` in the sequencer), so manual and sequence frames
-  /// share one folder.
-  static const String noFilterLabel = 'nofilter';
+  /// `$FILTER` of a frame taken with no filter: the run's label, so manual
+  /// and sequence frames share one folder.
+  static const String noFilterLabel = frameNamingNoFilterLabel;
 
-  /// `$TARGET` of a frame taken with no target: a calibration frame is filed
-  /// under its frame type, a sky frame as untargeted (the run's
-  /// `NO_TARGET_LABEL` in the sequencer's expression resolver).
-  static String noTargetLabel(FrameType frameType) => switch (frameType) {
-    FrameType.dark ||
-    FrameType.flat ||
-    FrameType.bias ||
-    FrameType.darkFlat => frameType.imageType,
-    FrameType.light || FrameType.snapshot => 'untargeted',
-  };
+  /// `$TARGET` of a frame taken with no target: the run's label for its
+  /// frame type (a calibration frame under its type, a sky frame as
+  /// untargeted).
+  static String noTargetLabel(FrameType frameType) =>
+      frameNamingNoTargetLabels[frameType.imageType]!;
 
   static final RegExp _unsafeSegmentChars = RegExp(r'[<>:"/\\|?*\x00-\x1F]');
 

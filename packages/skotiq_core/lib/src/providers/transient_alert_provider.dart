@@ -24,6 +24,7 @@ import 'ui_notification_provider.dart';
 import 'logging_service_provider.dart';
 import 'target_library_service_provider.dart';
 import 'transient_alert_service_provider.dart';
+import '../services/science/science_settings.dart';
 
 part 'transient_alerts/transient_alert_settings.dart';
 part 'transient_alerts/transient_alert_feed.dart';

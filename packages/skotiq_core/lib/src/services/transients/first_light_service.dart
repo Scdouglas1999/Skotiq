@@ -5,6 +5,7 @@ import '../../database/daos/living_sky_retention_dao.dart';
 import '../../database/daos/transient_detections_dao.dart';
 import '../../database/database.dart';
 import '../../database/tables/living_sky_retention.dart';
+import '../../database/tables/sky_atlas_order.g.dart';
 import '../../services/sky_atlas/sky_atlas_models.dart';
 import '../../models/imaging/gnomonic_projection.dart';
 import '../../utils/logging_service.dart';
@@ -177,7 +178,7 @@ class FirstLightService {
     LivingSkyRetentionDao? retention,
     void Function(FirstLightCoverage coverage)? onCoverage,
     Future<String?> Function(int capturedImageId)? filterResolver,
-    int order = 9,
+    int order = skyAtlasHealpixOrder,
   }) : _dao = dao,
        _filterResolver = filterResolver,
        _seam = seam,

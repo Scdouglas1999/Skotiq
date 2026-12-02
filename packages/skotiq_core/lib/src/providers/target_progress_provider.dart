@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../database/database.dart' as db;
 import '../models/scheduler/target_progress.dart';
 import '../services/scheduler/target_progress_service.dart';
 import 'host_role.dart';
@@ -51,6 +52,32 @@ final targetProgressProvider = FutureProvider.autoDispose
       }
       return null;
     });
+
+/// The goal progress (0 to 1) of each of [targets] that has integration
+/// goals, by target id, counted as [targetProgressProvider] counts it.
+Future<Map<int, double>> goalProgressOf(
+  Ref ref,
+  List<db.DbTarget> targets,
+) async {
+  final goals = await ref.read(integrationGoalServiceProvider).listAll();
+  final withGoals = {for (final goal in goals) goal.targetId};
+  if (withGoals.isEmpty) return const {};
+  final hostImages = ref.read(_progressCountsHostFramesProvider)
+      ? await ref.read(allDbImagesProvider.future)
+      : null;
+  final service = ref.read(targetProgressServiceProvider);
+  final progress = <int, double>{};
+  for (final target in targets) {
+    if (!withGoals.contains(target.id)) continue;
+    final forTarget = await service.forTarget(
+      targetId: target.id,
+      targetName: target.name,
+      capturedImages: hostImages,
+    );
+    progress[target.id] = forTarget.percentComplete;
+  }
+  return progress;
+}
 
 /// Invalidates target-progress readers after host catalog or capture changes.
 void invalidateTargetProgressReaders(Ref ref) {

@@ -26,6 +26,7 @@ import 'scheduler/handoff_service.dart';
 import 'scheduler/mosaic_broker_service.dart';
 import 'tiles/fusion_service.dart';
 import 'tiles/mosaic_master_store.dart';
+import 'tiles/sky_atlas_order.g.dart';
 import 'tiles/subframe_service.dart';
 import 'tiles/subframe_store.dart';
 import 'tiles/tile_builder.dart';
@@ -48,7 +49,7 @@ class HubConfig {
     this.maxContributionBytes = 64 * 1024 * 1024,
     this.maxSubframeBytes = 256 * 1024 * 1024,
     this.maxMosaicMasterBytes = 1024 * 1024 * 1024,
-    this.healpixOrder = TileBuilder.atlasHealpixOrder,
+    this.healpixOrder = skyAtlasHealpixOrder,
     this.tilePixels = TileBuilder.tilePixels,
   });
 

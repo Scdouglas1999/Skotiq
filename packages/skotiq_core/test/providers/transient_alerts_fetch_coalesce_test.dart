@@ -18,6 +18,7 @@ import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/notification_router_provider.dart';
 import 'package:skotiq_core/src/providers/science_provider.dart';
+import 'package:skotiq_core/src/services/science/science_settings.dart';
 import 'package:skotiq_core/src/providers/transient_alert_provider.dart';
 import 'package:skotiq_core/src/providers/transient_detections_provider.dart';
 import 'package:skotiq_core/src/utils/logging_service.dart';

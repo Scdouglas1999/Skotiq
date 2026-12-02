@@ -148,6 +148,7 @@ extension _MosaicPanelIntegration on MosaicProjectService {
             : _suffixBeforeExtension(panelBase, '_$bucket'),
         hintRaHours: panel.centerRa,
         hintDecDegrees: panel.centerDec,
+        mosaicProject: project.name,
       );
 
       // A panel is one sky region; the stitcher consumes a single master per

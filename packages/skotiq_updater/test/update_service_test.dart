@@ -100,6 +100,71 @@ void main() {
       expect(await marker.exists(), isFalse);
     });
 
+    test('a rollback names the reason the updater wrote', () async {
+      final marker = await pendingFile();
+      await marker.writeAsString(
+        jsonEncode({
+          'targetVersion': '2.1.0',
+          'targetBuildNumber': 42,
+          'previousVersion': '2.0.0',
+          'previousBuildNumber': 1,
+        }),
+      );
+      final log = File(
+        '${tempRoot.path}${Platform.pathSeparator}$updaterErrorLogName',
+      );
+      await log.writeAsString(
+        'Update failed: hash mismatch for skotiq.exe\n\nCaused by:\n    disk full',
+      );
+
+      final service = UpdateService(
+        currentVersion: '2.0.0',
+        currentBuildNumber: 1,
+        applicationSupportDirectoryProvider: appSupportDir,
+        updaterLogDirectory: tempRoot,
+      );
+
+      final result = await service.verifyPendingInstall();
+      expect(result.state, PendingInstallState.rolledBack);
+      expect(
+        result.message,
+        endsWith(
+          'The updater reported: Update failed: hash mismatch for '
+          'skotiq.exe Caused by: disk full',
+        ),
+      );
+      expect(await log.exists(), isFalse);
+    });
+
+    test('an updater log older than the apply is not reported', () async {
+      final log = File(
+        '${tempRoot.path}${Platform.pathSeparator}$updaterErrorLogName',
+      );
+      await log.writeAsString('Update failed: an older attempt');
+      await log.setLastModified(
+        DateTime.now().subtract(const Duration(days: 1)),
+      );
+      final marker = await pendingFile();
+      await marker.writeAsString(
+        jsonEncode({
+          'targetVersion': '2.1.0',
+          'targetBuildNumber': 42,
+          'previousVersion': '2.0.0',
+          'previousBuildNumber': 1,
+        }),
+      );
+
+      final service = UpdateService(
+        currentVersion: '2.0.0',
+        currentBuildNumber: 1,
+        applicationSupportDirectoryProvider: appSupportDir,
+        updaterLogDirectory: tempRoot,
+      );
+
+      final result = await service.verifyPendingInstall();
+      expect(result.message, isNot(contains('older attempt')));
+    });
+
     test('a rolled-back update is not left staged to be applied again', () async {
       // The rehearsal: after the updater restored the previous build (the new
       // one failed to start, or failed the updater's own hash check), that

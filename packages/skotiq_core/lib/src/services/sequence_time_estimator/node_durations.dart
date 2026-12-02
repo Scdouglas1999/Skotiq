@@ -482,14 +482,8 @@ extension _SequenceTimeEstimatorNodeDurations on SequenceTimeEstimator {
     for (final p in node.plans) {
       secs += p.count * p.durationSecs;
       secs += p.count * download;
-      // Dither cost: one settle cycle per ditherEvery frames (0 / null is
-      // no dither).
-      final every = p.ditherEvery ?? 0;
-      if (every > 0) {
-        final ditherCount = (p.count / every).floor();
-        secs += ditherCount * overhead.ditherSecs;
-      }
     }
+    secs += _smartExposureDithers(node) * overhead.ditherSecs;
     // A rotating node changes filter at every visit, a draining one once per
     // plan (the estimator cannot tell which changes the live filter makes
     // free, so it assumes the worst case).
@@ -541,4 +535,66 @@ extension _SequenceTimeEstimatorNodeDurations on SequenceTimeEstimator {
     }
     return Duration.zero;
   }
+}
+
+/// How many dithers a counted Smart Exposure runs, by the run's rule
+/// (`smart_exposure.rs`): a plan's "dither every N" counts the node's frames
+/// across all its filters; a dither that falls due on the last frame of a
+/// visit runs at the start of the next visit, together with the filter-change
+/// dither when [SmartExposureNode.ditherOnFilterChange] asks for one, and
+/// never after the node's final frame. Each visit is taken as a filter change.
+int _smartExposureDithers(SmartExposureNode node) {
+  final plans = node.plans;
+  final done = List<int>.filled(plans.length, 0);
+  int? nextPlan(int start) {
+    final order = node.rotateFilters
+        ? [for (var i = 0; i < plans.length; i++) (start + i) % plans.length]
+        : [for (var i = start; i < plans.length; i++) i];
+    for (final index in order) {
+      if (plans[index].count - done[index] > 0) return index;
+    }
+    return null;
+  }
+
+  var dithers = 0;
+  var due = false;
+  var nodeDone = 0;
+  var current = 0;
+  int? lastVisited;
+  while (true) {
+    final index = nextPlan(current);
+    if (index == null) break;
+    final plan = plans[index];
+    final remaining = plan.count - done[index];
+    final batch = node.rotateFilters
+        ? math.min(math.max(node.batchSize, 1), remaining)
+        : remaining;
+    if (lastVisited != index && node.ditherOnFilterChange) due = true;
+    lastVisited = index;
+    if (due) {
+      dithers++;
+      due = false;
+    }
+    final every = plan.ditherEvery;
+    final cadence = every != null && every > 0 ? every : null;
+    var taken = 0;
+    while (taken < batch) {
+      final chunk = cadence == null
+          ? batch - taken
+          : math.min(batch - taken, cadence - nodeDone % cadence);
+      taken += chunk;
+      nodeDone += chunk;
+      if (cadence != null && nodeDone % cadence == 0) {
+        if (taken < batch) {
+          dithers++;
+        } else {
+          due = true;
+        }
+      }
+    }
+    done[index] += batch;
+    current = index;
+    if (node.rotateFilters) current = (index + 1) % plans.length;
+  }
+  return dithers;
 }

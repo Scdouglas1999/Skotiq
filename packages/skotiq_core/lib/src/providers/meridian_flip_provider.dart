@@ -853,27 +853,13 @@ class MeridianFlipStandaloneMonitor extends StateNotifier<void> {
     }
   }
 
+  /// Past the meridian (positive HA, west of zenith) and at the settings'
+  /// flip hour angle. The tracking-limit methods never fire here: their
+  /// moment is known only to the run's trigger evaluator.
   bool _evaluateTrigger(MeridianFlipSettings settings, double ha) {
-    switch (settings.triggerMethod) {
-      case MeridianTriggerMethod.minutesPastMeridian:
-        // Positive HA means past meridian (west of zenith).
-        if (ha <= 0) return false;
-        final minutesPast = ha * 60.0;
-        return minutesPast >= settings.minutesPastMeridian;
-      case MeridianTriggerMethod.hourAngleThreshold:
-        if (ha <= 0) return false;
-        return ha >= settings.hourAngleThreshold;
-      case MeridianTriggerMethod.minutesBeforeLimit:
-        // Why: requires mount-advertised tracking-limit time, which is only
-        // surfaced inside the Rust sequencer state. Standalone Dart side
-        // has no equivalent today — explicitly skip rather than approximate.
-        return false;
-      case MeridianTriggerMethod.onTrackingLimitHit:
-        // Why: tracking-limit detection lives in the Rust trigger evaluator
-        // (triggers.rs::looks_like_tracking_limit_hit) and depends on state
-        // history the standalone Dart monitor doesn't carry. Skip.
-        return false;
-    }
+    final flipAt = settings.flipHourAngle;
+    if (flipAt == null || ha <= 0) return false;
+    return ha >= flipAt;
   }
 
   void _emitAlert(MeridianFlipSettings settings, double hourAngleHours) {

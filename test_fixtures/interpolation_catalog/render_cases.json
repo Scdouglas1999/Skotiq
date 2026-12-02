@@ -1,5 +1,5 @@
 {
-  "about": "The ${...} template grammar both renderers read: the sequencer's (expressions/resolver.rs render, strict) and the app's (interpolation_catalog.dart renderInterpolation, which never fails). A case with `expected` renders the same in both; one with `app` and `sequencer` is where they differ: `error` means the sequencer refuses the template (the app never does), and an exact tie under `.Nf` rounds half up in the app and half to even in the sequencer.",
+  "about": "The ${...} template grammar both renderers read: the sequencer's (expressions/resolver.rs render) and the app's (interpolation_catalog.dart renderInterpolation and interpolationRefusal). A case with `expected` renders to it in both. A case with `refused` is one the sequencer refuses and the app's interpolationRefusal names; `app` is what the app's renderer, which never fails, writes for it. An exact tie under `.Nf` rounds half to even in both.",
   "values": {
     "target.name": "M42",
     "filter": "Ha",
@@ -7,7 +7,9 @@
     "target.alt": "42.6789",
     "observer.lat": "40.7128",
     "exposure.binning": "1x1",
-    "moon.phase": "0.125"
+    "moon.phase": "0.125",
+    "tie.even": "2.5",
+    "tie.negative": "-0.125"
   },
   "cases": [
     { "template": "plain text, no placeholders", "expected": "plain text, no placeholders" },
@@ -21,12 +23,13 @@
     { "template": "price $${500}", "expected": "price ${500}" },
     { "template": "cost $5 and ${filter}", "expected": "cost $5 and Ha" },
     { "template": "Ünïcødé ${filter} ✓", "expected": "Ünïcødé Ha ✓" },
-    { "template": "${moon.phase:.2f}", "app": "0.13", "sequencer": "0.12" },
-    { "template": "${exposure.binning:04}", "app": "1x1", "sequencer": "error" },
-    { "template": "${target.alt:04}", "app": "42.6789", "sequencer": "error" },
-    { "template": "${frame:x}", "app": "8", "sequencer": "error" },
-    { "template": "${unknown.name}", "app": "${unknown.name?}", "sequencer": "error" },
-    { "template": "${}", "app": "${?}", "sequencer": "error" },
-    { "template": "end ${target.name", "app": "end ${target.name", "sequencer": "error" }
+    { "template": "${moon.phase:.2f}", "expected": "0.12" },
+    { "template": "${tie.even:.0f} ${tie.negative:.2f}", "expected": "2 -0.12" },
+    { "template": "${exposure.binning:04}", "refused": true, "app": "1x1" },
+    { "template": "${target.alt:04}", "refused": true, "app": "42.6789" },
+    { "template": "${frame:x}", "refused": true, "app": "8" },
+    { "template": "${unknown.name}", "refused": true, "app": "${unknown.name?}" },
+    { "template": "${}", "refused": true, "app": "${?}" },
+    { "template": "end ${target.name", "refused": true, "app": "end ${target.name" }
   ]
 }

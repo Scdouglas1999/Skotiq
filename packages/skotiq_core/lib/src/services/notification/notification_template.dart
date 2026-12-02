@@ -1,7 +1,8 @@
 // Notification titles and bodies: the `${...}` grammar of
 // `interpolation_catalog.dart` over the values of one event. A notification
-// must always be sent, so a variable the event did not fill renders as the
-// catalog `example`. The phone renders these too and does not load the native
+// must always be sent, so a template the sequencer would refuse still renders,
+// and a variable the event did not fill renders as `${name?}`, never as a
+// made-up value. The phone renders these too and does not load the native
 // library, so this stays in Dart.
 
 import '../../models/sequence/interpolation_catalog.dart';
@@ -86,19 +87,18 @@ String formatOperatorClock(DateTime when) {
 }
 
 /// Render a template, substituting `${name[:spec]}` placeholders with
-/// values from [context]. Unknown variables fall back to the catalog
-/// `example` so the rendered string always reads cleanly.
+/// values from [context]. A variable [context] does not fill renders as
+/// `${name?}`.
 String renderNotificationTemplate(
   String template,
   NotificationContext context, {
   DateTime Function()? clock,
 }) {
   if (template.isEmpty) return '';
-  final byName = {for (final v in interpolationCatalog) v.name: v};
   final values = context.withDefaults(clock: clock).values;
   return renderInterpolation(
     template,
-    valueOf: (name) => values[name] ?? byName[name]?.example,
+    valueOf: (name) => values[name],
     unformatted: (value, _) => value,
   );
 }

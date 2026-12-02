@@ -125,6 +125,7 @@ class PostSessionIntegrationService {
     int plannedDrafts = 0,
     bool closePass = true,
     String? passTitle,
+    String? mosaicProject,
   }) async {
     if (subs.isEmpty) {
       throw ArgumentError.value(subs, 'subs', 'must not be empty');
@@ -163,6 +164,7 @@ class PostSessionIntegrationService {
       subs: subs,
       sessionId: sessionId,
       targetName: targetName ?? passTitle,
+      mosaicProject: mosaicProject,
       intendedMasterPaths: [
         for (final bucket in groups.keys) outputFitsPathBuilder(bucket),
       ],
@@ -212,6 +214,7 @@ class PostSessionIntegrationService {
     required List<DbCapturedImage> subs,
     required int? sessionId,
     required String? targetName,
+    required String? mosaicProject,
     required List<String> intendedMasterPaths,
   }) async {
     final directory = await _databaseDirectory?.call();
@@ -229,6 +232,7 @@ class PostSessionIntegrationService {
         targetName: targetName,
         startedAtUtc: DateTime.now().toUtc(),
         intendedMasterPaths: intendedMasterPaths,
+        mosaicProject: mosaicProject,
       ),
     );
     return directory;

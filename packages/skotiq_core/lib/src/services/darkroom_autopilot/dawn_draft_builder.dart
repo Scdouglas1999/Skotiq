@@ -426,18 +426,10 @@ class DawnDraftBuilder {
       );
     }
 
-    for (final step in steps) {
-      final opId = step['opId'];
-      if (opId is! String) continue;
-      if (notes.any((n) => n.opId == opId && n.outcome != 'omitted')) continue;
-      notes.add(
-        RecipeDraftNote(
-          opId: opId,
-          outcome: 'included',
-          reason: 'measured from this master by Skotiq',
-        ),
-      );
-    }
+    final account = draftAccountWithIncluded([
+      for (final step in steps)
+        if (step['opId'] case final String opId) opId,
+    ], notes);
 
     return DawnDraft(
       baseMasterRef: master.path,
@@ -445,7 +437,7 @@ class DawnDraftBuilder {
         for (final (index, step) in steps.indexed)
           DarkroomStep.fromJson(step, index: index),
       ]),
-      notes: List.unmodifiable(notes),
+      notes: List.unmodifiable(account),
     );
   }
 

@@ -351,7 +351,7 @@ class SessionExportService {
   <h2>Session Summary</h2>
   <div class="grid">
     <div class="card"><div class="muted">Average HFR</div><strong>${_metric(avgHfr, 2, ' px')}</strong>${_source(avgHfrSource)}</div>
-    <div class="card"><div class="muted">Guiding RMS</div><strong>${_metric(avgRms, 2, '"')}</strong>${_source(avgRmsSource)}</div>
+    <div class="card"><div class="muted">Guiding RMS</div><strong>${_metric(avgRms, 2, ' px')}</strong>${_source(avgRmsSource)}</div>
     <div class="card"><div class="muted">Humidity</div><strong>${_metric(session.avgHumidity, 1, '%')}</strong>${_source(session.avgHumidity == null ? 'not recorded' : null)}</div>
     <div class="card"><div class="muted">Temperature</div><strong>${_metric(session.avgTemperature, 1, ' C')}</strong>${_source(session.avgTemperature == null ? 'not recorded' : null)}</div>
   </div>

@@ -142,7 +142,7 @@ void main() {
       // The summary now states the mean of the frames it is built from…
       expect(report, contains('2.30 px'));
       expect(report, contains('mean of 4 accepted frames'));
-      expect(report, contains('0.50"'));
+      expect(report, contains('0.50 px'));
       // …and the missing ambient readings show an em dash with NO stray unit.
       expect(report, isNot(contains('-%')));
       expect(report, isNot(contains('- C')));

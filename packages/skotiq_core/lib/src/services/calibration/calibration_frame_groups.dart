@@ -115,8 +115,7 @@ class CalibrationFrameGroup {
 
   final CalibrationFrameSetting setting;
 
-  /// The camera the frames name (`INSTRUME`); null when none names one or
-  /// they name more than one.
+  /// The camera the frames name (`INSTRUME`); null when they name none.
   final String? camera;
 
   /// Oldest first.
@@ -142,7 +141,8 @@ class CalibrationFrameGroup {
 /// end-of-night calibration and Darkroom > Calibration.
 ///
 /// Frames group by [CalibrationFrameSetting]: type, exposure, gain, offset,
-/// binning, read mode and the set-point their header states. A frame whose
+/// binning, read mode and the set-point their header states, and by the camera
+/// it names ([calibrationCameraOf]). A frame whose
 /// sensor read more than [toleranceC] (the dark library's temperature
 /// tolerance) from its set-point is left out ([CalibrationFrameGroup.
 /// offSetPoint]), so a master never stands for a temperature its frames were
@@ -153,8 +153,8 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
   Iterable<(DbCapturedImage, CalibrationFrameFacts)> frames, {
   required double toleranceC,
 }) {
-  final bySetting = <CalibrationFrameSetting, List<DbCapturedImage>>{};
-  final cameraOf = <DbCapturedImage, String?>{};
+  final bySetting =
+      <(CalibrationFrameSetting, String?), List<DbCapturedImage>>{};
   for (final (frame, facts) in frames) {
     final type = FrameType.fromRecord(frame.frameType.trim().toLowerCase());
     if (type != FrameType.dark && type != FrameType.bias) continue;
@@ -168,19 +168,12 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
       readMode: facts.readMode,
       setPointC: facts.setPointC,
     );
-    (bySetting[setting] ??= []).add(frame);
-    cameraOf[frame] = facts.camera?.trim();
-  }
-  String? cameraNamedBy(List<DbCapturedImage> members) {
-    final named = {
-      for (final f in members)
-        if (cameraOf[f] case final camera? when camera.isNotEmpty) camera,
-    };
-    return named.length == 1 ? named.single : null;
+    (bySetting[(setting, calibrationCameraOf(facts))] ??= []).add(frame);
   }
 
   final groups = <CalibrationFrameGroup>[];
-  for (final MapEntry(key: setting, value: members) in bySetting.entries) {
+  for (final MapEntry(key: (setting, camera), value: members)
+      in bySetting.entries) {
     members.sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
     final setPoint = setting.setPointC;
     if (setPoint == null) {
@@ -190,7 +183,7 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
             setting: setting,
             frames: cluster,
             offSetPoint: const [],
-            camera: cameraNamedBy(cluster),
+            camera: camera,
           ),
         );
       }
@@ -203,11 +196,18 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
         setting: setting,
         frames: [...members.where(at)],
         offSetPoint: [...members.where((f) => !at(f))],
-        camera: cameraNamedBy(members),
+        camera: camera,
       ),
     );
   }
   return groups;
+}
+
+/// The camera a calibration frame's header names (`INSTRUME`), or null when
+/// it names none. Frames of two cameras are never one group.
+String? calibrationCameraOf(CalibrationFrameFacts facts) {
+  final camera = facts.camera?.trim();
+  return camera == null || camera.isEmpty ? null : camera;
 }
 
 /// The filter a light was taken through, as Darkroom groups name it.

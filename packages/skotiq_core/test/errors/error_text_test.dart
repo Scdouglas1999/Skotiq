@@ -338,6 +338,39 @@ void main() {
       expect(text.suggestion, contains('Reconnect'));
       expect(text.isRecoverable, isFalse);
     });
+
+    test('a typed error is told what to do by its kind, not its words', () {
+      final text = describeError(
+        const SkotiqError(
+          category: BackendErrorCategory.unsupported,
+          message: 'x',
+          userMessage: 'Pulse guiding through the mount is off',
+        ),
+        domain: ErrorDomain.device,
+      );
+      expect(text.suggestion, contains('does not do this'));
+      expect(text.isRecoverable, isFalse);
+      final busy = describeError(
+        const SkotiqError(
+          category: BackendErrorCategory.busy,
+          message: 'x',
+          userMessage: 'The wheel is moving',
+          isRecoverable: true,
+        ),
+      );
+      expect(busy.suggestion, contains('Wait for the device'));
+    });
+
+    test('a host refused for its version is not told to reconnect', () {
+      final text = describeError(
+        const SkotiqError(
+          category: BackendErrorCategory.connection,
+          message: 'x',
+          userMessage: 'The host runs another release',
+        ),
+      );
+      expect(text.suggestion, isNull);
+    });
   });
 
   test('a bridge error after the catcher\'s words keeps the words and the '

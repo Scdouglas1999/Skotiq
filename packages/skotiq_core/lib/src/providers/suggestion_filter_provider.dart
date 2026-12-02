@@ -5,6 +5,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 
 import '../models/planning/target_suggestion.dart';
 import '../services/catalog_lookup/simbad_provider.dart';
+import 'installed_catalogs_provider.dart';
 import 'target_suggestion_provider.dart';
 import 'sesame_name_resolver_provider.dart';
 
@@ -489,7 +490,7 @@ final plannerInstalledCatalogSearchProvider = FutureProvider.autoDispose
       final trimmed = query.trim();
       if (trimmed.length < 2) return const <CatalogSearchResult>[];
 
-      final manager = CatalogManager.instance;
+      final manager = ref.watch(catalogManagerProvider);
       if (!manager.isInitialized) return const <CatalogSearchResult>[];
 
       final suggestions =
@@ -530,7 +531,7 @@ final installedCatalogSearchProvider = FutureProvider.autoDispose
       final trimmed = query.trim();
       if (trimmed.length < 2) return const <CatalogSearchResult>[];
 
-      final manager = CatalogManager.instance;
+      final manager = ref.watch(catalogManagerProvider);
       if (!manager.isInitialized) return const <CatalogSearchResult>[];
 
       final results = await manager.search(trimmed);

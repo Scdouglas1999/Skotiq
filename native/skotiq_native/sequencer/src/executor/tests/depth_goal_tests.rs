@@ -740,6 +740,62 @@ async fn only_a_draining_node_raises_the_filter_change_edge() {
     }
 }
 
+/// A resumed Smart Exposure reports each filter's restored count before its
+/// first new frame, the filter it resumes at last.
+#[tokio::test]
+async fn a_resumed_smart_exposure_reports_every_restored_filter_first() {
+    let ops = Arc::new(RecordingOps::new(Arc::new(AtomicU32::new(0))));
+    let mut context = crate::node::ExecutionContext::new("smart".to_string(), ops.clone());
+    context.run.rig.camera_id = Some("cam-1".to_string());
+    context.run.rig.filterwheel_id = Some("fw-1".to_string());
+    let dir = std::env::temp_dir().join(format!("sk-resume-counts-{}", uuid::Uuid::new_v4()));
+    context.run.rig.save_path = Some(dir.clone());
+    context.nodes.smart_exposure.write().await.insert(
+        "smart".to_string(),
+        crate::SmartExposureCheckpoint {
+            per_filter_completed: HashMap::from([("L".to_string(), 3), ("R".to_string(), 2)]),
+            current_plan_index: 0,
+            completed_integration_secs: 0.05,
+            depth_completed: HashMap::new(),
+        },
+    );
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let sink = reports.clone();
+    context.progress_callback = Some(Arc::new(move |update: crate::node::ProgressUpdate| {
+        if let Some(crate::node::ProgressDetail::SmartExposure {
+            current_filter,
+            frame_in_plan,
+            ..
+        }) = update.detail
+        {
+            sink.lock().unwrap().push((current_filter, frame_in_plan));
+        }
+    }));
+    let NodeType::SmartExposure(config) = two_filter_sequence(4, 4, None, false)
+        .nodes
+        .remove(1)
+        .node_type
+    else {
+        unreachable!("the second node is the Smart Exposure");
+    };
+
+    let status = crate::node::runtime::run_instruction(
+        "smart",
+        &NodeType::SmartExposure(config),
+        &mut context,
+    )
+    .await;
+
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(status, crate::NodeStatus::Success, "{}", ops.timeline());
+    let reports = reports.lock().unwrap().clone();
+    assert_eq!(
+        reports[..2],
+        [("R".to_string(), 2), ("L".to_string(), 3)],
+        "{reports:?}"
+    );
+}
+
 /// Draining a plan in one burst still dithers between its frames, and not
 /// after the plan's last one.
 #[tokio::test]

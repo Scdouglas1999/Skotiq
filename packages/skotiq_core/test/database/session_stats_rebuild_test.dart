@@ -51,6 +51,7 @@ void main() {
     double seconds,
     int n, {
     bool accepted = true,
+    String frameType = 'light',
   }) async {
     await db.imagesDao.createImage(
       CapturedImagesCompanion.insert(
@@ -60,6 +61,7 @@ void main() {
         capturedAt: DateTime.now(),
         sessionId: Value(sessionId),
         isAccepted: Value(accepted),
+        frameType: Value(frameType),
         rejectionReason: Value(accepted ? null : 'no stars detected'),
       ),
     );
@@ -95,6 +97,28 @@ void main() {
       expect(after.successfulExposures, 6);
     },
   );
+
+  test('the rebuild counts light frames as integration, not darks', () async {
+    final first = RecoveredDatabase(NativeDatabase(dbFile));
+    final sessionId = await addSession(first);
+    for (var i = 0; i < 4; i++) {
+      await addFrame(first, sessionId, 30.0, i);
+    }
+    for (var i = 4; i < 6; i++) {
+      await addFrame(first, sessionId, 60.0, i, frameType: 'dark');
+    }
+    await first.close();
+
+    final second = RecoveredDatabase(NativeDatabase(dbFile));
+    addTearDown(second.close);
+    final after = await (second.select(
+      second.imagingSessions,
+    )..where((s) => s.id.equals(sessionId))).getSingle();
+
+    expect(after.totalExposures, 6);
+    expect(after.successfulExposures, 6);
+    expect(after.totalIntegrationSecs, 120.0);
+  });
 
   test('a cleanly-ended session keeps its own richer counters', () async {
     final first = RecoveredDatabase(NativeDatabase(dbFile));

@@ -226,6 +226,7 @@ async fn execute_smart_exposure(
     if state.current_plan_index >= config.plans.len() {
         state.current_plan_index = 0;
     }
+    report_restored_counts(node_id, config, &state, context);
 
     tracing::info!(
         "SmartExposure '{}' starting: {} plans, rotate={}, budget={:.0}s, batch_size={}, resume from plan {}",
@@ -829,6 +830,31 @@ fn build_exposure_config(plan: &FilterPlan, batch_size: u32) -> ExposureConfig {
         dither_every: None,
         save_to: plan.save_to.clone(),
         ..ExposureConfig::default()
+    }
+}
+
+/// A resumed node reports every filter it already has frames for, the plan it
+/// resumes at last, so the step's count holds its restored frames before the
+/// first new burst reports.
+fn report_restored_counts(
+    node_id: &str,
+    config: &SmartExposureConfig,
+    state: &SmartExposureCheckpoint,
+    context: &ExecutionContext,
+) {
+    let current = state.current_plan_index;
+    let order = (0..config.plans.len())
+        .filter(|&index| index != current)
+        .chain(std::iter::once(current));
+    for index in order {
+        let plan = &config.plans[index];
+        if state
+            .per_filter_completed
+            .get(&plan.filter_name)
+            .is_some_and(|&done| done > 0)
+        {
+            emit_progress(node_id, config, state, plan, index, context);
+        }
     }
 }
 

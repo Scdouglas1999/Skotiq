@@ -458,6 +458,41 @@ void main() {
         }
       });
 
+      test(
+        'a target with integration goals reports its goal progress',
+        () async {
+          final targets = [
+            createTarget(
+              id: 1,
+              name: 'Goal Target',
+              ra: 12.0,
+              dec: 45.0,
+              totalPlannedSubs: 100,
+            ),
+          ];
+          final withGoals = TargetSuggestionService(
+            loggingService: mockLogger,
+            scorer: TargetScorer(FakeTargetScoring()),
+            goalProgress: (_) async => {1: 0.8},
+          );
+
+          final suggestions = await withGoals.getSuggestionsForTonight(
+            config: const TargetSuggestionConfig(minScore: 0.0),
+            latitude: 40.0,
+            longitude: -75.0,
+            targets: targets,
+            sessions: [
+              createSession(id: 1, targetId: 1, totalIntegrationSecs: 15000),
+            ],
+            observationTime: DateTime(2024, 3, 21, 22, 0),
+            floor: AltitudeFloor(horizon: null, minimumDeg: 0.0),
+          );
+
+          expect(suggestions, hasLength(1));
+          expect(suggestions.single.dataProgress, 0.8);
+        },
+      );
+
       test('generates reasoning for suggestions', () async {
         final targets = [
           createTarget(

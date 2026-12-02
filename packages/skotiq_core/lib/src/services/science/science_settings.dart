@@ -1,0 +1,236 @@
+import '../../settings/setting.dart';
+import '../../settings/store_settings.dart';
+import '../sky_atlas/sky_atlas_service.dart' show parseSkyAtlasLimitGb;
+import 'frame_grade_rules.dart';
+
+/// The science pipeline's settings, as stored.
+class ScienceSettings {
+  final bool advancedModeEnabled;
+  final bool overlayEnabled;
+  final bool photometryEnabled;
+  final bool photometricCalibrationEnabled;
+  final bool transparencyEnabled;
+  final bool psfMapEnabled;
+  final bool astrometricResidualsEnabled;
+  final bool movingObjectsEnabled;
+
+  /// Whether solved lights fold into the Your Sky atlas (and First Light has
+  /// a template to compare against). Off until the user turns it on.
+  final bool skyAtlasEnabled;
+
+  /// Largest size, in GB, the Your Sky atlas may reach before new frames stop
+  /// being added to it. 0 means no limit. Reaching it never deletes anything.
+  final int skyAtlasLimitGb;
+  final bool narrowbandRatiosEnabled;
+  final bool frameQualityMapsEnabled;
+  final bool surface3dEnabled;
+  final bool manualPurgeOnly;
+
+  /// When true, after calibration + transparency complete the science
+  /// pipeline writes a small set of standard keywords back onto the
+  /// captured FITS file (MAGZP, MAGZPERR, MAGZPSRC, MAGZPNST, MAGLIM5,
+  /// TRANSPAR, EXTINCT, SKHA_VER). This makes Skotiq's photometric and atmospheric
+  /// measurements directly visible to PixInsight, AstroPixelProcessor,
+  /// Siril, and any other tool that reads the original capture.
+  ///
+  /// Default true — explicit opt-out exists for users who want the
+  /// captured frame's header to remain byte-identical to what the camera
+  /// driver produced.
+  final bool fitsHeaderWritebackEnabled;
+
+  /// MPC observatory code (3 characters, e.g. "G40").
+  /// Required for generating Minor Planet Center reports.
+  final String mpcObservatoryCode;
+
+  /// AAVSO observer code (up to 5 characters, e.g. "XYZ").
+  /// Required for generating AAVSO Extended Format reports.
+  final String aavsoObserverCode;
+
+  /// Observer name written into the MPC ADES `observers`/`measurers` /
+  /// `submitter` header blocks and the TNS `reporter` field. Free text.
+  final String observerName;
+
+  /// Astrometric reference catalog the plate-solver used (ADES `astCat`, e.g.
+  /// "Gaia2"/"Gaia3"). Empty defaults to "UNK" in the ADES report (flagged).
+  final String mpcAstrometricCatalog;
+
+  // ── TNS bot credentials (non-secret identifiers; the API key is in the
+  //    keyring via SecretField.tnsApiKey, never here). ──────────────────────
+
+  /// TNS bot id (the integer in the mandatory `tns_marker` User-Agent header).
+  final int tnsBotId;
+
+  /// TNS bot name (the `name` field in the `tns_marker` User-Agent header).
+  final String tnsBotName;
+
+  /// TNS reporting-group id (`reporting_group_id` in the at_report JSON).
+  final int tnsReportingGroupId;
+
+  /// TNS data-source / survey id (`discovery_data_source_id`).
+  final int tnsDataSourceId;
+
+  /// Free-text reporter name(s) for the TNS `reporter` field. Falls back to
+  /// [observerName] when empty.
+  final String tnsReporterName;
+
+  /// Use the TNS sandbox base URL (`sandbox.wis-tns.org`) instead of
+  /// production. Production submits create real, public AT records.
+  final bool tnsUseSandbox;
+
+  /// The Image Grader dialog's thresholds, persisted via
+  /// [FrameGradeRules.toJsonString]. A frame's verdict during a run is the
+  /// run's grader's alone; these apply only when the operator grades frames
+  /// in the dialog.
+  final String? frameGradeRulesJson;
+
+  final bool scienceGuideCollapsed;
+
+  const ScienceSettings({
+    this.advancedModeEnabled = false,
+    this.overlayEnabled = true,
+    this.photometryEnabled = true,
+    this.photometricCalibrationEnabled = true,
+    this.transparencyEnabled = true,
+    this.psfMapEnabled = true,
+    this.astrometricResidualsEnabled = true,
+    this.movingObjectsEnabled = false,
+    this.skyAtlasEnabled = false,
+    this.skyAtlasLimitGb = defaultSkyAtlasLimitGb,
+    this.narrowbandRatiosEnabled = false,
+    this.frameQualityMapsEnabled = true,
+    this.surface3dEnabled = true,
+    this.manualPurgeOnly = true,
+    this.fitsHeaderWritebackEnabled = true,
+    this.mpcObservatoryCode = '',
+    this.aavsoObserverCode = '',
+    this.observerName = '',
+    this.mpcAstrometricCatalog = '',
+    this.tnsBotId = 0,
+    this.tnsBotName = '',
+    this.tnsReportingGroupId = 0,
+    this.tnsDataSourceId = 0,
+    this.tnsReporterName = '',
+    this.tnsUseSandbox = false,
+    this.frameGradeRulesJson,
+    this.scienceGuideCollapsed = false,
+  });
+
+  /// What the stored [rows] hold. A switch or number that cannot be read
+  /// throws [FormatException] rather than reading as its default: Science
+  /// does not run on settings the operator did not choose.
+  factory ScienceSettings.fromRows(Map<String, String> rows) {
+    T read<T>(Setting<T> setting) => setting.decodeStrict(rows[setting.key]);
+    return ScienceSettings(
+      advancedModeEnabled: read(StoreSettings.scienceAdvancedMode),
+      overlayEnabled: read(StoreSettings.scienceOverlay),
+      photometryEnabled: read(StoreSettings.sciencePhotometry),
+      photometricCalibrationEnabled: read(
+        StoreSettings.sciencePhotometricCalibration,
+      ),
+      transparencyEnabled: read(StoreSettings.scienceTransparency),
+      psfMapEnabled: read(StoreSettings.sciencePsfMap),
+      astrometricResidualsEnabled: read(
+        StoreSettings.scienceAstrometricResiduals,
+      ),
+      movingObjectsEnabled: read(StoreSettings.scienceMovingObjects),
+      skyAtlasEnabled: read(StoreSettings.scienceSkyAtlas),
+      skyAtlasLimitGb: parseSkyAtlasLimitGb(
+        rows[StoreSettings.scienceSkyAtlasLimitGb.key],
+      ),
+      narrowbandRatiosEnabled: read(StoreSettings.scienceNarrowbandRatios),
+      frameQualityMapsEnabled: read(StoreSettings.scienceFrameQualityMaps),
+      surface3dEnabled: read(StoreSettings.scienceSurface3d),
+      manualPurgeOnly: read(StoreSettings.scienceManualPurgeOnly),
+      fitsHeaderWritebackEnabled: read(
+        StoreSettings.scienceFitsHeaderWriteback,
+      ),
+      mpcObservatoryCode: read(StoreSettings.scienceMpcObservatoryCode),
+      aavsoObserverCode: read(StoreSettings.scienceAavsoObserverCode),
+      observerName: read(StoreSettings.scienceObserverName),
+      mpcAstrometricCatalog: read(StoreSettings.scienceMpcAstrometricCatalog),
+      tnsBotId: read(StoreSettings.scienceTnsBotId),
+      tnsBotName: read(StoreSettings.scienceTnsBotName),
+      tnsReportingGroupId: read(StoreSettings.scienceTnsReportingGroupId),
+      tnsDataSourceId: read(StoreSettings.scienceTnsDataSourceId),
+      tnsReporterName: read(StoreSettings.scienceTnsReporterName),
+      tnsUseSandbox: read(StoreSettings.scienceTnsUseSandbox),
+      frameGradeRulesJson: read(StoreSettings.scienceFrameGradeRules),
+      scienceGuideCollapsed: read(StoreSettings.scienceGuideCollapsed),
+    );
+  }
+
+  /// The rules last applied in the Image Grader dialog.
+  FrameGradeRules resolvedFrameGradeRules() =>
+      FrameGradeRules.fromJsonString(frameGradeRulesJson) ??
+      const FrameGradeRules();
+
+  ScienceSettings copyWith({
+    bool? advancedModeEnabled,
+    bool? overlayEnabled,
+    bool? photometryEnabled,
+    bool? photometricCalibrationEnabled,
+    bool? transparencyEnabled,
+    bool? psfMapEnabled,
+    bool? astrometricResidualsEnabled,
+    bool? movingObjectsEnabled,
+    bool? skyAtlasEnabled,
+    int? skyAtlasLimitGb,
+    bool? narrowbandRatiosEnabled,
+    bool? frameQualityMapsEnabled,
+    bool? surface3dEnabled,
+    bool? manualPurgeOnly,
+    bool? fitsHeaderWritebackEnabled,
+    String? mpcObservatoryCode,
+    String? aavsoObserverCode,
+    String? observerName,
+    String? mpcAstrometricCatalog,
+    int? tnsBotId,
+    String? tnsBotName,
+    int? tnsReportingGroupId,
+    int? tnsDataSourceId,
+    String? tnsReporterName,
+    bool? tnsUseSandbox,
+    String? frameGradeRulesJson,
+    bool clearFrameGradeRulesJson = false,
+    bool? scienceGuideCollapsed,
+  }) {
+    return ScienceSettings(
+      advancedModeEnabled: advancedModeEnabled ?? this.advancedModeEnabled,
+      overlayEnabled: overlayEnabled ?? this.overlayEnabled,
+      photometryEnabled: photometryEnabled ?? this.photometryEnabled,
+      photometricCalibrationEnabled:
+          photometricCalibrationEnabled ?? this.photometricCalibrationEnabled,
+      transparencyEnabled: transparencyEnabled ?? this.transparencyEnabled,
+      psfMapEnabled: psfMapEnabled ?? this.psfMapEnabled,
+      astrometricResidualsEnabled:
+          astrometricResidualsEnabled ?? this.astrometricResidualsEnabled,
+      movingObjectsEnabled: movingObjectsEnabled ?? this.movingObjectsEnabled,
+      skyAtlasEnabled: skyAtlasEnabled ?? this.skyAtlasEnabled,
+      skyAtlasLimitGb: skyAtlasLimitGb ?? this.skyAtlasLimitGb,
+      narrowbandRatiosEnabled:
+          narrowbandRatiosEnabled ?? this.narrowbandRatiosEnabled,
+      frameQualityMapsEnabled:
+          frameQualityMapsEnabled ?? this.frameQualityMapsEnabled,
+      surface3dEnabled: surface3dEnabled ?? this.surface3dEnabled,
+      manualPurgeOnly: manualPurgeOnly ?? this.manualPurgeOnly,
+      fitsHeaderWritebackEnabled:
+          fitsHeaderWritebackEnabled ?? this.fitsHeaderWritebackEnabled,
+      mpcObservatoryCode: mpcObservatoryCode ?? this.mpcObservatoryCode,
+      aavsoObserverCode: aavsoObserverCode ?? this.aavsoObserverCode,
+      observerName: observerName ?? this.observerName,
+      mpcAstrometricCatalog:
+          mpcAstrometricCatalog ?? this.mpcAstrometricCatalog,
+      tnsBotId: tnsBotId ?? this.tnsBotId,
+      tnsBotName: tnsBotName ?? this.tnsBotName,
+      tnsReportingGroupId: tnsReportingGroupId ?? this.tnsReportingGroupId,
+      tnsDataSourceId: tnsDataSourceId ?? this.tnsDataSourceId,
+      tnsReporterName: tnsReporterName ?? this.tnsReporterName,
+      tnsUseSandbox: tnsUseSandbox ?? this.tnsUseSandbox,
+      frameGradeRulesJson: clearFrameGradeRulesJson
+          ? null
+          : (frameGradeRulesJson ?? this.frameGradeRulesJson),
+      scienceGuideCollapsed:
+          scienceGuideCollapsed ?? this.scienceGuideCollapsed,
+    );
+  }
+}

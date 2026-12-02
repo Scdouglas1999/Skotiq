@@ -209,6 +209,7 @@ export 'src/services/plan_timer.dart';
 export 'src/services/science/astrometric_residuals.dart';
 export 'src/services/science/nearest_neighbour_matching.dart';
 export 'src/services/science/science_backend.dart';
+export 'src/services/science/science_settings.dart';
 export 'src/services/science/default_science_backend.dart';
 export 'src/services/science/narrowband_frames.dart';
 export 'src/services/science/science_default_session.dart';

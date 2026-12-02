@@ -98,6 +98,25 @@ class _JobIdRecordingTransport implements ArtifactTransport {
   Future<void> close() async {}
 }
 
+/// A journal whose reads of [refusedJobId]'s rows fail.
+class _EarlierRowsUnreadable extends DeliveryJournalDao {
+  _EarlierRowsUnreadable(super.db, {required this.refusedJobId});
+
+  final int refusedJobId;
+
+  @override
+  Future<DeliveryJournalEntry?> getEntry({
+    required int targetId,
+    required int jobId,
+    required String filePath,
+  }) {
+    if (jobId == refusedJobId) {
+      throw const FileSystemException('database is locked');
+    }
+    return super.getEntry(targetId: targetId, jobId: jobId, filePath: filePath);
+  }
+}
+
 void main() {
   late Directory tempDir;
   late File dbFile;
@@ -266,6 +285,39 @@ void main() {
         DeliveryAttemptState.retrying,
         reason: 'the sweep still re-attempts it under the earlier job',
       );
+    });
+
+    test('a file whose earlier delivery row cannot be read is not sent and '
+        'is counted as not journaled', () async {
+      final db = open();
+      addTearDown(db.close);
+      final first = await enqueueJob(db);
+      final second = await enqueueJob(db);
+      await createWatchedFolder(db);
+      final transport = _ScriptedTransport(
+        kind: ArtifactDestinationKind.watchedFolder,
+      );
+      final service = DeliveryService(
+        targets: DeliveryTargetsDao(db),
+        journal: _EarlierRowsUnreadable(db, refusedJobId: first),
+        transportFactory: (_, __) => transport,
+        journalWriteAttempts: 1,
+        journalWriteBackoff: Duration.zero,
+      );
+      final again = await artifactSet(jobId: second);
+
+      final report = await service.deliverJobArtifacts(
+        DeliveryArtifactSet(
+          jobId: second,
+          artifacts: again.artifacts,
+          earlierJobIds: [first],
+        ),
+      );
+
+      expect(transport.delivered, isEmpty);
+      expect(report.delivered, 0);
+      expect(report.unjournalled, 1);
+      expect(await DeliveryJournalDao(db).listForJob(second), isEmpty);
     });
 
     test('on a peer, a file an earlier delivery published is not published '
