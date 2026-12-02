@@ -6,6 +6,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
 import '../../analytics_providers.dart';
+import '../../widgets/forensics_panel.dart';
 import '../../widgets/image_thumbnail_strip.dart';
 import '../night_entry.dart';
 import 'package:skotiq_core/database.dart';
@@ -77,6 +78,7 @@ class NightFramesView extends ConsumerWidget {
                         .copyWith(color: colors.textSecondary),
                   ),
                   const SizedBox(height: SkotiqTokens.spaceMd),
+                  RunDashboardForensicsPanel(sessionId: '${session.id}'),
                   Expanded(
                     child: ImageThumbnailStrip(images: images, grid: true),
                   ),

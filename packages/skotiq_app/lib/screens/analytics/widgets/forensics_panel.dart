@@ -62,10 +62,13 @@ class RunDashboardForensicsPanel extends ConsumerWidget {
           return const SizedBox.shrink();
         }
         final summary = ForensicsService.summarize(records);
-        return _ForensicsPanelBody(
-          records: records,
-          summary: summary,
-          colors: colors,
+        return Padding(
+          padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceMd),
+          child: _ForensicsPanelBody(
+            records: records,
+            summary: summary,
+            colors: colors,
+          ),
         );
       },
     );
