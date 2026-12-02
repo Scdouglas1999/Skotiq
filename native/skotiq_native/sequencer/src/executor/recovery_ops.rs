@@ -268,7 +268,7 @@ async fn reacquire_guide_star(
         match device_ops.guider_get_status().await {
             // Settled, not merely stepping. `rms_total` is in guide-camera
             // pixels, the unit of `REACQUIRE_SETTLE_PIXELS`.
-            Ok(status) if guiding_settled_for_restart(&status, settle) => {
+            Ok(status) if guiding_is_settled(&status) => {
                 if let Ok(Some(star)) = device_ops.guider_star_quality().await {
                     if !floor.accepts(&star) {
                         if let Err(e) = device_ops.guider_stop().await {

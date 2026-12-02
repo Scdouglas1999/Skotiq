@@ -1010,7 +1010,7 @@ mod tests {
         let json = serde_json::to_string(&snapshot).expect("snapshot must serialize");
         assert!(
             !json.contains("observer_l"),
-            "the site is the host's, read again by a restored run: {json}"
+            "the site is the checkpoint's own field, not the trigger state's: {json}"
         );
         let restored_snapshot: TriggerStateSnapshot =
             serde_json::from_str(&json).expect("snapshot must deserialize");

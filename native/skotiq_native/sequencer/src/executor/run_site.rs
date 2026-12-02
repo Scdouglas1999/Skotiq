@@ -17,8 +17,8 @@ use std::sync::Arc;
 pub struct RunSite {
     device_ops: SharedDeviceOps,
     last: Arc<Mutex<Option<(f64, f64)>>>,
-    /// A restored run's checkpoint site, held while the store still reads
-    /// what it read when the run was restored.
+    /// A restored run's checkpoint site, held while the store reads no site
+    /// or the first site it read after the restore.
     restored: Arc<Mutex<Option<Restored>>>,
     clock: RunClock,
 }
@@ -46,8 +46,10 @@ impl RunSite {
 
     /// The site of a run restored from a checkpoint that recorded `site`:
     /// the checkpoint's site, until the store's site is edited, and from
-    /// then on the store's as for any run. A checkpoint with no site gives
-    /// a run that reads the store alone.
+    /// then on the store's as for any run. An edit is a store site that
+    /// differs from the first one read after the restore, so a site the app
+    /// pushes after a host restart is not one. A checkpoint with no site
+    /// gives a run that reads the store alone.
     pub fn restored(
         device_ops: SharedDeviceOps,
         clock: RunClock,
@@ -75,7 +77,10 @@ impl RunSite {
     pub fn read(&self) -> Option<(f64, f64)> {
         let current = self.store();
         let mut restored = self.restored.lock();
-        if let Some(pin) = *restored {
+        if let Some(pin) = restored.as_mut() {
+            if pin.store_then.is_none() {
+                pin.store_then = current;
+            }
             if current.is_none() || current == pin.store_then {
                 return Some(pin.site);
             }
@@ -149,12 +154,27 @@ mod tests {
         *ops.observer_location.lock().unwrap() = Some((-33.9, 151.2));
         assert_eq!(site.read(), Some((-33.9, 151.2)), "the store from then on");
 
-        let no_site = RunSite::restored(ops, RunClock::default(), Some((0.0, 0.0)));
+        let no_site = RunSite::restored(ops.clone(), RunClock::default(), Some((0.0, 0.0)));
         assert_eq!(
             no_site.read(),
             Some((-33.9, 151.2)),
             "an unset site is none"
         );
+    }
+
+    /// A host restarted with no site, whose app then pushes one, has not
+    /// edited the site: the restored run keeps its checkpoint's.
+    #[test]
+    fn a_site_first_pushed_after_the_restore_is_not_an_edit() {
+        let ops = Arc::new(ScriptedDeviceOps::new());
+        let site = RunSite::restored(ops.clone(), RunClock::default(), Some((40.0, -74.0)));
+        assert_eq!(site.read(), Some((40.0, -74.0)));
+
+        *ops.observer_location.lock().unwrap() = Some((-33.9, 151.2));
+        assert_eq!(site.read(), Some((40.0, -74.0)), "the push is not an edit");
+
+        *ops.observer_location.lock().unwrap() = Some((46.0, 7.0));
+        assert_eq!(site.read(), Some((46.0, 7.0)), "a later change is");
     }
 
     #[test]
