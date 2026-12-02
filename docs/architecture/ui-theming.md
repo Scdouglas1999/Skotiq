@@ -36,7 +36,7 @@ Three rules from 02 that everything below assumes: depth comes from **tone, not 
 
 Barrel exports: `skotiq_theme_system.dart` for the theme layers, `skotiq_ui.dart` for the components.
 
-Radii are 4 / 6 / 8 / 12 and nothing else — chips and badges / controls, fields and wells / panels and rail items / dialogs and popovers. Do not add a value; use the nearest token. A raw `BorderRadius.circular(<number>)`, a raw `TextStyle(fontSize: <number>)`, or a `Color(0x…)` outside painters, charts and imagery is an audit finding, not a style choice: `tools/production/ui_consistency_audit.dart` and `tools/production/design_tokens_audit.dart` enforce this.
+Radii are 4 / 6 / 8 / 12 and nothing else — chips and badges / controls, fields and wells / panels and rail items / dialogs and popovers. Do not add a value; use the nearest token. A raw `BorderRadius.circular(<number>)`, a raw `TextStyle(fontSize: <number>)`, or a `Color(0x…)` outside painters, charts and imagery is an audit finding, not a style choice: `tools/production/ui_consistency_audit.dart` and its `--tokens` gate (rules in `tools/production/src/ui_literals.dart`) enforce this.
 
 ## Resolving colors in widgets
 

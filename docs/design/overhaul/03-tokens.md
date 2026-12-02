@@ -177,7 +177,7 @@ Rules:
 - There are NO other sizes. 13.5, 12.5, 9 and 16 do not exist: rail labels and settings items
   are `button` (14), settings descriptions are `caption` (12), dialog and empty-state titles are
   `sectionTitle` (15), checklist titles are `bodyStrong`. `.copyWith(fontSize: …)` is forbidden the
-  same as `TextStyle(fontSize: …)`; extend `design_tokens_audit.dart` to match both.
+  same as `TextStyle(fontSize: …)`; the token gate (`ui_consistency_audit.dart --tokens`) matches both.
 - `h1`…`h6`, `label*`, `statValue`, `statLabel` REMAIN for compilation; they are deprecated. The
   `ui_consistency_audit.dart` rule `deprecated_text_style` (new, see 07) flags them.
 
@@ -356,7 +356,7 @@ Filter identities use `FilterColors.forName` with the current palette; sky/image
 measurements use the centralized data palettes. These colors describe the data,
 not selection states.
 
-CI runs `tools/production/ui_tokens/audit_ui_tokens.py` against UI consumers, including conditional
+CI runs `tools/production/ui_consistency_audit.dart --tokens` against UI consumers, including conditional
 font/radius literals. The foundation and brand artwork define values; screens
 consume them. The guard intentionally leaves geometric scaling, transparent
 paint, and PDF typography alone.
