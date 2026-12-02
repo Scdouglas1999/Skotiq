@@ -30,8 +30,8 @@ class _ParamsEditor extends StatelessWidget {
                 colors: colors,
                 value: lo,
                 suffix: 'h',
-                min: -12,
-                max: 12,
+                min: NodeFieldLimits.triggerHourAngleHours.min,
+                max: NodeFieldLimits.triggerHourAngleHours.max,
                 decimals: 2,
                 onChanged: (n) =>
                     onChanged(HourAngleBetweenTrigger(minHa: n, maxHa: hi)),
@@ -48,8 +48,8 @@ class _ParamsEditor extends StatelessWidget {
                 colors: colors,
                 value: hi,
                 suffix: 'h',
-                min: -12,
-                max: 12,
+                min: NodeFieldLimits.triggerHourAngleHours.min,
+                max: NodeFieldLimits.triggerHourAngleHours.max,
                 decimals: 2,
                 onChanged: (n) =>
                     onChanged(HourAngleBetweenTrigger(minHa: lo, maxHa: n)),
@@ -118,8 +118,8 @@ class _ParamsEditor extends StatelessWidget {
       colors: colors,
       value: value,
       suffix: '°',
-      min: -90,
-      max: 90,
+      min: NodeFieldLimits.triggerAltitudeDeg.min,
+      max: NodeFieldLimits.triggerAltitudeDeg.max,
       decimals: 1,
       onChanged: onChanged,
     );

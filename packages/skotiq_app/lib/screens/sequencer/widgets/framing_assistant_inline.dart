@@ -270,9 +270,12 @@ class _RotationControls extends StatelessWidget {
             ],
           ),
           Slider(
-            value: rotation.clamp(-180, 180),
-            min: -180,
-            max: 180,
+            value: rotation.clamp(
+              NodeFieldLimits.framePositionAngleDeg.min,
+              NodeFieldLimits.framePositionAngleDeg.max,
+            ),
+            min: NodeFieldLimits.framePositionAngleDeg.min,
+            max: NodeFieldLimits.framePositionAngleDeg.max,
             divisions: 360,
             onChanged: onChanged,
             activeColor: colors.primary,

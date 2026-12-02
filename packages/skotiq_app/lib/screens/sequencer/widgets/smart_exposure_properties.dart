@@ -266,11 +266,15 @@ class SmartExposureProperties extends ConsumerWidget {
                 child: NodeNumberInput(
                   colors: colors,
                   value: node.batchSize.toDouble(),
-                  min: 1,
-                  max: 999,
+                  min: NodeFieldLimits.smartBatchSize.min,
+                  max: NodeFieldLimits.smartBatchSize.max,
                   onChanged: (v) {
                     ref.read(currentSequenceProvider.notifier).updateNode(
-                          node.copyWith(batchSize: v.toInt().clamp(1, 999)),
+                          node.copyWith(
+                              batchSize: v.toInt().clamp(
+                                    NodeFieldLimits.smartBatchSize.min.toInt(),
+                                    NodeFieldLimits.smartBatchSize.max.toInt(),
+                                  )),
                         );
                   },
                 ),

@@ -60,6 +60,35 @@ void main() {
     ),
     'rotatorAngleDeg': (NodeFieldLimits.rotatorAngleDeg, 0, 360),
     'pluginTimeoutSecs': (NodeFieldLimits.pluginTimeoutSecs, 0, 7200),
+    'targetRotationDeg': (NodeFieldLimits.targetRotationDeg, 0, 360),
+    'targetPriority': (NodeFieldLimits.targetPriority, 0, 100),
+    'triggerPollIntervalSecs': (
+      NodeFieldLimits.triggerPollIntervalSecs,
+      5,
+      600,
+    ),
+    'triggerHourAngleHours': (NodeFieldLimits.triggerHourAngleHours, -12, 12),
+    'triggerAltitudeDeg': (NodeFieldLimits.triggerAltitudeDeg, -90, 90),
+    'budgetHours': (NodeFieldLimits.budgetHours, 0, 24),
+    'budgetRatio': (NodeFieldLimits.budgetRatio, 0, 100),
+    'smartBatchSize': (NodeFieldLimits.smartBatchSize, 1, 999),
+    'schedulerScore': (NodeFieldLimits.schedulerScore, 0, 100),
+    'schedulerWeight': (NodeFieldLimits.schedulerWeight, 0, 1),
+    'schedulerRecomputeEveryExposures': (
+      NodeFieldLimits.schedulerRecomputeEveryExposures,
+      0,
+      9999,
+    ),
+    'moonSeparationDeg': (NodeFieldLimits.moonSeparationDeg, 0, 180),
+    'swapHysteresisSecs': (NodeFieldLimits.swapHysteresisSecs, 0, 86400),
+    'conditionsScoreMaxAgeSecs': (
+      NodeFieldLimits.conditionsScoreMaxAgeSecs,
+      0,
+      86400,
+    ),
+    'framePositionAngleDeg': (NodeFieldLimits.framePositionAngleDeg, -180, 180),
+    'mosaicOverlapPercent': (MosaicFieldLimits.overlapPercent, 0, 50),
+    'mosaicPanelSizeArcmin': (MosaicFieldLimits.panelSizeArcmin, 1, 360),
   };
 
   for (final MapEntry(key: field, value: (limit, min, max))
