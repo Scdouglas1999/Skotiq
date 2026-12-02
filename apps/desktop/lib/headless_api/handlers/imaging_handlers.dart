@@ -92,21 +92,15 @@ class ImagingHandlers implements RouteSource {
 
   Future<Response> handlePlateSolve(Request request) async {
     _logInfo('[API] POST /api/plate-solve');
-    final payload = await readJsonObject(request);
-    final imagePath = requireString(payload, 'imagePath');
-    final ra = optionalDouble(payload, 'ra', min: 0, max: 360);
-    final dec = optionalDouble(payload, 'dec', min: -90, max: 90);
-    final searchRadiusDegrees = optionalDouble(
-      payload,
-      'fov',
-      min: 0.01,
-      max: 180,
-    );
-    final timeoutSeconds = optionalInt(
-      payload,
-      'timeoutSeconds',
-      min: 1,
-      max: 3600,
+    final PlateSolveRequest(
+      :imagePath,
+      :ra,
+      :dec,
+      fov: searchRadiusDegrees,
+      :timeoutSeconds,
+    ) = await readBody(
+      request,
+      PlateSolveRequest.fromBody,
     );
 
     Future<PlateSolveResult> runSolve() {
@@ -212,8 +206,10 @@ class ImagingHandlers implements RouteSource {
   /// use, configured or found.
   Future<Response> handleVerifyPlateSolver(Request request) async {
     _logInfo('[API] POST /api/plate-solver/verify');
-    final payload = await readJsonObject(request);
-    final executablePath = requireString(payload, 'executablePath');
+    final PlateSolverVerifyRequest(:executablePath) = await readBody(
+      request,
+      PlateSolverVerifyRequest.fromBody,
+    );
 
     final backend = container.read(imagingBackendProvider);
     if (!requestHasAdminAccess(request)) {
@@ -255,7 +251,7 @@ class ImagingHandlers implements RouteSource {
 
   Future<Response> handleSetPlateSolverConfig(Request request) async {
     _logInfo('[API] POST /api/plate-solver/config');
-    final payload = await readJsonObject(request);
+    final body = await readBody(request, PlateSolverConfigUpdate.fromBody);
     // Empty is a legitimate value for all three paths — "no Astrometry.net
     // installed" is the normal state for the many rigs that only run ASTAP,
     // and "" is precisely what handleGetPlateSolverConfig hands back for an
@@ -265,16 +261,10 @@ class ImagingHandlers implements RouteSource {
     // field and the setting silently stayed unset. Only the solver choice is
     // genuinely mandatory.
     final pref = PlateSolverPreference(
-      astapPath: requireString(payload, 'astapPath', allowEmpty: true),
-      astrometryPath: requireString(
-        payload,
-        'astrometryPath',
-        allowEmpty: true,
-      ),
-      catalogPath: requireString(payload, 'catalogPath', allowEmpty: true),
-      choice: PlateSolverChoice.fromSerialized(
-        requireString(payload, 'solverChoice'),
-      ),
+      astapPath: body.astapPath,
+      astrometryPath: body.astrometryPath,
+      catalogPath: body.catalogPath,
+      choice: PlateSolverChoice.fromSerialized(body.solverChoice),
     );
 
     final backend = container.read(imagingBackendProvider);
@@ -513,12 +503,16 @@ class ImagingHandlers implements RouteSource {
 
   Future<Response> handleCalibrateImageFile(Request request) async {
     _logInfo('[API] POST /api/imaging/calibrate-file');
-    final payload = await readJsonObject(request);
-    final lightPath = requireString(payload, 'lightPath');
-    final darkPath = optionalString(payload, 'darkPath');
-    final flatPath = optionalString(payload, 'flatPath');
-    final biasPath = optionalString(payload, 'biasPath');
-    final outputPath = requireString(payload, 'outputPath');
+    final CalibrateFileRequest(
+      :lightPath,
+      :darkPath,
+      :flatPath,
+      :biasPath,
+      :outputPath,
+    ) = await readBody(
+      request,
+      CalibrateFileRequest.fromBody,
+    );
 
     if (darkPath == null && flatPath == null && biasPath == null) {
       throw BadRequestError(

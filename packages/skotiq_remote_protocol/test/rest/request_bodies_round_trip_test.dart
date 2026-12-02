@@ -736,6 +736,73 @@ void main() {
     );
   });
 
+  test('plate-solve and calibrate-file bodies', () {
+    expectRoundTrip(
+      const PlateSolveRequest(
+        imagePath: 'x',
+        ra: 1.5,
+        dec: 1.5,
+        fov: 1.5,
+        timeoutSeconds: 3,
+      ).toJson(),
+      PlateSolveRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PlateSolverVerifyRequest(executablePath: 'x').toJson(),
+      PlateSolverVerifyRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PlateSolverConfigUpdate(
+        astapPath: 'x',
+        astrometryPath: 'x',
+        catalogPath: 'x',
+        solverChoice: 'x',
+      ).toJson(),
+      PlateSolverConfigUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CalibrateFileRequest(
+        lightPath: 'x',
+        darkPath: 'x',
+        flatPath: 'x',
+        biasPath: 'x',
+        outputPath: 'x',
+      ).toJson(),
+      CalibrateFileRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('catalog, delivery and folder bodies', () {
+    expectRoundTrip(
+      const CatalogDownloadRequest(name: 'x').toJson(),
+      CatalogDownloadRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DeliveryAcknowledgement(
+        peerId: 'x',
+        artifactId: 'x',
+        checksum: 'x',
+      ).toJson(),
+      DeliveryAcknowledgement.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DirectoryCheckRequest(
+        path: 'x',
+        mustExist: true,
+        mustBeWritable: true,
+        create: true,
+      ).toJson(),
+      DirectoryCheckRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

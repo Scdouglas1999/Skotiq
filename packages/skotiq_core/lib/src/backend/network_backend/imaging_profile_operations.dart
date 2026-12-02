@@ -621,13 +621,13 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   }) async {
     await _post(
       ImagingApi.calibrateImageFile,
-      body: {
-        'lightPath': lightPath,
-        if (darkPath != null) 'darkPath': darkPath,
-        if (flatPath != null) 'flatPath': flatPath,
-        if (biasPath != null) 'biasPath': biasPath,
-        'outputPath': outputPath,
-      },
+      body: CalibrateFileRequest(
+        lightPath: lightPath,
+        darkPath: darkPath,
+        flatPath: flatPath,
+        biasPath: biasPath,
+        outputPath: outputPath,
+      ).toJson(),
     );
   }
 
