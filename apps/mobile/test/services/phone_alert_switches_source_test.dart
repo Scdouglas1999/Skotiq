@@ -74,4 +74,15 @@ void main() {
       isFalse,
     );
   });
+
+  test("the host's socket and LAN pushes obey this phone's row", () {
+    const muted = DevicePushPreferences(muteWeatherUnsafe: true);
+    expect(phonePushAllowed('weatherUnsafe', muted), isFalse);
+    expect(phonePushAllowed('guidingLost', muted), isTrue);
+    expect(phonePushAllowed('weatherUnsafe', null), isTrue);
+    expect(
+      phonePushAllowed(null, const DevicePushPreferences(enabled: false)),
+      isFalse,
+    );
+  });
 }

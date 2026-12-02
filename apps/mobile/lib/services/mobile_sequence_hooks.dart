@@ -47,6 +47,14 @@ bool phoneAlertAllowed(
     ) &&
     (device?.allows(category.storageKey) ?? true);
 
+/// Whether a host push of [eventType] reaches this phone. The host sends its
+/// socket and LAN copies to every linked phone, so each phone applies its own
+/// row ([device]) as the host does for cellular pushes; none read yet lets
+/// every push through.
+@visibleForTesting
+bool phonePushAllowed(String? eventType, DevicePushPreferences? device) =>
+    device?.allows(eventType) ?? true;
+
 /// Mobile-specific hooks for sequence execution
 /// This class listens to sequence state changes and manages foreground service,
 /// notifications, and power management for mobile devices
@@ -263,6 +271,12 @@ class MobileSequenceHooks {
               if (id != null && id.isNotEmpty) {
                 _lanPushReceiver?.recordSeenFrameId(id);
               }
+              if (!phonePushAllowed(
+                data['eventType'] as String?,
+                _deviceSwitches,
+              )) {
+                return;
+              }
               _notificationService.notifyPush(data);
             },
             onError: (error) {
@@ -342,6 +356,7 @@ class MobileSequenceHooks {
         };
         final sourceEvent = frame.data['sourceEvent'] as String?;
         _eventNotifier?.recordPushReceived(sourceEvent, eventType: eventType);
+        if (!phonePushAllowed(eventType, _deviceSwitches)) return;
         _notificationService.notifyPush(<String, dynamic>{
           'title': frame.title,
           'body': frame.body,
