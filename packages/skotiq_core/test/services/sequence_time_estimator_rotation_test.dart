@@ -41,4 +41,34 @@ void main() {
     // 20 frames of 60 s either way.
     expect(rotating - draining, const Duration(seconds: (20 - 2) * 10));
   });
+
+  test('a Smart Exposure is timed with the dithers the run makes', () {
+    const overhead = SequenceOverheadConfig(
+      ditherSecs: 100,
+      filterChangeSecs: 0,
+      downloadOverheadPerExposureSecs: 0,
+    );
+    const estimator = SequenceTimeEstimator(overhead: overhead);
+    final smart = SmartExposureNode(
+      id: 'smart',
+      parentId: 'root',
+      plans: const [
+        FilterPlan(filterName: 'L', count: 4, durationSecs: 60, ditherEvery: 2),
+        FilterPlan(filterName: 'R', count: 4, durationSecs: 60, ditherEvery: 2),
+      ],
+    );
+    final root = InstructionSetNode(id: 'root', childIds: [smart.id]);
+    final sequence = Sequence.create(
+      name: 'LR',
+      rootNodeId: root.id,
+      nodes: {root.id: root, smart.id: smart},
+    );
+    // L dithers after its 2nd frame and, at the start of R, for its 4th; R
+    // after the node's 6th; the 8th is the node's last frame and no dither
+    // follows it.
+    expect(
+      estimator.estimateTotalDuration(sequence, DateTime.utc(2026, 11, 16, 2)),
+      const Duration(seconds: 8 * 60 + 3 * 100),
+    );
+  });
 }
