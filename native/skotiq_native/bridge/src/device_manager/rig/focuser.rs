@@ -186,7 +186,7 @@ impl Focuser for DriverFocuser {
 
     async fn is_absolute(&self) -> Result<bool, DeviceOpError> {
         let focuser = self.driver.read().await.ok_or_else(|| self.gone())?;
-        Ok(focuser.is_absolute().await)
+        focuser.is_absolute().await.map_err(DeviceOpError::from)
     }
 
     async fn temperature(&self) -> Result<Option<f64>, DeviceOpError> {
@@ -196,10 +196,7 @@ impl Focuser for DriverFocuser {
 
     async fn travel(&self) -> Result<(i32, f64), DeviceOpError> {
         let focuser = self.driver.read().await.ok_or_else(|| self.gone())?;
-        Ok((
-            focuser.get_max_position().await,
-            focuser.get_step_size().await,
-        ))
+        focuser.travel().await.map_err(DeviceOpError::from)
     }
 
     async fn capabilities(&self, device_id: &str) -> Result<FocuserCapabilities, SkotiqError> {
@@ -209,18 +206,18 @@ impl Focuser for DriverFocuser {
                 format!("{} focuser not connected", self.protocol),
             )
         })?;
-        let max_position = focuser.get_max_position().await;
-        let step_size = focuser.get_step_size().await;
-        let temp_comp_available = focuser.temp_comp().await.is_some();
+        let abilities = focuser
+            .abilities()
+            .await
+            .map_err(|e| SkotiqError::from(DeviceOpError::from(e)))?;
         Ok(FocuserCapabilities {
-            max_position,
-            max_increment: max_position,
-            // 0.0 is a step size the driver does not know.
-            step_size: (step_size > 0.0).then_some(step_size),
-            absolute: focuser.is_absolute().await,
-            temp_comp_available,
-            can_halt: focuser.can_halt().await,
-            ..Default::default()
+            max_position: abilities.max_position,
+            max_increment: abilities.max_increment,
+            step_size: abilities.step_size,
+            absolute: abilities.absolute,
+            temp_comp_available: abilities.temp_comp_available,
+            can_halt: abilities.can_halt,
+            can_reverse: abilities.can_reverse,
         })
     }
 }

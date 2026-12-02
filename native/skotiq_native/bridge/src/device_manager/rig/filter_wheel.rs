@@ -251,20 +251,16 @@ impl FilterWheel for DriverFilterWheel {
                 return Ok(());
             }
         }
-        for (slot, name) in names.iter().enumerate() {
-            // A wheel has at most 16 slots.
-            wheel
-                .set_filter_name(slot as i32, name.clone())
-                .await
-                .map_err(|e| match (e.kind(), self.no_names) {
-                    (skotiq_device::FailureKind::NotSupported, Some(sentence)) => {
-                        tracing::warn!("filter_wheel_set_filter_names: {}", sentence);
-                        DeviceOpError::unsupported(sentence)
-                    }
-                    _ => DeviceOpError::from(e),
-                })?;
-        }
-        Ok(())
+        wheel
+            .set_filter_names(names)
+            .await
+            .map_err(|e| match (e.kind(), self.no_names) {
+                (skotiq_device::FailureKind::NotSupported, Some(sentence)) => {
+                    tracing::warn!("filter_wheel_set_filter_names: {}", sentence);
+                    DeviceOpError::unsupported(sentence)
+                }
+                _ => DeviceOpError::from(e),
+            })
     }
 
     async fn capabilities(&self, device_id: &str) -> Result<FilterWheelCapabilities, SkotiqError> {
@@ -274,10 +270,17 @@ impl FilterWheel for DriverFilterWheel {
                 format!("{} filter wheel not connected", self.protocol),
             )
         })?;
+        let position_count = wheel.get_filter_count().await;
+        let can_set_filter_names = self.labels.is_some() || wheel.can_set_filter_names().await;
+        let (focus_offsets, can_set_focus_offsets) = match wheel.focus_offsets().await {
+            Some(offsets) => (offsets, true),
+            None => (Vec::new(), false),
+        };
         Ok(FilterWheelCapabilities {
-            position_count: wheel.get_filter_count().await,
-            can_set_filter_names: self.labels.is_some() || wheel.can_set_filter_names().await,
-            ..Default::default()
+            position_count,
+            focus_offsets,
+            can_set_filter_names,
+            can_set_focus_offsets,
         })
     }
 }

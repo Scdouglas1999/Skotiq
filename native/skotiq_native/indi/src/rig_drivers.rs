@@ -66,8 +66,8 @@ impl FocuserDriver for IndiFocuser {
         self.check().await.map_err(DriverError::from)
     }
 
-    async fn is_absolute(&self) -> bool {
-        self.has_property(ABS_FOCUS_POSITION).await
+    async fn is_absolute(&self) -> Result<bool, DriverError> {
+        Ok(self.has_property(ABS_FOCUS_POSITION).await)
     }
 
     async fn temp_comp(&self) -> Option<bool> {

@@ -632,8 +632,8 @@ pub trait FocuserDriver: DeviceDriver {
     }
 
     /// Whether the focuser takes absolute positions.
-    async fn is_absolute(&self) -> bool {
-        true
+    async fn is_absolute(&self) -> Result<bool, DriverError> {
+        Ok(true)
     }
 
     /// Whether the focuser's own temperature compensation is switched on;
@@ -675,6 +675,44 @@ pub trait FocuserDriver: DeviceDriver {
     async fn get_max_position(&self) -> i32;
 
     async fn get_step_size(&self) -> f64;
+
+    /// The largest position and the size of one step in microns.
+    /// `NotSupported` for a focuser that has no travel set.
+    async fn travel(&self) -> Result<(i32, f64), DriverError> {
+        Ok((self.get_max_position().await, self.get_step_size().await))
+    }
+
+    /// What the focuser can do. A step size of 0.0 is one the driver does not
+    /// know; a single move may cross the whole travel.
+    async fn abilities(&self) -> Result<FocuserAbilities, DriverError> {
+        let max_position = self.get_max_position().await;
+        let step_size = self.get_step_size().await;
+        let temp_comp_available = self.temp_comp().await.is_some();
+        Ok(FocuserAbilities {
+            max_position,
+            max_increment: max_position,
+            step_size: (step_size > 0.0).then_some(step_size),
+            absolute: self.is_absolute().await?,
+            temp_comp_available,
+            can_halt: self.can_halt().await,
+            can_reverse: false,
+        })
+    }
+}
+
+/// What a focuser can do, as its driver reports it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FocuserAbilities {
+    /// The largest position, in steps.
+    pub max_position: i32,
+    /// The largest single move, in steps.
+    pub max_increment: i32,
+    /// One step in microns, when the driver knows it.
+    pub step_size: Option<f64>,
+    pub absolute: bool,
+    pub temp_comp_available: bool,
+    pub can_halt: bool,
+    pub can_reverse: bool,
 }
 
 /// `target` as a focuser position when it lies in the travel `0..=max`;
@@ -726,6 +764,22 @@ pub trait FilterWheelDriver: DeviceDriver {
     async fn get_filter_names(&self) -> Result<Vec<String>, DriverError>;
 
     async fn set_filter_name(&mut self, position: i32, name: String) -> Result<(), DriverError>;
+
+    /// Stores `names` in the wheel, slot 0 first, through
+    /// [`FilterWheelDriver::set_filter_name`]; stops at the first refusal.
+    async fn set_filter_names(&mut self, names: Vec<String>) -> Result<(), DriverError> {
+        for (slot, name) in names.into_iter().enumerate() {
+            // A wheel has at most 16 slots.
+            self.set_filter_name(slot as i32, name).await?;
+        }
+        Ok(())
+    }
+
+    /// The focus offset of each slot, slot 0 first, in focuser steps; `None`
+    /// for a wheel that keeps none.
+    async fn focus_offsets(&self) -> Option<Vec<i32>> {
+        None
+    }
 }
 
 /// What every accessory driver answers besides its own operations.
