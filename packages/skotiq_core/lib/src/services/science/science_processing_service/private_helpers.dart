@@ -14,9 +14,9 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     required DateTime timestamp,
   }) async {
     final laneStopwatch = Stopwatch()..start();
-    final prefs = await _ref
-        .read(scienceVisualizationPrefsProvider.future)
-        .catchError((_) => const ScienceVisualizationPrefs());
+    final prefs = await _deps.visualizationPrefs().catchError(
+      (_) => const ScienceVisualizationPrefs(),
+    );
 
     if (_adaptiveLiveGridRows <= 0) {
       _adaptiveLiveGridRows = prefs.liveGridRows;
@@ -76,7 +76,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
         ? null
         : await _imagesRepo.getImageById(capturedImageId);
     final cameraNoise = await frameCameraNoise(
-      _ref.read(settingsDaoProvider),
+      _deps.settingsDao(),
       imagePath,
       capturedGain: image?.gain,
     );
@@ -306,10 +306,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     final sessionCheckId = sessionId == null
         ? null
         : await _scienceDao.getSessionCheckStarId(sessionId);
-    final gain = (await frameCameraNoise(
-      _ref.read(settingsDaoProvider),
-      imagePath,
-    )).gain;
+    final gain = (await frameCameraNoise(_deps.settingsDao(), imagePath)).gain;
     final frame = ScienceProcessingService.buildDifferentialFrame(
       target: target,
       comparisons: comparisonObjects,
@@ -337,7 +334,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     PhotometricTransformCoefficients? transform;
     if (filterName != null && filterName.isNotEmpty) {
       try {
-        final transformService = _ref.read(photometricTransformServiceProvider);
+        final transformService = _deps.photometricTransforms();
         transform = await transformService.getTransformForFilter(filterName);
       } catch (error) {
         _logger.debug(
@@ -354,7 +351,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     if (transform != null && transform.colorTerm != 0) {
       final colors = await ScienceProcessingService.catalogColorIndices(
         anchors: [selection.target!, ...selection.comparisons],
-        catalog: _ref.read(photometricCatalogServiceProvider),
+        catalog: _deps.photometricCatalog(),
         logger: _logger,
       );
       colorIndexByObject = colors.byObject;
@@ -663,7 +660,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     required DateTime timestamp,
     required String sourceLabel,
   }) async {
-    final settings = _ref.read(appSettingsProvider).valueOrNull;
+    final settings = _deps.appSettings();
     if (settings == null ||
         !siteLocationIsSet(settings.latitude, settings.longitude)) {
       return null;

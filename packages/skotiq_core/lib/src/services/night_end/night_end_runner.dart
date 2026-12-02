@@ -110,6 +110,18 @@ class NightEndRunner {
   Future<void> _start() async {
     await _jobs.restore();
     if (_disposed) return;
+    await _readSavedRuns();
+    if (_disposed) return;
+    _finished ??= _jobs.finished.listen(_onBuildFinished);
+    final builds = [?_currentBuild(), ..._recentBuilds()];
+    _enqueue(() async => _settleCalibrationHolds(builds));
+    for (final run in _runs.where((r) => !r.finished).toList()) {
+      _enqueue(() => _carryOn(run.id));
+    }
+  }
+
+  /// The saved runs, when this process holds none.
+  Future<void> _readSavedRuns() async {
     try {
       final saved = await _store().readNightEndRuns();
       if (_disposed) return;
@@ -122,14 +134,12 @@ class NightEndRunner {
         source: 'NightEnd',
       );
     }
-    if (_disposed) return;
-    _finished ??= _jobs.finished.listen(_onBuildFinished);
-    final builds = [?_currentBuild(), ..._recentBuilds()];
-    _enqueue(() async => _settleCalibrationHolds(builds));
-    for (final run in _runs.where((r) => !r.finished).toList()) {
-      _enqueue(() => _carryOn(run.id));
-    }
   }
+
+  /// Read the saved runs again after a backup merge wrote to the store. A
+  /// merge ends every run it brings ([DarkroomJobStore.endRestoredNightEndRuns]),
+  /// so none is carried on.
+  Future<void> reloadSaved() => _readSavedRuns();
 
   LoggingService get _log => _logOf();
 

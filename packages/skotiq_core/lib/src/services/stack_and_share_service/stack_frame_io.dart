@@ -1,49 +1,87 @@
 part of '../stack_and_share_service.dart';
 
 extension _StackFrameIo on StackAndShareService {
-  /// [frame]'s pixels calibrated with its matching dark and the run's master
-  /// flat / bias in [context], by the one light-calibration rule: a frame
-  /// whose header says it is calibrated is used as it is.
+  /// The build's groups for [selection]: the lights that calibrate alike,
+  /// each group with its masters. With no [context] every light is one group
+  /// with no calibration.
   ///
-  /// The light's exposure / gain / binning / temperature drive the per-frame
-  /// dark match; a frame with no matching dark and no master flat / bias is fed
-  /// uncalibrated rather than dropped, since the selector already decided it
-  /// belongs in the stack.
-  Future<_RawFrame> _loadCalibrated(
+  /// Each light gets the dark the dark library matches to its exposure, gain,
+  /// offset, binning and temperature, used the way a Darkroom build uses one
+  /// (a dark of another exposure is scaled with the bias, or left out when
+  /// there is none), and the Settings master flat and bias. A light with no
+  /// matching dark is calibrated without one rather than dropped, since the
+  /// selector already decided it belongs in the stack.
+  Future<List<Map<String, dynamic>>> _calibrationGroups(
+    StackSelectionSummary selection,
+    _CalibrationContext? context,
+  ) async {
+    final byCalibration = <String, List<StackedFrameSelection>>{};
+    final calibrationOf = <String, Map<String, dynamic>>{};
+    for (final frame in selection.selected) {
+      final calibration = context == null
+          ? <String, dynamic>{}
+          : await _calibrationOf(frame, context);
+      _ensureSameHost();
+      final key = [
+        for (final kind in const [
+          'dark',
+          'scaleDark',
+          'darkTemperatureToleranceC',
+          'flat',
+          'bias',
+        ])
+          '${calibration[kind]}',
+      ].join('\u0000');
+      calibrationOf[key] = calibration;
+      byCalibration.putIfAbsent(key, () => []).add(frame);
+    }
+    return [
+      for (final (index, entry) in byCalibration.entries.indexed)
+        {
+          'label': switch (calibrationOf[entry.key]!['dark']) {
+            final String dark => 'Group ${index + 1}, dark ${p.basename(dark)}',
+            _ => 'Group ${index + 1}, no dark',
+          },
+          'calibration': calibrationOf[entry.key],
+          'lights': [
+            for (final frame in entry.value)
+              {'path': frame.filePath, 'exposureSec': frame.exposureSecs},
+          ],
+        },
+    ];
+  }
+
+  Future<Map<String, dynamic>> _calibrationOf(
     StackedFrameSelection frame,
     _CalibrationContext context,
   ) async {
-    final meta = await _imagesDao.getImageById(frame.imageId);
+    final meta = await _imagesDaoOf().getImageById(frame.imageId);
     _ensureSameHost();
-    String? darkPath;
-    if (meta != null) {
-      final match = await _darkLibrary.findMatchingDark(
-        exposureTime: meta.exposureDuration,
-        gain: meta.gain,
-        offset: meta.offset,
-        binX: meta.binX,
-        binY: meta.binY,
-        temperature: meta.sensorTemp,
-        tolerances: context.tolerances,
-      );
-      _ensureSameHost();
-      darkPath = match?.calibrationPath;
-    }
-
-    final calibrated = await _calibration.calibrateData(
-      lightPath: frame.filePath,
-      darkPath: darkPath,
-      flatPath: context.flatPath,
+    final match = meta == null
+        ? null
+        : await _darkLibraryOf().findMatchingDark(
+            exposureTime: meta.exposureDuration,
+            gain: meta.gain,
+            offset: meta.offset,
+            binX: meta.binX,
+            binY: meta.binY,
+            temperature: meta.sensorTemp,
+            tolerances: context.tolerances,
+          );
+    final darkAndBias = lightDarkAndBias(
+      dark: match == null ? null : darkLibraryRecord(match),
       biasPath: context.biasPath,
+      exposureSeconds: meta?.exposureDuration ?? frame.exposureSecs,
     );
-    _ensureSameHost();
-
-    return _RawFrame(
-      width: calibrated.width,
-      height: calibrated.height,
-      data: calibrated.data,
-      pedestal: calibrated.pedestal,
-    );
+    return {
+      if (darkAndBias.darkPath case final String dark) 'dark': dark,
+      if (darkAndBias.scaleDark) 'scaleDark': true,
+      if (darkAndBias.darkPath != null)
+        'darkTemperatureToleranceC': context.tolerances.temperatureC,
+      if (context.flatPath case final String flat) 'flat': flat,
+      if (darkAndBias.biasPath case final String bias) 'bias': bias,
+      'cosmeticCorrection': true,
+    };
   }
 
   /// The run's shared calibration inputs: the dark-match tolerances and the
@@ -65,33 +103,30 @@ extension _StackFrameIo on StackAndShareService {
     );
   }
 
-  /// Discover the reference frame's Bayer pattern, preferring the connected
-  /// camera's [CameraCapabilities] (the live path) and falling back to the
-  /// reference frame's FITS `BAYERPAT` geometry (the file path). Returns null
-  /// when neither source declares a CFA pattern (i.e. a mono sensor / frame).
-  Future<String?> _discoverBayerPattern(StackedFrameSelection reference) async {
-    // Live path: the connected camera's capabilities. An OSC camera advertises
-    // `isColor` plus its `bayerPattern`; a mono camera advertises neither.
-    final cameraId = _connectedCameraId();
-    if (cameraId != null && cameraId.isNotEmpty) {
-      final caps = await _cameraCapabilities(cameraId);
-      _ensureSameHost();
-      final pattern = caps?.bayerPattern?.trim();
-      if (caps != null &&
-          caps.isColor &&
-          pattern != null &&
-          pattern.isNotEmpty) {
-        return pattern;
-      }
+  /// The built master as 16-bit samples, channel-interleaved: one plane for a
+  /// mono master, three for a color one.
+  Future<StackedRawResult> _readMaster(String path) async {
+    final read = await _engine.readLinearFrame(path);
+    final pixels = read.width * read.height;
+    final channels = pixels == 0 ? 0 : read.linearData.length ~/ pixels;
+    if ((channels != 1 && channels != 3) ||
+        read.linearData.length != pixels * channels) {
+      throw StateError(
+        'The built master holds ${read.linearData.length} samples for a '
+        '${read.width}x${read.height} frame; only a mono or an RGB master '
+        'can be shown and saved.',
+      );
     }
-
-    // File path: the reference frame's FITS BAYERPAT geometry (null for mono).
-    final linear = await _engine.readLinearFrame(reference.filePath);
-    _ensureSameHost();
-    final framePattern = linear.bayerPattern?.trim();
-    if (framePattern != null && framePattern.isNotEmpty) {
-      return framePattern;
+    final data = Uint16List(read.linearData.length);
+    for (var i = 0; i < data.length; i++) {
+      final v = read.linearData[i];
+      data[i] = v.isFinite ? v.round().clamp(0, 65535) : 0;
     }
-    return null;
+    return StackedRawResult(
+      width: read.width,
+      height: read.height,
+      channels: channels,
+      data: data,
+    );
   }
 }

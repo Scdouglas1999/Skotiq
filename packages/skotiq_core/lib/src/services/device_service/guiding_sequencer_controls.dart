@@ -15,8 +15,7 @@ extension _DeviceServiceGuidingSequencerControls on DeviceService {
 
     await _backend.guiderStopGuiding();
 
-    final guiderNotifier = _ref.read(guiderStateProvider.notifier);
-    guiderNotifier.setGuiding(false);
+    _ports.guiderSink.setGuiding(false);
   }
 
   Future<void> _requestSequenceMeridianFlip() async {

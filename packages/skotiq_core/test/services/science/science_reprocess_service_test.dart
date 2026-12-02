@@ -12,7 +12,8 @@ import 'package:skotiq_core/services.dart';
 /// Records the frames handed to the pipeline; frames listed in [failing]
 /// come back failed.
 class _FakePipeline extends ScienceProcessingService {
-  _FakePipeline(super.ref, {this.failing = const {}, this.gate});
+  _FakePipeline(Ref ref, {this.failing = const {}, this.gate})
+    : super(scienceProcessingDepsOf(ref));
 
   final Set<String> failing;
   final Completer<void>? gate;

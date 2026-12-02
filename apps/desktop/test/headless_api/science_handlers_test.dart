@@ -19,7 +19,7 @@ class _MockScienceCameraAutoConfig extends Mock
     implements ScienceCameraAutoConfig {}
 
 class _FakePipeline extends ScienceProcessingService {
-  _FakePipeline(super.ref);
+  _FakePipeline(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   final processed = <int?>[];
 
@@ -537,7 +537,7 @@ void main() {
 
 /// Records the narrowband set it is asked to measure instead of reading files.
 class _RatioPipeline extends ScienceProcessingService {
-  _RatioPipeline(super.ref);
+  _RatioPipeline(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   String? hAlphaPath;
 

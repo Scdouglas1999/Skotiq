@@ -29,7 +29,7 @@ import '../harness/in_memory_database.dart';
 import '../mocks/mock_backend.dart';
 
 class _NoOpScience extends ScienceProcessingService {
-  _NoOpScience(super.ref);
+  _NoOpScience(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   @override
   Future<void> processCapturedFrame({

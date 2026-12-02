@@ -1,169 +1,130 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../errors/error_text.dart';
+import 'package:path/path.dart' as p;
+
 import '../backend/skotiq_backend.dart';
-import '../models/calibration/dark_library_match_tolerances.dart';
-import 'stacking_engine_seam.dart';
-import '../models/imaging/stack_and_share_models.dart';
 import '../database/daos/images_dao.dart';
 import '../database/daos/sessions_dao.dart';
 import '../database/daos/stacked_results_dao.dart';
-import 'calibration/calibration_selection.dart';
-import 'calibration_service.dart';
-import 'dark_library_service.dart';
-import '../utils/logging_service.dart';
-import 'stack_light_selector.dart';
+import '../models/calibration/dark_library_match_tolerances.dart';
 import '../models/imaging/live_stacking_models.dart';
-import '../models/backend/device_capabilities.dart';
+import '../models/imaging/stack_and_share_models.dart';
 import '../utils/async_scope.dart';
-import 'live_stacking_service.dart';
+import '../utils/logging_service.dart';
+import 'calibration/calibration_selection.dart';
+import 'calibration_service.dart' show CalibrationSettings;
+import 'dark_library_service.dart';
+import 'darkroom_autopilot/darkroom_seam.dart'
+    show DarkroomCancelledOutcome, nativeErrorPayload;
+import 'darkroom_build_service.dart';
+import 'frame_header.dart';
+import 'stack_light_selector.dart';
+import 'stacking_engine_seam.dart';
 part 'stack_and_share_service/stack_results.dart';
 part 'stack_and_share_service/rejection_reasons.dart';
 part 'stack_and_share_service/stack_frame_io.dart';
 part 'stack_and_share_service/stack_run_helpers.dart';
 
-/// One-button orchestrator for the **Stack-and-Share Loop** (component C6).
+/// Stack & Share: one session's selected lights built into one master by the
+/// Darkroom master build, as a preset of it, then stretched, saved and kept
+/// for the share card.
 ///
-/// [run] drives the whole pipeline end-to-end for a single imaging session:
+/// The preset is the build's own integration (PixInsight's defaults:
+/// registration onto the reference, additive-with-scaling normalization,
+/// star-signal weights, rejection chosen by the number of subs) and its
+/// default processing options, so a session stacks the same way here as in
+/// the Darkroom. The lights and the reference are the [StackLightSelector]'s;
+/// each light is calibrated with the dark the dark library matches to it and
+/// the Settings master flat and bias, the lights sharing a dark forming one
+/// group of the build. A color sensor's lights are demosaiced by the
+/// pattern their own header names.
 ///
-///  1. **Guard** — refuse to run if the native stacker is already active
-///     ([LiveStackBusyException]); the engine is a singleton and we must not
-///     clobber a live EAA / sequencer session.
-///  2. **Select** ([StackAndSharePhase.selectingLights]) — delegate to
-/// [StackLightSelector] to choose the lights and the alignment
-///     reference, honoring the [StackAndShareConfig] quality / accepted gates.
-///  3. **Calibrate + stack** — when [StackAndShareConfig.applyCalibration] is
-///     set, each light's raw u16 pixels are loaded and calibrated in memory
-///     ([StackAndSharePhase.calibrating]) using a dark matched through the
-///     dark library plus the configured master flat / bias, then fed to the
-///     engine via `startFromData` / `addFrameFromData`
-///     ([StackAndSharePhase.stacking]). When calibration is off, the engine's
-///     own native file loader is used (`apiStackingStart` /
-///     `apiStackingAddFrame`) so no lossy float→u16 round-trip occurs.
-///  4. **Result** — `apiStackingGetResult` yields the integrated buffer, its
-///     dimensions, the channel layout (`1` mono, `3` interleaved RGB16 for an
-///     OSC stack the engine debayered), and the final [LiveStackingStats].
-///  5. **Stretch** ([StackAndSharePhase.stretching]) — when
-///     [StackAndShareConfig.autoStretch] is set, the integrated image is run
-///     through the STF path with the result's channel count, so a color stack
-///     takes the per-channel (unlinked) stretch and a mono stack the grayscale
-///     stretch; otherwise the raw result is kept as-is.
-///  6. **Persist** — a [StackAndShareResult] is built (integration seconds from
-///     the selection, alignment residual from the engine stats, color flag +
-///     channel count from the integrated result, filter `'OSC'` for a color
-///     stack / the single filter when the selection is mono) and written via
-/// [StackedResultsDao.insertResult]; the returned row id is stamped
-///     onto the result.
-///
-/// **OSC / color resolution.** Before stacking, the run resolves the sensor
-/// mode ([StackAndShareConfig.sensorMode]) into a concrete engine config: for
-/// `osc`/`auto` with no explicit Bayer override it discovers the pattern from
-/// the connected camera's [CameraCapabilities] (live) or the reference frame's
-/// FITS `BAYERPAT` geometry (file). `osc` with no resolvable pattern is a hard
-/// [StateError] — never a silent mono fallback that would scramble the mosaic.
-/// The calibrated/raw CFA mono plane is fed to the engine **unchanged**; the
-/// native stacker debayers post-calibration (Dart never debayers).
-///  7. **Release** — `apiStackingStop` is **always** called in a `finally` so
-///     the singleton is genuinely freed even if a step throws. `stop` (not
-///     `reset`) is required: `reset` only clears the accumulated buffer but
-///     leaves the singleton allocated, so `apiStackingIsActive` would keep
-///     returning true and the entry guard (step 1) would reject every
-///     subsequent run.
-///
-/// On any failure the run emits a final [StackAndSharePhase.error] progress
-/// event and rethrows; errors are never swallowed.
-///
-/// The integrated raw u16 buffer and the stretched RGBA buffer from the most
-/// recent successful run are retained on [lastRawResult] / [lastRgbaResult] so
-/// the provider layer and the share/export step can consume them
-/// without re-stacking.
+/// The build is cancelable: once [run]'s `cancelled` turns true the native
+/// build is asked to stop and the run ends with
+/// [StackAndShareCanceledException], saving nothing. Its registered subs are
+/// spooled in a working folder that is removed when the run ends.
 class StackAndShareService {
   /// [host] is the backend the service was built for; a run stops once it is
   /// stale. The other collaborators are asked for when the run needs them, so
-  /// a run follows the Drift instance, calibration settings and camera in use
-  /// at that step.
+  /// a run follows the Drift instance, calibration settings and build service
+  /// in use at that step.
   StackAndShareService({
     required AsyncScope<SkotiqBackend> host,
     required LoggingService logger,
     required StackLightSelector Function() selector,
-    required CalibrationService Function() calibration,
     required DarkLibraryService Function() darkLibrary,
     required ImagesDao Function() imagesDao,
     required SessionsDao Function() sessionsDao,
     required StackedResultsDao Function() resultsDao,
-    required LiveStackingService Function() liveStacking,
     required CalibrationSettings Function() calibrationSettings,
     required DarkLibraryMatchTolerances Function() darkMatchTolerances,
-    required String? Function() connectedCameraId,
-    required Future<CameraCapabilities?> Function(String cameraId)
-    cameraCapabilities,
+    required DarkroomBuildService Function() darkroom,
+    required Future<Directory> Function() workingFolder,
+    required Future<void> Function(String runId) cancelBuild,
+    Stream<double> Function()? registeredFraction,
+    FrameHeaderReader readHeader = readFrameHeader,
     StackingEngineSeam engine = const BridgeStackingEngineSeam(),
     StackResultPreviewPersister? persistPreview,
+    Duration cancelPoll = const Duration(milliseconds: 250),
   }) : _host = host,
        _logger = logger,
        _selectorOf = selector,
-       _calibrationOf = calibration,
        _darkLibraryOf = darkLibrary,
        _imagesDaoOf = imagesDao,
        _sessionsDaoOf = sessionsDao,
        _resultsDaoOf = resultsDao,
-       _liveStackingOf = liveStacking,
        _calibrationSettings = calibrationSettings,
        _darkMatchTolerances = darkMatchTolerances,
-       _connectedCameraId = connectedCameraId,
-       _cameraCapabilities = cameraCapabilities,
+       _darkroomOf = darkroom,
+       _workingFolder = workingFolder,
+       _cancelBuild = cancelBuild,
+       _registeredFraction = registeredFraction,
+       _readHeader = readHeader,
        _engine = engine,
-       _persistPreview = persistPreview;
+       _persistPreview = persistPreview,
+       _cancelPoll = cancelPoll;
 
   final AsyncScope<SkotiqBackend> _host;
   final LoggingService _logger;
   final StackLightSelector Function() _selectorOf;
-  final CalibrationService Function() _calibrationOf;
   final DarkLibraryService Function() _darkLibraryOf;
   final ImagesDao Function() _imagesDaoOf;
   final SessionsDao Function() _sessionsDaoOf;
   final StackedResultsDao Function() _resultsDaoOf;
-  final LiveStackingService Function() _liveStackingOf;
   final CalibrationSettings Function() _calibrationSettings;
   final DarkLibraryMatchTolerances Function() _darkMatchTolerances;
-  final String? Function() _connectedCameraId;
-  final Future<CameraCapabilities?> Function(String cameraId)
-  _cameraCapabilities;
+  final DarkroomBuildService Function() _darkroomOf;
+  final Future<Directory> Function() _workingFolder;
+  final Future<void> Function(String runId) _cancelBuild;
 
-  // The native stacking engine is process-wide. This admission lock closes
-  // the gap before the engine reports itself active (selection/calibration can
-  // await for seconds), when two rapid invocations would otherwise both pass
-  // isActive() and then clobber the same singleton.
+  /// The share of the subs the build has registered, as it reports it.
+  final Stream<double> Function()? _registeredFraction;
+  final FrameHeaderReader _readHeader;
+  final Duration _cancelPoll;
+
+  // One run at a time in this process: a second would spool a second set of
+  // registered subs beside the first.
   static Object? _processRunOwner;
 
-  /// Injectable seam over the native stacker singleton + raw FITS / stretch
-  /// bridge calls. Defaults to [BridgeStackingEngineSeam]; tests substitute a
-  /// fake so the orchestrator body runs without the Rust dynamic library.
+  /// Reads the built master back and stretches it for display.
   final StackingEngineSeam _engine;
 
   /// Production persists a lossless preview for every completed result. Tests
-  /// that exercise only orchestration may omit this seam; persistence-specific
-  /// tests inject it explicitly.
+  /// that exercise only orchestration may omit this seam.
   final StackResultPreviewPersister? _persistPreview;
 
-  /// The integrated, calibrated u16 result of the most recent successful run,
-  /// or null if no run has completed (or the last run failed). The provider
-  /// layer reads this to feed the FITS save and the share-card renderer.
+  /// The integrated u16 result of the most recent successful run, or null if
+  /// no run has completed (or the last run failed). The provider layer reads
+  /// this to feed the FITS save and the share-card renderer.
   StackedRawResult? get lastRawResult => _lastRawResult;
   StackedRawResult? _lastRawResult;
 
   /// The auto-stretched RGBA display buffer of the most recent successful run,
-  /// or null when the last run did not stretch (mono) or has not completed.
+  /// or null when the last run did not stretch or has not completed.
   StackedRgbaResult? get lastRgbaResult => _lastRgbaResult;
   StackedRgbaResult? _lastRgbaResult;
-
-  StackLightSelector get _selector => _selectorOf();
-  CalibrationService get _calibration => _calibrationOf();
-  DarkLibraryService get _darkLibrary => _darkLibraryOf();
-  ImagesDao get _imagesDao => _imagesDaoOf();
-  SessionsDao get _sessionsDao => _sessionsDaoOf();
-  StackedResultsDao get _resultsDao => _resultsDaoOf();
 
   void _ensureSameHost() {
     if (_host.isCurrent) return;
@@ -176,14 +137,11 @@ class StackAndShareService {
 
   static bool _neverCancelled() => false;
 
-  /// Run the full Stack-and-Share pipeline for [sessionId] under [config].
+  /// Run Stack & Share for [sessionId] under [config].
   ///
-  /// [onProgress] is invoked synchronously at every phase / per-frame
-  /// transition so the UI can render a live progress bar. It is optional;
-  /// callers that only want the final result may omit it.
-  ///
-  /// When [cancelled] turns true the run ends after the frame in flight with
-  /// [StackAndShareCanceledException] and saves nothing.
+  /// [onProgress] is called at every phase and as the build works through
+  /// the subs. When [cancelled] turns true the build is stopped and the run
+  /// ends with [StackAndShareCanceledException], saving nothing.
   Future<StackAndShareResult> run({
     required int sessionId,
     required StackAndShareConfig config,
@@ -196,23 +154,20 @@ class StackAndShareService {
         'Another Stack-and-Share run is already preparing or stacking',
       );
     }
-
-    // (1) Guard: never clobber an active live-stacking singleton.
-    if (_engine.isActive()) {
+    final darkroom = _darkroomOf();
+    if (darkroom.isRunning) {
       throw const LiveStackBusyException(
-        'Stop live stacking before running Stack-and-Share',
-        liveStackRunning: true,
+        'A Darkroom master build is running. Stack & Share builds with the '
+        'same engine; start it again when that build has finished.',
       );
     }
+    _refuseUnbuildableConfig(config);
 
     // Capture every collaborator used after the first await while the
-    // providers behind them are still current. Authority checks prevent later work from
-    // continuing, but the cleanup path must still be able to reach the exact
-    // old-host DAO and stacker after Riverpod rebuilds this provider.
-    final selector = _selector;
-    final sessionsDao = _sessionsDao;
-    final resultsDao = _resultsDao;
-    final liveStacking = _liveStackingOf();
+    // providers behind them are still current.
+    final selector = _selectorOf();
+    final sessionsDao = _sessionsDaoOf();
+    final resultsDao = _resultsDaoOf();
 
     final runOwner = Object();
     _processRunOwner = runOwner;
@@ -226,268 +181,209 @@ class StackAndShareService {
       phase: StackAndSharePhase.selectingLights,
     );
     int? incompleteResultId;
+    Directory? folder;
+    StreamSubscription<double>? framesDone;
+    Timer? cancelWatch;
 
     try {
-      // Reset any retained buffers from a previous run; a fresh run only
-      // exposes its own output, never a stale one.
       _lastRawResult = null;
       _lastRgbaResult = null;
       emit(progress);
 
-      // (2) Selection — which lights, and which is the alignment reference.
       final selection = await selector.selectForSession(
         sessionId: sessionId,
         config: config,
       );
       _ensureSameHost();
-
       final referencePath = selection.referencePath;
       if (referencePath == null) {
-        // The selector guarantees a non-empty selection (it throws
-        // NoLightsToStackException otherwise), so a missing reference path is a
-        // genuine invariant violation, not a user-facing empty stack.
+        // The selector throws NoLightsToStackException for an empty
+        // selection, so a missing reference is an invariant violation.
         throw StateError(
           'Stack selection for session $sessionId returned no reference frame',
         );
       }
-
-      // Order the selected frames so the alignment reference is processed
-      // first; every other selected frame follows in selection order.
-      final reference = selection.selected.firstWhere((f) => f.isReference);
-      final followers = selection.selected
-          .where((f) => f.imageId != reference.imageId)
-          .toList(growable: false);
-
       final framesTotal = selection.selected.length;
       progress = progress.copyWith(framesTotal: framesTotal);
 
-      // Resolve the owning session's target id for the persisted provenance
-      // record (the selector already resolved the human-readable target name).
       final session = await sessionsDao.getSessionById(sessionId);
       _ensureSameHost();
       final targetId = session?.targetId;
 
-      // The master flat / bias are shared across every frame.
-      final calibration = config.applyCalibration
-          ? _buildCalibrationContext()
-          : null;
-
-      // Resolve the OSC / color intent ONCE for the whole run, off the
-      // reference frame, before any engine work. The live stacker fixes the
-      // sensor mode + Bayer pattern at `start`; every follower inherits it, so
-      // resolving once here keeps the whole integration on a single consistent
-      // color path (a mid-stack mode flip would mix mono and RGB buffers).
-      final stackingConfig = await _resolveStackingConfig(
-        config: config,
-        reference: reference,
-      );
+      await _refuseContradictedSensorMode(config, referencePath);
       _ensureSameHost();
 
-      // (3)+(4) Feed the reference, then every follower, into the engine.
-      var framesProcessed = 0;
-      var framesRejected = 0;
-      // Reason → count for the frames the engine refused, so the run can name
-      // the dominant cause instead of just quoting a number.
-      final rejectionReasons = <String, int>{};
-
-      await _startStack(
-        frame: reference,
-        stackingConfig: stackingConfig,
-        calibration: calibration,
-        emitCalibrating: (file) {
-          emit(
-            progress.copyWith(
-              phase: StackAndSharePhase.calibrating,
-              currentFile: file,
-            ),
-          );
-        },
-      );
-      _ensureSameHost();
-      framesProcessed = 1; // The reference is always frame #1 in the stack.
-      progress = progress.copyWith(
-        phase: StackAndSharePhase.stacking,
-        framesProcessed: framesProcessed,
-        framesRejected: framesRejected,
-        currentFile: reference.filePath,
-      );
-      emit(progress);
-
-      // Track the engine's running stacked count so we can attribute each
-      // follower as accepted (count advanced) or rejected (count unchanged).
-      var lastStackedCount = 1;
-
-      // Image ids the engine actually integrated. The persisted `avgHfr` is
-      // averaged over exactly these — a stack's sharpness is the sharpness of
-      // the subs that went INTO it, so a refused (trailed, defocused) sub must
-      // not drag the number it never contributed to.
-      final integratedImageIds = <int>{reference.imageId};
-
-      for (final frame in followers) {
-        if (cancelled()) throw const StackAndShareCanceledException();
-        if (calibration != null) {
-          emit(
-            progress.copyWith(
-              phase: StackAndSharePhase.calibrating,
-              currentFile: frame.filePath,
-            ),
-          );
-        }
-
-        final LiveStackingResult result;
-        try {
-          result = await _addStackFrame(frame: frame, calibration: calibration);
-        } catch (e) {
-          // Losing an entire night's stack to one satellite-trailed or
-          // wind-shaken sub is the most expensive failure this feature has, and
-          // an unguarded await is how it happens: every native rejection path
-          // (too few stars, too few matches, residual over the ceiling) returns
-          // Err, so one refused follower would reach the run-level catch, which
-          // deletes the partial `stacked_results` row and abandons the
-          // remaining subs.
-          //
-          // A refused frame is a PER-FRAME outcome: count it, remember why, and
-          // keep stacking. Authority loss is the one genuine run-level abort
-          // that can surface from in here, so it still propagates.
-          if (_host.isStale) rethrow;
-          framesProcessed++;
-          framesRejected++;
-          final reason = userFacingError(e);
-          rejectionReasons[reason] = (rejectionReasons[reason] ?? 0) + 1;
-          _logger.warning(
-            'Frame rejected from the stack (${frame.filePath}): $reason',
-            source: 'StackAndShareService',
-          );
-          progress = progress.copyWith(
-            phase: StackAndSharePhase.stacking,
-            framesProcessed: framesProcessed,
-            framesRejected: framesRejected,
-            currentFile: frame.filePath,
-          );
-          emit(progress);
-          continue;
-        }
-        _ensureSameHost();
-
-        framesProcessed++;
-        final stackedCount = result.stats.stackedFrameCount;
-        if (stackedCount <= lastStackedCount) {
-          // Belt and braces: an engine build that reports a refusal as an Ok
-          // with an unadvanced count is still a rejection.
-          framesRejected++;
-          rejectionReasons['not accepted by the stacker'] =
-              (rejectionReasons['not accepted by the stacker'] ?? 0) + 1;
-        } else {
-          integratedImageIds.add(frame.imageId);
-        }
-        lastStackedCount = stackedCount;
-
-        progress = progress.copyWith(
-          phase: StackAndSharePhase.stacking,
-          framesProcessed: framesProcessed,
-          framesRejected: framesRejected,
-          currentFile: frame.filePath,
-        );
+      if (config.applyCalibration) {
+        progress = progress.copyWith(phase: StackAndSharePhase.calibrating);
         emit(progress);
       }
+      final groups = await _calibrationGroups(
+        selection,
+        config.applyCalibration ? _buildCalibrationContext() : null,
+      );
+      _ensureSameHost();
+      final referenceCalibration = groups.firstWhere(
+        (g) => (g['lights'] as List).any(
+          (l) => (l as Map)['path'] == referencePath,
+        ),
+      )['calibration'];
 
-      // A "stack" the engine only ever accepted the reference into is not a
-      // stack; persisting it would report a master built from one sub. Fail
-      // loudly, naming the dominant reason, rather than shipping that.
-      if (followers.isNotEmpty && lastStackedCount <= 1) {
-        throw StackAndShareAllFramesRejectedException(
-          framesRejected: framesRejected,
-          framesTotal: framesTotal,
-          dominantReason: _dominantReason(rejectionReasons),
-        );
-      }
+      final root = await _workingFolder();
+      folder = Directory(
+        p.join(
+          root.path,
+          'stack-and-share-${DateTime.now().microsecondsSinceEpoch}',
+        ),
+      );
+      await folder.create(recursive: true);
+      await darkroom.checkWorkingSpace(
+        folder,
+        referencePath: referencePath,
+        lightsPerFilter: {'': framesTotal},
+      );
+      _ensureSameHost();
 
       if (cancelled()) throw const StackAndShareCanceledException();
-
-      // (5) Final integrated result + statistics.
-      final stacked = await liveStacking.getCurrentResult();
-      _ensureSameHost();
-      final stats = stacked.stats;
-      final rawU16 = Uint16List.fromList(stacked.data);
-
-      // The engine reports the integrated channel layout directly: `1` for a
-      // mono integration, `3` for an OSC integration it debayered to
-      // interleaved RGB16. Anything else has no display/persist layout and is a
-      // genuine engine-contract violation rather than something to paper over.
-      final channels = stacked.channels;
-      if (channels != 1 && channels != 3) {
-        throw StateError(
-          'Stacking engine returned an integrated result with $channels '
-          'channels; only 1 (mono) or 3 (interleaved RGB16) are supported.',
-        );
-      }
-      final isColor = channels == 3;
-
-      // Guard the buffer length against the reported layout so a mismatch
-      // surfaces here instead of corrupting the stretch / persisted record.
-      final expectedSamples = stacked.width * stacked.height * channels;
-      if (rawU16.length != expectedSamples) {
-        throw StateError(
-          'Stacking engine returned ${rawU16.length} samples for a '
-          '${stacked.width}x${stacked.height} $channels-channel result '
-          '(expected $expectedSamples).',
-        );
-      }
-
-      _lastRawResult = StackedRawResult(
-        width: stacked.width,
-        height: stacked.height,
-        channels: channels,
-        data: rawU16,
+      progress = progress.copyWith(
+        phase: StackAndSharePhase.stacking,
+        framesProcessed: 0,
+        currentFile: referencePath,
       );
+      emit(progress);
+      framesDone = _registeredFraction?.call().listen((fraction) {
+        if (!_host.isCurrent) return;
+        progress = progress.copyWith(
+          framesProcessed: (fraction * framesTotal).round().clamp(
+            0,
+            framesTotal,
+          ),
+        );
+        onProgress?.call(progress);
+      });
 
-      // (6) Optional auto-stretch to an RGBA display buffer. The channel count
-      // is forwarded so a color stack takes the per-channel (unlinked) STF
-      // route rather than being treated as a single luminance plane.
+      final runId = 'stack-and-share-${DateTime.now().microsecondsSinceEpoch}';
+      var cancelSent = false;
+      cancelWatch = Timer.periodic(_cancelPoll, (_) {
+        if (cancelSent || !cancelled()) return;
+        cancelSent = true;
+        unawaited(
+          _cancelBuild(runId).catchError((Object error) {
+            _logger.warning(
+              'Stack & Share could not ask the build to stop: $error',
+              source: 'StackAndShareService',
+            );
+          }),
+        );
+      });
+      final masterPath = p.join(folder.path, 'master.fits');
+      final Map<String, dynamic> reply;
+      try {
+        reply = await darkroom.operation(
+          DarkroomNativeOp.build,
+          DarkroomBuildService.masterBuildRequest(
+            runId: runId,
+            target: selection.targetName ?? 'Session $sessionId',
+            filter: null,
+            gridReference: {
+              'path': referencePath,
+              'calibration': referenceCalibration,
+            },
+            normalizationReference: {
+              'path': referencePath,
+              'calibration': referenceCalibration,
+            },
+            groups: groups,
+            minOverlap: darkroomMinOverlap,
+            maxEccentricity: darkroomMaxEccentricity,
+            processing: const DarkroomProcessingOptions(),
+            masterFitsPath: masterPath,
+          ),
+        );
+      } catch (e) {
+        if (DarkroomCancelledOutcome.tryDecode(e) != null) {
+          throw const StackAndShareCanceledException();
+        }
+        if (_host.isStale) rethrow;
+        throw _noFrameIntegrated(e, framesTotal) ?? e;
+      } finally {
+        cancelWatch.cancel();
+        await framesDone?.cancel();
+        framesDone = null;
+      }
+      _ensureSameHost();
+      if (cancelled()) throw const StackAndShareCanceledException();
+
+      final built = _BuiltMaster.of(reply, selection);
+      if (selection.selected.length > 1 && built.framesStacked <= 1) {
+        throw StackAndShareAllFramesRejectedException(
+          framesRejected: built.rejectionReasons.values.fold(
+            0,
+            (a, b) => a + b,
+          ),
+          framesTotal: framesTotal,
+          dominantReason: _dominantReason(built.rejectionReasons),
+        );
+      }
+
+      final stacked = await _readMaster(masterPath);
+      _ensureSameHost();
+      final channels = stacked.channels;
+      final isColor = channels == 3;
+      _lastRawResult = stacked;
+
       if (config.autoStretch) {
         progress = progress
-            .copyWith(phase: StackAndSharePhase.stretching)
+            .copyWith(
+              phase: StackAndSharePhase.stretching,
+              framesProcessed: framesTotal,
+            )
             .clearCurrentFile();
         emit(progress);
-
-        final rgba = _engine.autoStretch(
-          width: stacked.width,
-          height: stacked.height,
-          data: stacked.data,
-          channels: channels,
-        );
         _lastRgbaResult = StackedRgbaResult(
           width: stacked.width,
           height: stacked.height,
-          rgba: rgba,
+          rgba: _engine.autoStretch(
+            width: stacked.width,
+            height: stacked.height,
+            data: stacked.data,
+            channels: channels,
+          ),
         );
       }
 
-      // (7) Build + persist the provenance record.
       final avgHfr = await _averageIntegratedHfr(
         sessionId: sessionId,
-        imageIds: integratedImageIds,
+        imageIds: built.integratedImageIds,
       );
       _ensureSameHost();
+      final integrationSecs = _integratedIntegrationSecs(
+        selection,
+        built.integratedImageIds,
+      );
       final result = StackAndShareResult(
         sessionId: sessionId,
         targetId: targetId,
         targetName: selection.targetName,
         width: stacked.width,
         height: stacked.height,
-        framesStacked: stats.stackedFrameCount,
+        framesStacked: built.framesStacked,
         framesAttempted: framesTotal,
-        integrationSecs: _integratedIntegrationSecs(
-          selection,
-          integratedImageIds,
-        ),
-        avgAlignmentResidual: stats.avgAlignmentResidual,
+        integrationSecs: integrationSecs,
+        avgAlignmentResidual: built.avgResidual,
         avgHfr: avgHfr,
         filter: _singleFilter(selection, isColor: isColor),
         isColor: isColor,
         channels: channels,
         createdAt: DateTime.now(),
-        stats: stats,
+        stats: LiveStackingStats(
+          stackedFrameCount: built.framesStacked,
+          totalFramesAttempted: framesTotal,
+          rejectedAlignmentFailures: framesTotal - built.framesStacked,
+          avgMatchedPairs: built.avgStarsMatched,
+          avgAlignmentResidual: built.avgResidual,
+          totalSigmaRejectedPixels: built.rejectedSamples,
+          totalIntegrationSecs: integrationSecs,
+        ),
       );
 
       final id = await resultsDao.insertResult(result);
@@ -495,25 +391,21 @@ class StackAndShareService {
       _ensureSameHost();
       var persisted = result.copyWith(id: id);
 
-      // Metadata alone is not a saved result: the raw integration is released
-      // when the auto-disposed provider goes away. Persist a lossless display
-      // preview before declaring the run complete so history survives app
-      // navigation and process restarts. When auto-stretch was disabled for the
-      // run, render an STF only for this viewer preview; the retained raw buffer
-      // and run configuration remain unchanged.
+      // Metadata alone is not a saved result: persist a lossless display
+      // preview before declaring the run complete, so history survives the
+      // provider releasing the buffers and process restarts.
       final persistPreview = _persistPreview;
       if (persistPreview != null) {
         progress = progress
             .copyWith(phase: StackAndSharePhase.exporting)
             .clearCurrentFile();
         emit(progress);
-
         final previewRgba =
             _lastRgbaResult?.rgba ??
             _engine.autoStretch(
               width: stacked.width,
               height: stacked.height,
-              data: rawU16,
+              data: stacked.data,
               channels: channels,
             );
         final previewPath = await persistPreview(
@@ -534,26 +426,24 @@ class StackAndShareService {
       );
       incompleteResultId = null;
 
+      final framesRejected = framesTotal - built.framesStacked;
       _logger.info(
         'Stack-and-Share complete for session $sessionId: '
-        '${stats.stackedFrameCount}/$framesTotal frames stacked, '
+        '${built.framesStacked}/$framesTotal frames stacked, '
         '$framesRejected rejected'
-        '${framesRejected > 0 ? ' (${_dominantReason(rejectionReasons)})' : ''}'
-        ', ${persisted.integrationSecs.toStringAsFixed(0)}s integration '
-        '(result id $id)',
+        '${framesRejected > 0 ? ' (${_dominantReason(built.rejectionReasons)})' : ''}'
+        ', ${persisted.integrationSecs.toStringAsFixed(0)}s integration, '
+        '${built.rejection} rejection (result id $id)',
         source: 'StackAndShareService',
       );
-
       return persisted;
     } catch (e, st) {
-      // (9) Surface the failure: emit a terminal error phase, log, and rethrow.
       _lastRawResult = null;
       _lastRgbaResult = null;
       final resultId = incompleteResultId;
       if (resultId != null) {
         try {
           await resultsDao.deleteResult(resultId);
-          incompleteResultId = null;
         } catch (cleanupError, cleanupStack) {
           _logger.error(
             'Failed to remove incomplete stacked result $resultId: '
@@ -583,28 +473,19 @@ class StackAndShareService {
       }
       rethrow;
     } finally {
-      // (8) Always release the engine singleton, even on failure, so a later
-      // live-stacking session is not blocked by leftover stacker state.
-      //
-      // `stop` — not `reset` — is required here: `reset` clears the accumulated
-      // buffer but leaves the singleton allocated, so `isActive()` would keep
-      // returning true and the entry guard (step 1) would refuse every later
-      // run, making the feature single-shot per app launch. `stop` frees the
-      // guard so `isActive()` returns false again.
-      //
-      // Guard the stop in its own try/catch: when the pipeline itself threw, the
-      // `catch` above is already rethrowing the real cause — a release failure
-      // must not mask it. Log it instead, so the leaked singleton is still
-      // visible to operators.
-      try {
-        await _engine.stop();
-      } catch (stopError, stopStack) {
-        _logger.error(
-          'Stack-and-Share failed to release the stacking engine for session '
-          '$sessionId: $stopError',
-          source: 'StackAndShareService',
-          fields: {'stackTrace': stopStack.toString()},
-        );
+      cancelWatch?.cancel();
+      await framesDone?.cancel();
+      final working = folder;
+      if (working != null) {
+        try {
+          if (await working.exists()) await working.delete(recursive: true);
+        } catch (cleanupError) {
+          _logger.warning(
+            'Stack & Share left its working folder ${working.path}: '
+            '$cleanupError',
+            source: 'StackAndShareService',
+          );
+        }
       }
       if (identical(_processRunOwner, runOwner)) {
         _processRunOwner = null;

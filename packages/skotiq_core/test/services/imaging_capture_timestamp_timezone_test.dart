@@ -38,7 +38,7 @@ import '../harness/event_wire.dart';
 const _nepal = Duration(hours: 5, minutes: 45);
 
 class _NoOpScienceProcessingService extends ScienceProcessingService {
-  _NoOpScienceProcessingService(super.ref);
+  _NoOpScienceProcessingService(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   @override
   Future<void> processCapturedFrame({

@@ -35,7 +35,7 @@ extension _ScienceProcessingWriteback on ScienceProcessingService {
     final updates = ScienceProcessingService.buildScienceWritebackKeywords(
       calibration: calibration,
       transparency: transparency,
-      buildTag: _ref.read(appVersionLabelProvider),
+      buildTag: _deps.appVersionLabel(),
     );
     if (updates.isEmpty) {
       _status.skipStage(
@@ -47,8 +47,8 @@ extension _ScienceProcessingWriteback on ScienceProcessingService {
 
     final sw = _status.beginStage(ScienceStage.fitsWriteback);
     try {
-      await _ref
-          .read(hostLocalBackendProvider)
+      await _deps
+          .hostLocal()
           .orRefuse(HostLocalOperation.updateFrameCards)
           .updateFrameCards(imagePath, updates);
       _status.endStage(

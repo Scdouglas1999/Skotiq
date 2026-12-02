@@ -8,16 +8,11 @@ typedef StackResultPreviewPersister =
       required Uint8List rgba,
     });
 
-/// Thrown when a Stack-and-Share run is requested while the live-stacking
-/// engine singleton is already busy (a live EAA session, a sequencer
-/// `LiveStackingNode`, or another in-flight Stack-and-Share run).
-///
-/// The native stacker is a process-wide singleton: starting a Stack-and-Share
-/// run would call `apiStackingStart`/`apiStackingStartFromData` and clobber the
-/// reference frame and accumulated buffer of whatever is currently running.
-/// Rather than corrupting an active session, [StackAndShareService.run] refuses
-/// to start and surfaces this exception, so the UI can tell the operator to
-/// stop live stacking first.
+/// Thrown when a Stack-and-Share run is requested while another one is
+/// preparing or stacking in this process, or while a Darkroom master build
+/// runs: both build with the same native engine and spool their registered
+/// subs, so [StackAndShareService.run] refuses to start rather than run two
+/// builds at once.
 class LiveStackBusyException implements Exception {
   /// Human-readable explanation suitable for direct display.
   final String message;
@@ -53,10 +48,12 @@ class StackAndShareAllFramesRejectedException implements Exception {
     required this.dominantReason,
   });
 
-  String get message =>
-      'Every one of the $framesRejected follower frames was rejected, so only '
-      'the reference remained of $framesTotal selected. Most common reason: '
-      '$dominantReason.';
+  String get message => framesRejected >= framesTotal
+      ? 'All $framesTotal selected frames were rejected, so nothing was '
+            'stacked. Most common reason: $dominantReason.'
+      : 'Every one of the $framesRejected follower frames was rejected, so '
+            'only the reference remained of $framesTotal selected. Most common '
+            'reason: $dominantReason.';
 
   @override
   String toString() => 'StackAndShareAllFramesRejectedException: $message';
@@ -115,25 +112,4 @@ class _CalibrationContext {
     required this.flatPath,
     required this.biasPath,
   });
-}
-
-/// A raw u16 frame with its dimensions.
-class _RawFrame {
-  final int width;
-  final int height;
-  final Uint16List data;
-
-  /// The output pedestal [data] carries, in ADU; the stacker takes it out.
-  final double pedestal;
-
-  const _RawFrame({
-    required this.width,
-    required this.height,
-    required this.data,
-    required this.pedestal,
-  });
-
-  /// Number of pixels (`width * height`), i.e. the calibration-frame length a
-  /// matching dark / flat / bias must share.
-  int get pixelCount => width * height;
 }
