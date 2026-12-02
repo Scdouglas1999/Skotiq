@@ -1024,10 +1024,7 @@ mod fake_sdk_contract {
         // so the sensor must read as color and carry the RGGB pattern that
         // becomes each frame's BAYERPAT card.
         let sensor = camera.get_sensor_info();
-        assert!(
-            sensor.color,
-            "RGGB color type must publish a color sensor"
-        );
+        assert!(sensor.color, "RGGB color type must publish a color sensor");
         assert_eq!(
             sensor.bayer_pattern,
             Some(skotiq_device::BayerPattern::Rggb.into())

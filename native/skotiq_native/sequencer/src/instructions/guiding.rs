@@ -795,15 +795,13 @@ async fn start_guiding(
                     // Step 2: post-settle RMS sanity — sample over a short window
                     // to catch calibrations whose RMS only blows up after the
                     // initial settle (drift / over-correction).
-                    let (max_rms, sample_count) = match sample_post_settle_rms(
-                        &ctx.run.device_ops,
-                        &|| ctx.check_canceled(),
-                    )
-                    .await
-                    {
-                        Ok(peak) => (peak.peak_pixels, peak.samples),
-                        Err(result) => return result,
-                    };
+                    let (max_rms, sample_count) =
+                        match sample_post_settle_rms(&ctx.run.device_ops, &|| ctx.check_canceled())
+                            .await
+                        {
+                            Ok(peak) => (peak.peak_pixels, peak.samples),
+                            Err(result) => return result,
+                        };
                     let rms_samples = POST_SETTLE_RMS_SAMPLES;
                     let rms_interval = POST_SETTLE_RMS_INTERVAL;
                     if sample_count > 0 && max_rms > config.max_post_settle_rms_pixels {

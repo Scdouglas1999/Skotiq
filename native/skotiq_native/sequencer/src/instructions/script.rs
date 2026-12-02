@@ -107,9 +107,7 @@ pub async fn execute_script(
         Ok(Ok(skotiq_process::Finished::TimedOut)) => {
             InstructionResult::failure(format!("Script timed out after {} seconds", timeout))
         }
-        Ok(Ok(skotiq_process::Finished::Stopped)) => {
-            InstructionResult::canceled("Script canceled")
-        }
+        Ok(Ok(skotiq_process::Finished::Stopped)) => InstructionResult::canceled("Script canceled"),
         Ok(Err(e)) => InstructionResult::failure(format!("Failed to run script: {}", e)),
         Err(e) => InstructionResult::failure(format!("Failed to run script: {}", e)),
     }

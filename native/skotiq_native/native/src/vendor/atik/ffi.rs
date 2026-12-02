@@ -176,10 +176,7 @@ pub(crate) enum AtikColorDecision {
 /// `bayer_pattern: None` is already the "do not debayer" state). A body that
 /// answers with a color type this build cannot map is still refused: that is a
 /// real CFA the SDK named and we would be guessing at its layout.
-pub(crate) fn atik_color_decision(
-    outcome: ArtemisError,
-    color_type: c_int,
-) -> AtikColorDecision {
+pub(crate) fn atik_color_decision(outcome: ArtemisError, color_type: c_int) -> AtikColorDecision {
     match outcome {
         ArtemisError::Ok => match atik_sensor_color(color_type) {
             Some(color) => AtikColorDecision::Publish(color),
