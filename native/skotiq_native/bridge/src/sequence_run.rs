@@ -62,8 +62,7 @@ pub(crate) mod tests {
             ));
             executor.load_sequence(sequence).expect("sequence loads");
         }
-        crate::api::sequencer::event_bridge::start_sequencer_event_bridges()
-            .expect("the event bridges start");
+        crate::api::sequencer::event_bridge::start_sequencer_event_bridges_and_wait().await;
         crate::api::sequencer::lifecycle::api_sequencer_start()
             .await
             .expect("run starts");

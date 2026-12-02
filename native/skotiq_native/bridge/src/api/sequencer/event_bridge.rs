@@ -797,6 +797,21 @@ pub(crate) async fn wait_for_no_event_listeners() {
     }
 }
 
+/// Start the event bridges and wait until the bridge's listener is attached:
+/// the bridge subscribes from a task on the bridge runtime, so a run started
+/// before that would announce into nothing.
+#[cfg(test)]
+pub(crate) async fn start_sequencer_event_bridges_and_wait() {
+    start_sequencer_event_bridges().expect("the event bridges start");
+    for _ in 0..400 {
+        if skotiq_sequencer::executor_handle().event_subscriber_count() > 0 {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    panic!("the sequencer event bridge never attached to the executor");
+}
+
 /// A run's error-payload event of `kind`, at the severity that kind has.
 fn run_error_event(
     kind: SequencerErrorKind,

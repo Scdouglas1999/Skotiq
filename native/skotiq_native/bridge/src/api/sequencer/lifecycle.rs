@@ -823,8 +823,7 @@ mod run_lifecycle_tests {
         }
         // The process's one pair of event bridges, as the host starts them:
         // a test-local loop beside them would deliver every event twice.
-        crate::api::sequencer::event_bridge::start_sequencer_event_bridges()
-            .expect("the event bridges start");
+        crate::api::sequencer::event_bridge::start_sequencer_event_bridges_and_wait().await;
         let mut events = get_state().event_bus.subscribe();
 
         api_sequencer_start().await.expect("run starts");
