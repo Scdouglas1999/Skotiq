@@ -113,6 +113,12 @@ List<ManualActionId> visibleManualActions(NightActionInputs inputs) =>
             ManualActionId.center,
           ];
 
+/// Why a mount command a loaded run owns (Home, tracking, the tracking rate)
+/// is refused now, or null. Park, Unpark and the manual actions have rules of
+/// their own; every screen that offers one of these commands asks this.
+NightText? mountCommandRunRefusal(NightActionInputs inputs) =>
+    inputs.runActive ? const NightText('nightActWhyRunOwns') : null;
+
 /// Why [id] cannot run now, or null when it can.
 ///
 /// The action in flight is never disabled: pressing it again joins it (or,
