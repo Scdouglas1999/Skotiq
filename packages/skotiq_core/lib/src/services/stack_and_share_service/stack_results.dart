@@ -116,24 +116,3 @@ class _CalibrationContext {
     required this.biasPath,
   });
 }
-
-/// A raw u16 frame with its dimensions.
-class _RawFrame {
-  final int width;
-  final int height;
-  final Uint16List data;
-
-  /// The output pedestal [data] carries, in ADU; the stacker takes it out.
-  final double pedestal;
-
-  const _RawFrame({
-    required this.width,
-    required this.height,
-    required this.data,
-    required this.pedestal,
-  });
-
-  /// Number of pixels (`width * height`), i.e. the calibration-frame length a
-  /// matching dark / flat / bias must share.
-  int get pixelCount => width * height;
-}

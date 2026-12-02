@@ -1,70 +1,6 @@
 part of '../stack_and_share_service.dart';
 
 extension _StackRunHelpers on StackAndShareService {
-  /// Start the stack from [frame], either via the in-memory calibrated data
-  /// path (when [calibration] is provided) or the engine's native file loader.
-  ///
-  /// [stackingConfig] is the OSC-resolved engine config from
-  /// [_resolveStackingConfig] — it carries the concrete sensor mode + Bayer
-  /// pattern + demosaic quality the engine debayers with. For the calibrated
-  /// data path the calibrated CFA mono plane is fed **unchanged**: the native
-  /// stacker (component C3) debayers post-calibration, so debayering here would
-  /// double-process the mosaic.
-  Future<void> _startStack({
-    required StackedFrameSelection frame,
-    required LiveStackingConfig stackingConfig,
-    required _CalibrationContext? calibration,
-    required void Function(String file) emitCalibrating,
-  }) async {
-    if (calibration == null) {
-      await _engine.startFromFile(
-        referenceImagePath: frame.filePath,
-        config: stackingConfig,
-      );
-      _ensureSameHost();
-      return;
-    }
-
-    emitCalibrating(frame.filePath);
-    final calibrated = await _loadCalibrated(frame, calibration);
-    _ensureSameHost();
-    await _engine.startFromData(
-      width: calibrated.width,
-      height: calibrated.height,
-      data: calibrated.data,
-      pedestal: calibrated.pedestal,
-      config: stackingConfig,
-    );
-    _ensureSameHost();
-  }
-
-  /// Add [frame] to the running stack, mirroring the data/file split used by
-  /// [_startStack]. Returns the engine result so the caller can read the
-  /// running stacked-frame count.
-  Future<LiveStackingResult> _addStackFrame({
-    required StackedFrameSelection frame,
-    required _CalibrationContext? calibration,
-  }) async {
-    final service = _liveStackingOf();
-    if (calibration == null) {
-      return service.addFrameFromFile(frame.filePath);
-    }
-    final calibrated = await _loadCalibrated(frame, calibration);
-    _ensureSameHost();
-    if (service is! LocalLiveStackingService) {
-      throw StateError(
-        'addFrameFromData is not available on a remote connection; the '
-        'imaging host stacks the frames it captures.',
-      );
-    }
-    return service.addFrameFromData(
-      width: calibrated.width,
-      height: calibrated.height,
-      data: calibrated.data,
-      pedestal: calibrated.pedestal,
-    );
-  }
-
   /// Total exposure time, in seconds, of the frames the engine actually
   /// integrated — summed over [integratedImageIds], not over everything the
   /// selector offered.
@@ -104,7 +40,7 @@ extension _StackRunHelpers on StackAndShareService {
     required Set<int> imageIds,
   }) async {
     if (imageIds.isEmpty) return null;
-    final images = await _imagesDao.getImagesForSession(sessionId);
+    final images = await _imagesDaoOf().getImagesForSession(sessionId);
     var sum = 0.0;
     var count = 0;
     for (final image in images) {
@@ -118,59 +54,68 @@ extension _StackRunHelpers on StackAndShareService {
     return sum / count;
   }
 
-  /// Resolve the OSC / color intent for the run into a concrete engine config.
-  ///
-  /// The Stack-and-Share config carries a *sensor mode* (`auto` / `mono` /
-  /// `osc`) and optional Bayer/demosaic knobs; the live stacker needs a single
-  /// resolved [LiveStackingConfig] it can fix for the whole integration. This
-  /// folds the share-loop OSC knobs into the wrapped stacking config (via
-  /// [StackAndShareConfig.resolvedStackingConfig]) and then, for the OSC and
-  /// auto modes, pins the concrete Bayer pattern:
-  ///
-  ///  * an explicit [StackAndShareConfig.bayerPatternOverride] always wins;
-  ///  * otherwise the pattern is discovered from the connected camera's
-  ///    [CameraCapabilities] (the live path) or, failing that, from the
-  ///    reference frame's FITS `BAYERPAT` geometry exposed on
-  ///    [LinearFrameData.bayerPattern] (the file path).
-  ///
-  /// For [SensorMode.osc] an unresolvable pattern is a hard [StateError]:
-  /// debayering with a guessed pattern would scramble the color mosaic, so the
-  /// run refuses rather than silently producing a wrong-color stack. For
-  /// `auto`, leaving the pattern null is fine — the native
-  /// engine only debayers when the frame actually carries Bayer geometry and
-  /// otherwise treats the frame as mono. For `mono`, no resolution is needed.
-  Future<LiveStackingConfig> _resolveStackingConfig({
-    required StackAndShareConfig config,
-    required StackedFrameSelection reference,
-  }) async {
-    final resolved = config.resolvedStackingConfig;
-    final mode = config.sensorMode;
+  /// Refuse, before any work, a request the build cannot honor: it
+  /// integrates by its own defaults rather than live-stacking settings, and
+  /// demosaics a color sensor's lights by the pattern in each light's header,
+  /// with VNG (PixInsight's default).
+  void _refuseUnbuildableConfig(StackAndShareConfig config) {
+    final String? refused = switch (config) {
+      StackAndShareConfig(:final stackingConfig)
+          when stackingConfig != const LiveStackingConfig() =>
+        'live-stacking settings for the run',
+      StackAndShareConfig(sensorMode: SensorMode.mono) =>
+        'mono stacking of a color session',
+      StackAndShareConfig(:final String bayerPatternOverride) =>
+        'a Bayer pattern set for the run ($bayerPatternOverride)',
+      StackAndShareConfig(:final demosaicQuality)
+          when demosaicQuality != DebayerAlgorithm.vng =>
+        '${demosaicQuality.wireName} demosaicing',
+      _ => null,
+    };
+    if (refused == null) return;
+    throw StateError(
+      'Stack & Share builds with the Darkroom master build, which integrates '
+      "by its own defaults, reads each light's color pattern from its header "
+      'and demosaics with VNG, so $refused is not offered. Run it with the '
+      'default stacking settings and the sensor mode on auto.',
+    );
+  }
 
-    // Mono never debayers; an explicit override already pins the pattern.
-    if (mode == SensorMode.mono || resolved.bayerPattern != null) {
-      return resolved;
-    }
+  /// Refuse an OSC run whose reference light names no color pattern: it
+  /// would build a mono master of the mosaic.
+  Future<void> _refuseUnresolvedColor(
+    StackAndShareConfig config,
+    String referencePath,
+  ) async {
+    if (config.sensorMode != SensorMode.osc) return;
+    final pattern = (await _readHeader(referencePath)).string('BAYERPAT');
+    if (pattern != null && pattern.trim().isNotEmpty) return;
+    throw StateError(
+      'Stack-and-Share is configured for OSC (color) stacking but reference '
+      'frame "$referencePath" carries no FITS BAYERPAT, so its color pattern '
+      'is unknown. Use auto or mono mode.',
+    );
+  }
 
-    // auto / osc with no explicit override: discover the pattern, preferring
-    // the live camera's declared CFA, then the reference frame's FITS geometry.
-    final pattern = await _discoverBayerPattern(reference);
-    _ensureSameHost();
-
-    if (pattern == null) {
-      if (mode == SensorMode.osc) {
-        throw StateError(
-          'Stack-and-Share is configured for OSC (color) stacking but no '
-          'Bayer pattern could be resolved for reference frame '
-          '"${reference.filePath}": the connected camera reports no CFA '
-          'pattern and the frame carries no FITS BAYERPAT geometry. Set an '
-          'explicit Bayer pattern or use auto/mono mode.',
-        );
+  /// A build that integrated no light, as the run's all-rejected failure, or
+  /// null for any other error.
+  StackAndShareAllFramesRejectedException? _noFrameIntegrated(
+    Object error,
+    int framesTotal,
+  ) {
+    final payload = nativeErrorPayload(error, 'noSubsIntegrated');
+    if (payload == null) return null;
+    final reasons = <String, int>{};
+    for (final skipped in payload['skipped'] as List? ?? const []) {
+      if (skipped case {'reason': final String reason}) {
+        reasons[reason] = (reasons[reason] ?? 0) + 1;
       }
-      // auto with no pattern → treat as mono (engine will not debayer).
-      return resolved;
     }
-
-    return resolved.copyWith(bayerPattern: pattern);
+    return StackAndShareAllFramesRejectedException(
+      framesRejected: framesTotal,
+      framesTotal: framesTotal,
+      dominantReason: _dominantReason(reasons),
+    );
   }
 
   /// The single filter of the stack, or null when the selection spans multiple
@@ -193,4 +138,76 @@ extension _StackRunHelpers on StackAndShareService {
     if (named.length == 1) return named.first;
     return null;
   }
+}
+
+/// What the build reported of the master, joined to the selection by path.
+class _BuiltMaster {
+  const _BuiltMaster({
+    required this.framesStacked,
+    required this.integratedImageIds,
+    required this.rejectionReasons,
+    required this.avgResidual,
+    required this.avgStarsMatched,
+    required this.rejectedSamples,
+    required this.rejection,
+  });
+
+  factory _BuiltMaster.of(
+    Map<String, dynamic> reply,
+    StackSelectionSummary selection,
+  ) {
+    final idByPath = {
+      for (final frame in selection.selected) frame.filePath: frame.imageId,
+    };
+    final folded = [
+      for (final sub in reply['folded'] as List? ?? const [])
+        if (sub is Map) sub,
+    ];
+    final reasons = <String, int>{};
+    for (final sub in reply['skipped'] as List? ?? const []) {
+      if (sub case {'reason': final String reason}) {
+        reasons[reason] = (reasons[reason] ?? 0) + 1;
+      }
+    }
+    double mean(String key) {
+      final values = [
+        for (final sub in folded)
+          if (sub[key] case final num v) v.toDouble(),
+      ];
+      return values.isEmpty
+          ? 0
+          : values.reduce((a, b) => a + b) / values.length;
+    }
+
+    return _BuiltMaster(
+      framesStacked: (reply['frameCount'] as num?)?.toInt() ?? folded.length,
+      integratedImageIds: {
+        for (final sub in folded)
+          if (idByPath[sub['path']] case final int id) id,
+      },
+      rejectionReasons: reasons,
+      avgResidual: mean('rmsPx'),
+      avgStarsMatched: mean('starsMatched'),
+      rejectedSamples: (reply['rejected'] as num?)?.toInt() ?? 0,
+      rejection: reply['rejection'] as String? ?? 'auto',
+    );
+  }
+
+  final int framesStacked;
+
+  /// The selected frames the master holds.
+  final Set<int> integratedImageIds;
+
+  /// Why each left-out light was left out, by count.
+  final Map<String, int> rejectionReasons;
+
+  /// Mean registration residual of the stacked subs, in pixels.
+  final double avgResidual;
+  final double avgStarsMatched;
+
+  /// Samples the rejection replaced.
+  final int rejectedSamples;
+
+  /// The rejection that ran, with its parameters.
+  final String rejection;
 }
