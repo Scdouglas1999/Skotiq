@@ -4,7 +4,6 @@ use crate::error::SkotiqError;
 use skotiq_imaging::PlateSolveResult;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, Weak};
-use std::time::Duration;
 use tokio::sync::{watch, Mutex};
 
 /// Solves currently running, keyed by the frame they are solving.
@@ -23,42 +22,16 @@ fn in_flight_solves() -> &'static SolveRegistry {
     IN_FLIGHT_SOLVES.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
 }
 
-/// What a caller brings to a solve of the same frame.
-///
-/// Coalescing alone leaves *which* caller leads a race, and the two are not
-/// interchangeable: on a real rig a blind ASTAP run costs tens of seconds
-/// against a few for a hinted one, and it is the run that can lock onto the
-/// wrong field. The hinted caller therefore always leads, so no solve pays the
-/// blind cost while a good position hint sits unused in the other caller.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum SolvePreference {
-    /// The caller knows roughly where the telescope is pointing (and/or the
-    /// field scale). Always leads.
-    Hinted,
-    /// The caller knows nothing about the field. Yields the lead briefly so a
-    /// hinted caller for the same frame can take it.
-    Blind,
-}
-
-/// How long a blind caller waits for a hinted caller to claim the same frame.
-///
-/// The two live requests for one snapshot arrived 4 ms and 11 ms apart. This is
-/// an order of magnitude above that and an order of magnitude below the cost it
-/// avoids; a blind solve that really is alone pays it once and is otherwise
-/// unaffected.
-const BLIND_YIELD_WINDOW: Duration = Duration::from_millis(150);
-
-/// Each caller retains its frame's answer, including a blind caller waiting
-/// to offer the lead. The registry itself never keeps an abandoned frame alive.
+/// Each caller retains its frame's answer. The registry itself never keeps an
+/// abandoned frame alive.
 struct FrameSolve {
     key: String,
     leader: Mutex<()>,
     answer: watch::Sender<Option<SolveOutcome>>,
-    yield_until: Option<tokio::time::Instant>,
 }
 
 impl FrameSolve {
-    fn join(key: String, preference: SolvePreference) -> Arc<Self> {
+    fn join(key: String) -> Arc<Self> {
         let mut map = in_flight_solves()
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -70,8 +43,6 @@ impl FrameSolve {
             key: key.clone(),
             leader: Mutex::new(()),
             answer,
-            yield_until: (preference == SolvePreference::Blind)
-                .then(|| tokio::time::Instant::now() + BLIND_YIELD_WINDOW),
         });
         map.insert(key, Arc::downgrade(&active));
         active
@@ -100,13 +71,10 @@ impl Drop for FrameSolve {
 /// Run `solve` for `file_path`, or — if that exact frame is already being
 /// solved — wait for the running solve and return its result.
 ///
-/// `label` names the caller in the log so the two callers of a coalesced pair
-/// are identifiable afterwards; that log line is the only way the double-solve
-/// showed up at all.
+/// `label` names the caller in the log.
 pub(super) async fn coalesced_solve<F, Fut>(
     file_path: &str,
     label: &str,
-    preference: SolvePreference,
     solve: F,
 ) -> Result<PlateSolveResult, SkotiqError>
 where
@@ -120,21 +88,7 @@ where
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| file_path.to_string());
 
-    let frame = FrameSolve::join(key, preference);
-    if let (SolvePreference::Blind, Some(deadline)) = (preference, frame.yield_until) {
-        let mut answer = frame.answer.subscribe();
-        // A fast hinted solve may finish before this caller is scheduled
-        // again. The retained answer ends the offer early in that case.
-        // Both publication and expiry proceed to the election below, where the
-        // answer is checked under the same lock used to choose a replacement.
-        let wait = tokio::time::timeout_at(deadline, answer.wait_for(Option::is_some)).await;
-        if let Ok(Err(error)) = wait {
-            return Err(SkotiqError::operation_failed(format!(
-                "Plate-solve result channel closed for {}: {error}",
-                frame.key
-            )));
-        }
-    }
+    let frame = FrameSolve::join(key);
 
     // Dropping an interrupted leader releases this lock. Exactly one waiter
     // can replace it, and every waiter checks for a completed answer first.
@@ -159,7 +113,7 @@ where
 /// One frame, one solve.
 #[cfg(test)]
 mod tests {
-    use super::{coalesced_solve, SolvePreference};
+    use super::coalesced_solve;
     use crate::error::SkotiqError;
     use skotiq_imaging::PlateSolveResult;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -174,9 +128,8 @@ mod tests {
         }
     }
 
-    /// The live shape: two callers hit the same snapshot 4 ms apart and two
-    /// `astap_cli` processes ran at once, the second one blind. The second
-    /// caller now waits for the first caller's answer.
+    /// Two callers of one frame run one solver; the second takes the first
+    /// caller's answer.
     #[tokio::test]
     async fn two_callers_on_one_frame_run_one_solver() {
         let runs = AtomicUsize::new(0);
@@ -187,21 +140,11 @@ mod tests {
             finish.notified().await;
             Ok(result_at(42.0))
         };
-        let mut first = Box::pin(coalesced_solve(
-            path,
-            "near",
-            SolvePreference::Hinted,
-            solve,
-        ));
-        let mut second = Box::pin(coalesced_solve(
-            path,
-            "blind",
-            SolvePreference::Blind,
-            || async {
-                runs.fetch_add(1, Ordering::SeqCst);
-                Ok(result_at(1.0))
-            },
-        ));
+        let mut first = Box::pin(coalesced_solve(path, "near", solve));
+        let mut second = Box::pin(coalesced_solve(path, "blind", || async {
+            runs.fetch_add(1, Ordering::SeqCst);
+            Ok(result_at(1.0))
+        }));
         assert!(futures::poll!(&mut first).is_pending());
         assert!(futures::poll!(&mut second).is_pending());
         finish.notify_waiters();
@@ -216,73 +159,20 @@ mod tests {
         );
     }
 
-    /// Coalescing alone leaves the lead to a race, and the caller that leads is
-    /// the one whose hints the solver gets. A blind lead throws away a good
-    /// position hint and runs the slow, mis-lockable blind path instead.
+    /// A solve has started by the time its first poll returns.
     #[tokio::test]
-    async fn a_hinted_caller_leads_even_when_the_blind_one_arrives_first() {
+    async fn a_lone_blind_solve_starts_at_once() {
         let runs = AtomicUsize::new(0);
-        let finish = tokio::sync::Notify::new();
-        let path = "/tmp/skotiq-coalesce-hint-wins.fits";
-        let mut blind = Box::pin(coalesced_solve(
-            path,
-            "blind",
-            SolvePreference::Blind,
-            || async {
-                runs.fetch_add(1, Ordering::SeqCst);
-                Ok(result_at(1.0))
-            },
-        ));
-        let mut hinted = Box::pin(coalesced_solve(
-            path,
-            "near",
-            SolvePreference::Hinted,
-            || async {
-                runs.fetch_add(1, Ordering::SeqCst);
-                finish.notified().await;
-                Ok(result_at(2.0))
-            },
-        ));
-        assert!(futures::poll!(&mut blind).is_pending());
-        assert!(futures::poll!(&mut hinted).is_pending());
-        finish.notify_waiters();
-        let (blind, hinted) = tokio::join!(blind, hinted);
-
-        assert_eq!(runs.load(Ordering::SeqCst), 1, "two solvers ran");
-        assert_eq!(
-            hinted.unwrap().ra,
-            2.0,
-            "the hinted caller must be the one that runs the solver"
-        );
-        assert_eq!(
-            blind.unwrap().ra,
-            2.0,
-            "the blind caller takes the hinted answer"
-        );
-    }
-
-    /// The blind caller must not wait forever for a hinted caller that never
-    /// comes — the common case is a blind solve that is genuinely alone.
-    #[tokio::test]
-    async fn a_lone_blind_caller_still_solves() {
-        let runs = Arc::new(AtomicUsize::new(0));
-        let path = "/tmp/skotiq-coalesce-lone-blind.fits";
-        let solve = |runs: Arc<AtomicUsize>| async move {
+        let path = "/tmp/skotiq-coalesce-starts-at-once.fits";
+        let mut blind = Box::pin(coalesced_solve(path, "blind", || async {
             runs.fetch_add(1, Ordering::SeqCst);
-            Ok::<_, SkotiqError>(result_at(9.0))
-        };
-
-        let started = std::time::Instant::now();
-        let result = coalesced_solve(path, "blind", SolvePreference::Blind, || {
-            solve(runs.clone())
-        })
-        .await;
-
-        assert_eq!(runs.load(Ordering::SeqCst), 1);
-        assert_eq!(result.unwrap().ra, 9.0);
-        assert!(
-            started.elapsed() < std::time::Duration::from_millis(1000),
-            "the yield window must be a short offer, not a stall"
+            std::future::pending().await
+        }));
+        assert!(futures::poll!(&mut blind).is_pending());
+        assert_eq!(
+            runs.load(Ordering::SeqCst),
+            1,
+            "a blind solve waited before it started"
         );
     }
 
@@ -295,87 +185,63 @@ mod tests {
             Ok::<_, SkotiqError>(result_at(1.0))
         };
 
-        let _ = coalesced_solve(
-            "/tmp/skotiq-coalesce-a.fits",
-            "near",
-            SolvePreference::Hinted,
-            || solve(runs.clone()),
-        )
+        let _ = coalesced_solve("/tmp/skotiq-coalesce-a.fits", "near", || {
+            solve(runs.clone())
+        })
         .await;
-        let _ = coalesced_solve(
-            "/tmp/skotiq-coalesce-b.fits",
-            "near",
-            SolvePreference::Hinted,
-            || solve(runs.clone()),
-        )
+        let _ = coalesced_solve("/tmp/skotiq-coalesce-b.fits", "near", || {
+            solve(runs.clone())
+        })
         .await;
 
         assert_eq!(runs.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]
-    async fn a_fast_hinted_solve_reaches_a_blind_caller_still_in_its_yield_window() {
-        let key = "skotiq-coalesce-fast-hint.fits";
-        let mut blind = Box::pin(coalesced_solve(
-            key,
-            "blind",
-            SolvePreference::Blind,
-            || async {
-                panic!("the blind caller missed the hinted result during its yield window");
-            },
-        ));
-        assert!(futures::poll!(&mut blind).is_pending());
-        let hinted = coalesced_solve(key, "near", SolvePreference::Hinted, || async {
+    async fn a_follower_that_resumes_after_a_newer_solve_began_keeps_its_own_answer() {
+        let key = "skotiq-coalesce-late-follower.fits";
+        let first_done = tokio::sync::Notify::new();
+        let mut first = Box::pin(coalesced_solve(key, "first", || async {
+            first_done.notified().await;
             Ok(result_at(42.0))
-        })
-        .await
-        .unwrap();
-
-        // This later request began after the hinted solve returned. The blind
-        // caller still belongs to the earlier solve, even across this new one.
-        let finish = tokio::sync::Notify::new();
-        let mut fresh = Box::pin(coalesced_solve(
-            key,
-            "later",
-            SolvePreference::Hinted,
-            || async {
-                finish.notified().await;
-                Ok(result_at(7.0))
-            },
-        ));
-        assert!(futures::poll!(&mut fresh).is_pending());
-        assert_eq!(hinted.ra, 42.0);
-        assert_eq!(blind.await.unwrap().ra, 42.0);
-        // Dropping the last caller of the old solve must leave the new one registered.
-        let mut follower = Box::pin(coalesced_solve(
-            key,
-            "later follower",
-            SolvePreference::Hinted,
-            || async {
-                panic!("the earlier solve removed the new registration");
-            },
-        ));
+        }));
+        assert!(futures::poll!(&mut first).is_pending());
+        let mut follower = Box::pin(coalesced_solve(key, "first follower", || async {
+            panic!("the follower ran a solver of its own");
+        }));
         assert!(futures::poll!(&mut follower).is_pending());
+        first_done.notify_waiters();
+        assert_eq!(first.await.unwrap().ra, 42.0);
+
+        // This later request began after the first solve returned. The
+        // follower still belongs to the earlier solve, even across this one.
+        let finish = tokio::sync::Notify::new();
+        let mut fresh = Box::pin(coalesced_solve(key, "later", || async {
+            finish.notified().await;
+            Ok(result_at(7.0))
+        }));
+        assert!(futures::poll!(&mut fresh).is_pending());
+        assert_eq!(follower.await.unwrap().ra, 42.0);
+        // Dropping the last caller of the old solve must leave the new one registered.
+        let mut later_follower = Box::pin(coalesced_solve(key, "later follower", || async {
+            panic!("the earlier solve removed the new registration");
+        }));
+        assert!(futures::poll!(&mut later_follower).is_pending());
         finish.notify_waiters();
-        let (fresh, follower) = tokio::join!(fresh, follower);
+        let (fresh, later_follower) = tokio::join!(fresh, later_follower);
         assert_eq!(fresh.unwrap().ra, 7.0);
-        assert_eq!(follower.unwrap().ra, 7.0);
+        assert_eq!(later_follower.unwrap().ra, 7.0);
     }
 
     #[tokio::test]
     async fn a_follower_arriving_during_publication_gets_the_finished_result() {
         let key = "skotiq-coalesce-published.fits";
-        let frame = super::FrameSolve::join(key.into(), SolvePreference::Hinted);
+        let frame = super::FrameSolve::join(key.into());
         // Freeze publication just before the leader retires the entry.
         frame.answer.send_replace(Some(Ok(result_at(42.0))));
-        let mut follower = Box::pin(coalesced_solve(
-            key,
-            "follower",
-            SolvePreference::Hinted,
-            || async {
-                panic!("a published solve is still available");
-            },
-        ));
+        let mut follower = Box::pin(coalesced_solve(key, "follower", || async {
+            panic!("a published solve is still available");
+        }));
         let std::task::Poll::Ready(result) = futures::poll!(&mut follower) else {
             panic!("a late subscriber missed the published answer");
         };
@@ -385,18 +251,13 @@ mod tests {
     #[tokio::test]
     async fn interrupted_leader_is_replaced_once_for_all_waiting_callers() {
         let path = "skotiq-coalesce-interrupted.fits";
-        let mut interrupted = Box::pin(coalesced_solve(
-            path,
-            "interrupted",
-            SolvePreference::Hinted,
-            std::future::pending,
-        ));
+        let mut interrupted = Box::pin(coalesced_solve(path, "interrupted", std::future::pending));
         assert!(futures::poll!(&mut interrupted).is_pending());
 
         let runs = AtomicUsize::new(0);
         let finish = tokio::sync::Notify::new();
         let wait = || {
-            coalesced_solve(path, "waiting", SolvePreference::Hinted, || async {
+            coalesced_solve(path, "waiting", || async {
                 runs.fetch_add(1, Ordering::SeqCst);
                 finish.notified().await;
                 Ok(result_at(7.0))
@@ -417,14 +278,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cancelling_the_only_blind_caller_retires_its_pending_frame() {
+    async fn cancelling_the_only_caller_retires_its_pending_frame() {
         let key = "skotiq-coalesce-pending-blind.fits";
-        let mut blind = Box::pin(coalesced_solve(
-            key,
-            "blind",
-            SolvePreference::Blind,
-            std::future::pending,
-        ));
+        let mut blind = Box::pin(coalesced_solve(key, "blind", std::future::pending));
         assert!(futures::poll!(&mut blind).is_pending());
         assert!(super::in_flight_solves().lock().unwrap().contains_key(key));
         drop(blind);
@@ -443,14 +299,8 @@ mod tests {
             Ok::<_, SkotiqError>(result_at(7.0))
         };
 
-        let _ = coalesced_solve(path, "near", SolvePreference::Hinted, || {
-            solve(runs.clone())
-        })
-        .await;
-        let _ = coalesced_solve(path, "near", SolvePreference::Hinted, || {
-            solve(runs.clone())
-        })
-        .await;
+        let _ = coalesced_solve(path, "near", || solve(runs.clone())).await;
+        let _ = coalesced_solve(path, "near", || solve(runs.clone())).await;
 
         assert_eq!(runs.load(Ordering::SeqCst), 2);
     }

@@ -353,7 +353,7 @@ async fn run_solver_worker(
 
 #[cfg(test)]
 mod tests {
-    use super::super::admission::{coalesced_solve, SolvePreference};
+    use super::super::admission::coalesced_solve;
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 
@@ -516,7 +516,7 @@ mod tests {
         let key = path.to_string_lossy();
 
         let ladder = || {
-            coalesced_solve(&key, "test", SolvePreference::Hinted, || async {
+            coalesced_solve(&key, "test", || async {
                 runs.fetch_add(1, AtomicOrdering::SeqCst);
                 finish.notified().await;
                 let mut escalated = empty_solve_result("first rung failed");

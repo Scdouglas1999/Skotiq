@@ -14,7 +14,6 @@ pub(crate) use ladder::{split_solve_budget, SolvePosition};
 pub(crate) use scale::{gather_solve_hints, gather_solve_hints_for_camera, SolveHints, SolveScale};
 
 use crate::error::SkotiqError;
-use admission::SolvePreference;
 use skotiq_imaging::PlateSolveResult;
 
 /// One frame's solve.
@@ -43,16 +42,16 @@ pub(crate) async fn solve(
 ) -> Result<PlateSolveResult, SkotiqError> {
     // A solver installed or moved while the app runs is found by this solve.
     skotiq_platesolve::invalidate_solver_availability_cache();
-    let (label, preference) = match request.position {
-        Some(_) => ("near", SolvePreference::Hinted),
-        None => ("blind", SolvePreference::Blind),
+    let label = match request.position {
+        Some(_) => "near",
+        None => "blind",
     };
     let scale_arcsec_per_px = resolve_solve_scale(
         std::path::Path::new(file_path),
         request.frame_scale,
         request.scale,
     );
-    let result = admission::coalesced_solve(file_path, label, preference, || {
+    let result = admission::coalesced_solve(file_path, label, || {
         ladder::solve_ladder(
             file_path,
             request.position,
