@@ -4,12 +4,14 @@
 
 The [latest public release on GitHub](https://github.com/Scdouglas1999/Skotiq/releases/latest) includes downloads for Windows, Linux and Android.
 
-This source tree is **Skotiq 9.6.0**. Its release notes cover the start-of-night setup strip, live polar alignment activity, the mount's real move rates, one button size per role, PHD2-matched guiding RMS, and Gemini devices with panel flats. [9.6.0 release notes](v9.6.0.md)
+This source tree is **Skotiq 9.6.1**. Its release notes cover Stack & Share, color flats, start-of-night progress, guiding, and alerts on linked phones. [9.6.1 release notes](v9.6.1.md)
 
 [Changelog](../CHANGELOG.md) · [Compatibility](../known-limitations.md)
 
 ## Earlier releases
 
+- [9.6.0](v9.6.0.md)
+- [9.5.0](v9.5.0.md)
 - [9.4.0](v9.4.0.md)
 - [9.3.5](v9.3.5.md)
 - [9.3.4](v9.3.4.md)
