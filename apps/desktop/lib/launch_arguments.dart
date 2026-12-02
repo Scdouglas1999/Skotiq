@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:skotiq_core/database.dart' show skotiqAllowMultipleInstancesEnv;
 import 'package:skotiq_core/providers.dart' show AppVersionInfo;
+import 'package:skotiq_core/utils.dart' show skotiqDataDirEnv;
+import 'package:skotiq_remote_protocol/wire.dart' show pairingDatabaseDirEnv;
 
 /// Which start the options belong to: the desktop window or the headless host.
 enum LaunchMode { desktop, headless }
@@ -312,6 +315,36 @@ enum LaunchVariable with LaunchEnvironmentRead {
   enableSemantics(
     'SKOTIQ_ENABLE_SEMANTICS',
     summary: 'Windows: keep the screen-reader tree on.',
+  ),
+  dataDir(
+    skotiqDataDirEnv,
+    summary: 'The folder for settings, logs, catalogs and the database.',
+  ),
+  databaseDir(
+    pairingDatabaseDirEnv,
+    summary: 'The folder for the database alone (overrides the data folder).',
+  ),
+  allowMultipleInstances(
+    skotiqAllowMultipleInstancesEnv,
+    summary: 'Start even when another Skotiq holds the database.',
+  ),
+  browseRoots(
+    'SKOTIQ_BROWSE_ROOTS',
+    summary:
+        'Host: extra folders remote clients may browse, as label=path pairs '
+        'separated by ";".',
+  ),
+  frameTiming(
+    'SKOTIQ_FRAME_TIMING',
+    summary: 'Set to 1 to print frame timing every few seconds.',
+  ),
+  frameTargetHz(
+    'SKOTIQ_FRAME_TARGET_HZ',
+    summary: 'The display rate the frame timing measures against.',
+  ),
+  frameTimingJsonl(
+    'SKOTIQ_FRAME_TIMING_JSONL',
+    summary: 'A file that receives every frame timing as JSON lines.',
   );
 
   const LaunchVariable(this.env, {required this.summary});

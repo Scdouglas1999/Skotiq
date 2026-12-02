@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:skotiq_desktop/launch_arguments.dart' show LaunchVariable;
 
 /// A reading of `PaintingBinding.instance.imageCache` at report time.
 ///
@@ -59,17 +60,17 @@ Future<void> Function() startFrameTimingProbe({
   bool? enabled,
   String? rawTimingsPath,
 }) {
-  final armed = enabled ?? Platform.environment['SKOTIQ_FRAME_TIMING'] == '1';
+  final armed = enabled ?? LaunchVariable.frameTiming.environmentValue() == '1';
   if (!armed) {
     return () async {};
   }
 
   final clock = Stopwatch()..start();
   final targetHz = _validHz(
-    double.tryParse(Platform.environment['SKOTIQ_FRAME_TARGET_HZ'] ?? ''),
+    double.tryParse(LaunchVariable.frameTargetHz.environmentValue() ?? ''),
   );
   final rawPath =
-      rawTimingsPath ?? Platform.environment['SKOTIQ_FRAME_TIMING_JSONL'];
+      rawTimingsPath ?? LaunchVariable.frameTimingJsonl.environmentValue();
   final rawOutput = rawPath == null || rawPath.isEmpty
       ? null
       : _RawTimingOutput(rawPath, emit);
