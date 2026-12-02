@@ -83,6 +83,12 @@ void main() {
     final fields = find.byType(TextField);
     expect(fields, findsNWidgets(2));
     await tester.enterText(fields.at(1), '');
+    // The dialog's confirm is primary, its dismissal ghost.
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Save'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
     await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 

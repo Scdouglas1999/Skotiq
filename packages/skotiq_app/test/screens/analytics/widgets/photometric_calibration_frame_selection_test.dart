@@ -156,5 +156,31 @@ void main() {
         find.textContaining('Could not load imaging sessions'), findsOneWidget);
     expect(find.textContaining('No imaging sessions found'), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry').last)
+          .variant,
+      ButtonVariant.secondary,
+    );
+  });
+
+  testWidgets('a frame load failure offers a secondary Retry', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        sessions: Stream.value([_session(1, 'Original night')]),
+        frames: (_) => throw StateError('frames offline'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Error loading images'), findsOneWidget);
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+          .variant,
+      ButtonVariant.secondary,
+    );
   });
 }

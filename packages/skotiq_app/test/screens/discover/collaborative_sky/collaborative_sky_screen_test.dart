@@ -193,6 +193,13 @@ void main() {
     expect(find.text('Join session'), findsNothing);
     expect(find.text('Leave'), findsNothing);
 
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+          .variant,
+      ButtonVariant.secondary,
+    );
     await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -219,5 +226,16 @@ void main() {
     expect(find.text('Leave'), findsOneWidget);
     expect(find.text('Join session'), findsNothing);
     expect(databaseReads, 0);
+
+    // Leaving asks first: the confirm is primary, its dismissal ghost.
+    await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Leave'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel').last);
+    await tester.pumpAndSettle();
   });
 }

@@ -184,6 +184,23 @@ void main() {
       find.widgetWithText(SkotiqButton, 'Force release'),
       findsOneWidget,
     );
+
+    // Forcing a release asks first: the confirm is primary, its dismissal
+    // ghost.
+    await tester.ensureVisible(
+      find.widgetWithText(SkotiqButton, 'Force release'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Force release'));
+    await tester.pumpAndSettle();
+    expect(find.text('Force release panel?'), findsOneWidget);
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Force release'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel').last);
+    await tester.pumpAndSettle();
     await disposeScreen(tester);
   });
 
