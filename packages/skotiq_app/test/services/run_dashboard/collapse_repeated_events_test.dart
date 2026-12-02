@@ -53,10 +53,10 @@ void main() {
       ev(4, 'Guider disconnected'),
       ev(3, 'Guider disconnected'),
       ev(2, 'Guider disconnected'),
-      ev(1, 'Device error', category: 'Equipment', message: 'Mount lost'),
+      ev(1, 'Mount error', category: 'Equipment', message: 'Mount lost'),
     ]).take(5).toList();
     expect(collapsed, hasLength(2));
-    expect(collapsed.last.title, 'Device error',
+    expect(collapsed.last.title, 'Mount error',
         reason: 'the event naming the real cause must not be evicted');
   });
 
@@ -73,8 +73,8 @@ void main() {
 
   test('same title but different detail or severity does not collapse', () {
     final byMessage = collapseRepeatedEvents([
-      ev(2, 'Device error', message: 'Mount lost'),
-      ev(1, 'Device error', message: 'Camera lost'),
+      ev(2, 'Mount error', message: 'Mount lost'),
+      ev(1, 'Mount error', message: 'Camera lost'),
     ]);
     expect(byMessage, hasLength(2),
         reason: 'different details are different information');
