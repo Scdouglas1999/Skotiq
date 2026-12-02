@@ -270,7 +270,15 @@ impl GuiderOps for ReplayRig {
     ) -> DeviceResult<skotiq_sequencer::GuiderStart> {
         self.record("guider_start");
         *self.guider.lock().unwrap() = Guider::Resuming(std::time::Instant::now());
-        Ok(skotiq_sequencer::GuiderStart::Settled)
+        match self.lock_after {
+            Some(delay) => {
+                tokio::time::sleep(delay).await;
+                Ok(skotiq_sequencer::GuiderStart::Settled)
+            }
+            None => Err(skotiq_sequencer::DeviceError::Timeout(
+                "The guider never resumed guiding".into(),
+            )),
+        }
     }
     async fn guider_stop(&self) -> DeviceResult<()> {
         self.record("guider_stop");

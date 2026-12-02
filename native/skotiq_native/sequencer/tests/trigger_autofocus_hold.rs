@@ -19,6 +19,7 @@ struct DeadGuiderRig {
     inner: NullDeviceOps,
     calls: Mutex<Vec<String>>,
     guiding: AtomicBool,
+    loses_star_after_restart: bool,
     /// How long a focuser position read takes, in milliseconds. Zero answers
     /// at once; a real focuser answers over USB or ASCOM in tens to hundreds.
     focuser_read_ms: std::sync::atomic::AtomicU64,
@@ -30,6 +31,7 @@ impl DeadGuiderRig {
             inner: NullDeviceOps,
             calls: Mutex::new(Vec::new()),
             guiding: AtomicBool::new(true),
+            loses_star_after_restart: false,
             focuser_read_ms: std::sync::atomic::AtomicU64::new(0),
         }
     }
@@ -167,7 +169,15 @@ impl GuiderOps for DeadGuiderRig {
         _sto: f64,
     ) -> DeviceResult<skotiq_sequencer::GuiderStart> {
         self.record("guider_start");
-        Ok(skotiq_sequencer::GuiderStart::Settled)
+        if self.loses_star_after_restart {
+            // The star is held outside the settle bar when the restart answers
+            // and lost before the next status read.
+            Ok(skotiq_sequencer::GuiderStart::HeldWithoutSettling { rms_pixels: None })
+        } else {
+            Err(skotiq_sequencer::DeviceError::Timeout(
+                "The guider never resumed guiding".into(),
+            ))
+        }
     }
     async fn guider_stop(&self) -> DeviceResult<()> {
         self.record("guider_stop");
@@ -620,7 +630,10 @@ async fn no_light_starts_after_a_trigger_autofocus_leaves_the_guider_dead() {
 /// ran its full two minutes first, holding the operator's Stop the whole time.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn stopping_while_the_guider_is_awaited_after_a_sweep_is_prompt() {
-    let rig = Arc::new(DeadGuiderRig::new());
+    let rig = Arc::new(DeadGuiderRig {
+        loses_star_after_restart: true,
+        ..DeadGuiderRig::new()
+    });
     let mut run = Run::start(rig.clone(), 0.01).await;
     run.wait_for_guider_polls().await;
     run.executor
@@ -633,7 +646,17 @@ async fn stopping_while_the_guider_is_awaited_after_a_sweep_is_prompt() {
         || rig.calls().iter().any(|c| c == "guider_start"),
     )
     .await;
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    wait_until(
+        Duration::from_secs(10),
+        "the sweep never waited for the unsettled guider after restart",
+        || {
+            rig.calls()
+                .split(|call| call == "guider_start")
+                .next_back()
+                .is_some_and(|after| after.iter().any(|call| call == "guider_get_status->false"))
+        },
+    )
+    .await;
 
     let started = std::time::Instant::now();
     let stopped = tokio::time::timeout(Duration::from_secs(60), run.executor.stop()).await;
