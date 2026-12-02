@@ -568,10 +568,8 @@ void main() {
       );
     });
 
-    // One frame carries two HFRs: this header (the median of the brightest half
-    // of the detected stars) and `captured_images.hfr` (the mean over every
-    // detected star), which is what the session report and the reject threshold
-    // read. The number therefore travels with the name of its measurement.
+    // The header's HFR is the frame's one shape measurement, the number the
+    // grader judges; it travels with the name of that measurement.
     test('the frame HFR header names which measurement it carries', () async {
       container.dispose();
       container = ProviderContainer(

@@ -272,22 +272,25 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
     }
   }
 
-  /// The body as a send would show it: the variables this category's built-in
-  /// message uses and the clock variables carry their catalog examples, every
-  /// other one shows as `${name?}`.
+  /// The body as a send would show it: a variable this category's built-in
+  /// message uses, or a clock variable, shows its catalog example (or its
+  /// name in angle brackets when the catalog has none); every other one shows
+  /// as `${name?}`.
   String _previewBody() {
     final tpl = _bodyTemplateController.text.trim();
     if (tpl.isEmpty) return 'the default message';
     final defaults = NotificationPresentation.of(widget.category);
     final builtIn = '${defaults.title}\n${defaults.body}';
-    bool usedByBuiltIn(String name) =>
-        builtIn.contains('\${$name}') || builtIn.contains('\${$name:');
-    final preview = previewInterpolation(
+    final examples = {for (final v in interpolationCatalog) v.name: v.example};
+    final preview = renderInterpolation(
       tpl,
-      catalog: [
-        for (final v in interpolationCatalog)
-          if (v.name.startsWith('time.') || usedByBuiltIn(v.name)) v,
-      ],
+      valueOf: (name) {
+        final filled = name.startsWith('time.') ||
+            builtIn.contains('\${$name}') ||
+            builtIn.contains('\${$name:');
+        return filled ? examples[name] ?? '<$name>' : null;
+      },
+      unformatted: (value, spec) => value,
     );
     if (!preview.contains('?}')) return preview;
     return '$preview. A variable shown as \${name?} is not in this event\'s '

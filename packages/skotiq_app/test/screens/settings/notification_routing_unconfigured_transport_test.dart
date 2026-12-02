@@ -119,6 +119,25 @@ void main() {
     );
   });
 
+  testWidgets('the message preview fills what the built-in message uses',
+      (tester) async {
+    final handle = await _pump(tester);
+    addTearDown(handle.container.dispose);
+
+    await _openEditor(tester, 'Weather unsafe');
+    final message = find
+        .descendant(
+          of: find.byType(SkotiqDialog),
+          matching: find.byType(TextField),
+        )
+        .last;
+    await tester.enterText(message, r'Closing: ${weather.reason}');
+    await tester.pump();
+
+    expect(find.textContaining('Closing: <weather.reason>'), findsOneWidget);
+    expect(find.textContaining('may leave it unfilled'), findsNothing);
+  });
+
   testWidgets('selecting an unconfigured transport says it will not reach you',
       (tester) async {
     final handle = await _pump(tester);
