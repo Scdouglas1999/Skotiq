@@ -163,7 +163,7 @@
   "hardwareNoDevice": {
     "core": {
       "category": "hardware",
-      "message": "Hardware error:  - shutter jam",
+      "message": "Hardware error: shutter jam",
       "userMessage": "Hardware error: shutter jam",
       "reason": "shutter jam",
       "isRecoverable": true,
@@ -301,7 +301,7 @@
   "invalidDeviceIdEmpty": {
     "core": {
       "category": "validation",
-      "message": "Invalid device ID:  - Invalid INDI device ID format",
+      "message": "Invalid device ID: Invalid INDI device ID format",
       "userMessage": "Invalid INDI device ID format",
       "reason": "Invalid INDI device ID format",
       "isRecoverable": false,

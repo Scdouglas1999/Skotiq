@@ -45,13 +45,12 @@ typedef _BridgeErrorTexts = ({SkotiqError core, String sentence, String shown});
 /// and the sentence it is told in. A rewording lands here.
 _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
   final bridge.SkotiqError(:kind, :message, :retryable) = error;
-  // The device the failure concerns; null where the driver named none. The
-  // technical text keeps the Rust rendering, which writes an absent id as
-  // empty.
+  // The device the failure concerns; null where the driver named none.
   final id = error.deviceId == null || error.deviceId!.isEmpty
       ? null
       : error.deviceId;
-  final deviceId = id ?? '';
+  // `<id> - ` before the driver's words in the technical text.
+  final idDash = id == null ? '' : '$id - ';
   _BridgeErrorTexts told(SkotiqError core, String sentence) =>
       (core: core, sentence: sentence, shown: sentence);
   // A kind whose published sentence is only the driver's payload (often a
@@ -113,7 +112,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     bridge.ErrorKind.connectionFailed => told(
       core(
         connection,
-        'Device connection failed: $deviceId - $message',
+        'Device connection failed: $idDash$message',
         shouldReconnect: true,
         withDevice: true,
         reason: message,
@@ -137,7 +136,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     bridge.ErrorKind.disconnected => told(
       core(
         connection,
-        'Device disconnected unexpectedly: $deviceId - $message',
+        'Device disconnected unexpectedly: $idDash$message',
         shouldReconnect: true,
         withDevice: true,
         reason: message,
@@ -149,7 +148,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     bridge.ErrorKind.hardware => told(
       core(
         BackendErrorCategory.hardware,
-        'Hardware error: $deviceId - $message',
+        'Hardware error: $idDash$message',
         withDevice: true,
         reason: message,
       ),
@@ -186,7 +185,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     bridge.ErrorKind.invalidDeviceId => told(
       core(
         validation,
-        'Invalid device ID: $deviceId - $message',
+        'Invalid device ID: $idDash$message',
         withDevice: true,
         reason: message,
       ),
@@ -195,7 +194,9 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     bridge.ErrorKind.notSupported => payloadOnly(
       core(
         BackendErrorCategory.unsupported,
-        'Operation not supported: $message on device $deviceId',
+        id == null
+            ? 'Operation not supported: $message'
+            : 'Operation not supported: $message on device $id',
         withDevice: true,
         reason: id == null
             ? 'Not supported: $message'
@@ -209,7 +210,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     bridge.ErrorKind.busy => told(
       core(
         busy,
-        'Device busy: $deviceId - $message',
+        'Device busy: $idDash$message',
         withDevice: true,
         reason: id == null
             ? 'The device is busy with $message'
@@ -248,7 +249,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     bridge.ErrorKind.exposureFailed => driverSentence(
       core(
         imaging,
-        'Exposure failed: $deviceId - $message',
+        'Exposure failed: $idDash$message',
         withDevice: true,
         reason: message,
       ),
