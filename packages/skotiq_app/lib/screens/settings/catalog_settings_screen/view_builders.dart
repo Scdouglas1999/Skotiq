@@ -27,13 +27,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           const SizedBox(height: SkotiqTokens.spaceLg),
         ],
 
-        if (_isDownloading && !_isDeleting) ...[
-          _buildDownloadProgress(context),
-          const SizedBox(height: 32),
-        ],
-
-        // A linked client keeps catalogs of its own for name lookups; the
-        // imaging computer keeps the ones its solving and annotation read.
         if (linked) ...[
           const MachineSectionHeader(
             SettingsMachine.imagingComputer,
@@ -49,7 +42,11 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           ),
         ],
 
-        // Star catalog card
+        if (_isDownloading && !_isDeleting) ...[
+          _buildDownloadProgress(context),
+          const SizedBox(height: 32),
+        ],
+
         _buildCatalogCard(
           context: context,
           title: CatalogsRows.hygStarDatabase.title,
@@ -60,15 +57,10 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           catalog: SkyCatalog.stars,
           icon: SkotiqIcons.star,
           usedFor: 'Draws the star field in the planetarium and finder.',
-          // The version the resolver would actually download, not a literal
-          // that has to be remembered when the asset rolls. A hardcoded '4.2'
-          // here outlived the move to hyg_v44 and made the newest fetchable
-          // catalog advertise an update to a version the app cannot get.
           latestVersion: SkyCatalog.stars.version,
         ),
         const SizedBox(height: 16),
 
-        // DSO catalog card
         _buildCatalogCard(
           context: context,
           title: CatalogsRows.openngc.title,
@@ -89,11 +81,9 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         _buildAnnotationCatalogSection(context),
         const SizedBox(height: 32),
 
-        // Deep-star tier (downloadable Tycho-2 / Gaia subset).
         const DeepStarCatalogCard(),
         const SizedBox(height: 16),
 
-        // Live MPC / TLE element refresh.
         const ElementRefreshCard(),
         const SizedBox(height: 32),
 
@@ -117,8 +107,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
 
   Widget _buildDownloadProgress(BuildContext context) {
     final colors = context.skotiqColors;
-    final isNetworkDownload =
-        CatalogManager.instance.activeDownloads.isNotEmpty;
+    final isNetworkDownload = _manager.activeDownloads.isNotEmpty;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -148,7 +137,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
               ),
               // Cancellation only applies to a real network download in flight
               // (imports are atomic and finish immediately).
-              if (CatalogManager.instance.activeDownloads.isNotEmpty)
+              if (_manager.activeDownloads.isNotEmpty)
                 SkotiqButton(
                   onPressed: _cancelRequested ? null : _requestCancelDownload,
                   icon: SkotiqIcons.close,
@@ -195,12 +184,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
             ),
           ),
           const SizedBox(height: 16),
-          // There is ONE dataset. The three-tier selector that stood here —
-          // Essential / Standard / Complete, each with its own size, star count
-          // and "Stars: mag <= x.x" — downloaded the same two files whichever
-          // was chosen, so two installs into an empty catalog directory
-          // produced byte-identical files the card then described with
-          // different depths. Say what arrives, once.
           Text(
             'One download installs both catalogs:',
             style: SkotiqTypography.bodySm.copyWith(
@@ -401,8 +384,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                   label: 'Size',
                   value: _formatBytes(_annotationStatus!.sizeBytes),
                 ),
-                // No "Package" chip here either — see the note on the shared
-                // installed-catalog card in card_builders.dart.
                 if (_annotationStatus!.installedAt != null)
                   _buildStatusChip(
                     context: context,
@@ -452,7 +433,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
               ),
             ),
             const SizedBox(height: 12),
-            // Optional manual import
             Align(
               alignment: Alignment.centerLeft,
               child: SkotiqButton(
