@@ -417,6 +417,8 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
                           ? 'nightSessionCheckWeatherSafe'
                           : 'nightSessionCheckWeatherUnsafe',
                 ),
+                actionKey: safe == false ? 'nightSessionActionSettings' : null,
+                destination: safe == false ? _weather : null,
               ),
       );
     case ConditionsSource.internet:
