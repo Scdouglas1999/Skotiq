@@ -136,11 +136,14 @@ class SequenceDuplicateRequest {
 
   Map<String, Object?> toJson() => {'newName': ?newName, 'name': ?name};
 
-  factory SequenceDuplicateRequest.fromBody(RequestBody body) =>
-      SequenceDuplicateRequest(
-        newName: body.optionalString('newName'),
-        name: body.optionalString('name'),
-      );
+  /// [name] is read only when [newName] is absent.
+  factory SequenceDuplicateRequest.fromBody(RequestBody body) {
+    final newName = body.optionalString('newName');
+    return SequenceDuplicateRequest(
+      newName: newName,
+      name: newName == null ? body.optionalString('name') : null,
+    );
+  }
 }
 
 /// `AnalyticsApi.endSession`: how the session ended, a `SessionStatus` token

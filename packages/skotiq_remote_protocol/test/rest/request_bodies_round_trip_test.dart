@@ -812,7 +812,12 @@ void main() {
         (v) => v.toJson(),
       );
       expectRoundTrip(
-        const SequenceDuplicateRequest(newName: 'x', name: 'x').toJson(),
+        const SequenceDuplicateRequest(newName: 'x').toJson(),
+        SequenceDuplicateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const SequenceDuplicateRequest(name: 'x').toJson(),
         SequenceDuplicateRequest.fromBody,
         (v) => v.toJson(),
       );
@@ -1017,6 +1022,18 @@ void main() {
       const BackupRestoreRequest(id: 'x', mode: 'x').toJson(),
       BackupRestoreRequest.fromBody,
       (v) => v.toJson(),
+    );
+  });
+
+  test('a sequence copy reads name only when newName is absent', () {
+    final named = SequenceDuplicateRequest.fromBody(
+      RequestBody({'newName': 'A', 'name': 5}),
+    );
+    expect(named.newName, 'A');
+    expect(named.name, isNull);
+    expect(
+      SequenceDuplicateRequest.fromBody(RequestBody({'name': 'B'})).name,
+      'B',
     );
   });
 
