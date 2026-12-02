@@ -341,3 +341,83 @@ DateTime? _parseDate(Object? raw) {
   if (raw is num) return DateTime.fromMillisecondsSinceEpoch(raw.toInt());
   return null;
 }
+
+/// One group of captured calibration frames waiting for a master
+/// (`GET /api/calibration-library/backlog`).
+class RemoteCalibrationBacklogGroup {
+  /// Identifies the group across reads.
+  final String key;
+
+  /// `dark`, `bias` or `flat`.
+  final String kind;
+  final String? filter;
+  final int? gain;
+  final int? offset;
+  final int binX;
+  final int binY;
+
+  /// The observing night the frames belong to, as `YYYY-MM-DD`.
+  final String night;
+  final DateTime lastCapturedAt;
+  final List<int> frameIds;
+
+  /// Whether the host can build a master from the group now.
+  final bool buildable;
+
+  /// Frames whose files the host can no longer find.
+  final int missingFiles;
+
+  /// Whether the group is set to build at night end.
+  final bool scheduled;
+
+  const RemoteCalibrationBacklogGroup({
+    required this.key,
+    required this.kind,
+    required this.filter,
+    required this.gain,
+    required this.offset,
+    required this.binX,
+    required this.binY,
+    required this.night,
+    required this.lastCapturedAt,
+    required this.frameIds,
+    required this.buildable,
+    required this.missingFiles,
+    required this.scheduled,
+  });
+
+  factory RemoteCalibrationBacklogGroup.fromJson(Map<String, dynamic> json) =>
+      RemoteCalibrationBacklogGroup(
+        key: json['key'] as String,
+        kind: json['kind'] as String,
+        filter: json['filter'] as String?,
+        gain: (json['gain'] as num?)?.toInt(),
+        offset: (json['offset'] as num?)?.toInt(),
+        binX: (json['binX'] as num).toInt(),
+        binY: (json['binY'] as num).toInt(),
+        night: json['night'] as String,
+        lastCapturedAt: parseWireTime(json['lastCapturedAt'] as String),
+        frameIds: [
+          for (final id in json['frameIds'] as List) (id as num).toInt(),
+        ],
+        buildable: json['buildable'] as bool,
+        missingFiles: (json['missingFiles'] as num).toInt(),
+        scheduled: json['scheduled'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'key': key,
+    'kind': kind,
+    'filter': filter,
+    'gain': gain,
+    'offset': offset,
+    'binX': binX,
+    'binY': binY,
+    'night': night,
+    'lastCapturedAt': lastCapturedAt.toWireTime(),
+    'frameIds': frameIds,
+    'buildable': buildable,
+    'missingFiles': missingFiles,
+    'scheduled': scheduled,
+  };
+}

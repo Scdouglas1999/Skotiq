@@ -71,21 +71,21 @@ class CalibrationLibraryHandlers implements RouteSource {
     return jsonOk({
       'groups': [
         for (final group in await backlog.pending())
-          {
-            'key': group.key,
-            'kind': group.kind.name,
-            'filter': group.filter,
-            'gain': group.gain,
-            'offset': group.offset,
-            'binX': group.binX,
-            'binY': group.binY,
-            'night': group.night,
-            'lastCapturedAt': group.lastCapturedAt.toWireTime(),
-            'frameIds': group.frames.map((f) => f.id).toList(),
-            'buildable': group.buildable,
-            'missingFiles': group.missingFiles,
-            'scheduled': scheduled.containsKey(group.key),
-          },
+          RemoteCalibrationBacklogGroup(
+            key: group.key,
+            kind: group.kind.name,
+            filter: group.filter,
+            gain: group.gain,
+            offset: group.offset,
+            binX: group.binX,
+            binY: group.binY,
+            night: group.night,
+            lastCapturedAt: group.lastCapturedAt,
+            frameIds: [for (final f in group.frames) f.id],
+            buildable: group.buildable,
+            missingFiles: group.missingFiles,
+            scheduled: scheduled.containsKey(group.key),
+          ).toJson(),
       ],
     });
   }

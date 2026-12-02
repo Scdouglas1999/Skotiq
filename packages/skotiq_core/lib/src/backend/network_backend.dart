@@ -73,6 +73,7 @@ import 'package:skotiq_remote_protocol/client.dart'
     show TailnetDetector, getHostInfo;
 import 'package:skotiq_remote_protocol/codec.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart';
 import 'package:path/path.dart' as p;
 import '../models/settings/app_settings.dart' as models;
 import '../settings/app_settings_codec.dart';
