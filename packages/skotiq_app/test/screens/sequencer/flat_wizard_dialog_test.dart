@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/flat_wizard_dialog.dart';
+import 'package:skotiq_app/widgets/flat_frame_count_input.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
@@ -343,5 +344,56 @@ void main() {
 
     expect(chip('Flat panel').selected, isTrue);
     expect(find.textContaining('Closes the cover'), findsOneWidget);
+  });
+
+  testWidgets('the dialog takes the Flat Wizard screen\'s ranges',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: [
+        flatExposureStepsProvider.overrideWithValue(
+          const PinnedFlatExposureSteps(),
+        ),
+        inMemoryDatabaseOverride(),
+        cameraStateProvider.overrideWith(_ConnectedCameraNotifier.new),
+        profileFiltersProvider.overrideWithValue(const []),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(currentSequenceProvider.notifier)
+        .createSequence(name: 'Ranges');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: FlatWizardDialog()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final target = tester.widget<Slider>(find.byType(Slider));
+    expect(target.min, FlatWizardLimits.histogramTargetPercent.min);
+    expect(target.max, FlatWizardLimits.histogramTargetPercent.max);
+
+    final frames = find.descendant(
+      of: find.byKey(const ValueKey('flat-dialog-frames-per-filter')),
+      matching: find.byType(EditableText),
+    );
+    await tester.ensureVisible(frames);
+    await tester.enterText(frames, '250');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.text('250'), findsWidgets);
+
+    final field = tester.widget<FlatFrameCountInput>(
+      find.byKey(const ValueKey('flat-dialog-frames-per-filter')),
+    );
+    expect(field.minValue, FlatWizardLimits.minFrameCount);
+    expect(field.maxValue, FlatWizardLimits.maxFrameCount);
   });
 }

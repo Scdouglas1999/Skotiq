@@ -8,6 +8,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../widgets/flat_frame_count_input.dart';
 import '../../../widgets/profile_editor_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 
@@ -724,9 +725,11 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
         ),
         Slider(
           value: _targetPercent,
-          min: 20,
-          max: 80,
-          divisions: 60,
+          min: FlatWizardLimits.histogramTargetPercent.min,
+          max: FlatWizardLimits.histogramTargetPercent.max,
+          divisions: (FlatWizardLimits.histogramTargetPercent.max -
+                  FlatWizardLimits.histogramTargetPercent.min)
+              .round(),
           onChanged: _isCalculating
               ? null
               : (value) =>
@@ -892,31 +895,14 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
   }
 
   Widget _buildFramesPerFilterControl(SkotiqColors colors) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            const Text('Frames per filter'),
-            const Spacer(),
-            Text(
-              '$_framesPerFilter',
-              style: TextStyle(
-                color: colors.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        Slider(
-          value: _framesPerFilter.toDouble(),
-          min: 1,
-          max: 100,
-          divisions: 99,
-          onChanged: _isCalculating
-              ? null
-              : (value) => setState(() => _framesPerFilter = value.round()),
-          activeColor: colors.primary,
+        const Expanded(child: Text('Frames per filter')),
+        FlatFrameCountInput(
+          key: const ValueKey('flat-dialog-frames-per-filter'),
+          value: _framesPerFilter,
+          enabled: !_isCalculating,
+          onChanged: (value) => setState(() => _framesPerFilter = value),
         ),
       ],
     );

@@ -18,12 +18,14 @@ class FlatFrameCountInput extends StatefulWidget {
     this.maxValue = FlatWizardLimits.maxFrameCount,
     this.fewerTooltip = 'One fewer frame',
     this.moreTooltip = 'One more frame',
+    this.enabled = true,
   });
 
   final int minValue;
   final int maxValue;
   final String fewerTooltip;
   final String moreTooltip;
+  final bool enabled;
 
   @override
   State<FlatFrameCountInput> createState() => _FlatFrameCountInputState();
@@ -100,7 +102,9 @@ class _FlatFrameCountInputState extends State<FlatFrameCountInput> {
           icon: LucideIcons.minus,
           tooltip: widget.fewerTooltip,
           size: IconButtonSize.sm,
-          onPressed: widget.value > widget.minValue ? () => _step(-1) : null,
+          onPressed: widget.enabled && widget.value > widget.minValue
+              ? () => _step(-1)
+              : null,
         ),
         const SizedBox(width: SkotiqTokens.spaceXs),
         // Flexible: a form row's control column narrows to 72 px on a phone.
@@ -114,6 +118,7 @@ class _FlatFrameCountInputState extends State<FlatFrameCountInput> {
               child: SkotiqTextField(
                 controller: _controller,
                 focusNode: _focusNode,
+                enabled: widget.enabled,
                 textAlign: TextAlign.center,
                 keyboardType: TextInputType.number,
                 dense: true,
@@ -132,7 +137,9 @@ class _FlatFrameCountInputState extends State<FlatFrameCountInput> {
           icon: LucideIcons.plus,
           tooltip: widget.moreTooltip,
           size: IconButtonSize.sm,
-          onPressed: widget.value < widget.maxValue ? () => _step(1) : null,
+          onPressed: widget.enabled && widget.value < widget.maxValue
+              ? () => _step(1)
+              : null,
         ),
       ],
     );
