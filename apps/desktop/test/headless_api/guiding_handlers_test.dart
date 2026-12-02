@@ -49,10 +49,11 @@ void main() {
     late GuidingHandlers handlers;
 
     setUp(() {
-      container = ProviderContainer(
-        overrides: [guideSettleProvider.overrideWithValue(_savedSettle)],
+      container = ProviderContainer();
+      handlers = GuidingHandlers(
+        container,
+        savedSettle: () async => _savedSettle,
       );
-      handlers = GuidingHandlers(container);
     });
 
     tearDown(() {
@@ -153,8 +154,11 @@ void main() {
           ],
         );
         addTearDown(hostContainer.dispose);
-        final response = await GuidingHandlers(hostContainer)
-            .handleGuiderGetStatus(
+        final response =
+            await GuidingHandlers(
+              hostContainer,
+              savedSettle: () async => _savedSettle,
+            ).handleGuiderGetStatus(
               Request('GET', Uri.parse('http://localhost/api/guider/status')),
             );
         final body = jsonDecode(await response.readAsString()) as Map;
@@ -188,8 +192,11 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final response = await GuidingHandlers(hostContainer)
-          .handleGuiderGetStatus(
+      final response =
+          await GuidingHandlers(
+            hostContainer,
+            savedSettle: () async => _savedSettle,
+          ).handleGuiderGetStatus(
             Request('GET', Uri.parse('http://localhost/api/guider/status')),
           );
       final body = jsonDecode(await response.readAsString()) as Map;
@@ -229,7 +236,10 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final handlers = GuidingHandlers(hostContainer);
+      final handlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
 
       final status =
           jsonDecode(
@@ -288,12 +298,14 @@ void main() {
             backendProvider.overrideWith(
               (ref) => _FixedBackendNotifier(ref, backend),
             ),
-            guideSettleProvider.overrideWithValue(_savedSettle),
           ],
         );
         addTearDown(hostContainer.dispose);
 
-        final handlers = GuidingHandlers(hostContainer);
+        final handlers = GuidingHandlers(
+          hostContainer,
+          savedSettle: () async => _savedSettle,
+        );
         final response =
             await errorTranslationMiddleware(
               logError: (_, {fields}) {},
@@ -330,7 +342,10 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final handlers = GuidingHandlers(hostContainer);
+      final handlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
 
       for (final paused in [true, false]) {
         final response = await handlers.handleGuiderSetPaused(
@@ -381,7 +396,10 @@ void main() {
         ],
       );
       addTearDown(hostContainer.dispose);
-      final hostHandlers = GuidingHandlers(hostContainer);
+      final hostHandlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
 
       final response = await hostHandlers.handlePhd2Connect(
         Request(
@@ -433,11 +451,13 @@ void main() {
           backendProvider.overrideWith(
             (ref) => _FixedBackendNotifier(ref, backend),
           ),
-          guideSettleProvider.overrideWithValue(_savedSettle),
         ],
       );
       addTearDown(hostContainer.dispose);
-      final hostHandlers = GuidingHandlers(hostContainer);
+      final hostHandlers = GuidingHandlers(
+        hostContainer,
+        savedSettle: () async => _savedSettle,
+      );
       final start = hostHandlers.handleGuiderStartGuiding(
         Request(
           'POST',
@@ -492,11 +512,13 @@ void main() {
             backendProvider.overrideWith(
               (ref) => _FixedBackendNotifier(ref, backend),
             ),
-            guideSettleProvider.overrideWithValue(_savedSettle),
           ],
         );
         addTearDown(hostContainer.dispose);
-        hostHandlers = GuidingHandlers(hostContainer);
+        hostHandlers = GuidingHandlers(
+          hostContainer,
+          savedSettle: () async => _savedSettle,
+        );
       });
 
       test('start guiding', () async {
@@ -559,7 +581,10 @@ void main() {
           ),
         ],
       );
-      handlers = GuidingHandlers(container);
+      handlers = GuidingHandlers(
+        container,
+        savedSettle: () async => _savedSettle,
+      );
     });
 
     tearDown(() => container.dispose());
@@ -694,7 +719,10 @@ void main() {
           ),
         ],
       );
-      handlers = GuidingHandlers(container);
+      handlers = GuidingHandlers(
+        container,
+        savedSettle: () async => _savedSettle,
+      );
     });
 
     tearDown(() => container.dispose());
