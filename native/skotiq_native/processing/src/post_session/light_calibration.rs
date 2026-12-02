@@ -13,7 +13,7 @@
 //! (the Dart calibration selection); this rule applies them.
 
 use crate::post_session::args::CalibrationArgs;
-use crate::post_session::calibration_report::DARK_MAX_EXPOSURE_FRACTION;
+use crate::post_session::calibration_report::dark_is_of_light_exposure;
 use crate::post_session::master_cards::fits_header_of;
 use crate::post_session::masters::flat_pedestal_state;
 use skotiq_imaging::calibration::{
@@ -209,10 +209,7 @@ impl LightCalibration {
         else {
             return Ok(1.0);
         };
-        if dark_s <= 0.0
-            || light_s <= 0.0
-            || (light_s / dark_s - 1.0).abs() <= DARK_MAX_EXPOSURE_FRACTION
-        {
+        if dark_s <= 0.0 || light_s <= 0.0 || dark_is_of_light_exposure(light_s, dark_s) {
             return Ok(1.0);
         }
         if self.bias.is_none() {

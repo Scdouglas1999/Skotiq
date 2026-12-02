@@ -30,9 +30,9 @@ class DarkSelection {
 
 /// How far a dark's exposure may be from the lights', as a fraction of
 /// theirs, and still be of the lights' exposure. The native light
-/// calibration uses the same fraction: it scales a dark further away to the
-/// lights' exposure, which needs a bias to tell the dark's thermal signal
-/// from its pedestal.
+/// calibration applies the same rule (`test_fixtures/dark_exposure_match_cases.json`):
+/// it scales a dark further away to the lights' exposure, which needs a bias
+/// to tell the dark's thermal signal from its pedestal.
 const darkExposureFraction = 0.01;
 
 /// The dark and bias handed to the light calibration for a set of lights.

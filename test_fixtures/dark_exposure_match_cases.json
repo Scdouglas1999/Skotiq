@@ -1,0 +1,15 @@
+{
+  "comment": "When a dark is of the lights' exposure: the dark's exposure is within `fraction` of the light's (|dark - light| <= fraction * light). Such a dark is subtracted as it is; any other is scaled to the light's exposure with a bias. Shared by the Dart dark selection (skotiq_core calibration_selection.dart) and the native light calibration (processing post_session); both tests read this file.",
+  "fraction": 0.01,
+  "cases": [
+    {"light_s": 100.0, "dark_s": 100.0, "same": true},
+    {"light_s": 100.0, "dark_s": 99.0, "same": true},
+    {"light_s": 100.0, "dark_s": 101.0, "same": true},
+    {"light_s": 60.0, "dark_s": 60.5, "same": true},
+    {"light_s": 300.0, "dark_s": 297.5, "same": true},
+    {"light_s": 0.5, "dark_s": 0.504, "same": true},
+    {"light_s": 100.0, "dark_s": 98.0, "same": false},
+    {"light_s": 10.0, "dark_s": 10.4, "same": false},
+    {"light_s": 120.0, "dark_s": 180.0, "same": false}
+  ]
+}
