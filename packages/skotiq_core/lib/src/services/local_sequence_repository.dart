@@ -7,6 +7,7 @@ import '../database/daos/sequence_runs_dao.dart';
 import '../database/daos/sequence_versions_dao.dart';
 import '../database/daos/sequences_dao.dart';
 import 'sequence_rollup.dart' show sequenceRollupSecs;
+import 'sequence_time_estimator.dart';
 import '../models/sequence/sequence_models.dart';
 import '../utils/json_validation.dart';
 import 'sequence_file_service.dart';
@@ -16,21 +17,39 @@ import 'sequence_repository.dart';
 final class LocalSequenceRepository implements SequenceRepository {
   /// [runsDao], [versionsDao] and [fileService] are needed only by the run
   /// diff and the version history, which throw a [StateError] without them;
-  /// the provider passes all four.
+  /// the provider passes all four. [estimator] times a saved plan for its
+  /// library card; the provider passes the Builder's own, so the card and the
+  /// Builder show one figure.
   LocalSequenceRepository(
     SequencesDao dao, {
     SequenceRunsDao? runsDao,
     SequenceVersionsDao? versionsDao,
     SequenceFileService? fileService,
+    SequenceTimeEstimator Function() estimator = _defaultEstimator,
   }) : _dao = dao,
        _runsDao = runsDao,
        _versionsDao = versionsDao,
-       _fileService = fileService;
+       _fileService = fileService,
+       _estimator = estimator;
 
   final SequencesDao _dao;
   final SequenceRunsDao? _runsDao;
   final SequenceVersionsDao? _versionsDao;
   final SequenceFileService? _fileService;
+  final SequenceTimeEstimator Function() _estimator;
+
+  static SequenceTimeEstimator _defaultEstimator() =>
+      const SequenceTimeEstimator();
+
+  /// The saved plan's length for the library card, by the Builder's estimate.
+  int _estimatedMinutes(Sequence sequence) =>
+      (sequenceRollupSecs(
+                sequence,
+                estimator: _estimator(),
+                now: DateTime.now(),
+              ) /
+              60)
+          .ceil();
 
   SequenceFileService _requireFileService(String feature) {
     final service = _fileService;
@@ -615,8 +634,3 @@ final class LocalSequenceRepository implements SequenceRepository {
         );
   }
 }
-
-/// The saved plan's length for the library card: the Builder's own estimate,
-/// so the card and the Builder show the same figure for the same plan.
-int _estimatedMinutes(Sequence sequence) =>
-    (sequenceRollupSecs(sequence, now: DateTime.now()) / 60).ceil();
