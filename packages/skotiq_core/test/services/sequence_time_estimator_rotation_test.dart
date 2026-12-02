@@ -71,4 +71,36 @@ void main() {
       const Duration(seconds: 8 * 60 + 3 * 100),
     );
   });
+
+  test('a Smart Exposure that dithers on filter change is timed with one '
+      'dither per filter visit, a due cadence dither merged into it', () {
+    const overhead = SequenceOverheadConfig(
+      ditherSecs: 100,
+      filterChangeSecs: 0,
+      downloadOverheadPerExposureSecs: 0,
+    );
+    const estimator = SequenceTimeEstimator(overhead: overhead);
+    final smart = SmartExposureNode(
+      id: 'smart',
+      parentId: 'root',
+      ditherOnFilterChange: true,
+      rotateFilters: false,
+      plans: const [
+        FilterPlan(filterName: 'L', count: 2, durationSecs: 60, ditherEvery: 2),
+        FilterPlan(filterName: 'R', count: 2, durationSecs: 60),
+      ],
+    );
+    final root = InstructionSetNode(id: 'root', childIds: [smart.id]);
+    final sequence = Sequence.create(
+      name: 'LR',
+      rootNodeId: root.id,
+      nodes: {root.id: root, smart.id: smart},
+    );
+    // One dither on reaching L, one on reaching R that also serves L's
+    // cadence falling due on its last frame.
+    expect(
+      estimator.estimateTotalDuration(sequence, DateTime.utc(2026, 11, 16, 2)),
+      const Duration(seconds: 4 * 60 + 2 * 100),
+    );
+  });
 }
