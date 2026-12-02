@@ -101,10 +101,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   StreamSubscription<DownloadProgress>? _progressSub;
 
   /// Captured once so a failure that lands after this screen is disposed still
-  /// reaches the log. Every catalog outcome the user sees has to leave a
-  /// record: a session that failed five downloads reported "1 error all night"
-  /// in Settings > Logs and in the exported log file, because this screen
-  /// snackbarred its exceptions and logged nothing.
+  /// reaches the log: every catalog outcome the user sees leaves a record.
   late final LoggingService _logger;
 
   @override
@@ -194,9 +191,6 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
 
   Future<void> _downloadCatalogs() async {
     if (_isDownloading) return;
-    // The live progress bar is driven by the manager's progress stream
-    // (see [_onDownloadProgress]); here we only orchestrate the sequence and
-    // surface the final outcome.
     setState(() {
       _methodRunning = true;
       _cancelRequested = false;
@@ -408,9 +402,8 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
     }
   }
 
-  /// Record a catalog outcome the user saw succeed. Success needs a line too —
-  /// a 15 MB GLADE+ download that worked left no trace at all, so the log could
-  /// not even establish that the catalog on disk arrived tonight.
+  /// Record a catalog outcome the user saw succeed, so the log shows when the
+  /// catalog on disk arrived.
   void _logOutcome(String message, {Map<String, Object?>? fields}) {
     _logger.info(message, source: _logSource, fields: fields);
   }
