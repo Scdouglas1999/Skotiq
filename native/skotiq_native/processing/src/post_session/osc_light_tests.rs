@@ -321,3 +321,40 @@ fn an_accumulating_mosaic_master_keeps_folding_mosaics() {
     let read = read_image(&master).unwrap();
     assert_eq!(read.image.channels, 1);
 }
+
+/// A built master reads back as a frame does, channel-interleaved in 16-bit
+/// ADU: Stack & Share stretches and saves it from that read.
+#[test]
+fn a_built_color_master_reads_back_in_adu() {
+    let night = night("RGGB");
+    let calibration = serde_json::json!({"dark": night.dark});
+    let lights: Vec<_> = night
+        .lights
+        .iter()
+        .map(|p| serde_json::json!({"path": p, "exposureSec": 60.0}))
+        .collect();
+    let built = night.root.join("build.fits");
+    master_build(
+        serde_json::json!({"runId": "",
+            "gridReference": {"path": night.lights[0], "calibration": calibration},
+            "groups": [{"label": "n", "calibration": calibration, "lights": lights}],
+            "settings": {"align": align(), "weighting": {"enabled": true}},
+            "rejection": "auto", "masterFitsPath": built})
+        .to_string(),
+    )
+    .expect("build");
+    let (image, _) = skotiq_imaging::read_frame(&built).unwrap();
+    assert_eq!(image.channels, 3);
+    let s = image.samples_f64();
+    let pixels = (image.width * image.height) as usize;
+    assert_eq!(s.len(), pixels * 3);
+    for (ch, want) in SKY.iter().enumerate() {
+        let mut v: Vec<f64> = (0..pixels).map(|i| s[i * 3 + ch]).collect();
+        v.sort_by(f64::total_cmp);
+        let sky = v[v.len() / 2];
+        assert!(
+            (sky / want - 1.0).abs() < 0.02,
+            "channel {ch}: sky {sky:.1} ADU, the scene's is {want}"
+        );
+    }
+}
