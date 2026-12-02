@@ -12,7 +12,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/providers/device_control_ports.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
-import 'package:skotiq_core/src/errors/error_text.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
 import 'package:skotiq_core/src/models/notification/notification_categories.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
