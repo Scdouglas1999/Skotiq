@@ -43,11 +43,16 @@ class RunGradingChannel extends RuntimeMirrorChannel<FrameGradeRunSummary> {
   @override
   void apply(RuntimeApplyContext context, Map<String, dynamic>? value) {
     if (value == null) return;
-    final accepted = jsonInt(value['accepted']) ?? 0;
-    final rejected = jsonInt(value['rejected']) ?? 0;
-    final consecutive = jsonInt(value['consecutiveRejects']) ?? 0;
+    final accepted = jsonInt(value['accepted']);
+    final rejected = jsonInt(value['rejected']);
+    final consecutive = jsonInt(value['consecutiveRejects']);
+    // A summary missing a count is not the host's; keep what is shown.
+    if (accepted == null || rejected == null || consecutive == null) return;
     final reject = value['lastReject'];
     final at = reject is Map ? jsonInstant(reject['at']) : null;
+    final frame = reject is Map ? jsonInt(reject['frame']) : null;
+    final total = reject is Map ? jsonInt(reject['total']) : null;
+    final reason = reject is Map ? jsonString(reject['reason']) : null;
     context
         .read(runGradingProvider.notifier)
         .applyHost(
@@ -55,12 +60,17 @@ class RunGradingChannel extends RuntimeMirrorChannel<FrameGradeRunSummary> {
             accepted: accepted,
             rejected: rejected,
             consecutiveRejects: consecutive,
-            lastReject: reject is Map && at != null
+            lastReject:
+                reject is Map &&
+                    at != null &&
+                    frame != null &&
+                    total != null &&
+                    reason != null
                 ? FrameGradeEvent(
-                    frame: jsonInt(reject['frame']) ?? 0,
-                    total: jsonInt(reject['total']) ?? 0,
+                    frame: frame,
+                    total: total,
                     decision: FrameGradeDecision.rejected,
-                    reason: jsonString(reject['reason']) ?? '',
+                    reason: reason,
                     path: jsonString(reject['path']),
                     hfr: jsonDouble(reject['hfr']),
                     eccentricity: jsonDouble(reject['eccentricity']),
