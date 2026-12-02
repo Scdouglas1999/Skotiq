@@ -40,17 +40,6 @@ ImagingSession _session() => ImagingSession(
       status: 'completed',
     );
 
-NarratorEvent _event() => NarratorEvent(
-      id: 1,
-      sessionId: _sessionId,
-      timestamp: DateTime(2026, 6, 11, 22, 15),
-      eventType: 'quality.hfr_drift',
-      category: NarratorCategory.quality,
-      severity: NarratorSeverity.info,
-      headline: 'Focus held steady through the meridian flip',
-      dedupeKey: 'k1',
-    );
-
 List<Override> _overrides(
   SkotiqDatabase database, {
   List<NarratorEvent> narratorEvents = const [],
