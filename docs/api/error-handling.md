@@ -18,8 +18,8 @@ class SkotiqError implements FrbException {
 `ErrorKind` is one enum: `deviceNotFound`, `connectionFailed`, `notConnected`,
 `disconnected`, `hardware`, `timeout`, `invalidParameter`, `invalidInput`,
 `invalidDeviceId`, `operationFailed`, `notSupported`, `busy`, `invalidState`,
-`runStillPaused`, `image`, `noImageAvailable`, `exposureCancelled`,
-`exposureFailed`, `io`, `serialization`, `internal`, `cancelled`,
+`runStillPaused`, `image`, `noImageAvailable`, `exposureCanceled`,
+`exposureFailed`, `io`, `serialization`, `internal`, `canceled`,
 `runtimeInitFailed`, the guiding and sequencer refusals (`noLockPosition`,
 `noStarSelected`, `noGuideStarFound`, `executorNotIdle`, `noSequenceLoaded`,
 `runHeldByAction`), the DepthLock refusals (`depthLockNoSuchGoal`,
@@ -57,7 +57,7 @@ reply that does not encode. Their Dart seams call them through
 ## Error Messages
 
 `message` holds the driver's or the operation's words; it is empty for the
-kinds that need none (`noImageAvailable`, `exposureCancelled`, `cancelled`).
+kinds that need none (`noImageAvailable`, `exposureCanceled`, `canceled`).
 `toString()` is `SkotiqError(kind): message`, for logs only.
 
 ## Error Events

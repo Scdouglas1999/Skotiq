@@ -82,7 +82,7 @@ pub fn tile_ids_for_cone(center_ra: f64, center_dec: f64, radius_deg: f64,
                          order: u32) -> Vec<TileId>;
 pub fn tile_ids_for_frame(wcs: &SipWcs, width: u32, height: u32,
                           order: u32) -> Vec<TileId>;
-/// The canonical local TAN grid (no SIP) for a tile: centre = tile centre,
+/// The canonical local TAN grid (no SIP) for a tile: center = tile center,
 /// fixed scale so TILE_PIXELS spans the tile + a small margin.
 pub fn tile_wcs(id: TileId, order: u32) -> SipWcs;
 pub fn tile_center(id: TileId, order: u32) -> (f64, f64); // (ra_deg, dec_deg)
