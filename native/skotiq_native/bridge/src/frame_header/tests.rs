@@ -984,3 +984,23 @@ async fn a_sequence_frame_and_a_manual_capture_take_their_format_from_the_run_co
         "the run config's compression was not used: {head}"
     );
 }
+
+/// The camera's clipping level is written as `DATAMAX`, and a camera that did
+/// not report one gets no card.
+#[test]
+fn datamax_is_where_the_camera_said_its_sensor_clips() {
+    let mut ctx = FrameContext::new_light("sess", 1, 1, 10.0, 1);
+    assert_eq!(
+        FrameHeader::from_frame_context(&ctx)
+            .fits_header()
+            .get_int("DATAMAX"),
+        None
+    );
+    ctx.sensor_max_adu = Some(4095);
+    assert_eq!(
+        FrameHeader::from_frame_context(&ctx)
+            .fits_header()
+            .get_int("DATAMAX"),
+        Some(4095)
+    );
+}

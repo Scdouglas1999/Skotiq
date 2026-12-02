@@ -376,6 +376,10 @@ pub struct ImageMetadata {
     /// The read mode the camera read the frame out in, by its own name;
     /// `None` for a camera with one mode or one that does not say.
     pub readout_mode: Option<String>,
+    /// The highest value the sensor reads out at (where it clips), as the
+    /// camera reported it for this frame; `None` when it did not say.
+    #[serde(default)]
+    pub max_adu: Option<u32>,
     pub vendor_data: VendorFeatures,
     /// What a DSLR or mirrorless body's raw file recorded beside the pixels;
     /// `None` for a camera that delivers no raw file.

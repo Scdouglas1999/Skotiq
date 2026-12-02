@@ -142,6 +142,7 @@ pub async fn sample_frame_context(
     frame_ctx.gain = image_data.metadata.gain;
     frame_ctx.offset = image_data.metadata.offset;
     frame_ctx.sensor_temp_c = image_data.metadata.temperature;
+    frame_ctx.sensor_max_adu = image_data.metadata.max_adu;
     frame_ctx.set_temp_c = facts.set_temp_c;
 
     // The camera says whether the frame is a color mosaic and where its

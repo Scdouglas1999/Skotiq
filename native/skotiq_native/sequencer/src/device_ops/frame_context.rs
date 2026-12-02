@@ -106,6 +106,9 @@ pub struct FrameContext {
     // Live device telemetry (CCD-TEMP / SET-TEMP / focuspos / rotatpos / guiderms)
     /// Sensor temperature at capture time. FITS `CCD-TEMP`.
     pub sensor_temp_c: Option<f64>,
+    /// Where the sensor clips, as the camera reported it. FITS `DATAMAX`.
+    #[serde(default)]
+    pub sensor_max_adu: Option<u32>,
     /// Target temperature the cooler was set to. FITS `SET-TEMP`.
     pub set_temp_c: Option<f64>,
     /// Cooler duty cycle (0-100 %) at capture time. Not a keyword the FITS

@@ -239,6 +239,16 @@ impl DeviceManager {
             }
         };
 
+        // Saturation is meaningless without a ceiling, and no constant can
+        // supply one: a driver that right-justifies a 12-bit sensor clips
+        // at 4095 and an 8-bit container (the SVBony RAW8 connect fallback)
+        // at 255, both far under any 16-bit threshold, so without this
+        // every clipped frame off those cameras passes in silence.
+        let sensor_max_adu = camera_status
+            .as_ref()
+            .map(|status| status.max_adu)
+            .filter(|&max_adu| max_adu > 0);
+
         // Validate downloaded image data to catch corrupted/bad frames early
         // This prevents cascading failures in autofocus, plate solving, etc.
         {
@@ -250,16 +260,6 @@ impl DeviceManager {
             );
 
             tracing::debug!("[EXPOSURE] Starting image validation...");
-
-            // Saturation is meaningless without a ceiling, and no constant can
-            // supply one: a driver that right-justifies a 12-bit sensor clips
-            // at 4095 and an 8-bit container (the SVBony RAW8 connect fallback)
-            // at 255, both far under any 16-bit threshold, so without this
-            // every clipped frame off those cameras passes in silence.
-            let sensor_max_adu = camera_status
-                .as_ref()
-                .map(|status| status.max_adu)
-                .filter(|&max_adu| max_adu > 0);
 
             // A bias may be uniform, and so may any frame under 0.1 s (what a
             // bias usually is).
@@ -307,6 +307,7 @@ impl DeviceManager {
         // database row and the last-frame store alike.
         let mut frame = native_image;
         frame.metadata.timestamp = started_at;
+        frame.metadata.max_adu = sensor_max_adu;
         if frame.metadata.exposure_time <= 0.0 {
             frame.metadata.exposure_time = duration_secs;
         }
