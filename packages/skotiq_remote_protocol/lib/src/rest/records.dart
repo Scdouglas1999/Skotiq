@@ -21,6 +21,68 @@ class StoredRow {
   );
 }
 
+/// `ProfileApi.saveProfile`: the profile as the profile wire carries it, and
+/// optionally the names of the [fields] the caller changed, laid over the
+/// host's current row.
+class ProfileSaveRequest {
+  const ProfileSaveRequest({required this.profile, this.fields});
+
+  final Map<String, dynamic> profile;
+  final List<String>? fields;
+
+  Map<String, Object?> toJson() => {'profile': profile, 'fields': ?fields};
+
+  factory ProfileSaveRequest.fromBody(RequestBody body) {
+    final profile = body.requireObject('profile');
+    final raw = body.json['fields'];
+    if (raw != null && (raw is! List || raw.any((field) => field is! String))) {
+      throw BadRequestError(
+        field: 'fields',
+        expected: 'array of profile field names',
+      );
+    }
+    return ProfileSaveRequest(
+      profile: profile,
+      fields: (raw as List?)?.cast<String>(),
+    );
+  }
+}
+
+/// `ProfileApi.reorderProfiles`: every profile id in its new order. An id
+/// may be sent as a numeric string.
+class ProfileReorderRequest {
+  const ProfileReorderRequest(this.profileIds);
+
+  final List<int> profileIds;
+
+  Map<String, Object?> toJson() => {'profileIds': profileIds};
+
+  /// Each id is a positive whole number, none twice.
+  factory ProfileReorderRequest.fromBody(RequestBody body) {
+    final rawIds = body.requireList<dynamic>('profileIds');
+    final orderedIds = <int>[];
+    for (var i = 0; i < rawIds.length; i++) {
+      final parsed = int.tryParse(rawIds[i].toString());
+      if (parsed == null || parsed < 1) {
+        throw BadRequestError(
+          field: 'profileIds[$i]',
+          expected: 'positive integer',
+          message: 'Every profileIds entry must be a positive integer',
+        );
+      }
+      if (orderedIds.contains(parsed)) {
+        throw BadRequestError(
+          field: 'profileIds[$i]',
+          expected: 'unique profile id',
+          message: 'profileIds must not contain duplicates',
+        );
+      }
+      orderedIds.add(parsed);
+    }
+    return ProfileReorderRequest(orderedIds);
+  }
+}
+
 /// The answer of `POST /api/profiles`: the id of the saved profile, written
 /// as a decimal string.
 class ProfileSaved {

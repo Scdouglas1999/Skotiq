@@ -1397,4 +1397,25 @@ void main() {
       (v) => v.toJson(),
     );
   });
+
+  test('profile save and reorder bodies', () {
+    for (final body in [
+      const ProfileSaveRequest(profile: {'id': '3', 'name': 'Rig'}),
+      const ProfileSaveRequest(
+        profile: {'id': '3', 'name': 'Rig'},
+        fields: ['name'],
+      ),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        ProfileSaveRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const ProfileReorderRequest([3, 1, 2]).toJson(),
+      ProfileReorderRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
 }
