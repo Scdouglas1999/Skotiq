@@ -253,4 +253,27 @@ void main() {
     await pump(PolarAlignActivity.exposing);
     expect(find.byKey(const Key('polar-rotation-done')), findsNothing);
   });
+
+  testWidgets('the rotation prompt fits a phone-width run strip',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SkotiqTheme.dark,
+        home: Scaffold(
+          body: PolarRunActivityLine(
+            state: _measuring(
+              PolarAlignStep.rotateByHand,
+              PolarAlignActivity.rotatingByHand,
+              duration: 15,
+            ),
+            onRotationDone: () {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('polar-rotation-done')), findsOneWidget);
+  });
 }

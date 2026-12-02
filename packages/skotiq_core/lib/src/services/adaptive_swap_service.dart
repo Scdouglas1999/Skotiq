@@ -78,13 +78,26 @@ class AdaptiveSwapInputs {
 class AdaptiveSwapInputComposer {
   const AdaptiveSwapInputComposer._();
 
+  /// A transparency measured longer ago than this says nothing about the sky
+  /// now, so it is not passed on.
+  static const transparencyMaxAge = Duration(minutes: 30);
+
+  /// [transparencyMeasuredAt] is when [transparencyPercent] was measured; a
+  /// measurement older than [transparencyMaxAge] at [now] is dropped.
   static AdaptiveSwapInputs fromTelemetry({
     double? transparencyPercent,
+    DateTime? transparencyMeasuredAt,
+    DateTime? now,
     Iterable<double?> recentHfr = const [],
     double? hardwareCloudCoverPercent,
     double? apiCloudCoverPercent,
     double? windKph,
   }) {
+    if (transparencyMeasuredAt != null &&
+        (now ?? DateTime.now()).difference(transparencyMeasuredAt) >
+            transparencyMaxAge) {
+      transparencyPercent = null;
+    }
     final hfrValues = recentHfr
         .whereType<double>()
         .where((value) => value.isFinite && value > 0)

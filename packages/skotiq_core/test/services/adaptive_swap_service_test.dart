@@ -407,6 +407,21 @@ void main() {
       },
     );
   });
+
+  test('a transparency measured long ago is not passed on', () {
+    final now = DateTime.utc(2026, 12, 1, 23);
+    AdaptiveSwapInputs measuredAgo(Duration age) =>
+        AdaptiveSwapInputComposer.fromTelemetry(
+          transparencyPercent: 35,
+          transparencyMeasuredAt: now.subtract(age),
+          now: now,
+        );
+    expect(
+      measuredAgo(const Duration(minutes: 5)).transparencyFraction,
+      closeTo(0.35, 1e-9),
+    );
+    expect(measuredAgo(const Duration(hours: 2)).transparencyFraction, isNull);
+  });
 }
 
 class _FakeBackend implements AdaptiveSwapBackend {
