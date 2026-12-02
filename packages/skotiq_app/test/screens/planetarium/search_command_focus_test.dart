@@ -22,6 +22,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../harness/harness.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// Index of the Search tab in the plan panel (Tonight/Catalog/Lists/Search/Info).
 const int _searchTab = 3;

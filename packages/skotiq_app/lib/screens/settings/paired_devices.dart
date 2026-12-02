@@ -265,6 +265,8 @@ class _PairedDevicesSection extends ConsumerWidget {
     final l10n = context.l10n;
     return SettingsSection(
       title: l10n.text(RemoteAccessRows.pairingDevicesTitle.title),
+      // The name field of each device's Rename dialog.
+      standsInFor: const [RemoteAccessRows.pairingRenameLabel],
       trailing: [
         // Only offered when there is something to revoke.
         if (state.pairedDevices.isNotEmpty)

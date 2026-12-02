@@ -12,6 +12,7 @@ import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
 import '../headless_api/handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// What the host answers each way of presenting a credential, on each class
 /// of route, pinned in `fixtures/auth_credential_table.json`: the status and

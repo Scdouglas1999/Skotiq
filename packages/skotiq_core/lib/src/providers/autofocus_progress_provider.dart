@@ -10,6 +10,7 @@ import 'backend_provider.dart';
 import '../models/operation_type.dart';
 import 'operation_progress_provider.dart';
 import '../models/backend/backend_types.dart';
+import '../services/device_service/device_ports.dart' show AutofocusOverlaySink;
 
 /// State for the non-blocking autofocus progress overlay
 class AutofocusOverlayState {
@@ -110,7 +111,8 @@ class AutofocusOverlayState {
 }
 
 /// Notifier that tracks autofocus progress from the backend event stream
-class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
+class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState>
+    implements AutofocusOverlaySink {
   final Ref _ref;
   StreamSubscription? _eventSubscription;
   int _backendGeneration = 0;
@@ -285,6 +287,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
   }
 
   /// Called when autofocus starts (from any trigger: focus tab, dashboard, sequencer)
+  @override
   void onAutofocusStarted() {
     _cancelResultDismiss();
     state = const AutofocusOverlayState(
@@ -304,6 +307,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
   /// and swallowed every click aimed at them, so retrying a focus run appeared
   /// to do nothing. Minimized it keeps the result readable (and one tap
   /// re-expands the V-curve) without holding the controls hostage.
+  @override
   void onAutofocusCompleted(AutofocusResult result) {
     _armResultDismiss();
     state = state.copyWith(
@@ -317,6 +321,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
     );
   }
 
+  @override
   void onAutofocusFailed(String error) {
     // A failed run carries an error the operator has to read, so it stays up
     // until dismissed by hand.
@@ -329,16 +334,19 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
     );
   }
 
+  @override
   void onAutofocusCancellationRequested() {
     if (!state.isRunning) return;
     state = state.copyWith(status: 'Canceling autofocus...');
   }
 
+  @override
   void onAutofocusCancelFailed() {
     if (!state.isRunning) return;
     state = state.copyWith(status: 'Cancellation failed: autofocus continues');
   }
 
+  @override
   void onAutofocusCancelled() {
     _armResultDismiss();
     state = state.copyWith(

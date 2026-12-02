@@ -4,6 +4,7 @@ import '../models/mount_site_reconciliation.dart';
 import '../services/mount_site/mount_site_reconciler.dart';
 import 'backend_provider.dart';
 import 'settings_provider.dart';
+import '../services/device_service/device_ports.dart' show MountSitePrompt;
 
 /// Wires the reconciler to the live backend and the settings store.
 ///
@@ -32,9 +33,11 @@ final mountSiteReconcilerProvider = Provider<MountSiteReconciler>((ref) {
 /// rather than pushing a dialog from here keeps `skotiq_core` free of UI
 /// and lets a headless host ignore it entirely.
 class PendingMountSiteReconciliation
-    extends StateNotifier<MountSiteReconciliation?> {
+    extends StateNotifier<MountSiteReconciliation?>
+    implements MountSitePrompt {
   PendingMountSiteReconciliation() : super(null);
 
+  @override
   void raise(MountSiteReconciliation comparison) => state = comparison;
 
   /// Clear the prompt. Called after the operator chooses, dismisses, or the
@@ -43,6 +46,7 @@ class PendingMountSiteReconciliation
 
   /// Drop the prompt if it belongs to [deviceId] — used when that mount goes
   /// away, so a card cannot outlive the device it is asking about.
+  @override
   void clearFor(String deviceId) {
     if (state?.deviceId == deviceId) state = null;
   }

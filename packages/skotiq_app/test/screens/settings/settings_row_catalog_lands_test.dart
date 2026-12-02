@@ -1,11 +1,14 @@
 // Every settings row catalog text the Settings search offers as a row result
 // must land: opening its section with that text as the target shows it and
-// marks it. Each section is opened on this machine and as a linked client; a
-// text passes if it lands in either.
+// marks it, or marks the row that stands in for it while it is not on the page
+// (the row that shows it once changed, opens the dialog it is in, or says where
+// it lives instead). Each section is opened on this machine, as a linked client
+// and in the states its own rows need; a text must land on this machine and on
+// a linked client.
 //
 // Texts that are not offered as row results (a page's own title, long
-// descriptions) only need their section to open, which the catalog key
-// guarantees.
+// descriptions, a page's loading and failure states) only need their section
+// to open, which the catalog key guarantees.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,15 +18,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/screens/settings/settings_catalog.dart';
 import 'package:skotiq_app/screens/settings/settings_screen.dart';
+import 'package:skotiq_app/screens/equipment/profile_actions.dart'
+    show selectedEquipmentProfileIdProvider;
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
+import 'package:skotiq_core/utils.dart' show DeviceTraits;
 import 'package:skotiq_astro/skotiq_astro.dart' show CatalogManager;
 
 import '../../harness/harness.dart';
-
-import 'settings_row_catalog_lands_ledger.dart';
 
 class _StubAppSettingsNotifier extends AppSettingsNotifier {
   @override
@@ -86,21 +90,199 @@ bool _marked(Element element) {
   return marked;
 }
 
-const _states = ['this machine', 'linked client'];
+class _Matrix extends RoutingMatrixNotifier {
+  @override
+  Future<NotificationRoutingMatrix> build() async =>
+      NotificationRoutingMatrix.defaults();
+}
 
-List<Override> _stateOverrides(String state) => switch (state) {
-      'linked client' => [
-          isRemoteModeProvider.overrideWithValue(true),
-          isRemoteClientProvider.overrideWithValue(true),
+class _Email extends EmailConfigNotifier {
+  @override
+  Future<EmailTransportConfig> build() async => const EmailTransportConfig();
+}
+
+class _Webhook extends WebhookConfigNotifier {
+  @override
+  Future<WebhookTransportConfig> build() async =>
+      const WebhookTransportConfig();
+}
+
+class _Pushover extends PushoverConfigNotifier {
+  @override
+  Future<PushoverTransportConfig> build() async =>
+      const PushoverTransportConfig();
+}
+
+class _Telegram extends TelegramConfigNotifier {
+  @override
+  Future<TelegramTransportConfig> build() async =>
+      const TelegramTransportConfig();
+}
+
+class _Discord extends DiscordConfigNotifier {
+  @override
+  Future<DiscordTransportConfig> build() async =>
+      const DiscordTransportConfig();
+}
+
+class _Mqtt extends MqttConfigNotifier {
+  @override
+  Future<MqttTransportConfig> build() async => const MqttTransportConfig();
+}
+
+/// The state a section's rows need beyond the defaults: the saved settings
+/// each page reads before it shows its forms.
+List<Override> _sectionOverrides(String key) => switch (key) {
+      'notifications' => [
+          notificationRoutingMatrixProvider.overrideWith(_Matrix.new),
+          emailTransportConfigProvider.overrideWith(_Email.new),
+          webhookTransportConfigProvider.overrideWith(_Webhook.new),
+          pushoverTransportConfigProvider.overrideWith(_Pushover.new),
+          telegramTransportConfigProvider.overrideWith(_Telegram.new),
+          discordTransportConfigProvider.overrideWith(_Discord.new),
+          mqttTransportConfigProvider.overrideWith(_Mqtt.new),
         ],
       _ => const [],
     };
 
-/// The texts of [key]'s catalog entries that land in [state].
+/// Does a row that stands in for [term] (a row not on the page now) show as
+/// the search target?
+bool _standInMarked(String term, SkotiqLocalizations l10n) {
+  bool answers(List<SettingsRowEntry> rows) => rows.any((row) {
+        String shown(String text, bool isKey) =>
+            _normalized(isKey ? l10n.text(text) : text);
+        return shown(row.title, row.titleIsKey) == term ||
+            (row.subtitle != null &&
+                shown(row.subtitle!, row.subtitleIsKey) == term);
+      });
+  final pane = find.byType(SettingsRowHighlight, skipOffstage: false);
+  final standIns = find.descendant(
+    of: pane,
+    matching: find.byWidgetPredicate(
+      (w) => switch (w) {
+        SettingRow(:final standsInFor) ||
+        SettingsSearchTarget(:final standsInFor) ||
+        SettingsSection(:final standsInFor) =>
+          answers(standsInFor),
+        _ => false,
+      },
+      skipOffstage: false,
+    ),
+    skipOffstage: false,
+  );
+  for (final standIn in standIns.evaluate()) {
+    // The stand-in's own tint is the first one under it.
+    final tint = find
+        .descendant(
+          of: find.byElementPredicate((e) => e == standIn, skipOffstage: false),
+          matching: find.byType(AnimatedContainer, skipOffstage: false),
+          skipOffstage: false,
+        )
+        .evaluate()
+        .firstOrNull
+        ?.widget as AnimatedContainer?;
+    final decoration = tint?.decoration;
+    if (decoration is BoxDecoration && (decoration.color?.a ?? 0) > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+class _ConnectedWheel extends FilterWheelStateNotifier {
+  _ConnectedWheel(super.ref) {
+    state = const FilterWheelState(
+      connectionState: DeviceConnectionState.connected,
+      filterNames: ['L', 'R', 'G', 'B'],
+    );
+  }
+}
+
+const _thisMachine = 'this machine';
+const _linkedClient = 'linked client';
+
+/// A state a section is opened in. [modes] are the places a search is made
+/// from ([_thisMachine], [_linkedClient]) whose row results it may land.
+typedef _State = ({
+  String name,
+  List<Override> overrides,
+  DeviceTraits? device,
+  Set<String> modes,
+});
+
+/// The states each section is opened in: this machine and a linked client for
+/// every section, plus the states of this machine that show a section's other
+/// rows (a filter wheel, a profile to edit, no plate solver) and a phone, whose
+/// demo rig rows are there linked or not.
+List<_State> _statesFor(String key) => [
+      (
+        name: _thisMachine,
+        overrides: const [],
+        device: null,
+        modes: const {_thisMachine},
+      ),
+      (
+        name: _linkedClient,
+        overrides: [
+          isRemoteModeProvider.overrideWithValue(true),
+          isRemoteClientProvider.overrideWithValue(true),
+        ],
+        device: null,
+        modes: const {_linkedClient},
+      ),
+      ...switch (key) {
+        'autofocus' => [
+            (
+              name: 'with a filter wheel',
+              overrides: [
+                filterWheelStateProvider.overrideWith(_ConnectedWheel.new),
+              ],
+              device: null,
+              modes: const {_thisMachine},
+            ),
+          ],
+        'plate-solving' => [
+            (
+              name: 'with no plate solver',
+              overrides: [
+                plateSolverDetectionProvider.overrideWith(
+                  (ref) async => const PlateSolverDetection(),
+                ),
+              ],
+              device: null,
+              modes: const {_thisMachine},
+            ),
+          ],
+        'equipment-profiles' => [
+            (
+              name: 'with a profile',
+              overrides: [
+                equipmentProfileListProvider.overrideWithValue(const [
+                  EquipmentProfileModel(id: 1, name: 'Refractor'),
+                ]),
+                selectedEquipmentProfileIdProvider.overrideWith((ref) => 1),
+              ],
+              device: null,
+              modes: const {_thisMachine},
+            ),
+          ],
+        'replay-debug' => [
+            (
+              name: 'on a phone',
+              overrides: const [],
+              device: DeviceTraits.phone,
+              modes: const {_thisMachine, _linkedClient},
+            ),
+          ],
+        _ => const <_State>[],
+      },
+    ];
+
+/// The texts of [key]'s catalog entries that land with [stateOverrides].
 Future<({Set<String> targets, Set<String> landed})> _landIn(
   WidgetTester tester,
   String key,
-  String state,
+  List<Override> stateOverrides,
 ) async {
   final section = SettingsSectionId.values.singleWhere((s) => s.key == key);
   final target = ValueNotifier<String?>(null);
@@ -125,7 +307,8 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
       plateSolverPreferenceProvider.overrideWith(
         (ref) async => const PlateSolverPreference(),
       ),
-      ..._stateOverrides(state),
+      ..._sectionOverrides(key),
+      ...stateOverrides,
     ],
   );
   // Some pages read files or the backend before they show their rows.
@@ -145,6 +328,7 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
 
   final targets = <String>{};
   for (final row in kSettingsRowCatalog[key]!) {
+    if (!row.searchable) continue;
     for (final (text, isKey) in [
       (row.title, row.titleIsKey),
       if (row.subtitle case final subtitle?) (subtitle, row.subtitleIsKey),
@@ -169,7 +353,8 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
     await tester.pump(const Duration(milliseconds: 400));
     final want = _normalized(term);
     if (!tintedAnyway.contains(want) &&
-        _paneTexts().any((e) => e.$2 == want && _marked(e.$1))) {
+        (_paneTexts().any((e) => e.$2 == want && _marked(e.$1)) ||
+            _standInMarked(want, l10n))) {
       landed.add(term);
     }
   }
@@ -203,11 +388,12 @@ void main() {
   });
 
   final targets = <String, Set<String>>{};
-  final landed = <String, Set<String>>{};
+  // Section key, then mode, then the texts that landed.
+  final landed = <String, Map<String, Set<String>>>{};
 
   for (final key in kSettingsRowCatalog.keys) {
-    for (final state in _states) {
-      testWidgets('open "$key" as $state and target each row result', (
+    for (final state in _statesFor(key)) {
+      testWidgets('open "$key" as ${state.name} and target each row result', (
         tester,
       ) async {
         final defaultOnError = FlutterError.onError;
@@ -217,28 +403,31 @@ void main() {
         };
         addTearDown(() => FlutterError.onError = defaultOnError);
 
-        final result = await _landIn(tester, key, state);
+        if (state.device case final device?) {
+          DeviceTraits.debugOverride = device;
+          addTearDown(() => DeviceTraits.debugOverride = null);
+        }
+        final result = await _landIn(tester, key, state.overrides);
         (targets[key] ??= {}).addAll(result.targets);
-        (landed[key] ??= {}).addAll(result.landed);
+        for (final mode in state.modes) {
+          ((landed[key] ??= {})[mode] ??= {}).addAll(result.landed);
+        }
       });
     }
   }
 
   for (final key in kSettingsRowCatalog.keys) {
-    test('every row result of "$key" opens its page and marks its row', () {
-      final misses = targets[key]!.difference(landed[key]!);
-      final known = kKnownCatalogMisses[key] ?? const <String>{};
-      expect(
-        misses.difference(known),
-        isEmpty,
-        reason: 'these row results of "$key" do not land',
-      );
-      expect(
-        known.difference(misses),
-        isEmpty,
-        reason: 'these now land; take them out of kKnownCatalogMisses',
-      );
-    });
+    for (final mode in const [_thisMachine, _linkedClient]) {
+      test(
+          'every row result of "$key" opens its page and marks its row, '
+          'searched on $mode', () {
+        expect(
+          targets[key]!.difference(landed[key]![mode] ?? const {}),
+          isEmpty,
+          reason: 'these row results of "$key" do not land on $mode',
+        );
+      });
+    }
   }
 
   test('every catalog key is a Settings section', () {

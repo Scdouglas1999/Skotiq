@@ -429,9 +429,7 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
   Future<void> reorderProfiles(List<int> orderedIds) async {
     final remote = _remote;
     if (remote != null) {
-      await remote.host.reorderProfilesRemote(
-        orderedIds.map((id) => id.toString()).toList(),
-      );
+      await remote.host.reorderProfilesRemote(orderedIds);
       _requireSameHost(remote);
       _profilesChanged();
       return;

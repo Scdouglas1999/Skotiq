@@ -127,7 +127,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Below this count, even a high-R² model still forces a real AF sweep so the predictor cannot lock onto a tiny sample window by coincidence.',
     'Binning',
     'Central exclusion; must be smaller than outer',
-    'Connect a filter wheel to configure per-filter autofocus settings.',
     'Consecutive bad predictions required before the app surfaces a re-train notification.',
     'Curve fitting strategy',
     'Default 10. 0 uses every detected star; faint ones skew the HFR',
@@ -153,7 +152,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Minimum acceptable curve fit quality',
     'Minimum samples for trust',
     'Must be greater than the inner crop ratio',
-    'No filter wheel connected',
     'Number of attempts',
     'Outer crop ratio',
     'Predictive autofocus',
@@ -282,9 +280,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Files & storage',
     'How often to create backups (hours)',
     'How often to save pending sequence edits',
-    'Kept by the imaging computer',
     'Last backup',
-    'Last error',
     'Maximum backups',
     'Number of auto-save backups to retain',
     'Periodically create full database backups',
@@ -377,22 +373,17 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   ],
   'integrations': [
     'Base URL',
-    'Could not read the plugins',
     'Default / test webhook URL',
     'Discord, Pushover and Home Assistant',
     'Imaging host',
     'Integrations',
     'Long-lived access token',
     'Managed on the imaging host',
-    'No plugins',
     'Notifications & events',
     'Plugins',
     'Plugins on the imaging computer',
-    'Reading the imaging computer…',
-    'Reading the plugins…',
     'Send run events to Discord, Pushover or email',
     'Set on the Notifications page, which saves them on the imaging computer.',
-    'The imaging computer has no plugins built in.',
     'The plugins of the imaging computer show here once this app is linked to it.',
     'Turning plugins on or off',
     'Which events go where is set on the Notifications page.',
@@ -444,9 +435,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Broker port',
     'Broker username',
     'Chat ID',
-    'Could not load configuration',
-    'Could not load the phone settings',
-    'Could not read the imaging computer',
     'Critical problems during a run',
     'Device name',
     'Discord',
@@ -464,12 +452,8 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Headers',
     'Home Assistant',
     'Home Assistant (imaging host)',
-    'Host configuration unavailable',
     'Host MQTT broker',
-    'Its alert settings show here once it answers.',
     'Lets HA pause/resume and abort the running sequence. Off = read-only sensors.',
-    'Loading',
-    'Loading host configuration…',
     'Meridian flip',
     'MQTT broker',
     'MQTT client ID',
@@ -486,9 +470,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Push to phones',
     'Pushover',
     'QoS',
-    'Reading the imaging computer…',
     'Recommended for ports 25/587',
-    'Reconnect to the imaging host and try again.',
     'Retain',
     'Ring on this computer',
     'Runs on the imaging host',
@@ -525,7 +507,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Test Telegram',
     'Test webhook',
     'The end of the night, errors and meridian flips, below. Off sends none of them. Run events further down are not affected.',
-    'The phone settings appear once they have loaded.',
     'The URL itself authenticates the request, so it is stored securely.',
     'These settings apply to every phone linked to the imaging computer.',
     'This broker is separate from notification MQTT on this phone and remains active after the phone disconnects.',
@@ -556,7 +537,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Observation log',
   ],
   'observing-lists': [
-    'No observing lists yet',
     'Observing lists',
   ],
   'phd2-guiding': [
@@ -582,15 +562,12 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Click re-scan',
     'Default: 5 arcseconds. How close to the target a centering must land. The Center step, the recenters during a run and centering started by hand all use it; the solve exposure is the equipment profile\'s centering exposure.',
     'Download a star catalog',
-    'Failed to load solve parameters',
     'Fast offline solver: recommended for almost all setups.',
     'How far around the expected position to search',
     'Install ASTAP',
-    'Loading…',
     'Local solve-field. Slower but useful on Linux/macOS.',
     'Maximum time to attempt a solve before giving up',
     'Plate solving',
-    'Reading saved solve parameters',
     'Search radius',
     'Solve parameters',
     'solve-field executable',
@@ -895,8 +872,6 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Below this count, even a high-R² model still forces a real AF sweep so the predictor cannot lock onto a tiny sample window by coincidence.':
         'Minimum samples for trust',
     'Central exclusion; must be smaller than outer': 'Inner crop ratio',
-    'Connect a filter wheel to configure per-filter autofocus settings.':
-        'No filter wheel connected',
     'Consecutive bad predictions required before the app surfaces a re-train notification.':
         'Bad runs before warning',
     'Default 10. 0 uses every detected star; faint ones skew the HFR':
@@ -1013,7 +988,6 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   'integrations': {
     'Set on the Notifications page, which saves them on the imaging computer.':
         'Discord, Pushover and Home Assistant',
-    'The imaging computer has no plugins built in.': 'No plugins',
     'The plugins of the imaging computer show here once this app is linked to it.':
         'Managed on the imaging host',
     'Which events go where is set on the Notifications page.':
@@ -1039,8 +1013,6 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Blank = Skotiq Observatory and active profile': 'Device name',
     'Email, webhook, Telegram, Discord and Pushover, and which events go to each, are set here once this app is linked to the imaging computer. The MQTT broker is under Home Assistant below.':
         'Set up on the imaging computer',
-    'Its alert settings show here once it answers.':
-        'Could not read the imaging computer',
     'Lets HA pause/resume and abort the running sequence. Off = read-only sensors.':
         'Allow control from Home Assistant',
     'Off, no alert goes anywhere: not to the app, phones, email or chat. Each event below says where it goes.':
@@ -1051,8 +1023,6 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Play a short sound in the app with each of them.': 'Sound',
     'POST target (Home Assistant, n8n, etc.)': 'URL',
     'Recommended for ports 25/587': 'Use STARTTLS',
-    'Reconnect to the imaging host and try again.':
-        'Host configuration unavailable',
     'Send a test email through the configured SMTP server': 'Test email',
     'Sends a test to paired phones. If it does not arrive, the log says why.':
         'Send a test',
@@ -1061,7 +1031,6 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Stored securely in the OS keyring.': 'Password',
     'The end of the night, errors and meridian flips, below. Off sends none of them. Run events further down are not affected.':
         'Send these alerts',
-    'The phone settings appear once they have loaded.': 'Loading',
     'The URL itself authenticates the request, so it is stored securely.':
         'Webhook URL',
     'These settings apply to every phone linked to the imaging computer.':
@@ -1096,7 +1065,6 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Centering tolerance',
     'How far around the expected position to search': 'Search radius',
     'Maximum time to attempt a solve before giving up': 'Timeout',
-    'Reading saved solve parameters': 'Loading…',
     'Sync the mount to each solved position so Slew & Center converges. Turn off only for mounts that build a pointing model from syncs':
         'Sync mount when centering',
   },

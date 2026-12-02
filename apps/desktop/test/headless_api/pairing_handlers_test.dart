@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_desktop/headless_api/auth/pairing_service.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
-import 'package:skotiq_core/models.dart' show KnownDevices;
+import 'package:skotiq_core/models.dart' show AppVersionInfo, KnownDevices;
 import 'package:skotiq_core/providers.dart';
 
 import 'handler_test_helpers.dart';

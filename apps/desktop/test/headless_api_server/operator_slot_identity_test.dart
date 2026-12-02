@@ -11,6 +11,7 @@ import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 
 import '../headless_api/handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 const _release = '2.5.0';
 

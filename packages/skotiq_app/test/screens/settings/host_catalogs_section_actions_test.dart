@@ -47,6 +47,7 @@ void _stubCatalogs(
   _MockNetworkBackend backend, {
   List<RemoteCatalogStatus> status = const [],
   List<RemoteAvailableCatalog> available = const [],
+  List<RemoteJob> running = const [],
 }) {
   when(() => backend.host.catalogs.getCatalogStatus()).thenAnswer(
     (_) async => RemoteCatalogStatusResponse(
@@ -57,6 +58,28 @@ void _stubCatalogs(
   );
   when(() => backend.host.catalogs.listAvailableCatalogs())
       .thenAnswer((_) async => available);
+  when(() => backend.host.catalogs.runningDownloads())
+      .thenAnswer((_) async => running);
+}
+
+/// Answers the follow of [jobId] with [end], handing [onUpdate] to the test.
+void _stubFollow(
+  _MockNetworkBackend backend,
+  String jobId,
+  Future<RemoteJob> end, {
+  void Function(void Function(RemoteJob) onUpdate)? captured,
+}) {
+  when(
+    () => backend.host.catalogs.followDownload(
+      jobId,
+      onUpdate: any(named: 'onUpdate'),
+    ),
+  ).thenAnswer((invocation) {
+    captured?.call(
+      invocation.namedArguments[#onUpdate] as void Function(RemoteJob),
+    );
+    return end;
+  });
 }
 
 Future<_SwappableBackendNotifier> _pump(
@@ -88,6 +111,144 @@ Future<_SwappableBackendNotifier> _pump(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => registerFallbackValue((RemoteJob _) {}));
+
+  testWidgets('a download the host is already running shows its progress',
+      (tester) async {
+    final backend = _MockNetworkBackend();
+    const running = RemoteJob(
+      jobId: 'phone-job',
+      operation: 'catalog.download',
+      state: 'running',
+      progress: 0.42,
+      progressMessage: 'Downloading stars: 42 MB of 100 MB',
+      progressDetail: {'catalog': 'stars'},
+    );
+    _stubCatalogs(
+      backend,
+      status: const [_missingStars],
+      available: const [_availableStars],
+      running: const [running],
+    );
+    final end = Completer<RemoteJob>();
+    _stubFollow(backend, 'phone-job', end.future);
+    await _pump(tester, backend);
+
+    expect(
+      find.text('Downloading HYG Stars catalog on the imaging computer'),
+      findsOneWidget,
+    );
+    expect(find.text('42%'), findsOneWidget);
+    expect(find.text('Downloading stars: 42 MB of 100 MB'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.descendant(
+              of: find.byKey(const Key('host-catalog-download')),
+              matching: find.byType(LinearProgressIndicator),
+            ),
+          )
+          .value,
+      0.42,
+    );
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Download'))
+          .onPressed,
+      isNull,
+    );
+
+    _stubCatalogs(
+      backend,
+      status: const [_installedStars],
+      available: const [_availableStars],
+    );
+    end.complete(
+      const RemoteJob(
+        jobId: 'phone-job',
+        operation: 'catalog.download',
+        state: 'succeeded',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(const Key('host-catalog-download')), findsNothing);
+    expect(find.widgetWithText(SkotiqButton, 'Installed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a download started here shows the host progress and cancels',
+      (tester) async {
+    final backend = _MockNetworkBackend();
+    _stubCatalogs(
+      backend,
+      status: const [_missingStars],
+      available: const [_availableStars],
+    );
+    when(() => backend.host.catalogs.downloadCatalog('stars')).thenAnswer(
+      (_) async => const RemoteJob(
+        jobId: 'catalog-job',
+        operation: 'catalog.download',
+        state: 'queued',
+      ),
+    );
+    when(() => backend.host.catalogs.cancelDownload('catalog-job'))
+        .thenAnswer((_) async {});
+    final end = Completer<RemoteJob>();
+    late void Function(RemoteJob) onUpdate;
+    _stubFollow(
+      backend,
+      'catalog-job',
+      end.future,
+      captured: (update) => onUpdate = update,
+    );
+    await _pump(tester, backend);
+
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Download'));
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text('Waiting for the imaging computer to start the download…'),
+      findsOneWidget,
+    );
+
+    onUpdate(
+      const RemoteJob(
+        jobId: 'catalog-job',
+        operation: 'catalog.download',
+        state: 'running',
+        progress: 0.25,
+        progressMessage: 'Downloading stars: 25 MB of 100 MB',
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text('Downloading HYG Stars catalog on the imaging computer'),
+      findsOneWidget,
+    );
+    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('Downloading stars: 25 MB of 100 MB'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel'));
+    await tester.pump();
+    verify(() => backend.host.catalogs.cancelDownload('catalog-job')).called(1);
+    expect(find.text('Canceling…'), findsWidgets);
+
+    end.complete(
+      const RemoteJob(
+        jobId: 'catalog-job',
+        operation: 'catalog.download',
+        state: 'cancelled',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('host-catalog-download')), findsNothing);
+    expect(find.text('Download canceled'), findsOneWidget);
+    expect(find.textContaining('Download failed'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('missing status row remains downloadable on a fresh rig',
       (tester) async {
@@ -189,17 +350,16 @@ void main() {
         state: 'queued',
       ),
     );
-    when(
-      () => backend.awaitJobCompletion(
-        'catalog-job',
-        timeout: const Duration(minutes: 30),
-      ),
-    ).thenAnswer(
-      (_) async => const RemoteJob(
-        jobId: 'catalog-job',
-        operation: 'catalog.download',
-        state: 'failed',
-        error: {'message': 'upstream unavailable'},
+    _stubFollow(
+      backend,
+      'catalog-job',
+      Future.value(
+        const RemoteJob(
+          jobId: 'catalog-job',
+          operation: 'catalog.download',
+          state: 'failed',
+          error: {'message': 'upstream unavailable'},
+        ),
       ),
     );
     await _pump(tester, backend);
@@ -209,9 +369,9 @@ void main() {
     await tester.pump();
 
     verify(
-      () => backend.awaitJobCompletion(
+      () => backend.host.catalogs.followDownload(
         'catalog-job',
-        timeout: const Duration(minutes: 30),
+        onUpdate: any(named: 'onUpdate'),
       ),
     ).called(1);
     expect(find.textContaining('Download failed'), findsOneWidget);

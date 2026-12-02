@@ -11,6 +11,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../widgets/your_sky_opt_in.dart';
 import 'admin_only.dart';
+import '../settings_authority.dart';
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
 
@@ -177,6 +178,11 @@ class ScienceSettingsPage extends ConsumerWidget {
                 ),
                 SettingRow(
                   title: ScienceRows.skyAtlas.title,
+                  // Linked, the atlas and its disk use are the imaging
+                  // host's.
+                  standsInFor: ref.watch(settingsAuthorityProvider).isLinked
+                      ? const [ScienceRows.skyStorage]
+                      : const [],
                   subtitle: '${ScienceRows.skyAtlas.subtitle} '
                       '${ByteFormat.gigaUnit} per '
                       'target per night. First Light and shared imaging '

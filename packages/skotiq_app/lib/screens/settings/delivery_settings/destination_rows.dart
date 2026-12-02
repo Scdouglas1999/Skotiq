@@ -583,33 +583,47 @@ class _AddDestinationRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SettingsItem(
-      child: Wrap(
-        spacing: SkotiqTokens.spaceSm,
-        runSpacing: SkotiqTokens.spaceSm,
-        children: [
-          SkotiqButton(
-            label: 'Add watched folder',
-            icon: LucideIcons.folderPlus,
-            variant: ButtonVariant.secondary,
-            size: ButtonSize.small,
-            onPressed: () => _DestinationEditorDialog.create(
-              context,
-              ref,
-              kind: ArtifactDestinationKind.watchedFolder,
-            ),
-          ),
-          SkotiqButton(
-            label: 'Add SFTP destination',
-            icon: LucideIcons.serverCog,
-            variant: ButtonVariant.secondary,
-            size: ButtonSize.small,
-            onPressed: () => _DestinationEditorDialog.create(
-              context,
-              ref,
-              kind: ArtifactDestinationKind.sftp,
-            ),
-          ),
+      // The fields of the destination editor these buttons open.
+      child: SettingsSearchTarget(
+        title: 'Add watched folder',
+        standsInFor: const [
+          DeliveryRows.nameRow,
+          DeliveryRows.rigNameDeliveredFiles,
+          DeliveryRows.folder,
+          DeliveryRows.host,
+          DeliveryRows.port,
+          DeliveryRows.user,
+          DeliveryRows.remoteDirectory,
+          DeliveryRows.privateKey,
         ],
+        child: Wrap(
+          spacing: SkotiqTokens.spaceSm,
+          runSpacing: SkotiqTokens.spaceSm,
+          children: [
+            SkotiqButton(
+              label: 'Add watched folder',
+              icon: LucideIcons.folderPlus,
+              variant: ButtonVariant.secondary,
+              size: ButtonSize.small,
+              onPressed: () => _DestinationEditorDialog.create(
+                context,
+                ref,
+                kind: ArtifactDestinationKind.watchedFolder,
+              ),
+            ),
+            SkotiqButton(
+              label: 'Add SFTP destination',
+              icon: LucideIcons.serverCog,
+              variant: ButtonVariant.secondary,
+              size: ButtonSize.small,
+              onPressed: () => _DestinationEditorDialog.create(
+                context,
+                ref,
+                kind: ArtifactDestinationKind.sftp,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

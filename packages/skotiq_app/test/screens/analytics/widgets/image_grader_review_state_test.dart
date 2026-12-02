@@ -17,6 +17,17 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
+class _UnreadableRules extends ScienceSettingsNotifier {
+  @override
+  Future<ScienceSettings> build() async => throw StateError('settings db');
+}
+
+class _UnreadableProducts extends Fake implements ScienceProducts {
+  @override
+  Future<List<PsfFieldTileRow>> getPsfTilesForSession(int sessionId) async =>
+      throw StateError('science db');
+}
+
 class _HfrRule extends ScienceSettingsNotifier {
   @override
   Future<ScienceSettings> build() async => ScienceSettings(
@@ -55,13 +66,18 @@ DbCapturedImage _frame(int id) => DbCapturedImage(
       hfr: 3.5,
     );
 
-Future<void> _open(WidgetTester tester, FrameReview review) async {
+Future<void> _open(
+  WidgetTester tester,
+  FrameReview review, {
+  List<Override> extra = const [],
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         inMemoryDatabaseOverride(),
         scienceSettingsProvider.overrideWith(_HfrRule.new),
         frameReviewProvider.overrideWithValue(review),
+        ...extra,
       ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,
@@ -139,6 +155,13 @@ void main() {
     expect(_rejectButton(tester).label, 'Review failed');
 
     final asked = review.pending.length;
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry').last)
+          .variant,
+      ButtonVariant.secondary,
+    );
     await tester.tap(find.text('Retry').last);
     await tester.pumpAndSettle();
     expect(review.pending.length, asked + 1);
@@ -161,5 +184,30 @@ void main() {
 
     expect(find.text('stale'), findsNothing);
     expect(_rejectButton(tester).label, 'Nothing to reject');
+  });
+
+  testWidgets('unreadable rules and measurements offer a secondary Retry each',
+      (tester) async {
+    await _open(
+      tester,
+      _HeldReview(),
+      extra: [
+        scienceSettingsProvider.overrideWith(_UnreadableRules.new),
+        scienceProductsProvider.overrideWithValue(_UnreadableProducts()),
+      ],
+    );
+
+    expect(find.textContaining('Saved grading rules could not be loaded'),
+        findsOneWidget);
+    expect(find.textContaining('FWHM and eccentricity are unavailable'),
+        findsOneWidget);
+    final retries = tester
+        .widgetList<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+        .toList();
+    expect(retries, hasLength(2));
+    // Retry beside an error is secondary.
+    for (final retry in retries) {
+      expect(retry.variant, ButtonVariant.secondary);
+    }
   });
 }

@@ -160,7 +160,7 @@ void main() {
     });
 
     // POST /api/catalog/download
-    test('returns a jobId and starts a job', () async {
+    test('returns a jobId and starts a job that names its catalog', () async {
       final response = await translateHandlerErrors(
         handlers.handleDownload(
           Request(
@@ -177,6 +177,13 @@ void main() {
       expect(body['commandId'], body['jobId']);
       expect(body['operation'], 'catalog.download');
       expect(body['state'], 'queued');
+      await _pumpUntil(
+        () =>
+            jobManager
+                .get(body['jobId'] as String)
+                ?.progressDetail?['catalog'] ==
+            'dso',
+      );
 
       // Cancel so we don't actually hit the upstream during the test run.
       jobManager.cancel(body['jobId'] as String);

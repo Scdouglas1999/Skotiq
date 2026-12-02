@@ -223,6 +223,16 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
                 SettingRow(
                   title: l10n.text(RemoteAccessRows.enableTitle.title),
                   subtitle: l10n.text(RemoteAccessRows.enableTitle.subtitle!),
+                  // The dashboard links, the fingerprint and the connection
+                  // details show while the server runs.
+                  standsInFor: [
+                    if (!webState.isRunning) RemoteAccessRows.localActionTitle,
+                    if (!webState.isRunning || webState.networkUrl.isEmpty)
+                      RemoteAccessRows.lanActionTitle,
+                    if (webState.serverFingerprint.isEmpty)
+                      RemoteAccessRows.fingerprint,
+                    if (!showDetails) RemoteAccessRows.detailsTitle,
+                  ],
                   trailing: AdminOnlyControl(
                     child: SettingsSwitch(
                       value: settings.webServerEnabled,
@@ -301,6 +311,14 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
                     subtitle:
                         l10n.text(RemoteAccessRows.hostActiveTitle.subtitle!),
                     trailing: const SizedBox.shrink(),
+                    // Devices pair with the imaging computer, not with a
+                    // linked client.
+                    standsInFor: const [
+                      RemoteAccessRows.pairDevice,
+                      RemoteAccessRows.pairPhoneTabletBrowser,
+                      RemoteAccessRows.pairingDevicesTitle,
+                      RemoteAccessRows.pairingRenameLabel,
+                    ],
                   )
                 else if (webState.lastError.isNotEmpty)
                   SettingsItem(

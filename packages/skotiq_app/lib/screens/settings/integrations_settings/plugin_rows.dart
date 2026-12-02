@@ -6,10 +6,14 @@ class _NotificationCrossLinkSection extends StatelessWidget {
   const _NotificationCrossLinkSection({
     required this.title,
     required this.subtitle,
+    this.standsInFor = const [],
   });
 
   final String title;
   final String subtitle;
+
+  /// The other mode's text for this row.
+  final List<IntegrationsRows> standsInFor;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +24,7 @@ class _NotificationCrossLinkSection extends StatelessWidget {
           title: title,
           subtitle: subtitle,
           stackWhenNarrow: true,
+          standsInFor: standsInFor,
           trailing: SkotiqButton(
             label: 'Open notifications',
             icon: LucideIcons.arrowUpRight,
@@ -68,6 +73,13 @@ class _PluginsSection extends ConsumerWidget {
 
     return SettingsSection(
       title: IntegrationsRows.plugins.title,
+      // What a linked client says in place of this machine's plugins.
+      standsInFor: const [
+        IntegrationsRows.imagingHost,
+        IntegrationsRows.managedImagingHost,
+        IntegrationsRows.pluginsImagingComputer,
+        IntegrationsRows.turningPluginsOff,
+      ],
       children: [
         for (var i = 0; i < plugins.length; i++)
           _PluginRow(
@@ -115,6 +127,15 @@ class _PluginRow extends ConsumerWidget {
     return SettingRow(
       title: plugin.name,
       stackWhenNarrow: true,
+      // The fields of the dialog its Configure button opens.
+      standsInFor: switch (plugin.id) {
+        kDiscordPluginId => const [IntegrationsRows.defaultTestWebhookUrl],
+        kHomeAssistantPluginId => const [
+            IntegrationsRows.baseUrl,
+            IntegrationsRows.longLivedAccessToken,
+          ],
+        _ => const [],
+      },
       // The plugin description is the row subtitle; the status pill (enabled /
       // error / last-fired), the optional Configure button, and the switch all
       // live in the trailing cluster.

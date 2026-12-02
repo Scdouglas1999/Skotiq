@@ -9,6 +9,7 @@ import 'package:skotiq_core/settings.dart' show CatalogsRows;
 
 import '../../../utils/snackbar_helper.dart';
 import 'admin_only.dart';
+import 'settings_widgets.dart';
 import '../settings_authority.dart';
 
 /// Where catalog downloads come from, for self-hosters: a mirror of the
@@ -98,87 +99,92 @@ class _CatalogDownloadSourceCardState
             ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            settings.hasError
-                ? 'The download source could not be read: '
-                    '${userFacingError(settings.error!)}'
-                : saved.isEmpty
-                    ? 'Catalogs download from the Skotiq release on GitHub, '
-                        "then from each catalog's own site."
-                    : 'Catalogs download from your mirror first, then from '
-                        "each catalog's own site.",
-            style: bodyStyle.copyWith(
-              color: settings.hasError ? colors.warning : null,
-            ),
-          ),
-          if (saved.isNotEmpty) ...[
-            const SizedBox(height: SkotiqTokens.spaceXs),
-            SelectableText(
-              saved,
-              style: SkotiqTypography.readoutXs.copyWith(
-                color: colors.textPrimary,
+      // The mirror address is set in here, behind Change.
+      child: SettingsSearchTarget(
+        title: 'Download source',
+        standsInFor: const [CatalogsRows.mirrorAddress],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              settings.hasError
+                  ? 'The download source could not be read: '
+                      '${userFacingError(settings.error!)}'
+                  : saved.isEmpty
+                      ? 'Catalogs download from the Skotiq release on GitHub, '
+                          "then from each catalog's own site."
+                      : 'Catalogs download from your mirror first, then from '
+                          "each catalog's own site.",
+              style: bodyStyle.copyWith(
+                color: settings.hasError ? colors.warning : null,
               ),
             ),
-          ],
-          if (adminOnlyRefused) ...[
-            const SizedBox(height: SkotiqTokens.spaceXs),
-            const Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AdminOnlyNotice(),
-            ),
-          ] else if (_open) ...[
-            const SizedBox(height: SkotiqTokens.spaceMd),
-            Text(
-              'For a self-hosted copy of the catalog release. Skotiq adds each '
-              "catalog's file name to this address and checks the download "
-              'against the published checksum, so a mirror must hold the same '
-              'files.${linked ? ' This is the imaging host\'s setting; '
-                  'downloads to this computer use it too.' : ''}',
-              style: bodyStyle,
-            ),
-            const SizedBox(height: SkotiqTokens.spaceMd),
-            SkotiqTextField(
-              controller: _controller,
-              label: CatalogsRows.mirrorAddress.title,
-              hint: kCatalogReleaseBaseUrl,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              enableSuggestions: false,
-              enabled: !_saving,
-              errorText: _error,
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
-              onSubmitted: _save,
-            ),
-            const SizedBox(height: SkotiqTokens.spaceMd),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: SkotiqTokens.spaceSm,
-              runSpacing: SkotiqTokens.spaceSm,
-              children: [
-                if (saved.isNotEmpty)
-                  SkotiqButton(
-                    label: 'Reset to default',
-                    variant: ButtonVariant.ghost,
-                    size: ButtonSize.small,
-                    onPressed: _saving ? null : () => _save(''),
-                  ),
-                SkotiqButton(
-                  label: 'Save',
-                  variant: ButtonVariant.primary,
-                  size: ButtonSize.small,
-                  isLoading: _saving,
-                  onPressed: _saving ? null : () => _save(_controller.text),
+            if (saved.isNotEmpty) ...[
+              const SizedBox(height: SkotiqTokens.spaceXs),
+              SelectableText(
+                saved,
+                style: SkotiqTypography.readoutXs.copyWith(
+                  color: colors.textPrimary,
                 ),
-              ],
-            ),
+              ),
+            ],
+            if (adminOnlyRefused) ...[
+              const SizedBox(height: SkotiqTokens.spaceXs),
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AdminOnlyNotice(),
+              ),
+            ] else if (_open) ...[
+              const SizedBox(height: SkotiqTokens.spaceMd),
+              Text(
+                'For a self-hosted copy of the catalog release. Skotiq adds each '
+                "catalog's file name to this address and checks the download "
+                'against the published checksum, so a mirror must hold the same '
+                'files.${linked ? ' This is the imaging host\'s setting; '
+                    'downloads to this computer use it too.' : ''}',
+                style: bodyStyle,
+              ),
+              const SizedBox(height: SkotiqTokens.spaceMd),
+              SkotiqTextField(
+                controller: _controller,
+                label: CatalogsRows.mirrorAddress.title,
+                hint: kCatalogReleaseBaseUrl,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                enableSuggestions: false,
+                enabled: !_saving,
+                errorText: _error,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                onSubmitted: _save,
+              ),
+              const SizedBox(height: SkotiqTokens.spaceMd),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: SkotiqTokens.spaceSm,
+                runSpacing: SkotiqTokens.spaceSm,
+                children: [
+                  if (saved.isNotEmpty)
+                    SkotiqButton(
+                      label: 'Reset to default',
+                      variant: ButtonVariant.ghost,
+                      size: ButtonSize.small,
+                      onPressed: _saving ? null : () => _save(''),
+                    ),
+                  SkotiqButton(
+                    label: 'Save',
+                    variant: ButtonVariant.primary,
+                    size: ButtonSize.small,
+                    isLoading: _saving,
+                    onPressed: _saving ? null : () => _save(_controller.text),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

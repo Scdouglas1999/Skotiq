@@ -8,6 +8,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
 
 import 'handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// The run-watch SSE feed and the WebSocket `/events` feed carry the SAME
 /// stamped event.

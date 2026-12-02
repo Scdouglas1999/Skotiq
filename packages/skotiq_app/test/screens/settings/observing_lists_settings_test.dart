@@ -31,6 +31,7 @@ final _list = ObservingList(
 Future<_SwappableBackendNotifier> _pumpSettings(
   WidgetTester tester, {
   required NetworkBackend backend,
+  List<ObservingList>? lists,
 }) async {
   when(() => backend.getListedCatalogIds()).thenAnswer((_) async => {});
   late _SwappableBackendNotifier notifier;
@@ -41,7 +42,9 @@ Future<_SwappableBackendNotifier> _pumpSettings(
           notifier = _SwappableBackendNotifier(ref, backend);
           return notifier;
         }),
-        observingListsProvider.overrideWith((ref) => Stream.value([_list])),
+        observingListsProvider.overrideWith(
+          (ref) => Stream.value(lists ?? [_list]),
+        ),
         observingListItemsProvider.overrideWith(
           (ref, listId) => const Stream.empty(),
         ),
@@ -83,6 +86,12 @@ void main() {
     final fields = find.byType(TextField);
     expect(fields, findsNWidgets(2));
     await tester.enterText(fields.at(1), '');
+    // The dialog's confirm is primary, its dismissal ghost.
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Save'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
     await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 
@@ -142,5 +151,18 @@ void main() {
         setDescription: any(named: 'setDescription'),
       ),
     );
+  });
+
+  testWidgets('the page\'s create actions are primary', (tester) async {
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label))
+        .variant;
+
+    await _pumpSettings(tester, backend: _MockNetworkBackend(), lists: []);
+    expect(role('Create your first list'), ButtonVariant.primary);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pumpSettings(tester, backend: _MockNetworkBackend());
+    expect(role('New list'), ButtonVariant.primary);
   });
 }

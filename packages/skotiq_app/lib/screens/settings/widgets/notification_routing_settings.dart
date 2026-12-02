@@ -57,6 +57,13 @@ class NotificationRoutingSettings extends ConsumerWidget {
               title: NotificationsRows.setUpImagingComputer.title,
               subtitle: NotificationsRows.setUpImagingComputer.subtitle,
               trailing: const SizedBox.shrink(),
+              // What a linked imaging computer's alerts show here.
+              standsInFor: [
+                NotificationsRows.emailWebhookTelegramDiscord,
+                ..._hostHomeAssistantRows,
+                ..._hostBrokerRows,
+                ..._localRoutingRows,
+              ],
             )
           : switch (ref.watch(hostAdminAccessProvider)) {
               // The transports hold the host's credentials.
@@ -66,6 +73,7 @@ class NotificationRoutingSettings extends ConsumerWidget {
                       NotificationsRows.emailWebhookTelegramDiscord.subtitle,
                   trailing: const AdminOnlyNotice(),
                   stackWhenNarrow: true,
+                  standsInFor: _localRoutingRows,
                 ),
               AsyncValue(valueOrNull: true) => null,
               AsyncValue(hasError: true) => SettingRow(
@@ -151,6 +159,11 @@ class NotificationRoutingSettings extends ConsumerWidget {
       children: [
         SettingsSection(
           title: NotificationsRows.whereAlertsGo.title,
+          // What a linked client says in place of this page.
+          standsInFor: const [
+            NotificationsRows.setUpImagingComputer,
+            NotificationsRows.emailWebhookTelegramDiscord,
+          ],
           children: [
             SettingRow(
               title: NotificationsRows.sendAlerts.title,
@@ -168,6 +181,12 @@ class NotificationRoutingSettings extends ConsumerWidget {
         ),
         SettingsSection(
           title: NotificationsRows.events.title,
+          // The fields of the editor each event's Edit opens.
+          standsInFor: const [
+            NotificationsRows.send,
+            NotificationsRows.mostPerHour,
+            NotificationsRows.wait,
+          ],
           children: [
             for (var i = 0; i < NotificationCategory.values.length; i++)
               _categoryRow(
@@ -236,3 +255,15 @@ String _transportLabel(
     configured.contains(kind) ? kind.label : '${kind.label} (not set up)';
 
 // Per-category editor dialog
+
+/// The rows of this machine's own alert routing page: the events, the
+/// transports and Home Assistant over this machine's broker.
+final List<NotificationsRows> _localRoutingRows = [
+  for (final row in NotificationsRows.values)
+    if (row.index >= NotificationsRows.sendAlerts.index &&
+            row.index <= NotificationsRows.saveHomeAssistantConfig.index ||
+        row == NotificationsRows.send ||
+        row == NotificationsRows.mostPerHour ||
+        row == NotificationsRows.wait)
+      row,
+];

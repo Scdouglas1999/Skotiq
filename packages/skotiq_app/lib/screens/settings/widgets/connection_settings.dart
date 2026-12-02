@@ -92,6 +92,18 @@ class ConnectionSettings extends ConsumerWidget {
             SettingRow(
               title: l10n.text(ConnectionRows.statusRow.title),
               subtitle: serverAddress,
+              // The link's own rows, which show only in the states they
+              // describe.
+              standsInFor: [
+                if (!isNetwork) ConnectionRows.serverAddress,
+                if (fullControl == null) ConnectionRows.fullControl,
+                if (!(isDisconnected && canWorkLocally))
+                  ConnectionRows.workLocally,
+                if (!isConnected) ...const [
+                  ConnectionRows.remoteFeatures,
+                  ConnectionRows.refreshHost,
+                ],
+              ],
               trailing: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

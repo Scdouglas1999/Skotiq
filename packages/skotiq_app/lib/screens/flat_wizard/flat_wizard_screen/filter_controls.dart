@@ -115,7 +115,7 @@ class _PerFilterPanel extends ConsumerWidget {
           FormRow(
             label: 'Frames per filter',
             labelWidth: _formLabelWidth,
-            child: _FrameCountInput(
+            child: FlatFrameCountInput(
               key: TourTarget.flatFrameCount.key,
               value: state.globalSettings.frameCount,
               onChanged: notifier.setFrameCount,

@@ -9,7 +9,9 @@ import 'package:skotiq_core/settings.dart' show UpdatesRows;
 import '../../../services/app_update.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'about_settings.dart';
+import 'machine_section.dart';
 import 'settings_widgets.dart';
+import 'update_source.dart';
 
 /// Manual "is there a newer Skotiq?" check for this copy, and the way in to
 /// installing one.
@@ -30,6 +32,9 @@ class ThisMachineUpdateCard extends ConsumerStatefulWidget {
 class _ThisMachineUpdateCardState extends ConsumerState<ThisMachineUpdateCard> {
   bool _checking = false;
 
+  UpdateSource get _source =>
+      ref.read(updateSourceProvider(SettingsMachine.here))!;
+
   /// Run an unthrottled check through the real updater.
   ///
   /// Startup uses the throttled path; a button labeled "Check for updates"
@@ -39,7 +44,7 @@ class _ThisMachineUpdateCardState extends ConsumerState<ThisMachineUpdateCard> {
     if (_checking) return;
     setState(() => _checking = true);
     try {
-      await ref.read(updateProvider.notifier).checkForUpdates();
+      await _source.check();
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -179,8 +184,7 @@ class _ThisMachineUpdateCardState extends ConsumerState<ThisMachineUpdateCard> {
                   icon: LucideIcons.download,
                   variant: ButtonVariant.primary,
                   size: ButtonSize.small,
-                  onPressed: () =>
-                      ref.read(updateProvider.notifier).downloadUpdate(),
+                  onPressed: () => _source.download(),
                 ),
               if (isStaged)
                 SkotiqButton(
@@ -188,8 +192,7 @@ class _ThisMachineUpdateCardState extends ConsumerState<ThisMachineUpdateCard> {
                   icon: LucideIcons.refreshCw,
                   variant: ButtonVariant.primary,
                   size: ButtonSize.small,
-                  onPressed: () =>
-                      ref.read(updateProvider.notifier).applyUpdate(),
+                  onPressed: () => _source.apply(),
                 ),
               if (releasePageUrl != null && releasePageUrl.isNotEmpty)
                 SkotiqButton(

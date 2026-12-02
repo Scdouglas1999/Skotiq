@@ -28,7 +28,7 @@ abstract interface class DeviceServicePorts implements DeviceControlPorts {
   /// Folds a backend sequencer event onto the run's state.
   void applySequencerEvent(SkotiqEvent event);
 
-  EquipmentProfilesNotifier get equipmentProfiles;
+  ProfileWriter get equipmentProfiles;
   ProfileService get profileService;
   SettingsDao get settingsDao;
 
@@ -37,28 +37,30 @@ abstract interface class DeviceServicePorts implements DeviceControlPorts {
 
   /// The app settings once they have loaded.
   Future<AppSettingsState> get appSettingsLoaded;
-  AppSettingsNotifier get appSettingsWriter;
+
+  /// Saves [meters] as the site elevation.
+  Future<void> adoptSiteElevation(double meters);
 
   MountSiteReconciler get mountSiteReconciler;
-  PendingMountSiteReconciliation get pendingSiteReconciliation;
+  MountSitePrompt get pendingSiteReconciliation;
 
   DomeState get dome;
-  DomeStateNotifier get domeSink;
+  DomeSink get domeSink;
   WeatherState get weather;
-  WeatherStateNotifier get weatherSink;
+  WeatherSink get weatherSink;
   SafetyMonitorState get safetyMonitor;
-  SafetyMonitorStateNotifier get safetyMonitorSink;
+  SafetyMonitorSink get safetyMonitorSink;
 
   DeviceConnectionProgressState get connectProgress;
-  DeviceConnectionProgressNotifier get connectProgressSink;
+  DeviceConnectProgressSink get connectProgressSink;
 
   GuiderState get guider;
-  SessionStateNotifier get session;
-  AutofocusOverlayNotifier get autofocusOverlay;
+  AutofocusingFlag get session;
+  AutofocusOverlaySink get autofocusOverlay;
   set autofocusResult(AutofocusResult? result);
   FocuserBacklashCalibrationSettings get focuserBacklashCalibrationSettings;
-  FocuserBacklashOfferNotifier get focuserBacklashOffer;
-  Phd2Controller get phd2;
+  FocuserBacklashOfferSink get focuserBacklashOffer;
+  GuideStarter get phd2;
   PredictiveAfService get predictiveAf;
   PredictiveAfStatus? get lastPredictiveAfStatus;
   set lastPredictiveAfStatus(PredictiveAfStatus? status);

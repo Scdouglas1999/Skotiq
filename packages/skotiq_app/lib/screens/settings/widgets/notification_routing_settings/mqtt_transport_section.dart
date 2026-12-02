@@ -103,6 +103,8 @@ class _MqttTransportSectionState extends ConsumerState<_MqttTransportSection> {
 
         return SettingsSection(
           title: NotificationsRows.mqttBroker.title,
+          // A linked controller edits this broker as the host's.
+          standsInFor: _hostBrokerRows,
           children: [
             _row('Broker host', _host, 'mqtt.example.com'),
             _row('Port', _port, '1883', isNumber: true),

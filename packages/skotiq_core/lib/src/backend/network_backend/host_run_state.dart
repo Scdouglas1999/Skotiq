@@ -32,15 +32,15 @@ class HostRunState extends _HostDomain {
   /// Remote-only: start the host's run, carrying the operator's per-target
   /// handoff choices. The host applies them before its own seed.
   Future<void> sequencerStartOnHost({
-    Map<String, String> handoffDecisions = const {},
+    Map<int, String> handoffDecisions = const {},
     bool ignoreUnavailableHistory = false,
   }) async {
     await _post(
       SequencerApi.start,
-      body: <String, dynamic>{
-        'handoffDecisions': handoffDecisions,
-        'ignoreUnavailableHistory': ignoreUnavailableHistory,
-      },
+      body: SequencerStartRequest(
+        handoffDecisions: handoffDecisions,
+        ignoreUnavailableHistory: ignoreUnavailableHistory,
+      ).toJson(),
     );
   }
 

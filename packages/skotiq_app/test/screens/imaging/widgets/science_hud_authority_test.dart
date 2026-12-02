@@ -153,6 +153,13 @@ void main() {
     }
     expect(attempts, 1);
 
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry').last)
+          .variant,
+      ButtonVariant.secondary,
+    );
     await tester.tap(find.widgetWithText(SkotiqButton, 'Retry'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

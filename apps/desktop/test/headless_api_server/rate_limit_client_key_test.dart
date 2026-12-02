@@ -17,6 +17,7 @@ import 'package:skotiq_desktop/headless_api_server.dart';
 import '../headless_api/handler_test_helpers.dart';
 import 'package:skotiq_remote_protocol/host.dart' show PairingDatabase;
 import 'package:shelf/shelf.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// The keys of every 429 the host answers, whichever limiter refused.
 const _rateLimitedKeys = {'code', 'message', 'retryAfterSecs', 'requestId'};

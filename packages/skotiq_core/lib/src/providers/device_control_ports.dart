@@ -15,8 +15,6 @@ import '../services/predictive_af_service.dart';
 import '../services/profile_service.dart';
 import '../services/mount_site/mount_site_reconciler.dart';
 import '../database/daos/settings_dao.dart';
-import '../models/backend/autofocus_result.dart';
-import '../models/backend/device_info.dart';
 import '../models/focuser_backlash_calibration.dart';
 import '../backend/bridge_events.dart' as ev;
 import 'app_version_provider.dart';
@@ -69,6 +67,9 @@ import 'mount_home_watcher_provider.dart';
 import 'mount_slew_watcher_providers.dart';
 import 'operation_progress_provider.dart';
 import 'ui_notification_provider.dart';
+import '../models/app_version_info.dart';
+import '../services/device_connection_progress.dart';
+import '../models/equipment/camera_frame_defaults.dart';
 
 /// The device controllers' ports over [ref], each read from the app's
 /// providers at the moment the controller asks.
@@ -271,8 +272,8 @@ class _RefDeviceControlPorts implements DeviceServicePorts {
       _ref.read(appSettingsProvider.future);
 
   @override
-  AppSettingsNotifier get appSettingsWriter =>
-      _ref.read(appSettingsProvider.notifier);
+  Future<void> adoptSiteElevation(double meters) =>
+      _ref.read(appSettingsProvider.notifier).updateLocation(elevation: meters);
 
   @override
   MountSiteReconciler get mountSiteReconciler =>

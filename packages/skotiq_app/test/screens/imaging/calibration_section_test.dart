@@ -334,4 +334,44 @@ void main() {
       await settleProviderTeardown(tester);
     },
   );
+
+  testWidgets('unreadable correction settings offer a secondary Retry',
+      (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(900, 1200);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final router = _buildRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          allSettingsProvider.overrideWith(
+            (ref) => Stream.error(StateError('settings db')),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: SkotiqTheme.dark,
+          routerConfig: router,
+        ),
+      ),
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(
+      find.text('Could not load correction settings from the imaging host.'),
+      findsOneWidget,
+    );
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+          .variant,
+      ButtonVariant.secondary,
+    );
+  });
 }

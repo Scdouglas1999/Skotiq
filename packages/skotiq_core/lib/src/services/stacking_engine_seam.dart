@@ -2,9 +2,6 @@ import 'dart:typed_data';
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 
-import 'live_stacking_service.dart';
-import '../models/imaging/live_stacking_models.dart';
-
 /// A linear, unstretched FITS read: the raw sensor pixels plus dimensions.
 ///
 /// Mirrors the subset of [bridge.FitsLinearReadResult] the Stack-and-Share
@@ -42,54 +39,11 @@ class LinearFrameData {
   });
 }
 
-/// Injectable seam over the process-wide native stacking engine and the raw
-/// FITS / stretch bridge calls the [StackAndShareService] orchestrator depends
-/// on.
-///
-/// **Why this exists.** The native stacker is a process-wide singleton reached
-/// through free functions on the generated bridge (`apiStackingIsActive`,
-/// `apiStackingStart`, `apiStackingStop`, …). Calling those statics directly
-/// from the orchestrator made the single most logic-dense piece of the
-/// Stack-and-Share feature — the busy guard, the reference-first ordering, the
-/// per-frame accept/reject accounting, and the always-release `finally` — only
-/// exercisable with the Rust dynamic library loaded, i.e. effectively untested.
-///
-/// This abstraction follows the same injection pattern the sibling
-/// `StackShareExportService` uses for its PNG/JPEG save functions: the default
-/// implementation ([BridgeStackingEngineSeam]) forwards to the bridge so
-/// production behavior is unchanged, and tests substitute a fake so the
-/// orchestrator body runs end-to-end without native code.
-///
-/// The frame-adding / result-fetching calls already flow through the injectable
-/// [LiveStackingService] provider, so this seam deliberately covers only the
-/// calls that were *not* already wrapped: the active check, the two start
-/// paths, the auto-stretch, the raw FITS read, and the stop.
+/// The native calls a Stack & Share build makes outside its build request:
+/// the linear frame read and the auto-stretch. [BridgeStackingEngineSeam]
+/// forwards them to the bridge; tests substitute a fake so the orchestrator
+/// runs without native code.
 abstract class StackingEngineSeam {
-  /// Whether the native stacker singleton currently holds a session.
-  ///
-  /// True while a live EAA session, a sequencer `LiveStackingNode`, or another
-  /// in-flight Stack-and-Share run owns the engine. The orchestrator refuses to
-  /// start when this is true so it never clobbers an active session.
-  bool isActive();
-
-  /// Start the stack from a reference frame loaded by the engine's own native
-  /// FITS/XISF loader (the calibration-off path — no lossy float→u16
-  /// round-trip).
-  Future<LiveStackingStats> startFromFile({
-    required String referenceImagePath,
-    required LiveStackingConfig config,
-  });
-
-  /// Start the stack from already-calibrated in-memory u16 pixels (the
-  /// calibration-on path) that carry [pedestal] ADU.
-  Future<LiveStackingStats> startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required LiveStackingConfig config,
-  });
-
   /// Read a frame's unstretched linear pixels (science read path) so the
   /// integration works on genuine sensor values rather than display bytes.
   ///
@@ -123,52 +77,11 @@ abstract class StackingEngineSeam {
     required List<int> data,
     int channels = 1,
   });
-
-  /// Stop the stacker and release the singleton.
-  ///
-  /// Unlike the engine's `reset` (which clears accumulated data but leaves the
-  /// singleton allocated, so [isActive] keeps returning true), `stop` frees the
-  /// guard so a subsequent [isActive] returns false and the next consumer — a
-  /// later Stack-and-Share run or a live EAA session — can acquire the engine.
-  Future<void> stop();
 }
 
 /// Production [StackingEngineSeam] that forwards to the native bridge.
 class BridgeStackingEngineSeam implements StackingEngineSeam {
   const BridgeStackingEngineSeam();
-
-  @override
-  bool isActive() => bridge.apiStackingIsActive();
-
-  @override
-  Future<LiveStackingStats> startFromFile({
-    required String referenceImagePath,
-    required LiveStackingConfig config,
-  }) async {
-    final stats = await bridge.apiStackingStart(
-      referenceImagePath: referenceImagePath,
-      config: config.toBridge(),
-    );
-    return LiveStackingStats.fromBridge(stats);
-  }
-
-  @override
-  Future<LiveStackingStats> startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required LiveStackingConfig config,
-  }) async {
-    final stats = await bridge.apiStackingStartFromData(
-      width: width,
-      height: height,
-      data: data,
-      pedestal: pedestal,
-      config: config.toBridge(),
-    );
-    return LiveStackingStats.fromBridge(stats);
-  }
 
   @override
   Future<LinearFrameData> readLinearFrame(String filePath) async {
@@ -210,7 +123,4 @@ class BridgeStackingEngineSeam implements StackingEngineSeam {
         );
     }
   }
-
-  @override
-  Future<void> stop() => bridge.apiStackingStop();
 }

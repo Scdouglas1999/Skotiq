@@ -64,6 +64,13 @@ void main() {
       isNotNull,
       reason: 'a dead button leaves the operator with nothing to act on',
     );
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label))
+        .variant;
+    expect(role('Start session'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
+    expect(role('Look up coordinates'), ButtonVariant.secondary);
+    expect(role('From mount'), ButtonVariant.secondary);
   });
 
   testWidgets('pressing it on an empty form names every missing field',

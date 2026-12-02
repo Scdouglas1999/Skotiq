@@ -48,12 +48,14 @@ final class RemoteImagingRecords implements ImagingRecords {
     int? profileId,
     int? targetId,
     int? sequenceId,
-  }) => _host.createSession({
-    if (name != null) 'name': name,
-    if (profileId != null) 'profileId': profileId,
-    if (targetId != null) 'targetId': targetId,
-    if (sequenceId != null) 'sequenceId': sequenceId,
-  });
+  }) => _host.createSession(
+    SessionCreateRequest(
+      name: name,
+      profileId: profileId,
+      targetId: targetId,
+      sequenceId: sequenceId,
+    ),
+  );
 
   @override
   Future<void> endSession(

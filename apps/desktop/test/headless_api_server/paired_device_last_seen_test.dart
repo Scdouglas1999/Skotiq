@@ -20,6 +20,7 @@ import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_remote_protocol/host.dart';
 
 import '../headless_api/handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 const _deviceId = 'phone-1';
 const _sessionToken = 'paired-session-token-abcdefgh';

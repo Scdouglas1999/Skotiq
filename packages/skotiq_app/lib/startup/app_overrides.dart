@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_planetarium/skotiq_planetarium.dart' show skyNowProvider;
+import 'package:skotiq_planetarium/skotiq_planetarium.dart'
+    show skyCatalogManagerProvider, skyNowProvider;
 
 import '../services/default_capture_directory.dart';
 import 'location_sync_service.dart' show planetariumInputOverrides;
 import 'go_to_altitude_ask_wiring.dart';
 import 'plugin_enablement_wiring.dart';
 import 'silent_guider_ask_wiring.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// The provider overrides every Skotiq process starts with, whatever its
 /// role: the desktop window, the daemon and the phone app.
@@ -34,6 +36,9 @@ List<Override> appProviderOverrides(AppVersionInfo appVersion) => [
         final clock = ref.watch(clockProvider);
         return () => clock.instant;
       }),
+      // The planetarium reads the app's catalog manager.
+      skyCatalogManagerProvider
+          .overrideWith((ref) => ref.watch(catalogManagerProvider)),
       // The planetarium's site, floor and scorer are the app's.
       ...planetariumInputOverrides(),
     ];

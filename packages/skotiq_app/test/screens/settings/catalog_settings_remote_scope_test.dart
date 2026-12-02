@@ -1,7 +1,7 @@
 // On a linked client the Catalogs page holds both machines' catalogs, each
-// under a heading naming the machine: the imaging computer's (what its plate
-// solving, framing and annotation read, with its download, verify and remove)
-// and this machine's own. A device install is never shown as the rig's.
+// under a heading naming the machine: the imaging computer's (what sky search
+// from linked phones and browsers and its frame photometry read, with its
+// download, verify and remove) and this machine's own. A device install is never shown as the rig's.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -52,6 +52,8 @@ _MockNetworkBackend _host(RemoteCatalogStatusResponse status) {
   when(() => backend.host.catalogs.listAvailableCatalogs()).thenAnswer(
     (_) async => const <RemoteAvailableCatalog>[],
   );
+  when(() => backend.host.catalogs.runningDownloads())
+      .thenAnswer((_) async => const []);
   return backend;
 }
 

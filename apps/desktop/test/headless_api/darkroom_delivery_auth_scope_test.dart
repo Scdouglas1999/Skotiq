@@ -15,6 +15,7 @@ import 'package:skotiq_desktop/headless_api_server.dart';
 
 import 'handler_test_helpers.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 class _Reply {
   final int statusCode;

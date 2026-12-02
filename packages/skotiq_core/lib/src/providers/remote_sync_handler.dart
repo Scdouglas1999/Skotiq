@@ -41,6 +41,8 @@ import '../models/backend/backend_types.dart';
 import 'capture_preview_loader_provider.dart';
 import 'device_service_providers.dart';
 import '../utils/logging_service.dart';
+import '../models/backend/device_slot_kinds.dart';
+import '../models/equipment/profile_guide_camera.dart';
 
 part 'remote_sync/equipment_mirror.dart';
 part 'remote_sync/imaging_mirror.dart';

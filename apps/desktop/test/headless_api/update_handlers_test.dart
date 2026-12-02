@@ -23,6 +23,7 @@ import 'package:skotiq_remote_protocol/wire_models.dart'
     show JobOperation, JobState;
 
 import 'handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// Records every call so the test can assert exactly which controller
 /// methods the handler hit and with what arguments.

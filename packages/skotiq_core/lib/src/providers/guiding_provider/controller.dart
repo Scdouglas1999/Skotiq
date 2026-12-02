@@ -94,7 +94,7 @@ class _GuidingCommandGate {
   }
 }
 
-class Phd2Controller {
+class Phd2Controller implements GuideStarter {
   final Ref ref;
   final SkotiqBackend backend;
   StreamSubscription? _eventSub;
@@ -700,6 +700,7 @@ class Phd2Controller {
 
   /// Calibrates when the guider needs it, then guides and waits for the
   /// settle. The one start of guiding every screen uses.
+  @override
   Future<void> startGuiding() {
     return _commandGate.runPositive('start', () async {
       final settle = _settle;

@@ -16,6 +16,7 @@ import 'admin_only.dart';
 import 'machine_section.dart';
 import 'settings_widgets.dart';
 import 'this_machine_update_card.dart';
+import 'update_source.dart';
 
 /// The Settings page for updates: this copy of Skotiq's own, and on a linked
 /// client the imaging computer's too, each under a heading naming the machine.
@@ -24,7 +25,9 @@ class UpdateSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final linked = ref.watch(linkedHostUpdatesProvider) != null;
+    final linked =
+        ref.watch(updateSourceProvider(SettingsMachine.imagingComputer)) !=
+            null;
     return SettingsPage(
       title: UpdatesRows.updates.title,
       description: linked
@@ -746,17 +749,12 @@ class _HostUpdatesSectionState extends ConsumerState<HostUpdatesSection> {
     };
   }
 
-  Future<RemoteJob> _doCheck(HostUpdates host) {
-    return host.checkForUpdate();
-  }
+  Future<void> _doCheck(HostUpdates host) => HostUpdateSource(host).check();
 
-  Future<RemoteJob> _doDownload(HostUpdates host) {
-    return host.downloadUpdate();
-  }
+  Future<void> _doDownload(HostUpdates host) =>
+      HostUpdateSource(host).download();
 
-  Future<RemoteJob> _doApply(HostUpdates host) {
-    return host.applyUpdate();
-  }
+  Future<void> _doApply(HostUpdates host) => HostUpdateSource(host).apply();
 
   Future<RemoteJob> _doRollback(HostUpdates host) {
     return host.rollbackUpdate();

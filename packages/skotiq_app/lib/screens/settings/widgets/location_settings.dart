@@ -156,6 +156,9 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
           children: [
             SettingsSection(
               title: LocationRows.coordinates.title,
+              // Only a linked client has a server to sync the site from.
+              standsInFor:
+                  isRemoteMode ? const [] : const [LocationRows.syncServer],
               children: [
                 // A fresh profile seeds observer_latitude/longitude/elevation
                 // at 0.0 before the user has been asked anything, so these

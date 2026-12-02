@@ -75,6 +75,10 @@ class _FrameWatchSettingsSectionState
           SettingRow(
             title: ImageGradingRows.detectObstructions.title,
             subtitle: ImageGradingRows.detectObstructions.subtitle,
+            // What to do about an obstruction shows once detection is on.
+            standsInFor: settings.obstructionDetection
+                ? const []
+                : const [ImageGradingRows.whenObstructionConfirmed],
             trailing: SettingsSwitch(
               key: const ValueKey('frame-watch-obstruction-detection'),
               value: settings.obstructionDetection,

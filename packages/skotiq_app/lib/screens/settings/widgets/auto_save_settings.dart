@@ -139,6 +139,18 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
                         'is set here once this app is linked to it. Its '
                         'backups can be made and restored in Backup & restore.',
                 stackWhenNarrow: true,
+                // The schedule this machine keeps when it is the rig.
+                standsInFor: const [
+                  FilesStorageRows.automaticBackups,
+                  FilesStorageRows.sequenceAutoSave,
+                  FilesStorageRows.enableSequenceAutoSave,
+                  FilesStorageRows.sequenceSaveInterval,
+                  FilesStorageRows.enableAutomaticBackups,
+                  FilesStorageRows.backupInterval,
+                  FilesStorageRows.maximumBackups,
+                  FilesStorageRows.status,
+                  FilesStorageRows.lastBackup,
+                ],
                 trailing: SkotiqButton(
                   key: const ValueKey('autoSave.openBackups'),
                   label: 'Open Backup & restore',

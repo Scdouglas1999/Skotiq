@@ -13,6 +13,7 @@ import 'package:skotiq_core/src/services/backup_service.dart';
 import 'package:skotiq_core/src/services/sequence_repository.dart';
 
 import '../harness/in_memory_database.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 class _MockSequenceRepository extends Mock implements SequenceRepository {}
 

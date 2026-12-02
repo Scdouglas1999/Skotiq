@@ -194,6 +194,18 @@ void main() {
     ).called(1);
     expect(localService.addCalls, 0);
     expect(find.text('Focus point added'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import JSON'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Import focus data'), findsOneWidget);
+    expect(variantOf('Import'), ButtonVariant.primary);
+    expect(variantOf('Cancel'), ButtonVariant.ghost);
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
   });
 }

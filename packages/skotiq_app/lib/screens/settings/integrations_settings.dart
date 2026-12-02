@@ -122,6 +122,12 @@ class IntegrationsSettings extends ConsumerWidget {
                   subtitle: IntegrationsRows.managedImagingHost.subtitle,
                   trailing: const Icon(LucideIcons.lock, size: 16),
                   stackWhenNarrow: true,
+                  // A linked imaging computer's plugins show here.
+                  standsInFor: const [
+                    IntegrationsRows.pluginsImagingComputer,
+                    IntegrationsRows.turningPluginsOff,
+                    ..._localPluginRows,
+                  ],
                 ),
               ],
             )
@@ -135,6 +141,7 @@ class IntegrationsSettings extends ConsumerWidget {
                       title: IntegrationsRows.turningPluginsOff.title,
                       trailing: const AdminOnlyNotice(),
                       stackWhenNarrow: true,
+                      standsInFor: _localPluginRows,
                     ),
                   ],
                 ),
@@ -197,6 +204,7 @@ class _IntegrationsBody extends ConsumerWidget {
         _NotificationCrossLinkSection(
           title: IntegrationsRows.sendRunEventsDiscord.title,
           subtitle: IntegrationsRows.sendRunEventsDiscord.subtitle!,
+          standsInFor: const [IntegrationsRows.discordPushoverHomeAssistant],
         ),
         _PluginsSection(
           plugins: plugins,
@@ -208,3 +216,11 @@ class _IntegrationsBody extends ConsumerWidget {
     );
   }
 }
+
+/// This machine's plugin list and the fields its plugins configure.
+const _localPluginRows = [
+  IntegrationsRows.plugins,
+  IntegrationsRows.baseUrl,
+  IntegrationsRows.longLivedAccessToken,
+  IntegrationsRows.defaultTestWebhookUrl,
+];

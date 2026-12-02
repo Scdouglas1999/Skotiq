@@ -151,11 +151,10 @@ mixin _NetworkBackendRemoteCalibrationCatalogOperations
   /// appliance master the user previously published to the hub (owner-scoped
   /// retract). The appliance resolves the hub master id it recorded at publish
   /// time and issues the owner-scoped delete.
-  Future<Map<String, dynamic>> retractCalibrationMaster({
-    required String type,
-    required int id,
-  }) async {
-    return _post(CalibrationLibraryApi.retract, body: {'type': type, 'id': id});
+  Future<Map<String, dynamic>> retractCalibrationMaster(
+    CalibrationMasterRetractRequest request,
+  ) async {
+    return _post(CalibrationLibraryApi.retract, body: request.toJson());
   }
 
   /// POST /api/calibration/darks — register an already-on-disk file.

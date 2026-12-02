@@ -303,6 +303,11 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
     required SkotiqBackend authority,
   }) {
     final canChoosePath = !hostRefusesAdminOnly(ref);
+    final catalogMissing = !detection.supports(preference.choice) &&
+        preference.choice != PlateSolverChoice.astrometry &&
+        detection.astapPath != null &&
+        !detection.astapReady;
+    final showsQuickStart = !catalogMissing && !detection.hasAnySolver;
     return SettingsPage(
       key: TourTarget.settingsPlateSolving.key,
       hideHeader: false,
@@ -319,10 +324,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
           astrometryVerifyInfo: uiState.astrometryVerifyInfo,
           astrometryVerifyError: uiState.astrometryVerifyError,
         ),
-        if (!detection.supports(preference.choice) &&
-            preference.choice != PlateSolverChoice.astrometry &&
-            detection.astapPath != null &&
-            !detection.astapReady) ...[
+        if (catalogMissing) ...[
           const SizedBox(height: 12),
           _CatalogMissingHint(
             preference: preference,
@@ -331,7 +333,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
                 ? null
                 : () => _browseAstapCatalogDirectory(preference),
           ),
-        ] else if (!detection.hasAnySolver) ...[
+        ] else if (showsQuickStart) ...[
           const SizedBox(height: 16),
           _NoSolverQuickStart(
             onRescan: uiState.rescanning ? null : _rescan,
@@ -353,6 +355,14 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
         const SizedBox(height: 16),
         SettingsSection(
           title: PlateSolvingRows.astap.title,
+          // The install steps show while no solver is found.
+          standsInFor: showsQuickStart
+              ? const []
+              : const [
+                  PlateSolvingRows.installAstap,
+                  PlateSolvingRows.downloadStarCatalog,
+                  PlateSolvingRows.clickReScan,
+                ],
           children: [
             SettingRow(
               title: PlateSolvingRows.astapExecutable.title,
@@ -700,54 +710,57 @@ class _QuickStartStep extends StatelessWidget {
     final colors = SkotiqColors.of(context);
     final card = SkotiqPanel(
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: SkotiqDecorations.chip(colors, tone: colors.primary),
-            child: Text(
-              '$stepNumber',
-              style: SkotiqTypography.buttonSm.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colors.primary,
+      child: SettingsSearchTarget(
+        title: title,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: SkotiqDecorations.chip(colors, tone: colors.primary),
+              child: Text(
+                '$stepNumber',
+                style: SkotiqTypography.buttonSm.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.primary,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 14, color: colors.textSecondary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: SkotiqTypography.labelStrong
-                            .copyWith(color: colors.textPrimary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(icon, size: 14, color: colors.textSecondary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: SkotiqTypography.labelStrong
+                              .copyWith(color: colors.textPrimary),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  body,
-                  style: SkotiqTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.4,
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                action,
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    body,
+                    style: SkotiqTypography.caption.copyWith(
+                      color: colors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  action,
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 

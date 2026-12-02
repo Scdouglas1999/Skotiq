@@ -227,6 +227,10 @@ class CatalogHandlers implements RouteSource {
     final job = jobManager.start(
       operation: JobOperation.catalogDownload,
       work: (sink, cancellation) async {
+        // Every update names the catalog, so a client that did not start
+        // the download can say which one is running.
+        final detail = {'catalog': name};
+        sink.update(null, 'Starting the $name download', detail: detail);
         try {
           final result = await _manager.install(
             catalog,
@@ -239,12 +243,14 @@ class CatalogHandlers implements RouteSource {
                   downloaded / total,
                   'Downloading $name: '
                   '${ByteFormat.size(downloaded)} of ${ByteFormat.size(total)}',
+                  detail: detail,
                 );
               } else {
                 sink.update(
                   null,
                   'Downloading $name: '
                   '${ByteFormat.size(downloaded)}',
+                  detail: detail,
                 );
               }
             },

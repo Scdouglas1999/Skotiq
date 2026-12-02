@@ -303,6 +303,8 @@ void main() {
         .thenAnswer((_) => hostAStatus.future);
     when(hostA.host.catalogs.listAvailableCatalogs)
         .thenAnswer((_) async => const <RemoteAvailableCatalog>[]);
+    when(hostA.host.catalogs.runningDownloads)
+        .thenAnswer((_) async => const <RemoteJob>[]);
     when(hostB.host.catalogs.getCatalogStatus).thenAnswer(
       (_) async => const RemoteCatalogStatusResponse(
         catalogs: [
@@ -314,6 +316,8 @@ void main() {
     );
     when(hostB.host.catalogs.listAvailableCatalogs)
         .thenAnswer((_) async => const <RemoteAvailableCatalog>[]);
+    when(hostB.host.catalogs.runningDownloads)
+        .thenAnswer((_) async => const <RemoteJob>[]);
 
     late _SwappableBackendNotifier notifier;
     await tester.pumpWidget(

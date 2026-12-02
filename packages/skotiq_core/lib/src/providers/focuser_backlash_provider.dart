@@ -8,6 +8,8 @@ import 'equipment/camera_state_provider.dart';
 import 'equipment/filter_wheel_state_provider.dart';
 import 'equipment/focuser_state_provider.dart';
 import 'settings_provider.dart';
+import '../services/device_service/device_ports.dart'
+    show FocuserBacklashOfferSink;
 
 /// The stored backlash measurement for the focuser that is connected now.
 ///
@@ -144,7 +146,8 @@ class FocuserBacklashOfferSession {
 }
 
 class FocuserBacklashOfferNotifier
-    extends StateNotifier<FocuserBacklashOfferSession> {
+    extends StateNotifier<FocuserBacklashOfferSession>
+    implements FocuserBacklashOfferSink {
   FocuserBacklashOfferNotifier(this._ref)
     : super(const FocuserBacklashOfferSession());
 
@@ -167,6 +170,7 @@ class FocuserBacklashOfferNotifier
   ///
   /// [failureMessage] is null for a run that landed cleanly, which clears the
   /// count: the drive train is behaving, whatever it did last time.
+  @override
   void noteAutofocusOutcome({
     required String focuserId,
     String? failureMessage,

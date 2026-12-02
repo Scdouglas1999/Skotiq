@@ -27,6 +27,45 @@ class HostCatalogsSection extends ConsumerStatefulWidget {
       _HostCatalogsSectionState();
 }
 
+/// A catalog download running on the imaging computer, as its last snapshot
+/// reads.
+@immutable
+class _HostDownload {
+  const _HostDownload({
+    required this.jobId,
+    this.catalog,
+    this.progress,
+    this.message,
+    this.cancelRequested = false,
+  });
+
+  final String jobId;
+
+  /// The catalog's wire name, when known.
+  final String? catalog;
+
+  /// 0..1, or null while the host does not know the size.
+  final double? progress;
+  final String? message;
+  final bool cancelRequested;
+
+  _HostDownload withSnapshot(RemoteJob job) => _HostDownload(
+        jobId: jobId,
+        catalog: HostCatalogs.downloadCatalogName(job) ?? catalog,
+        progress: job.progress ?? progress,
+        message: job.progressMessage ?? message,
+        cancelRequested: cancelRequested,
+      );
+
+  _HostDownload canceling() => _HostDownload(
+        jobId: jobId,
+        catalog: catalog,
+        progress: progress,
+        message: message,
+        cancelRequested: true,
+      );
+}
+
 class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
   List<RemoteCatalogStatus> _installed = const [];
   List<RemoteAvailableCatalog> _available = const [];
@@ -36,13 +75,16 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
   String? _busyCatalog;
   bool _confirmationOpen = false;
   String? _error;
+
+  /// The download the host is running, started here or anywhere else.
+  _HostDownload? _download;
   ProviderSubscription<HostCatalogs?>? _hostSubscription;
 
   /// Catalog list loads (the newest wins) and catalog actions on the host; a
   /// host change drops what the old host answers.
   late final _hostScopes = ref.backendScopes(alive: () => mounted);
 
-  bool get _busy => _actionToken != null;
+  bool get _busy => _actionToken != null || _download != null;
 
   HostCatalogs? get _catalogs => ref.read(linkedHostCatalogsProvider);
 
@@ -63,6 +105,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
           _busyAction = null;
           _busyCatalog = null;
           _confirmationOpen = false;
+          _download = null;
         });
         if (next != null) unawaited(_refresh());
       },
@@ -99,10 +142,15 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
       final responses = await Future.wait<Object>([
         catalogs.getCatalogStatus(),
         catalogs.listAvailableCatalogs(),
+        catalogs.runningDownloads(),
       ]);
       if (load.isStale) return;
       final status = responses[0] as RemoteCatalogStatusResponse;
       final available = responses[1] as List<RemoteAvailableCatalog>;
+      final running = responses[2] as List<RemoteJob>;
+      if (_download == null && _actionToken == null && running.isNotEmpty) {
+        unawaited(_followHostDownload(catalogs, running.first));
+      }
       setState(() {
         // The status endpoint returns every known catalog, including
         // `missing` rows. Missing rows must remain downloadable.
@@ -180,26 +228,102 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
   }
 
   Future<void> _downloadCatalog(RemoteAvailableCatalog catalog) {
+    var canceled = false;
     return _run(
       actionLabel: 'Download',
       successMessage: '${catalog.displayName} installed',
       catalogName: catalog.name,
+      successMessageOverride: () => canceled ? 'Download canceled' : null,
       action: (catalogs, link) async {
+        final host = _hostScopes.begin();
         final accepted = await catalogs.downloadCatalog(catalog.name);
+        if (!mounted || host.isStale) return;
         final completed = accepted.isTerminal
             ? accepted
-            : await link.awaitJobCompletion(
-                accepted.jobId,
-                timeout: const Duration(minutes: 30),
+            : await _trackDownload(
+                catalogs,
+                host,
+                _HostDownload(jobId: accepted.jobId, catalog: catalog.name),
               );
-        if (completed.state != 'succeeded') {
-          final detail = completed.error?['message'] ??
-              completed.error?['code'] ??
-              completed.state;
-          throw StateError('catalog job ended ${completed.state}: $detail');
+        if (completed.knownState == JobState.cancelled) {
+          canceled = true;
+          return;
+        }
+        if (completed.knownState != JobState.succeeded) {
+          throw StateError(_jobFailure(completed));
         }
       },
     );
+  }
+
+  static String _jobFailure(RemoteJob job) {
+    final detail = job.error?['message'] ?? job.error?['code'] ?? job.state;
+    return 'catalog job ended ${job.state}: $detail';
+  }
+
+  /// Shows [download]'s progress until its job ends, and returns the end.
+  Future<RemoteJob> _trackDownload(
+    HostCatalogs catalogs,
+    AsyncScope<SkotiqBackend> host,
+    _HostDownload download,
+  ) async {
+    setState(() => _download = download);
+    try {
+      return await catalogs.followDownload(
+        download.jobId,
+        onUpdate: (snapshot) {
+          if (!mounted || host.isStale) return;
+          final current = _download;
+          if (current == null || current.jobId != download.jobId) return;
+          setState(() => _download = current.withSnapshot(snapshot));
+        },
+      );
+    } finally {
+      if (mounted && host.isCurrent && _download?.jobId == download.jobId) {
+        setState(() => _download = null);
+      }
+    }
+  }
+
+  /// Follows a download the host was already running when this page opened,
+  /// started from another client or the host's own setup.
+  Future<void> _followHostDownload(HostCatalogs catalogs, RemoteJob job) async {
+    final host = _hostScopes.begin();
+    try {
+      final completed = await _trackDownload(
+        catalogs,
+        host,
+        _HostDownload(jobId: job.jobId).withSnapshot(job),
+      );
+      if (!mounted || host.isStale) return;
+      if (completed.knownState == JobState.failed) {
+        context.showErrorSnackBar('Download failed: ${_jobFailure(completed)}');
+      }
+    } catch (e) {
+      if (mounted && host.isCurrent) {
+        context.showErrorSnackBar('Download failed: ${_describeFailure(e)}');
+      }
+    }
+    if (mounted && host.isCurrent) await _refresh();
+  }
+
+  Future<void> _cancelDownload() async {
+    final download = _download;
+    final catalogs = _catalogs;
+    if (download == null || catalogs == null || download.cancelRequested) {
+      return;
+    }
+    final host = _hostScopes.begin();
+    setState(() => _download = download.canceling());
+    try {
+      await catalogs.cancelDownload(download.jobId);
+    } catch (e) {
+      if (!mounted || host.isStale) return;
+      if (_download?.jobId == download.jobId) {
+        setState(() => _download = download);
+      }
+      context.showErrorSnackBar('Cancel failed: ${_describeFailure(e)}');
+    }
   }
 
   Future<void> _verifyCatalog(RemoteCatalogStatus catalog) {
@@ -330,6 +454,10 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
           ),
           const SizedBox(height: SkotiqTokens.spaceMd),
         ],
+        if (_download case final download?) ...[
+          _downloadProgress(colors, download),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -409,6 +537,87 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
               text: 'Error: $_error'),
         ],
       ],
+    );
+  }
+
+  /// The display name for the catalog [wireName], from the manifest.
+  String? _displayNameForWire(String? wireName) {
+    if (wireName == null) return null;
+    for (final available in _available) {
+      if (available.name.toLowerCase() == wireName.toLowerCase()) {
+        final display = available.displayName.trim();
+        return display.isEmpty ? wireName : display;
+      }
+    }
+    return wireName;
+  }
+
+  Widget _downloadProgress(SkotiqColors colors, _HostDownload download) {
+    final name = _displayNameForWire(download.catalog);
+    final progress = download.progress;
+    final status = download.cancelRequested
+        ? 'Canceling…'
+        : download.message ??
+            'Waiting for the imaging computer to start the download…';
+    return SkotiqPanel(
+      key: const Key('host-catalog-download'),
+      padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SkotiqSpinner(size: 16, color: colors.primary),
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              Expanded(
+                child: Text(
+                  name == null
+                      ? 'Downloading a catalog on the imaging computer'
+                      : 'Downloading ${_catalogPhrase(name)} on the imaging '
+                          'computer',
+                  style: SkotiqTypography.bodyStrong.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+              if (progress != null)
+                Text(
+                  '${(progress * 100).toStringAsFixed(0)}%',
+                  style: SkotiqTypography.monoCaption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              if (!_adminOnlyRefused) ...[
+                const SizedBox(width: SkotiqTokens.spaceSm),
+                SkotiqButton(
+                  onPressed: download.cancelRequested ? null : _cancelDownload,
+                  label: download.cancelRequested ? 'Canceling…' : 'Cancel',
+                  icon: SkotiqIcons.close,
+                  variant: ButtonVariant.ghost,
+                  size: ButtonSize.small,
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: SkotiqTokens.spaceSm),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+            child: LinearProgressIndicator(
+              value: progress,
+              backgroundColor: colors.border,
+              valueColor: AlwaysStoppedAnimation(colors.primary),
+              minHeight: 6,
+            ),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceXs),
+          Text(
+            status,
+            style: SkotiqTypography.caption.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -514,7 +723,9 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
               icon: installed ? LucideIcons.check : LucideIcons.download,
               variant: installed ? ButtonVariant.ghost : ButtonVariant.primary,
               size: ButtonSize.small,
-              isLoading: _busyAction == 'Download' && _busyCatalog == a.name,
+              isLoading:
+                  (_busyAction == 'Download' && _busyCatalog == a.name) ||
+                      _download?.catalog == a.name,
             ),
           ],
         ],

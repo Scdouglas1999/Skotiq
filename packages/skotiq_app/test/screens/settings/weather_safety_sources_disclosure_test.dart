@@ -13,6 +13,7 @@ import 'package:skotiq_core/providers.dart';
 
 import '../../harness/harness.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 Future<HarnessHandle> _pump(
   WidgetTester tester, {
@@ -135,5 +136,37 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('.:'), findsNothing);
+  });
+
+  testWidgets('unreadable weather settings offer a secondary Retry',
+      (tester) async {
+    final database = mockDatabase();
+    addTearDown(database.close);
+    final handle = await pumpAppScreen(
+      tester,
+      const WeatherSafetySettings(),
+      database: database,
+      extraOverrides: [
+        weatherSettingsDataProvider.overrideWith(
+          (ref) => Stream.error(StateError('settings db')),
+        ),
+      ],
+      settle: false,
+    );
+    addTearDown(handle.container.dispose);
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.text('Could not load weather safety settings.'),
+      findsOneWidget,
+    );
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+          .variant,
+      ButtonVariant.secondary,
+    );
   });
 }

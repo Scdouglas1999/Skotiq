@@ -11,6 +11,7 @@ import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// End-to-end `/api/push/*` endpoint tests. Boots a real
 /// [HeadlessApiServer] over an in-memory pairing DB, pairs a device, then

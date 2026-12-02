@@ -89,6 +89,10 @@ class _ImagingSettingsState extends ConsumerState<ImagingSettings> {
     return [
       SettingRow(
         title: ImagingRows.archiveFormat.title,
+        // The XISF rows show once the format is XISF.
+        standsInFor: isXisf
+            ? const []
+            : const [ImagingRows.xisfCompression, ImagingRows.xisfChecksums],
         subtitle: isXisf
             ? 'Lossless $kCaptureBitDepth XISF, the format PixInsight works in; '
                 'keywords and sky position land where PixInsight reads them'

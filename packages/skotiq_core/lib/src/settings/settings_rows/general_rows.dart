@@ -193,14 +193,14 @@ enum FilesStorageRows with SettingsRowEntry {
   ),
   status(SettingsRowText('Status')),
   lastBackup(SettingsRowText('Last backup')),
-  lastError(SettingsRowText('Last error')),
+  lastError(SettingsRowText.status('Last error')),
   enableAutomaticBackupsImagingComputer(
     SettingsRowText(
       'Enable automatic backups',
       subtitle: 'The imaging computer backs up its database on a schedule',
     ),
   ),
-  keptImagingComputer(SettingsRowText('Kept by the imaging computer'));
+  keptImagingComputer(SettingsRowText.status('Kept by the imaging computer'));
 
   const FilesStorageRows(this.text);
 

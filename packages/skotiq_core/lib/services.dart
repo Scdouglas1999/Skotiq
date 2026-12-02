@@ -28,6 +28,7 @@ export 'src/services/device_service/device_ports.dart'
 export 'src/services/mount_home_watcher.dart';
 export 'src/services/mount_slew_watcher.dart';
 export 'src/services/device_exceptions.dart';
+export 'src/services/device_connection_progress.dart';
 export 'src/services/local_imaging_records.dart'
     show
         LocalImagingRecords,

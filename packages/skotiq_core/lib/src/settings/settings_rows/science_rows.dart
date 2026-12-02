@@ -210,7 +210,7 @@ enum ObservationLogRows with SettingsRowEntry {
 /// The searchable texts of the `observing-lists` Settings section.
 enum ObservingListsRows with SettingsRowEntry {
   observingLists(SettingsRowText('Observing lists')),
-  noObservingListsYet(SettingsRowText('No observing lists yet'));
+  noObservingListsYet(SettingsRowText.status('No observing lists yet'));
 
   const ObservingListsRows(this.text);
 

@@ -17,6 +17,7 @@ import 'package:skotiq_core/src/models/equipment_profile_model.dart';
 import '../mocks/mock_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/providers/device_service_providers.dart';
+import 'package:skotiq_core/models.dart' show isProfileGuideCamera;
 
 class _TestBackendNotifier extends BackendNotifier {
   _TestBackendNotifier(super.ref, SkotiqBackend backend) {

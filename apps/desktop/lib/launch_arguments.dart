@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:skotiq_core/database.dart' show skotiqAllowMultipleInstancesEnv;
-import 'package:skotiq_core/providers.dart' show AppVersionInfo;
 import 'package:skotiq_core/utils.dart' show skotiqDataDirEnv;
 import 'package:skotiq_remote_protocol/wire.dart' show pairingDatabaseDirEnv;
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// Which start the options belong to: the desktop window or the headless host.
 enum LaunchMode { desktop, headless }

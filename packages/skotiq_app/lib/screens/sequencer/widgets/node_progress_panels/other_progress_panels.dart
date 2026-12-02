@@ -167,3 +167,57 @@ class _DefaultProgressPanel extends StatelessWidget {
     );
   }
 }
+
+/// A polar alignment step's activity line: the point or adjustment frame,
+/// what the rig is doing and its timer.
+class _PolarAlignmentProgressPanel extends StatefulWidget {
+  final SkotiqColors colors;
+  final InstructionProgressDetail_PolarAlignment report;
+  final String text;
+
+  const _PolarAlignmentProgressPanel({
+    required this.colors,
+    required this.report,
+    required this.text,
+  });
+
+  @override
+  State<_PolarAlignmentProgressPanel> createState() =>
+      _PolarAlignmentProgressPanelState();
+}
+
+class _PolarAlignmentProgressPanelState
+    extends State<_PolarAlignmentProgressPanel> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final view =
+        polarStepActivityView(widget.report, widget.text, DateTime.now());
+    return _ProgressPanelContainer(
+      colors: widget.colors,
+      accentColor: view.failed ? widget.colors.warning : widget.colors.info,
+      child: ActivityLine(
+        keyPrefix: 'polar-step',
+        label: view.label,
+        timer: view.timer,
+        detail: view.detail,
+        failed: view.failed,
+      ),
+    );
+  }
+}

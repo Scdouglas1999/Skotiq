@@ -55,7 +55,7 @@ extension _DeviceServiceEventHandling on DeviceService {
   /// The model the active profile's [type] slot expects at [deviceId], or
   /// null (see [_expectedModelFor]).
   String? _expectedSlotName(DeviceType type, String deviceId) {
-    final slot = type.slot;
+    final slot = type.slotKind;
     return slot.checksModel ? _expectedModelFor(slot.noun, deviceId) : null;
   }
 

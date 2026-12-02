@@ -258,6 +258,15 @@ class FilePathSettings extends ConsumerWidget {
           children: [
             SettingsSection(
               title: FilesStorageRows.storage.title,
+              // Linked, this machine's own folders are not the rig's.
+              standsInFor: isRemoteMode
+                  ? const [
+                      FilesStorageRows.applicationData,
+                      FilesStorageRows.databaseLogs,
+                      FilesStorageRows.backups,
+                      FilesStorageRows.selectBackupFolder,
+                    ]
+                  : const [],
               children: [
                 SettingRow(
                   // A path is long and the input is a fixed-width control, so
@@ -474,6 +483,8 @@ class _BackupFolderRow extends ConsumerWidget {
       title: FilesStorageRows.backups.title,
       subtitle: subtitle,
       stackWhenNarrow: true,
+      // Change… opens the folder picker of that name.
+      standsInFor: const [FilesStorageRows.selectBackupFolder],
       trailing: Wrap(
         spacing: SkotiqTokens.spaceSm,
         runSpacing: SkotiqTokens.spaceXs,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import 'device_connection_notifier.dart';
+import '../../services/device_service/device_ports.dart' show SafetyMonitorSink;
 
 // Note: All async callbacks and stream listeners check `mounted`
 // before updating state to prevent updates after disposal.
@@ -13,11 +14,12 @@ final safetyMonitorStateProvider =
       return SafetyMonitorStateNotifier(ref);
     });
 
-class SafetyMonitorStateNotifier
-    extends DeviceSlotNotifier<SafetyMonitorState> {
+class SafetyMonitorStateNotifier extends DeviceSlotNotifier<SafetyMonitorState>
+    implements SafetyMonitorSink {
   SafetyMonitorStateNotifier(Ref ref)
     : super(ref, DeviceType.safetyMonitor, const SafetyMonitorState());
 
+  @override
   void updateSafetyStatus(bool isSafe, {DateTime? checkedAt}) {
     state = state.copyWith(
       isSafe: isSafe,

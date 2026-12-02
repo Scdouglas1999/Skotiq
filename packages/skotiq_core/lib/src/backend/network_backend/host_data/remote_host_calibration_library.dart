@@ -100,8 +100,7 @@ final class RemoteHostCalibrationLibrary implements CalibrationLibrary {
   @override
   Future<void> retractPublishedMaster(CalibrationMasterRecord record) =>
       _host.retractCalibrationMaster(
-        type: calibrationMasterTypeWireName(record.type),
-        id: record.id,
+        CalibrationMasterRetractRequest(type: record.type, id: record.id),
       );
 
   @override

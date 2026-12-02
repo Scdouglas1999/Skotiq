@@ -12,6 +12,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
 
 import '../headless_api/handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 class _MockSequencerBackend extends Mock implements SequencerBackend {}
 

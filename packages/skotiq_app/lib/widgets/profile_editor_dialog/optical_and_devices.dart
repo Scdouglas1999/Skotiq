@@ -6,6 +6,12 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
   Widget _buildOpticalTrainSection(SkotiqColors colors, ThemeData theme) {
     return _SectionBlock(
       title: EquipmentProfilesRows.opticalTrain.title,
+      fields: const [
+        EquipmentProfilesRows.focalLengthMm,
+        EquipmentProfilesRows.apertureMm,
+        EquipmentProfilesRows.reducerBarlowFactor,
+        EquipmentProfilesRows.storedProfile,
+      ],
       icon: LucideIcons.target,
       isExpanded: _expandedSections['optical']!,
       onToggle: () => setState(

@@ -101,18 +101,12 @@ class _FakeBuild {
 
 /// Reads the built master back as a 2x2 frame of [channels] planes.
 class _FakeEngine implements StackingEngineSeam {
-  _FakeEngine({this.channels = 1, this.active = false});
+  _FakeEngine({this.channels = 1});
 
   final int channels;
 
-  /// A live stack holds the live stacker.
-  final bool active;
-
   final reads = <String>[];
   int? stretchChannels;
-
-  @override
-  bool isActive() => active;
 
   @override
   Future<LinearFrameData> readLinearFrame(String filePath) async {
@@ -135,25 +129,6 @@ class _FakeEngine implements StackingEngineSeam {
     stretchChannels = channels;
     return Uint8List(width * height * 4);
   }
-
-  @override
-  Future<LiveStackingStats> startFromFile({
-    required String referenceImagePath,
-    required LiveStackingConfig config,
-  }) => throw StateError('Stack & Share never starts the live stacker');
-
-  @override
-  Future<LiveStackingStats> startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required LiveStackingConfig config,
-  }) => throw StateError('Stack & Share never starts the live stacker');
-
-  @override
-  Future<void> stop() async =>
-      throw StateError('Stack & Share never stops the live stacker');
 }
 
 class _FakeSelector implements StackLightSelector {
@@ -362,23 +337,6 @@ void main() {
   }
 
   group('the Darkroom build preset', () {
-    test('a run while live stacking is active builds the master instead of '
-        'refusing', () async {
-      final build = _FakeBuild();
-      final c = container(
-        selector: _FakeSelector(_selection(followerCount: 2)),
-        build: build,
-      );
-
-      final result = await stackAndShareServiceFor(
-        c.read(_refProvider),
-        engine: _FakeEngine(active: true),
-      ).run(sessionId: sessionId, config: _noCalibration);
-
-      expect(result.framesStacked, 3);
-      expect(build.requests, hasLength(1));
-    });
-
     test('asks for the same integration a Darkroom build asks for, with the '
         "selector's lights and reference", () async {
       final build = _FakeBuild();

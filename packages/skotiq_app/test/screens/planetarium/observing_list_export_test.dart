@@ -228,6 +228,12 @@ void main() {
       find.widgetWithText(TextField, 'List name'),
       'Launch targets',
     );
+    // The dialog's confirm is primary, its dismissal ghost.
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Create'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
     await tester.tap(find.widgetWithText(SkotiqButton, 'Create'));
     await tester.pumpAndSettle();
 

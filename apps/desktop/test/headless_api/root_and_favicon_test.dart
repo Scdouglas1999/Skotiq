@@ -8,6 +8,7 @@ import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_core/providers.dart';
 
 import 'handler_test_helpers.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 /// Someone typing the appliance's address into a browser must get something
 /// comprehensible.

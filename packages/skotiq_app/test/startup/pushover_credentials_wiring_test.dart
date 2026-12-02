@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/startup/app_overrides.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_plugins/skotiq_plugins.dart';
+import 'package:skotiq_core/models.dart' show AppVersionInfo;
 
 void main() {
   test(
