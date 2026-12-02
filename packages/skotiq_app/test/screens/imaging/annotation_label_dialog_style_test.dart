@@ -90,4 +90,47 @@ void main() {
     }
     expect(offenders, isEmpty, reason: 'off-palette colors: $offenders');
   });
+
+  testWidgets('Clear all asks with a destructive confirm', (tester) async {
+    final container =
+        ProviderContainer(overrides: [inMemoryDatabaseOverride()]);
+    addTearDown(container.dispose);
+    container.read(customAnnotationsProvider.notifier).add(
+          const CustomAnnotation(
+            id: 'custom_1',
+            type: CustomAnnotationType.circle,
+            x: 400,
+            y: 400,
+            radius: 60,
+            label: 'Galaxy',
+          ),
+        );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(
+            body: Center(
+              child: CustomAnnotationToolbar(colors: SkotiqColors.dark),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is SkotiqTooltip && w.message == 'Clear All (1)',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clear all annotations?'), findsOneWidget);
+    ButtonVariant variantOf(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label))
+        .variant;
+    expect(variantOf('Clear all'), ButtonVariant.destructive);
+    expect(variantOf('Cancel'), ButtonVariant.ghost);
+  });
 }

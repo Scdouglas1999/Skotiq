@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_match_panel.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_panel.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_settings_panel.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_tab.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_waiting_panel.dart';
+import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
@@ -420,6 +422,41 @@ void main() {
       final waiting = tester.getTopLeft(find.text('Waiting to be built'));
       final library = tester.getTopLeft(find.text('Library'));
       expect(library.dy, greaterThan(waiting.dy));
+    });
+  });
+
+  group('capture links', () {
+    testWidgets('Take flats opens the flat wizard', (tester) async {
+      final rig = await _rig();
+      await rig.seedNight();
+      final router = GoRouter(
+        initialLocation: '/calibration',
+        routes: [
+          GoRoute(
+            path: '/calibration',
+            builder: (context, state) => const DarkroomCalibrationTab(),
+          ),
+          GoRoute(
+            path: AppRoute.flatWizard.path,
+            builder: (context, state) => const Text('flat wizard page'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await _pumpTab(tester, rig, child: Router.withConfig(config: router));
+      final takeFlats = find.widgetWithText(SkotiqButton, 'Take flats');
+      await tester.ensureVisible(takeFlats);
+      await tester.tap(takeFlats);
+      await _settle(tester);
+
+      expect(find.text('flat wizard page'), findsOneWidget);
+      // Pushed over the Darkroom, so back returns to the calibration tab.
+      expect(
+        router.routerDelegate.currentConfiguration.last.matchedLocation,
+        AppRoute.flatWizard.path,
+      );
+      expect(router.canPop(), isTrue);
     });
   });
 

@@ -21,7 +21,7 @@ Branch naming: `feature/observatory-w0-tokens`, `…-w1-shell`, `…-w2-componen
    ≤ 2 px, the TOKEN wins and the ±2 px rule in "matches the mockup" absorbs the difference.
 4. **No new raw literals.** `BorderRadius.circular(<number>)`, `TextStyle(fontSize: <number>)`,
    `Color(0x…)`, `EdgeInsets.all(<odd number>)`, `Icons.*` are all forbidden in files you touch.
-   `tools/production/ui_consistency_audit.dart` and `design_tokens_audit.dart` must report zero
+   `tools/production/ui_consistency_audit.dart` and its `--tokens` gate must report zero
    NEW findings for your files.
 5. **Do not change behavior.** Providers, routes, controllers, the DB, the API: untouched. If a
    widget's constructor changes, update its callers; if a widget is deleted, its callers use the
@@ -85,8 +85,8 @@ Steps:
    it under `tools/production/`), every `Color(0x…)` that equals an OLD palette value → the
    semantic token it was standing in for. Do NOT touch the 979 `radiusInline*` sites (wave 4).
 8. Add a `deprecated_text_style` rule to `ui_consistency_audit.dart` (flags `h1..h6`, `statValue`,
-   `statLabel`, `surfaceAlt`, the old decoration names) and extend `design_tokens_audit.dart` to
-   flag `.copyWith(fontSize:` as well as `TextStyle(fontSize:`.
+   `statLabel`, `surfaceAlt`, the old decoration names) and extend the token gate
+   (`ui_consistency_audit.dart --tokens`, rules in `src/ui_literals.dart`) to flag `.copyWith(fontSize:` as well as `TextStyle(fontSize:`.
 9. `test/design_tokens_sync_test.dart` (03 §1.5 step 4) so the JSON and the Dart cannot drift.
 
 Done when:
