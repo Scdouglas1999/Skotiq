@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -11,12 +12,15 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
 import '../../../utils/v_curve_chart_data.dart';
+import '../../../widgets/activity_line.dart';
+import '../../polar_alignment/polar_alignment_activity.dart';
 import 'package:skotiq_core/bridge_events.dart'
     show
         InstructionProgressDetail,
         InstructionProgressDetail_Autofocus,
         InstructionProgressDetail_Exposure,
         InstructionProgressDetail_Center,
+        InstructionProgressDetail_PolarAlignment,
         InstructionProgressDetail_Thermal;
 
 part 'node_progress_panels/cooling_progress_panel.dart';
@@ -83,6 +87,14 @@ Widget getProgressPanelForNode({
           ? structuredProgressDetail
           : null,
       isCentering: node is CenterNode,
+    );
+  }
+
+  if (structuredProgressDetail is InstructionProgressDetail_PolarAlignment) {
+    return _PolarAlignmentProgressPanel(
+      colors: colors,
+      report: structuredProgressDetail,
+      text: detail,
     );
   }
 
