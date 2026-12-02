@@ -1194,4 +1194,66 @@ void main() {
       ),
     );
   });
+
+  test('flat wizard bodies', () {
+    const capture = FlatCaptureFields(binX: 2, binY: 1, gain: 100, offset: 10);
+    expectRoundTrip(
+      const FlatCalibrateRequest(
+        deviceId: 'c',
+        filter: 'L',
+        targetAdu: 30000,
+        maxIterations: 5,
+        capture: capture,
+      ).toJson(),
+      FlatCalibrateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatCalibrateMultiRequest(
+        deviceId: 'c',
+        filters: ['L', 'R'],
+        targetAdu: 30000,
+        tolerance: 5,
+      ).toJson(),
+      FlatCalibrateMultiRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatQuickCalibrateRequest(
+        deviceId: 'c',
+        filter: 'L',
+        capture: capture,
+      ).toJson(),
+      FlatQuickCalibrateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatSequenceRequest(
+        calibrations: [
+          FlatCalibrationEntry(
+            filter: 'L',
+            exposure: 1.5,
+            adu: 30000,
+            success: true,
+            iterations: 4,
+          ),
+          FlatCalibrationEntry(
+            filter: 'R',
+            exposure: 2,
+            adu: 0,
+            success: false,
+            errorMessage: 'too dim',
+          ),
+        ],
+        framesPerFilter: 20,
+        sequenceName: 'Flats',
+        binX: 2,
+        binY: 2,
+        gain: 0,
+        onlySuccessful: true,
+      ).toJson(),
+      FlatSequenceRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
 }

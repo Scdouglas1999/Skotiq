@@ -34,7 +34,6 @@ apps/desktop/lib/headless_api/handlers/device_handlers/mount_handlers.dart	handl
 apps/desktop/lib/headless_api/handlers/device_handlers/rotator_handlers.dart	handleRotatorGetStatus	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/dome_handlers.dart	handleDomeCapabilities	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/dome_handlers.dart	handleDomeStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
-apps/desktop/lib/headless_api/handlers/flat_wizard_handlers.dart	handleGenerateSequence	literal_null_coalesce	1	V0036	final onlySuccessful = optionalBool(payload, 'onlySuccessful') ?? false;
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleAddFocusPoint	literal_null_coalesce	1	V0036	"dataPointCount": profileData?.dataPoints.length ?? 0,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleAddFocusPoint	literal_null_coalesce	1	V0036	"modelIsReliable": profileData?.temperatureModel?.isReliable ?? false,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleExportPredictiveModel	literal_null_coalesce	1	V0036	final filter = request.url.queryParameters['filter']?.trim() ?? '';
@@ -3179,6 +3178,9 @@ packages/skotiq_remote_protocol/lib/src/rest/calibration.dart	DeleteDarkGroupReq
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountParkRequest.fromBody	literal_null_coalesce	1	V0036	forSafety: body.optionalBool('forSafety') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewAltAzRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/flat_wizard.dart	-	literal_null_coalesce	1	V0036	body.optionalDouble('minExposure', max: flatMaxExposureSeconds) ?? 0.001;
+packages/skotiq_remote_protocol/lib/src/rest/flat_wizard.dart	FlatSequenceRequest.fromBody	literal_null_coalesce	1	V0036	entry.optionalInt('iterations', min: 0, max: flatMaxIterations) ?? 0;
+packages/skotiq_remote_protocol/lib/src/rest/flat_wizard.dart	FlatSequenceRequest.fromBody	literal_null_coalesce	1	V0036	final onlySuccessful = body.optionalBool('onlySuccessful') ?? false;
 packages/skotiq_remote_protocol/lib/src/rest/guiding.dart	GuideLockRequest.fromBody	literal_null_coalesce	1	V0037	exact: body.optionalBool('exact') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	create: body.optionalBool('create') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	mustBeWritable: body.optionalBool('mustBeWritable') ?? false,

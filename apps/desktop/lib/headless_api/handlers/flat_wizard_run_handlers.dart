@@ -309,7 +309,7 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
             global,
             'binning',
             min: 1,
-            max: FlatWizardHandlers._maxBinning,
+            max: flatMaxBinning,
           ) ??
           defaults.binning,
       histogramTarget:
@@ -356,7 +356,7 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
     final value = optionalDouble(
       data,
       key,
-      max: FlatWizardHandlers._maxExposureSeconds,
+      max: flatMaxExposureSeconds,
     );
     if (value != null && value <= 0) {
       throw BadRequestError(

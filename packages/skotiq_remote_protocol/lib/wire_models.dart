@@ -9,6 +9,7 @@ export 'src/rest/coimaging.dart';
 export 'src/rest/collaboration.dart';
 export 'src/rest/depthlock.dart';
 export 'src/rest/devices.dart';
+export 'src/rest/flat_wizard.dart';
 export 'src/rest/focus.dart';
 export 'src/push/device_push_preferences.dart';
 export 'src/rest/guiding.dart';
