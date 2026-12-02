@@ -60,6 +60,21 @@ void main() {
     expect(second.read(currentSequenceProvider.notifier).isDirty, isTrue);
   });
 
+  test('a new plan nobody touched comes back with nothing unsaved', () async {
+    final first = firstLaunch();
+    final editor = first.read(currentSequenceProvider.notifier);
+    editor.createSequence(name: 'New sequence');
+    expect(editor.isDirty, isFalse);
+    await keep(first);
+
+    final second = nextLaunch(first);
+    final restored = await restoreOpenPlan(second.read);
+
+    expect(restored?.sequence.name, 'New sequence');
+    expect(restored?.unsaved, isFalse);
+    expect(second.read(currentSequenceProvider.notifier).isDirty, isFalse);
+  });
+
   test('a saved plan comes back as the saved plan, not as a draft', () async {
     final first = firstLaunch();
     final editor = first.read(currentSequenceProvider.notifier);
