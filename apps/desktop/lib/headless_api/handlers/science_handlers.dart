@@ -9,7 +9,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_astro/skotiq_astro.dart'
-    show CatalogManager, Star, airmassForTrueAltitude;
+    show Star, airmassForTrueAltitude;
 import 'package:shelf/shelf.dart';
 
 import '../response_helpers.dart';
@@ -654,7 +654,7 @@ class ScienceHandlers implements RouteSource {
       });
     }
 
-    final catalogManager = CatalogManager.instance;
+    final catalogManager = container.read(catalogManagerProvider);
     if (!catalogManager.isInitialized) {
       return jsonBadRequest({
         'error':

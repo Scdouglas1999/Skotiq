@@ -163,6 +163,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       CalibrationLibraryHandlers(container),
       CatalogHandlers(
         jobManager: _jobManager,
+        manager: container.read(catalogManagerProvider),
         logger: logger,
         diskSpaceService: container.read(diskSpaceServiceProvider),
       ),
