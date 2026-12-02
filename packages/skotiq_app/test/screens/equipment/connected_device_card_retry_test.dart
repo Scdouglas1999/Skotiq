@@ -14,7 +14,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 class _RecordingDeviceService extends DeviceService {
-  _RecordingDeviceService(super.ref, super.backend)
+  _RecordingDeviceService(Ref ref, super.backend)
       : super(
             ports: deviceControlPortsOf(ref),
             manualCommand: manualCommandSenderOf(ref));

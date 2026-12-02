@@ -60,7 +60,7 @@ UnifiedDevice _ascomCamera({String id = 'ascom:ASCOM.Simulator.Camera'}) {
 /// the real service (constructed against a stubbed [MockBackend]); the connect
 /// flow under test only ever connects the camera.
 class _ThrowingDeviceService extends DeviceService {
-  _ThrowingDeviceService(super.ref, super.backend, this.error)
+  _ThrowingDeviceService(Ref ref, super.backend, this.error)
       : super(
             ports: deviceControlPortsOf(ref),
             manualCommand: manualCommandSenderOf(ref));

@@ -71,14 +71,14 @@ class HostSkyAtlas extends _HostDomain {
   }) async {
     final response = await _post(
       AtlasApi.createRegion,
-      body: {
-        'name': name,
-        'centerRaDeg': centerRaDeg,
-        'centerDecDeg': centerDecDeg,
-        'radiusDeg': radiusDeg,
-        'kind': kind,
-        if (targetId != null) 'targetId': targetId,
-      },
+      body: AtlasRegionCreateRequest(
+        name: name,
+        centerRaDeg: centerRaDeg,
+        centerDecDeg: centerDecDeg,
+        radiusDeg: radiusDeg,
+        kind: kind,
+        targetId: targetId,
+      ).toJson(),
     );
     final raw = response['id'];
     if (raw is! num || !raw.isFinite || raw.toInt() != raw || raw <= 0) {

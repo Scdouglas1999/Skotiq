@@ -6,6 +6,9 @@
 /// boundary as an `int`.
 library;
 
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show BadRequestError, RequestBody;
+
 /// Replacement method used to fill a defective pixel during per-frame
 /// correction. The wire-form identifier matches the Rust
 /// [`skotiq_imaging::defect_map::CorrectionMethod`] enum and is
@@ -220,4 +223,78 @@ class DefectMapStatus {
       'DefectMapStatus(camera=$cameraId, ${width}x$height, '
       '${temperatureBucket.label}, defects=$defectivePixelCount, '
       'apply=$applyDuringCapture, onDisk=$storedOnDisk)';
+}
+
+/// `CalibrationApi.applyDefectMapToSequencer`: the defect-map correction the
+/// sequencer applies to one camera's frames of one size and temperature.
+class DefectMapSequencerApplyRequest {
+  const DefectMapSequencerApplyRequest({
+    required this.cameraId,
+    required this.width,
+    required this.height,
+    required this.sensorTemperatureCelsius,
+    required this.enabled,
+    required this.method,
+    required this.kernel,
+    required this.saveOriginal,
+  });
+
+  final String cameraId;
+  final int width;
+  final int height;
+  final double sensorTemperatureCelsius;
+  final bool enabled;
+  final DefectMapMethod method;
+  final DefectMapKernelSize kernel;
+  final bool saveOriginal;
+
+  Map<String, Object?> toJson() => {
+    'cameraId': cameraId,
+    'width': width,
+    'height': height,
+    'sensorTemperatureCelsius': sensorTemperatureCelsius,
+    'enabled': enabled,
+    'method': method.wireValue,
+    'kernelDiameter': kernel.diameter,
+    'saveOriginal': saveOriginal,
+  };
+
+  factory DefectMapSequencerApplyRequest.fromBody(RequestBody body) {
+    final cameraId = body.requireString('cameraId');
+    final width = body.requireInt('width', min: 1);
+    final height = body.requireInt('height', min: 1);
+    final temperature = body.requireDouble(
+      'sensorTemperatureCelsius',
+      min: -273.15,
+      max: 100,
+    );
+    final enabled = body.requireBool('enabled');
+    final methodRaw = body.requireString('method');
+    final method = DefectMapMethod.values
+        .where((value) => value.wireValue == methodRaw)
+        .firstOrNull;
+    if (method == null) {
+      throw BadRequestError(
+        field: 'method',
+        expected: 'one_of:median,mean,gaussian',
+      );
+    }
+    final kernelRaw = body.requireInt('kernelDiameter');
+    final kernel = DefectMapKernelSize.values
+        .where((value) => value.diameter == kernelRaw)
+        .firstOrNull;
+    if (kernel == null) {
+      throw BadRequestError(field: 'kernelDiameter', expected: 'one_of:3,5,7');
+    }
+    return DefectMapSequencerApplyRequest(
+      cameraId: cameraId,
+      width: width,
+      height: height,
+      sensorTemperatureCelsius: temperature,
+      enabled: enabled,
+      method: method,
+      kernel: kernel,
+      saveOriginal: body.requireBool('saveOriginal'),
+    );
+  }
 }

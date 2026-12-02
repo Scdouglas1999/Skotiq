@@ -64,27 +64,21 @@ extension _SequencerLifecycle on SequencerHandlers {
   /// last writer wins: when the host's own unsaved edits are replaced, the
   /// host operator is told. Refused with 409 while a run holds the editor.
   Future<Response> _handleSequencerPutEditorSequence(Request request) async {
-    final payload = await readJsonObject(request);
-    final open = optionalBool(payload, 'open') ?? true;
-    final isDirty = optionalBool(payload, 'isDirty') ?? false;
+    final EditorSequenceUpdate(:isDirty, sequence: raw, :databaseId) =
+        await readBody(request, EditorSequenceUpdate.fromBody);
     Sequence? incoming;
-    if (open) {
-      final raw = payload['sequence'];
-      if (raw is! Map) {
-        throw BadRequestError(field: 'sequence', expected: 'object');
-      }
+    if (raw != null) {
       try {
         incoming = container
             .read(sequenceFileServiceProvider)
-            .parseFromMap(Map<String, dynamic>.from(raw));
+            .parseFromMap(raw);
       } catch (e) {
         return jsonBadRequest({
           'error': 'invalid_sequence',
           'message': 'The plan could not be read: $e',
         });
       }
-      final databaseId = payload['databaseId'];
-      if (databaseId is int) {
+      if (databaseId != null) {
         incoming = incoming.copyWith(databaseId: databaseId);
       }
     }
@@ -150,28 +144,22 @@ extension _SequencerLifecycle on SequencerHandlers {
   /// same pre-flight panel the desktop dialog does.
   Future<Response> _handleSequencerStart(Request request) async {
     _logInfo('[API] POST /api/sequencer/start');
-    final payload = await readJsonObjectOrEmpty(request);
-    final ignoreHistory =
-        optionalBool(payload, 'ignoreUnavailableHistory') ?? false;
-    final handoff = <int, SessionHandoffDecision>{};
-    if (payload.containsKey('handoffDecisions')) {
-      final choices = requireObject(payload, 'handoffDecisions');
-      for (final entry in choices.entries) {
-        final targetId = int.tryParse(entry.key);
-        final decision = SessionHandoffDecision.values
-            .where((value) => value.name == entry.value)
-            .firstOrNull;
-        if (targetId == null || targetId <= 0 || decision == null) {
-          throw BadRequestError(
-            field: 'handoffDecisions',
-            expected: 'target_id_to_handoff_decision',
-            message:
-                'Each handoff choice must name a target and a valid decision.',
-          );
-        }
-        handoff[targetId] = decision;
-      }
-    }
+    final SequencerStartRequest(
+      handoffDecisions: choices,
+      ignoreUnavailableHistory: ignoreHistory,
+    ) = await readBodyOrEmpty(
+      request,
+      (body) => SequencerStartRequest.fromBody(
+        body,
+        decisions: {
+          for (final decision in SessionHandoffDecision.values) decision.name,
+        },
+      ),
+    );
+    final handoff = {
+      for (final MapEntry(:key, :value) in choices.entries)
+        key: SessionHandoffDecision.values.byName(value),
+    };
     final execution = container.read(sequenceExecutionStateProvider);
     if (container.read(sequenceLaunchInFlightProvider) || !execution.canStart) {
       return jsonConflict({

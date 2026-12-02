@@ -1094,4 +1094,401 @@ void main() {
       ),
     );
   });
+
+  test('collaboration bodies', () {
+    for (final body in [
+      const CollaborationJoinRequest(viewerId: 'v', name: 'Ann'),
+      const CollaborationJoinRequest(name: 'Ann'),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        CollaborationJoinRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const CollaborationLeaveRequest(viewerId: 'v').toJson(),
+      CollaborationLeaveRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CollaborationChatRequest(
+        viewerId: 'v',
+        viewerName: 'Ann',
+        message: 'hi',
+      ).toJson(),
+      CollaborationChatRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CollaborationAnnotationRequest(
+        annotationId: 'a',
+        kind: 'roi',
+        payload: {'x': 1},
+      ).toJson(),
+      CollaborationAnnotationRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      CollaborationJoinRequest.fromBody(
+        const RequestBody({'viewerId': '  ', 'name': ' Ann '}),
+      ).toJson(),
+      {'name': 'Ann'},
+    );
+  });
+
+  test('dark library bodies', () {
+    const group = DarkGroupFields(
+      exposureTime: 300,
+      gain: 100,
+      offset: 10,
+      binX: 1,
+      binY: 1,
+      frameType: 'bias',
+    );
+    for (final body in [
+      const CreateMasterDarkRequest(group: group, outputPath: '/m/d.fits'),
+      const CreateMasterDarkRequest(
+        group: group,
+        outputPath: '/m/d.fits',
+        framePaths: ['/a.fits', '/b.fits'],
+      ),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        CreateMasterDarkRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const DeleteDarkGroupRequest(group: group, deleteFiles: true).toJson(),
+      DeleteDarkGroupRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FindMatchingDarkRequest(
+        exposureDuration: 120,
+        gain: 0,
+        binX: 2,
+        binY: 2,
+        sensorTempC: -10,
+        tolerances: DarkMatchTolerancesFields(
+          exposureSecondsRatio: 0.1,
+          temperatureCelsius: 2,
+        ),
+      ).toJson(),
+      FindMatchingDarkRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      () => DarkGroupFields.fromBody(
+        const RequestBody({
+          'exposureTime': 1,
+          'binX': 1,
+          'binY': 1,
+          'frameType': 'flat',
+        }),
+      ),
+      throwsA(
+        isA<BadRequestError>().having((e) => e.field, 'field', 'frameType'),
+      ),
+    );
+  });
+
+  test('flat wizard bodies', () {
+    const capture = FlatCaptureFields(binX: 2, binY: 1, gain: 100, offset: 10);
+    expectRoundTrip(
+      const FlatCalibrateRequest(
+        deviceId: 'c',
+        filter: 'L',
+        targetAdu: 30000,
+        maxIterations: 5,
+        capture: capture,
+      ).toJson(),
+      FlatCalibrateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatCalibrateMultiRequest(
+        deviceId: 'c',
+        filters: ['L', 'R'],
+        targetAdu: 30000,
+        tolerance: 5,
+      ).toJson(),
+      FlatCalibrateMultiRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatQuickCalibrateRequest(
+        deviceId: 'c',
+        filter: 'L',
+        capture: capture,
+      ).toJson(),
+      FlatQuickCalibrateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatSequenceRequest(
+        calibrations: [
+          FlatCalibrationEntry(
+            filter: 'L',
+            exposure: 1.5,
+            adu: 30000,
+            success: true,
+            iterations: 4,
+          ),
+          FlatCalibrationEntry(
+            filter: 'R',
+            exposure: 2,
+            adu: 0,
+            success: false,
+            errorMessage: 'too dim',
+          ),
+        ],
+        framesPerFilter: 20,
+        sequenceName: 'Flats',
+        binX: 2,
+        binY: 2,
+        gain: 0,
+        onlySuccessful: true,
+      ).toJson(),
+      FlatSequenceRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('scheduler bodies', () {
+    expectRoundTrip(
+      const SchedulerControlRequest(
+        action: 'start',
+        confirmWarnings: true,
+      ).toJson(),
+      SchedulerControlRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SchedulerConfigUpdate(
+        hysteresisRatio: 1.2,
+        minAltitudeDegrees: 25,
+        weights: SchedulerWeightsFields(
+          altitude: 1,
+          meridian: 0.5,
+          moon: 2,
+          timeRemaining: 1,
+          filterCoverage: 0,
+          userPriority: 3,
+        ),
+      ).toJson(),
+      SchedulerConfigUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const OptimizeTargetsRequest(
+        targetIds: [3, 1],
+        strategy: 'altitude',
+        minAltitude: 20,
+      ).toJson(),
+      OptimizeTargetsRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    for (final body in [
+      const SchedulerTargetRemoval.one(4),
+      const SchedulerTargetRemoval.all(),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        SchedulerTargetRemoval.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+  });
+
+  test('live stacking bodies', () {
+    expectRoundTrip(
+      const LiveStackAddFrameRequest('/f/a.fits').toJson(),
+      LiveStackAddFrameRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const LiveStackSaveMasterRequest(filterKey: 'Ha').toJson(),
+      LiveStackSaveMasterRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const LiveStackSlotRequest(filterKey: 'Ha').toJson(),
+      LiveStackSlotRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const LiveStackFramesRequest(imagePaths: ['/a.fits', '/b.fits']).toJson(),
+      LiveStackFramesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      LiveStackSlotRequest.fromBody(
+        const RequestBody({'filterKey': '—'}),
+      ).filterKey,
+      isNull,
+    );
+  });
+
+  test('atlas region body', () {
+    for (final body in [
+      const AtlasRegionCreateRequest(
+        name: 'M31',
+        centerRaDeg: 10.7,
+        centerDecDeg: 41.3,
+        radiusDeg: 2,
+      ),
+      const AtlasRegionCreateRequest(
+        name: 'M31',
+        centerRaDeg: 10.7,
+        centerDecDeg: 41.3,
+        radiusDeg: 2,
+        kind: 'target',
+        targetId: 9,
+      ),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        AtlasRegionCreateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+  });
+
+  test('sequencer flip, editor and start bodies', () {
+    expectRoundTrip(
+      const MeridianFlipRequest(
+        mountId: 'm',
+        cameraId: 'c',
+        targetName: 'M31',
+        targetRaHours: 0.7,
+        targetDecDegrees: 41.2,
+        pauseGuiding: false,
+        autoCenter: true,
+        refocusAfter: true,
+        resumeGuiding: false,
+        settleTimeSecs: 5,
+      ).toJson(),
+      MeridianFlipRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    for (final body in [
+      const EditorSequenceUpdate(
+        sequence: {'name': 'Plan'},
+        databaseId: 4,
+        isDirty: true,
+      ),
+      const EditorSequenceUpdate(open: false),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        EditorSequenceUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const SequencerStartRequest(
+        handoffDecisions: {4: 'resume'},
+        ignoreUnavailableHistory: true,
+      ).toJson(),
+      (b) => SequencerStartRequest.fromBody(b, decisions: {'resume'}),
+      (v) => v.toJson(),
+    );
+  });
+
+  test('profile save and reorder bodies', () {
+    for (final body in [
+      const ProfileSaveRequest(profile: {'id': '3', 'name': 'Rig'}),
+      const ProfileSaveRequest(
+        profile: {'id': '3', 'name': 'Rig'},
+        fields: ['name'],
+      ),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        ProfileSaveRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const ProfileReorderRequest([3, 1, 2]).toJson(),
+      ProfileReorderRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('session create body', () {
+    for (final body in [
+      const SessionCreateRequest(name: 'Night'),
+      const SessionCreateRequest(profileId: 1, targetId: 2, sequenceId: 3),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        SessionCreateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+  });
+
+  test('report, key, transport, pairing, science and first-light bodies', () {
+    expectRoundTrip(
+      const RuntimeReportRequest(
+        channel: 'centeringResult',
+        origin: 'linux',
+        value: {'a': 1},
+      ).toJson(),
+      RuntimeReportRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const TnsApiKeyUpdate(apiKey: 'k').toJson(),
+      TnsApiKeyUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const NotificationTransportUpdate(
+        config: {'host': 'h'},
+        secrets: {'password': 'p'},
+      ).toJson(),
+      NotificationTransportUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PairingVerifyRequest(
+        code: 'ABC',
+        client: PairingClientFields(
+          deviceId: 'd',
+          deviceName: 'n',
+          deviceType: 'mobile',
+          requestedScope: 'view',
+        ),
+      ).toJson(),
+      PairingVerifyRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PairingClientFields(deviceId: 'd').toJson(),
+      PairingClientFields.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ScienceBundleRequest(
+        spatialVersions: {
+          'psfTiles': {'1': 'v'},
+        },
+      ).toJson(),
+      ScienceBundleRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FirstLightAavsoExportRequest(
+        magZeroPoint: 21.5,
+        standardBand: 'V',
+      ).toJson(),
+      FirstLightAavsoExportRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
 }

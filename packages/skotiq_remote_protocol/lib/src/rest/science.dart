@@ -1,6 +1,6 @@
-/// Answers of the science routes (`ScienceApi`) whose values are plain. The
-/// host writes them with `toJson`; clients read them with the `fromJson`
-/// readers.
+/// Bodies of the science routes (`ScienceApi`, `FirstLightApi`) whose values
+/// are plain. Requests are read on the host with `fromBody`; answers are
+/// written with `toJson` and read by clients with the `fromJson` readers.
 library;
 
 import '../wire/json_fields.dart';
@@ -104,4 +104,44 @@ class AavsoExportRequest {
     filterBand: body.optionalString('filterBand'),
     chartId: body.optionalString('chartId'),
   );
+}
+
+/// `ScienceApi.postSessionBundle`: the spatial-map versions the client
+/// already holds, per product, so the host sends only the changed rows.
+class ScienceBundleRequest {
+  const ScienceBundleRequest({this.spatialVersions = const {}});
+
+  final Map<String, dynamic> spatialVersions;
+
+  Map<String, Object?> toJson() => {'spatialVersions': spatialVersions};
+
+  factory ScienceBundleRequest.fromBody(RequestBody body) =>
+      ScienceBundleRequest(
+        spatialVersions:
+            body.optionalObject('spatialVersions') ?? <String, dynamic>{},
+      );
+}
+
+/// `FirstLightApi.exportAavso`: the calibrated magnitude zero point of the
+/// detection's frame and the standard band to report in.
+class FirstLightAavsoExportRequest {
+  const FirstLightAavsoExportRequest({this.magZeroPoint, this.standardBand});
+
+  final double? magZeroPoint;
+  final String? standardBand;
+
+  Map<String, Object?> toJson() => {
+    'magZeroPoint': ?magZeroPoint,
+    if (standardBand case final band? when band.isNotEmpty)
+      'standardBand': band,
+  };
+
+  /// A zero point that is not a number is not read as a field refusal.
+  factory FirstLightAavsoExportRequest.fromBody(RequestBody body) {
+    final magZeroPoint = (body.json['magZeroPoint'] as num?)?.toDouble();
+    return FirstLightAavsoExportRequest(
+      magZeroPoint: magZeroPoint,
+      standardBand: body.optionalString('standardBand'),
+    );
+  }
 }

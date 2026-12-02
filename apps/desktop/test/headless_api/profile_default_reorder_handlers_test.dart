@@ -73,6 +73,70 @@ void main() {
       );
     }
 
+    test('a refused save or reorder body names the first field', () async {
+      final cases = <(Future<Response> Function(Request), Object, Object?)>[
+        (
+          handlers.handleSaveProfile,
+          {'profile': 3, 'fields': 3},
+          badField('profile', 'object'),
+        ),
+        (
+          handlers.handleSaveProfile,
+          {
+            'profile': <String, Object?>{},
+            'fields': ['name', 3],
+          },
+          badField(
+            'fields',
+            'array of profile field names',
+            error: 'Invalid request',
+          ),
+        ),
+        (
+          handlers.handleReorderProfiles,
+          {'profileIds': 3},
+          badField('profileIds', 'array', error: 'Invalid request'),
+        ),
+        (
+          handlers.handleReorderProfiles,
+          {
+            'profileIds': [1, '0', 2],
+          },
+          badField(
+            'profileIds[1]',
+            'positive integer',
+            message: 'Every profileIds entry must be a positive integer',
+          ),
+        ),
+        (
+          handlers.handleReorderProfiles,
+          {
+            'profileIds': [1, '2', 2],
+          },
+          badField(
+            'profileIds[2]',
+            'unique profile id',
+            message: 'profileIds must not contain duplicates',
+          ),
+        ),
+      ];
+      for (final (method, body, answer) in cases) {
+        expect(
+          await refusalOf(
+            method(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/profiles'),
+                body: jsonEncode(body),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('POST /api/profiles/<id>/default sets the target default and active, '
         'unsetting every other row atomically', () async {
       final idA = await seedProfile('A', sortOrder: 0);

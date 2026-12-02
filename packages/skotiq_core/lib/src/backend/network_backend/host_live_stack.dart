@@ -21,7 +21,9 @@ class HostLiveStack extends _HostDomain {
   /// `{masterId, fileName, stackedFrameCount, totalIntegrationSecs}`.
   Future<Map<String, dynamic>> stackingSaveMaster({String? filterKey}) => _post(
     StackingApi.saveMaster,
-    body: {'filterKey': ?explicitLiveStackFilterKey(filterKey)},
+    body: LiveStackSaveMasterRequest(
+      filterKey: explicitLiveStackFilterKey(filterKey),
+    ).toJson(),
     maxAttempts: 1,
   );
 
@@ -36,7 +38,10 @@ class HostLiveStack extends _HostDomain {
   /// Add a host-side frame to the running stack and return the refreshed
   /// result (dimensions + stats + stacked pixels).
   Future<LiveStackingResult> stackingAddFrame(String imagePath) async {
-    await _post(StackingApi.addFrame, body: {'imagePath': imagePath});
+    await _post(
+      StackingApi.addFrame,
+      body: LiveStackAddFrameRequest(imagePath).toJson(),
+    );
     return stackingGetResult();
   }
 

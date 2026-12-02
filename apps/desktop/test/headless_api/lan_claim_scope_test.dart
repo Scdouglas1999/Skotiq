@@ -14,6 +14,8 @@ import 'package:skotiq_desktop/headless_api/auth/pairing_service.dart';
 import 'package:skotiq_desktop/headless_api/handlers/pairing_handlers.dart';
 import 'package:skotiq_remote_protocol/host.dart';
 
+import 'handler_test_helpers.dart';
+
 class _LanPeer implements HttpConnectionInfo {
   @override
   InternetAddress get remoteAddress => InternetAddress('192.168.1.50');
@@ -71,6 +73,25 @@ void main() {
       context: {'shelf.io.connection_info': _LanPeer()},
     ),
   );
+
+  test('a refused claim body names the field it refuses', () async {
+    final cases = <(Map<String, Object?>, Object?)>[
+      ({'deviceId': 3, 'deviceName': 3}, badField('deviceId', 'string')),
+      ({'deviceName': 3, 'deviceType': 3}, badField('deviceName', 'string')),
+      (
+        {'deviceType': 'x' * 33},
+        badField(
+          'deviceType',
+          'string',
+          message: 'Value exceeds maximum length of 32',
+        ),
+      ),
+      ({'requestedScope': 3}, badField('requestedScope', 'string')),
+    ];
+    for (final (body, answer) in cases) {
+      expect(await refusalOf(claim(body)), answer, reason: '$body');
+    }
+  });
 
   test('a claim that names no scope pairs with control', () async {
     final response = await claim({'deviceId': 'phone-1'});

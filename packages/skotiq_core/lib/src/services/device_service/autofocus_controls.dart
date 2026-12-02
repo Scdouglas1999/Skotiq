@@ -17,10 +17,10 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     }
     _isAutofocusRunning = true;
     _autofocusCancelRequested = false;
-    _ref.read(sessionStateProvider.notifier).setAutofocusing(true);
+    _ports.session.setAutofocusing(true);
 
     try {
-      if (focuser.isMoveRunning || _ref.read(focuserStateProvider).isMoving) {
+      if (focuser.isMoveRunning || _ports.focuser.isMoving) {
         throw StateError(
           'Cannot start autofocus while the focuser is already moving.',
         );
@@ -35,7 +35,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         throw Exception('No camera connected');
       }
 
-      final appSettings = _ref.read(appSettingsProvider).valueOrNull;
+      final appSettings = _ports.appSettings;
       if (appSettings == null) {
         throw Exception(
           'Cannot run autofocus yet: the autofocus settings have not loaded. '
@@ -43,7 +43,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         );
       }
 
-      final filterWheelBeforeAutofocus = _ref.read(filterWheelStateProvider);
+      final filterWheelBeforeAutofocus = _ports.filterWheel;
       final originalFilterPosition = filterWheelBeforeAutofocus.currentPosition;
       final originalFilterName = filterWheelBeforeAutofocus.currentFilterName;
       final perFilterSettings = AutofocusSettings.parseFilterSettingsJson(
@@ -86,8 +86,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       // and a figure measured on any other drive train says nothing about it.
       // Native applies it only when `effectiveBacklashIn` is 0 — a figure the
       // operator typed outranks a measured one.
-      final measuredCalibration = await _ref
-          .read(settingsDaoProvider)
+      final measuredCalibration = await _ports.settingsDao
           .getFocuserBacklashCalibration(focuserDeviceId);
       final measuredBacklashIn =
           measuredCalibration != null && measuredCalibration.measurable
@@ -115,9 +114,9 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         throw ArgumentError('Invalid autofocus settings: $validationError');
       }
 
-      final focuserNotifier = _ref.read(focuserStateProvider.notifier);
-      final operationsNotifier = _ref.read(activeOperationsProvider.notifier);
-      final overlayNotifier = _ref.read(autofocusOverlayProvider.notifier);
+      final focuserNotifier = _ports.focuserSink;
+      final operationsNotifier = _ports.operations;
+      final overlayNotifier = _ports.autofocusOverlay;
 
       focuserNotifier.setMoving(true);
       final operationId = operationsNotifier.startOperation(
@@ -136,11 +135,11 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         // filters may also apply a focuser offset, which is part of the AF run
         // and must not happen while a guider the user asked us to pause is
         // still issuing corrections.
-        final guiderState = _ref.read(guiderStateProvider);
+        final guiderState = _ports.guider;
         wasGuiding = disableGuidingDuringAf && guiderState.isGuiding;
         if (wasGuiding) {
           try {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.info(
               'Pausing guiding for autofocus run',
               source: 'DeviceService',
@@ -148,7 +147,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
             await stopGuiding();
             guidingWasPaused = true;
           } catch (e) {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.error(
               'Cannot run autofocus because guiding could not be paused: $e',
               source: 'DeviceService',
@@ -216,8 +215,8 @@ extension _DeviceServiceAutofocusControls on DeviceService {
           throw const AutofocusCancelledException();
         }
 
-        final currentFocuser = _ref.read(focuserStateProvider);
-        final currentCamera = _ref.read(cameraStateProvider);
+        final currentFocuser = _ports.focuser;
+        final currentCamera = _ports.camera;
         if (currentFocuser.connectionState != DeviceConnectionState.connected ||
             currentFocuser.deviceId != focuserDeviceId ||
             currentCamera.connectionState != DeviceConnectionState.connected ||
@@ -289,12 +288,12 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         }
         final completedResult = result!;
 
-        _ref.read(autofocusResultProvider.notifier).state = completedResult;
+        _ports.autofocusResult = completedResult;
         overlayNotifier.onAutofocusCompleted(completedResult);
         noteManualAutofocusSucceeded();
-        _ref
-            .read(focuserBacklashOfferSessionProvider.notifier)
-            .noteAutofocusOutcome(focuserId: focuserDeviceId);
+        _ports.focuserBacklashOffer.noteAutofocusOutcome(
+          focuserId: focuserDeviceId,
+        );
 
         // The sweep's outcome event tells the operator, through the
         // notification router, on every window.
@@ -337,12 +336,10 @@ extension _DeviceServiceAutofocusControls on DeviceService {
           throw const AutofocusCancelledException();
         }
         overlayNotifier.onAutofocusFailed('$e');
-        _ref
-            .read(focuserBacklashOfferSessionProvider.notifier)
-            .noteAutofocusOutcome(
-              focuserId: focuserDeviceId,
-              failureMessage: '$e',
-            );
+        _ports.focuserBacklashOffer.noteAutofocusOutcome(
+          focuserId: focuserDeviceId,
+          failureMessage: '$e',
+        );
         rethrow;
       } finally {
         focuserNotifier.setMoving(false);
@@ -353,14 +350,14 @@ extension _DeviceServiceAutofocusControls on DeviceService {
 
         if (guidingWasPaused) {
           try {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.info(
               'Resuming guiding after autofocus run',
               source: 'DeviceService',
             );
-            await _ref.read(phd2ControllerProvider).startGuiding();
+            await _ports.phd2.startGuiding();
           } catch (e) {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.warning(
               'Failed to resume guiding after autofocus: $e',
               source: 'DeviceService',
@@ -371,7 +368,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     } finally {
       _isAutofocusRunning = false;
       _autofocusCancelRequested = false;
-      _ref.read(sessionStateProvider.notifier).setAutofocusing(false);
+      _ports.session.setAutofocusing(false);
     }
   }
 
@@ -443,9 +440,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
   Future<void> _cancelAutofocus() async {
     if (!_isAutofocusRunning || _autofocusCancelRequested) return;
     _autofocusCancelRequested = true;
-    _ref
-        .read(autofocusOverlayProvider.notifier)
-        .onAutofocusCancellationRequested();
+    _ports.autofocusOverlay.onAutofocusCancellationRequested();
     try {
       await _backend.autofocusCancel();
     } catch (_) {
@@ -453,7 +448,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       // the request flag so the UI returns to Running and the operator can
       // retry; the owning autofocus Future remains authoritative.
       _autofocusCancelRequested = false;
-      _ref.read(autofocusOverlayProvider.notifier).onAutofocusCancelFailed();
+      _ports.autofocusOverlay.onAutofocusCancelFailed();
       rethrow;
     }
   }
@@ -473,7 +468,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     if (backendTemperature != null) {
       return backendTemperature;
     }
-    return _ref.read(focuserStateProvider).temperature;
+    return _ports.focuser.temperature;
   }
 
   /// Consult the persisted predictive-AF model before a real sweep. This is
@@ -485,7 +480,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     required String method,
   }) async {
     final temperature = _resolvePredictiveAfTemperature(null);
-    final filterName = _ref.read(filterWheelStateProvider).currentFilterName;
+    final filterName = _ports.filterWheel.currentFilterName;
     final profileId = _activeProfile?.id;
 
     // Without a filter name or a temperature, the model is not keyed/usable.
@@ -500,14 +495,14 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       );
     }
 
-    final service = _ref.read(predictiveAfServiceProvider);
+    final service = _ports.predictiveAf;
     try {
       final decision = await service.evaluateForFilter(
         equipmentProfileId: profileId,
         filterName: filterName,
         temperatureCelsius: temperature,
       );
-      final logger = _ref.read(loggingServiceProvider);
+      final logger = _ports.logger;
       logger.info(
         'Predictive-AF pre-sweep decision for "$filterName" '
         '($method, ${temperature.toStringAsFixed(2)}C): '
@@ -517,9 +512,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         source: 'DeviceService',
       );
       // Surface the consultation for the focus UI.
-      _ref
-          .read(lastPredictiveAfStatusProvider.notifier)
-          .state = PredictiveAfStatus(
+      _ports.lastPredictiveAfStatus = PredictiveAfStatus(
         at: DateTime.now(),
         filterName: filterName,
         decision: decision,
@@ -531,12 +524,10 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       );
     } catch (e) {
       // Advisory-only: a model read failure must not block the real sweep.
-      _ref
-          .read(loggingServiceProvider)
-          .warning(
-            'Predictive-AF consultation failed (continuing with real sweep): $e',
-            source: 'DeviceService',
-          );
+      _ports.logger.warning(
+        'Predictive-AF consultation failed (continuing with real sweep): $e',
+        source: 'DeviceService',
+      );
       return _PredictiveAfContext(
         profileId: profileId,
         filterName: filterName,
@@ -559,7 +550,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       return;
     }
     final temperature = _resolvePredictiveAfTemperature(result.temperature);
-    final logger = _ref.read(loggingServiceProvider);
+    final logger = _ports.logger;
 
     if (context.filterName == null) {
       logger.info(
@@ -580,7 +571,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       return;
     }
 
-    final service = _ref.read(predictiveAfServiceProvider);
+    final service = _ports.predictiveAf;
     try {
       await service.recordAutofocusOutcome(
         equipmentProfileId: context.profileId,
@@ -589,7 +580,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         focusPosition: result.bestPosition,
         hfr: result.bestHfr,
       );
-      _ref.read(autofocusOutcomesRecordedProvider.notifier).state++;
+      _ports.noteAutofocusOutcomeRecorded();
       logger.info(
         'Predictive-AF: recorded outcome for "${context.filterName}" '
         '(pos=${result.bestPosition}, HFR=${result.bestHfr.toStringAsFixed(2)}, '
@@ -599,12 +590,13 @@ extension _DeviceServiceAutofocusControls on DeviceService {
 
       // Complete the UI status with the converged position so the card can
       // show prediction-vs-actual error.
-      final lastStatus = _ref.read(lastPredictiveAfStatusProvider);
+      final lastStatus = _ports.lastPredictiveAfStatus;
       if (lastStatus != null &&
           lastStatus.filterName == context.filterName &&
           lastStatus.actualPosition == null) {
-        _ref.read(lastPredictiveAfStatusProvider.notifier).state = lastStatus
-            .withActual(result.bestPosition);
+        _ports.lastPredictiveAfStatus = lastStatus.withActual(
+          result.bestPosition,
+        );
       }
 
       final predicted = context.predictedPosition;

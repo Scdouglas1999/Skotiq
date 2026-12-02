@@ -2,17 +2,13 @@ import 'dart:typed_data';
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_remote_protocol/wire_models.dart'
-    show LiveStackConfigWire;
+    show LiveStackConfigWire, explicitLiveStackFilterKey;
+
+export 'package:skotiq_remote_protocol/wire_models.dart'
+    show explicitLiveStackFilterKey;
 
 /// Default filter key when a frame carries no optical filter.
 const String kDefaultLiveStackFilterKey = 'Unfiltered';
-
-/// A requested slot. The literal "Unfiltered" names a real slot, while the
-/// blank or dash selection lets the engine choose the active one.
-String? explicitLiveStackFilterKey(String? raw) {
-  final trimmed = raw?.trim();
-  return trimmed == null || trimmed.isEmpty || trimmed == '—' ? null : trimmed;
-}
 
 String normalizeLiveStackFilterKey(String? raw) =>
     explicitLiveStackFilterKey(raw) ?? kDefaultLiveStackFilterKey;

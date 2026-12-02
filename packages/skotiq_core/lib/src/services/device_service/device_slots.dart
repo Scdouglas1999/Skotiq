@@ -27,8 +27,7 @@ extension _DeviceServiceSlots on DeviceService {
         currentId == incomingDeviceId) {
       return;
     }
-    logSafely(
-      _ref,
+    _ports.log(
       (l) => l.info(
         'Connecting ${type.name} $incomingDeviceId displaces $currentId; '
         'disconnecting the incumbent first so its driver handle is released',
@@ -38,8 +37,7 @@ extension _DeviceServiceSlots on DeviceService {
     try {
       await _disconnect(type);
     } catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning(
           'Displaced ${type.name} $currentId did not disconnect cleanly: $e',
           source: 'DeviceService',
@@ -51,8 +49,7 @@ extension _DeviceServiceSlots on DeviceService {
   /// deviceId currently held in [type]'s notifier slot, or `null` when the
   /// slot is empty. `setDisconnected()` resets the state object, so a
   /// non-null id here means a device still owns the slot.
-  String? _slotDeviceIdFor(DeviceType type) =>
-      readDeviceSlot(_ref.container, type).deviceId;
+  String? _slotDeviceIdFor(DeviceType type) => _ports.slot(type).deviceId;
 
   /// The id of the device of [type] that is connected RIGHT NOW, or `null`.
   ///
@@ -65,7 +62,7 @@ extension _DeviceServiceSlots on DeviceService {
   /// `_getFocuserDeviceId`) delegate here and keep a `Future` return type
   /// because their call sites `await` them.
   String? _connectedDeviceIdFor(DeviceType type) {
-    final slot = readDeviceSlot(_ref.container, type);
+    final slot = _ports.slot(type);
     final deviceId = slot.deviceId;
     if (slot.connectionState == DeviceConnectionState.connected &&
         deviceId != null &&

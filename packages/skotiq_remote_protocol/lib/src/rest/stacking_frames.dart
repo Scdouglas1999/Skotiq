@@ -6,14 +6,41 @@
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// The host paths of the frames to add, oldest first.
 class LiveStackFramesRequest {
   const LiveStackFramesRequest({required this.imagePaths});
 
+  /// The most frames one request may carry.
+  static const maxFrames = 5000;
+
   final List<String> imagePaths;
 
   Map<String, Object?> toJson() => {'imagePaths': imagePaths};
+
+  /// 1 to [maxFrames] non-blank paths of at most 4096 characters, trimmed.
+  factory LiveStackFramesRequest.fromBody(RequestBody body) {
+    final raw = body.json['imagePaths'];
+    if (raw is! List || raw.isEmpty || raw.length > maxFrames) {
+      throw BadRequestError(
+        field: 'imagePaths',
+        expected: 'array of 1 to $maxFrames host paths',
+      );
+    }
+    return LiveStackFramesRequest(
+      imagePaths: [
+        for (final path in raw)
+          if (path is String && path.trim().isNotEmpty && path.length <= 4096)
+            path.trim()
+          else
+            throw BadRequestError(
+              field: 'imagePaths',
+              expected: 'non-empty host paths of at most 4096 characters',
+            ),
+      ],
+    );
+  }
 }
 
 /// The result of a finished `stacking.add-frames` job.

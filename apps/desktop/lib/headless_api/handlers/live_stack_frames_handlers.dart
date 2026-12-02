@@ -25,31 +25,15 @@ class LiveStackFramesHandlers implements RouteSource {
 
   LiveStackFramesHandlers(this.container, {required this.jobManager});
 
-  static const _maxFrames = 5000;
-
   /// POST `/api/stacking/frames` — body [LiveStackFramesRequest]. A
   /// `stacking.add-frames` job whose result is [LiveStackFramesDone]; 409
   /// `no_active_stack` before the stack has a reference, 409
   /// `frames_already_adding` while an earlier batch is still being added.
   Future<Response> handleAddFrames(Request request) async {
-    final body = await readJsonObject(request);
-    final raw = body['imagePaths'];
-    if (raw is! List || raw.isEmpty || raw.length > _maxFrames) {
-      throw BadRequestError(
-        field: 'imagePaths',
-        expected: 'array of 1 to $_maxFrames host paths',
-      );
-    }
-    final paths = <String>[
-      for (final path in raw)
-        if (path is String && path.trim().isNotEmpty && path.length <= 4096)
-          path.trim()
-        else
-          throw BadRequestError(
-            field: 'imagePaths',
-            expected: 'non-empty host paths of at most 4096 characters',
-          ),
-    ];
+    final LiveStackFramesRequest(imagePaths: paths) = await readBody(
+      request,
+      LiveStackFramesRequest.fromBody,
+    );
     final state = container.read(liveStackingProvider);
     if (state.status != LiveStackingStatus.running ||
         state.filterStacks.isEmpty) {

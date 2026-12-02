@@ -92,11 +92,12 @@ class CatalogHandlers implements RouteSource {
 
   CatalogHandlers({
     required this.jobManager,
+    required CatalogManager manager,
     this.logger,
     this.diskSpaceService,
-  });
+  }) : _manager = manager;
 
-  CatalogManager get _manager => CatalogManager.instance;
+  final CatalogManager _manager;
 
   /// The catalog a request names, or a 400 listing the valid names.
   SkyCatalog _requireCatalog(String name) {

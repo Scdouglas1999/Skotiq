@@ -53,10 +53,10 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
   }) async {
     final response = await _post(
       DepthLockApi.createGoal,
-      body: {
-        if (goalId != null) 'goalId': goalId,
-        'definition': definition.toJson(),
-      },
+      body: DepthLockGoalCreateRequest(
+        goalId: goalId,
+        definition: definition,
+      ).toJson(),
     );
     return DepthLockGoal.fromJson(_depthLockObject(response, 'goal'));
   }
@@ -70,10 +70,10 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
     final response = await _put(
       DepthLockApi.reviseGoal,
       path: {'goalId': goalId},
-      body: {
-        'expectedRevision': expectedRevision,
-        'definition': definition.toJson(),
-      },
+      body: DepthLockGoalRevisionRequest(
+        expectedRevision: expectedRevision,
+        definition: definition,
+      ).toJson(),
     );
     return DepthLockGoal.fromJson(_depthLockObject(response, 'goal'));
   }
@@ -147,13 +147,13 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
   }) async {
     final response = await _post(
       DepthLockApi.skyRectangle,
-      body: {
-        'reference': reference.toJson(),
-        'x0': x0,
-        'y0': y0,
-        'x1': x1,
-        'y1': y1,
-      },
+      body: DepthLockSkyRectangleRequest(
+        reference: reference,
+        x0: x0,
+        y0: y0,
+        x1: x1,
+        y1: y1,
+      ).toJson(),
     );
     return SkyRectangle.fromJson(_depthLockObject(response, 'rectangle'));
   }
@@ -187,7 +187,7 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
   ) async {
     final response = await _post(
       DepthLockApi.checkMeasurement,
-      body: {'measurement': measurement.toJson()},
+      body: DepthLockMeasurementCheckRequest(measurement).toJson(),
     );
     final cells = response['cells'];
     if (cells is! int) {

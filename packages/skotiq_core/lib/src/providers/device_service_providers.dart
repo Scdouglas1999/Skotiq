@@ -23,7 +23,6 @@ final connectAttemptsProvider = Provider<ConnectAttempts>((ref) {
 final deviceServiceProvider = Provider<DeviceService>((ref) {
   final backend = ref.watch(backendProvider);
   final service = DeviceService(
-    ref,
     backend,
     ports: deviceControlPortsOf(ref),
     attempts: ref.watch(connectAttemptsProvider),

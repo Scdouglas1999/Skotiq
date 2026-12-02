@@ -764,6 +764,68 @@ void main() {
       },
     );
 
+    test('a refused session body names the first field it refuses', () async {
+      final database = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
+      final testContainer = ProviderContainer(
+        overrides: [databaseProvider.overrideWithValue(database)],
+      );
+      addTearDown(testContainer.dispose);
+      final testHandlers = AnalyticsHandlers(testContainer);
+      const fields = 'name, profileId, targetId, sequenceId';
+      final cases = <(Map<String, Object?>, Object?)>[
+        (
+          {'a': 1, 'name': ' ', 'b': 2},
+          badField('a,b', 'one of: $fields', message: 'Unknown session fields'),
+        ),
+        (
+          {'zz': 1},
+          badField('zz', 'one of: $fields', message: 'Unknown session field'),
+        ),
+        (
+          {},
+          badField(
+            'body',
+            'at least one of: $fields',
+            message: 'A session must identify its name or imaging context',
+          ),
+        ),
+        ({'name': 3, 'profileId': 0}, badField('name', 'string')),
+        (
+          {'name': ' ', 'profileId': 0},
+          badField(
+            'name',
+            'non-blank string',
+            message: 'Session name must not be blank',
+          ),
+        ),
+        (
+          {'profileId': 0, 'targetId': 'x'},
+          badField('profileId', 'number', message: 'Value must be >= 1.0'),
+        ),
+        ({'targetId': 'x', 'sequenceId': 0}, badField('targetId', 'integer')),
+        (
+          {'sequenceId': 0},
+          badField('sequenceId', 'number', message: 'Value must be >= 1.0'),
+        ),
+      ];
+      for (final (body, answer) in cases) {
+        expect(
+          await refusalOf(
+            testHandlers.handleCreateSession(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/sessions'),
+                body: jsonEncode(body),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('session creation rejects empty and unknown payloads', () async {
       final database = SkotiqDatabase.forTesting(NativeDatabase.memory());
       addTearDown(database.close);

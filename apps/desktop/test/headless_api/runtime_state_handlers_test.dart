@@ -129,6 +129,28 @@ void main() {
     expect(sent.single.origin, 'linux-client');
   });
 
+  test('a refused report body names what it refuses', () async {
+    final cases = <(Map<String, Object?>, Object?)>[
+      ({'origin': 3}, badField('channel', 'string')),
+      ({'channel': 'x', 'origin': 3}, badField('origin', 'string')),
+      (
+        {'channel': 'x', 'origin': 'o', 'value': 3},
+        badRequest({
+          'error': 'invalid_request',
+          'code': 'invalid_request',
+          'message': 'value must be an object or null',
+        }),
+      ),
+    ];
+    for (final (body, answer) in cases) {
+      expect(
+        await refusalOf(handlers.handleReport(_post(body))),
+        answer,
+        reason: '$body',
+      );
+    }
+  });
+
   test('POST refuses a channel only the host produces', () async {
     expect(
       () => handlers.handleReport(

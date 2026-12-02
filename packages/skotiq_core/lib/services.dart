@@ -23,6 +23,8 @@ export 'src/services/site_positioning/geolocation_service.dart';
 export 'src/services/catalog_lookup/tap_client.dart';
 export 'src/services/device_commands.dart';
 export 'src/services/device_service.dart';
+export 'src/services/device_service/device_ports.dart'
+    show DeviceConnectionNotifier;
 export 'src/services/mount_home_watcher.dart';
 export 'src/services/mount_slew_watcher.dart';
 export 'src/services/device_exceptions.dart';

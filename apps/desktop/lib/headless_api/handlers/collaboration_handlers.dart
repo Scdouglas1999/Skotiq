@@ -51,31 +51,6 @@ class CollaborationHandlers implements RouteSource {
   void _logWarning(String message, {Map<String, Object?>? fields}) =>
       logger.warning(message, source: 'CollaborationHandlers', fields: fields);
 
-  String _requiredTrimmed(
-    Map<String, dynamic> payload,
-    String field, {
-    required int maxLength,
-  }) {
-    final value = requireString(payload, field, maxLength: maxLength).trim();
-    if (value.isEmpty) {
-      throw BadRequestError(
-        field: field,
-        expected: 'non-empty string',
-        message: '$field must not be blank',
-      );
-    }
-    return value;
-  }
-
-  String? _optionalTrimmed(
-    Map<String, dynamic> payload,
-    String field, {
-    required int maxLength,
-  }) {
-    final value = optionalString(payload, field, maxLength: maxLength)?.trim();
-    return value == null || value.isEmpty ? null : value;
-  }
-
   /// `GET /api/collaboration/state` — snapshot the current presence list,
   /// preview, chat backlog, and active annotations. Read-only.
   Future<Response> handleCollaborationState(Request request) async {
@@ -87,13 +62,8 @@ class CollaborationHandlers implements RouteSource {
   /// a mismatch is logged at WARNING as a potential
   /// impersonation attempt and the authenticated id is substituted.
   Future<Response> handleCollaborationJoin(Request request) async {
-    final payload = await readJsonObject(request);
-    final clientViewerId = _optionalTrimmed(
-      payload,
-      'viewerId',
-      maxLength: 512,
-    );
-    final name = _requiredTrimmed(payload, 'name', maxLength: 100);
+    final CollaborationJoinRequest(viewerId: clientViewerId, :name) =
+        await readBody(request, CollaborationJoinRequest.fromBody);
     // the authenticated identity wins over any client-supplied
     // viewerId, mirroring the WebSocket-path semantics. When auth is
     // disabled (no tokens configured), fall back to the payload value
@@ -124,11 +94,9 @@ class CollaborationHandlers implements RouteSource {
   /// client can only release its own slot; the authenticated identity
   /// overrides any payload value to prevent removing other operators.
   Future<Response> handleCollaborationLeave(Request request) async {
-    final payload = await readJsonObject(request);
-    final clientViewerId = _optionalTrimmed(
-      payload,
-      'viewerId',
-      maxLength: 512,
+    final CollaborationLeaveRequest(viewerId: clientViewerId) = await readBody(
+      request,
+      CollaborationLeaveRequest.fromBody,
     );
     // a client cannot remove an arbitrary viewer slot — it can
     // only release its own. The authenticated identity overrides the
@@ -158,14 +126,14 @@ class CollaborationHandlers implements RouteSource {
   /// of the chat row is forced to the authenticated identity so
   /// a client cannot put words in another operator's mouth.
   Future<Response> handleCollaborationChat(Request request) async {
-    final payload = await readJsonObject(request);
-    final clientViewerId = _optionalTrimmed(
-      payload,
-      'viewerId',
-      maxLength: 512,
+    final CollaborationChatRequest(
+      viewerId: clientViewerId,
+      :viewerName,
+      :message,
+    ) = await readBody(
+      request,
+      CollaborationChatRequest.fromBody,
     );
-    final viewerName = _requiredTrimmed(payload, 'viewerName', maxLength: 100);
-    final message = _requiredTrimmed(payload, 'message', maxLength: 4000);
     // a client cannot put words in another operator's mouth — the
     // authenticated identity wins over any client-supplied viewerId,
     // mirroring the join/leave handlers. When auth is disabled (no tokens
@@ -198,19 +166,15 @@ class CollaborationHandlers implements RouteSource {
   /// a client cannot post annotations as another operator. The
   /// `payload` field is an opaque map echoed verbatim to subscribers.
   Future<Response> handleCollaborationAnnotation(Request request) async {
-    final payload = await readJsonObject(request);
-    final annotationId = _requiredTrimmed(
-      payload,
-      'annotationId',
-      maxLength: 256,
+    final CollaborationAnnotationRequest(
+      :annotationId,
+      viewerId: clientViewerId,
+      :kind,
+      payload: annotationPayload,
+    ) = await readBody(
+      request,
+      CollaborationAnnotationRequest.fromBody,
     );
-    final clientViewerId = _optionalTrimmed(
-      payload,
-      'viewerId',
-      maxLength: 512,
-    );
-    final kind = _requiredTrimmed(payload, 'kind', maxLength: 64);
-    final annotationPayload = requireObject(payload, 'payload');
     // the authenticated identity wins over any client-supplied viewerId,
     // mirroring the join/leave/chat handlers. When auth is disabled (no
     // tokens configured), fall back to the payload value.

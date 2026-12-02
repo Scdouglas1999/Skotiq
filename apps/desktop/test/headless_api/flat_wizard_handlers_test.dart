@@ -790,6 +790,157 @@ void main() {
       expect(spy.lastBinX, 2);
       expect(spy.lastBinY, 3);
     });
+
+    test('a refused body names the first field it refuses', () async {
+      final calibrate = handlers.handleCalibrateFilter;
+      final multi = handlers.handleCalibrateMultipleFilters;
+      final generate = handlers.handleGenerateSequence;
+      final quick = handlers.handleQuickCalibrate;
+      final cases =
+          <(Future<Response> Function(Request), Map<String, dynamic>, Object?)>[
+            (
+              calibrate,
+              {'deviceId': ' ', 'filter': ' ', 'targetAdu': 0},
+              badField(
+                'deviceId',
+                'string',
+                message: 'deviceId must not be blank',
+              ),
+            ),
+            (
+              calibrate,
+              {'deviceId': 'c', 'filter': 'L', 'targetAdu': 0, 'tolerance': 30},
+              badField(
+                'targetAdu',
+                'number',
+                message: 'targetAdu must be greater than 0',
+              ),
+            ),
+            (
+              calibrate,
+              {
+                ...validCalibrate,
+                'minExposure': 5.0,
+                'maxExposure': 2.0,
+                'binX': 9,
+              },
+              badField(
+                'maxExposure',
+                'number',
+                message: 'maxExposure must be >= minExposure',
+              ),
+            ),
+            (
+              calibrate,
+              {...validCalibrate, 'binX': 9, 'gain': -1},
+              badField('binX', 'number', message: 'Value must be <= 4.0'),
+            ),
+            (
+              multi,
+              {
+                'deviceId': 'c',
+                'filters': ['L', ' l '],
+                'targetAdu': 0,
+              },
+              badField('filters[1]', 'string', message: 'Duplicate filter "l"'),
+            ),
+            (
+              multi,
+              {'deviceId': 'c', 'filters': <String>[]},
+              badField(
+                'filters',
+                'array',
+                message: 'At least one filter is required',
+              ),
+            ),
+            (
+              generate,
+              {'calibrations': 'x'},
+              badField('calibrations', 'array', error: 'Invalid request'),
+            ),
+            (
+              generate,
+              {
+                'calibrations': [3],
+              },
+              badField('calibrations[0]', 'object'),
+            ),
+            (
+              generate,
+              {
+                'calibrations': [calEntry(exposure: 0)],
+                'framesPerFilter': 0,
+              },
+              badField(
+                'calibrations[0].exposure',
+                'number',
+                message: 'calibrations[0].exposure must be greater than 0',
+              ),
+            ),
+            (
+              generate,
+              {
+                'calibrations': [calEntry()],
+                'framesPerFilter': 10,
+                'sequenceName': '  ',
+                'binX': 2,
+              },
+              badField(
+                'sequenceName',
+                'string',
+                message: 'sequenceName must not be blank',
+              ),
+            ),
+            (
+              generate,
+              {
+                'calibrations': [calEntry(success: false)],
+                'framesPerFilter': 10,
+                'binX': 2,
+                'binY': 3,
+                'onlySuccessful': true,
+              },
+              badField(
+                'binY',
+                'integer',
+                message:
+                    'binX and binY must be equal here: a generated flat sequence '
+                    'cannot represent asymmetric binning',
+              ),
+            ),
+            (
+              generate,
+              {
+                'calibrations': [calEntry(success: false)],
+                'framesPerFilter': 10,
+                'onlySuccessful': true,
+              },
+              badField(
+                'calibrations',
+                'array',
+                message:
+                    'No successful calibrations to generate a sequence from',
+              ),
+            ),
+            (
+              quick,
+              {'deviceId': 'c', 'filter': 'L', 'tolerancePercent': 30},
+              badField(
+                'tolerancePercent',
+                'number',
+                message: 'Value must be <= 25.0',
+              ),
+            ),
+          ];
+      for (final (method, body, answer) in cases) {
+        expect(
+          await refusalOf(method(_post('/api/flat-wizard/x', body))),
+          answer,
+          reason: '$body',
+        );
+      }
+      expect(spy.totalCalls, 0);
+    });
   });
 
   // Gain/offset resolution from the active profile

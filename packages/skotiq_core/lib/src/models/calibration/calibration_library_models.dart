@@ -9,6 +9,8 @@
 library;
 
 import 'package:skotiq_remote_protocol/codec.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show BadRequestError, RequestBody;
 import '../collaboration/collaboration_models.dart';
 import 'dark_library_match_tolerances.dart';
 
@@ -37,6 +39,36 @@ CalibrationMasterType? calibrationMasterTypeFromWire(String raw) {
     'defect-map' => CalibrationMasterType.defectMap,
     _ => null,
   };
+}
+
+/// `CalibrationLibraryApi.retract`: un-share the master [id] of [type] this
+/// appliance published.
+class CalibrationMasterRetractRequest {
+  const CalibrationMasterRetractRequest({required this.type, required this.id});
+
+  final CalibrationMasterType type;
+  final int id;
+
+  Map<String, Object?> toJson() => {
+    'type': calibrationMasterTypeWireName(type),
+    'id': id,
+  };
+
+  /// The type is read and checked before the id.
+  factory CalibrationMasterRetractRequest.fromBody(RequestBody body) {
+    final type = calibrationMasterTypeFromWire(body.requireString('type'));
+    if (type == null) {
+      throw BadRequestError(
+        field: 'type',
+        expected: 'dark|bias|flat|defectMap',
+        message: 'Unknown calibration master type',
+      );
+    }
+    return CalibrationMasterRetractRequest(
+      type: type,
+      id: body.requireInt('id', min: 1),
+    );
+  }
 }
 
 /// Age classification of a master, derived from per-type thresholds.

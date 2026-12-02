@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/models/depthlock/depthlock_anchor.dart';
 import 'package:skotiq_core/src/models/depthlock/depthlock_models.dart';
+import 'package:skotiq_core/src/models/depthlock/depthlock_requests.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart' show RequestBody;
 import 'package:skotiq_core/src/errors/server_error.dart';
 
 import '../fakes/fakes.dart';
@@ -678,6 +680,52 @@ void main() {
           ),
         );
       },
+    );
+  });
+
+  test('each request the client sends reads back on the host as sent', () {
+    void readsBack(
+      Map<String, Object?> encoded,
+      Map<String, Object?> Function(RequestBody body) read,
+    ) => expect(
+      read(
+        RequestBody(jsonDecode(jsonEncode(encoded)) as Map<String, dynamic>),
+      ),
+      encoded,
+    );
+    final definition = DepthLockGoalDefinition.fromJson(
+      Map<String, dynamic>.from(_definition),
+    );
+    final reference = ReferenceGeometry.fromJson(
+      Map<String, dynamic>.from(_geometry),
+    );
+    final measurement = DepthLockMeasurement.fromJson(
+      Map<String, dynamic>.from(_measurement),
+    );
+    readsBack(
+      DepthLockGoalCreateRequest(goalId: 'g', definition: definition).toJson(),
+      (b) => DepthLockGoalCreateRequest.fromBody(b).toJson(),
+    );
+    readsBack(
+      DepthLockGoalRevisionRequest(
+        expectedRevision: 3,
+        definition: definition,
+      ).toJson(),
+      (b) => DepthLockGoalRevisionRequest.fromBody(b).toJson(),
+    );
+    readsBack(
+      DepthLockSkyRectangleRequest(
+        reference: reference,
+        x0: 1,
+        y0: 2,
+        x1: 30,
+        y1: 40,
+      ).toJson(),
+      (b) => DepthLockSkyRectangleRequest.fromBody(b).toJson(),
+    );
+    readsBack(
+      DepthLockMeasurementCheckRequest(measurement).toJson(),
+      (b) => DepthLockMeasurementCheckRequest.fromBody(b).toJson(),
     );
   });
 }

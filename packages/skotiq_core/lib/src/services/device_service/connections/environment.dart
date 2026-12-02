@@ -4,7 +4,7 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
   /// A failed first read is not a failed connect: the dome is connected and
   /// commandable, its readouts stay unknown, and the poll reports the error.
   Future<void> _bringUpDome(String deviceId) async {
-    _ref.read(domeStateProvider.notifier).setConnected();
+    _ports.domeSink.setConnected();
     if (_backend is DomeStatusBackend) {
       try {
         await _readDomeStatusInto(_backend as DomeStatusBackend, deviceId);
@@ -16,7 +16,7 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
   }
 
   Future<void> _bringUpWeather(String deviceId) async {
-    final notifier = _ref.read(weatherStateProvider.notifier);
+    final notifier = _ports.weatherSink;
     if (_backend is EnvironmentalStatusBackend) {
       final environmental = _backend as EnvironmentalStatusBackend;
       final conditions = await environmental.getHardwareWeatherConditions(
@@ -41,7 +41,7 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
 
   Future<void> _bringUpSafetyMonitor(String deviceId) async {
     _safetyMonitorFailedReads = 0;
-    final notifier = _ref.read(safetyMonitorStateProvider.notifier);
+    final notifier = _ports.safetyMonitorSink;
     if (_backend is EnvironmentalStatusBackend) {
       final environmental = _backend as EnvironmentalStatusBackend;
       final isSafe = await environmental
@@ -70,13 +70,13 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
 
   void _stopEnvironmentPollingIfIdle() {
     final weatherPollable = _shouldPollEnvironmentSource(
-      _ref.read(weatherStateProvider).connectionState,
+      _ports.weather.connectionState,
     );
     final safetyPollable = _shouldPollEnvironmentSource(
-      _ref.read(safetyMonitorStateProvider).connectionState,
+      _ports.safetyMonitor.connectionState,
     );
     final domePollable = _shouldPollEnvironmentSource(
-      _ref.read(domeStateProvider).connectionState,
+      _ports.dome.connectionState,
     );
     if (!weatherPollable && !safetyPollable && !domePollable) {
       _environmentPollTimer?.cancel();
@@ -96,7 +96,7 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
 
     _environmentPollInFlight = true;
     try {
-      final weather = _ref.read(weatherStateProvider);
+      final weather = _ports.weather;
       final weatherId = weather.deviceId;
       if (environmental != null &&
           _shouldPollEnvironmentSource(weather.connectionState) &&
@@ -106,28 +106,26 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
               .getHardwareWeatherConditions(weatherId)
               .timeout(DeviceService._environmentReadTimeout);
           if (weather.connectionState == DeviceConnectionState.error) {
-            _ref.read(weatherStateProvider.notifier).setConnected();
+            _ports.weatherSink.setConnected();
           }
-          _ref
-              .read(weatherStateProvider.notifier)
-              .updateConditions(
-                temperature: conditions.temperature,
-                humidity: conditions.humidity,
-                pressure: conditions.pressure,
-                cloudCover: conditions.cloudCover,
-                dewPoint: conditions.dewPoint,
-                windSpeed: conditions.windSpeed,
-                windDirection: conditions.windDirection,
-                skyQuality: conditions.skyQuality,
-                skyTemperature: conditions.skyTemperature,
-                rainRate: conditions.rainRate,
-              );
+          _ports.weatherSink.updateConditions(
+            temperature: conditions.temperature,
+            humidity: conditions.humidity,
+            pressure: conditions.pressure,
+            cloudCover: conditions.cloudCover,
+            dewPoint: conditions.dewPoint,
+            windSpeed: conditions.windSpeed,
+            windDirection: conditions.windDirection,
+            skyQuality: conditions.skyQuality,
+            skyTemperature: conditions.skyTemperature,
+            rainRate: conditions.rainRate,
+          );
         } catch (error) {
-          _ref.read(weatherStateProvider.notifier).setError(error);
+          _ports.weatherSink.setError(error);
         }
       }
 
-      final safety = _ref.read(safetyMonitorStateProvider);
+      final safety = _ports.safetyMonitor;
       final safetyId = safety.deviceId;
       if (environmental != null &&
           _shouldPollEnvironmentSource(safety.connectionState) &&
@@ -138,7 +136,7 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
               .timeout(DeviceService._environmentReadTimeout);
           _safetyMonitorFailedReads = 0;
           if (safety.connectionState == DeviceConnectionState.error) {
-            _ref.read(safetyMonitorStateProvider.notifier).setConnected();
+            _ports.safetyMonitorSink.setConnected();
             unawaited(
               _reconnectCoordinator.onAuthoritativeDeviceConnected(
                 DeviceType.safetyMonitor,
@@ -146,11 +144,9 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
               ),
             );
           }
-          _ref
-              .read(safetyMonitorStateProvider.notifier)
-              .updateSafetyStatus(isSafe);
+          _ports.safetyMonitorSink.updateSafetyStatus(isSafe);
         } catch (error) {
-          _ref.read(safetyMonitorStateProvider.notifier).setError(error);
+          _ports.safetyMonitorSink.setError(error);
           if (++_safetyMonitorFailedReads >=
               DeviceService._safetyMonitorDropReads) {
             _reconnectCoordinator.onDeviceLost(
@@ -161,7 +157,7 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
         }
       }
 
-      final dome = _ref.read(domeStateProvider);
+      final dome = _ports.dome;
       final domeId = dome.deviceId;
       if (domeStatusBackend != null &&
           _shouldPollEnvironmentSource(dome.connectionState) &&
@@ -169,10 +165,10 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
         try {
           await _readDomeStatusInto(domeStatusBackend, domeId);
           if (dome.connectionState == DeviceConnectionState.error) {
-            _ref.read(domeStateProvider.notifier).setConnected();
+            _ports.domeSink.setConnected();
           }
         } catch (error) {
-          _ref.read(domeStateProvider.notifier).setError(error);
+          _ports.domeSink.setError(error);
         }
       }
     } finally {
@@ -191,16 +187,14 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
     final status = await backend
         .getHardwareDomeStatus(deviceId)
         .timeout(DeviceService._environmentReadTimeout);
-    _ref
-        .read(domeStateProvider.notifier)
-        .applyStatus(
-          azimuth: status.azimuth,
-          shutterStatus: _shutterStatusFromCode(status.shutterStatus),
-          isSlewing: status.isSlewing,
-          isAtHome: status.isAtHome,
-          isParked: status.isParked,
-          isSlaved: status.isSlaved,
-        );
+    _ports.domeSink.applyStatus(
+      azimuth: status.azimuth,
+      shutterStatus: _shutterStatusFromCode(status.shutterStatus),
+      isSlewing: status.isSlewing,
+      isAtHome: status.isAtHome,
+      isParked: status.isParked,
+      isSlaved: status.isSlaved,
+    );
   }
 
   /// Refresh dome telemetry immediately (used right after a dome command so the
@@ -210,7 +204,7 @@ extension _DeviceServiceEnvironmentConnections on DeviceService {
   Future<void> _refreshDomeStatus() async {
     if (_disposed) return;
     if (_backend is! DomeStatusBackend) return;
-    final deviceId = _ref.read(domeStateProvider).deviceId;
+    final deviceId = _ports.dome.deviceId;
     if (deviceId == null || deviceId.isEmpty) return;
     try {
       await _readDomeStatusInto(_backend as DomeStatusBackend, deviceId);

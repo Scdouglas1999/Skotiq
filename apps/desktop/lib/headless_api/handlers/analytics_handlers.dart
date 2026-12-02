@@ -200,37 +200,8 @@ class AnalyticsHandlers implements RouteSource {
 
   Future<Response> handleCreateSession(Request request) async {
     _logInfo('[API] POST /api/sessions');
-    final payload = await readJsonObject(request);
-    const allowedFields = {'name', 'profileId', 'targetId', 'sequenceId'};
-    final unknownFields = payload.keys
-        .where((key) => !allowedFields.contains(key))
-        .toList(growable: false);
-    if (unknownFields.isNotEmpty) {
-      throw BadRequestError(
-        field: unknownFields.join(','),
-        expected: 'one of: ${allowedFields.join(', ')}',
-        message: 'Unknown session field${unknownFields.length == 1 ? '' : 's'}',
-      );
-    }
-    if (!payload.keys.any(allowedFields.contains)) {
-      throw BadRequestError(
-        field: 'body',
-        expected: 'at least one of: ${allowedFields.join(', ')}',
-        message: 'A session must identify its name or imaging context',
-      );
-    }
-
-    final name = optionalString(payload, 'name')?.trim();
-    if (payload.containsKey('name') && (name == null || name.isEmpty)) {
-      throw BadRequestError(
-        field: 'name',
-        expected: 'non-blank string',
-        message: 'Session name must not be blank',
-      );
-    }
-    final profileId = optionalInt(payload, 'profileId', min: 1);
-    final targetId = optionalInt(payload, 'targetId', min: 1);
-    final sequenceId = optionalInt(payload, 'sequenceId', min: 1);
+    final SessionCreateRequest(:name, :profileId, :targetId, :sequenceId) =
+        await readBody(request, SessionCreateRequest.fromBody);
     final database = container.read(databaseProvider);
 
     if (profileId != null &&

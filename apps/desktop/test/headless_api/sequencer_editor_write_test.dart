@@ -160,4 +160,76 @@ void main() {
     expect(body['isDirty'], isTrue);
     expect(body['activePlanOwner'], 'manual');
   });
+
+  test('a refused editor or start body names the first field', () async {
+    final container = createHeadlessTestContainer();
+    addTearDown(container.dispose);
+    final handlers = SequencerHandlers(container);
+    final cases = <(Future<Response> Function(Request), Object, Object?)>[
+      (
+        handlers.handleSequencerPutEditorSequence,
+        {'open': 'x', 'isDirty': 3},
+        badField('open', 'boolean'),
+      ),
+      (
+        handlers.handleSequencerPutEditorSequence,
+        {'isDirty': 3, 'sequence': 3},
+        badField('isDirty', 'boolean'),
+      ),
+      (
+        handlers.handleSequencerPutEditorSequence,
+        {'sequence': 3},
+        badField('sequence', 'object'),
+      ),
+      (
+        handlers.handleSequencerStart,
+        {'ignoreUnavailableHistory': 'x', 'handoffDecisions': 3},
+        badField('ignoreUnavailableHistory', 'boolean'),
+      ),
+      (
+        handlers.handleSequencerStart,
+        {'handoffDecisions': 3},
+        badField('handoffDecisions', 'object'),
+      ),
+      (
+        handlers.handleSequencerStart,
+        {
+          'handoffDecisions': {'4': 'resume', '0': 'restart'},
+        },
+        badField(
+          'handoffDecisions',
+          'target_id_to_handoff_decision',
+          message:
+              'Each handoff choice must name a target and a valid decision.',
+        ),
+      ),
+      (
+        handlers.handleSequencerStart,
+        {
+          'handoffDecisions': {'4': 'skip'},
+        },
+        badField(
+          'handoffDecisions',
+          'target_id_to_handoff_decision',
+          message:
+              'Each handoff choice must name a target and a valid decision.',
+        ),
+      ),
+    ];
+    for (final (method, body, answer) in cases) {
+      expect(
+        await refusalOf(
+          method(
+            Request(
+              'PUT',
+              Uri.parse('http://localhost/api/sequencer/x'),
+              body: jsonEncode(body),
+            ),
+          ),
+        ),
+        answer,
+        reason: '$body',
+      );
+    }
+  });
 }

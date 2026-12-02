@@ -1,6 +1,8 @@
 /// Plain request bodies of the calibration routes (`CalibrationApi`).
 library;
 
+import 'package:path/path.dart' as p;
+
 import 'request_body.dart';
 
 /// `POST /api/calibration/darks/settings`: the settings to change; at
@@ -117,6 +119,213 @@ class DarkRegisterRequest {
     width: body.optionalInt('width'),
     height: body.optionalInt('height'),
   );
+}
+
+/// One group of the dark library: frames of one exposure, gain, offset,
+/// binning and type (dark or bias). Gain and offset are absent for a camera
+/// without those controls.
+class DarkGroupFields {
+  const DarkGroupFields({
+    required this.exposureTime,
+    this.gain,
+    this.offset,
+    required this.binX,
+    required this.binY,
+    this.frameType = 'dark',
+  });
+
+  final double exposureTime;
+  final int? gain;
+  final int? offset;
+  final int binX;
+  final int binY;
+  final String frameType;
+
+  Map<String, Object?> toJson() => {
+    'exposureTime': exposureTime,
+    'gain': ?gain,
+    'offset': ?offset,
+    'binX': binX,
+    'binY': binY,
+    'frameType': frameType,
+  };
+
+  factory DarkGroupFields.fromBody(RequestBody body) {
+    final exposureTime = body.requireDouble('exposureTime', min: 0, max: 86400);
+    final gain = body.optionalInt('gain', min: 0);
+    final offset = body.optionalInt('offset', min: 0);
+    final binX = body.requireInt('binX', min: 1, max: 16);
+    final binY = body.requireInt('binY', min: 1, max: 16);
+    final frameType = body.optionalString('frameType') ?? 'dark';
+    if (frameType != 'dark' && frameType != 'bias') {
+      throw BadRequestError(
+        field: 'frameType',
+        expected: 'one_of:dark,bias',
+        message: 'Frame type must be dark or bias',
+      );
+    }
+    return DarkGroupFields(
+      exposureTime: exposureTime,
+      gain: gain,
+      offset: offset,
+      binX: binX,
+      binY: binY,
+      frameType: frameType,
+    );
+  }
+}
+
+/// `CalibrationApi.createMasterDark`: a master built into [outputPath] (an
+/// absolute host path) from the group's registered raw frames, or from
+/// [framePaths] when given.
+class CreateMasterDarkRequest {
+  const CreateMasterDarkRequest({
+    required this.group,
+    required this.outputPath,
+    this.framePaths,
+  });
+
+  final DarkGroupFields group;
+  final String outputPath;
+  final List<String>? framePaths;
+
+  Map<String, Object?> toJson() => {
+    ...group.toJson(),
+    'outputPath': outputPath,
+    'framePaths': ?framePaths,
+  };
+
+  factory CreateMasterDarkRequest.fromBody(RequestBody body) {
+    final group = DarkGroupFields.fromBody(body);
+    final outputPath = body.requireString('outputPath', maxLength: 4096);
+    if (!p.isAbsolute(outputPath)) {
+      throw BadRequestError(
+        field: 'outputPath',
+        expected: 'absolute_path',
+        message: 'Master-dark output path must be absolute on the imaging host',
+      );
+    }
+    final rawPaths = body.json['framePaths'];
+    if (rawPaths != null &&
+        (rawPaths is! List || rawPaths.any((p) => p is! String))) {
+      throw BadRequestError(field: 'framePaths', expected: 'array_of_strings');
+    }
+    return CreateMasterDarkRequest(
+      group: group,
+      outputPath: outputPath,
+      framePaths: (rawPaths as List?)?.cast<String>(),
+    );
+  }
+}
+
+/// `CalibrationApi.deleteDarkGroup`: the group's entries leave the library;
+/// [deleteFiles] removes their files too.
+class DeleteDarkGroupRequest {
+  const DeleteDarkGroupRequest({required this.group, this.deleteFiles = false});
+
+  final DarkGroupFields group;
+  final bool deleteFiles;
+
+  Map<String, Object?> toJson() => {
+    ...group.toJson(),
+    'deleteFiles': deleteFiles,
+  };
+
+  factory DeleteDarkGroupRequest.fromBody(RequestBody body) =>
+      DeleteDarkGroupRequest(
+        group: DarkGroupFields.fromBody(body),
+        deleteFiles: body.optionalBool('deleteFiles') ?? false,
+      );
+}
+
+/// `CalibrationApi.findMatchingDark`: the capture a library dark is sought
+/// for. Binning reads 1 and the frame type `dark` when absent. [tolerances]
+/// widen the host's own match tolerances for this request.
+class FindMatchingDarkRequest {
+  const FindMatchingDarkRequest({
+    required this.exposureDuration,
+    this.gain,
+    this.offset,
+    this.binX = 1,
+    this.binY = 1,
+    this.sensorTempC,
+    this.frameType = 'dark',
+    this.tolerances,
+  });
+
+  final double exposureDuration;
+  final int? gain;
+  final int? offset;
+  final int binX;
+  final int binY;
+  final double? sensorTempC;
+  final String frameType;
+  final DarkMatchTolerancesFields? tolerances;
+
+  Map<String, Object?> toJson() => {
+    'exposureDuration': exposureDuration,
+    'gain': ?gain,
+    'offset': ?offset,
+    'binX': binX,
+    'binY': binY,
+    'sensorTempC': ?sensorTempC,
+    'frameType': frameType,
+    'tolerances': ?tolerances?.toJson(),
+  };
+
+  factory FindMatchingDarkRequest.fromBody(RequestBody body) {
+    final exposureDuration = body.requireDouble('exposureDuration', min: 0);
+    final gain = body.optionalInt('gain');
+    final offset = body.optionalInt('offset');
+    final binX = body.optionalInt('binX', min: 1) ?? 1;
+    final binY = body.optionalInt('binY', min: 1) ?? 1;
+    final sensorTempC = body.optionalDouble('sensorTempC');
+    final frameType = body.optionalString('frameType') ?? 'dark';
+    final tolerances = body.optionalObject('tolerances');
+    return FindMatchingDarkRequest(
+      exposureDuration: exposureDuration,
+      gain: gain,
+      offset: offset,
+      binX: binX,
+      binY: binY,
+      sensorTempC: sensorTempC,
+      frameType: frameType,
+      tolerances: tolerances == null
+          ? null
+          : DarkMatchTolerancesFields.fromBody(RequestBody(tolerances)),
+    );
+  }
+}
+
+/// The match tolerances a dark search asks for: an absolute exposure
+/// tolerance, or one relative to the exposure ([exposureSecondsRatio]), and
+/// a temperature tolerance. An absent one keeps the host's own.
+class DarkMatchTolerancesFields {
+  const DarkMatchTolerancesFields({
+    this.exposureSecondsRatio,
+    this.exposureSeconds,
+    this.temperatureCelsius,
+  });
+
+  final double? exposureSecondsRatio;
+  final double? exposureSeconds;
+  final double? temperatureCelsius;
+
+  Map<String, Object?> toJson() => {
+    'exposureSecondsRatio': ?exposureSecondsRatio,
+    'exposureSeconds': ?exposureSeconds,
+    'temperatureCelsius': ?temperatureCelsius,
+  };
+
+  factory DarkMatchTolerancesFields.fromBody(RequestBody body) {
+    final ratio = body.optionalDouble('exposureSecondsRatio');
+    final seconds = body.optionalDouble('exposureSeconds');
+    return DarkMatchTolerancesFields(
+      exposureSecondsRatio: ratio,
+      exposureSeconds: seconds,
+      temperatureCelsius: body.optionalDouble('temperatureCelsius'),
+    );
+  }
 }
 
 /// `CalibrationApi.matchDark`: the light frame a master dark is sought for.

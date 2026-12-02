@@ -50,6 +50,51 @@ void main() {
       container.dispose();
     });
 
+    test('a refused report or bundle body names the field', () async {
+      final cases =
+          <(Future<Response> Function(Request, String), Object, Object?)>[
+            (
+              handlers.handleScienceReport,
+              {'period': 3},
+              badField(
+                'period',
+                'a period finding',
+                message: 'period must be an object',
+              ),
+            ),
+            (
+              handlers.handleScienceReport,
+              {'period': <String, Object?>{}},
+              badField(
+                'period',
+                'a period finding',
+                message: 'period.lombScarglePeriodDays must be a finite number',
+              ),
+            ),
+            (
+              handlers.handleGetSessionBundle,
+              {'spatialVersions': 3},
+              badField('spatialVersions', 'object'),
+            ),
+          ];
+      for (final (method, body, answer) in cases) {
+        expect(
+          await refusalOf(
+            method(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/science/session/1/x'),
+                body: jsonEncode(body),
+              ),
+              '1',
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('invalid session bundle ID returns JSON internal error', () async {
       final response = await translateHandlerErrors(
         handlers.handleGetSessionBundle(

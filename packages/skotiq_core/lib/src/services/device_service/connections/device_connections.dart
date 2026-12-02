@@ -18,7 +18,7 @@ extension _DeviceServiceConnections on DeviceService {
         return _connectPhd2(host: host, port: port);
       }
       final slot = type.slot;
-      final notifier = _ref.read(slot.notifier);
+      final notifier = _ports.connection(slot.type);
 
       // A format check only. Discovery is not a precondition for connect; the
       // backend decides whether the device is reachable.
@@ -71,7 +71,7 @@ extension _DeviceServiceConnections on DeviceService {
           _attempts.releaseFailed(deviceId);
         }
       }
-      _ref.read(slot.notifier).connectFailed(e);
+      _ports.connection(slot.type).connectFailed(e);
       rethrow;
     }
   }
@@ -103,20 +103,18 @@ extension _DeviceServiceConnections on DeviceService {
     }
     if (_disposed) return;
     // The last sweep's record of this device failing is no longer true.
-    final progress = _ref.read(deviceConnectionProgressProvider);
+    final progress = _ports.connectProgress;
     final recorded = progress.byDeviceType[noun];
     if (recorded != null &&
         recorded.deviceId == deviceId &&
         recorded.status == DeviceConnectProgressStatus.failed) {
-      _ref
-          .read(deviceConnectionProgressProvider.notifier)
-          .record(
-            DeviceConnectProgress(
-              deviceType: noun,
-              deviceId: deviceId,
-              status: DeviceConnectProgressStatus.connected,
-            ),
-          );
+      _ports.connectProgressSink.record(
+        DeviceConnectProgress(
+          deviceType: noun,
+          deviceId: deviceId,
+          status: DeviceConnectProgressStatus.connected,
+        ),
+      );
     }
     _tell(
       NotificationCategory.deviceAnsweredLate,
@@ -128,7 +126,7 @@ extension _DeviceServiceConnections on DeviceService {
   Future<void> _disconnect(DeviceType type) {
     return _trackInFlight(() async {
       final slot = type.slot;
-      final deviceId = _ref.read(slot.state).deviceId;
+      final deviceId = _ports.slot(slot.type).deviceId;
       _quiesce(type);
 
       // "Nothing connected" is a typed precondition, not a silent no-op, so a
@@ -150,7 +148,7 @@ extension _DeviceServiceConnections on DeviceService {
         _resume(type, deviceId);
         rethrow;
       }
-      _ref.read(slot.notifier).setDisconnected();
+      _ports.connection(slot.type).setDisconnected();
       _released(type, deviceId);
     });
   }
@@ -179,7 +177,7 @@ extension _DeviceServiceConnections on DeviceService {
         return _bringUpSwitch();
       case DeviceType.guider:
       case DeviceType.coverCalibrator:
-        _ref.read(type.slot.notifier).setConnected();
+        _ports.connection(type).setConnected();
         return Future.value();
     }
   }
@@ -211,9 +209,7 @@ extension _DeviceServiceConnections on DeviceService {
         await _coolerOffForDisconnect(deviceId);
       case DeviceType.mount:
         // A card asking about this mount must not outlive it.
-        _ref
-            .read(pendingMountSiteReconciliationProvider.notifier)
-            .clearFor(deviceId);
+        _ports.pendingSiteReconciliation.clearFor(deviceId);
       default:
         break;
     }
@@ -247,19 +243,15 @@ extension _DeviceServiceConnections on DeviceService {
     var disconnected = 0;
     final failures = <String>[];
     // The guide camera has no slot of its own; the profile names it.
-    final guideCameraId = _ref
-        .read(activeEquipmentProfileProvider)
-        ?.guideCameraId;
+    final guideCameraId = _ports.activeProfile?.guideCameraId;
     if (guideCameraId != null && guideCameraId.isNotEmpty) {
       try {
         await _backend.disconnectDevice(DeviceType.camera, guideCameraId);
       } catch (e) {
-        _ref
-            .read(loggingServiceProvider)
-            .info(
-              'Guide camera $guideCameraId not disconnected: $e',
-              source: 'DeviceService',
-            );
+        _ports.logger.info(
+          'Guide camera $guideCameraId not disconnected: $e',
+          source: 'DeviceService',
+        );
       }
     }
     for (final slot in deviceSlots) {

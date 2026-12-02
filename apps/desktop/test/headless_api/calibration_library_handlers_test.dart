@@ -391,6 +391,35 @@ void main() {
 
     // retract
 
+    test('a refused retract body names the first field it refuses', () async {
+      final cases = <(Map<String, Object?>, Object?)>[
+        ({'id': 0}, badField('type', 'string')),
+        (
+          {'type': 'light', 'id': 0},
+          badField(
+            'type',
+            'dark|bias|flat|defectMap',
+            message: 'Unknown calibration master type',
+          ),
+        ),
+        (
+          {'type': 'dark', 'id': 0},
+          badField('id', 'number', message: 'Value must be >= 1.0'),
+        ),
+      ];
+      for (final (body, answer) in cases) {
+        expect(
+          await refusalOf(
+            handlers.handleRetract(
+              post('/api/calibration-library/retract', body),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('POST retract returns 404 when the master is missing', () async {
       service.record = null;
       final response = await translateHandlerErrors(

@@ -1,3 +1,6 @@
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show BadRequestError, RequestBody;
+
 /// Results from a Lomb-Scargle periodogram analysis.
 class LombScargleResult {
   /// Trial frequencies at which the periodogram was evaluated.
@@ -216,4 +219,32 @@ class PeriodFinding {
     'transitDurationDays': transitDurationDays,
     'signalDetectionEfficiency': signalDetectionEfficiency,
   };
+}
+
+/// `ScienceApi.scienceReport`: the period search the client ran on screen,
+/// printed in the report, or null when it ran none.
+class ScienceReportRequest {
+  const ScienceReportRequest({this.period});
+
+  final PeriodFinding? period;
+
+  Map<String, Object?> toJson() => {'period': ?period?.toJson()};
+
+  factory ScienceReportRequest.fromBody(RequestBody body) {
+    try {
+      return ScienceReportRequest(
+        period: switch (body.json['period']) {
+          null => null,
+          final Map<String, dynamic> json => PeriodFinding.fromJson(json),
+          _ => throw const FormatException('period must be an object'),
+        },
+      );
+    } on FormatException catch (e) {
+      throw BadRequestError(
+        field: 'period',
+        expected: 'a period finding',
+        message: e.message,
+      );
+    }
+  }
 }

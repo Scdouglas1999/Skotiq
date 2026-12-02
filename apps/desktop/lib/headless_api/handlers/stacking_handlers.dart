@@ -208,19 +208,10 @@ class StackingHandlers implements RouteSource {
   /// Explicit client-driven add (host paths only — full-frame pixel upload is
   /// not supported remotely, matching the imaging-stats policy).
   Future<Response> handleAddFrame(Request request) async {
-    final payload = await readJsonObject(request);
-    final imagePath = requireString(
-      payload,
-      'imagePath',
-      maxLength: 4096,
-    ).trim();
-    if (imagePath.isEmpty) {
-      throw BadRequestError(
-        field: 'imagePath',
-        expected: 'non-empty string',
-        message: 'imagePath must not be blank',
-      );
-    }
+    final LiveStackAddFrameRequest(:imagePath) = await readBody(
+      request,
+      LiveStackAddFrameRequest.fromBody,
+    );
     return _enqueue(() async {
       if (!_started) {
         // An armed stack is already running and waits for its reference: the
@@ -394,11 +385,10 @@ class StackingHandlers implements RouteSource {
   /// path is the host's own choice; a client copies the file through
   /// [handleMasterFile].
   Future<Response> handleSaveMaster(Request request) async {
-    final body = await readJsonObject(request);
-    final raw = body['filterKey'];
-    final filterKey = raw == null
-        ? null
-        : _requiredSlot(requireString(body, 'filterKey'));
+    final LiveStackSaveMasterRequest(:filterKey) = await readBody(
+      request,
+      LiveStackSaveMasterRequest.fromBody,
+    );
     // Before the first frame the native stacker is not initialized and
     // refuses every query, so an untouched stack is empty without asking it.
     final untouched = !_started && !_service.isActive;
@@ -581,8 +571,7 @@ class StackingHandlers implements RouteSource {
   /// A `filterKey` resets that slot and leaves the others, and the
   /// coordinator, alone. No key resets the whole stack.
   Future<Response> handleReset(Request request, [String? slot]) async {
-    final filterKey =
-        slot ?? _explicitFilterKey(await readJsonObjectOrEmpty(request));
+    final filterKey = slot ?? await _slotOf(request);
     return _enqueue(() async {
       if (filterKey != null) {
         // A slot the stack does not hold is left alone.
@@ -612,8 +601,7 @@ class StackingHandlers implements RouteSource {
   /// which state was actually torn down rather than claiming a stack was
   /// stopped when none was running.
   Future<Response> handleStop(Request request, [String? slot]) async {
-    final filterKey =
-        slot ?? _explicitFilterKey(await readJsonObjectOrEmpty(request));
+    final filterKey = slot ?? await _slotOf(request);
     return _enqueue(() async {
       if (filterKey != null) {
         return _stopNamedFilter(filterKey);
@@ -631,23 +619,15 @@ class StackingHandlers implements RouteSource {
 
   /// A named filter on the wire. Missing, blank, and the "no filter" dash
   /// mean the whole stack, so a client that predates `filterKey` is unchanged.
-  String? _explicitFilterKey(Map<String, dynamic> payload) {
-    return explicitLiveStackFilterKey(
-      optionalString(payload, 'filterKey', maxLength: 128),
-    );
-  }
+  String? _explicitFilterKey(Map<String, dynamic> payload) =>
+      LiveStackSlotRequest.fromBody(RequestBody(payload)).filterKey;
 
-  String _requiredSlot(String raw) {
-    final key = explicitLiveStackFilterKey(raw);
-    if (key == null || key.length > 128) {
-      throw BadRequestError(
-        field: 'filterKey',
-        expected: 'a filter name of 1 to 128 characters',
-        message: 'Choose a named filter slot.',
-      );
-    }
-    return key;
-  }
+  String _requiredSlot(String raw) => requireLiveStackSlot(raw);
+
+  /// The slot a body names, or null for the whole stack; the body may be
+  /// empty.
+  Future<String?> _slotOf(Request request) async =>
+      (await readBodyOrEmpty(request, LiveStackSlotRequest.fromBody)).filterKey;
 
   /// Start one filter slot. Does not reset the other slots. Without a
   /// reference the stack is armed: the next saved frame of each filter

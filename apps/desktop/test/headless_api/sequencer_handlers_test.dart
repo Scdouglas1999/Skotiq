@@ -110,6 +110,65 @@ void main() {
       },
     );
 
+    test('a refused flip body names the first field it refuses', () async {
+      final base = <String, Object?>{
+        'mountId': 'mount-1',
+        'targetName': 'M31',
+        'targetRaHours': 0.7,
+        'targetDecDegrees': 41.2,
+      };
+      final cases = <(Map<String, Object?>, Object?)>[
+        (
+          {'mountId': ' ', 'targetName': ' '},
+          badField(
+            'mountId',
+            'non-empty string',
+            message: 'Device and target identifiers must not be blank',
+          ),
+        ),
+        (
+          {'targetName': ' ', 'cameraId': 3},
+          badField(
+            'targetName',
+            'non-empty string',
+            message: 'Device and target identifiers must not be blank',
+          ),
+        ),
+        ({'cameraId': 3, 'focuserId': 4}, badField('cameraId', 'string')),
+        (
+          {'coverCalibratorId': '  ', 'targetRaHours': 25},
+          badField('targetRaHours', 'number', message: 'Value must be <= 24.0'),
+        ),
+        (
+          {'pauseGuiding': 'maybe', 'settleTimeSecs': -1},
+          badField('pauseGuiding', 'boolean'),
+        ),
+        (
+          {'settleTimeSecs': 3601},
+          badField(
+            'settleTimeSecs',
+            'number',
+            message: 'Value must be <= 3600.0',
+          ),
+        ),
+      ];
+      for (final (override, answer) in cases) {
+        expect(
+          await refusalOf(
+            handlers.handlePerformMeridianFlip(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/sequencer/meridian-flip'),
+                body: jsonEncode({...base, ...override}),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$override',
+        );
+      }
+    });
+
     test(
       'load-and-start hydrates the saved sequence through the editor',
       () async {

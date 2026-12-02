@@ -173,18 +173,10 @@ class TransientHandlers implements RouteSource {
   /// one the host's TNS queries and submissions read.
   Future<Response> handleStoreTnsApiKey(Request request) async {
     _logInfo('[API] PUT /api/transients/tns-key');
-    final payload = await readJsonObject(request);
-    final apiKey = requireString(
-      payload,
-      TnsApiKeyUpdate.apiKeyField,
-      maxLength: 512,
-    ).trim();
-    if (apiKey.isEmpty) {
-      throw BadRequestError(
-        field: TnsApiKeyUpdate.apiKeyField,
-        expected: 'a non-empty key',
-      );
-    }
+    final TnsApiKeyUpdate(:apiKey) = await readBody(
+      request,
+      TnsApiKeyUpdate.fromBody,
+    );
     try {
       await container.read(tnsApiKeyStoreProvider).store(apiKey);
     } catch (error) {

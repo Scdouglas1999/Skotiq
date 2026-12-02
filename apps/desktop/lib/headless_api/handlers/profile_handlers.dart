@@ -84,9 +84,10 @@ class ProfileHandlers implements RouteSource {
 
   Future<Response> handleSaveProfile(Request request) async {
     _logInfo('[API] POST /api/profiles');
-    final payload = await readJsonObject(request);
-    final postedJson = requireObject(payload, 'profile');
-    final fields = _profileFieldsOf(payload);
+    final ProfileSaveRequest(profile: postedJson, :fields) = await readBody(
+      request,
+      ProfileSaveRequest.fromBody,
+    );
     // `fields` names the fields the caller changed. They are laid over the
     // host's current row, so an edit made elsewhere to another field since the
     // caller loaded the profile is kept instead of reverted by a stale copy.
@@ -182,19 +183,6 @@ class ProfileHandlers implements RouteSource {
     // Return the resulting id so the slave's saveProfile can resolve the row
     // deterministically instead of by (racy) name.
     return jsonOk(ProfileSaved(resultId).toJson());
-  }
-
-  /// The optional `fields` list of a profile save, or null when absent.
-  static List<String>? _profileFieldsOf(Map<String, dynamic> payload) {
-    final raw = payload['fields'];
-    if (raw == null) return null;
-    if (raw is! List || raw.any((field) => field is! String)) {
-      throw BadRequestError(
-        field: 'fields',
-        expected: 'array of profile field names',
-      );
-    }
-    return raw.cast<String>();
   }
 
   Future<Response> handleDeleteProfile(
@@ -293,28 +281,10 @@ class ProfileHandlers implements RouteSource {
   /// the DAO's transactional `reorderProfiles`.
   Future<Response> handleReorderProfiles(Request request) async {
     _logInfo('[API] POST /api/profiles/reorder');
-    final payload = await readJsonObject(request);
-    final rawIds = requireList<dynamic>(payload, 'profileIds');
-    final orderedIds = <int>[];
-    for (var i = 0; i < rawIds.length; i++) {
-      final raw = rawIds[i];
-      final parsed = int.tryParse(raw.toString());
-      if (parsed == null || parsed < 1) {
-        throw BadRequestError(
-          field: 'profileIds[$i]',
-          expected: 'positive integer',
-          message: 'Every profileIds entry must be a positive integer',
-        );
-      }
-      if (orderedIds.contains(parsed)) {
-        throw BadRequestError(
-          field: 'profileIds[$i]',
-          expected: 'unique profile id',
-          message: 'profileIds must not contain duplicates',
-        );
-      }
-      orderedIds.add(parsed);
-    }
+    final ProfileReorderRequest(profileIds: orderedIds) = await readBody(
+      request,
+      ProfileReorderRequest.fromBody,
+    );
     await _profilesDao.reorderProfiles(orderedIds);
     publishHostMutationFromContainer(
       container,

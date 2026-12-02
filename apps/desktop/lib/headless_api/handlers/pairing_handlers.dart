@@ -491,17 +491,15 @@ class PairingHandlers implements RouteSource {
       );
     }
 
-    final payload = await _readJsonBodyTolerant(request);
+    final client = PairingClientFields.fromBody(
+      RequestBody(await _readJsonBodyTolerant(request)),
+    );
     final deviceId =
-        optionalString(payload, 'deviceId', maxLength: 128) ??
-        'lan:${source.address.replaceAll(':', '_')}';
-    final deviceName =
-        optionalString(payload, 'deviceName', maxLength: 128) ?? 'LAN device';
-    final deviceType =
-        optionalString(payload, 'deviceType', maxLength: 32) ??
-        PairingDeviceType.mobile.wireName;
+        client.deviceId ?? 'lan:${source.address.replaceAll(':', '_')}';
+    final deviceName = client.deviceName ?? 'LAN device';
+    final deviceType = client.deviceType ?? PairingDeviceType.mobile.wireName;
     final requestedGrant = _resolveRequestedGrant(
-      optionalString(payload, 'requestedScope', maxLength: 256) ?? 'control',
+      client.requestedScope ?? 'control',
     );
     if (requestedGrant == null) {
       return jsonBadRequest(
@@ -630,24 +628,18 @@ class PairingHandlers implements RouteSource {
       );
     }
 
-    final payload = await readJsonObject(request);
-    final code = requireString(payload, 'code', maxLength: 32);
+    final PairingVerifyRequest(:code, :client) = await readBody(
+      request,
+      PairingVerifyRequest.fromBody,
+    );
     // deviceId/deviceName/deviceType identify the dashboard instance for the
     // PairingDatabase. Defaults are conservative so a minimal browser client
     // can pair without sending hardware fingerprints.
     final deviceId =
-        optionalString(payload, 'deviceId', maxLength: 128) ??
-        'dashboard:${clientKey.replaceAll(':', '_')}';
-    final deviceName =
-        optionalString(payload, 'deviceName', maxLength: 128) ?? 'Dashboard';
-    final deviceType =
-        optionalString(payload, 'deviceType', maxLength: 32) ??
-        PairingDeviceType.browser.wireName;
-    // `requestedScope` accepts the coarse names (`view`/`control`/`admin`) AND
-    // a fine-grained spec (e.g. `camera:control,mount:view`). The wider cap
-    // accommodates a multi-resource spec; coarse names stay short.
-    final requestedScopeRaw =
-        optionalString(payload, 'requestedScope', maxLength: 256) ?? 'control';
+        client.deviceId ?? 'dashboard:${clientKey.replaceAll(':', '_')}';
+    final deviceName = client.deviceName ?? 'Dashboard';
+    final deviceType = client.deviceType ?? PairingDeviceType.browser.wireName;
+    final requestedScopeRaw = client.requestedScope ?? 'control';
     final requestedGrant = _resolveRequestedGrant(requestedScopeRaw);
     if (requestedGrant == null) {
       _logWarning(

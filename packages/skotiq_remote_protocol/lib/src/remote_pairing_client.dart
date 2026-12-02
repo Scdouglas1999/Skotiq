@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'host_info.dart';
 import 'link_version.dart';
 import 'network_uri.dart';
+import 'rest/pairing.dart';
 import 'wire/routes/pairing_api.dart';
 import 'wire/routes/system_api.dart';
 
@@ -273,13 +274,17 @@ class RemotePairingClient {
         .post(
           _uri(PairingApi.verify.route.path),
           headers: _headers,
-          body: jsonEncode({
-            'code': code.trim(),
-            'deviceId': deviceId,
-            'deviceName': deviceName,
-            'deviceType': deviceType.wireName,
-            'requestedScope': requestedScope,
-          }),
+          body: jsonEncode(
+            PairingVerifyRequest(
+              code: code.trim(),
+              client: PairingClientFields(
+                deviceId: deviceId,
+                deviceName: deviceName,
+                deviceType: deviceType.wireName,
+                requestedScope: requestedScope,
+              ),
+            ).toJson(),
+          ),
         )
         .timeout(timeout);
 
@@ -326,12 +331,14 @@ class RemotePairingClient {
         .post(
           _uri(PairingApi.lanClaim.route.path),
           headers: _headers,
-          body: jsonEncode({
-            'deviceId': deviceId,
-            'deviceName': deviceName,
-            'deviceType': deviceType.wireName,
-            if (requestedScope != null) 'requestedScope': requestedScope,
-          }),
+          body: jsonEncode(
+            PairingClientFields(
+              deviceId: deviceId,
+              deviceName: deviceName,
+              deviceType: deviceType.wireName,
+              requestedScope: requestedScope,
+            ).toJson(),
+          ),
         )
         .timeout(timeout);
 

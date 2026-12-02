@@ -18,12 +18,12 @@ class HostRunState extends _HostDomain {
   }) async {
     await _put(
       SequencerApi.putEditorSequence,
-      body: <String, dynamic>{
-        'open': sequence != null,
-        if (sequence != null) 'sequence': sequence,
-        if (databaseId != null) 'databaseId': databaseId,
-        'isDirty': isDirty,
-      },
+      body: EditorSequenceUpdate(
+        open: sequence != null,
+        sequence: sequence,
+        databaseId: databaseId,
+        isDirty: isDirty,
+      ).toJson(),
     );
   }
 

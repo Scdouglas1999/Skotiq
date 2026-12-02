@@ -135,7 +135,9 @@ mixin _NetworkBackendSessionScienceOperations on NetworkBackendTransport {
         : await _post(
             ScienceApi.postSessionBundle,
             path: {'sessionId': sessionId},
-            body: {'spatialVersions': cached.versions},
+            body: ScienceBundleRequest(
+              spatialVersions: cached.versions,
+            ).toJson(),
           );
     final versions = (response['spatialVersions'] as Map?)
         ?.cast<String, dynamic>();

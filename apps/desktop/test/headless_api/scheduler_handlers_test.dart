@@ -394,6 +394,105 @@ void main() {
       },
     );
 
+    test('a refused body names the first field it refuses', () async {
+      final handlers = SchedulerHandlers(createHeadlessTestContainer());
+      final weights = {
+        'altitude': 1,
+        'meridian': 1,
+        'moon': 1,
+        'timeRemaining': 1,
+        'filterCoverage': 1,
+        'userPriority': 1,
+      };
+      final cases = <(Future<Response> Function(Request), Object, Object?)>[
+        (handlers.handleControl, {'action': 3}, badField('action', 'string')),
+        (
+          handlers.handleControl,
+          {'action': 'go'},
+          badField(
+            'action',
+            'one_of:start,pause,resume,stop,evaluate',
+            message: 'Unknown scheduler action',
+          ),
+        ),
+        (
+          handlers.handleUpdateConfig,
+          {'hysteresisRatio': 5, 'weights': 3},
+          badField(
+            'weights',
+            'object',
+            message: 'Scheduler weights must be an object',
+          ),
+        ),
+        (
+          handlers.handleUpdateConfig,
+          {
+            'hysteresisRatio': 1.5,
+            'minAltitudeDegrees': 61,
+            'weights': {...weights, 'moon': 4},
+          },
+          badField(
+            'minAltitudeDegrees',
+            'number',
+            message: 'Value must be <= 60.0',
+          ),
+        ),
+        (
+          handlers.handleUpdateConfig,
+          {
+            'hysteresisRatio': 1.5,
+            'minAltitudeDegrees': 30,
+            'weights': {...weights, 'moon': 4, 'userPriority': 'x'},
+          },
+          badField('moon', 'number', message: 'Value must be <= 3.0'),
+        ),
+        (
+          handlers.handleOptimizeTargets,
+          {'targetIds': null},
+          badField('targetIds', 'array<integer>', error: 'Invalid request'),
+        ),
+        (
+          handlers.handleOptimizeTargets,
+          {
+            'targetIds': [1, 'x'],
+          },
+          badField(
+            'targetIds',
+            'array<integer>',
+            message: 'Element "x" is not a valid integer',
+          ),
+        ),
+        (
+          handlers.handleOptimizeTargets,
+          {'targetIds': <int>[], 'strategy': 3},
+          badRequest({'error': 'Missing or empty targetIds array'}),
+        ),
+        (
+          handlers.handleOptimizeTargets,
+          {
+            'targetIds': [1],
+            'strategy': 3,
+          },
+          badField('strategy', 'string'),
+        ),
+      ];
+      for (final (method, body, answer) in cases) {
+        expect(
+          await refusalOf(
+            method(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/scheduler/x'),
+                body: jsonEncode(body),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('scheduler start blocks at the host command boundary', () async {
       final engine = _testEngine();
       final scoped = ProviderContainer(

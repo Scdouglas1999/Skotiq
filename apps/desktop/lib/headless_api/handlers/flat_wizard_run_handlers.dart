@@ -305,12 +305,7 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
           optionalInt(global, 'frameCount', min: 1, max: 999) ??
           defaults.frameCount,
       binning:
-          optionalInt(
-            global,
-            'binning',
-            min: 1,
-            max: FlatWizardHandlers._maxBinning,
-          ) ??
+          optionalInt(global, 'binning', min: 1, max: flatMaxBinning) ??
           defaults.binning,
       histogramTarget:
           optionalDouble(global, 'histogramTarget', min: 0, max: 100) ??
@@ -353,11 +348,7 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
   }
 
   double? _readExposure(Map<String, dynamic> data, String key) {
-    final value = optionalDouble(
-      data,
-      key,
-      max: FlatWizardHandlers._maxExposureSeconds,
-    );
+    final value = optionalDouble(data, key, max: flatMaxExposureSeconds);
     if (value != null && value <= 0) {
       throw BadRequestError(
         field: key,

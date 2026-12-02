@@ -111,52 +111,23 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
     return jsonOk(await _darkSettingsJson());
   }
 
-  String _darkFrameType(Map<String, dynamic> payload) {
-    final frameType = optionalString(payload, 'frameType') ?? 'dark';
-    if (frameType != 'dark' && frameType != 'bias') {
-      throw BadRequestError(
-        field: 'frameType',
-        expected: 'one_of:dark,bias',
-        message: 'Frame type must be dark or bias',
-      );
-    }
-    return frameType;
-  }
-
-  DarkGroupKey _darkGroupFromPayload(Map<String, dynamic> payload) {
-    return DarkGroupKey(
-      exposureTime: requireDouble(payload, 'exposureTime', min: 0, max: 86400),
-      // Absent for a camera without gain or offset control.
-      gain: optionalInt(payload, 'gain', min: 0),
-      offset: optionalInt(payload, 'offset', min: 0),
-      binX: requireInt(payload, 'binX', min: 1, max: 16),
-      binY: requireInt(payload, 'binY', min: 1, max: 16),
-      frameType: _darkFrameType(payload),
-    );
-  }
+  DarkGroupKey _darkGroupOf(DarkGroupFields fields) => DarkGroupKey(
+    exposureTime: fields.exposureTime,
+    gain: fields.gain,
+    offset: fields.offset,
+    binX: fields.binX,
+    binY: fields.binY,
+    frameType: fields.frameType,
+  );
 
   Future<Response> handleCreateMasterDark(Request request) async {
     _logInfo('[API] POST /api/calibration/darks/create-master');
-    final payload = await readJsonObject(request);
-    final group = _darkGroupFromPayload(payload);
-    final outputPath = requireString(payload, 'outputPath', maxLength: 4096);
-    if (!p.isAbsolute(outputPath)) {
-      throw BadRequestError(
-        field: 'outputPath',
-        expected: 'absolute_path',
-        message: 'Master-dark output path must be absolute on the imaging host',
-      );
-    }
+    final CreateMasterDarkRequest(group: fields, :outputPath, :framePaths) =
+        await readBody(request, CreateMasterDarkRequest.fromBody);
+    final group = _darkGroupOf(fields);
     final service = container.read(darkLibraryServiceProvider);
-    final rawPaths = payload['framePaths'];
-    if (rawPaths != null) {
-      if (rawPaths is! List || rawPaths.any((p) => p is! String)) {
-        throw BadRequestError(
-          field: 'framePaths',
-          expected: 'array_of_strings',
-        );
-      }
-      return _createMasterFromPaths(group, rawPaths.cast<String>(), outputPath);
+    if (framePaths != null) {
+      return _createMasterFromPaths(group, framePaths, outputPath);
     }
     final frames = await service.getEntriesForGroup(group);
     final rawFrames = frames
@@ -252,9 +223,11 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
 
   Future<Response> handleDeleteDarkGroup(Request request) async {
     _logInfo('[API] POST /api/calibration/darks/delete-group');
-    final payload = await readJsonObject(request);
-    final group = _darkGroupFromPayload(payload);
-    final deleteFiles = optionalBool(payload, 'deleteFiles') ?? false;
+    final DeleteDarkGroupRequest(group: fields, :deleteFiles) = await readBody(
+      request,
+      DeleteDarkGroupRequest.fromBody,
+    );
+    final group = _darkGroupOf(fields);
     final service = container.read(darkLibraryServiceProvider);
     final entries = await service.getEntriesForGroup(group);
     await service.deleteEntries(
@@ -604,22 +577,27 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
   /// POST /api/calibration/darks/find-match
   Future<Response> handleFindMatchingDark(Request request) async {
     _logInfo('[API] POST /api/calibration/darks/find-match');
-    final payload = await readJsonObject(request);
-
-    final exposureDuration = requireDouble(payload, 'exposureDuration', min: 0);
-    final gain = optionalInt(payload, 'gain');
-    final offset = optionalInt(payload, 'offset');
-    final binX = optionalInt(payload, 'binX', min: 1) ?? 1;
-    final binY = optionalInt(payload, 'binY', min: 1) ?? 1;
-    final sensorTempC = optionalDouble(payload, 'sensorTempC');
-    final frameType = optionalString(payload, 'frameType') ?? 'dark';
+    final FindMatchingDarkRequest(
+      :exposureDuration,
+      :gain,
+      :offset,
+      :binX,
+      :binY,
+      :sensorTempC,
+      :frameType,
+      tolerances: asked,
+    ) = await readBody(
+      request,
+      FindMatchingDarkRequest.fromBody,
+    );
 
     var tolerances = container.read(darkLibraryMatchTolerancesProvider);
-    final tolMap = optionalObject(payload, 'tolerances');
-    if (tolMap != null) {
-      final exposureRatio = optionalDouble(tolMap, 'exposureSecondsRatio');
-      final exposureAbs = optionalDouble(tolMap, 'exposureSeconds');
-      final temperatureTol = optionalDouble(tolMap, 'temperatureCelsius');
+    if (asked != null) {
+      final DarkMatchTolerancesFields(
+        exposureSecondsRatio: exposureRatio,
+        exposureSeconds: exposureAbs,
+        temperatureCelsius: temperatureTol,
+      ) = asked;
       double exposureSecs = tolerances.exposureSecs;
       if (exposureAbs != null) {
         exposureSecs = exposureAbs;
