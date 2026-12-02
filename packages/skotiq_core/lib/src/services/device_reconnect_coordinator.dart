@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../backend/skotiq_backend.dart';
 import '../models/backend/backend_types.dart';
 import '../models/notification/notification_categories.dart'
     show NotificationCategory;
 import '../providers/equipment/device_slots.dart' show DeviceTypeSlot;
-import '../providers/logging_service_provider.dart';
+import '../utils/logging_service.dart' show LoggingService;
 import 'notification/notification_router.dart' show NotificationRouter;
 
 /// What the app does around a lost device. The reconnecting itself is the
@@ -25,18 +23,19 @@ import 'notification/notification_router.dart' show NotificationRouter;
 ///     device was not saved.
 class DeviceReconnectCoordinator {
   DeviceReconnectCoordinator({
-    required Ref ref,
+    required void Function(void Function(LoggingService logger) emit) log,
     required SkotiqBackend backend,
     required bool hostOwnsRecovery,
     required void Function(String deviceId) surfaceReconnecting,
     NotificationRouter Function()? notices,
-  }) : _ref = ref,
+  }) : _log = log,
        _notices = notices,
        _backend = backend,
        _hostOwnsRecovery = hostOwnsRecovery,
        _surfaceReconnecting = surfaceReconnecting;
 
-  final Ref _ref;
+  /// Writes a log line; never throws.
+  final void Function(void Function(LoggingService logger) emit) _log;
   final SkotiqBackend _backend;
 
   /// The notification router a failed checkpoint is told through; null tells
@@ -112,8 +111,7 @@ class DeviceReconnectCoordinator {
     }
 
     if (isUserInitiatedDisconnect(deviceId)) {
-      logSafely(
-        _ref,
+      _log(
         (logger) => logger.info(
           'Skipping auto-reconnect for user-initiated disconnect of '
           '${type.displayName} ($deviceId)',
@@ -125,8 +123,7 @@ class DeviceReconnectCoordinator {
 
     if (!_backend.nativeReconnectedDeviceTypes.contains(type)) return;
     _surfaceReconnecting(deviceId);
-    logSafely(
-      _ref,
+    _log(
       (logger) => logger.info(
         'Deferring reconnect of ${type.displayName} ($deviceId) to the '
         'native auto-reconnect engine',
@@ -145,8 +142,7 @@ class DeviceReconnectCoordinator {
     try {
       outcome = await _backend.sequencerDeviceLost(deviceType);
     } catch (e) {
-      logSafely(
-        _ref,
+      _log(
         (logger) => logger.warning(
           'The run was not told $deviceType ($deviceId) was lost: $e',
           source: 'DeviceReconnectCoordinator',
@@ -155,8 +151,7 @@ class DeviceReconnectCoordinator {
       return;
     }
     if (outcome.checkpointError case final error?) {
-      logSafely(
-        _ref,
+      _log(
         (logger) => logger.error(
           'Failed to save checkpoint after critical $deviceType disconnect '
           '($deviceId): $error',
@@ -177,8 +172,7 @@ class DeviceReconnectCoordinator {
       }
     }
     if (outcome.pauseError case final error?) {
-      logSafely(
-        _ref,
+      _log(
         (logger) => logger.warning(
           'Failed to pause sequence after critical $deviceType disconnect '
           '($deviceId): $error',
@@ -199,8 +193,7 @@ class DeviceReconnectCoordinator {
     try {
       await _backend.sequencerDeviceBack(type.slot.wireNames.first);
     } catch (e) {
-      logSafely(
-        _ref,
+      _log(
         (logger) => logger.warning(
           'Failed to resume sequence after reconnecting ${type.displayName}: '
           '$e',

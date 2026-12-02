@@ -67,7 +67,7 @@ class _FakeCameraNotifier extends StateNotifier<CameraStateSnapshot>
 
 /// Drives the fake camera state the way the real service would, without a rig.
 class _FakeDeviceService extends DeviceService {
-  _FakeDeviceService(super.ref, super.backend, this.camera)
+  _FakeDeviceService(Ref ref, super.backend, this.camera)
       : super(
             ports: deviceControlPortsOf(ref),
             manualCommand: manualCommandSenderOf(ref));

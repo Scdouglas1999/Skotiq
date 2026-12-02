@@ -37,7 +37,7 @@ class _ConnectedWheel extends FilterWheelStateNotifier {
 /// Accepts the move without a driver round-trip; the strip only needs the
 /// command to succeed before it reports the selection.
 class _AcceptingDeviceService extends DeviceService {
-  _AcceptingDeviceService(super.ref, super.backend)
+  _AcceptingDeviceService(Ref ref, super.backend)
       : super(
             ports: deviceControlPortsOf(ref),
             manualCommand: manualCommandSenderOf(ref));

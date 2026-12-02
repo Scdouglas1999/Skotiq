@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:async';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import '../providers/equipment_provider.dart';
 import '../errors/bridge_error_message.dart' show skotiqErrorOfReport;
@@ -92,12 +91,14 @@ typedef ManualCommandSender =
 /// This service uses the SkotiqBackend abstraction to communicate
 /// with devices via different backends (FFI for desktop, Network for mobile).
 class DeviceService {
-  final Ref _ref;
   final SkotiqBackend _backend;
 
   StreamSubscription? _eventSubscription;
   late final CameraTemperaturePoller _temperaturePoller;
-  CameraFrameDefaultsOwner? _frameDefaultsOwner;
+
+  /// Stops following the imaging camera's frame defaults; null when this
+  /// backend is not told them.
+  void Function()? _stopFrameDefaults;
   late final CameraWarmupController _warmupController;
 
   /// On a remote client, follows the host's warm-up until it ends.
@@ -255,7 +256,6 @@ class DeviceService {
   /// [autofocusSucceeded] hears of every autofocus sweep that succeeded
   /// outside a plan's own steps (see [noteManualAutofocusSucceeded]).
   DeviceService(
-    this._ref,
     this._backend, {
     required DeviceServicePorts ports,
     ConnectAttempts? attempts,
@@ -280,9 +280,8 @@ class DeviceService {
     _warmupController = CameraWarmupController(ports: ports, backend: _backend);
     // A linked client's host states the frame defaults there.
     if (_backend case final CameraFrameDefaultsBackend camera) {
-      _frameDefaultsOwner = CameraFrameDefaultsOwner(
-        ref: _ref,
-        state: (deviceId, defaults) => camera.stateCameraFrameDefaults(
+      _stopFrameDefaults = ports.followCameraFrameDefaults(
+        (deviceId, defaults) => camera.stateCameraFrameDefaults(
           deviceId,
           gain: defaults.gain,
           offset: defaults.offset,
@@ -293,7 +292,7 @@ class DeviceService {
     _phd2Launcher = Phd2Launcher(notices: notices);
     _heartbeat = DeviceHeartbeatRouter(ports: ports);
     _reconnectCoordinator = DeviceReconnectCoordinator(
-      ref: _ref,
+      log: ports.log,
       backend: _backend,
       hostOwnsRecovery: hostDevices != null,
       surfaceReconnecting: (deviceId) =>
@@ -421,7 +420,7 @@ class DeviceService {
     _environmentPollTimer = null;
     _temperaturePoller.dispose();
     _warmupController.dispose();
-    _frameDefaultsOwner?.dispose();
+    _stopFrameDefaults?.call();
     _hostWarmUpWatch?.cancel();
     _hostWarmUpWatch = null;
   }

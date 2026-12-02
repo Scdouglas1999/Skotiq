@@ -42,12 +42,12 @@
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads backendProvider, currentImageProvider, lastImageStatsProvider, loggingServiceProvider. Remains: Other services import it (annotation_pipeline.dart, annotation_snr_tracker.dart, click_identify_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/device_reconnect_coordinator.dart": {
-        "count": 2,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, cameraStateProvider, mountStateProvider, runHeldByActionProvider, sequenceExecutionStateProvider. Remains: Other services import it (device_service.dart), so it stays in services/; its provider reads become arguments in a later round."
+        "count": 1,
+        "reason": "Imports providers/equipment/device_slots.dart for the DeviceTypeSlot extension (the wire name a lost device is passed to the run under). Remains: the slot table lives in providers/."
       },
       "services/device_service.dart": {
         "count": 11,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, appVersionProvider, focuserBacklashCalibrationSettingsProvider, focuserBacklashOfferSessionProvider, loggingServiceProvider, phd2ControllerProvider (guiding resumes after autofocus through the one guiding start), settingsDaoProvider. Remains: Other services import it (device_commands.dart, device_service_lifecycle.dart, profile_service.dart), so it stays in services/; its provider reads become arguments in a later round."
+        "reason": "Reads and writes app state only through DeviceServicePorts; imports provider files for the notifier and state types those ports name (equipment, profiles, session, settings, autofocus overlay, connect progress, mount site, focuser backlash, app version, discovery, Phd2Controller). Remains: those types live beside their providers; moving them out of providers/ clears these imports."
       },
       "services/frame_identity.dart": {
         "count": 4,
@@ -69,14 +69,6 @@
       "services/annotation_service.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads backendProvider, currentImageProvider, lastImageStatsProvider, loggingServiceProvider. Remains: Other services import it (annotation_pipeline.dart, annotation_snr_tracker.dart, click_identify_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/device_reconnect_coordinator.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, cameraStateProvider, mountStateProvider, runHeldByActionProvider, sequenceExecutionStateProvider. Remains: Other services import it (device_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/device_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, appVersionProvider, focuserBacklashCalibrationSettingsProvider, focuserBacklashOfferSessionProvider, loggingServiceProvider, phd2ControllerProvider (guiding resumes after autofocus through the one guiding start), settingsDaoProvider. Remains: Other services import it (device_commands.dart, device_service_lifecycle.dart, profile_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/eon_service.dart": {
         "count": 1,
