@@ -388,6 +388,106 @@ void main() {
       expect((body['dark'] as Map)['id'], wantedId);
     });
 
+    test(
+      'a refused dark library body names the first field it refuses',
+      () async {
+        Request post(Map<String, Object?> body) => Request(
+          'POST',
+          Uri.parse('http://localhost/api/calibration/darks/x'),
+          body: jsonEncode(body),
+        );
+        const group = {'exposureTime': 60, 'binX': 1, 'binY': 1};
+        final cases =
+            <
+              (
+                Future<Response> Function(Request),
+                Map<String, Object?>,
+                Object?,
+              )
+            >[
+              (
+                handlers.handleCreateMasterDark,
+                {'exposureTime': 90000, 'binX': 0},
+                badField(
+                  'exposureTime',
+                  'number',
+                  message: 'Value must be <= 86400.0',
+                ),
+              ),
+              (
+                handlers.handleCreateMasterDark,
+                {...group, 'frameType': 'flat', 'outputPath': 3},
+                badField(
+                  'frameType',
+                  'one_of:dark,bias',
+                  message: 'Frame type must be dark or bias',
+                ),
+              ),
+              (
+                handlers.handleCreateMasterDark,
+                {...group, 'outputPath': 'rel/d.fits', 'framePaths': 3},
+                badField(
+                  'outputPath',
+                  'absolute_path',
+                  message:
+                      'Master-dark output path must be absolute on the imaging host',
+                ),
+              ),
+              (
+                handlers.handleCreateMasterDark,
+                {
+                  ...group,
+                  'outputPath': '/m/d.fits',
+                  'framePaths': ['/a', 3],
+                },
+                badField(
+                  'framePaths',
+                  'array_of_strings',
+                  error: 'Invalid request',
+                ),
+              ),
+              (
+                handlers.handleDeleteDarkGroup,
+                {...group, 'gain': -1, 'deleteFiles': 'maybe'},
+                badField(
+                  'gain',
+                  'number',
+                  message: 'Value must be >= 0.0',
+                ),
+              ),
+              (
+                handlers.handleDeleteDarkGroup,
+                {...group, 'deleteFiles': 'maybe'},
+                badField('deleteFiles', 'boolean'),
+              ),
+              (
+                handlers.handleFindMatchingDark,
+                {'exposureDuration': 60, 'frameType': 3, 'tolerances': 3},
+                badField('frameType', 'string'),
+              ),
+              (
+                handlers.handleFindMatchingDark,
+                {'exposureDuration': 60, 'tolerances': 3},
+                badField('tolerances', 'object'),
+              ),
+              (
+                handlers.handleFindMatchingDark,
+                {
+                  'exposureDuration': 60,
+                  'tolerances': {
+                    'exposureSecondsRatio': 'x',
+                    'exposureSeconds': 'y',
+                  },
+                },
+                badField('exposureSecondsRatio', 'number'),
+              ),
+            ];
+        for (final (method, body, answer) in cases) {
+          expect(await refusalOf(method(post(body))), answer, reason: '$body');
+        }
+      },
+    );
+
     test('POST find-match returns 404 when nothing matches', () async {
       final response = await translateHandlerErrors(
         handlers.handleFindMatchingDark(

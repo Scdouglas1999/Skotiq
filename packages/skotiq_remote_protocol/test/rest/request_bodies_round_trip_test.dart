@@ -1094,4 +1094,104 @@ void main() {
       ),
     );
   });
+
+  test('collaboration bodies', () {
+    for (final body in [
+      const CollaborationJoinRequest(viewerId: 'v', name: 'Ann'),
+      const CollaborationJoinRequest(name: 'Ann'),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        CollaborationJoinRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const CollaborationLeaveRequest(viewerId: 'v').toJson(),
+      CollaborationLeaveRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CollaborationChatRequest(
+        viewerId: 'v',
+        viewerName: 'Ann',
+        message: 'hi',
+      ).toJson(),
+      CollaborationChatRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CollaborationAnnotationRequest(
+        annotationId: 'a',
+        kind: 'roi',
+        payload: {'x': 1},
+      ).toJson(),
+      CollaborationAnnotationRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      CollaborationJoinRequest.fromBody(
+        const RequestBody({'viewerId': '  ', 'name': ' Ann '}),
+      ).toJson(),
+      {'name': 'Ann'},
+    );
+  });
+
+  test('dark library bodies', () {
+    const group = DarkGroupFields(
+      exposureTime: 300,
+      gain: 100,
+      offset: 10,
+      binX: 1,
+      binY: 1,
+      frameType: 'bias',
+    );
+    for (final body in [
+      const CreateMasterDarkRequest(group: group, outputPath: '/m/d.fits'),
+      const CreateMasterDarkRequest(
+        group: group,
+        outputPath: '/m/d.fits',
+        framePaths: ['/a.fits', '/b.fits'],
+      ),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        CreateMasterDarkRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const DeleteDarkGroupRequest(group: group, deleteFiles: true).toJson(),
+      DeleteDarkGroupRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FindMatchingDarkRequest(
+        exposureDuration: 120,
+        gain: 0,
+        binX: 2,
+        binY: 2,
+        sensorTempC: -10,
+        tolerances: DarkMatchTolerancesFields(
+          exposureSecondsRatio: 0.1,
+          temperatureCelsius: 2,
+        ),
+      ).toJson(),
+      FindMatchingDarkRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      () => DarkGroupFields.fromBody(
+        const RequestBody({
+          'exposureTime': 1,
+          'binX': 1,
+          'binY': 1,
+          'frameType': 'flat',
+        }),
+      ),
+      throwsA(
+        isA<BadRequestError>().having((e) => e.field, 'field', 'frameType'),
+      ),
+    );
+  });
 }

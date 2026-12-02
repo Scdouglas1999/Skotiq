@@ -11,7 +11,6 @@ apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	handleGetSessionS
 apps/desktop/lib/headless_api/handlers/auxiliary_handlers.dart	handleCoverStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/auxiliary_handlers.dart	handleSwitchStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/backup_handlers.dart	handleUploadRestoreBackup	literal_null_coalesce	1	V0036	request.headers['content-length'] ?? '',
-apps/desktop/lib/headless_api/handlers/calibration_handlers/dark_library_handlers.dart	handleDeleteDarkGroup	literal_null_coalesce	1	V0121	final deleteFiles = optionalBool(payload, 'deleteFiles') ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_handlers/dark_library_handlers.dart	handleUploadDark	literal_null_coalesce	1	V0121	final contentLength = int.tryParse(request.headers['content-length'] ?? '');
 apps/desktop/lib/headless_api/handlers/calibration_handlers/end_of_night_handlers.dart	handleStartEndOfNight	literal_null_coalesce	1	O10-03	final retake = body.retake ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_library_handlers.dart	handleDelete	literal_null_coalesce	1	V0121	optionalQueryBool(request.url.queryParameters, 'deleteFile') ?? false;
@@ -3176,6 +3175,7 @@ packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	_ensureAc
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	buildFcmAssertionJwt	guessed_now_timestamp	1	V0121	final issued = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	providerToken	guessed_now_timestamp	1	V0121	final clock = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/rest/calibration.dart	DarkLibraryClearRequest.fromBody	literal_null_coalesce	1	V0121	deleteFiles: body.optionalBool('deleteFiles') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/calibration.dart	DeleteDarkGroupRequest.fromBody	literal_null_coalesce	1	V0121	deleteFiles: body.optionalBool('deleteFiles') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountParkRequest.fromBody	literal_null_coalesce	1	V0036	forSafety: body.optionalBool('forSafety') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewAltAzRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
