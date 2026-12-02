@@ -17,6 +17,7 @@ import 'package:skotiq_core/providers.dart';
 
 import '../mocks/mock_database.dart';
 import '../harness/event_wire.dart';
+import '../harness/flat_exposure_steps.dart';
 
 // histogramPercentToAdu(50) == 32768 — the default target. Returning it makes
 // the solver converge on iteration 1 regardless of tolerance.
@@ -188,6 +189,9 @@ void main() {
   }) {
     final container = ProviderContainer(
       overrides: [
+        flatExposureStepsProvider.overrideWithValue(
+          const PinnedFlatExposureSteps(),
+        ),
         databaseProvider.overrideWithValue(db),
         activeEquipmentProfileProvider.overrideWithValue(null),
         backendProvider.overrideWith(

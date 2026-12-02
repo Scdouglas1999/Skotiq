@@ -11,6 +11,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../../skotiq_core/test/harness/event_wire.dart';
+import '../../../../skotiq_core/test/harness/flat_exposure_steps.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 class _ConnectedCameraNotifier extends CameraStateNotifier {
@@ -126,6 +127,9 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          flatExposureStepsProvider.overrideWithValue(
+            const PinnedFlatExposureSteps(),
+          ),
           inMemoryDatabaseOverride(),
           cameraStateProvider.overrideWith(_ConnectedCameraNotifier.new),
           profileFiltersProvider.overrideWithValue(
@@ -186,6 +190,9 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          flatExposureStepsProvider.overrideWithValue(
+            const PinnedFlatExposureSteps(),
+          ),
           inMemoryDatabaseOverride(),
           cameraStateProvider.overrideWith(_ConnectedCameraNotifier.new),
           profileFiltersProvider.overrideWithValue(const []),
@@ -234,6 +241,9 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          flatExposureStepsProvider.overrideWithValue(
+            const PinnedFlatExposureSteps(),
+          ),
           inMemoryDatabaseOverride(),
           backendProvider.overrideWith(
             (ref) => _FixedBackendNotifier(ref, camera),
@@ -296,6 +306,9 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(
       overrides: [
+        flatExposureStepsProvider.overrideWithValue(
+          const PinnedFlatExposureSteps(),
+        ),
         inMemoryDatabaseOverride(),
         cameraStateProvider.overrideWith(_ConnectedCameraNotifier.new),
         profileFiltersProvider.overrideWithValue(const []),

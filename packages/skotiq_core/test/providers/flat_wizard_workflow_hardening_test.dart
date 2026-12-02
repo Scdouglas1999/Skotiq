@@ -30,6 +30,7 @@ import 'package:skotiq_core/services.dart';
 
 import '../mocks/mock_database.dart';
 import '../harness/event_wire.dart';
+import '../harness/flat_exposure_steps.dart';
 
 const String _cam = 'native:cam:0';
 const String _fw = 'native:fw:0';
@@ -386,6 +387,9 @@ void main() {
   }) {
     final container = ProviderContainer(
       overrides: [
+        flatExposureStepsProvider.overrideWithValue(
+          const PinnedFlatExposureSteps(),
+        ),
         databaseProvider.overrideWithValue(db),
         activeEquipmentProfileProvider.overrideWithValue(
           profileFilters == null
