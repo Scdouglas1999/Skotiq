@@ -190,7 +190,7 @@ native/skotiq_native/ascom/src/windows/variant.rs	extract_safearray_i32	rust_let
 native/skotiq_native/ascom/src/windows/variant.rs	extract_safearray_string	rust_let_underscore	1	V0046	let _ = SafeArrayUnaccessData(psa);
 native/skotiq_native/ascom/src/windows/variant.rs	owned_variant_image_array_loop_does_not_leak	rust_let_underscore	1	V0046	let _ = SafeArrayUnaccessData(psa);
 native/skotiq_native/bridge/src/api/depthlock.rs	new_goal_id	unwrap_or_literal	1	V0751	.unwrap_or(0);
-native/skotiq_native/bridge/src/api/devices/mount.rs	a_tracking_stop_from_the_app_during_a_run_is_the_operators	simulated_runtime_path	1	R9-010	skotiq_sequencer::device_ops::NullDeviceOps,
+native/skotiq_native/bridge/src/api/devices/mount.rs	start_long_wait_run	simulated_runtime_path	1	R9-010	skotiq_sequencer::device_ops::NullDeviceOps,
 native/skotiq_native/bridge/src/api/imaging/autofocus.rs	api_run_autofocus	unwrap_or_literal	1	V0047	.unwrap_or(0);
 native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	a_calibrated_light_is_not_calibrated_again	rust_let_underscore	1	O10-05	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	a_light_pedestal_leaves_before_calibration	rust_let_underscore	1	O10-05	let _ = std::fs::remove_dir_all(&dir);
@@ -411,6 +411,7 @@ native/skotiq_native/bridge/src/unified_device_ops/solve_diagnostics.rs	retain	r
 native/skotiq_native/bridge/src/unified_device_ops/solve_frame_tests.rs	the_solve_frame_carries_the_field_scale_hints	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/unified_device_ops/solve_frame_tests.rs	the_solve_frame_is_the_cameras_own_samples	rust_let_underscore	1	R9-013	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/unified_device_ops/solve_frame_tests.rs	the_solve_frame_omits_scale_cards_when_nothing_is_known	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
+native/skotiq_native/bridge/src/util/operator_command.rs	paused_run	simulated_runtime_path	1	V0913	executor.set_device_ops(Arc::new(skotiq_sequencer::device_ops::NullDeviceOps));
 native/skotiq_native/bridge/src/util/supervisor.rs	install_global_subscriber	rust_drop_result	1	V0053	GLOBAL_WRITER.set(writer.clone()).ok();
 native/skotiq_native/bridge/src/util/temp_fits.rs	create_unique_temp_fits_path	unwrap_or_default	1	V0048	.unwrap_or_default()
 native/skotiq_native/device/src/ascom/camera.rs	metadata	unwrap_or_literal	1	O7-02	commanded.unwrap_or(1)
