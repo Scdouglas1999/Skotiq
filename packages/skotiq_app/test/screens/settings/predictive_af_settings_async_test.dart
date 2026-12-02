@@ -205,6 +205,63 @@ void main() {
       ButtonVariant.ghost,
     );
     expect(find.byIcon(LucideIcons.download), findsOneWidget);
+
+    // Re-training asks first: the confirm is primary, its dismissal ghost.
+    await tester.ensureVisible(find.widgetWithText(SkotiqButton, 'Re-train'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Re-train'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('focus model?'), findsOneWidget);
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(find.widgetWithText(SkotiqButton, 'Re-train'), findsNWidgets(2));
+    expect(role('Re-train'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel').last);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('focus models that cannot load offer a secondary Retry',
+      (tester) async {
+    final backend = _MockNetworkBackend();
+    final answer = Completer<Map<String, dynamic>>();
+    when(backend.host.focusModels.getPredictiveAfSettings)
+        .thenAnswer((_) => answer.future);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          backendProvider.overrideWith(
+            (ref) => _SwappableBackendNotifier(ref, backend),
+          ),
+          activeEquipmentProfileProvider.overrideWithValue(
+            const EquipmentProfileModel(id: 7, name: 'Phone rig'),
+          ),
+        ],
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(
+            body: SettingsFormScope(
+                narrow: true, child: PredictiveAfSettingsPage()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    answer.completeError(StateError('host offline'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not load focus models'), findsOneWidget);
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+          .variant,
+      ButtonVariant.secondary,
+    );
   });
 }
