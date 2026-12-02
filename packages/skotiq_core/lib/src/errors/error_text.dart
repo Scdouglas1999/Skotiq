@@ -68,6 +68,17 @@ String userFacingError(Object? error) {
 bool isAccessLevelRefusal(Object? error) =>
     error is ServerError && error.isScopeRefusal;
 
+/// What a run command refused while a manual action holds the run paused
+/// says: the native refusal's words (`ErrorKind.runHeldByAction`).
+const String runHeldByActionText =
+    'A manual action holds the run paused until it finishes.';
+
+/// [runHeldByActionText] after the command that was refused:
+/// `Cannot resume: a manual action holds the run paused until it finishes.`
+String runHeldByActionRefusal(String verb) =>
+    'Cannot $verb: ${runHeldByActionText[0].toLowerCase()}'
+    '${runHeldByActionText.substring(1)}';
+
 /// `Could not save the profile: <what happened>`.
 ///
 /// [action] is the whole lead-in, written by the caller in the words of its

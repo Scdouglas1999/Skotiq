@@ -459,9 +459,7 @@ extension _SequencerLifecycle on SequencerHandlers {
   HandlerFailure _runHeldByAction(String verb, [Object? cause]) =>
       HandlerFailure(
         code: ApiErrorCodes.runHeldByAction,
-        message:
-            'Cannot $verb: a manual action holds the run paused until it '
-            'finishes.',
+        message: runHeldByActionRefusal(verb),
         statusCode: 409,
         cause: cause,
         details: {kWasRunningField: true},
