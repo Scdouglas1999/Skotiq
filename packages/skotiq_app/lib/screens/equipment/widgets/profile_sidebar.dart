@@ -111,7 +111,12 @@ class ProfileSidebar extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildHeader(context, colors, hasProfiles: profiles.isNotEmpty),
+          _buildHeader(
+            context,
+            colors,
+            editorShown: editorBeside &&
+                profiles.any((profile) => profile.id == selectedProfileId),
+          ),
           Expanded(
             child: profiles.isEmpty
                 ? _buildEmptyState(context, colors)
@@ -144,7 +149,7 @@ class ProfileSidebar extends ConsumerWidget {
   Widget _buildHeader(
     BuildContext context,
     SkotiqColors colors, {
-    required bool hasProfiles,
+    required bool editorShown,
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -153,11 +158,11 @@ class ProfileSidebar extends ConsumerWidget {
         SkotiqTokens.spaceSm,
         SkotiqTokens.spaceSm,
       ),
-      // With no profile there is no editor yet; its sections come with the
-      // first profile.
+      // While no profile's editor is beside the list (no profile, none
+      // selected, or too narrow), its sections are reached from here.
       child: SettingsSearchTarget(
         title: EquipmentProfilesRows.profiles.title,
-        standsInFor: hasProfiles ? const [] : _editorRows,
+        standsInFor: editorShown ? const [] : _editorRows,
         child: SectionTitle(
           icon: LucideIcons.layers,
           title: EquipmentProfilesRows.profiles.title,

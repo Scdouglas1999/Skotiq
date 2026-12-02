@@ -239,7 +239,7 @@ enum AutofocusRows with SettingsRowEntry {
   behavior(SettingsRowText('Behavior')),
   autofocusFilterSettings(SettingsRowText('Autofocus filter settings')),
   noFilterWheelConnected(
-    SettingsRowText(
+    SettingsRowText.status(
       'No filter wheel connected',
       subtitle:
           'Connect a filter wheel to configure per-filter autofocus settings.',

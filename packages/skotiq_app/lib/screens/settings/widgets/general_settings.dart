@@ -28,6 +28,14 @@ class GeneralSettings extends ConsumerWidget {
         children: [
           SettingsSection(
             title: l10n.text(GeneralRows.startup.title),
+            // Linked, the window rows are the imaging host's own.
+            standsInFor: isRemoteMode
+                ? const [
+                    GeneralRows.startMinimized,
+                    GeneralRows.behavior,
+                    GeneralRows.confirmBeforeClosing,
+                  ]
+                : const [],
             children: [
               // `start_minimized` is intentionally non-remotable (host-only);
               // hide the row over a remote session so it can't throw.

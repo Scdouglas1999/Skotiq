@@ -146,6 +146,11 @@ class _RemoteCloudSyncCardState extends ConsumerState<RemoteCloudSyncCard> {
                 const SizedBox(width: 8),
                 SettingsSearchTarget(
                   title: BackupRows.backupSyncImagingHost.title,
+                  // Linked, both are the imaging computer's.
+                  standsInFor: const [
+                    BackupRows.backupSync,
+                    BackupRows.autoSaveStatus,
+                  ],
                   child: Text(
                     BackupRows.backupSyncImagingHost.title,
                     style: SkotiqTypography.sectionTitle.copyWith(

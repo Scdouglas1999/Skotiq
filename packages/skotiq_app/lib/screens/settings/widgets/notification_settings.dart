@@ -317,7 +317,10 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     trailing: const SizedBox.shrink(),
                     // Which events reach the phones is the imaging
                     // computer's setting.
-                    standsInFor: const [NotificationsRows.sharedEveryPhone],
+                    standsInFor: const [
+                      NotificationsRows.sharedEveryPhone,
+                      ..._pushEventRows,
+                    ],
                   ),
                 ],
               )
@@ -357,6 +360,11 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
             if (pushConfigReady)
               SettingsSection(
                 title: NotificationsRows.pushPhones.title,
+                // What a linked client says in place of these rows.
+                standsInFor: const [
+                  NotificationsRows.setImagingComputer,
+                  NotificationsRows.sharedEveryPhone,
+                ],
                 children: [
                   if (pushReadOnly)
                     SettingRow(
@@ -519,3 +527,16 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
 }
 
 enum _NotificationTest { push }
+
+/// The phone alert rows the imaging computer sets for every phone.
+const _pushEventRows = [
+  NotificationsRows.sequenceCompleted,
+  NotificationsRows.sequenceFailed,
+  NotificationsRows.meridianFlipWhenMount,
+  NotificationsRows.weatherUnsafe,
+  NotificationsRows.guidingLost,
+  NotificationsRows.exposureFailed,
+  NotificationsRows.autofocusFailed,
+  NotificationsRows.equipmentDisconnected,
+  NotificationsRows.sendTest,
+];

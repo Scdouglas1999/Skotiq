@@ -98,6 +98,9 @@ class AppearanceSettings extends ConsumerWidget {
             ),
             SettingsSection(
               title: AppearanceRows.display.title,
+              standsInFor: isRemoteMode
+                  ? const [AppearanceRows.startNavigationRailCollapsed]
+                  : const [],
               children: [
                 SettingRow(
                   title:

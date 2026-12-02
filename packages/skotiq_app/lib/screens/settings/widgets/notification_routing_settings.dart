@@ -58,10 +58,11 @@ class NotificationRoutingSettings extends ConsumerWidget {
               subtitle: NotificationsRows.setUpImagingComputer.subtitle,
               trailing: const SizedBox.shrink(),
               // What a linked imaging computer's alerts show here.
-              standsInFor: const [
+              standsInFor: [
                 NotificationsRows.emailWebhookTelegramDiscord,
                 ..._hostHomeAssistantRows,
                 ..._hostBrokerRows,
+                ..._localRoutingRows,
               ],
             )
           : switch (ref.watch(hostAdminAccessProvider)) {
@@ -72,6 +73,7 @@ class NotificationRoutingSettings extends ConsumerWidget {
                       NotificationsRows.emailWebhookTelegramDiscord.subtitle,
                   trailing: const AdminOnlyNotice(),
                   stackWhenNarrow: true,
+                  standsInFor: _localRoutingRows,
                 ),
               AsyncValue(valueOrNull: true) => null,
               AsyncValue(hasError: true) => SettingRow(
@@ -157,6 +159,11 @@ class NotificationRoutingSettings extends ConsumerWidget {
       children: [
         SettingsSection(
           title: NotificationsRows.whereAlertsGo.title,
+          // What a linked client says in place of this page.
+          standsInFor: const [
+            NotificationsRows.setUpImagingComputer,
+            NotificationsRows.emailWebhookTelegramDiscord,
+          ],
           children: [
             SettingRow(
               title: NotificationsRows.sendAlerts.title,
@@ -248,3 +255,15 @@ String _transportLabel(
     configured.contains(kind) ? kind.label : '${kind.label} (not set up)';
 
 // Per-category editor dialog
+
+/// The rows of this machine's own alert routing page: the events, the
+/// transports and Home Assistant over this machine's broker.
+final List<NotificationsRows> _localRoutingRows = [
+  for (final row in NotificationsRows.values)
+    if (row.index >= NotificationsRows.sendAlerts.index &&
+            row.index <= NotificationsRows.saveHomeAssistantConfig.index ||
+        row == NotificationsRows.send ||
+        row == NotificationsRows.mostPerHour ||
+        row == NotificationsRows.wait)
+      row,
+];

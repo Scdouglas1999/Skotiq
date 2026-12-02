@@ -73,12 +73,17 @@ class _EndOfNightCalibrationSettingsState
         title: EndOfNightCalibrationSettings.title,
         description: EndOfNightCalibrationSettings.description,
         children: [
-          EmptyState(
-            icon: LucideIcons.server,
+          // Every row of this page is the imaging host's.
+          SettingsSearchTarget(
             title: 'End-of-night calibration runs on the imaging host',
-            body: 'Its settings live in the imaging host\'s own database and '
-                'the darks are taken there. Open Settings on the host to '
-                'change them.',
+            standsInFor: EndOfNightCalibrationRows.values,
+            child: EmptyState(
+              icon: LucideIcons.server,
+              title: 'End-of-night calibration runs on the imaging host',
+              body: 'Its settings live in the imaging host\'s own database and '
+                  'the darks are taken there. Open Settings on the host to '
+                  'change them.',
+            ),
           ),
         ],
       );

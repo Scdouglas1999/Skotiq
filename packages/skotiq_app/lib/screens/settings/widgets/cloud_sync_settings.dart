@@ -370,6 +370,7 @@ class _CloudSyncCardState extends ConsumerState<CloudSyncCard> {
                       const SizedBox(width: 8),
                       SettingsSearchTarget(
                         title: BackupRows.backupSync.title,
+                        standsInFor: const [BackupRows.backupSyncImagingHost],
                         child: Text(
                           BackupRows.backupSync.title,
                           style: SkotiqTypography.sectionTitle

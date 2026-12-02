@@ -178,13 +178,17 @@ class _DeliveryRemoteModeNotice extends StatelessWidget {
           'Where the night\'s masters, renders and reports are copied once the '
           'dawn run finishes.',
       children: const [
-        EmptyState(
-          icon: LucideIcons.server,
+        // Every delivery row is the imaging host's.
+        SettingsSearchTarget(
           title: 'Delivery destinations live on the imaging host',
-          body:
-              'Destinations are stored in the imaging host\'s own database and '
-              'the files are copied from the host, not from this device. Open '
-              'Settings on the host to add or change them.',
+          standsInFor: DeliveryRows.values,
+          child: EmptyState(
+            icon: LucideIcons.server,
+            title: 'Delivery destinations live on the imaging host',
+            body: 'Destinations are stored in the imaging host\'s own database '
+                'and the files are copied from the host, not from this device. '
+                'Open Settings on the host to add or change them.',
+          ),
         ),
       ],
     );

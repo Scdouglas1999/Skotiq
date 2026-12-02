@@ -1,9 +1,10 @@
 // Every settings row catalog text the Settings search offers as a row result
 // must land: opening its section with that text as the target shows it and
 // marks it, or marks the row that stands in for it while it is not on the page
-// (the row that shows it once changed, or opens the dialog it is in). Each
-// section is opened on this machine, as a linked client and in the states its
-// own rows need; a text passes if it lands in any of them.
+// (the row that shows it once changed, opens the dialog it is in, or says where
+// it lives instead). Each section is opened on this machine, as a linked client
+// and in the states its own rows need; a text must land on this machine and on
+// a linked client.
 //
 // Texts that are not offered as row results (a page's own title, long
 // descriptions, a page's loading and failure states) only need their section
@@ -197,24 +198,37 @@ class _ConnectedWheel extends FilterWheelStateNotifier {
   }
 }
 
+const _thisMachine = 'this machine';
+const _linkedClient = 'linked client';
+
+/// A state a section is opened in. [modes] are the places a search is made
+/// from ([_thisMachine], [_linkedClient]) whose row results it may land.
 typedef _State = ({
   String name,
   List<Override> overrides,
   DeviceTraits? device,
+  Set<String> modes,
 });
 
 /// The states each section is opened in: this machine and a linked client for
-/// every section, plus the states that show a section's other rows (a filter
-/// wheel, a profile to edit, no plate solver, a phone).
+/// every section, plus the states of this machine that show a section's other
+/// rows (a filter wheel, a profile to edit, no plate solver) and a phone, whose
+/// demo rig rows are there linked or not.
 List<_State> _statesFor(String key) => [
-      (name: 'this machine', overrides: const [], device: null),
       (
-        name: 'linked client',
+        name: _thisMachine,
+        overrides: const [],
+        device: null,
+        modes: const {_thisMachine},
+      ),
+      (
+        name: _linkedClient,
         overrides: [
           isRemoteModeProvider.overrideWithValue(true),
           isRemoteClientProvider.overrideWithValue(true),
         ],
         device: null,
+        modes: const {_linkedClient},
       ),
       ...switch (key) {
         'autofocus' => [
@@ -224,6 +238,7 @@ List<_State> _statesFor(String key) => [
                 filterWheelStateProvider.overrideWith(_ConnectedWheel.new),
               ],
               device: null,
+              modes: const {_thisMachine},
             ),
           ],
         'plate-solving' => [
@@ -235,6 +250,7 @@ List<_State> _statesFor(String key) => [
                 ),
               ],
               device: null,
+              modes: const {_thisMachine},
             ),
           ],
         'equipment-profiles' => [
@@ -247,13 +263,15 @@ List<_State> _statesFor(String key) => [
                 selectedEquipmentProfileIdProvider.overrideWith((ref) => 1),
               ],
               device: null,
+              modes: const {_thisMachine},
             ),
           ],
         'replay-debug' => [
             (
               name: 'on a phone',
               overrides: const [],
-              device: DeviceTraits.phone
+              device: DeviceTraits.phone,
+              modes: const {_thisMachine, _linkedClient},
             ),
           ],
         _ => const <_State>[],
@@ -370,7 +388,8 @@ void main() {
   });
 
   final targets = <String, Set<String>>{};
-  final landed = <String, Set<String>>{};
+  // Section key, then mode, then the texts that landed.
+  final landed = <String, Map<String, Set<String>>>{};
 
   for (final key in kSettingsRowCatalog.keys) {
     for (final state in _statesFor(key)) {
@@ -390,19 +409,25 @@ void main() {
         }
         final result = await _landIn(tester, key, state.overrides);
         (targets[key] ??= {}).addAll(result.targets);
-        (landed[key] ??= {}).addAll(result.landed);
+        for (final mode in state.modes) {
+          ((landed[key] ??= {})[mode] ??= {}).addAll(result.landed);
+        }
       });
     }
   }
 
   for (final key in kSettingsRowCatalog.keys) {
-    test('every row result of "$key" opens its page and marks its row', () {
-      expect(
-        targets[key]!.difference(landed[key]!),
-        isEmpty,
-        reason: 'these row results of "$key" do not land',
-      );
-    });
+    for (final mode in const [_thisMachine, _linkedClient]) {
+      test(
+          'every row result of "$key" opens its page and marks its row, '
+          'searched on $mode', () {
+        expect(
+          targets[key]!.difference(landed[key]![mode] ?? const {}),
+          isEmpty,
+          reason: 'these row results of "$key" do not land on $mode',
+        );
+      });
+    }
   }
 
   test('every catalog key is a Settings section', () {

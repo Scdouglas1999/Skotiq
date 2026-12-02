@@ -127,7 +127,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Below this count, even a high-R² model still forces a real AF sweep so the predictor cannot lock onto a tiny sample window by coincidence.',
     'Binning',
     'Central exclusion; must be smaller than outer',
-    'Connect a filter wheel to configure per-filter autofocus settings.',
     'Consecutive bad predictions required before the app surfaces a re-train notification.',
     'Curve fitting strategy',
     'Default 10. 0 uses every detected star; faint ones skew the HFR',
@@ -153,7 +152,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Minimum acceptable curve fit quality',
     'Minimum samples for trust',
     'Must be greater than the inner crop ratio',
-    'No filter wheel connected',
     'Number of attempts',
     'Outer crop ratio',
     'Predictive autofocus',
@@ -874,8 +872,6 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Below this count, even a high-R² model still forces a real AF sweep so the predictor cannot lock onto a tiny sample window by coincidence.':
         'Minimum samples for trust',
     'Central exclusion; must be smaller than outer': 'Inner crop ratio',
-    'Connect a filter wheel to configure per-filter autofocus settings.':
-        'No filter wheel connected',
     'Consecutive bad predictions required before the app surfaces a re-train notification.':
         'Bad runs before warning',
     'Default 10. 0 uses every detected star; faint ones skew the HFR':

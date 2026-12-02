@@ -311,6 +311,14 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
                     subtitle:
                         l10n.text(RemoteAccessRows.hostActiveTitle.subtitle!),
                     trailing: const SizedBox.shrink(),
+                    // Devices pair with the imaging computer, not with a
+                    // linked client.
+                    standsInFor: const [
+                      RemoteAccessRows.pairDevice,
+                      RemoteAccessRows.pairPhoneTabletBrowser,
+                      RemoteAccessRows.pairingDevicesTitle,
+                      RemoteAccessRows.pairingRenameLabel,
+                    ],
                   )
                 else if (webState.lastError.isNotEmpty)
                   SettingsItem(
