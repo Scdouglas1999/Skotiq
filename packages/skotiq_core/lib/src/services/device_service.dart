@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import '../providers/equipment_provider.dart';
+import '../errors/bridge_error_message.dart' show skotiqErrorOfReport;
 import '../errors/error_text.dart';
 import 'device_service/connect_attempts.dart';
 import '../providers/equipment/device_property_events.dart';

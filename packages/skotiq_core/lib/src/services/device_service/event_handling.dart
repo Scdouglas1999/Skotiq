@@ -131,11 +131,13 @@ extension _DeviceServiceEventHandling on DeviceService {
         :final deviceType,
         :final deviceId,
         :final message,
+        :final kind,
       ):
         _handleDeviceError(
           deviceType: deviceType,
           deviceId: deviceId,
           message: message,
+          kind: kind,
           severity: event.severity,
           failedConnect: failedConnect,
         );
@@ -539,11 +541,14 @@ extension _DeviceServiceEventHandling on DeviceService {
   /// notification router's equipment row, a warning by the error bridge, and
   /// a connect somebody else started that did not succeed ([failedConnect])
   /// here, on the router's equipment row, because only this service can say
-  /// whether it was this app's own connect, which its caller tells.
+  /// whether it was this app's own connect, which its caller tells. The
+  /// notice says what to do about the event's [kind]; an event that names no
+  /// kind is read from its words.
   void _handleDeviceError({
     required String deviceType,
     required String deviceId,
     required String message,
+    required bridge.ErrorKind? kind,
     required EventSeverity severity,
     required bool failedConnect,
   }) {
@@ -630,7 +635,12 @@ extension _DeviceServiceEventHandling on DeviceService {
     _tell(
       NotificationCategory.equipmentDisconnected,
       title: critical ? 'Critical: Device' : '$deviceType Error',
-      body: describeError(toldMessage, domain: ErrorDomain.device).full,
+      body: describeError(
+        kind == null
+            ? toldMessage
+            : skotiqErrorOfReport(kind, toldMessage, deviceId: deviceId),
+        domain: ErrorDomain.device,
+      ).full,
       severity: severity,
     );
   }

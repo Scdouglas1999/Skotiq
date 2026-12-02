@@ -32,6 +32,34 @@ SkotiqError skotiqErrorFromBridge(bridge.SkotiqError error) {
   );
 }
 
+/// A device's report of a failure of [kind], told in [told]: the kind,
+/// category and reconnect advice a bridge error of [kind] has, in the words
+/// the report gives.
+SkotiqError skotiqErrorOfReport(
+  bridge.ErrorKind kind,
+  String told, {
+  String? deviceId,
+}) {
+  final (:core, shown: _, sentence: _) = _bridgeErrorTexts(
+    bridge.SkotiqError(
+      kind: kind,
+      message: told,
+      deviceId: deviceId,
+      retryable: true,
+    ),
+  );
+  return SkotiqError(
+    category: core.category,
+    kind: core.kind,
+    message: core.message,
+    userMessage: told,
+    isRecoverable: core.isRecoverable,
+    shouldReconnect: core.shouldReconnect,
+    deviceId: core.deviceId,
+    reason: core.reason,
+  );
+}
+
 /// The sentence the imaging host puts in its reply to a remote client for
 /// [error].
 String bridgeErrorSentence(bridge.SkotiqError error) =>
