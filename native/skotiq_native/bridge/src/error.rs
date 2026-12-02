@@ -374,6 +374,7 @@ impl From<skotiq_processing::json_call::JsonCallError> for SkotiqError {
             JsonCallError::Args(m) => SkotiqError::invalid_input(m),
             JsonCallError::Failed(m) => SkotiqError::operation_failed(m),
             JsonCallError::Encode(m) => SkotiqError::serialization_error(m),
+            JsonCallError::Cancelled(outcome) => SkotiqError::new(ErrorKind::Cancelled, outcome),
         }
     }
 }

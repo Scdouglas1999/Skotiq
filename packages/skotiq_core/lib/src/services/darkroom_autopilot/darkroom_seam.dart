@@ -83,11 +83,11 @@ class DarkroomRenderedPreview {
 /// A Darkroom or post-session call that stopped because cancellation was
 /// requested.
 ///
-/// The native side returns the JSON encoding of its canceled outcome as the
-/// error payload precisely so a caller reads a discriminator instead of matching
-/// on prose; [tryDecode] is that reader. A message that carries no decodable
-/// `{"kind":"cancelled"}` object is NOT a cancellation, and the caller must
-/// treat it as the failure it is.
+/// The native side fails a canceled call with an error of kind
+/// [bridge.ErrorKind.cancelled] whose message is the JSON encoding of its
+/// canceled outcome; [tryDecode] is that reader. Any other error is NOT a
+/// cancellation, whatever its text, and the caller must treat it as the
+/// failure it is.
 ///
 /// It is an [Exception] because the seam throws it: a canceled call returns no
 /// pixels and no paths, so there is no value for it to be.
@@ -110,11 +110,16 @@ class DarkroomCancelledOutcome implements Exception {
   });
 
   /// Decode [error] as a canceled outcome, or return null when it is not one.
-  /// Only a payload whose `kind` is [kDarkroomCancelledKind] counts: every
-  /// other JSON error payload is a genuine failure wearing the same envelope.
+  /// Only an error of kind [bridge.ErrorKind.cancelled] counts; its message is
+  /// the outcome's payload, which names where the work stopped.
   static DarkroomCancelledOutcome? tryDecode(Object error) {
-    final decoded = nativeErrorPayload(error, kDarkroomCancelledKind);
-    if (decoded == null) return null;
+    if (error is! bridge.SkotiqError ||
+        error.kind != bridge.ErrorKind.cancelled) {
+      return null;
+    }
+    final decoded =
+        nativeErrorPayload(error.message, kDarkroomCancelledKind) ??
+        const <String, dynamic>{};
     final renderId = decoded['renderId'];
     final runId = decoded['runId'];
     final phase = decoded['phase'] ?? decoded['stage'];
