@@ -1,3 +1,5 @@
+import 'wire_time.dart';
+
 /// The shared viewing session's state as it travels on the event socket.
 class CollaborationViewer {
   final String viewerId;
@@ -13,7 +15,7 @@ class CollaborationViewer {
   Map<String, dynamic> toJson() => {
     'viewerId': viewerId,
     'name': name,
-    'joinedAt': joinedAt.toIso8601String(),
+    'joinedAt': joinedAt.toWireTime(),
   };
 }
 
@@ -34,7 +36,7 @@ class CollaborationChatMessage {
     'viewerId': viewerId,
     'viewerName': viewerName,
     'message': message,
-    'timestamp': timestamp.toIso8601String(),
+    'timestamp': timestamp.toWireTime(),
   };
 }
 
@@ -58,7 +60,7 @@ class CollaborationAnnotation {
     'viewerId': viewerId,
     'kind': kind,
     'payload': payload,
-    'timestamp': timestamp.toIso8601String(),
+    'timestamp': timestamp.toWireTime(),
   };
 }
 
