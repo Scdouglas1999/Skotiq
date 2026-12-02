@@ -99,6 +99,40 @@ impl ManualAction {
     }
 }
 
+/// A device move the operator commands by hand, outside the run's plan.
+/// Stops, parks, aborts, tracking, syncs and guide pulses are not among
+/// them: those are never refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperatorCommand {
+    /// Moving a mount axis at a rate (a nudge).
+    Jog,
+    /// A GoTo to coordinates.
+    Slew,
+    /// Sending the mount to its home position.
+    Home,
+    FocuserMove,
+    RotatorMove,
+    FilterChange,
+}
+
+impl OperatorCommand {
+    /// What the operator is doing, as the end of "Pause it to … by hand."
+    fn doing(self) -> &'static str {
+        match self {
+            Self::Jog => "jog the mount",
+            Self::Slew => "slew the mount",
+            Self::Home => "home the mount",
+            Self::FocuserMove => "move the focuser",
+            Self::RotatorMove => "turn the rotator",
+            Self::FilterChange => "change the filter",
+        }
+    }
+
+    fn holder(self) -> String {
+        format!("manual {}", self.doing())
+    }
+}
+
 /// Why a manual operation was not let in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ManualRefusal {
@@ -129,6 +163,21 @@ impl ManualAdmission {
 #[must_use = "the hold is released as soon as this is dropped"]
 pub struct ManualHold {
     taken: Option<(ExecutorHandle, String)>,
+}
+
+impl ManualHold {
+    /// Whether this holds the run.
+    pub fn holds_the_run(&self) -> bool {
+        self.taken.is_some()
+    }
+
+    /// Whether the run this holds is still under way; a hold on a run that
+    /// ended holds nothing.
+    pub fn run_under_way(&self) -> bool {
+        self.taken
+            .as_ref()
+            .is_some_and(|(handle, _)| handle.shared.run_state.get().is_under_way())
+    }
 }
 
 impl std::fmt::Debug for ManualHold {
@@ -357,23 +406,7 @@ impl ExecutorHandle {
         action: ManualAction,
     ) -> Result<ManualAdmission, ManualRefusal> {
         let label = action.label();
-        let refusal = match self.shared.run_state.get() {
-            ExecutorState::Running => Some(format!(
-                "A sequence is running. Pause it to run {label} by hand."
-            )),
-            ExecutorState::Recovering => Some(format!(
-                "The sequence is recovering from a problem. Wait for it to finish to run {label} by hand."
-            )),
-            ExecutorState::Stopping => Some(format!(
-                "The sequence is stopping. Wait for it to end to run {label} by hand."
-            )),
-            ExecutorState::Idle
-            | ExecutorState::Paused
-            | ExecutorState::Cancelled
-            | ExecutorState::Completed
-            | ExecutorState::Failed => None,
-        };
-        if let Some(reason) = refusal {
+        if let Some(reason) = self.refusal_while_driving(&format!("run {label}")) {
             return Err(ManualRefusal::RunUnderWay(reason));
         }
         let admission = self
@@ -381,19 +414,61 @@ impl ExecutorHandle {
             .admissions
             .try_admit(action.class())
             .ok_or(ManualRefusal::Busy)?;
+        let hold = self.hold_paused_run(action.holder()).await;
+        Ok(ManualAdmission { admission, hold })
+    }
+
+    /// Let a device move the operator commands by hand go to the device, or
+    /// say why not, under the same rule as [`Self::admit_manual`]: refused
+    /// while the run drives the rig, and on a paused run the run is held for
+    /// the move until the returned hold drops. Commands do not block each
+    /// other. The admission only decides: it stops and reverses nothing.
+    pub async fn admit_operator_command(
+        &self,
+        command: OperatorCommand,
+    ) -> Result<ManualHold, ManualRefusal> {
+        if let Some(reason) = self.refusal_while_driving(command.doing()) {
+            return Err(ManualRefusal::RunUnderWay(reason));
+        }
+        Ok(self.hold_paused_run(command.holder()).await)
+    }
+
+    /// Why nothing may `doing` by hand now, or `None` when the run does not
+    /// drive the rig.
+    fn refusal_while_driving(&self, doing: &str) -> Option<String> {
+        match self.shared.run_state.get() {
+            ExecutorState::Running => Some(format!(
+                "A sequence is running. Pause it to {doing} by hand."
+            )),
+            ExecutorState::Recovering => Some(format!(
+                "The sequence is recovering from a problem. Wait for it to finish to {doing} by hand."
+            )),
+            ExecutorState::Stopping => Some(format!(
+                "The sequence is stopping. Wait for it to end to {doing} by hand."
+            )),
+            ExecutorState::Idle
+            | ExecutorState::Paused
+            | ExecutorState::Cancelled
+            | ExecutorState::Completed
+            | ExecutorState::Failed => None,
+        }
+    }
+
+    /// Hold a paused run for `holder` unless a manual action already holds
+    /// it; nothing is held on a run that is not paused.
+    async fn hold_paused_run(&self, holder: String) -> ManualHold {
         let mut hold = ManualHold { taken: None };
         if self.shared.run_state.get() == ExecutorState::Paused && !self.held_by_action() {
-            let holder = action.holder();
             match self.hold_for_action(&holder).await {
                 Ok(()) => hold.taken = Some((self.clone(), holder)),
                 Err(RunCommandError::HeldByAction) => {}
                 Err(error) => {
-                    tracing::warn!("A manual {label} could not hold the paused run: {error}");
+                    tracing::warn!("A {holder} could not hold the paused run: {error}");
                     self.release_action_hold(&holder);
                 }
             }
         }
-        Ok(ManualAdmission { admission, hold })
+        hold
     }
 
     /// Pause the run; `origin` names who asked (weather, a safety pause, the
