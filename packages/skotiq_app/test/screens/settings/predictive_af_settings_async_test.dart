@@ -197,6 +197,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Re-train'), findsOneWidget);
+    // An inline caption action is a small ghost button.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Re-train'))
+          .variant,
+      ButtonVariant.ghost,
+    );
     expect(find.byIcon(LucideIcons.download), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
