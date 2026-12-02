@@ -3,7 +3,7 @@
 /// kinds, the sky atlas HEALPix order and the labels a frame with no filter or
 /// no target is filed under. The native tests write the fixtures;
 /// this tool writes one `.g.dart` library per table. From
-/// `packages/skotiq_core`:
+/// `packages/skotiq_core` (the hub's copy of the atlas order included):
 ///
 ///     dart run tool/generate_wire_tables.dart
 ///
@@ -186,6 +186,12 @@ const List<WireTable> wireTables = [
   WireTable(
     fixture: 'sky_atlas/order.json',
     output: 'lib/src/database/tables/sky_atlas_order.g.dart',
+    nativeSource: 'ATLAS_HEALPIX_ORDER (imaging/src/sky_atlas.rs)',
+    body: _atlasOrder,
+  ),
+  WireTable(
+    fixture: 'sky_atlas/order.json',
+    output: '../../server/skotiq_hub/lib/src/tiles/sky_atlas_order.g.dart',
     nativeSource: 'ATLAS_HEALPIX_ORDER (imaging/src/sky_atlas.rs)',
     body: _atlasOrder,
   ),

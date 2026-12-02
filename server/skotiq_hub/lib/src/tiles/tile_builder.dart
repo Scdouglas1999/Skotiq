@@ -5,13 +5,9 @@ import 'tile_codec.dart';
 
 /// Constructs in-memory [TileAccumulator]s. Used by the hub to seed an empty
 /// base tile for a brand-new tile id, and by tests to synthesize contributor
-/// deltas without the full Rust fold pipeline. The geometry constants are the
-/// atlas defaults: order 9, 1024² tiles.
+/// deltas without the full Rust fold pipeline. A tile's HEALPix order comes
+/// with the delta; [tilePixels] is the atlas default edge.
 class TileBuilder {
-  /// Default HEALPix order for atlas tiles. Matches
-  /// `sky_atlas.rs::ATLAS_HEALPIX_ORDER`.
-  static const int atlasHealpixOrder = 9;
-
   /// Per-tile raster edge in pixels. Matches `sky_atlas.rs::TILE_PIXELS`.
   static const int tilePixels = 1024;
 
