@@ -25,6 +25,7 @@ import 'backup_store.dart';
 import 'widgets/admin_only.dart';
 import 'widgets/cloud_sync_settings.dart';
 import 'settings_authority.dart';
+import 'widgets/settings_widgets.dart';
 
 part 'backup_screen/restore_widgets.dart';
 
@@ -632,10 +633,13 @@ class _AutoSaveStatusCard extends ConsumerWidget {
           data: (status) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                BackupRows.autoSaveStatus.title,
-                style: SkotiqTypography.sectionTitle
-                    .copyWith(color: colors.textPrimary),
+              SettingsSearchTarget(
+                title: BackupRows.autoSaveStatus.title,
+                child: Text(
+                  BackupRows.autoSaveStatus.title,
+                  style: SkotiqTypography.sectionTitle
+                      .copyWith(color: colors.textPrimary),
+                ),
               ),
               const SizedBox(height: 16),
               _StatusRow(
@@ -703,10 +707,13 @@ class _QuickActionsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              BackupRows.quickActions.title,
-              style: SkotiqTypography.sectionTitle
-                  .copyWith(color: colors.textPrimary),
+            SettingsSearchTarget(
+              title: BackupRows.quickActions.title,
+              child: Text(
+                BackupRows.quickActions.title,
+                style: SkotiqTypography.sectionTitle
+                    .copyWith(color: colors.textPrimary),
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -776,10 +783,13 @@ class _RecentBackupsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  BackupRows.recentBackups.title,
-                  style: SkotiqTypography.sectionTitle
-                      .copyWith(color: colors.textPrimary),
+                SettingsSearchTarget(
+                  title: BackupRows.recentBackups.title,
+                  child: Text(
+                    BackupRows.recentBackups.title,
+                    style: SkotiqTypography.sectionTitle
+                        .copyWith(color: colors.textPrimary),
+                  ),
                 ),
                 const Spacer(),
                 SkotiqIconButton(

@@ -5,6 +5,7 @@ import 'package:skotiq_core/settings.dart' show DarkroomRows;
 
 import '../../../utils/darkroom_navigation.dart'
     show DarkroomTab, darkroomTabLocation;
+import 'settings_widgets.dart';
 
 /// The Settings entry for what happens at the end of a night. The switches
 /// live in the Darkroom's Activity tab, beside the history they produce;
@@ -37,11 +38,14 @@ class _DarkroomAutopilotSettingsState extends State<DarkroomAutopilotSettings> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              DarkroomRows.nightEndAutomationDarkroom.title,
-              textAlign: TextAlign.center,
-              style: SkotiqTypography.sectionTitle.copyWith(
-                color: colors.textPrimary,
+            SettingsSearchTarget(
+              title: DarkroomRows.nightEndAutomationDarkroom.title,
+              child: Text(
+                DarkroomRows.nightEndAutomationDarkroom.title,
+                textAlign: TextAlign.center,
+                style: SkotiqTypography.sectionTitle.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
             ),
             const SizedBox(height: SkotiqTokens.spaceSm),
