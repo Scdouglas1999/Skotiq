@@ -647,7 +647,10 @@ async fn scan_one_direction(
                 .map_err(|error| format!("Focuser move to {} failed: {}", leg, error))?;
             wait_for_focuser_idle(focuser_id, ctx, Duration::from_secs(120))
                 .await
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| match error {
+                    DeviceError::Cancelled(_) => BACKLASH_CALIBRATION_CANCELLED.to_string(),
+                    other => other.to_string(),
+                })?;
         }
         settle_after_move(config, ctx).await?;
 

@@ -59,6 +59,9 @@ struct BacklashFocuserOps {
     inner: NullDeviceOps,
     state: Arc<AsyncMutex<GearState>>,
     backlash: i32,
+    /// Set on the first focuser command: the operator pressing Stop while
+    /// the focuser moves.
+    stop_on_move: std::sync::Mutex<Option<Arc<std::sync::atomic::AtomicBool>>>,
 }
 
 struct GearState {
@@ -116,6 +119,7 @@ impl BacklashFocuserOps {
                 served: Vec::new(),
             })),
             backlash,
+            stop_on_move: std::sync::Mutex::new(None),
         }
     }
 
@@ -200,6 +204,9 @@ impl CameraOps for BacklashFocuserOps {
 #[async_trait]
 impl FocuserOps for BacklashFocuserOps {
     async fn focuser_move_to(&self, _focuser_id: &str, position: i32) -> DeviceResult<()> {
+        if let Some(stop) = self.stop_on_move.lock().unwrap().take() {
+            stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         let mut state = self.state.lock().await;
         if state.stuck_after.is_some_and(|n| state.commands.len() >= n) {
             state.commands.push(position);
@@ -1262,5 +1269,26 @@ fn the_default_autofocus_star_selection_reads_an_in_focus_frame_as_in_focus() {
     assert_eq!(
         config.use_brightest_n_stars, 10,
         "star selection is on by default"
+    );
+}
+
+/// Stop pressed while the focuser moves ends the calibration as canceled, not
+/// failed.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_calibration_stopped_during_a_focuser_move_reads_as_canceled() {
+    let ops = Arc::new(BacklashFocuserOps::new(
+        SIMULATED_BACKLASH,
+        STARTING_POSITION,
+    ));
+    let ctx = calibration_context(Arc::clone(&ops)).await;
+    *ops.stop_on_move.lock().unwrap() = Some(Arc::clone(&ctx.cancellation_token));
+
+    let error = run_calibration(&test_config(150), &ctx)
+        .await
+        .expect_err("a stopped calibration does not finish");
+
+    assert!(
+        error.starts_with(BACKLASH_CALIBRATION_CANCELLED),
+        "got {error:?}"
     );
 }
