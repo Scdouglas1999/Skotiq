@@ -647,6 +647,31 @@ async fn guiding_after_a_move_restarts_at_the_runs_restart_bar() {
     );
 }
 
+/// Guiding restarted after a move at a restart bar looser than the
+/// re-acquire bar is settled once it holds that bar: the poll after the start
+/// judges at the bar the guider was asked for.
+#[tokio::test(start_paused = true)]
+async fn guiding_after_a_move_settles_at_a_looser_restart_bar() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guider_rms(2.6));
+    let (ctx, trigger_state, mut events) = restart_ctx(ops.clone()).await;
+    {
+        let mut state = trigger_state.write().await;
+        state.run_config.edit(|config| {
+            config.dither.settle_pixels = 3.0;
+        });
+        state.guiding.set_resume_pending(true);
+    }
+
+    assert!(resume_guiding_after_motion(&ctx).await.is_none());
+
+    let state = trigger_state.read().await;
+    assert!(!state.guiding.is_unguided());
+    assert!(state.guiding.is_enabled());
+    drop(state);
+    let warnings = drain_warnings(&mut events);
+    assert!(warnings.is_empty(), "{warnings:?}");
+}
+
 /// A night whose guiding was lost does not stay unguided: before a light
 /// frame the run tries again every ten minutes, and says so when guiding is
 /// back: as a recovery, never as a problem or a warning.

@@ -30,7 +30,21 @@ const POLL_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
 /// Every restart path polls straight after `guider_start`, so without this a
 /// lock was accepted before one step had shown the star was held.
 pub(crate) fn guiding_is_settled(status: &crate::device_ops::GuidingStatus) -> bool {
-    status.is_guiding && status.rms_total > 0.0 && status.rms_total <= REACQUIRE_SETTLE_PIXELS
+    settled_under(status, REACQUIRE_SETTLE_PIXELS)
+}
+
+/// Whether guiding a restart asked to settle to `settle` has settled: the
+/// guider was asked for that bar, so the poll after it holds guiding to the
+/// same bar, never stricter than [`guiding_is_settled`]'s.
+pub(crate) fn guiding_settled_for_restart(
+    status: &crate::device_ops::GuidingStatus,
+    settle: crate::GuiderSettle,
+) -> bool {
+    settled_under(status, settle.pixels.max(REACQUIRE_SETTLE_PIXELS))
+}
+
+fn settled_under(status: &crate::device_ops::GuidingStatus, pixels: f64) -> bool {
+    status.is_guiding && status.rms_total > 0.0 && status.rms_total <= pixels
 }
 
 /// How far guiding may move the mount, from where a guide-star recovery
@@ -254,7 +268,7 @@ async fn reacquire_guide_star(
         match device_ops.guider_get_status().await {
             // Settled, not merely stepping. `rms_total` is in guide-camera
             // pixels, the unit of `REACQUIRE_SETTLE_PIXELS`.
-            Ok(status) if guiding_is_settled(&status) => {
+            Ok(status) if guiding_settled_for_restart(&status, settle) => {
                 if let Ok(Some(star)) = device_ops.guider_star_quality().await {
                     if !floor.accepts(&star) {
                         if let Err(e) = device_ops.guider_stop().await {

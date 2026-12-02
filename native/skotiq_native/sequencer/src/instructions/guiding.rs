@@ -535,7 +535,7 @@ pub(crate) async fn resume_guiding_after_motion(
             let deadline = tokio::time::Instant::now() + GUIDING_AFTER_MOTION_DEADLINE;
             loop {
                 if let Ok(status) = ctx.run.device_ops.guider_get_status().await {
-                    if crate::executor::guiding_is_settled(&status) {
+                    if crate::executor::guiding_settled_for_restart(&status, settle) {
                         {
                             let mut state = trigger_state.write().await;
                             state.guiding.set_unguided(false);
