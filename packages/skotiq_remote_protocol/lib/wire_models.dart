@@ -20,6 +20,7 @@ export 'src/rest/push.dart';
 export 'src/rest/records.dart';
 export 'src/rest/request_body.dart';
 export 'src/rest/safety.dart';
+export 'src/rest/scheduler.dart';
 export 'src/rest/science.dart';
 export 'src/rest/sequencer.dart';
 export 'src/rest/session.dart';

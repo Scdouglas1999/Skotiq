@@ -86,17 +86,10 @@ class SchedulerHandlers implements RouteSource {
   /// POST /api/scheduler/control
   Future<Response> handleControl(Request request) async {
     _logInfo('[API] POST /api/scheduler/control');
-    final payload = await readJsonObject(request);
-    final action = requireString(payload, 'action');
-    final confirmWarnings = payload['confirmWarnings'] == true;
-    const validActions = {'start', 'pause', 'resume', 'stop', 'evaluate'};
-    if (!validActions.contains(action)) {
-      throw BadRequestError(
-        field: 'action',
-        expected: 'one_of:start,pause,resume,stop,evaluate',
-        message: 'Unknown scheduler action',
-      );
-    }
+    final SchedulerControlRequest(:action, :confirmWarnings) = await readBody(
+      request,
+      SchedulerControlRequest.fromBody,
+    );
 
     final engine = switch (action) {
       'pause' || 'stop' => container.read(schedulerEngineProvider),
@@ -143,41 +136,24 @@ class SchedulerHandlers implements RouteSource {
   /// POST /api/scheduler/config
   Future<Response> handleUpdateConfig(Request request) async {
     _logInfo('[API] POST /api/scheduler/config');
-    final payload = await readJsonObject(request);
-    final weightsPayload = payload['weights'];
-    if (weightsPayload is! Map) {
-      throw BadRequestError(
-        field: 'weights',
-        expected: 'object',
-        message: 'Scheduler weights must be an object',
-      );
-    }
-    final weights = weightsPayload.cast<String, dynamic>();
+    final SchedulerConfigUpdate(
+      :hysteresisRatio,
+      :minAltitudeDegrees,
+      :weights,
+    ) = await readBody(
+      request,
+      SchedulerConfigUpdate.fromBody,
+    );
     final config = SchedulerConfig.defaults.copyWith(
-      hysteresisRatio: requireDouble(
-        payload,
-        'hysteresisRatio',
-        min: 1,
-        max: 2,
-      ),
-      minAltitudeDegrees: requireDouble(
-        payload,
-        'minAltitudeDegrees',
-        min: 0,
-        max: 60,
-      ),
+      hysteresisRatio: hysteresisRatio,
+      minAltitudeDegrees: minAltitudeDegrees,
       weights: SchedulerWeights(
-        altitude: requireDouble(weights, 'altitude', min: 0, max: 3),
-        meridian: requireDouble(weights, 'meridian', min: 0, max: 3),
-        moon: requireDouble(weights, 'moon', min: 0, max: 3),
-        timeRemaining: requireDouble(weights, 'timeRemaining', min: 0, max: 3),
-        filterCoverage: requireDouble(
-          weights,
-          'filterCoverage',
-          min: 0,
-          max: 3,
-        ),
-        userPriority: requireDouble(weights, 'userPriority', min: 0, max: 3),
+        altitude: weights.altitude,
+        meridian: weights.meridian,
+        moon: weights.moon,
+        timeRemaining: weights.timeRemaining,
+        filterCoverage: weights.filterCoverage,
+        userPriority: weights.userPriority,
       ),
     );
 
@@ -473,42 +449,18 @@ class SchedulerHandlers implements RouteSource {
   Future<Response> handleOptimizeTargets(Request request) async {
     _logInfo('[API] POST /api/scheduler/optimize-targets');
     final database = container.read(databaseProvider);
-    final payload = await readJsonObject(request);
-
-    // Parse target IDs from payload. Accept either a homogeneous int array or
-    // a mixed array of ints/numeric strings (legacy clients).
-    final rawIds = payload['targetIds'];
-    if (rawIds == null) {
-      throw BadRequestError(field: 'targetIds', expected: 'array<integer>');
-    }
-    if (rawIds is! List) {
-      throw BadRequestError(field: 'targetIds', expected: 'array<integer>');
-    }
-    final targetIds = <int>[];
-    for (final v in rawIds) {
-      if (v is int) {
-        targetIds.add(v);
-      } else if (v is String) {
-        final parsed = int.tryParse(v);
-        if (parsed == null) {
-          throw BadRequestError(
-            field: 'targetIds',
-            expected: 'array<integer>',
-            message: 'Element "$v" is not a valid integer',
-          );
-        }
-        targetIds.add(parsed);
-      } else {
-        throw BadRequestError(field: 'targetIds', expected: 'array<integer>');
-      }
-    }
-
+    final OptimizeTargetsRequest(
+      :targetIds,
+      strategy: strategyStr,
+      :minAltitude,
+    ) = await readBody(
+      request,
+      OptimizeTargetsRequest.fromBody,
+    );
     if (targetIds.isEmpty) {
       return jsonBadRequest({'error': 'Missing or empty targetIds array'});
     }
-
-    final strategyStr = optionalString(payload, 'strategy') ?? 'transitTime';
-    final floor = _floorFor(optionalDouble(payload, 'minAltitude'));
+    final floor = _floorFor(minAltitude);
 
     final site = await hostSite(container);
     if (site == null) return noHostSite();

@@ -57,7 +57,6 @@ apps/desktop/lib/headless_api/handlers/planetarium_handlers.dart	handleGetFovCon
 apps/desktop/lib/headless_api/handlers/planetarium_handlers.dart	handleGetFovConfig	literal_null_coalesce	1	V0036	final focalLength = profile?.effectiveFocalLength ?? 0;
 apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleDeleteIntegrationGoal	literal_null_coalesce	1	V0225	final deleteAll = optionalQueryBool(query, 'all') ?? false;
 apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleDeleteTargetConstraint	literal_null_coalesce	1	V0225	final deleteAll = optionalQueryBool(query, 'all') ?? false;
-apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleRemoveSchedulerTarget	literal_null_coalesce	1	V0225	final removeAll = optionalBool(body, 'all') ?? false;
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	ProfileHandlers	literal_null_coalesce	1	V0139	canonical?.elevation ?? 0.0,
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSaveProfile	literal_null_coalesce	1	V0139	final postedId = int.tryParse(postedJson['id']?.toString() ?? '');
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSetLocation	literal_null_coalesce	1	V0139	elevation: location?.elevation ?? 0.0,
@@ -3187,6 +3186,7 @@ packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	mustExist: body.optionalBool('mustExist') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	path: body.optionalString('path', allowEmpty: true) ?? '',
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	FlatHistoryRecord.fromBody	literal_null_coalesce	1	V0121	gain: body.optionalInt('gain') ?? 0,
+packages/skotiq_remote_protocol/lib/src/rest/scheduler.dart	SchedulerTargetRemoval.fromBody	literal_null_coalesce	1	V0225	final removeAll = body.optionalBool('all') ?? false;
 packages/skotiq_remote_protocol/lib/src/rest/science.dart	AavsoExportRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalString('targetStarName', allowEmpty: true) ?? '',
 packages/skotiq_remote_protocol/lib/src/rest/science.dart	ScienceReprocessRequest.fromBody	literal_null_coalesce	1	V0036	force: body.optionalBool('force') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	BackupCreateRequest.fromBody	literal_null_coalesce	1	V0036	autoSave: body.optionalBool('autoSave') ?? false,

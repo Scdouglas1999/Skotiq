@@ -1256,4 +1256,50 @@ void main() {
       (v) => v.toJson(),
     );
   });
+
+  test('scheduler bodies', () {
+    expectRoundTrip(
+      const SchedulerControlRequest(
+        action: 'start',
+        confirmWarnings: true,
+      ).toJson(),
+      SchedulerControlRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SchedulerConfigUpdate(
+        hysteresisRatio: 1.2,
+        minAltitudeDegrees: 25,
+        weights: SchedulerWeightsFields(
+          altitude: 1,
+          meridian: 0.5,
+          moon: 2,
+          timeRemaining: 1,
+          filterCoverage: 0,
+          userPriority: 3,
+        ),
+      ).toJson(),
+      SchedulerConfigUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const OptimizeTargetsRequest(
+        targetIds: [3, 1],
+        strategy: 'altitude',
+        minAltitude: 20,
+      ).toJson(),
+      OptimizeTargetsRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    for (final body in [
+      const SchedulerTargetRemoval.one(4),
+      const SchedulerTargetRemoval.all(),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        SchedulerTargetRemoval.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+  });
 }

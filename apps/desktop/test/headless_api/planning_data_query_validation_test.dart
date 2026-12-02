@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,5 +87,36 @@ void main() {
         }
       }
     });
+  });
+
+  test('a refused queue removal names the field it refuses', () async {
+    final handlers = PlanningDataHandlers(createHeadlessTestContainer());
+    Request post(Object body) => Request(
+      'POST',
+      Uri.parse('http://localhost/api/scheduler/removed-targets'),
+      body: jsonEncode(body),
+    );
+    expect(
+      await refusalOf(handlers.handleRemoveSchedulerTarget(post({'all': 2}))),
+      badField('all', 'boolean'),
+    );
+    expect(
+      await refusalOf(
+        handlers.handleRemoveSchedulerTarget(post({'all': false})),
+      ),
+      badField('targetId', 'integer'),
+    );
+    expect(
+      await refusalOf(
+        handlers.handleRemoveSchedulerTarget(post({'targetId': 0})),
+      ),
+      badField('targetId', 'number', message: 'Value must be >= 1.0'),
+    );
+    expect(
+      await refusalOf(
+        handlers.handleRemoveSchedulerTarget(post({'targetId': 7})),
+      ),
+      badField('targetId', 'an existing target id', error: 'Invalid request'),
+    );
   });
 }
