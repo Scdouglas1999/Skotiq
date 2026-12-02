@@ -359,7 +359,7 @@ async fn measure_through(
     let result = match entry {
         Entry::Screen => perform_polar_alignment(&config, &ctx, &Quiet).await,
         Entry::SequenceNode => {
-            crate::instructions::execute_polar_alignment(&config, &ctx, |_, _| {}, |_| {}).await
+            crate::instructions::execute_polar_alignment(&config, &ctx, |_| {}, |_| {}).await
         }
     };
     assert_eq!(result.status, NodeStatus::Cancelled, "{:?}", result.message);

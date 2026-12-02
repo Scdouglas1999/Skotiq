@@ -20,6 +20,7 @@ String _variant(bridge.GuiderActivity activity) => switch (activity) {
   bridge.GuiderActivity_Calibrating() => 'Calibrating',
   bridge.GuiderActivity_Guiding() => 'Guiding',
   bridge.GuiderActivity_Looping() => 'Looping',
+  bridge.GuiderActivity_LoopingCameraLost() => 'LoopingCameraLost',
   bridge.GuiderActivity_Paused() => 'Paused',
   bridge.GuiderActivity_Settling() => 'Settling',
   bridge.GuiderActivity_LostLock() => 'LostLock',
@@ -34,6 +35,7 @@ bridge.GuiderActivity _activity(String variant, String word) =>
       'Calibrating' => const bridge.GuiderActivity.calibrating(),
       'Guiding' => const bridge.GuiderActivity.guiding(),
       'Looping' => const bridge.GuiderActivity.looping(),
+      'LoopingCameraLost' => const bridge.GuiderActivity.loopingCameraLost(),
       'Paused' => const bridge.GuiderActivity.paused(),
       'Settling' => const bridge.GuiderActivity.settling(),
       'LostLock' => const bridge.GuiderActivity.lostLock(),
@@ -52,6 +54,7 @@ const _stateOfWord = <String, Phd2State?>{
   'Calibrating': Phd2State.calibrating,
   'Guiding': Phd2State.guiding,
   'Looping': Phd2State.looping,
+  'LoopingCameraLost': Phd2State.looping,
   'Paused': Phd2State.paused,
   'Settling': Phd2State.settling,
   'LostLock': Phd2State.lostLock,
@@ -72,7 +75,7 @@ void main() {
       expect(guiderActivityWord(activity), word, reason: variant);
       variants.add(variant);
     }
-    expect(variants, hasLength(10));
+    expect(variants, hasLength(11));
   });
 
   test('every word reads back to the guider state it read as before', () {

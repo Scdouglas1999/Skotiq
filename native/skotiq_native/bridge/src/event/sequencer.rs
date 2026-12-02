@@ -308,6 +308,121 @@ impl From<skotiq_sequencer::meridian_flip_executor::FlipOutcome> for FlipOutcome
     }
 }
 
+/// A step of a running meridian flip, as the flip executor reports it.
+/// Mirrors `skotiq_sequencer::meridian_events::MeridianFlipEvent`; a step is
+/// named as `FlipStep` spells it (`SlewingToTarget`), as
+/// `test_fixtures/meridian_flip_events.json` lists them.
+#[frb]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum FlipReport {
+    Starting {
+        target_name: String,
+        from_pier_side: crate::device::PierSide,
+        hour_angle: f64,
+    },
+    StepStarted {
+        step: String,
+        step_index: u8,
+        total_steps: u8,
+    },
+    StepCompleted {
+        step: String,
+        duration_secs: Option<f64>,
+    },
+    StepFailed {
+        step: String,
+        error: String,
+    },
+    /// The whole flip, 0-100.
+    Progress {
+        percent: u8,
+    },
+    /// An attempt failed and the next is scheduled; `attempt` is the one that
+    /// failed, from 1.
+    RetryScheduled {
+        attempt: u8,
+        max_attempts: u8,
+        delay_secs: f64,
+    },
+    Completed {
+        new_pier_side: crate::device::PierSide,
+        duration_secs: f64,
+    },
+    /// The flip failed after all retries.
+    Failed {
+        error: String,
+        action_taken: String,
+    },
+    Aborted {
+        reason: String,
+    },
+}
+
+impl From<&skotiq_sequencer::meridian_events::MeridianFlipEvent> for FlipReport {
+    fn from(event: &skotiq_sequencer::meridian_events::MeridianFlipEvent) -> Self {
+        use skotiq_sequencer::meridian_events::MeridianFlipEvent as Event;
+        let step = |step: &skotiq_sequencer::meridian_events::FlipStep| format!("{step:?}");
+        match event {
+            Event::Starting {
+                target_name,
+                from_pier_side,
+                hour_angle,
+            } => Self::Starting {
+                target_name: target_name.clone(),
+                from_pier_side: *from_pier_side,
+                hour_angle: *hour_angle,
+            },
+            Event::StepStarted {
+                step: s,
+                step_index,
+                total_steps,
+            } => Self::StepStarted {
+                step: step(s),
+                step_index: *step_index,
+                total_steps: *total_steps,
+            },
+            Event::StepCompleted {
+                step: s,
+                duration_secs,
+            } => Self::StepCompleted {
+                step: step(s),
+                duration_secs: *duration_secs,
+            },
+            Event::StepFailed { step: s, error } => Self::StepFailed {
+                step: step(s),
+                error: error.clone(),
+            },
+            Event::Progress { percent } => Self::Progress { percent: *percent },
+            Event::RetryScheduled {
+                attempt,
+                max_attempts,
+                delay_secs,
+            } => Self::RetryScheduled {
+                attempt: *attempt,
+                max_attempts: *max_attempts,
+                delay_secs: *delay_secs,
+            },
+            Event::Completed {
+                new_pier_side,
+                duration_secs,
+            } => Self::Completed {
+                new_pier_side: *new_pier_side,
+                duration_secs: *duration_secs,
+            },
+            Event::Failed {
+                error,
+                action_taken,
+            } => Self::Failed {
+                error: error.clone(),
+                action_taken: action_taken.clone(),
+            },
+            Event::Aborted { reason } => Self::Aborted {
+                reason: reason.clone(),
+            },
+        }
+    }
+}
+
 #[frb]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum SequencerEvent {
@@ -359,7 +474,12 @@ pub enum SequencerEvent {
     },
     NodeStarted {
         node_id: String,
-        node_type: String,
+        /// The node's name: the one the operator gave it, else its id.
+        node_name: String,
+        /// The node's type as a saved sequence spells it (`TakeExposure`,
+        /// `CenterTarget`, ...); `None` for a node the run's plan does not
+        /// hold.
+        node_type: Option<String>,
         /// What an exposure node's frames are (`Light`, `Dark`, ... as the
         /// FITS `IMAGETYP` spells it); `None` for any other node.
         frame_type: Option<String>,
@@ -868,10 +988,21 @@ pub enum InstructionProgressDetail {
         reason: String,
         unchanged: bool,
     },
-    /// A step of a running meridian flip: the flip executor's
-    /// `MeridianFlipEvent` as JSON, externally tagged, as
-    /// `test_fixtures/meridian_flip_events.json` pins it.
-    MeridianFlip { event_json: String },
+    /// A step of a running meridian flip.
+    MeridianFlip { report: FlipReport },
+    /// A polar alignment step's status: what the rig is doing, since when
+    /// (milliseconds since the Unix epoch) and how long that is meant to
+    /// take, so the step's timers tick.
+    PolarAlignment {
+        activity: Option<crate::event::imaging::PolarAlignActivity>,
+        since_unix_ms: i64,
+        duration_secs: Option<f64>,
+        /// The measurement point (1-3), 0 before the first and while
+        /// adjusting.
+        point: i32,
+        /// The adjustment frame, from 1; 0 while measuring.
+        iteration: u32,
+    },
     /// See [`SequencerEvent::FrameAccepted`].
     FrameAccepted,
     /// See [`SequencerEvent::FrameRejected`].
@@ -1004,5 +1135,25 @@ impl From<&skotiq_sequencer::scheduling::FrameCaptureMetadata> for FrameCaptureM
             frame_type: m.frame_type.clone(),
             target_id: m.target_id.clone(),
         }
+    }
+}
+
+#[cfg(test)]
+mod flip_report_tests {
+    use super::FlipReport;
+    use skotiq_sequencer::meridian_events::{FlipStep, MeridianFlipEvent};
+
+    #[test]
+    fn a_flip_step_is_named_as_the_flip_executor_spells_it() {
+        let report = FlipReport::from(&MeridianFlipEvent::StepStarted {
+            step: FlipStep::PlateSolvingAndCentering,
+            step_index: 5,
+            total_steps: 9,
+        });
+        let FlipReport::StepStarted { step, .. } = report else {
+            panic!("a step start, got {report:?}");
+        };
+        let spelled = serde_json::to_value(FlipStep::PlateSolvingAndCentering).unwrap();
+        assert_eq!(spelled, step.as_str());
     }
 }

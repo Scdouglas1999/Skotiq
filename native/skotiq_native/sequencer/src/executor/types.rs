@@ -460,6 +460,11 @@ pub enum ExecutorEvent {
     NodeStarted {
         id: NodeId,
         name: String,
+        /// The node's type as a saved sequence spells it
+        /// ([`crate::NodeType::wire_name`]); `None` for a node the plan does
+        /// not hold.
+        #[serde(default)]
+        node_type: Option<String>,
         /// What the node's frames are, for an exposure node.
         #[serde(default)]
         frame_type: Option<crate::FrameType>,
@@ -575,7 +580,7 @@ pub enum ExecutorEvent {
     /// Detailed flip telemetry, shared by sequenced and standalone flips.
     /// This is not a verdict and must not be counted as another flip.
     MeridianFlipProgress {
-        detail_json: String,
+        event: crate::meridian_events::MeridianFlipEvent,
     },
     /// A meridian flip finished — successfully, degraded (it needed retries),
     /// aborted, or failed outright. This is what carries the flip verdict, a

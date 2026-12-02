@@ -441,6 +441,9 @@ pub enum GuiderActivity {
     Calibrating,
     Guiding,
     Looping,
+    /// Looping without frames: the built-in guider's camera stopped giving
+    /// them, and looping keeps trying until they are back.
+    LoopingCameraLost,
     Paused,
     Settling,
     LostLock,
@@ -450,13 +453,18 @@ pub enum GuiderActivity {
 
 impl GuiderActivity {
     /// Whether a guider in this state may move the mount: anything but idle,
-    /// looping or paused. PHD2 in LostLock keeps searching and guides again
+    /// looping (with or without its camera) or paused. PHD2 in LostLock keeps searching and guides again
     /// the moment it finds the star; settling and calibrating move the mount;
     /// a state this build does not know is treated as moving it.
     pub(crate) fn may_move_mount(&self) -> bool {
         !matches!(
             self,
-            Self::Disconnected | Self::Connected | Self::Stopped | Self::Looping | Self::Paused
+            Self::Disconnected
+                | Self::Connected
+                | Self::Stopped
+                | Self::Looping
+                | Self::LoopingCameraLost
+                | Self::Paused
         )
     }
 }
@@ -639,6 +647,7 @@ mod tests {
             GuiderActivity::Calibrating => "Calibrating",
             GuiderActivity::Guiding => "Guiding",
             GuiderActivity::Looping => "Looping",
+            GuiderActivity::LoopingCameraLost => "LoopingCameraLost",
             GuiderActivity::Paused => "Paused",
             GuiderActivity::Settling => "Settling",
             GuiderActivity::LostLock => "LostLock",
@@ -654,6 +663,7 @@ mod tests {
             GuiderActivity::Calibrating,
             GuiderActivity::Guiding,
             GuiderActivity::Looping,
+            GuiderActivity::LoopingCameraLost,
             GuiderActivity::Paused,
             GuiderActivity::Settling,
             GuiderActivity::LostLock,
@@ -701,6 +711,7 @@ mod tests {
             GuiderActivity::Connected,
             GuiderActivity::Stopped,
             GuiderActivity::Looping,
+            GuiderActivity::LoopingCameraLost,
             GuiderActivity::Paused,
         ] {
             assert!(!state.may_move_mount(), "{state:?}");

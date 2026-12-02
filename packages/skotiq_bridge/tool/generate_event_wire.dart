@@ -330,7 +330,7 @@ class Generator {
 
 import 'package:skotiq_remote_protocol/codec.dart';
 
-import '../device.dart' show FrameType;
+import '../device.dart' show FrameType, PierSide;
 import '../event.dart';
 import 'event_wire_custom.dart';
 
@@ -612,7 +612,7 @@ class SampleGenerator {
 
 import 'dart:typed_data';
 
-import 'package:skotiq_bridge/src/device.dart' show FrameType;
+import 'package:skotiq_bridge/src/device.dart' show FrameType, PierSide;
 import 'package:skotiq_bridge/src/event.dart';
 
 /// One value of every event variant with every field set, and one with every

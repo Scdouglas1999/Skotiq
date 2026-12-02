@@ -303,8 +303,8 @@ pub(crate) const LOOP_FRAME_RETRY_DELAY: Duration = Duration::from_millis(500);
 
 /// Take looping frames with `take` until `stop_flag` is set. A failed frame
 /// is tried again after `retry_delay`, for as long as looping runs: the
-/// operator is told once when the frames stop coming and once when they are
-/// back.
+/// guider's state says `LoopingCameraLost` while the frames do not come, and
+/// the operator is told once when they stop and once when they are back.
 pub(crate) async fn loop_frames<F, Fut>(
     mut take: F,
     stop_flag: &std::sync::atomic::AtomicBool,
@@ -318,6 +318,8 @@ pub(crate) async fn loop_frames<F, Fut>(
         match take().await {
             Ok(()) if camera_lost => {
                 camera_lost = false;
+                mark_looping_camera(GuiderActivity::LoopingCameraLost, GuiderActivity::Looping)
+                    .await;
                 tracing::info!("Built-in guider looping has its frames back");
                 notify_looping(
                     EventSeverity::Info,
@@ -331,6 +333,8 @@ pub(crate) async fn loop_frames<F, Fut>(
             }
             Err(error) => {
                 camera_lost = true;
+                mark_looping_camera(GuiderActivity::Looping, GuiderActivity::LoopingCameraLost)
+                    .await;
                 tracing::warn!("Built-in guider looping frame failed: {}", error);
                 notify_looping(
                     EventSeverity::Warning,
@@ -342,6 +346,15 @@ pub(crate) async fn loop_frames<F, Fut>(
                 tokio::time::sleep(retry_delay).await;
             }
         }
+    }
+}
+
+/// Move the guider's state from `from` to `to`; a guider that has left
+/// looping meanwhile keeps its state.
+async fn mark_looping_camera(from: GuiderActivity, to: GuiderActivity) {
+    let mut guard = state().write().await;
+    if guard.last_status.state == from {
+        guard.last_status.state = to;
     }
 }
 

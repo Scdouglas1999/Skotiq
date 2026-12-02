@@ -1,59 +1,42 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge show PierSide;
+import 'package:skotiq_bridge/events.dart' show FlipReport;
 import 'package:skotiq_core/models.dart';
 
 import '../harness/fixture.dart';
 
 void main() {
-  // The file `flip_events_match_the_app` in meridian_events.rs serializes the
-  // native flip events against.
-  final events = fixture('meridian_flip_events.json') as List<dynamic>;
-
-  test('reads every flip event the native executor sends', () {
-    expect(events.map(MeridianFlipEvent.fromWire).toList(), [
-      const MeridianFlipStarting(targetName: 'M31'),
-      const MeridianFlipStepStarted(
-        step: FlipStep.pausingGuider,
-        stepIndex: 0,
-        totalSteps: 9,
+  test('reads every flip report the native executor sends', () {
+    const reports = [
+      FlipReport.starting(
+        targetName: 'M31',
+        fromPierSide: bridge.PierSide.east,
+        hourAngle: 0.25,
       ),
-      const MeridianFlipStepStarted(
-        step: FlipStep.enablingTracking,
-        stepIndex: 1,
-        totalSteps: 9,
-      ),
-      const MeridianFlipStepStarted(
-        step: FlipStep.slewingToTarget,
-        stepIndex: 2,
-        totalSteps: 9,
-      ),
-      const MeridianFlipStepStarted(
-        step: FlipStep.verifyingPierSide,
-        stepIndex: 3,
-        totalSteps: 9,
-      ),
-      const MeridianFlipStepStarted(
-        step: FlipStep.confirmingTracking,
-        stepIndex: 4,
-        totalSteps: 9,
-      ),
-      const MeridianFlipStepStarted(
-        step: FlipStep.plateSolvingAndCentering,
+      FlipReport.stepStarted(
+        step: 'PlateSolvingAndCentering',
         stepIndex: 5,
         totalSteps: 9,
       ),
-      const MeridianFlipStepStarted(
-        step: FlipStep.refocusing,
-        stepIndex: 6,
-        totalSteps: 9,
+      FlipReport.stepCompleted(step: 'Settling', durationSecs: 12.5),
+      FlipReport.stepFailed(step: 'SlewingToTarget', error: 'slew timed out'),
+      FlipReport.progress(percent: 40),
+      FlipReport.retryScheduled(attempt: 1, maxAttempts: 3, delaySecs: 60),
+      FlipReport.completed(
+        newPierSide: bridge.PierSide.west,
+        durationSecs: 185,
       ),
-      const MeridianFlipStepStarted(
-        step: FlipStep.resumingGuider,
-        stepIndex: 7,
-        totalSteps: 9,
+      FlipReport.failed(
+        error: 'pier side did not change',
+        actionTaken: 'parked',
       ),
+      FlipReport.aborted(reason: 'run stopped'),
+    ];
+    expect(reports.map(MeridianFlipEvent.fromReport).toList(), [
+      const MeridianFlipStarting(targetName: 'M31'),
       const MeridianFlipStepStarted(
-        step: FlipStep.settling,
-        stepIndex: 8,
+        step: FlipStep.plateSolvingAndCentering,
+        stepIndex: 5,
         totalSteps: 9,
       ),
       const MeridianFlipStepCompleted(step: FlipStep.settling),
@@ -78,13 +61,15 @@ void main() {
 
   test('a step this build has no name for still reads as a step', () {
     expect(
-      MeridianFlipEvent.fromWire({
-        'StepStarted': {'step': 'Levitating', 'step_index': 0},
-      }),
-      const MeridianFlipStepStarted(stepIndex: 0),
+      MeridianFlipEvent.fromReport(
+        const FlipReport.stepStarted(
+          step: 'Levitating',
+          stepIndex: 0,
+          totalSteps: 9,
+        ),
+      ),
+      const MeridianFlipStepStarted(stepIndex: 0, totalSteps: 9),
     );
-    expect(MeridianFlipEvent.fromWire({'Teleported': {}}), isNull);
-    expect(MeridianFlipEvent.fromWire('Completed'), isNull);
   });
 
   // One table of step words for the app and the native flip executor, whose

@@ -104,6 +104,10 @@ mixin _FfiImagePolarOperations on _FfiBackendBase {
   }
 
   @override
+  Future<void> polarAlignmentRotationDone() =>
+      bridge.apiPolarAlignmentRotationDone();
+
+  @override
   Future<void> startAllSkyPolarAlignment({
     required double exposureTime,
     required double solveTimeout,

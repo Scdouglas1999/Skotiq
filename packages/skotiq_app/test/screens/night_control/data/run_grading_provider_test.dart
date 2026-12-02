@@ -431,7 +431,11 @@ void main() {
     test('is null for any other event', () {
       expect(
         FrameGradeEvent.fromEvent(
-          const SequencerEvent.nodeStarted(nodeId: 'n', nodeType: 'Exposure'),
+          const SequencerEvent.nodeStarted(
+            nodeId: 'n',
+            nodeName: 'Lights',
+            nodeType: 'Exposure',
+          ),
         ),
         isNull,
       );

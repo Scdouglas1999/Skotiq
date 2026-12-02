@@ -247,12 +247,12 @@ void foldRunEvent(
 
     case SequencerEvent_NodeStarted(
       :final nodeId,
-      :final nodeType,
+      :final nodeName,
       :final frameType,
     ):
       run.beginStep(
         nodeId,
-        nodeType,
+        nodeName,
         frameType == null ? null : FrameType.fromImageType(frameType),
       );
 

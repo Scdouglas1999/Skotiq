@@ -310,8 +310,6 @@ typedef struct wire_cst_fits_write_header {
   double exposure_time;
   struct wire_cst_list_prim_u_8_strict *frame_type;
   struct wire_cst_list_prim_u_8_strict *filter;
-  int32_t *gain;
-  int32_t *offset;
   int32_t bin_x;
   int32_t bin_y;
   struct wire_cst_list_prim_u_8_strict *telescope;
@@ -900,6 +898,69 @@ typedef struct wire_cst_filter_wheel_capabilities {
   bool can_set_focus_offsets;
 } wire_cst_filter_wheel_capabilities;
 
+typedef struct wire_cst_FlipReport_Starting {
+  struct wire_cst_list_prim_u_8_strict *target_name;
+  int32_t from_pier_side;
+  double hour_angle;
+} wire_cst_FlipReport_Starting;
+
+typedef struct wire_cst_FlipReport_StepStarted {
+  struct wire_cst_list_prim_u_8_strict *step;
+  uint8_t step_index;
+  uint8_t total_steps;
+} wire_cst_FlipReport_StepStarted;
+
+typedef struct wire_cst_FlipReport_StepCompleted {
+  struct wire_cst_list_prim_u_8_strict *step;
+  double *duration_secs;
+} wire_cst_FlipReport_StepCompleted;
+
+typedef struct wire_cst_FlipReport_StepFailed {
+  struct wire_cst_list_prim_u_8_strict *step;
+  struct wire_cst_list_prim_u_8_strict *error;
+} wire_cst_FlipReport_StepFailed;
+
+typedef struct wire_cst_FlipReport_Progress {
+  uint8_t percent;
+} wire_cst_FlipReport_Progress;
+
+typedef struct wire_cst_FlipReport_RetryScheduled {
+  uint8_t attempt;
+  uint8_t max_attempts;
+  double delay_secs;
+} wire_cst_FlipReport_RetryScheduled;
+
+typedef struct wire_cst_FlipReport_Completed {
+  int32_t new_pier_side;
+  double duration_secs;
+} wire_cst_FlipReport_Completed;
+
+typedef struct wire_cst_FlipReport_Failed {
+  struct wire_cst_list_prim_u_8_strict *error;
+  struct wire_cst_list_prim_u_8_strict *action_taken;
+} wire_cst_FlipReport_Failed;
+
+typedef struct wire_cst_FlipReport_Aborted {
+  struct wire_cst_list_prim_u_8_strict *reason;
+} wire_cst_FlipReport_Aborted;
+
+typedef union FlipReportKind {
+  struct wire_cst_FlipReport_Starting Starting;
+  struct wire_cst_FlipReport_StepStarted StepStarted;
+  struct wire_cst_FlipReport_StepCompleted StepCompleted;
+  struct wire_cst_FlipReport_StepFailed StepFailed;
+  struct wire_cst_FlipReport_Progress Progress;
+  struct wire_cst_FlipReport_RetryScheduled RetryScheduled;
+  struct wire_cst_FlipReport_Completed Completed;
+  struct wire_cst_FlipReport_Failed Failed;
+  struct wire_cst_FlipReport_Aborted Aborted;
+} FlipReportKind;
+
+typedef struct wire_cst_flip_report {
+  int32_t tag;
+  union FlipReportKind kind;
+} wire_cst_flip_report;
+
 typedef struct wire_cst_focuser_capabilities {
   int32_t max_position;
   int32_t max_increment;
@@ -1144,8 +1205,16 @@ typedef struct wire_cst_InstructionProgressDetail_ExposureAdjusted {
 } wire_cst_InstructionProgressDetail_ExposureAdjusted;
 
 typedef struct wire_cst_InstructionProgressDetail_MeridianFlip {
-  struct wire_cst_list_prim_u_8_strict *event_json;
+  struct wire_cst_flip_report *report;
 } wire_cst_InstructionProgressDetail_MeridianFlip;
+
+typedef struct wire_cst_InstructionProgressDetail_PolarAlignment {
+  int32_t *activity;
+  int64_t since_unix_ms;
+  double *duration_secs;
+  int32_t point;
+  uint32_t iteration;
+} wire_cst_InstructionProgressDetail_PolarAlignment;
 
 typedef union InstructionProgressDetailKind {
   struct wire_cst_InstructionProgressDetail_Exposure Exposure;
@@ -1159,6 +1228,7 @@ typedef union InstructionProgressDetailKind {
   struct wire_cst_InstructionProgressDetail_SmartExposure SmartExposure;
   struct wire_cst_InstructionProgressDetail_ExposureAdjusted ExposureAdjusted;
   struct wire_cst_InstructionProgressDetail_MeridianFlip MeridianFlip;
+  struct wire_cst_InstructionProgressDetail_PolarAlignment PolarAlignment;
 } InstructionProgressDetailKind;
 
 typedef struct wire_cst_instruction_progress_detail {
@@ -1381,6 +1451,7 @@ typedef struct wire_cst_SequencerEvent_Failed {
 
 typedef struct wire_cst_SequencerEvent_NodeStarted {
   struct wire_cst_list_prim_u_8_strict *node_id;
+  struct wire_cst_list_prim_u_8_strict *node_name;
   struct wire_cst_list_prim_u_8_strict *node_type;
   struct wire_cst_list_prim_u_8_strict *frame_type;
 } wire_cst_SequencerEvent_NodeStarted;
@@ -3056,6 +3127,18 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__filter_wheel__api_filterwhe
                                                                                                 struct wire_cst_list_prim_u_8_strict *device_id,
                                                                                                 int32_t position);
 
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change(double current_secs,
+                                                                                                                  double next_secs);
+
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_first_exposure(double min_secs,
+                                                                                                          double max_secs);
+
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_next_exposure(double current_secs,
+                                                                                                         double adu,
+                                                                                                         double target_adu,
+                                                                                                         double min_secs,
+                                                                                                         double max_secs);
+
 void frbgen_skotiq_bridge_wire__crate__api__devices__focuser__api_focuser_halt(int64_t port_,
                                                                                struct wire_cst_list_prim_u_8_strict *device_id);
 
@@ -3316,6 +3399,8 @@ WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_pla
 void frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_verify(int64_t port_,
                                                                                struct wire_cst_list_prim_u_8_strict *executable_path);
 
+void frbgen_skotiq_bridge_wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done(int64_t port_);
+
 void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_post_session_cancel(int64_t port_,
                                                                                                struct wire_cst_list_prim_u_8_strict *args_json);
 
@@ -3540,6 +3625,9 @@ void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_seque
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_sky_brightness(int64_t port_,
                                                                                                            double *mag);
+
+void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency(int64_t port_,
+                                                                                                         double *transparency);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_verdict(int64_t port_,
                                                                                                             bool *unsafe_override,
@@ -3809,6 +3897,8 @@ struct wire_cst_filter_wheel_capabilities *frbgen_skotiq_bridge_cst_new_box_auto
 
 struct wire_cst_fits_write_header *frbgen_skotiq_bridge_cst_new_box_autoadd_fits_write_header(void);
 
+struct wire_cst_flip_report *frbgen_skotiq_bridge_cst_new_box_autoadd_flip_report(void);
+
 struct wire_cst_focuser_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_focuser_capabilities(void);
 
 struct wire_cst_frame_capture_metadata *frbgen_skotiq_bridge_cst_new_box_autoadd_frame_capture_metadata(void);
@@ -3998,6 +4088,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_f_64);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_filter_wheel_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_fits_write_header);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_flip_report);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_focuser_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_frame_capture_metadata);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_frame_wcs);
@@ -4230,6 +4321,9 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_clear_device_image);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_image);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_raw_image_data);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_first_exposure);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_next_exposure);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration);
@@ -4294,6 +4388,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_get_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_set_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_verify);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__polar_alignment__entrypoints__api_start_all_sky_polar_alignment);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__polar_alignment__entrypoints__api_stop_polar_alignment);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__polar_alignment__run_loop__api_start_polar_alignment);
@@ -4352,6 +4447,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_conditions_score);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_pending_integration_carry_over);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_sky_brightness);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_verdict);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sky_atlas__api_sky_atlas);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sky_atlas__frames__api_sky_atlas_query_cutout);

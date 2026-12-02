@@ -293,6 +293,19 @@ pub enum ProgressDetail {
         cadence_breaks: u32,
         last_reject_reason: Option<String>,
     },
+    /// A polar alignment step's status: what the rig is doing, since when,
+    /// and how long that is meant to take, so a client ticks its timers.
+    PolarAlignment {
+        text: String,
+        activity: Option<crate::polar_align::PolarAlignActivity>,
+        since_unix_ms: i64,
+        duration_secs: Option<f64>,
+        /// The measurement point (1-3), 0 before the first and while
+        /// adjusting.
+        point: i32,
+        /// The adjustment frame, from 1; 0 while measuring.
+        iteration: u32,
+    },
 }
 
 impl ProgressDetail {
@@ -586,6 +599,7 @@ impl ProgressDetail {
                     target_designation, filter, frames_captured, cadence_breaks, suffix,
                 )
             }
+            ProgressDetail::PolarAlignment { text, .. } => text.clone(),
         }
     }
 }

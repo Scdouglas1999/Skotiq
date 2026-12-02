@@ -27,6 +27,7 @@ class SessionHandlers implements RouteSource {
     SessionApi.startPolarAlignment: handleStartPolarAlignment,
     SessionApi.startAllSkyPolarAlignment: handleStartAllSkyPolarAlignment,
     SessionApi.stopPolarAlignment: handleStopPolarAlignment,
+    SessionApi.polarAlignmentRotationDone: handlePolarAlignmentRotationDone,
     SessionApi.getSessionImages: handleGetSessionImages,
     SessionApi.getAllImages: handleGetAllImages,
     SessionApi.getRecentImages: handleGetRecentImages,
@@ -134,6 +135,12 @@ class SessionHandlers implements RouteSource {
         .read(polarAlignmentStateProvider.notifier)
         .stopAlignment(forceBackend: true);
     return jsonOk({"status": "stopped"});
+  }
+
+  Future<Response> handlePolarAlignmentRotationDone(Request request) async {
+    _logInfo('[API] POST /api/polar-alignment/rotation-done');
+    await container.read(imagingBackendProvider).polarAlignmentRotationDone();
+    return jsonOk({"status": "ok"});
   }
 
   Future<Response> handleStartAllSkyPolarAlignment(Request request) async {

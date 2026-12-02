@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 305826378;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -930469615;
 
 // Section: executor
 
@@ -2330,6 +2330,89 @@ fn wire__crate__api__devices__filter_wheel__api_filterwheel_set_position_impl(
         },
     )
 }
+fn wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change_impl(
+    current_secs: impl CstDecode<f64>,
+    next_secs: impl CstDecode<f64>,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_flat_exposure_cannot_change",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let api_current_secs = current_secs.cst_decode();
+            let api_next_secs = next_secs.cst_decode();
+            transform_result_dco::<_, _, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::imaging::flat_search::api_flat_exposure_cannot_change(
+                        api_current_secs,
+                        api_next_secs,
+                    ),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__imaging__flat_search__api_flat_first_exposure_impl(
+    min_secs: impl CstDecode<f64>,
+    max_secs: impl CstDecode<f64>,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_flat_first_exposure",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let api_min_secs = min_secs.cst_decode();
+            let api_max_secs = max_secs.cst_decode();
+            transform_result_dco::<_, _, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::imaging::flat_search::api_flat_first_exposure(
+                        api_min_secs,
+                        api_max_secs,
+                    ),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__imaging__flat_search__api_flat_next_exposure_impl(
+    current_secs: impl CstDecode<f64>,
+    adu: impl CstDecode<f64>,
+    target_adu: impl CstDecode<f64>,
+    min_secs: impl CstDecode<f64>,
+    max_secs: impl CstDecode<f64>,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_flat_next_exposure",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let api_current_secs = current_secs.cst_decode();
+            let api_adu = adu.cst_decode();
+            let api_target_adu = target_adu.cst_decode();
+            let api_min_secs = min_secs.cst_decode();
+            let api_max_secs = max_secs.cst_decode();
+            transform_result_dco::<_, _, ()>((move || {
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::imaging::flat_search::api_flat_next_exposure(
+                        api_current_secs,
+                        api_adu,
+                        api_target_adu,
+                        api_min_secs,
+                        api_max_secs,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__devices__focuser__api_focuser_halt_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
@@ -4368,6 +4451,15 @@ fn wire__crate__api__plate_solve__api_platesolve_verify_impl(
         },
     )
 }
+fn wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_polar_alignment_rotation_done", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {  move |context| async move {
+                    transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
+                         let output_ok = crate::api::polar_alignment::entrypoints::api_polar_alignment_rotation_done().await?;   Ok(output_ok)
+                    })().await)
+                } })
+}
 fn wire__crate__api__post_session__entrypoints__api_post_session_cancel_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     args_json: impl CstDecode<String>,
@@ -5947,6 +6039,16 @@ fn wire__crate__api__sequencer__runtime_config__api_sequencer_update_sky_brightn
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_sequencer_update_sky_brightness", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { let api_mag = mag.cst_decode(); move |context| async move {
                     transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
                          let output_ok = crate::api::sequencer::runtime_config::api_sequencer_update_sky_brightness(api_mag).await?;   Ok(output_ok)
+                    })().await)
+                } })
+}
+fn wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    transparency: impl CstDecode<Option<f64>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_sequencer_update_transparency", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { let api_transparency = transparency.cst_decode(); move |context| async move {
+                    transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
+                         let output_ok = crate::api::sequencer::runtime_config::api_sequencer_update_transparency(api_transparency).await?;   Ok(output_ok)
                     })().await)
                 } })
 }
@@ -10159,8 +10261,6 @@ impl SseDecode for crate::api::imaging::frame_save::FitsWriteHeader {
         let mut var_exposureTime = <f64>::sse_decode(deserializer);
         let mut var_frameType = <String>::sse_decode(deserializer);
         let mut var_filter = <Option<String>>::sse_decode(deserializer);
-        let mut var_gain = <Option<i32>>::sse_decode(deserializer);
-        let mut var_offset = <Option<i32>>::sse_decode(deserializer);
         let mut var_binX = <i32>::sse_decode(deserializer);
         let mut var_binY = <i32>::sse_decode(deserializer);
         let mut var_telescope = <Option<String>>::sse_decode(deserializer);
@@ -10180,8 +10280,6 @@ impl SseDecode for crate::api::imaging::frame_save::FitsWriteHeader {
             exposure_time: var_exposureTime,
             frame_type: var_frameType,
             filter: var_filter,
-            gain: var_gain,
-            offset: var_offset,
             bin_x: var_binX,
             bin_y: var_binY,
             telescope: var_telescope,
@@ -10211,6 +10309,90 @@ impl SseDecode for crate::event::sequencer::FlipOutcome {
             3 => crate::event::sequencer::FlipOutcome::Aborted,
             _ => unreachable!("Invalid variant for FlipOutcome: {}", inner),
         };
+    }
+}
+
+impl SseDecode for crate::event::sequencer::FlipReport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_targetName = <String>::sse_decode(deserializer);
+                let mut var_fromPierSide = <crate::device::PierSide>::sse_decode(deserializer);
+                let mut var_hourAngle = <f64>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::Starting {
+                    target_name: var_targetName,
+                    from_pier_side: var_fromPierSide,
+                    hour_angle: var_hourAngle,
+                };
+            }
+            1 => {
+                let mut var_step = <String>::sse_decode(deserializer);
+                let mut var_stepIndex = <u8>::sse_decode(deserializer);
+                let mut var_totalSteps = <u8>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::StepStarted {
+                    step: var_step,
+                    step_index: var_stepIndex,
+                    total_steps: var_totalSteps,
+                };
+            }
+            2 => {
+                let mut var_step = <String>::sse_decode(deserializer);
+                let mut var_durationSecs = <Option<f64>>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::StepCompleted {
+                    step: var_step,
+                    duration_secs: var_durationSecs,
+                };
+            }
+            3 => {
+                let mut var_step = <String>::sse_decode(deserializer);
+                let mut var_error = <String>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::StepFailed {
+                    step: var_step,
+                    error: var_error,
+                };
+            }
+            4 => {
+                let mut var_percent = <u8>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::Progress {
+                    percent: var_percent,
+                };
+            }
+            5 => {
+                let mut var_attempt = <u8>::sse_decode(deserializer);
+                let mut var_maxAttempts = <u8>::sse_decode(deserializer);
+                let mut var_delaySecs = <f64>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::RetryScheduled {
+                    attempt: var_attempt,
+                    max_attempts: var_maxAttempts,
+                    delay_secs: var_delaySecs,
+                };
+            }
+            6 => {
+                let mut var_newPierSide = <crate::device::PierSide>::sse_decode(deserializer);
+                let mut var_durationSecs = <f64>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::Completed {
+                    new_pier_side: var_newPierSide,
+                    duration_secs: var_durationSecs,
+                };
+            }
+            7 => {
+                let mut var_error = <String>::sse_decode(deserializer);
+                let mut var_actionTaken = <String>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::Failed {
+                    error: var_error,
+                    action_taken: var_actionTaken,
+                };
+            }
+            8 => {
+                let mut var_reason = <String>::sse_decode(deserializer);
+                return crate::event::sequencer::FlipReport::Aborted { reason: var_reason };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -10464,15 +10646,18 @@ impl SseDecode for crate::guider::GuiderActivity {
                 return crate::guider::GuiderActivity::Looping;
             }
             6 => {
-                return crate::guider::GuiderActivity::Paused;
+                return crate::guider::GuiderActivity::LoopingCameraLost;
             }
             7 => {
-                return crate::guider::GuiderActivity::Settling;
+                return crate::guider::GuiderActivity::Paused;
             }
             8 => {
-                return crate::guider::GuiderActivity::LostLock;
+                return crate::guider::GuiderActivity::Settling;
             }
             9 => {
+                return crate::guider::GuiderActivity::LostLock;
+            }
+            10 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
                 return crate::guider::GuiderActivity::Unknown(var_field0);
             }
@@ -10960,33 +11145,49 @@ impl SseDecode for crate::event::sequencer::InstructionProgressDetail {
                 };
             }
             11 => {
-                let mut var_eventJson = <String>::sse_decode(deserializer);
+                let mut var_report =
+                    <crate::event::sequencer::FlipReport>::sse_decode(deserializer);
                 return crate::event::sequencer::InstructionProgressDetail::MeridianFlip {
-                    event_json: var_eventJson,
+                    report: var_report,
                 };
             }
             12 => {
-                return crate::event::sequencer::InstructionProgressDetail::FrameAccepted;
+                let mut var_activity =
+                    <Option<crate::event::imaging::PolarAlignActivity>>::sse_decode(deserializer);
+                let mut var_sinceUnixMs = <i64>::sse_decode(deserializer);
+                let mut var_durationSecs = <Option<f64>>::sse_decode(deserializer);
+                let mut var_point = <i32>::sse_decode(deserializer);
+                let mut var_iteration = <u32>::sse_decode(deserializer);
+                return crate::event::sequencer::InstructionProgressDetail::PolarAlignment {
+                    activity: var_activity,
+                    since_unix_ms: var_sinceUnixMs,
+                    duration_secs: var_durationSecs,
+                    point: var_point,
+                    iteration: var_iteration,
+                };
             }
             13 => {
-                return crate::event::sequencer::InstructionProgressDetail::FrameRejected;
+                return crate::event::sequencer::InstructionProgressDetail::FrameAccepted;
             }
             14 => {
-                return crate::event::sequencer::InstructionProgressDetail::Scheduler;
+                return crate::event::sequencer::InstructionProgressDetail::FrameRejected;
             }
             15 => {
-                return crate::event::sequencer::InstructionProgressDetail::IntegrationBudget;
+                return crate::event::sequencer::InstructionProgressDetail::Scheduler;
             }
             16 => {
-                return crate::event::sequencer::InstructionProgressDetail::PluginNode;
+                return crate::event::sequencer::InstructionProgressDetail::IntegrationBudget;
             }
             17 => {
-                return crate::event::sequencer::InstructionProgressDetail::PhotometryFrame;
+                return crate::event::sequencer::InstructionProgressDetail::PluginNode;
             }
             18 => {
-                return crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken;
+                return crate::event::sequencer::InstructionProgressDetail::PhotometryFrame;
             }
             19 => {
+                return crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken;
+            }
+            20 => {
                 return crate::event::sequencer::InstructionProgressDetail::PhotometrySummary;
             }
             _ => {
@@ -12980,10 +13181,12 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
             }
             8 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
-                let mut var_nodeType = <String>::sse_decode(deserializer);
+                let mut var_nodeName = <String>::sse_decode(deserializer);
+                let mut var_nodeType = <Option<String>>::sse_decode(deserializer);
                 let mut var_frameType = <Option<String>>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::NodeStarted {
                     node_id: var_nodeId,
+                    node_name: var_nodeName,
                     node_type: var_nodeType,
                     frame_type: var_frameType,
                 };
@@ -16319,8 +16522,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::frame_save::FitsWrit
             self.exposure_time.into_into_dart().into_dart(),
             self.frame_type.into_into_dart().into_dart(),
             self.filter.into_into_dart().into_dart(),
-            self.gain.into_into_dart().into_dart(),
-            self.offset.into_into_dart().into_dart(),
             self.bin_x.into_into_dart().into_dart(),
             self.bin_y.into_into_dart().into_dart(),
             self.telescope.into_into_dart().into_dart(),
@@ -16370,6 +16571,99 @@ impl flutter_rust_bridge::IntoIntoDart<crate::event::sequencer::FlipOutcome>
     for crate::event::sequencer::FlipOutcome
 {
     fn into_into_dart(self) -> crate::event::sequencer::FlipOutcome {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::event::sequencer::FlipReport {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::event::sequencer::FlipReport::Starting {
+                target_name,
+                from_pier_side,
+                hour_angle,
+            } => [
+                0.into_dart(),
+                target_name.into_into_dart().into_dart(),
+                from_pier_side.into_into_dart().into_dart(),
+                hour_angle.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::FlipReport::StepStarted {
+                step,
+                step_index,
+                total_steps,
+            } => [
+                1.into_dart(),
+                step.into_into_dart().into_dart(),
+                step_index.into_into_dart().into_dart(),
+                total_steps.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::FlipReport::StepCompleted {
+                step,
+                duration_secs,
+            } => [
+                2.into_dart(),
+                step.into_into_dart().into_dart(),
+                duration_secs.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::FlipReport::StepFailed { step, error } => [
+                3.into_dart(),
+                step.into_into_dart().into_dart(),
+                error.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::FlipReport::Progress { percent } => {
+                [4.into_dart(), percent.into_into_dart().into_dart()].into_dart()
+            }
+            crate::event::sequencer::FlipReport::RetryScheduled {
+                attempt,
+                max_attempts,
+                delay_secs,
+            } => [
+                5.into_dart(),
+                attempt.into_into_dart().into_dart(),
+                max_attempts.into_into_dart().into_dart(),
+                delay_secs.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::FlipReport::Completed {
+                new_pier_side,
+                duration_secs,
+            } => [
+                6.into_dart(),
+                new_pier_side.into_into_dart().into_dart(),
+                duration_secs.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::FlipReport::Failed {
+                error,
+                action_taken,
+            } => [
+                7.into_dart(),
+                error.into_into_dart().into_dart(),
+                action_taken.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::FlipReport::Aborted { reason } => {
+                [8.into_dart(), reason.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::event::sequencer::FlipReport
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::event::sequencer::FlipReport>
+    for crate::event::sequencer::FlipReport
+{
+    fn into_into_dart(self) -> crate::event::sequencer::FlipReport {
         self
     }
 }
@@ -16642,11 +16936,12 @@ impl flutter_rust_bridge::IntoDart for crate::guider::GuiderActivity {
             crate::guider::GuiderActivity::Calibrating => [3.into_dart()].into_dart(),
             crate::guider::GuiderActivity::Guiding => [4.into_dart()].into_dart(),
             crate::guider::GuiderActivity::Looping => [5.into_dart()].into_dart(),
-            crate::guider::GuiderActivity::Paused => [6.into_dart()].into_dart(),
-            crate::guider::GuiderActivity::Settling => [7.into_dart()].into_dart(),
-            crate::guider::GuiderActivity::LostLock => [8.into_dart()].into_dart(),
+            crate::guider::GuiderActivity::LoopingCameraLost => [6.into_dart()].into_dart(),
+            crate::guider::GuiderActivity::Paused => [7.into_dart()].into_dart(),
+            crate::guider::GuiderActivity::Settling => [8.into_dart()].into_dart(),
+            crate::guider::GuiderActivity::LostLock => [9.into_dart()].into_dart(),
             crate::guider::GuiderActivity::Unknown(field0) => {
-                [9.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+                [10.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -17122,32 +17417,47 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::InstructionProgr
                 unchanged.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::event::sequencer::InstructionProgressDetail::MeridianFlip { event_json } => {
-                [11.into_dart(), event_json.into_into_dart().into_dart()].into_dart()
+            crate::event::sequencer::InstructionProgressDetail::MeridianFlip { report } => {
+                [11.into_dart(), report.into_into_dart().into_dart()].into_dart()
             }
+            crate::event::sequencer::InstructionProgressDetail::PolarAlignment {
+                activity,
+                since_unix_ms,
+                duration_secs,
+                point,
+                iteration,
+            } => [
+                12.into_dart(),
+                activity.into_into_dart().into_dart(),
+                since_unix_ms.into_into_dart().into_dart(),
+                duration_secs.into_into_dart().into_dart(),
+                point.into_into_dart().into_dart(),
+                iteration.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             crate::event::sequencer::InstructionProgressDetail::FrameAccepted => {
-                [12.into_dart()].into_dart()
-            }
-            crate::event::sequencer::InstructionProgressDetail::FrameRejected => {
                 [13.into_dart()].into_dart()
             }
-            crate::event::sequencer::InstructionProgressDetail::Scheduler => {
+            crate::event::sequencer::InstructionProgressDetail::FrameRejected => {
                 [14.into_dart()].into_dart()
             }
-            crate::event::sequencer::InstructionProgressDetail::IntegrationBudget => {
+            crate::event::sequencer::InstructionProgressDetail::Scheduler => {
                 [15.into_dart()].into_dart()
             }
-            crate::event::sequencer::InstructionProgressDetail::PluginNode => {
+            crate::event::sequencer::InstructionProgressDetail::IntegrationBudget => {
                 [16.into_dart()].into_dart()
             }
-            crate::event::sequencer::InstructionProgressDetail::PhotometryFrame => {
+            crate::event::sequencer::InstructionProgressDetail::PluginNode => {
                 [17.into_dart()].into_dart()
             }
-            crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken => {
+            crate::event::sequencer::InstructionProgressDetail::PhotometryFrame => {
                 [18.into_dart()].into_dart()
             }
-            crate::event::sequencer::InstructionProgressDetail::PhotometrySummary => {
+            crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken => {
                 [19.into_dart()].into_dart()
+            }
+            crate::event::sequencer::InstructionProgressDetail::PhotometrySummary => {
+                [20.into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -18333,11 +18643,13 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             }
             crate::event::sequencer::SequencerEvent::NodeStarted {
                 node_id,
+                node_name,
                 node_type,
                 frame_type,
             } => [
                 8.into_dart(),
                 node_id.into_into_dart().into_dart(),
+                node_name.into_into_dart().into_dart(),
                 node_type.into_into_dart().into_dart(),
                 frame_type.into_into_dart().into_dart(),
             ]
@@ -21018,8 +21330,6 @@ impl SseEncode for crate::api::imaging::frame_save::FitsWriteHeader {
         <f64>::sse_encode(self.exposure_time, serializer);
         <String>::sse_encode(self.frame_type, serializer);
         <Option<String>>::sse_encode(self.filter, serializer);
-        <Option<i32>>::sse_encode(self.gain, serializer);
-        <Option<i32>>::sse_encode(self.offset, serializer);
         <i32>::sse_encode(self.bin_x, serializer);
         <i32>::sse_encode(self.bin_y, serializer);
         <Option<String>>::sse_encode(self.telescope, serializer);
@@ -21052,6 +21362,84 @@ impl SseEncode for crate::event::sequencer::FlipOutcome {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::event::sequencer::FlipReport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::event::sequencer::FlipReport::Starting {
+                target_name,
+                from_pier_side,
+                hour_angle,
+            } => {
+                <i32>::sse_encode(0, serializer);
+                <String>::sse_encode(target_name, serializer);
+                <crate::device::PierSide>::sse_encode(from_pier_side, serializer);
+                <f64>::sse_encode(hour_angle, serializer);
+            }
+            crate::event::sequencer::FlipReport::StepStarted {
+                step,
+                step_index,
+                total_steps,
+            } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(step, serializer);
+                <u8>::sse_encode(step_index, serializer);
+                <u8>::sse_encode(total_steps, serializer);
+            }
+            crate::event::sequencer::FlipReport::StepCompleted {
+                step,
+                duration_secs,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(step, serializer);
+                <Option<f64>>::sse_encode(duration_secs, serializer);
+            }
+            crate::event::sequencer::FlipReport::StepFailed { step, error } => {
+                <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(step, serializer);
+                <String>::sse_encode(error, serializer);
+            }
+            crate::event::sequencer::FlipReport::Progress { percent } => {
+                <i32>::sse_encode(4, serializer);
+                <u8>::sse_encode(percent, serializer);
+            }
+            crate::event::sequencer::FlipReport::RetryScheduled {
+                attempt,
+                max_attempts,
+                delay_secs,
+            } => {
+                <i32>::sse_encode(5, serializer);
+                <u8>::sse_encode(attempt, serializer);
+                <u8>::sse_encode(max_attempts, serializer);
+                <f64>::sse_encode(delay_secs, serializer);
+            }
+            crate::event::sequencer::FlipReport::Completed {
+                new_pier_side,
+                duration_secs,
+            } => {
+                <i32>::sse_encode(6, serializer);
+                <crate::device::PierSide>::sse_encode(new_pier_side, serializer);
+                <f64>::sse_encode(duration_secs, serializer);
+            }
+            crate::event::sequencer::FlipReport::Failed {
+                error,
+                action_taken,
+            } => {
+                <i32>::sse_encode(7, serializer);
+                <String>::sse_encode(error, serializer);
+                <String>::sse_encode(action_taken, serializer);
+            }
+            crate::event::sequencer::FlipReport::Aborted { reason } => {
+                <i32>::sse_encode(8, serializer);
+                <String>::sse_encode(reason, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -21220,17 +21608,20 @@ impl SseEncode for crate::guider::GuiderActivity {
             crate::guider::GuiderActivity::Looping => {
                 <i32>::sse_encode(5, serializer);
             }
-            crate::guider::GuiderActivity::Paused => {
+            crate::guider::GuiderActivity::LoopingCameraLost => {
                 <i32>::sse_encode(6, serializer);
             }
-            crate::guider::GuiderActivity::Settling => {
+            crate::guider::GuiderActivity::Paused => {
                 <i32>::sse_encode(7, serializer);
             }
-            crate::guider::GuiderActivity::LostLock => {
+            crate::guider::GuiderActivity::Settling => {
                 <i32>::sse_encode(8, serializer);
             }
-            crate::guider::GuiderActivity::Unknown(field0) => {
+            crate::guider::GuiderActivity::LostLock => {
                 <i32>::sse_encode(9, serializer);
+            }
+            crate::guider::GuiderActivity::Unknown(field0) => {
+                <i32>::sse_encode(10, serializer);
                 <String>::sse_encode(field0, serializer);
             }
             _ => {
@@ -21665,33 +22056,49 @@ impl SseEncode for crate::event::sequencer::InstructionProgressDetail {
                 <String>::sse_encode(reason, serializer);
                 <bool>::sse_encode(unchanged, serializer);
             }
-            crate::event::sequencer::InstructionProgressDetail::MeridianFlip { event_json } => {
+            crate::event::sequencer::InstructionProgressDetail::MeridianFlip { report } => {
                 <i32>::sse_encode(11, serializer);
-                <String>::sse_encode(event_json, serializer);
+                <crate::event::sequencer::FlipReport>::sse_encode(report, serializer);
+            }
+            crate::event::sequencer::InstructionProgressDetail::PolarAlignment {
+                activity,
+                since_unix_ms,
+                duration_secs,
+                point,
+                iteration,
+            } => {
+                <i32>::sse_encode(12, serializer);
+                <Option<crate::event::imaging::PolarAlignActivity>>::sse_encode(
+                    activity, serializer,
+                );
+                <i64>::sse_encode(since_unix_ms, serializer);
+                <Option<f64>>::sse_encode(duration_secs, serializer);
+                <i32>::sse_encode(point, serializer);
+                <u32>::sse_encode(iteration, serializer);
             }
             crate::event::sequencer::InstructionProgressDetail::FrameAccepted => {
-                <i32>::sse_encode(12, serializer);
-            }
-            crate::event::sequencer::InstructionProgressDetail::FrameRejected => {
                 <i32>::sse_encode(13, serializer);
             }
-            crate::event::sequencer::InstructionProgressDetail::Scheduler => {
+            crate::event::sequencer::InstructionProgressDetail::FrameRejected => {
                 <i32>::sse_encode(14, serializer);
             }
-            crate::event::sequencer::InstructionProgressDetail::IntegrationBudget => {
+            crate::event::sequencer::InstructionProgressDetail::Scheduler => {
                 <i32>::sse_encode(15, serializer);
             }
-            crate::event::sequencer::InstructionProgressDetail::PluginNode => {
+            crate::event::sequencer::InstructionProgressDetail::IntegrationBudget => {
                 <i32>::sse_encode(16, serializer);
             }
-            crate::event::sequencer::InstructionProgressDetail::PhotometryFrame => {
+            crate::event::sequencer::InstructionProgressDetail::PluginNode => {
                 <i32>::sse_encode(17, serializer);
             }
-            crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken => {
+            crate::event::sequencer::InstructionProgressDetail::PhotometryFrame => {
                 <i32>::sse_encode(18, serializer);
             }
-            crate::event::sequencer::InstructionProgressDetail::PhotometrySummary => {
+            crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken => {
                 <i32>::sse_encode(19, serializer);
+            }
+            crate::event::sequencer::InstructionProgressDetail::PhotometrySummary => {
+                <i32>::sse_encode(20, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -23177,12 +23584,14 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
             }
             crate::event::sequencer::SequencerEvent::NodeStarted {
                 node_id,
+                node_name,
                 node_type,
                 frame_type,
             } => {
                 <i32>::sse_encode(8, serializer);
                 <String>::sse_encode(node_id, serializer);
-                <String>::sse_encode(node_type, serializer);
+                <String>::sse_encode(node_name, serializer);
+                <Option<String>>::sse_encode(node_type, serializer);
                 <Option<String>>::sse_encode(frame_type, serializer);
             }
             crate::event::sequencer::SequencerEvent::NodeCompleted { node_id, status } => {
@@ -24935,6 +25344,13 @@ mod io {
             CstDecode::<crate::api::imaging::frame_save::FitsWriteHeader>::cst_decode(*wrap).into()
         }
     }
+    impl CstDecode<crate::event::sequencer::FlipReport> for *mut wire_cst_flip_report {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::event::sequencer::FlipReport {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::event::sequencer::FlipReport>::cst_decode(*wrap).into()
+        }
+    }
     impl CstDecode<crate::device_capabilities::types::FocuserCapabilities>
         for *mut wire_cst_focuser_capabilities
     {
@@ -26003,8 +26419,6 @@ mod io {
                 exposure_time: self.exposure_time.cst_decode(),
                 frame_type: self.frame_type.cst_decode(),
                 filter: self.filter.cst_decode(),
-                gain: self.gain.cst_decode(),
-                offset: self.offset.cst_decode(),
                 bin_x: self.bin_x.cst_decode(),
                 bin_y: self.bin_y.cst_decode(),
                 telescope: self.telescope.cst_decode(),
@@ -26019,6 +26433,78 @@ mod io {
                 focuser_id: self.focuser_id.cst_decode(),
                 filter_wheel_id: self.filter_wheel_id.cst_decode(),
                 rotator_id: self.rotator_id.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::event::sequencer::FlipReport> for wire_cst_flip_report {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::event::sequencer::FlipReport {
+            match self.tag {
+                0 => {
+                    let ans = unsafe { self.kind.Starting };
+                    crate::event::sequencer::FlipReport::Starting {
+                        target_name: ans.target_name.cst_decode(),
+                        from_pier_side: ans.from_pier_side.cst_decode(),
+                        hour_angle: ans.hour_angle.cst_decode(),
+                    }
+                }
+                1 => {
+                    let ans = unsafe { self.kind.StepStarted };
+                    crate::event::sequencer::FlipReport::StepStarted {
+                        step: ans.step.cst_decode(),
+                        step_index: ans.step_index.cst_decode(),
+                        total_steps: ans.total_steps.cst_decode(),
+                    }
+                }
+                2 => {
+                    let ans = unsafe { self.kind.StepCompleted };
+                    crate::event::sequencer::FlipReport::StepCompleted {
+                        step: ans.step.cst_decode(),
+                        duration_secs: ans.duration_secs.cst_decode(),
+                    }
+                }
+                3 => {
+                    let ans = unsafe { self.kind.StepFailed };
+                    crate::event::sequencer::FlipReport::StepFailed {
+                        step: ans.step.cst_decode(),
+                        error: ans.error.cst_decode(),
+                    }
+                }
+                4 => {
+                    let ans = unsafe { self.kind.Progress };
+                    crate::event::sequencer::FlipReport::Progress {
+                        percent: ans.percent.cst_decode(),
+                    }
+                }
+                5 => {
+                    let ans = unsafe { self.kind.RetryScheduled };
+                    crate::event::sequencer::FlipReport::RetryScheduled {
+                        attempt: ans.attempt.cst_decode(),
+                        max_attempts: ans.max_attempts.cst_decode(),
+                        delay_secs: ans.delay_secs.cst_decode(),
+                    }
+                }
+                6 => {
+                    let ans = unsafe { self.kind.Completed };
+                    crate::event::sequencer::FlipReport::Completed {
+                        new_pier_side: ans.new_pier_side.cst_decode(),
+                        duration_secs: ans.duration_secs.cst_decode(),
+                    }
+                }
+                7 => {
+                    let ans = unsafe { self.kind.Failed };
+                    crate::event::sequencer::FlipReport::Failed {
+                        error: ans.error.cst_decode(),
+                        action_taken: ans.action_taken.cst_decode(),
+                    }
+                }
+                8 => {
+                    let ans = unsafe { self.kind.Aborted };
+                    crate::event::sequencer::FlipReport::Aborted {
+                        reason: ans.reason.cst_decode(),
+                    }
+                }
+                _ => unreachable!(),
             }
         }
     }
@@ -26166,10 +26652,11 @@ mod io {
                 3 => crate::guider::GuiderActivity::Calibrating,
                 4 => crate::guider::GuiderActivity::Guiding,
                 5 => crate::guider::GuiderActivity::Looping,
-                6 => crate::guider::GuiderActivity::Paused,
-                7 => crate::guider::GuiderActivity::Settling,
-                8 => crate::guider::GuiderActivity::LostLock,
-                9 => {
+                6 => crate::guider::GuiderActivity::LoopingCameraLost,
+                7 => crate::guider::GuiderActivity::Paused,
+                8 => crate::guider::GuiderActivity::Settling,
+                9 => crate::guider::GuiderActivity::LostLock,
+                10 => {
                     let ans = unsafe { self.kind.Unknown };
                     crate::guider::GuiderActivity::Unknown(ans.field0.cst_decode())
                 }
@@ -26512,17 +26999,27 @@ mod io {
                 11 => {
                     let ans = unsafe { self.kind.MeridianFlip };
                     crate::event::sequencer::InstructionProgressDetail::MeridianFlip {
-                        event_json: ans.event_json.cst_decode(),
+                        report: ans.report.cst_decode(),
                     }
                 }
-                12 => crate::event::sequencer::InstructionProgressDetail::FrameAccepted,
-                13 => crate::event::sequencer::InstructionProgressDetail::FrameRejected,
-                14 => crate::event::sequencer::InstructionProgressDetail::Scheduler,
-                15 => crate::event::sequencer::InstructionProgressDetail::IntegrationBudget,
-                16 => crate::event::sequencer::InstructionProgressDetail::PluginNode,
-                17 => crate::event::sequencer::InstructionProgressDetail::PhotometryFrame,
-                18 => crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken,
-                19 => crate::event::sequencer::InstructionProgressDetail::PhotometrySummary,
+                12 => {
+                    let ans = unsafe { self.kind.PolarAlignment };
+                    crate::event::sequencer::InstructionProgressDetail::PolarAlignment {
+                        activity: ans.activity.cst_decode(),
+                        since_unix_ms: ans.since_unix_ms.cst_decode(),
+                        duration_secs: ans.duration_secs.cst_decode(),
+                        point: ans.point.cst_decode(),
+                        iteration: ans.iteration.cst_decode(),
+                    }
+                }
+                13 => crate::event::sequencer::InstructionProgressDetail::FrameAccepted,
+                14 => crate::event::sequencer::InstructionProgressDetail::FrameRejected,
+                15 => crate::event::sequencer::InstructionProgressDetail::Scheduler,
+                16 => crate::event::sequencer::InstructionProgressDetail::IntegrationBudget,
+                17 => crate::event::sequencer::InstructionProgressDetail::PluginNode,
+                18 => crate::event::sequencer::InstructionProgressDetail::PhotometryFrame,
+                19 => crate::event::sequencer::InstructionProgressDetail::PhotometryCadenceBroken,
+                20 => crate::event::sequencer::InstructionProgressDetail::PhotometrySummary,
                 _ => unreachable!(),
             }
         }
@@ -27675,6 +28172,7 @@ mod io {
                     let ans = unsafe { self.kind.NodeStarted };
                     crate::event::sequencer::SequencerEvent::NodeStarted {
                         node_id: ans.node_id.cst_decode(),
+                        node_name: ans.node_name.cst_decode(),
                         node_type: ans.node_type.cst_decode(),
                         frame_type: ans.frame_type.cst_decode(),
                     }
@@ -29374,8 +29872,6 @@ mod io {
                 exposure_time: Default::default(),
                 frame_type: core::ptr::null_mut(),
                 filter: core::ptr::null_mut(),
-                gain: core::ptr::null_mut(),
-                offset: core::ptr::null_mut(),
                 bin_x: Default::default(),
                 bin_y: Default::default(),
                 telescope: core::ptr::null_mut(),
@@ -29394,6 +29890,19 @@ mod io {
         }
     }
     impl Default for wire_cst_fits_write_header {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_flip_report {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                tag: -1,
+                kind: FlipReportKind { nil__: () },
+            }
+        }
+    }
+    impl Default for wire_cst_flip_report {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -31621,6 +32130,42 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change(
+        current_secs: f64,
+        next_secs: f64,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change_impl(
+            current_secs,
+            next_secs,
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_first_exposure(
+        min_secs: f64,
+        max_secs: f64,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__imaging__flat_search__api_flat_first_exposure_impl(min_secs, max_secs)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_next_exposure(
+        current_secs: f64,
+        adu: f64,
+        target_adu: f64,
+        min_secs: f64,
+        max_secs: f64,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__imaging__flat_search__api_flat_next_exposure_impl(
+            current_secs,
+            adu,
+            target_adu,
+            min_secs,
+            max_secs,
+        )
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__devices__focuser__api_focuser_halt(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
@@ -32331,6 +32876,15 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done(
+        port_: i64,
+    ) {
+        wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done_impl(
+            port_,
+        )
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_post_session_cancel(
         port_: i64,
         args_json: *mut wire_cst_list_prim_u_8_strict,
@@ -32959,6 +33513,17 @@ mod io {
     ) {
         wire__crate__api__sequencer__runtime_config__api_sequencer_update_sky_brightness_impl(
             port_, mag,
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency(
+        port_: i64,
+        transparency: *mut f64,
+    ) {
+        wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency_impl(
+            port_,
+            transparency,
         )
     }
 
@@ -33723,6 +34288,14 @@ mod io {
     ) -> *mut wire_cst_fits_write_header {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
             wire_cst_fits_write_header::new_with_null_ptr(),
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_flip_report(
+    ) -> *mut wire_cst_flip_report {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(
+            wire_cst_flip_report::new_with_null_ptr(),
         )
     }
 
@@ -35768,8 +36341,6 @@ mod io {
         exposure_time: f64,
         frame_type: *mut wire_cst_list_prim_u_8_strict,
         filter: *mut wire_cst_list_prim_u_8_strict,
-        gain: *mut i32,
-        offset: *mut i32,
         bin_x: i32,
         bin_y: i32,
         telescope: *mut wire_cst_list_prim_u_8_strict,
@@ -35784,6 +36355,81 @@ mod io {
         focuser_id: *mut wire_cst_list_prim_u_8_strict,
         filter_wheel_id: *mut wire_cst_list_prim_u_8_strict,
         rotator_id: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_flip_report {
+        tag: i32,
+        kind: FlipReportKind,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub union FlipReportKind {
+        Starting: wire_cst_FlipReport_Starting,
+        StepStarted: wire_cst_FlipReport_StepStarted,
+        StepCompleted: wire_cst_FlipReport_StepCompleted,
+        StepFailed: wire_cst_FlipReport_StepFailed,
+        Progress: wire_cst_FlipReport_Progress,
+        RetryScheduled: wire_cst_FlipReport_RetryScheduled,
+        Completed: wire_cst_FlipReport_Completed,
+        Failed: wire_cst_FlipReport_Failed,
+        Aborted: wire_cst_FlipReport_Aborted,
+        nil__: (),
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_Starting {
+        target_name: *mut wire_cst_list_prim_u_8_strict,
+        from_pier_side: i32,
+        hour_angle: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_StepStarted {
+        step: *mut wire_cst_list_prim_u_8_strict,
+        step_index: u8,
+        total_steps: u8,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_StepCompleted {
+        step: *mut wire_cst_list_prim_u_8_strict,
+        duration_secs: *mut f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_StepFailed {
+        step: *mut wire_cst_list_prim_u_8_strict,
+        error: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_Progress {
+        percent: u8,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_RetryScheduled {
+        attempt: u8,
+        max_attempts: u8,
+        delay_secs: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_Completed {
+        new_pier_side: i32,
+        duration_secs: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_Failed {
+        error: *mut wire_cst_list_prim_u_8_strict,
+        action_taken: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_FlipReport_Aborted {
+        reason: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -36142,6 +36788,7 @@ mod io {
         SmartExposure: wire_cst_InstructionProgressDetail_SmartExposure,
         ExposureAdjusted: wire_cst_InstructionProgressDetail_ExposureAdjusted,
         MeridianFlip: wire_cst_InstructionProgressDetail_MeridianFlip,
+        PolarAlignment: wire_cst_InstructionProgressDetail_PolarAlignment,
         nil__: (),
     }
     #[repr(C)]
@@ -36226,7 +36873,16 @@ mod io {
     #[repr(C)]
     #[derive(Clone, Copy)]
     pub struct wire_cst_InstructionProgressDetail_MeridianFlip {
-        event_json: *mut wire_cst_list_prim_u_8_strict,
+        report: *mut wire_cst_flip_report,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_InstructionProgressDetail_PolarAlignment {
+        activity: *mut i32,
+        since_unix_ms: i64,
+        duration_secs: *mut f64,
+        point: i32,
+        iteration: u32,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -37081,6 +37737,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_SequencerEvent_NodeStarted {
         node_id: *mut wire_cst_list_prim_u_8_strict,
+        node_name: *mut wire_cst_list_prim_u_8_strict,
         node_type: *mut wire_cst_list_prim_u_8_strict,
         frame_type: *mut wire_cst_list_prim_u_8_strict,
     }

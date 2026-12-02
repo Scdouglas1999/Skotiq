@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/night_header_provider.dart';
@@ -14,6 +12,7 @@ import 'package:skotiq_core/services.dart';
 import 'scope_panel_test_support.dart' show PanelMountNotifier, kTrackingMount;
 import 'package:skotiq_bridge/events.dart'
     show
+        FlipReport,
         InstructionProgressDetail,
         InstructionProgressDetail_Autofocus,
         InstructionProgressDetail_Center,
@@ -304,14 +303,12 @@ void main() {
     progress.updateNodeStructuredProgress(
         'trigger:flip',
         50,
-        InstructionProgressDetail.meridianFlip(
-            eventJson: jsonEncode(const {
-          'StepStarted': {
-            'step': 'VerifyingPierSide',
-            'step_index': 3,
-            'total_steps': 9,
-          },
-        })));
+        const InstructionProgressDetail.meridianFlip(
+            report: FlipReport.stepStarted(
+          step: 'VerifyingPierSide',
+          stepIndex: 3,
+          totalSteps: 9,
+        )));
     progress.updateNodeProgress('trigger:flip', 50, 'Meridian flip');
     final vm = container.read(nightActivityProvider);
     expect(vm.kind, NightActivityKind.flip);

@@ -30,7 +30,11 @@ bridge.SkotiqEvent _runStarted(DateTime at) => _event(
 );
 
 bridge.SkotiqEvent _nodeStarted(String nodeId, DateTime at) => _event(
-  bridge.SequencerEvent.nodeStarted(nodeId: nodeId, nodeType: 'Delay'),
+  bridge.SequencerEvent.nodeStarted(
+    nodeId: nodeId,
+    nodeName: 'Wait',
+    nodeType: 'Delay',
+  ),
   at,
 );
 

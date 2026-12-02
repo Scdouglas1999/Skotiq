@@ -16,6 +16,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<void> apiStopPolarAlignment() => RustLib.instance.api
     .crateApiPolarAlignmentEntrypointsApiStopPolarAlignment();
 
+/// The operator has turned the mount by hand for a three-point run with
+/// manual rotation: the run goes on to the next point without waiting out
+/// the rest of the rotation's time.
+Future<void> apiPolarAlignmentRotationDone() => RustLib.instance.api
+    .crateApiPolarAlignmentEntrypointsApiPolarAlignmentRotationDone();
+
 /// Start all-sky polar alignment.
 ///
 /// Unlike TPPA this routine does not require the celestial pole region to

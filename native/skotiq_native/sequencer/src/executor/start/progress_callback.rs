@@ -16,6 +16,7 @@ pub(super) struct ProgressCallbackArgs {
     pub node_frame_progress: Arc<StdRwLock<HashMap<NodeId, u32>>>,
     pub node_integration_credited: Arc<StdRwLock<HashMap<NodeId, f64>>>,
     pub node_names: Arc<StdRwLock<HashMap<NodeId, String>>>,
+    pub node_types: Arc<HashMap<NodeId, &'static str>>,
     pub run_state: RunCell,
     pub start_time: std::time::Instant,
     pub started_nodes: Arc<StdRwLock<std::collections::HashSet<NodeId>>>,
@@ -30,6 +31,7 @@ pub(super) fn build_progress_callback(
         node_frame_progress,
         node_integration_credited,
         node_names,
+        node_types,
         run_state,
         start_time,
         started_nodes,
@@ -119,6 +121,7 @@ pub(super) fn build_progress_callback(
                     let _ = event_tx_clone.send(ExecutorEvent::NodeStarted {
                         id: update.node_id.clone(),
                         name: node_name,
+                        node_type: node_types.get(&update.node_id).map(|kind| kind.to_string()),
                         frame_type: exposure_node_metadata
                             .get(&update.node_id)
                             .map(|plan| plan.frame_type),
@@ -405,6 +408,7 @@ mod tests {
             node_frame_progress: Arc::new(StdRwLock::new(HashMap::new())),
             node_integration_credited: Arc::new(StdRwLock::new(HashMap::new())),
             node_names: Arc::new(StdRwLock::new(HashMap::new())),
+            node_types: Arc::new(HashMap::from([("node-1".to_string(), "TakeExposure")])),
             run_state: RunCell::new(tx),
             start_time: std::time::Instant::now(),
             started_nodes: started_nodes.clone(),
@@ -419,6 +423,29 @@ mod tests {
             out.push(ev);
         }
         out
+    }
+
+    #[test]
+    fn a_started_node_names_its_type() {
+        let (cb, mut rx, _started) = callback_with_channel();
+
+        cb(ProgressUpdate::node_entry("node-1".to_string(), "Lights"));
+        cb(ProgressUpdate::node_entry("ad-hoc".to_string(), "Flip"));
+
+        let types: Vec<_> = drain(&mut rx)
+            .into_iter()
+            .filter_map(|e| match e {
+                ExecutorEvent::NodeStarted { id, node_type, .. } => Some((id, node_type)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            types,
+            [
+                ("node-1".to_string(), Some("TakeExposure".to_string())),
+                ("ad-hoc".to_string(), None),
+            ]
+        );
     }
 
     /// The regression this pins: a node that reports a terminal status must

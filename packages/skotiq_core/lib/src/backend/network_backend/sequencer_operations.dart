@@ -345,6 +345,11 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     );
   }
 
+  /// The host's trigger reads the transparency the host measures from its
+  /// own frames; a remote client has no measurement of its own to send.
+  @override
+  Future<void> sequencerUpdateTransparency(double? fraction) async {}
+
   @override
   Future<AdaptiveSwapSnapshot?> sequencerGetAdaptiveSwapSnapshot() async {
     return adaptiveSwapFromWire(await _get(SequencerApi.getAdaptiveSwap));

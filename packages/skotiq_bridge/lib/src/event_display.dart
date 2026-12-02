@@ -528,7 +528,7 @@ String _sequencerDetail(SequencerEvent v) {
     SequencerEvent_Stopped() => '',
     SequencerEvent_Completed() => '',
     SequencerEvent_Failed(error: final e) => e,
-    SequencerEvent_NodeStarted(nodeType: final t) => t,
+    SequencerEvent_NodeStarted(:final nodeName) => nodeName,
     SequencerEvent_NodeCompleted(status: final s) => s,
     SequencerEvent_Progress(current: final c, total: final t) => '$c / $t',
     SequencerEvent_TargetChanged(targetName: final n) => n,

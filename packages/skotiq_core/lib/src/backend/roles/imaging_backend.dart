@@ -128,6 +128,11 @@ abstract class ImagingBackend implements BackendRole {
 
   Future<void> stopPolarAlignment();
 
+  /// The operator has turned the mount by hand for a three-point run with
+  /// manual rotation: the run measures the next point now instead of waiting
+  /// out the rest of the rotation's time.
+  Future<void> polarAlignmentRotationDone();
+
   /// Start all-sky (Sharpcap-style) polar alignment.
   ///
   /// Unlike TPPA, this routine works from any direction in the sky. It

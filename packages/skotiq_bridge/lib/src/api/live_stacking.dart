@@ -290,8 +290,9 @@ class ApiLiveStackingConfig {
   final double starDetectionMinSnr;
   final SensorMode sensorMode;
 
-  /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`,
-  /// case-insensitive).
+  /// Explicit color filter array override: a Bayer pattern
+  /// (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`, case-insensitive) or a 36-letter
+  /// X-Trans cell.
   final String? bayerPattern;
   final DebayerAlgorithm demosaicQuality;
 

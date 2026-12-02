@@ -6,7 +6,7 @@
 
 import 'package:skotiq_remote_protocol/codec.dart';
 
-import '../device.dart' show FrameType;
+import '../device.dart' show FrameType, PierSide;
 import '../event.dart';
 import 'event_wire_custom.dart';
 
@@ -829,6 +829,7 @@ WireEvent _encodeSequencerEvent(SequencerEvent event) => switch (event) {
     'NodeStarted',
     <String, Object?>{
       'node_id': event.nodeId,
+      'node_name': event.nodeName,
       'node_type': event.nodeType,
       'frame_type': event.frameType,
     },
@@ -1109,7 +1110,8 @@ SequencerEvent? _decodeSequencerEvent(
     case 'NodeStarted':
       return SequencerEvent.nodeStarted(
         nodeId: wireString(d, 'node_id'),
-        nodeType: wireString(d, 'node_type'),
+        nodeName: wireString(d, 'node_name'),
+        nodeType: wireOptString(d, 'node_type'),
         frameType: wireOptString(d, 'frame_type'),
       );
     case 'NodeCompleted':
@@ -1799,7 +1801,19 @@ Map<String, Object?> encodeInstructionProgressDetail(
   },
   InstructionProgressDetail_MeridianFlip() => {
     'kind': 'MeridianFlip',
-    ...<String, Object?>{'event_json': value.eventJson},
+    ...<String, Object?>{'report': encodeFlipReport(value.report)},
+  },
+  InstructionProgressDetail_PolarAlignment() => {
+    'kind': 'PolarAlignment',
+    ...<String, Object?>{
+      'activity': value.activity == null
+          ? null
+          : encodePolarAlignActivity(value.activity!),
+      'since_unix_ms': value.sinceUnixMs,
+      'duration_secs': value.durationSecs,
+      'point': value.point,
+      'iteration': value.iteration,
+    },
   },
   InstructionProgressDetail_FrameAccepted() => const {'kind': 'FrameAccepted'},
   InstructionProgressDetail_FrameRejected() => const {'kind': 'FrameRejected'},
@@ -1896,7 +1910,15 @@ InstructionProgressDetail decodeInstructionProgressDetail(
       );
     case 'MeridianFlip':
       return InstructionProgressDetail.meridianFlip(
-        eventJson: wireString(d, 'event_json'),
+        report: decodeFlipReport(wireMap(d['report'])),
+      );
+    case 'PolarAlignment':
+      return InstructionProgressDetail.polarAlignment(
+        activity: decodePolarAlignActivity(d['activity']),
+        sinceUnixMs: wireInt(d, 'since_unix_ms'),
+        durationSecs: wireOptDouble(d, 'duration_secs'),
+        point: wireInt(d, 'point'),
+        iteration: wireInt(d, 'iteration'),
       );
     case 'FrameAccepted':
       return const InstructionProgressDetail.frameAccepted();
@@ -1916,6 +1938,120 @@ InstructionProgressDetail decodeInstructionProgressDetail(
       return const InstructionProgressDetail.photometrySummary();
   }
   throw FormatException('No InstructionProgressDetail of kind ${d['kind']}');
+}
+
+Map<String, Object?> encodeFlipReport(FlipReport value) => switch (value) {
+  FlipReport_Starting() => {
+    'kind': 'Starting',
+    ...<String, Object?>{
+      'target_name': value.targetName,
+      'from_pier_side': encodePierSide(value.fromPierSide),
+      'hour_angle': value.hourAngle,
+    },
+  },
+  FlipReport_StepStarted() => {
+    'kind': 'StepStarted',
+    ...<String, Object?>{
+      'step': value.step,
+      'step_index': value.stepIndex,
+      'total_steps': value.totalSteps,
+    },
+  },
+  FlipReport_StepCompleted() => {
+    'kind': 'StepCompleted',
+    ...<String, Object?>{
+      'step': value.step,
+      'duration_secs': value.durationSecs,
+    },
+  },
+  FlipReport_StepFailed() => {
+    'kind': 'StepFailed',
+    ...<String, Object?>{'step': value.step, 'error': value.error},
+  },
+  FlipReport_Progress() => {
+    'kind': 'Progress',
+    ...<String, Object?>{'percent': value.percent},
+  },
+  FlipReport_RetryScheduled() => {
+    'kind': 'RetryScheduled',
+    ...<String, Object?>{
+      'attempt': value.attempt,
+      'max_attempts': value.maxAttempts,
+      'delay_secs': value.delaySecs,
+    },
+  },
+  FlipReport_Completed() => {
+    'kind': 'Completed',
+    ...<String, Object?>{
+      'new_pier_side': encodePierSide(value.newPierSide),
+      'duration_secs': value.durationSecs,
+    },
+  },
+  FlipReport_Failed() => {
+    'kind': 'Failed',
+    ...<String, Object?>{
+      'error': value.error,
+      'action_taken': value.actionTaken,
+    },
+  },
+  FlipReport_Aborted() => {
+    'kind': 'Aborted',
+    ...<String, Object?>{'reason': value.reason},
+  },
+};
+
+FlipReport decodeFlipReport(Map<String, Object?> d) {
+  switch (d['kind']) {
+    case 'Starting':
+      return FlipReport.starting(
+        targetName: wireString(d, 'target_name'),
+        fromPierSide: wireRequired(
+          decodePierSide(d['from_pier_side']),
+          'from_pier_side',
+        ),
+        hourAngle: wireDouble(d, 'hour_angle'),
+      );
+    case 'StepStarted':
+      return FlipReport.stepStarted(
+        step: wireString(d, 'step'),
+        stepIndex: wireInt(d, 'step_index'),
+        totalSteps: wireInt(d, 'total_steps'),
+      );
+    case 'StepCompleted':
+      return FlipReport.stepCompleted(
+        step: wireString(d, 'step'),
+        durationSecs: wireOptDouble(d, 'duration_secs'),
+      );
+    case 'StepFailed':
+      return FlipReport.stepFailed(
+        step: wireString(d, 'step'),
+        error: wireString(d, 'error'),
+      );
+    case 'Progress':
+      return FlipReport.progress(percent: wireInt(d, 'percent'));
+    case 'RetryScheduled':
+      return FlipReport.retryScheduled(
+        attempt: wireInt(d, 'attempt'),
+        maxAttempts: wireInt(d, 'max_attempts'),
+        delaySecs: wireDouble(d, 'delay_secs'),
+      );
+    case 'Completed':
+      return FlipReport.completed(
+        newPierSide: wireRequired(
+          decodePierSide(d['new_pier_side']),
+          'new_pier_side',
+        ),
+        durationSecs: wireDouble(d, 'duration_secs'),
+      );
+    case 'Failed':
+      return FlipReport.failed(
+        error: wireString(d, 'error'),
+        actionTaken: wireString(d, 'action_taken'),
+      );
+    case 'Aborted':
+      return FlipReport.aborted(reason: wireString(d, 'reason'));
+  }
+  throw FormatException('No FlipReport of kind ${d['kind']}');
 }
 
 String encodeFlipOutcome(FlipOutcome value) => switch (value) {
@@ -1966,6 +2102,19 @@ HeartbeatStatus? decodeHeartbeatStatus(Object? raw) => switch (raw) {
   'disconnected' => HeartbeatStatus.disconnected,
   'reconnecting' => HeartbeatStatus.reconnecting,
   'reconnected' => HeartbeatStatus.reconnected,
+  _ => null,
+};
+
+String encodePierSide(PierSide value) => switch (value) {
+  PierSide.east => 'east',
+  PierSide.west => 'west',
+  PierSide.unknown => 'unknown',
+};
+
+PierSide? decodePierSide(Object? raw) => switch (raw) {
+  'east' => PierSide.east,
+  'west' => PierSide.west,
+  'unknown' => PierSide.unknown,
   _ => null,
 };
 

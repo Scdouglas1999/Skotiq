@@ -168,7 +168,8 @@ sk.SkotiqEvent nodeEvent(
     category: sk.EventCategory.sequencer,
     payload: sk.EventPayload.sequencer(
       completedStatus == null
-          ? sk.SequencerEvent.nodeStarted(nodeId: nodeId, nodeType: 'x')
+          ? sk.SequencerEvent.nodeStarted(
+              nodeId: nodeId, nodeName: 'x', nodeType: 'x')
           : sk.SequencerEvent.nodeCompleted(
               nodeId: nodeId,
               status: completedStatus,

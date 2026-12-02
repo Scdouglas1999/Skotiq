@@ -208,6 +208,16 @@ Future<void> apiSequencerUpdateConditionsScore({
       generatedUnixSecs: generatedUnixSecs,
     );
 
+/// Push the latest sky transparency, as a fraction of the clear sky
+/// (1.0 = clear), to the executor: what the Transparency Dropped trigger
+/// judges. `None` when there is no reading.
+Future<void> apiSequencerUpdateTransparency({double? transparency}) => RustLib
+    .instance
+    .api
+    .crateApiSequencerRuntimeConfigApiSequencerUpdateTransparency(
+      transparency: transparency,
+    );
+
 /// JSON-serialized snapshot of the live conditions score + adaptive
 /// swap accounting (last swap timestamp, current tier, hysteresis
 /// countdown info) for the Run Dashboard "Adaptive Conditions" panel.

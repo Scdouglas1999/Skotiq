@@ -26,7 +26,7 @@ pub use motion::{
     POLE_REGION_OFFSET_DEG, POLE_SLEW_SETTLE_SECS, POLE_SLEW_TIMEOUT_SECS,
 };
 pub(crate) use preview::FramePreview;
-pub use run::perform_polar_alignment;
+pub use run::{manual_rotation_done, perform_polar_alignment};
 pub use solve::{
     adjustment_binning, adjustment_solve_hint, polar_solve_downsample, polar_solve_hint_from_mount,
     ADJUSTMENT_SOLVE_SEARCH_RADIUS_DEG, ASTAP_MAX_SEARCH_RADIUS_DEG,

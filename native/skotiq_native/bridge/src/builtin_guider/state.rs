@@ -347,7 +347,10 @@ impl BuiltinGuiderState {
     }
 
     pub(crate) fn looping(&self) -> bool {
-        self.last_status.state == GuiderActivity::Looping
+        matches!(
+            self.last_status.state,
+            GuiderActivity::Looping | GuiderActivity::LoopingCameraLost
+        )
     }
 
     pub(crate) fn calibrating(&self) -> bool {

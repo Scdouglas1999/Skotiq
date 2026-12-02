@@ -114,6 +114,7 @@ void main() {
     final nodeStarted = seq(
       const bridge.SequencerEvent.nodeStarted(
         nodeId: 'n1',
+        nodeName: 'Light frames',
         nodeType: 'TakeExposure',
       ),
     );
@@ -228,7 +229,7 @@ void main() {
             progressPercent: 10,
             detail: 'Slewing',
             report: bridge.InstructionProgressDetail.meridianFlip(
-              eventJson: '{}',
+              report: bridge.FlipReport.progress(percent: 10),
             ),
           ),
         ),

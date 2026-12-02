@@ -291,6 +291,7 @@ pub(crate) fn translate_executor_event(
             ExecutorEvent::NodeStarted {
                 id,
                 name,
+                node_type,
                 frame_type,
             },
             EventSource::Run,
@@ -299,7 +300,8 @@ pub(crate) fn translate_executor_event(
             EventCategory::Sequencer,
             EventPayload::Sequencer(SequencerEvent::NodeStarted {
                 node_id: id.clone(),
-                node_type: name.clone(),
+                node_name: name.clone(),
+                node_type: node_type.clone(),
                 frame_type: frame_type.map(|frame_type| frame_type.as_str().to_string()),
             }),
         )),
@@ -495,7 +497,7 @@ pub(crate) fn translate_executor_event(
             message.clone(),
             None,
         )),
-        (ExecutorEvent::MeridianFlipProgress { detail_json }, EventSource::Run) => {
+        (ExecutorEvent::MeridianFlipProgress { event }, EventSource::Run) => {
             Some(SkotiqEvent::new(
                 EventSeverity::Info,
                 EventCategory::Sequencer,
@@ -507,7 +509,7 @@ pub(crate) fn translate_executor_event(
                     progress_percent: 0.0,
                     detail: "Meridian flip".to_string(),
                     report: InstructionProgressDetail::MeridianFlip {
-                        event_json: detail_json.clone(),
+                        report: crate::event::sequencer::FlipReport::from(event),
                     },
                 }),
             ))
@@ -1267,10 +1269,7 @@ mod reader_pin_tests {
                         let (kind, fields) = tagged.into_iter().next().expect("one kind");
                         let fields = match (kind.as_str(), fields) {
                             ("MeridianFlip", serde_json::Value::Object(flip)) => {
-                                let json = flip["event_json"].as_str().expect("flip JSON");
-                                serde_json::from_str::<serde_json::Value>(json)
-                                    .expect("flip JSON")
-                                    .to_string()
+                                flip["report"].to_string()
                             }
                             (_, fields) => fields.to_string(),
                         };
@@ -1428,7 +1427,9 @@ mod reader_pin_tests {
                 last_reject_reason: None,
             }),
             ExecutorEvent::MeridianFlipProgress {
-                detail_json: r#"{"Progress":{"percent":40}}"#.to_string(),
+                event: skotiq_sequencer::meridian_events::MeridianFlipEvent::Progress {
+                    percent: 40,
+                },
             },
             ExecutorEvent::RecoveryStarted {
                 context: context(RecoveryPhase::Waiting),

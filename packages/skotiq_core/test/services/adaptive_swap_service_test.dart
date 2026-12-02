@@ -388,12 +388,36 @@ void main() {
       expect(backend.pushCount, 1);
       expect(backend.lastPushed, isNull);
     });
+
+    test(
+      'hands the measured transparency to the transparency trigger',
+      () async {
+        final backend = _FakeBackend();
+        final driver = AdaptiveSwapDriver(
+          composer: AdaptiveSwapService(),
+          backend: backend,
+        );
+        final low = AdaptiveSwapInputComposer.fromTelemetry(
+          transparencyPercent: 35,
+          recentHfr: const [],
+        );
+        await driver.tick(low);
+        await driver.tick(const AdaptiveSwapInputs());
+        expect(backend.transparencies, [closeTo(0.35, 1e-9), isNull]);
+      },
+    );
   });
 }
 
 class _FakeBackend implements AdaptiveSwapBackend {
   ConditionsScore? lastPushed;
   int pushCount = 0;
+  final transparencies = <double?>[];
+
+  @override
+  Future<void> sequencerUpdateTransparency(double? fraction) async {
+    transparencies.add(fraction);
+  }
 
   @override
   Future<void> sequencerUpdateConditionsScore(ConditionsScore? score) async {

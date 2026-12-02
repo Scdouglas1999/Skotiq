@@ -247,7 +247,8 @@ class AdaptiveSwapDriver {
 
   /// Compose + push. Returns the score that was sent (or `null` when
   /// no axis had data — backend receives `null` in that case so it can
-  /// distinguish "no data" from "stale data").
+  /// distinguish "no data" from "stale data"). The measured transparency
+  /// goes to the run's transparency trigger as it is, `null` when none.
   Future<ConditionsScore?> tick(
     AdaptiveSwapInputs inputs, {
     DateTime? now,
@@ -255,6 +256,7 @@ class AdaptiveSwapDriver {
     final score = composer.compose(inputs, now: now);
     lastPushed = score;
     await backend.sequencerUpdateConditionsScore(score);
+    await backend.sequencerUpdateTransparency(inputs.transparencyFraction);
     return score;
   }
 }
