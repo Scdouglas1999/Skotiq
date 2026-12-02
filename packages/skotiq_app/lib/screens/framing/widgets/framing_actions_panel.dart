@@ -28,6 +28,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'package:skotiq_app/utils/snackbar_helper.dart';
 import 'package:skotiq_app/widgets/plate_solver_required_banner.dart';
+import 'package:skotiq_app/widgets/activity_line.dart';
 import 'package:skotiq_app/widgets/slew_dropdown_button.dart';
 import '../../../tours/tour_target.dart';
 import 'framing_panel_parts.dart';
@@ -385,6 +386,13 @@ class _SolveStep extends StatelessWidget {
           isLoading: isSolving,
           onPressed: canSolve ? onSolve : null,
         ),
+        if (isSolving) ...[
+          const SizedBox(height: SkotiqTokens.spaceSm),
+          const StageTimerLine(
+            keyPrefix: 'framing-solve',
+            label: 'Solving the latest camera frame',
+          ),
+        ],
         // With no target the section's own line already says what to do.
         if (hasTarget && !hasCameraFrame) ...[
           const SizedBox(height: kNightPanelRowGap),

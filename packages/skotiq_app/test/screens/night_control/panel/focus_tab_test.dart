@@ -37,6 +37,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a running autofocus shows its stage and how long it has taken',
+      (tester) async {
+    await pumpPanel(
+      tester,
+      child: const NightFocusTab(),
+      overrides: panelOverrides(
+        board: NightFixtures.autofocus(),
+        focus: PanelFixtures.focusRunning(stage: 'Exposing'),
+      ),
+    );
+
+    expect(find.byKey(const Key('af-activity-label')), findsOneWidget);
+    expect(find.text('Exposing'), findsOneWidget);
+    expect(find.byKey(const Key('af-activity-timer')), findsOneWidget);
+    expect(find.byKey(const Key('af-activity-detail')), findsOneWidget);
+  });
+
   testWidgets('the stars column appears once per-point counts exist',
       (tester) async {
     await pumpPanel(

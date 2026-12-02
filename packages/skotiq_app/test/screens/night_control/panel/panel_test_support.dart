@@ -250,11 +250,13 @@ abstract final class PanelFixtures {
   static NightFocusPanelVm focusRunning({
     bool startedHere = true,
     List<int?>? starCounts,
+    String? stage,
   }) =>
       NightFocusPanelVm(
         canCommand: true,
         focuserHeld: true,
         status: NightAutofocusStatus.running,
+        stage: stage,
         point: 6,
         totalPoints: 9,
         points: sixPoints,

@@ -10,6 +10,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../widgets/activity_line.dart';
 import '../../../widgets/astro_image_viewer.dart';
 
 part 'flat_preview_panel_parts/_stats_and_status.dart';
@@ -39,8 +40,21 @@ class FlatPreviewPanel extends ConsumerWidget {
           showHistogram: state.showHistogramOverlay,
         );
         final statsBar = _StatsBar(state: state);
-        final countdown =
-            state.isExposing ? _ExposureCountdown(state: state) : null;
+        // While exposing, the exposure's own countdown; between exposures,
+        // the stage the run names (finding the exposure, moving the filter)
+        // and how long it has taken.
+        final stage = state.statusMessage?.trim();
+        final Widget? countdown = state.isExposing
+            ? _ExposureCountdown(state: state)
+            : state.isCapturing && stage != null && stage.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.only(top: SkotiqTokens.spaceSm),
+                    child: StageTimerLine(
+                      keyPrefix: 'flat-activity',
+                      label: stage,
+                    ),
+                  )
+                : null;
         final visualizations = _VisualizationsSection(state: state);
 
         // A short region (a phone in landscape) or one with no height of its

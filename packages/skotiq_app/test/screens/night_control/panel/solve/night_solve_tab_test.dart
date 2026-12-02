@@ -68,6 +68,30 @@ void main() {
     expect(tooltipOf(tester, _solve), 'Take a frame first');
   });
 
+  testWidgets('centering shows its stage, attempt and timer', (tester) async {
+    await pumpPanelTab(tester, const NightSolveTab(),
+        overrides: panelOverrides());
+    expect(find.byKey(const Key('center-activity-label')), findsNothing);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NightSolveTab)),
+    );
+    container.read(centeringStatusProvider.notifier).state =
+        const CenteringStatus(
+      state: CenteringState.solving,
+      currentIteration: 2,
+      maxIterations: 5,
+      currentOffsetArcsec: 42.0,
+      iterationHistory: [],
+    );
+    await tester.pump();
+
+    expect(find.text('Centering is running'), findsOneWidget);
+    expect(find.text('Plate solving'), findsOneWidget);
+    expect(find.text('Attempt 2 / 5 · Off target 42.0″'), findsOneWidget);
+    expect(find.byKey(const Key('center-activity-timer')), findsOneWidget);
+  });
+
   testWidgets('a solve shows its numbers and the distance to the target',
       (tester) async {
     await pumpPanelTab(

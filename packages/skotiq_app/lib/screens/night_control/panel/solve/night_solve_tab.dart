@@ -23,6 +23,9 @@ import '../../night_format.dart';
 import '../panel_widgets.dart';
 import '../../../../services/night_session/night_recent_solves.dart';
 import 'solve_sections.dart';
+import '../overview/night_activity_provider.dart'
+    show nightCenteringActive, nightCenteringStageKey;
+import '../../../../widgets/activity_line.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
 class NightSolveTab extends ConsumerWidget {
@@ -32,10 +35,48 @@ class NightSolveTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return const NightPanelBody(
       children: [
+        _CenteringActivitySection(),
         _LastSolveSection(),
         NightSolveSettingsSection(),
         NightSolveRotationSection(),
         NightRecentSolvesSection(),
+      ],
+    );
+  }
+}
+
+/// What centering is doing now, with its attempt and how long the stage has
+/// taken; nothing while centering is idle.
+class _CenteringActivitySection extends ConsumerWidget {
+  const _CenteringActivitySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final center = ref.watch(centeringStatusProvider);
+    if (!nightCenteringActive(center.state)) return const SizedBox.shrink();
+    final stageKey = nightCenteringStageKey(
+      center.state,
+      mountSlewing: ref.watch(mountStateProvider.select((m) => m.isSlewing)),
+      cameraExposing:
+          ref.watch(cameraStateProvider.select((c) => c.isExposing)),
+    );
+    final offset = center.currentOffsetArcsec;
+    final detail = [
+      if (center.currentIteration > 0)
+        '${l10n.text('nightActivityAttempt')} ${center.currentIteration}'
+            '${center.maxIterations > 0 ? ' / ${center.maxIterations}' : ''}',
+      if (offset != null && offset.isFinite)
+        '${l10n.text('nightScopeSolveOffTarget')} ${nightFixed(offset, 1)}″',
+    ].join(' · ');
+    return NightPanelSection(
+      title: l10n.text('nightActBusyCenter'),
+      children: [
+        StageTimerLine(
+          keyPrefix: 'center-activity',
+          label: l10n.text(stageKey),
+          detail: detail.isEmpty ? null : detail,
+        ),
       ],
     );
   }
