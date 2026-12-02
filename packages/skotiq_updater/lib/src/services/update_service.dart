@@ -120,6 +120,10 @@ const Duration defaultUpdateHttpTimeout = Duration(seconds: 20);
 /// Windows needs the `.exe` suffix to execute it; Linux must not have one,
 /// and looking for `updater.exe` there was why the Linux apply path could
 /// never find its own helper.
+/// The file the updater writes its failure to, in the system temp directory
+/// it shares with the app (`updater/src/main.rs`).
+const String updaterErrorLogName = 'skotiq_update_error.log';
+
 final String updaterExecutableName = Platform.isWindows
     ? 'updater.exe'
     : 'updater';
@@ -176,6 +180,7 @@ class UpdateService {
   final Duration _httpTimeout;
   final Future<Directory> Function() _applicationSupportDirectoryProvider;
   final Future<Directory> Function() _installDirectoryProvider;
+  final Directory _updaterLogDirectory;
   final bool _allowInsecureUpdateSource;
   final String _currentPlatform;
   final String _currentArch;
@@ -196,6 +201,7 @@ class UpdateService {
     Duration httpTimeout = defaultUpdateHttpTimeout,
     required Future<Directory> Function() applicationSupportDirectoryProvider,
     Future<Directory> Function()? installDirectoryProvider,
+    Directory? updaterLogDirectory,
     String? currentPlatform,
     String? currentArch,
     // OTA sources must use https. This default-off escape hatch exists
@@ -218,6 +224,7 @@ class UpdateService {
            applicationSupportDirectoryProvider,
        _installDirectoryProvider =
            installDirectoryProvider ?? _executableDirectory,
+       _updaterLogDirectory = updaterLogDirectory ?? Directory.systemTemp,
        _allowInsecureUpdateSource = allowInsecureUpdateSource,
        _currentPlatform = normalizeUpdatePlatform(
          currentPlatform ?? Platform.operatingSystem,
@@ -338,6 +345,7 @@ class UpdateService {
       return const PendingInstallStatus.none();
     }
 
+    final markerWritten = await pendingFile.lastModified();
     try {
       final payload =
           jsonDecode(await pendingFile.readAsString()) as Map<String, dynamic>;
@@ -388,19 +396,40 @@ class UpdateService {
         }
         return PendingInstallStatus.rolledBack(
           'Rollback restored build $_currentVersion+$_currentBuildNumber '
-          'after update to $targetLabel.',
+          'after update to $targetLabel.'
+          '${await _updaterErrorSince(markerWritten)}',
         );
       }
 
       return PendingInstallStatus.requiresAttention(
         'Pending update marker targets $targetLabel, but the running build is '
-        '$_currentVersion+$_currentBuildNumber.',
+        '$_currentVersion+$_currentBuildNumber.'
+        '${await _updaterErrorSince(markerWritten)}',
       );
     } catch (e) {
       await pendingFile.delete();
       return PendingInstallStatus.requiresAttention(
         'Discarded unreadable pending update marker: $e',
       );
+    }
+  }
+
+  /// The reason the updater wrote to [updaterErrorLogName] for an apply that
+  /// started at [since], as a sentence to append, or empty when it wrote none.
+  /// The log is removed once read so a later rollback does not repeat it.
+  Future<String> _updaterErrorSince(DateTime since) async {
+    final log = File(path.join(_updaterLogDirectory.path, updaterErrorLogName));
+    try {
+      if (!await log.exists()) return '';
+      final written = await log.lastModified();
+      final text = (await log.readAsString())
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      await log.delete();
+      if (written.isBefore(since) || text.isEmpty) return '';
+      return ' The updater reported: $text';
+    } on FileSystemException catch (e) {
+      return ' The updater error log could not be read: ${e.message}.';
     }
   }
 
