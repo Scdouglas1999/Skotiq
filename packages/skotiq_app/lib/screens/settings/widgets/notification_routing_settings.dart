@@ -258,6 +258,16 @@ String _transportLabel(
 
 /// The rows of this machine's own alert routing page: the events, the
 /// transports and Home Assistant over this machine's broker.
+/// This machine's own MQTT broker and Home Assistant rows; on a linked client
+/// the imaging host's Home Assistant form, which holds its broker, is where
+/// they are set.
+final List<NotificationsRows> _localBrokerAndHomeAssistantRows = [
+  for (final row in NotificationsRows.values)
+    if (row.index >= NotificationsRows.mqttBroker.index &&
+        row.index <= NotificationsRows.saveHomeAssistantConfig.index)
+      row,
+];
+
 final List<NotificationsRows> _localRoutingRows = [
   for (final row in NotificationsRows.values)
     if (row.index >= NotificationsRows.sendAlerts.index &&

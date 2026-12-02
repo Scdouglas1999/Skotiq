@@ -819,7 +819,7 @@ class CatalogInstaller {
   Future<CatalogVerifyResult> _verifyOne(SkyCatalog catalog) async {
     final current = await status(catalog);
     final CatalogVerifyResult result;
-    if (!current.isInstalled) {
+    if (!current.hasDataFile) {
       result = const CatalogVerifyResult(
         ok: false,
         expectedHash: null,

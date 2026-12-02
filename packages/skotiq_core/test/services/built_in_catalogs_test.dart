@@ -106,7 +106,7 @@ void main() {
     await manager.initialize(catalogDir.path, builtIn: builtInCatalogs);
 
     final status = await manager.status(SkyCatalog.dso);
-    expect(status.isInstalled, isTrue);
+    expect(status.hasDataFile, isTrue);
     expect(status.version, SkyCatalog.dso.version);
 
     final m31 = (await manager.search('M31')).first;

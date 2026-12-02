@@ -56,8 +56,10 @@ enum ReplayDebugRows with SettingsRowEntry {
     ),
   ),
   maintenance(SettingsRowText('Maintenance')),
-  settingsTesting(SettingsRowText.translated('settingsTesting')),
-  demoRigTitle(SettingsRowText.translated('demoRigTitle'));
+  settingsTesting(
+    SettingsRowText.translated('settingsTesting', phoneOnly: true),
+  ),
+  demoRigTitle(SettingsRowText.translated('demoRigTitle', phoneOnly: true));
 
   const ReplayDebugRows(this.text);
 

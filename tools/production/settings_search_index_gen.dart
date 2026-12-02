@@ -47,7 +47,7 @@ Future<void> main(List<String> args) async {
     // Counted in the unformatted source, where every term of the first map
     // sits on its own line.
     final terms = RegExp(r"^\s{4}'", multiLine: true)
-        .allMatches(raw.substring(0, raw.indexOf('kSettingsSearchRowTitles')))
+        .allMatches(raw.substring(0, raw.indexOf('kSettingsSearchPhoneTerms')))
         .length;
     stdout.writeln('wrote $_generatedPath ($terms search terms)');
     return;
@@ -224,13 +224,22 @@ String _generate(String repoRoot) {
   }
 
   final entries = <String, List<String>>{};
+  final phoneEntries = <String, List<String>>{};
   final rowOf = <String, Map<String, String>>{};
   for (final key in kSettingsRowCatalog.keys.toList()..sort()) {
     final rawRowOf = <String, String>{};
     final found = <String>[if (key == _toursSection) ...tours.workflowTitles];
+    final phoneFound = <String>[];
     for (final row in kSettingsRowCatalog[key]!) {
       if (!row.searchable) continue;
       final title = shown(row.title, isKey: row.titleIsKey);
+      if (row.phoneOnly) {
+        phoneFound.add(title);
+        if (row.subtitle case final subtitle?) {
+          phoneFound.add(shown(subtitle, isKey: row.subtitleIsKey));
+        }
+        continue;
+      }
       found.add(title);
       final subtitle = row.subtitle;
       if (subtitle == null) continue;
@@ -240,6 +249,12 @@ String _generate(String repoRoot) {
     }
     final titles = _clean(found);
     if (titles.isNotEmpty) entries[key] = titles;
+    final lowerTitles = {for (final title in titles) title.toLowerCase()};
+    final phoneTitles = [
+      for (final term in _clean(phoneFound))
+        if (!lowerTitles.contains(term.toLowerCase())) term,
+    ];
+    if (phoneTitles.isNotEmpty) phoneEntries[key] = phoneTitles;
     final sectionRowOf = <String, String>{};
     for (final pair in rawRowOf.entries) {
       final description = _cleanTerm(pair.key);
@@ -256,6 +271,9 @@ String _generate(String repoRoot) {
       );
     }
   }
+
+  String quote(String term) =>
+      "'${term.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}'";
 
   final out = StringBuffer()
     ..writeln('// GENERATED FILE - DO NOT EDIT BY HAND.')
@@ -275,9 +293,22 @@ String _generate(String repoRoot) {
   for (final key in entries.keys) {
     out.writeln("  '$key': [");
     for (final term in entries[key]!) {
-      out.writeln(
-        "    '${term.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}',",
-      );
+      out.writeln('    ${quote(term)},');
+    }
+    out.writeln('  ],');
+  }
+  out
+    ..writeln('};')
+    ..writeln()
+    ..writeln(
+      '/// Settings section key -> the row titles that section shows only in the',
+    )
+    ..writeln('/// phone app, which only the phone\'s search offers.')
+    ..writeln('const Map<String, List<String>> kSettingsSearchPhoneTerms = {');
+  for (final key in phoneEntries.keys) {
+    out.writeln("  '$key': [");
+    for (final term in phoneEntries[key]!) {
+      out.writeln('    ${quote(term)},');
     }
     out.writeln('  ],');
   }
@@ -294,8 +325,6 @@ String _generate(String repoRoot) {
     ..writeln(
       'const Map<String, Map<String, String>> kSettingsSearchRowTitles = {',
     );
-  String quote(String term) =>
-      "'${term.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}'";
   for (final key in rowOf.keys) {
     out.writeln("  '$key': {");
     for (final pair in rowOf[key]!.entries) {

@@ -71,7 +71,7 @@ Future<DsoDesignations> installedDsoDesignations([
   final manager = CatalogManager.instance;
   if (!manager.isInitialized) return DsoDesignations.empty;
   try {
-    if (!(await manager.status(SkyCatalog.dso)).isInstalled) {
+    if (!(await manager.status(SkyCatalog.dso)).hasDataFile) {
       return DsoDesignations.empty;
     }
     return await manager.dsos.designations();

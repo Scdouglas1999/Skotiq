@@ -1,3 +1,4 @@
+import 'package:skotiq_astro/skotiq_astro.dart' show CatalogInstallStatus;
 import 'package:skotiq_remote_protocol/wire.dart';
 
 /// Per-catalog install state surfaced by `GET /api/catalog/status`.
@@ -16,10 +17,6 @@ class RemoteCatalogStatus {
   final String status;
   final List<String> errors;
 
-  /// Whether a host catalog [status] word means the catalog is there whole.
-  static bool isInstalledStatus(String status) =>
-      status.toLowerCase() == 'installed';
-
   const RemoteCatalogStatus({
     required this.name,
     required this.status,
@@ -34,8 +31,10 @@ class RemoteCatalogStatus {
     this.errors = const [],
   });
 
+  CatalogInstallStatus get state => CatalogInstallStatus.fromWire(status);
+
   /// Whether the host holds this catalog whole.
-  bool get isInstalled => isInstalledStatus(status);
+  bool get isInstalled => state.isInstalled;
 
   factory RemoteCatalogStatus.fromJson(Map<String, dynamic> json) {
     final rawErrors = json['errors'];

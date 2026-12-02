@@ -61,7 +61,7 @@ void main() {
 
       var status = await manager.status(SkyCatalog.dso);
       expect(status.state, CatalogInstallStatus.installed);
-      expect(status.isInstalled, isTrue);
+      expect(status.hasDataFile, isTrue);
       expect(status.sizeBytes, install.sizeBytes);
       expect(status.objectCount, 1);
       expect(status.expectedHash, expectedSha);
@@ -118,7 +118,7 @@ void main() {
         throwsA(isA<CatalogDownloadException>()),
       );
       final status = await manager.status(SkyCatalog.stars);
-      expect(status.isInstalled, isTrue);
+      expect(status.hasDataFile, isTrue);
       expect(status.sizeBytes, goodSize);
       expect(
         await File('${manager.pathOf(SkyCatalog.stars)}.partial').exists(),
@@ -142,9 +142,35 @@ void main() {
     test('a zero-byte catalog file is not an install', () async {
       await File(manager.pathOf(SkyCatalog.stars)).writeAsBytes(const []);
       final status = await manager.status(SkyCatalog.stars);
-      expect(status.isInstalled, isFalse);
+      expect(status.hasDataFile, isFalse);
       expect(status.state, CatalogInstallStatus.corrupted);
     });
+
+    test(
+      'a catalog with unreadable metadata is partial and still read',
+      () async {
+        await manager.installFromFile(
+          SkyCatalog.dso,
+          await source('ngc.csv', _ngcCsv),
+        );
+        await manager.installFromFile(
+          SkyCatalog.annotation,
+          await source('glade.csv', _gladeCsv),
+        );
+        for (final catalog in [SkyCatalog.dso, SkyCatalog.annotation]) {
+          await File(
+            '${tempDir.path}/${catalog.metadataFileName}',
+          ).writeAsString('{not json');
+        }
+
+        final status = await manager.status(SkyCatalog.dso);
+        expect(status.state, CatalogInstallStatus.partial);
+        expect(status.hasDataFile, isTrue);
+        final found = await manager.dsos.load();
+        expect(found, hasLength(1));
+        expect(await manager.annotationCatalog(), isNotNull);
+      },
+    );
 
     test('metadata written by earlier builds still reads', () async {
       // The two shapes the retired installers wrote.
@@ -180,7 +206,7 @@ void main() {
       await File('${tempDir.path}/dso_metadata.json').writeAsString('{nope');
       final status = await manager.status(SkyCatalog.dso);
       expect(status.state, CatalogInstallStatus.partial);
-      expect(status.isInstalled, isTrue);
+      expect(status.hasDataFile, isTrue);
     });
 
     test('uninstall removes data and metadata, and nothing else', () async {
@@ -243,7 +269,7 @@ void main() {
           SkyCatalog.dso: () async => throw const FileSystemException('gone'),
         },
       );
-      expect((await manager.status(SkyCatalog.dso)).isInstalled, isFalse);
+      expect((await manager.status(SkyCatalog.dso)).hasDataFile, isFalse);
     });
   });
 
@@ -280,7 +306,7 @@ void main() {
       expect(manager.activeDownloads, isEmpty);
 
       final status = await manager.status(SkyCatalog.annotation);
-      expect(status.isInstalled, isTrue);
+      expect(status.hasDataFile, isTrue);
       expect(status.annotationPackage, AnnotationPackage.essential);
       expect(status.expectedHash, result.sha256);
       expect(
@@ -386,7 +412,7 @@ void main() {
           manager.install(SkyCatalog.dso),
           throwsA(isA<CatalogHashMismatchException>()),
         );
-        expect((await manager.status(SkyCatalog.dso)).isInstalled, isFalse);
+        expect((await manager.status(SkyCatalog.dso)).hasDataFile, isFalse);
       },
     );
 

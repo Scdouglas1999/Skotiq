@@ -16,7 +16,9 @@ import '../../../localization/skotiq_localizations.dart';
 import '../../../router/show_in_sky.dart';
 import '../../settings/settings_catalog.dart';
 import '../../../services/connect_all_action.dart';
-import '../../settings/settings_search_index.g.dart';
+import '../../settings/settings_search_index.g.dart'
+    show kSettingsSearchRowTitles;
+import '../../settings/settings_search_terms.dart';
 import '../../../router/app_routes.dart';
 import '../../../router/darkroom_route.dart';
 import '../../../router/planner_route.dart';
@@ -209,9 +211,10 @@ List<CommandEntry> buildSettingEntries(BuildContext context, String query) {
     }
   }
 
-  kSettingsSearchTerms.forEach((sectionKey, terms) {
+  for (final sectionKey in settingsSearchKeys()) {
+    final terms = settingsSearchTerms(sectionKey);
     final section = sectionLabels[sectionKey];
-    if (section == null) return;
+    if (section == null) continue;
     final rowTitles = kSettingsSearchRowTitles[sectionKey] ?? const {};
     final listed = <String>{};
     for (final term in terms) {
@@ -239,7 +242,7 @@ List<CommandEntry> buildSettingEntries(BuildContext context, String query) {
         ),
       );
     }
-  });
+  }
   return entries;
 }
 

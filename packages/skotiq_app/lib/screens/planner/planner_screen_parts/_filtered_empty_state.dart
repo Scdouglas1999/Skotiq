@@ -93,7 +93,7 @@ class _PlannerFilteredEmptyState extends ConsumerWidget {
 /// installed: the one cause of an empty list that no filter change can fix.
 bool _plannerCatalogMissing(WidgetRef ref) =>
     ref.watch(plannerFilterExclusionProvider).total == 0 &&
-    !ref.watch(catalogStateProvider).dsoCatalogStatus.isInstalled;
+    !ref.watch(catalogStateProvider).dsoCatalogStatus.hasDataFile;
 
 /// Centers an [EmptyState] when the viewport has room and scrolls it when it
 /// does not.

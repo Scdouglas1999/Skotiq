@@ -612,13 +612,11 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   ],
   'replay-debug': [
     'Decisions older than this are pruned daily. Range',
-    'Demo rig (testing)',
     'Logging',
     'Maintenance',
     'Replay & debug',
     'Replay decision logging',
     'Retention (days)',
-    'Testing',
     'When enabled, every adaptive-exposure swap, trigger firing, frame accept or reject, and recovery step is recorded so the Replay screen can rebuild the night afterwards. Turning this off leaves past runs with almost no timeline. Only a stop you command yourself is always recorded.',
   ],
   'science': [
@@ -805,6 +803,15 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Trust stars over the forecast',
     'Warn this many minutes before weather reaches the site',
     'Weather safety',
+  ],
+};
+
+/// Settings section key -> the row titles that section shows only in the
+/// phone app, which only the phone's search offers.
+const Map<String, List<String>> kSettingsSearchPhoneTerms = {
+  'replay-debug': [
+    'Demo rig (testing)',
+    'Testing',
   ],
 };
 

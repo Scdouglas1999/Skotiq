@@ -70,6 +70,14 @@ class _HostTransports extends Mock implements HostNotifications {
       config: const TelegramTransportConfig(chatId: '42').toJson(),
       secretsSet: {SecretField.telegramBotToken},
     ),
+    NotificationTransportKind.pushover: HostTransportConfig(
+      config: const PushoverTransportConfig().toJson(),
+      secretsSet: const {},
+    ),
+    NotificationTransportKind.discord: HostTransportConfig(
+      config: const DiscordTransportConfig().toJson(),
+      secretsSet: const {},
+    ),
   };
   final updates = <({
     NotificationTransportKind kind,
@@ -247,6 +255,39 @@ void main() {
     expect(update.config['bodyTemplate'], '{"text":"\${title}"}');
     expect(update.secrets, isEmpty);
     expect(jsonEncode(update.config), isNot(contains(credentialSetMarker)));
+  });
+
+  testWidgets(
+      'an admin-linked phone saves the host Pushover and Discord settings '
+      'and leaves their secrets on the host', (tester) async {
+    final linked = await pumpLinked(tester);
+
+    await tester.enterText(
+      find.descendant(
+        of: rowNamed('Device (optional)'),
+        matching: find.byType(TextField),
+      ),
+      'rig-phone',
+    );
+    await tapIn(tester, rowNamed('Save Pushover config'), 'Save');
+    final pushover = linked.host.updates.single;
+    expect(pushover.kind, NotificationTransportKind.pushover);
+    expect(pushover.config['device'], 'rig-phone');
+    expect(pushover.secrets, isEmpty);
+
+    await tester.enterText(
+      find.descendant(
+        of: rowNamed('Username override'),
+        matching: find.byType(TextField),
+      ),
+      'Skotiq rig',
+    );
+    await tapIn(tester, rowNamed('Save Discord config'), 'Save');
+    final discord = linked.host.updates.last;
+    expect(discord.kind, NotificationTransportKind.discord);
+    expect(discord.config['username'], 'Skotiq rig');
+    expect(discord.secrets, isEmpty);
+    expect(jsonEncode(discord.config), isNot(contains(credentialSetMarker)));
   });
 
   testWidgets('a test send runs on the host and says what it answered', (

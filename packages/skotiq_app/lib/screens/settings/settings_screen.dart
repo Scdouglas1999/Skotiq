@@ -11,7 +11,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../localization/skotiq_localizations.dart';
 import '../../tours/tour_target.dart';
 import 'settings_catalog.dart';
-import 'settings_search_index.g.dart';
+import 'settings_search_terms.dart';
 import 'widgets/settings_scope_notice.dart';
 import 'widgets/settings_widgets.dart';
 import '../../router/app_routes.dart';
