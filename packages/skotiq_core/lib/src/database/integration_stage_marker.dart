@@ -109,12 +109,17 @@ class InterruptedIntegration {
   /// How far the pass had got when this marker was last written.
   final PostSessionPassStage stage;
 
+  /// The mosaic project whose panel was being integrated, or null for a
+  /// night's own integration.
+  final String? mosaicProject;
+
   const InterruptedIntegration({
     required this.sessionId,
     required this.targetName,
     required this.startedAtUtc,
     required this.intendedMasterPaths,
     this.stage = PostSessionPassStage.integrating,
+    this.mosaicProject,
   });
 
   /// The same pass, recorded at [stage].
@@ -130,6 +135,7 @@ class InterruptedIntegration {
         startedAtUtc: startedAtUtc,
         intendedMasterPaths: intendedMasterPaths,
         stage: stage,
+        mosaicProject: mosaicProject,
       );
 
   /// What each intended master file actually turned out to be, for the ones
@@ -158,6 +164,7 @@ class InterruptedIntegration {
     'startedAtUtc': startedAtUtc.toUtc().toIso8601String(),
     'intendedMasterPaths': intendedMasterPaths,
     'stage': stage.wire,
+    'mosaicProject': ?mosaicProject,
   };
 
   /// Parse a marker payload, or null when the file is not one this app wrote.
@@ -187,6 +194,7 @@ class InterruptedIntegration {
           ? paths.whereType<String>().toList(growable: false)
           : const [],
       stage: PostSessionPassStage.fromWire(decoded['stage']),
+      mosaicProject: decoded['mosaicProject'] as String?,
     );
   }
 }

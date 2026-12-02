@@ -214,6 +214,12 @@ class InterruptedPassReport {
         ? await _enqueueOwedDarkroomPass(interrupted.sessionId)
         : null;
 
+    final mosaicName = interrupted.mosaicProject;
+    final mosaic = mosaicName == null
+        ? null
+        : mosaicName.isEmpty
+        ? 'a mosaic project'
+        : 'the mosaic project "$mosaicName"';
     final String headline;
     if (darkroomPass != null) {
       headline = 'The Darkroom pass was interrupted before it finished.';
@@ -222,6 +228,9 @@ class InterruptedPassReport {
           ? 'The Darkroom pass for this night never started.'
           : 'The post-session integration finished, but its master files no '
                 'longer match the library.';
+    } else if (mosaic != null) {
+      headline =
+          'The mosaic panel integration was interrupted before it finished.';
     } else {
       headline =
           'The post-session integration was interrupted before it '
@@ -240,6 +249,10 @@ class InterruptedPassReport {
         'The integration finished: every master it set out to write was on '
             'disk and in the library when Skotiq closed (the pass started '
             'at $startedAt UTC).'
+      else if (mosaic != null)
+        'Skotiq closed while integrating '
+            '${interrupted.targetName ?? 'a panel'} of $mosaic (started '
+            '$startedAt UTC).'
       else
         'Skotiq closed while integrating this session (started '
             '$startedAt UTC).',
@@ -272,6 +285,9 @@ class InterruptedPassReport {
         'The subs are all still on disk and still graded, so re-run the '
             'integration only for the masters named above; the rest of the '
             'library is untouched.'
+      else if (mosaic != null)
+        'The subs are all still on disk and still graded, so integrate the '
+            "mosaic's panels again when you are ready."
       else
         'The subs are all still on disk and still graded, so run the '
             'integration again when you are ready.',

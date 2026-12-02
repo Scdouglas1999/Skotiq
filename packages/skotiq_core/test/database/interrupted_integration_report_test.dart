@@ -128,6 +128,34 @@ void main() {
     },
   );
 
+  test('an interrupted mosaic panel is reported as the panel', () async {
+    final sessionId = await seedSession();
+    await markIntegrationStarted(
+      tempDir,
+      InterruptedIntegration(
+        sessionId: sessionId,
+        targetName: 'Veil panel 2',
+        startedAtUtc: DateTime.utc(2026, 8, 17, 3, 30),
+        intendedMasterPaths: const [],
+        mosaicProject: 'Veil',
+      ),
+    );
+
+    final read = await reopenAndRead(sessionId);
+
+    final event = read.events.single;
+    expect(
+      event['headline'],
+      'The mosaic panel integration was interrupted before it finished.',
+    );
+    expect(
+      event['body'],
+      contains('integrating Veil panel 2 of the mosaic project "Veil"'),
+    );
+    expect(event['body'], contains("integrate the mosaic's panels again"));
+    expect(event['body'], isNot(contains('this session')));
+  });
+
   test('a second open does not repeat the warning', () async {
     final sessionId = await seedSession();
     await markIntegrationStarted(
