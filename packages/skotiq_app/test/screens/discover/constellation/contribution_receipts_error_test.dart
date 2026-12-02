@@ -89,6 +89,14 @@ void main() {
     await tester.tap(find.text('Retract').first);
     await tester.pumpAndSettle();
     expect(find.text('Retract this contribution?'), findsOneWidget);
+    ButtonVariant variantOf(String label) => tester
+        .widget<SkotiqButton>(find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(SkotiqButton, label),
+        ))
+        .variant;
+    expect(variantOf('Retract'), ButtonVariant.destructive);
+    expect(variantOf('Cancel'), ButtonVariant.ghost);
     await tester.tap(find.descendant(
       of: find.byType(AlertDialog),
       matching: find.widgetWithText(SkotiqButton, 'Retract'),

@@ -136,6 +136,13 @@ void main() {
       expect(find.textContaining('status stream unavailable'), findsOneWidget);
       expect(find.textContaining('Bad state:'), findsNothing);
       expect(attempts, 1);
+      // Retry beside an error is secondary, not the screen's primary action.
+      expect(
+        tester
+            .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+            .variant,
+        ButtonVariant.secondary,
+      );
 
       await tester.tap(find.widgetWithText(SkotiqButton, 'Retry'));
       await tester.pumpAndSettle();

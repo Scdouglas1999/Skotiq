@@ -175,6 +175,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.widgetWithText(TextField, 'HFR'), '1.8');
+    // The dialog's confirm is the primary action, its dismissal a ghost.
+    ButtonVariant variantOf(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label))
+        .variant;
+    expect(variantOf('Save'), ButtonVariant.primary);
+    expect(variantOf('Cancel'), ButtonVariant.ghost);
     await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 
