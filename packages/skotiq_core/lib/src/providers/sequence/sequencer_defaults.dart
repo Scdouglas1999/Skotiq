@@ -316,9 +316,17 @@ class SequencerDefaultsNotifier extends StateNotifier<SequencerDefaults> {
   Future<void> ensureLoaded() => _loadFuture;
 
   Future<void> _loadDefaults() async {
-    final rows = await _ref
-        .read(settingsDaoProvider)
-        .readRows(SequencerDefaults.settings);
+    final Map<String, String> rows;
+    try {
+      rows = await _ref
+          .read(settingsDaoProvider)
+          .readRows(SequencerDefaults.settings);
+    } catch (_) {
+      // A read that fails after its container was torn down (its database
+      // closed with it) has no reader left to tell.
+      if (!mounted) return;
+      rethrow;
+    }
 
     // The provider that started this read can be gone by now: a container
     // torn down while the read is in flight, which is what a run start does
