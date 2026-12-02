@@ -266,19 +266,15 @@ extension CameraDeviceHandlers on DeviceHandlers {
         height: height,
       );
     } catch (error, stackTrace) {
-      final message = error.toString();
-      final isBridgeCancellation =
-          error is bridge_error.SkotiqError &&
-          switch (error.kind) {
-            bridge_error.ErrorKind.exposureCancelled ||
-            bridge_error.ErrorKind.cancelled => true,
-            bridge_error.ErrorKind.operationFailed =>
-              error.message.trim() == 'Exposure cancelled',
-            _ => false,
-          };
-      if (isBridgeCancellation ||
-          message == 'Exposure cancelled' ||
-          message.endsWith(': Exposure cancelled')) {
+      final canceled = switch (error) {
+        bridge_error.SkotiqError(:final kind) =>
+          kind == bridge_error.ErrorKind.exposureCancelled ||
+              kind == bridge_error.ErrorKind.cancelled,
+        SkotiqError(:final kind) => kind == SkotiqErrorKind.canceled,
+        ServerError(:final code) => code == 'exposure_cancelled',
+        _ => false,
+      };
+      if (canceled) {
         throw HandlerFailure(
           code: 'exposure_cancelled',
           message: 'Exposure cancelled',
