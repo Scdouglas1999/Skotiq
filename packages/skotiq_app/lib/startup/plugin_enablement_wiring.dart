@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart'
     show
+        pluginNotificationSenderProvider,
         pushoverPluginCredentialStoreProvider,
         settingsPluginEnablementStoreProvider;
 import 'package:skotiq_core/utils.dart' show resolveSkotiqDataDirectory;
@@ -19,6 +20,7 @@ import 'package:skotiq_plugins/skotiq_plugins.dart'
         legacyPluginStorageDirectory,
         pluginEnablementStoreProvider,
         pluginHostProvider,
+        pluginNotificationHookProvider,
         pushoverCredentialStoreProvider;
 
 /// Build the Riverpod override that makes the bundled-plugin registration
@@ -44,6 +46,14 @@ Override pluginEnablementStoreOverride() {
 Override pushoverCredentialStoreOverride() {
   return pushoverCredentialStoreProvider.overrideWith(
     (ref) => ref.watch(pushoverPluginCredentialStoreProvider),
+  );
+}
+
+/// The Pushover and Discord plugins send through the app's Pushover and
+/// Discord senders.
+Override pluginNotificationHookOverride() {
+  return pluginNotificationHookProvider.overrideWith(
+    (ref) => ref.watch(pluginNotificationSenderProvider),
   );
 }
 

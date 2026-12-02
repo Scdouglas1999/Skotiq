@@ -71,13 +71,7 @@ class DiscordTransport extends NotificationTransport {
         payload['avatar_url'] = _config.avatarUrl;
       }
 
-      final response = await _client
-          .post(
-            Uri.parse(_config.webhookUrl),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(payload),
-          )
-          .timeout(_timeout);
+      final response = await postTo(Uri.parse(_config.webhookUrl), payload);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return NotificationResult.ok(statusCode: response.statusCode);
@@ -103,6 +97,20 @@ class DiscordTransport extends NotificationTransport {
       return NotificationResult.fail(e.toString());
     }
   }
+
+  /// The one POST to a Discord webhook: [payload] as JSON to [webhook],
+  /// waiting at most [timeout] (this transport's own when null).
+  Future<http.Response> postTo(
+    Uri webhook,
+    Map<String, dynamic> payload, {
+    Duration? timeout,
+  }) => _client
+      .post(
+        webhook,
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode(payload),
+      )
+      .timeout(timeout ?? _timeout);
 
   @override
   Future<void> dispose() async {

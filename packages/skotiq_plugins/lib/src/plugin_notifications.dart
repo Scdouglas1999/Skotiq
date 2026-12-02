@@ -67,19 +67,65 @@ abstract interface class PluginNotificationHook {
   );
 }
 
-/// The [PluginNotificationHook] a plugin uses when the app supplies none (the
-/// package alone, a test): it posts to the services itself.
+/// Sends a Pushover form (token, user, title, message, priority, device) and
+/// answers with Pushover's response.
+typedef PluginPushoverPost =
+    Future<http.Response> Function(Map<String, String> form);
+
+/// Posts a Discord webhook body to a webhook and answers with Discord's
+/// response.
+typedef PluginDiscordPost =
+    Future<http.Response> Function(Uri webhook, Map<String, dynamic> payload);
+
+/// The one reading of what Pushover and Discord answer a plugin's message.
+/// The POST itself is the app's sender ([HttpPluginNotificationHook.through])
+/// or, when the app supplies none (the package alone, a test), a client of
+/// the plugin's own.
 class HttpPluginNotificationHook implements PluginNotificationHook {
   HttpPluginNotificationHook({http.Client Function()? clientBuilder})
-    : _clientBuilder = clientBuilder ?? http.Client.new;
+    : this.through(
+        postPushover: (form) => _withClient(
+          clientBuilder,
+          (client) => client.post(
+            Uri.parse('https://api.pushover.net/1/messages.json'),
+            body: form,
+          ),
+        ),
+        postDiscord: (webhook, payload) => _withClient(
+          clientBuilder,
+          (client) => client.post(
+            webhook,
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode(payload),
+          ),
+        ),
+      );
 
-  final http.Client Function() _clientBuilder;
+  HttpPluginNotificationHook.through({
+    required PluginPushoverPost postPushover,
+    required PluginDiscordPost postDiscord,
+  }) : _postPushover = postPushover,
+       _postDiscord = postDiscord;
+
+  final PluginPushoverPost _postPushover;
+  final PluginDiscordPost _postDiscord;
+
+  static Future<http.Response> _withClient(
+    http.Client Function()? clientBuilder,
+    Future<http.Response> Function(http.Client client) post,
+  ) async {
+    final client = (clientBuilder ?? http.Client.new)();
+    try {
+      return await post(client).timeout(pluginHttpTimeout);
+    } finally {
+      client.close();
+    }
+  }
 
   @override
   Future<PluginNotificationResult> sendPushover(
     PluginPushoverMessage message,
   ) async {
-    final client = _clientBuilder();
     try {
       final body = <String, String>{
         'token': message.apiToken,
@@ -90,12 +136,7 @@ class HttpPluginNotificationHook implements PluginNotificationHook {
       };
       final device = message.device;
       if (device != null) body['device'] = device;
-      final response = await client
-          .post(
-            Uri.parse('https://api.pushover.net/1/messages.json'),
-            body: body,
-          )
-          .timeout(pluginHttpTimeout);
+      final response = await _postPushover(body);
       if (response.statusCode != 200) {
         return PluginNotificationResult.failed(
           'Pushover responded ${response.statusCode}: ${response.body}',
@@ -123,8 +164,6 @@ class HttpPluginNotificationHook implements PluginNotificationHook {
         cause: e,
         stackTrace: stackTrace,
       );
-    } finally {
-      client.close();
     }
   }
 
@@ -133,15 +172,8 @@ class HttpPluginNotificationHook implements PluginNotificationHook {
     Uri webhook,
     Map<String, dynamic> payload,
   ) async {
-    final client = _clientBuilder();
     try {
-      final response = await client
-          .post(
-            webhook,
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(payload),
-          )
-          .timeout(pluginHttpTimeout);
+      final response = await _postDiscord(webhook, payload);
       // Discord responds 204 No Content on success.
       if (response.statusCode == 204 || response.statusCode == 200) {
         return const PluginNotificationResult.sent();
@@ -155,8 +187,6 @@ class HttpPluginNotificationHook implements PluginNotificationHook {
         cause: e,
         stackTrace: stackTrace,
       );
-    } finally {
-      client.close();
     }
   }
 }
