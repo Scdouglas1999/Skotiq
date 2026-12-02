@@ -216,8 +216,15 @@ fn subs_of_equal_noise_weigh_alike_however_far_they_are_resampled() {
         "weights against the unshifted reference: {}",
         ratios.join(", ")
     );
+    // The spread is each sub's own noise draw: the same weights come back
+    // whichever sub is the reference.
+    let (low, high) = weights
+        .iter()
+        .fold((f64::INFINITY, 0.0_f64), |(lo, hi), w| {
+            (lo.min(*w), hi.max(*w))
+        });
     assert!(
-        weights.iter().all(|w| (w / reference - 1.0).abs() < 0.15),
+        high / low < 1.15,
         "weights against the unshifted reference: {}",
         ratios.join(", ")
     );
