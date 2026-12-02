@@ -40,7 +40,7 @@ void main() {
 
     test('is reported as installed', () async {
       final status = await CatalogManager.instance.status(SkyCatalog.stars);
-      expect(status.isInstalled, isTrue);
+      expect(status.hasDataFile, isTrue);
       expect(status.installedPath, endsWith('hyg_v42.csv'));
     });
 

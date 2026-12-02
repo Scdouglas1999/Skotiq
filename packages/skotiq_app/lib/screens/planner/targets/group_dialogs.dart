@@ -221,7 +221,7 @@ class _AddTargetDialogState extends ConsumerState<_AddTargetDialog> {
                   final catalogReady = ref
                       .watch(catalogStateProvider)
                       .dsoCatalogStatus
-                      .isInstalled;
+                      .hasDataFile;
                   if (!catalogReady) {
                     return EmptyState.compact(
                       icon: LucideIcons.download,

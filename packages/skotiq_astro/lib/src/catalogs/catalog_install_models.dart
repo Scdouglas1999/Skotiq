@@ -65,8 +65,9 @@ class CatalogStatus {
       annotationPackage = null,
       errors = const [];
 
-  /// Whether there is a data file a reader can open.
-  bool get isInstalled => installedPath != null;
+  /// Whether there is a data file a reader can open. A partial catalog has
+  /// one; whether the catalog counts as installed is [state]'s answer.
+  bool get hasDataFile => installedPath != null;
 
   Map<String, Object?> toJson() => {
     'name': catalog.name,

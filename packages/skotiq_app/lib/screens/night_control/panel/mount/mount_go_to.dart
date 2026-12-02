@@ -161,7 +161,7 @@ class _NightMountGoToSectionState extends ConsumerState<NightMountGoToSection> {
       if (!mounted) return null;
       if (found == null) {
         final catalogInstalled =
-            ref.read(catalogStateProvider).dsoCatalogStatus.isInstalled;
+            ref.read(catalogStateProvider).dsoCatalogStatus.hasDataFile;
         setState(() => _lookupError = context.l10n.text(
             catalogInstalled
                 ? 'nightScopeGoToNotFound'

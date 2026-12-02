@@ -239,8 +239,8 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
 
   Widget _buildActionsSection(BuildContext context) {
     final colors = context.skotiqColors;
-    final hasInstalledCatalogs = (_starStatus?.isInstalled ?? false) ||
-        (_dsoStatus?.isInstalled ?? false);
+    final hasInstalledCatalogs = (_starStatus?.hasDataFile ?? false) ||
+        (_dsoStatus?.hasDataFile ?? false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,7 +304,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
 
   Widget _buildAnnotationCatalogSection(BuildContext context) {
     final colors = context.skotiqColors;
-    final isInstalled = _annotationStatus?.isInstalled ?? false;
+    final isInstalled = _annotationStatus?.hasDataFile ?? false;
 
     return SkotiqPanel(
       child: Column(

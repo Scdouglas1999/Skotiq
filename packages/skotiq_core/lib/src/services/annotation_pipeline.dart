@@ -101,9 +101,9 @@ extension AnnotationPipeline on AnnotationService {
       final annotationStatus = await _catalogs.status(SkyCatalog.annotation);
       if (!isCurrent()) return;
 
-      final hasDsoCatalog = dsoStatus.isInstalled;
-      final hasStarCatalog = starStatus.isInstalled;
-      final hasAnnotationCatalog = annotationStatus.isInstalled;
+      final hasDsoCatalog = dsoStatus.hasDataFile;
+      final hasStarCatalog = starStatus.hasDataFile;
+      final hasAnnotationCatalog = annotationStatus.hasDataFile;
 
       if (!hasDsoCatalog && !hasStarCatalog && !hasAnnotationCatalog) {
         _logger.warning(

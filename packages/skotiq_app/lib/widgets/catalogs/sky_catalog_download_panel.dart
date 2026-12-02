@@ -22,8 +22,8 @@ String skyCatalogDownloadContents() =>
 
 /// True while either catalog the one download installs is missing.
 bool skyCatalogsMissing(CatalogState catalogs) =>
-    !catalogs.starCatalogStatus.isInstalled ||
-    !catalogs.dsoCatalogStatus.isInstalled;
+    !catalogs.starCatalogStatus.hasDataFile ||
+    !catalogs.dsoCatalogStatus.hasDataFile;
 
 /// Offers, runs and reports the star and deep-sky catalog download where the
 /// user finds out it is missing, instead of a link to Settings > Catalogs.

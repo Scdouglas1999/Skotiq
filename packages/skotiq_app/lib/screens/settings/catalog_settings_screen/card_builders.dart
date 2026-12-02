@@ -20,7 +20,7 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
     String? latestVersion,
   }) {
     final colors = context.skotiqColors;
-    final isInstalled = status?.isInstalled ?? false;
+    final isInstalled = status?.hasDataFile ?? false;
     // Only a version the app can fetch that is newer than the installed one
     // earns the badge.
     final updateAvailable = isInstalled &&

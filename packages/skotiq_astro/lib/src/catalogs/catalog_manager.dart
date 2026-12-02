@@ -86,7 +86,7 @@ class CatalogManager extends CatalogInstaller implements InstalledCatalogs {
   Future<AnnotationCatalog?> annotationCatalog() async {
     final annotationPath = (await status(SkyCatalog.annotation)).installedPath;
     if (annotationPath == null) return null;
-    final dsoReader = (await status(SkyCatalog.dso)).isInstalled ? dsos : null;
+    final dsoReader = (await status(SkyCatalog.dso)).hasDataFile ? dsos : null;
     final kept = _annotation;
     if (kept != null &&
         _annotationPath == annotationPath &&

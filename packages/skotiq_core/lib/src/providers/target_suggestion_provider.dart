@@ -51,7 +51,7 @@ final catalogEmissionObjectsProvider = FutureProvider<List<DeepSkyObject>>((
 ) async {
   final manager = ref.watch(installedCatalogsProvider);
   if (!manager.isInitialized ||
-      !(await manager.status(SkyCatalog.dso)).isInstalled) {
+      !(await manager.status(SkyCatalog.dso)).hasDataFile) {
     return const [];
   }
   final objects = await manager.dsos.load();
@@ -283,7 +283,7 @@ Future<List<db.DbTarget>> _loadCatalogTargets(
     return [];
   }
 
-  if (!(await manager.status(SkyCatalog.dso)).isInstalled) {
+  if (!(await manager.status(SkyCatalog.dso)).hasDataFile) {
     logging.info(
       'OpenNGC catalog not installed - suggestions limited to user targets',
       source: 'TargetSuggestionProvider',
