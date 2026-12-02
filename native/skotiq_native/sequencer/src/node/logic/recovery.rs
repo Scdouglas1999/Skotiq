@@ -67,7 +67,7 @@ pub async fn execute_recovery(
 
         let result = execute_children_sequential(node, context).await;
 
-        if result == NodeStatus::Success || result == NodeStatus::Cancelled {
+        if result == NodeStatus::Success || result == NodeStatus::Canceled {
             return result;
         }
 
@@ -169,14 +169,14 @@ pub async fn execute_recovery(
             _ = tokio::time::sleep(std::time::Duration::from_secs(backoff_secs)) => {}
             _ = async {
                 loop {
-                    if context.is_cancelled.load(Ordering::Relaxed) {
+                    if context.is_canceled.load(Ordering::Relaxed) {
                         return;
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
                 }
             } => {
                 tracing::info!("Recovery canceled during backoff wait");
-                return NodeStatus::Cancelled;
+                return NodeStatus::Canceled;
             }
         }
 
@@ -213,7 +213,7 @@ pub async fn execute_recovery(
                     execute_autofocus(&autofocus_config, &ctx, Some(&progress_fn)).await;
                 match autofocus_result.status {
                     NodeStatus::Success => {}
-                    NodeStatus::Cancelled => return NodeStatus::Cancelled,
+                    NodeStatus::Canceled => return NodeStatus::Canceled,
                     // A refocus that did not converge is reported and the
                     // retry goes ahead on the previous focus: a failed
                     // autofocus never decides the run (owner decision
@@ -239,7 +239,7 @@ pub async fn execute_recovery(
                     node.name()
                 ));
                 if !context.pause_and_wait_for_resume(cause).await {
-                    return NodeStatus::Cancelled;
+                    return NodeStatus::Canceled;
                 }
                 tracing::info!("Resumed after pause, retrying...");
             }

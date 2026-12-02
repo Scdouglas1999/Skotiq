@@ -37,7 +37,7 @@ async fn commands_to_an_idle_or_finished_executor_record_nothing() {
         ExecutorState::Idle,
         ExecutorState::Completed,
         ExecutorState::Failed,
-        ExecutorState::Cancelled,
+        ExecutorState::Canceled,
     ] {
         let mut executor = SequenceExecutor::new();
         let mut rx = executor.handle().subscribe_decisions();

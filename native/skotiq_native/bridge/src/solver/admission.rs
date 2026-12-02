@@ -280,7 +280,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cancelling_the_only_caller_retires_its_pending_frame() {
+    async fn canceling_the_only_caller_retires_its_pending_frame() {
         let key = "skotiq-coalesce-pending-blind.fits";
         let mut blind = Box::pin(coalesced_solve(key, "blind", std::future::pending));
         assert!(futures::poll!(&mut blind).is_pending());

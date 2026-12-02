@@ -81,10 +81,10 @@ pub(super) fn build_runtime_node_from_map(
 /// abort the camera integration, so callers must not move or close hardware
 /// until this function returns.
 pub(super) async fn cancel_and_wait_for_execution(
-    is_cancelled: &Arc<AtomicBool>,
+    is_canceled: &Arc<AtomicBool>,
     execution_quiesced: &mut watch::Receiver<bool>,
 ) {
-    is_cancelled.store(true, Ordering::Release);
+    is_canceled.store(true, Ordering::Release);
     if execution_quiesced
         .wait_for(|quiesced| *quiesced)
         .await
@@ -114,10 +114,10 @@ pub(super) const TRIGGER_CLEANUP_BUDGET_SECS: u64 = 300;
 /// Cancel cooperatively so in-flight recovery can restore borrowed equipment.
 /// A wedged driver still has a finite cleanup budget.
 pub(super) async fn cancel_trigger_monitor_with_cleanup<F: std::future::Future>(
-    cancelled: &Arc<AtomicBool>,
+    canceled: &Arc<AtomicBool>,
     monitor: F,
 ) -> bool {
-    cancelled.store(true, Ordering::Release);
+    canceled.store(true, Ordering::Release);
     tokio::time::timeout(
         std::time::Duration::from_secs(TRIGGER_CLEANUP_BUDGET_SECS),
         monitor,
@@ -256,7 +256,7 @@ pub(super) fn autofocus_failure_verdict(
 }
 
 /// Every exit path from the trigger-monitor closure that ends the sequence
-/// MUST set `is_cancelled` before returning the fired-triggers vector; this
+/// MUST set `is_canceled` before returning the fired-triggers vector; this
 /// helper enforces that in one place so a future `match` arm cannot regress
 /// by forgetting the store.
 ///
@@ -264,11 +264,11 @@ pub(super) fn autofocus_failure_verdict(
 /// which terminating action ran (e.g. `"ParkAndAbort"`,
 /// `"FlipFailureAction::AbortAndPark"`).
 pub(super) fn terminate_with(
-    is_cancelled: &Arc<AtomicBool>,
+    is_canceled: &Arc<AtomicBool>,
     triggers: Vec<(String, RecoveryAction)>,
     reason: &str,
 ) -> Vec<(String, RecoveryAction)> {
-    is_cancelled.store(true, Ordering::Relaxed);
+    is_canceled.store(true, Ordering::Relaxed);
     tracing::info!(
         "[TRIGGER_MONITOR] terminating sequence ({}); fired {} trigger{}",
         reason,
@@ -284,7 +284,7 @@ pub(super) fn terminate_with(
 /// channel handles can call it without going through `SequenceExecutor`.
 ///
 /// `phase` is the lifecycle phase tag (`"started"`, `"completed"`,
-/// `"failed"`, `"cancelled"`). The summary is auto-derived: callers
+/// `"failed"`, `"canceled"`). The summary is auto-derived: callers
 /// don't need to handcraft strings.
 pub(super) fn emit_lifecycle_decision(
     tx: &crate::decision::DecisionSender,
@@ -300,10 +300,10 @@ pub(super) fn emit_lifecycle_decision(
         "started" => "Sequence started".to_string(),
         "completed" => "Sequence completed".to_string(),
         "failed" => "Sequence failed".to_string(),
-        "cancelled" => "Sequence cancelled".to_string(),
+        "canceled" => "Sequence canceled".to_string(),
         other => format!("Sequence lifecycle: {}", other),
     };
-    let stop = (phase == "cancelled").then_some(crate::decision::RunStop::Cancelled);
+    let stop = (phase == "canceled").then_some(crate::decision::RunStop::Canceled);
     let mut details = match extra {
         serde_json::Value::Object(m) => serde_json::Value::Object(m),
         // Why: wrap non-object payloads under a `data` key so the
@@ -333,7 +333,7 @@ pub(super) fn emit_lifecycle_decision(
 pub(super) fn executor_state_for_result(result: NodeStatus) -> ExecutorState {
     match result {
         NodeStatus::Success | NodeStatus::Skipped => ExecutorState::Completed,
-        NodeStatus::Cancelled => ExecutorState::Cancelled,
+        NodeStatus::Canceled => ExecutorState::Canceled,
         _ => ExecutorState::Failed,
     }
 }

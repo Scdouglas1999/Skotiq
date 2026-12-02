@@ -2234,7 +2234,7 @@ mod tests {
     }
 
     #[test]
-    fn test_bzero_32768_honours_nonunit_bscale() {
+    fn test_bzero_32768_honors_nonunit_bscale() {
         // The BZERO==32768 fast path must not swallow a non-unit BSCALE. With
         // BSCALE=2 the physical value is v*2 + 32768, not v + 32768.
         let cards = [

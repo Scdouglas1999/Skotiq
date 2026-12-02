@@ -20,7 +20,7 @@ pub(crate) use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 
 /// The `kind` discriminator every canceled post-session call carries.
-pub(crate) const CANCELLED_KIND: &str = "cancelled";
+pub(crate) const CANCELED_KIND: &str = "canceled";
 
 /// The cancellation flags of post-session runs, keyed by run id.
 pub(crate) static RUNS: CancelRegistry = CancelRegistry::new("post-session run");
@@ -29,8 +29,8 @@ pub(crate) static RUNS: CancelRegistry = CancelRegistry::new("post-session run")
 /// encoding of this struct, so a caller decodes it instead of matching on prose.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct CancelledOutcome {
-    /// Always [`CANCELLED_KIND`].
+pub(crate) struct CanceledOutcome {
+    /// Always [`CANCELED_KIND`].
     pub(crate) kind: String,
     pub(crate) run_id: String,
     /// The pipeline stage the run stopped at, from the same vocabulary the
@@ -41,7 +41,7 @@ pub(crate) struct CancelledOutcome {
     pub(crate) frames_total: Option<u32>,
 }
 
-/// `Err` carrying the encoded [`CancelledOutcome`] when the run holding
+/// `Err` carrying the encoded [`CanceledOutcome`] when the run holding
 /// `token` has been canceled, `Ok(())` otherwise. Called at every stage
 /// boundary and inside the per-frame loops.
 pub(crate) fn check_stage(
@@ -50,11 +50,11 @@ pub(crate) fn check_stage(
     frames_done: Option<u32>,
     frames_total: Option<u32>,
 ) -> Result<(), String> {
-    if !token.is_cancelled() {
+    if !token.is_canceled() {
         return Ok(());
     }
-    let outcome = CancelledOutcome {
-        kind: CANCELLED_KIND.to_string(),
+    let outcome = CanceledOutcome {
+        kind: CANCELED_KIND.to_string(),
         run_id: token.id().to_string(),
         stage: stage.to_string(),
         frames_done,
@@ -62,7 +62,7 @@ pub(crate) fn check_stage(
     };
     // The encoding cannot fail for this shape; if it somehow did, the run
     // must still stop, so fall back to the discriminator alone.
-    Err(serde_json::to_string(&outcome).unwrap_or_else(|_| CANCELLED_KIND.to_string()))
+    Err(serde_json::to_string(&outcome).unwrap_or_else(|_| CANCELED_KIND.to_string()))
 }
 
 /// Request for [`post_session_cancel`].

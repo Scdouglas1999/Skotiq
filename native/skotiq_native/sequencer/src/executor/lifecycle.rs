@@ -315,7 +315,7 @@ impl SequenceExecutor {
     pub async fn request_stop(&mut self, origin: StopOrigin) -> RunStopping {
         // A stop with no run under way stops nothing, so it leaves no row.
         let stops_a_run = self.has_run_in_flight();
-        self.is_cancelled.store(true, Ordering::Release);
+        self.is_canceled.store(true, Ordering::Release);
         // The run's command handler is not listening while a trigger's
         // shutdown steps finish, so the state is turned here as well.
         if origin == StopOrigin::Operator {
@@ -459,7 +459,7 @@ impl ExecutorHandle {
             )),
             ExecutorState::Idle
             | ExecutorState::Paused
-            | ExecutorState::Cancelled
+            | ExecutorState::Canceled
             | ExecutorState::Completed
             | ExecutorState::Failed => None,
         }

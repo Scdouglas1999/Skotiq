@@ -1,4 +1,4 @@
-//! Behaviour-tree node definitions and execution.
+//! Behavior-tree node definitions and execution.
 //!
 //! ## Architecture
 //!
@@ -121,9 +121,9 @@ mod tests {
     #[test]
     fn test_execution_context_cancellation() {
         let ctx = ExecutionContext::new_for_test("test_node".to_string());
-        assert!(!ctx.is_cancelled.load(Ordering::Relaxed));
-        ctx.is_cancelled.store(true, Ordering::Relaxed);
-        assert!(ctx.is_cancelled.load(Ordering::Relaxed));
+        assert!(!ctx.is_canceled.load(Ordering::Relaxed));
+        ctx.is_canceled.store(true, Ordering::Relaxed);
+        assert!(ctx.is_canceled.load(Ordering::Relaxed));
     }
 
     #[test]
@@ -306,7 +306,7 @@ mod tests {
     }
 
     #[test]
-    fn target_header_wait_is_cancellable() {
+    fn target_header_wait_is_cancelable() {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -327,10 +327,10 @@ mod tests {
                 children: vec![],
             });
             let mut ctx = ExecutionContext::new_for_test("target".to_string());
-            ctx.is_cancelled.store(true, Ordering::Relaxed);
+            ctx.is_canceled.store(true, Ordering::Relaxed);
 
             let result = node.execute(&mut ctx).await;
-            assert_eq!(result, NodeStatus::Cancelled);
+            assert_eq!(result, NodeStatus::Canceled);
         });
     }
 

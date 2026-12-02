@@ -118,9 +118,9 @@ pub trait Wizard: Send {
 pub enum WizardRunStatus {
     /// All planned steps completed (or a step returned `Done`).
     Completed,
-    /// A step returned `Cancelled` or the cancellation token was set
+    /// A step returned `Canceled` or the cancellation token was set
     /// between steps.
-    Cancelled,
+    Canceled,
     /// A step returned `Failed(msg)`.
     Failed(String),
 }
@@ -148,8 +148,8 @@ pub enum WizardStepOutcome<K> {
     /// Step completed and the wizard is done — skip any remaining
     /// planned steps and finalize.
     Done,
-    /// Step was canceled. Executor reports `Cancelled` to caller.
-    Cancelled,
+    /// Step was canceled. Executor reports `Canceled` to caller.
+    Canceled,
     /// Step failed with a user-visible error message. Executor reports
     /// `Failed(msg)` to caller.
     Failed(String),
@@ -262,8 +262,8 @@ pub async fn wait_for_slew_complete(
         SlewWait::Done => Ok(()),
         SlewWait::Stopped { abort, .. } => {
             abort_failed(&abort);
-            Err(DeviceError::Cancelled(
-                "Operation cancelled during slew".to_string(),
+            Err(DeviceError::Canceled(
+                "Operation canceled during slew".to_string(),
             ))
         }
         SlewWait::Overran { abort } => {
@@ -383,7 +383,7 @@ impl<'a> WizardExecutor<'a> {
                     idx + 1,
                     plan.len()
                 );
-                terminal = Some(WizardRunStatus::Cancelled);
+                terminal = Some(WizardRunStatus::Canceled);
                 break;
             }
 
@@ -415,13 +415,13 @@ impl<'a> WizardExecutor<'a> {
                     terminal = Some(WizardRunStatus::Completed);
                     break;
                 }
-                WizardStepOutcome::Cancelled => {
+                WizardStepOutcome::Canceled => {
                     tracing::info!(
-                        "Wizard '{}' step {} returned Cancelled",
+                        "Wizard '{}' step {} returned Canceled",
                         wizard_name,
                         idx + 1
                     );
-                    terminal = Some(WizardRunStatus::Cancelled);
+                    terminal = Some(WizardRunStatus::Canceled);
                     break;
                 }
                 WizardStepOutcome::Failed(msg) => {
@@ -576,13 +576,13 @@ mod tests {
 
     #[tokio::test]
     async fn cancellation_between_steps_is_respected() {
-        struct CancellingWizard {
+        struct CancelingWizard {
             cancel_after: usize,
             cancel_flag: Arc<AtomicBool>,
             visited: Vec<u32>,
         }
         #[async_trait]
-        impl Wizard for CancellingWizard {
+        impl Wizard for CancelingWizard {
             type StepKey = u32;
             type Outcome = Vec<u32>;
             fn name(&self) -> &'static str {
@@ -613,7 +613,7 @@ mod tests {
         }
         let mut ctx = dummy_ctx();
         let cancel_flag = ctx.cancellation_token.clone();
-        let wizard = CancellingWizard {
+        let wizard = CancelingWizard {
             cancel_after: 2,
             cancel_flag: cancel_flag.clone(),
             visited: Vec::new(),
@@ -624,7 +624,7 @@ mod tests {
         let sink = MemoryCheckpointSink::default();
         let executor = WizardExecutor::new(&progress, &sink);
         let (visited, status) = executor.run(wizard, &ctx).await;
-        assert!(matches!(status, WizardRunStatus::Cancelled));
+        assert!(matches!(status, WizardRunStatus::Canceled));
         // Visited steps 0 and 1 before cancel-flag set; step 2 not run
         // (cancellation is checked at top of loop).
         assert_eq!(visited, vec![0, 1]);

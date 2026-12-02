@@ -35,7 +35,7 @@ pub enum SlewOutcome {
     /// The mount reached and settled on the target.
     Settled,
     /// The run was canceled during the move (the mount was stopped).
-    Cancelled,
+    Canceled,
 }
 
 /// The pole-region target `(ra_hours, dec_degrees)`, both of date.
@@ -61,7 +61,7 @@ pub fn pole_region_target(lst_hours: f64, is_north: bool, rotate_east: bool) -> 
     (ra_hours, dec_degrees)
 }
 
-fn cancelled(ctx: &InstructionContext) -> bool {
+fn canceled(ctx: &InstructionContext) -> bool {
     ctx.cancellation_token.load(Ordering::Relaxed)
 }
 
@@ -91,8 +91,8 @@ pub async fn slew_to_pole_region(
         )
     });
 
-    if cancelled(ctx) {
-        return Ok(SlewOutcome::Cancelled);
+    if canceled(ctx) {
+        return Ok(SlewOutcome::Canceled);
     }
 
     let device_ops = &*ctx.run.device_ops;
@@ -138,11 +138,11 @@ async fn wait_for_slew_settle(
     let device_ops = &*ctx.run.device_ops;
     let deadline = Instant::now() + Duration::from_secs(POLE_SLEW_TIMEOUT_SECS);
     loop {
-        if cancelled(ctx) {
+        if canceled(ctx) {
             if let Err(e) = device_ops.mount_abort_slew(mount_id).await {
-                report.status(stop_refused(step, "Cancelled", &e.to_string()));
+                report.status(stop_refused(step, "Canceled", &e.to_string()));
             }
-            return Ok(SlewOutcome::Cancelled);
+            return Ok(SlewOutcome::Canceled);
         }
 
         match device_ops.mount_is_slewing(mount_id).await {
@@ -320,8 +320,8 @@ pub async fn rotate_for_next_point(
         .await
         .map_err(|e| format!("Could not express the rotation target for the mount: {}", e))?;
 
-    if cancelled(ctx) {
-        return Ok(SlewOutcome::Cancelled);
+    if canceled(ctx) {
+        return Ok(SlewOutcome::Canceled);
     }
 
     device_ops

@@ -164,7 +164,7 @@ pub async fn api_start_all_sky_polar_alignment(
                     0,
                 );
             }
-            Err(PolarAlignError::Cancelled) => {
+            Err(PolarAlignError::Canceled) => {
                 emit_polar_status(PolarAlignStep::Stopped, "Stopped", 0);
             }
             Err(PolarAlignError::SolverUnavailable) => {

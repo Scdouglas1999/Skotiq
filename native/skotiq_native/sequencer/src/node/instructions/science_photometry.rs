@@ -165,9 +165,9 @@ async fn take_photometry_burst(
     let mut fwhm_unjudged_noted = false;
 
     for frame_idx in state.frames_captured + 1..=config.count {
-        if context.is_cancelled().await {
+        if context.is_canceled().await {
             save_state(node_id, context, &state).await;
-            return InstructionResult::status_only(NodeStatus::Cancelled);
+            return InstructionResult::status_only(NodeStatus::Canceled);
         }
         if context.is_skip_to_next_target_requested() {
             burst_ended(node_id, context).await;
@@ -232,9 +232,9 @@ async fn take_photometry_burst(
             burst_ended(node_id, context).await;
             return burst;
         }
-        if matches!(burst_status, NodeStatus::Cancelled) {
+        if matches!(burst_status, NodeStatus::Canceled) {
             save_state(node_id, context, &state).await;
-            return InstructionResult::status_only(NodeStatus::Cancelled);
+            return InstructionResult::status_only(NodeStatus::Canceled);
         }
         if matches!(burst_status, NodeStatus::Skipped) {
             burst_ended(node_id, context).await;

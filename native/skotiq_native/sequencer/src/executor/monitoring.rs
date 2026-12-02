@@ -797,7 +797,7 @@ pub(crate) struct RecoveryEscalationState<'a> {
     pub run_state: &'a RunCell,
     pub runtime_config: &'a RunConfigStore,
     pub current_recovery: &'a Arc<StdRwLock<Option<crate::recovery::RecoveryContext>>>,
-    pub is_cancelled: &'a Arc<AtomicBool>,
+    pub is_canceled: &'a Arc<AtomicBool>,
     pub gave_up: &'a Arc<AtomicBool>,
     pub mount_id: Option<&'a str>,
     pub cover_id: Option<&'a str>,
@@ -912,7 +912,7 @@ pub(super) async fn apply_recovery_escalation(
         // point (state was Recovering, never a passive Paused), and the rig now
         // sits in the safe parked+closed end-state rather than dome-open and
         // unmonitored.
-        s.is_cancelled.store(true, Ordering::Relaxed);
+        s.is_canceled.store(true, Ordering::Relaxed);
         s.run_state.transition_with_message(
             ExecutorState::Failed,
             format!(

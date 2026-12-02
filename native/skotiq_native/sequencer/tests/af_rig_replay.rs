@@ -40,7 +40,7 @@ fn run(method: AutofocusMethod, points: Vec<FocusDataPoint>) -> (i32, f64) {
 #[test]
 fn rig_sweep_lands_near_the_focus_the_operator_had_to_nudge_to() {
     // Ground truth, from the rig: the best sample was 2500 and a parabola
-    // through its two neighbours puts the vertex at 2490. The operator landed
+    // through its two neighbors puts the vertex at 2490. The operator landed
     // real focus at encoder 2441 — reached moving DOWN, so with that focuser's
     // ~50 steps of backlash the optics were at ~2490 in this sweep's
     // (approached-from-below) frame. The sweep chose 2471.
@@ -138,7 +138,7 @@ fn rejection_never_discards_the_focus_region() {
 #[test]
 fn a_genuine_high_outlier_is_still_rejected() {
     // One frame ruined by cloud in an otherwise clean sweep: it reads far
-    // WORSE than its neighbours, and it must not drag the fit.
+    // WORSE than its neighbors, and it must not drag the fit.
     let mut sweep: Vec<FocusDataPoint> = (-4..=4)
         .map(|k: i32| pt(5000 + k * 100, 2.0 + 0.05 * (k * 100).abs() as f64))
         .collect();

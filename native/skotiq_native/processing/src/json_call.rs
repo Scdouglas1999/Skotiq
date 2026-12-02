@@ -15,8 +15,8 @@ pub enum JsonCallError {
     /// The reply did not encode.
     Encode(String),
     /// The operator canceled the work: the encoded canceled outcome
-    /// (`{"kind":"cancelled", ...}`) that says where it stopped.
-    Cancelled(String),
+    /// (`{"kind":"canceled", ...}`) that says where it stopped.
+    Canceled(String),
 }
 
 impl fmt::Display for JsonCallError {
@@ -36,7 +36,7 @@ impl std::ops::Deref for JsonCallError {
             JsonCallError::Args(m)
             | JsonCallError::Failed(m)
             | JsonCallError::Encode(m)
-            | JsonCallError::Cancelled(m) => m,
+            | JsonCallError::Canceled(m) => m,
         }
     }
 }
@@ -69,8 +69,8 @@ impl Serialize for JsonCallError {
 /// render or post-session run returns.
 impl From<String> for JsonCallError {
     fn from(message: String) -> Self {
-        if is_cancelled_outcome(&message) {
-            JsonCallError::Cancelled(message)
+        if is_canceled_outcome(&message) {
+            JsonCallError::Canceled(message)
         } else {
             JsonCallError::Failed(message)
         }
@@ -79,11 +79,11 @@ impl From<String> for JsonCallError {
 
 /// Whether `message` is the encoded outcome of canceled work, or the bare
 /// discriminator a cancel falls back to when the outcome did not encode.
-fn is_cancelled_outcome(message: &str) -> bool {
-    use crate::post_session::cancel::CANCELLED_KIND;
-    message == CANCELLED_KIND
+fn is_canceled_outcome(message: &str) -> bool {
+    use crate::post_session::cancel::CANCELED_KIND;
+    message == CANCELED_KIND
         || serde_json::from_str::<serde_json::Value>(message)
-            .is_ok_and(|outcome| outcome["kind"] == CANCELLED_KIND)
+            .is_ok_and(|outcome| outcome["kind"] == CANCELED_KIND)
 }
 
 /// `json` as the `noun` request.
@@ -130,15 +130,15 @@ mod tests {
             "4"
         );
         let stopped = json_call::<u32, u32>("stitch", "3", |_| {
-            Err(r#"{"kind":"cancelled","renderId":"r1","phase":"render"}"#.into())
+            Err(r#"{"kind":"canceled","renderId":"r1","phase":"render"}"#.into())
         })
         .unwrap_err();
         assert!(
-            matches!(&stopped, JsonCallError::Cancelled(_)),
+            matches!(&stopped, JsonCallError::Canceled(_)),
             "{stopped:?}"
         );
         let quoted = json_call::<u32, u32>("stitch", "3", |_| {
-            Err(r#"bad panel {"kind":"cancelled"}"#.into())
+            Err(r#"bad panel {"kind":"canceled"}"#.into())
         })
         .unwrap_err();
         assert!(matches!(&quoted, JsonCallError::Failed(_)), "{quoted:?}");

@@ -399,7 +399,7 @@ fn a_raised_cancel_flag_aborts_the_operation() {
             &json!({ "x": 0, "y": 0, "width": 32, "height": 32 }),
             &ctx
         ),
-        Err(OpError::Cancelled)
+        Err(OpError::Canceled)
     ));
 }
 

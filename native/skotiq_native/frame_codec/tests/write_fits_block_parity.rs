@@ -157,7 +157,7 @@ fn multi_block_image_has_no_seam_at_the_block_boundary() {
 /// malformed `ImageData` whose length is not a whole number of samples, the
 /// record padding is derived from `data.len()` rather than from the bytes
 /// actually written, so the file does not end on a record boundary. That is
-/// pre-existing `write_fits` behaviour, preserved here byte-for-byte.
+/// pre-existing `write_fits` behavior, preserved here byte-for-byte.
 #[test]
 fn trailing_partial_sample_is_dropped() {
     let dir = temp_dir("partial");

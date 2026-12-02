@@ -823,7 +823,7 @@ pub struct FloorSuggestion {
 
 /// Robust per-pixel noise from horizontal neighbor differences:
 /// `MAD(x[i+1] − x[i]) · 1.4826 / √2` over a stride sample.
-fn neighbour_noise(pixels: &[f64], width: usize) -> f64 {
+fn neighbor_noise(pixels: &[f64], width: usize) -> f64 {
     let stride = (pixels.len() / 250_000).max(1);
     let mut diffs: Vec<f64> = pixels
         .chunks(width)
@@ -858,12 +858,12 @@ pub fn suggest_floor(
     let dark_pixels = master_pixels(dark)?;
     let flat_pixels = master_pixels(flat)?;
     let light_pixels = light_pixels(light)?;
-    let dark_noise = neighbour_noise(&dark_pixels, width);
+    let dark_noise = neighbor_noise(&dark_pixels, width);
     let flat_level = crate::robust_stats::median_of(&flat_pixels);
     if !flat_level.is_finite() || flat_level <= 0.0 {
         return Err("Flat master has no positive response".into());
     }
-    let flat_relative_noise = neighbour_noise(&flat_pixels, width) / flat_level;
+    let flat_relative_noise = neighbor_noise(&flat_pixels, width) / flat_level;
     let (light_level, _) = robust_level_and_noise(&light_pixels);
     let dark_level = crate::robust_stats::median_of(&dark_pixels);
     let sky = (light_level - dark_level).max(0.0);

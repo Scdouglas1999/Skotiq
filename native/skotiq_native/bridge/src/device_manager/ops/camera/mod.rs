@@ -472,7 +472,7 @@ mod sim_sky_wiring_tests {
     /// file and drives the real parser, index, cap lookup, TAN projection and
     /// renderer through `camera_download_image`. Sever the wiring and it fails.
     #[tokio::test]
-    async fn a_downloaded_frame_carries_the_catalogue_field() {
+    async fn a_downloaded_frame_carries_the_catalog_field() {
         let _serialized = sim_singleton_test_lock().lock().await;
 
         // A grid of catalog stars centered on the pointing, spaced ~90 px at the
@@ -580,7 +580,7 @@ mod sim_sky_wiring_tests {
         );
         assert!(
             found.stars.len() > 60,
-            "the downloaded frame carried {} stars; the catalogue grid holds {} and \
+            "the downloaded frame carried {} stars; the catalog grid holds {} and \
              the pseudo-random fallback exactly 45, so the sky view never reached \
              the frame request",
             found.stars.len(),
@@ -590,16 +590,16 @@ mod sim_sky_wiring_tests {
         // Placed by the projection, not merely present: the grid's center star
         // sits at the tangent point, which lands on the sensor's center pixel at
         // any plate scale.
-        let centre_x = f64::from(image.width) / 2.0;
-        let centre_y = f64::from(image.height) / 2.0;
+        let center_x = f64::from(image.width) / 2.0;
+        let center_y = f64::from(image.height) / 2.0;
         let nearest = found
             .stars
             .iter()
-            .map(|star| (star.x - centre_x).hypot(star.y - centre_y))
+            .map(|star| (star.x - center_x).hypot(star.y - center_y))
             .fold(f64::MAX, f64::min);
         assert!(
             nearest < 12.0,
-            "nearest star to the frame centre is {nearest:.1} px away; the rendered \
+            "nearest star to the frame center is {nearest:.1} px away; the rendered \
              field is not the one the mount is pointing at"
         );
     }
@@ -725,10 +725,10 @@ mod sim_sky_wiring_tests {
         let error_arcsec = ((solved_ra - ra_hours * 15.0) * dec_deg.to_radians().cos())
             .hypot(solved_dec - dec_deg)
             * 3600.0;
-        println!("downloaded frame solved, centre error {error_arcsec:.1}\"");
+        println!("downloaded frame solved, center error {error_arcsec:.1}\"");
         assert!(
             error_arcsec < scale,
-            "solved centre {error_arcsec:.1}\" from the mount's pointing, over one \
+            "solved center {error_arcsec:.1}\" from the mount's pointing, over one \
              {scale:.2}\" pixel"
         );
     }

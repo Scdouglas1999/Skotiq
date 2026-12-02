@@ -111,8 +111,8 @@ pub async fn execute_target_scheduler(
     let mut currently_running_id: Option<String> = None;
 
     loop {
-        if context.is_cancelled().await {
-            return NodeStatus::Cancelled;
+        if context.is_canceled().await {
+            return NodeStatus::Canceled;
         }
         if context.is_skip_to_next_target_requested() {
             tracing::info!("[SCHEDULER] skip-to-next-target requested; ending scheduler loop");
@@ -375,7 +375,7 @@ pub async fn execute_target_scheduler(
 
         // Restore the prior override on every exit path. We MUST do this
         // before the early-return arms below so a `continue` (recompute
-        // cadence fired) or `return` (Cancelled / status arm) does not
+        // cadence fired) or `return` (Canceled / status arm) does not
         // leave a stale override on the shared context.
         if config.filter_cycle_mode.is_active() {
             context.install_scheduler_filter_cycle_override(prior_cycle_override);
@@ -404,7 +404,7 @@ pub async fn execute_target_scheduler(
         // Mark the picked target's result.
         let picked_id = inputs[child_idx].1.id.clone();
         match result {
-            NodeStatus::Cancelled => return NodeStatus::Cancelled,
+            NodeStatus::Canceled => return NodeStatus::Canceled,
             NodeStatus::Failure => {
                 // A failed target is "completed" from the scheduler's POV —
                 // we won't keep retrying it forever within the same run.
@@ -1259,7 +1259,7 @@ mod tests {
         let cfg = TargetSchedulerConfig::default();
         let w: ScoringWeights = cfg.weights();
         assert!((w.sum() - 1.0).abs() < 1e-9);
-        assert!(cfg.weights_normalised());
+        assert!(cfg.weights_normalized());
     }
 
     #[test]

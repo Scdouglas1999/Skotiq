@@ -33,7 +33,7 @@ impl DecisionLog {
         let _ = self.tx.send(decision);
     }
 
-    /// A "sequence started / completed / failed / cancelled" row.
+    /// A "sequence started / completed / failed / canceled" row.
     pub(crate) fn lifecycle(&self, phase: &str, extra: serde_json::Value) {
         emit_lifecycle_decision(&self.tx, &self.run_id, &self.enabled, phase, extra);
     }
@@ -294,8 +294,8 @@ pub(crate) struct ParkSignals {
 impl ParkSignals {
     /// Cancel the node tree and wait until its exposure has been aborted, so
     /// nothing moves or closes under a live integration.
-    pub(crate) async fn stop_node_tree(&mut self, is_cancelled: &Arc<AtomicBool>) {
-        cancel_and_wait_for_execution(is_cancelled, &mut self.execution_quiesced).await;
+    pub(crate) async fn stop_node_tree(&mut self, is_canceled: &Arc<AtomicBool>) {
+        cancel_and_wait_for_execution(is_canceled, &mut self.execution_quiesced).await;
     }
 
     pub(crate) fn parking_begins(&self) {
@@ -395,7 +395,7 @@ impl Run {
         let mut context = ExecutionContext::new("root".to_string(), self.device_ops.clone());
         context.run = self.instruction_shared(recovery_requests).await;
 
-        context.is_cancelled = self.control.is_cancelled.clone();
+        context.is_canceled = self.control.is_canceled.clone();
         context.is_paused = self.control.is_paused.clone();
         context.run_control = Some(self.control.clone());
         context.resume_notify = self.resume_notify.clone();
@@ -516,7 +516,7 @@ impl Run {
         recovery_tx: mpsc::Sender<RecoveryCause>,
         recovery_rx: mpsc::Receiver<RecoveryCause>,
     ) -> NodeStatus {
-        let is_cancelled = &self.control.is_cancelled;
+        let is_canceled = &self.control.is_canceled;
         let state = &self.control.state;
 
         let park_done = self.teardown.park_done();
@@ -566,28 +566,28 @@ impl Run {
         let mut monitor_finished = false;
         let mut result = tokio::select! {
             _ = command_handler => {
-                is_cancelled.store(true, Ordering::Release);
+                is_canceled.store(true, Ordering::Release);
                 (&mut execution).await
             },
             result = &mut execution => result,
             _ = checkpoint_stream => {
-                is_cancelled.store(true, Ordering::Release);
+                is_canceled.store(true, Ordering::Release);
                 (&mut execution).await
             },
             _ = recovery_driver => {
-                is_cancelled.store(true, Ordering::Release);
+                is_canceled.store(true, Ordering::Release);
                 (&mut execution).await
             },
             _triggers = &mut trigger_monitor => {
                 monitor_finished = true;
                 // An unattended run depends on the monitor for weather,
                 // altitude and drift limits; without it nothing may expose.
-                if !is_cancelled.load(Ordering::Relaxed) {
+                if !is_canceled.load(Ordering::Relaxed) {
                     tracing::error!(
                         "Safety monitoring (trigger monitor) exited unexpectedly! \
-                         Cancelling sequence to prevent unmonitored execution."
+                         Canceling sequence to prevent unmonitored execution."
                     );
-                    is_cancelled.store(true, Ordering::Relaxed);
+                    is_canceled.store(true, Ordering::Relaxed);
                     state.emit(ExecutorEvent::Error {
                         message: "Safety monitoring failed — sequence aborted. \
                                   The trigger monitor exited unexpectedly."
@@ -622,12 +622,12 @@ impl Run {
                     _ = tokio::time::sleep_until(deadline) => {
                         result = NodeStatus::Failure;
                         let message = format!(
-                            "Trigger recovery exceeded its {TRIGGER_ACTION_QUIESCE_MAX_SECS}s end-of-run budget; cancelling and allowing up to {TRIGGER_CLEANUP_BUDGET_SECS}s for equipment restoration."
+                            "Trigger recovery exceeded its {TRIGGER_ACTION_QUIESCE_MAX_SECS}s end-of-run budget; canceling and allowing up to {TRIGGER_CLEANUP_BUDGET_SECS}s for equipment restoration."
                         );
                         tracing::error!("{}", message);
                         state.emit(ExecutorEvent::Error { message });
                         monitor_finished =
-                            cancel_trigger_monitor_with_cleanup(is_cancelled, &mut trigger_monitor)
+                            cancel_trigger_monitor_with_cleanup(is_canceled, &mut trigger_monitor)
                                 .await;
                         if !monitor_finished {
                             let message = "Recovery cleanup timed out; equipment restoration is unverified. Check the mount and filter before another run.".to_string();
@@ -648,7 +648,7 @@ impl Run {
         // ends. Its assessment is finished first, with every action disabled.
         if !monitor_finished
             && result == NodeStatus::Success
-            && !is_cancelled.load(Ordering::Acquire)
+            && !is_canceled.load(Ordering::Acquire)
         {
             self.teardown.finish_frames.send_replace(true);
             if tokio::time::timeout(
@@ -729,7 +729,7 @@ impl Run {
         };
         let label = match result {
             NodeStatus::Failure => "The run failed",
-            NodeStatus::Cancelled => "The run was stopped",
+            NodeStatus::Canceled => "The run was stopped",
             _ => "The run ended early",
         };
         let state = &self.control.state;
@@ -760,7 +760,7 @@ impl Run {
     }
 
     async fn stop_the_runs_guiding(&self, result: NodeStatus) -> Option<String> {
-        if !matches!(result, NodeStatus::Cancelled | NodeStatus::Failure) {
+        if !matches!(result, NodeStatus::Canceled | NodeStatus::Failure) {
             return None;
         }
         if self.teardown.parked_by_trigger() {
@@ -770,7 +770,7 @@ impl Run {
         let ours = trigger_state.read().await.guiding.is_enabled();
         let ops = &self.device_ops;
         if !ours {
-            if result != NodeStatus::Cancelled {
+            if result != NodeStatus::Canceled {
                 return None;
             }
             let guiding = matches!(ops.guider_get_status().await, Ok(status) if status.is_guiding);
@@ -881,10 +881,10 @@ impl Run {
                     serde_json::json!({ "elapsed_secs": elapsed_secs, "error": error }),
                 );
             }
-            NodeStatus::Cancelled => {
-                state.emit(ExecutorEvent::Cancelled);
+            NodeStatus::Canceled => {
+                state.emit(ExecutorEvent::Canceled);
                 self.decisions.lifecycle(
-                    "cancelled",
+                    "canceled",
                     serde_json::json!({ "elapsed_secs": elapsed_secs }),
                 );
             }
@@ -918,7 +918,7 @@ impl Run {
             }
             _ if self.teardown.parked_by_trigger() => crate::checkpoint::RunEnd::EndedEarly,
             NodeStatus::Failure => crate::checkpoint::RunEnd::Failed,
-            NodeStatus::Cancelled => crate::checkpoint::RunEnd::Stopped,
+            NodeStatus::Canceled => crate::checkpoint::RunEnd::Stopped,
             NodeStatus::Pending | NodeStatus::Running => return,
         };
         let (exposures, integration_secs) = self.control.state.read_progress(|progress| {
@@ -979,7 +979,7 @@ impl Run {
         Self {
             control: RunControl {
                 state,
-                is_cancelled: Arc::default(),
+                is_canceled: Arc::default(),
                 is_paused: Arc::default(),
             },
             resume_notify: Arc::default(),
@@ -1034,7 +1034,7 @@ mod tests {
 
     /// A run that ends itself as failed (an exposure trigger set to end the
     /// run) cancels its tree to stop it, and a tree that walks on after a
-    /// failed target (the target scheduler) then returns Cancelled. The run
+    /// failed target (the target scheduler) then returns Canceled. The run
     /// has failed either way.
     #[test]
     fn a_run_that_ended_itself_failed_is_a_failure_whatever_its_tree_returned() {
@@ -1043,8 +1043,8 @@ mod tests {
         let run = Run::detached(Arc::new(ScriptedDeviceOps::new()), state);
         run.control.end_run_failed("the trigger fired".into());
 
-        assert!(run.control.is_cancelled());
-        let (result, _) = run.verdict(NodeStatus::Cancelled);
+        assert!(run.control.is_canceled());
+        let (result, _) = run.verdict(NodeStatus::Canceled);
         assert_eq!(result, NodeStatus::Failure);
     }
 
@@ -1088,7 +1088,7 @@ mod tests {
             .latch(|| "the flip left the mount on the west side".into());
 
         state.begin_operator_stop();
-        let (result, _) = run.verdict(NodeStatus::Cancelled);
+        let (result, _) = run.verdict(NodeStatus::Canceled);
         assert_eq!(result, NodeStatus::Failure);
         run.put_rig_away(result, &context).await;
 
@@ -1114,14 +1114,14 @@ mod tests {
         *run.recovery.current.write() = Some(ladder);
 
         run.finalize(
-            NodeStatus::Cancelled,
+            NodeStatus::Canceled,
             Default::default(),
             std::time::Instant::now(),
             None,
         )
         .await;
 
-        assert_eq!(state.get(), ExecutorState::Cancelled);
+        assert_eq!(state.get(), ExecutorState::Canceled);
         assert!(
             run.recovery.current.read().is_none(),
             "the ended run must not still report a recovery"

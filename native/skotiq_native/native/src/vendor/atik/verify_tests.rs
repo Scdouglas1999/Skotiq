@@ -30,8 +30,8 @@ struct Cam {
     width: i32,
     height: i32,
     camera_flags: c_int,
-    colour_type: c_int,
-    colour_offset: (c_int, c_int),
+    color_type: c_int,
+    color_offset: (c_int, c_int),
     max_bin: (c_int, c_int),
     cooling_flags: c_int,
     cooling_level: (c_int, c_int, c_int),
@@ -92,8 +92,8 @@ fn cam(family: Family) -> Cam {
         width: 1000,
         height: 800,
         camera_flags: if cmos { 0 } else { SHUTTER | EIGHT_BIT },
-        colour_type: ARTEMIS_COLOUR_NONE,
-        colour_offset: (0, 0),
+        color_type: ARTEMIS_COLOUR_NONE,
+        color_offset: (0, 0),
         max_bin: (4, 4),
         // HASCOOLING | CONTROLLABLE | SETPOINTCONTROL
         cooling_flags: 1 | 2 | 16,
@@ -263,9 +263,9 @@ extern "C" fn properties(handle: ArtemisHandle, prop: *mut ArtemisProperties) ->
         OK
     })
 }
-extern "C" fn colour_properties(
+extern "C" fn color_properties(
     handle: ArtemisHandle,
-    colour_type: *mut c_int,
+    color_type: *mut c_int,
     ox: *mut c_int,
     oy: *mut c_int,
     px: *mut c_int,
@@ -274,9 +274,9 @@ extern "C" fn colour_properties(
     with_camera(handle, |c| {
         // SAFETY: valid out-pointers.
         unsafe {
-            *colour_type = c.colour_type;
-            *ox = c.colour_offset.0;
-            *oy = c.colour_offset.1;
+            *color_type = c.color_type;
+            *ox = c.color_offset.0;
+            *oy = c.color_offset.1;
             *px = 0;
             *py = 0;
         }
@@ -704,7 +704,7 @@ fn sdk() -> AtikSdk {
         disconnect,
         is_connected,
         properties,
-        colour_properties,
+        color_properties,
         bin,
         get_max_bin,
         subframe,
@@ -1043,10 +1043,10 @@ fn pad_data_sets_the_full_scale_of_the_12_bit_cameras() {
 
 #[test]
 fn the_bayer_cell_follows_the_sdk_offset_and_the_subframe_origin() {
-    let mut colour = cam(Family::Acis);
-    colour.colour_type = ARTEMIS_COLOUR_RGGB;
-    colour.colour_offset = (1, 0);
-    let sdk = install(vec![colour]);
+    let mut color = cam(Family::Acis);
+    color.color_type = ARTEMIS_COLOUR_RGGB;
+    color.color_offset = (1, 0);
+    let sdk = install(vec![color]);
     let mut camera = opened(&sdk, Some("S1"));
     assert_eq!(
         camera.core.sensor_info.bayer_pattern,

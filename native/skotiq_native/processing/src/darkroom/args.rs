@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 use skotiq_imaging::recipe::{CatalogStar, Recipe, RecipeError, RenderReport, StepOutcome};
 
-use crate::post_session::cancel::CANCELLED_KIND;
+use crate::post_session::cancel::CANCELED_KIND;
 
 /// What a render is asked for: the master, the scale, how far up the stack, and
 /// what the caller can lend the operations.
@@ -153,8 +153,8 @@ pub(crate) struct DarkroomCancelResult {
 /// so one Dart decoder recognizes a canceled dawn job and a canceled render.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct CancelledRender {
-    /// Always `"cancelled"`.
+pub(crate) struct CanceledRender {
+    /// Always `"canceled"`.
     pub(crate) kind: String,
     pub(crate) render_id: String,
     /// The phase the render stopped at: `read`, `pyramid`, `render`, `encode`
@@ -162,18 +162,18 @@ pub(crate) struct CancelledRender {
     pub(crate) phase: String,
 }
 
-impl CancelledRender {
+impl CanceledRender {
     /// The encoded outcome for a render that stopped in `phase`.
     ///
     /// The encoding cannot fail for this shape; if it somehow did, the caller
     /// must still see a cancellation, so the discriminator alone is returned.
     pub(crate) fn err(render_id: &str, phase: &str) -> String {
         let outcome = Self {
-            kind: CANCELLED_KIND.to_string(),
+            kind: CANCELED_KIND.to_string(),
             render_id: render_id.to_string(),
             phase: phase.to_string(),
         };
-        serde_json::to_string(&outcome).unwrap_or_else(|_| CANCELLED_KIND.to_string())
+        serde_json::to_string(&outcome).unwrap_or_else(|_| CANCELED_KIND.to_string())
     }
 }
 

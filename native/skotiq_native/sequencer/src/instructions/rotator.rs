@@ -59,7 +59,7 @@ pub(crate) async fn rotator_move_to_verified(
 
     let mut elapsed = 0.0_f64;
     loop {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             return Err(result);
         }
         let current = match ctx.run.device_ops.rotator_get_angle(rotator_id).await {

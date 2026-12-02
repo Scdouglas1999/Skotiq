@@ -26,11 +26,11 @@ fn failed(what: &str, error: IndiError) -> DriverError {
 }
 
 /// Whether the word a driver puts in `CCD_SENSOR_TYPE` names a color sensor.
-fn names_a_colour_sensor(sensor_type: &str) -> bool {
+fn names_a_color_sensor(sensor_type: &str) -> bool {
     let word = sensor_type.to_ascii_lowercase();
     ["color", "colour", "bayer", "cfa", "rgb", "osc"]
         .iter()
-        .any(|colour| word.contains(colour))
+        .any(|color| word.contains(color))
 }
 
 impl IndiCamera {
@@ -69,10 +69,10 @@ impl IndiCamera {
             None => (1u32 << bit_depth) - 1,
         };
         let cfa = client.get_property_value(device, CCD_CFA, CFA_TYPE).await;
-        let colour_word = self
+        let color_word = self
             .sensor_type(client)
             .await
-            .is_some_and(|word| names_a_colour_sensor(&word));
+            .is_some_and(|word| names_a_color_sensor(&word));
         Ok(SensorInfo {
             width,
             height,
@@ -80,7 +80,7 @@ impl IndiCamera {
             pixel_size_y,
             max_adu,
             bit_depth,
-            color: cfa.is_some() || colour_word,
+            color: cfa.is_some() || color_word,
             bayer_pattern: cfa.as_deref().and_then(ColorFilterArray::parse),
             saturation_adu: None,
         })
@@ -606,11 +606,11 @@ mod description_tests {
     use super::*;
 
     #[test]
-    fn a_sensor_type_names_colour_only_in_colour_words() {
-        assert!(names_a_colour_sensor("COLOR"));
-        assert!(names_a_colour_sensor("Bayer RGGB"));
-        assert!(names_a_colour_sensor("OSC"));
-        assert!(!names_a_colour_sensor("MONOCHROME"));
-        assert!(!names_a_colour_sensor("CCD_SENSOR_MONO"));
+    fn a_sensor_type_names_color_only_in_color_words() {
+        assert!(names_a_color_sensor("COLOR"));
+        assert!(names_a_color_sensor("Bayer RGGB"));
+        assert!(names_a_color_sensor("OSC"));
+        assert!(!names_a_color_sensor("MONOCHROME"));
+        assert!(!names_a_color_sensor("CCD_SENSOR_MONO"));
     }
 }

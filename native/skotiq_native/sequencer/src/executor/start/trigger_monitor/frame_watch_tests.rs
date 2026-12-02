@@ -806,7 +806,7 @@ async fn a_late_drift_result_does_not_recenter_the_previous_target() {
 async fn probe_return_does_not_release_capture_before_recentering() {
     let mut h = Harness::new().await;
     let state = h.dispatcher.rig.trigger_state.clone();
-    let cancel = h.dispatcher.run.is_cancelled.clone();
+    let cancel = h.dispatcher.run.is_canceled.clone();
     let mut claim = TriggerCameraClaim::acquire(&state, &cancel, &RecoveryAction::Recenter).await;
     {
         let recovery = h.dispatcher.recenter_holding_claim(
@@ -901,7 +901,7 @@ async fn refused_probe_return_honors_failure_policy_without_exposing() {
         let state = h.dispatcher.rig.trigger_state.clone();
         let mut claim = TriggerCameraClaim::acquire(
             &state,
-            &h.dispatcher.run.is_cancelled,
+            &h.dispatcher.run.is_canceled,
             &RecoveryAction::Recenter,
         )
         .await;
@@ -916,7 +916,7 @@ async fn refused_probe_return_honors_failure_policy_without_exposing() {
             }
             crate::FlipFailureAction::AbortAndPark => {
                 assert!(matches!(flow, super::dispatch::Flow::Terminate(_)));
-                assert!(h.dispatcher.run.is_cancelled());
+                assert!(h.dispatcher.run.is_canceled());
             }
         }
         assert!(

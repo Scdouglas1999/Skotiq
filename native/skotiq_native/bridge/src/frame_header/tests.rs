@@ -292,7 +292,7 @@ async fn missing_optional_fields_are_omitted_not_zeroed() {
     let header_empty = FrameHeader::from_frame_context(&empty_ctx);
     assert!(
         header_empty.session_id.is_none(),
-        "empty session_id should be normalised to None"
+        "empty session_id should be normalized to None"
     );
 }
 

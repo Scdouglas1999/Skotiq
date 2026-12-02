@@ -52,7 +52,7 @@ impl RunMode {
             ExecutorState::Recovering => Some(Self::Recovering { run_hold }),
             ExecutorState::Idle
             | ExecutorState::Stopping
-            | ExecutorState::Cancelled
+            | ExecutorState::Canceled
             | ExecutorState::Completed
             | ExecutorState::Failed => None,
         }

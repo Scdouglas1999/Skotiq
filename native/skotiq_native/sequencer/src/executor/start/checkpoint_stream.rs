@@ -12,14 +12,14 @@ pub(super) async fn run_checkpoint_stream(run: Arc<Run>) {
         return std::future::pending::<()>().await;
     };
     let run_state = &run.control.state;
-    let is_cancelled = &run.control.is_cancelled;
+    let is_canceled = &run.control.is_canceled;
     let mut park_and_abort_done = run.teardown.park_done();
 
     let mut interval = tokio::time::interval(CHECKPOINT_INTERVAL);
     loop {
         interval.tick().await;
 
-        if is_cancelled.load(Ordering::Acquire) {
+        if is_canceled.load(Ordering::Acquire) {
             if run.teardown.parked_by_trigger() {
                 if let Err(error) = park_and_abort_done.wait_for(|done| *done).await {
                     tracing::warn!(

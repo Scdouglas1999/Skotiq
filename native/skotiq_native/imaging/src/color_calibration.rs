@@ -847,7 +847,7 @@ mod tests {
         let mean = cal.channel_scale.iter().sum::<f64>() / 4.0;
         assert!(
             (mean - 1.0).abs() < 1e-9,
-            "mean scale must normalise to 1.0, got {mean}"
+            "mean scale must normalize to 1.0, got {mean}"
         );
         // Reference star still neutral across all four channels.
         let ref_flux = neutralized_ref_flux(&a, &b, &cal);
@@ -896,7 +896,7 @@ mod tests {
             let fit = fit_channel(&pts).expect("channel fit");
             assert!(
                 (fit.b - b_planted).abs() < 0.02,
-                "channel {c}: recovered slope {} != planted {b_planted} (the colour \
+                "channel {c}: recovered slope {} != planted {b_planted} (the color \
                  dependence the line-fit exists to model must be recovered)",
                 fit.b
             );

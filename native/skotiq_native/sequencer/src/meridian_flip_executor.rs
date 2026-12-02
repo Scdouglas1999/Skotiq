@@ -681,7 +681,7 @@ impl MeridianFlipExecutor {
                     // is still a framing risk the operator must be told about,
                     // and the terminal-failure path needs the same list.
                     self.failed_attempts.push(e.clone());
-                    if self.is_cancelled(ctx) {
+                    if self.is_canceled(ctx) {
                         // Restore tracking on cancel if we recorded it as on
                         // before the flip, so the executor and instruction
                         // paths leave the mount in the same state.
@@ -853,7 +853,7 @@ impl MeridianFlipExecutor {
                         let tick = std::time::Duration::from_millis(200);
                         let mut waited = std::time::Duration::ZERO;
                         while waited < total {
-                            if self.is_cancelled(ctx) {
+                            if self.is_canceled(ctx) {
                                 self.restore_tracking_on_cancel(ctx, pre_flip_tracking)
                                     .await;
                                 let reason = "User requested abort during retry wait".to_string();
@@ -946,7 +946,7 @@ impl MeridianFlipExecutor {
         new_pier_side: &mut PierSide,
     ) -> Result<PierSide, (FlipStep, String)> {
         for (idx, step) in steps.iter().enumerate().skip(*next_step) {
-            if self.is_cancelled(ctx) {
+            if self.is_canceled(ctx) {
                 return Err((*step, "Abort requested".to_string()));
             }
 
@@ -1245,7 +1245,7 @@ impl MeridianFlipExecutor {
         // N.I.N.A. and SGP do), bounded so a mount already on target or a
         // driver that never asserts Slewing does not stall.
         match crate::instructions::wait_for_slew(&ctx.run.device_ops, mount_id, FLIP_SLEW, &|| {
-            self.is_cancelled(ctx).then_some(())
+            self.is_canceled(ctx).then_some(())
         })
         .await
         {
@@ -1424,7 +1424,7 @@ impl MeridianFlipExecutor {
             .mount_set_tracking(ctx.mount_id, true)
             .await?;
         loop {
-            if self.is_cancelled(ctx) {
+            if self.is_canceled(ctx) {
                 return Err("Abort requested while confirming tracking".to_string());
             }
             let problem = match crate::tracking_check::confirm_mount_tracks(
@@ -1628,13 +1628,13 @@ impl MeridianFlipExecutor {
     async fn wait_for_mount_to_settle(&self, ctx: &Flip<'_>) -> Result<(), String> {
         let min = std::time::Duration::from_secs_f64(self.config.settle_time.max(0.0));
         let max = crate::tracking_check::settle_bound(min);
-        let cancelled = || self.is_cancelled(ctx);
+        let canceled = || self.is_canceled(ctx);
         match crate::tracking_check::wait_until_mount_settled(
             &ctx.run.device_ops,
             ctx.mount_id,
             min,
             max,
-            &cancelled,
+            &canceled,
         )
         .await
         {
@@ -1650,7 +1650,7 @@ impl MeridianFlipExecutor {
                 );
                 Ok(())
             }
-            crate::tracking_check::SettleOutcome::Cancelled => {
+            crate::tracking_check::SettleOutcome::Canceled => {
                 Err("Abort requested during settle".to_string())
             }
         }
@@ -1762,9 +1762,9 @@ impl MeridianFlipExecutor {
                 tracing::error!("[MERIDIAN] Autofocus failed: {}", error);
                 Err(format!("Autofocus failed: {}", error))
             }
-            crate::NodeStatus::Cancelled => {
+            crate::NodeStatus::Canceled => {
                 tracing::warn!("[MERIDIAN] Autofocus was canceled");
-                Err("Autofocus cancelled".to_string())
+                Err("Autofocus canceled".to_string())
             }
             crate::NodeStatus::Skipped => {
                 tracing::info!("[MERIDIAN] Autofocus was skipped");
@@ -1857,7 +1857,7 @@ impl MeridianFlipExecutor {
         // Locked at the first measured guide step, then checked over the RMS
         // window: a guider that never locks fails the step, and the flip's
         // retries and failure action take it from there.
-        let stop = || self.is_cancelled(ctx).then_some(());
+        let stop = || self.is_canceled(ctx).then_some(());
         match crate::instructions::verify_guiding_locked(
             &ctx.run.device_ops,
             POST_FLIP_GUIDING_LOCK.with_timeout(std::time::Duration::from_secs_f64(settle_timeout)),
@@ -1950,7 +1950,7 @@ impl MeridianFlipExecutor {
     }
 
     /// Whether the run was told to stop.
-    fn is_cancelled(&self, ctx: &Flip<'_>) -> bool {
+    fn is_canceled(&self, ctx: &Flip<'_>) -> bool {
         ctx.cancellation_token.load(Ordering::Relaxed)
     }
 
@@ -5450,7 +5450,7 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn cancelling_extended_recovery_restores_the_science_filter() {
+    async fn canceling_extended_recovery_restores_the_science_filter() {
         let state = Arc::new(MockDeviceOpsState::default());
         state.wheel_position.store(4, Ordering::Relaxed);
         let mut ctx = make_ctx(&state);

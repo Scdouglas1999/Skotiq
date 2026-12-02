@@ -209,7 +209,7 @@ async fn meridian_flip_does_not_arm_when_the_mount_is_not_tracking() {
 }
 
 #[tokio::test]
-async fn meridian_flip_hour_angle_threshold_honours_the_same_mount_guards() {
+async fn meridian_flip_hour_angle_threshold_honors_the_same_mount_guards() {
     // The guard has to cover every hour-angle-derived method, or switching the
     // trigger method reopens the hole.
     let config = crate::MeridianFlipConfig {

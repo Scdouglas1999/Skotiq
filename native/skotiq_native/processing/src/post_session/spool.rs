@@ -221,7 +221,7 @@ mod tests {
         drop(disk);
         assert!(
             !dir.exists(),
-            "a cancelled partial write must also be removed"
+            "a canceled partial write must also be removed"
         );
     }
 

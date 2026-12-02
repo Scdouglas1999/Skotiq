@@ -636,7 +636,7 @@ async fn prepare_burst(
     .await
     {
         Ok(claim) => claim,
-        Err(cancelled) => return Err(cancelled),
+        Err(canceled) => return Err(canceled),
     };
     // Settle the filter identity ONCE for the whole burst, under the same claim
     // that commanded the wheel, so `observed_wheel_filter` cannot read a slot
@@ -685,7 +685,7 @@ async fn capture_frame(
     let mut camera_retries = CameraRetries::new(camera_id);
     let mut waiting_for_tracking_since: Option<tokio::time::Instant> = None;
     let captured = loop {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             return Err(result);
         }
 
@@ -703,8 +703,8 @@ async fn capture_frame(
             .wait_while_paused(&ctx.cancellation_token)
             .await
         {
-            return Err(InstructionResult::cancelled(
-                "Exposure cancelled while paused",
+            return Err(InstructionResult::canceled(
+                "Exposure canceled while paused",
             ));
         }
 
@@ -767,7 +767,7 @@ async fn capture_frame(
             .await
             {
                 Ok(claim) => claim,
-                Err(cancelled) => return Err(cancelled),
+                Err(canceled) => return Err(canceled),
             };
             if !control.pause.is_paused() {
                 break claim;
@@ -778,8 +778,8 @@ async fn capture_frame(
                 .wait_while_paused(&ctx.cancellation_token)
                 .await
             {
-                return Err(InstructionResult::cancelled(
-                    "Exposure cancelled while paused",
+                return Err(InstructionResult::canceled(
+                    "Exposure canceled while paused",
                 ));
             }
         };
@@ -810,7 +810,7 @@ async fn capture_frame(
                     tokio::select! {
                         _ = sleep(Duration::from_secs(2)) => {}
                         _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                            return Err(InstructionResult::cancelled("Exposure cancelled"));
+                            return Err(InstructionResult::canceled("Exposure canceled"));
                         }
                     }
                     continue;
@@ -861,7 +861,7 @@ async fn capture_frame(
                         error
                     );
                 }
-                return Err(InstructionResult::cancelled("Exposure cancelled"));
+                return Err(InstructionResult::canceled("Exposure canceled"));
             }
             Err(Unexposed::Failed(error)) => match camera_retries
                 .after_failure(
@@ -882,8 +882,8 @@ async fn capture_frame(
                         }
                     }
                 }
-                RetryOutcome::Cancelled => {
-                    return Err(InstructionResult::cancelled("Exposure cancelled"))
+                RetryOutcome::Canceled => {
+                    return Err(InstructionResult::canceled("Exposure canceled"))
                 }
                 RetryOutcome::GiveUp(failure) => {
                     return Err(
@@ -1194,7 +1194,7 @@ async fn hold_frame_for_set_point(
     let report = |message: &str| control.report(message);
     match hold_for_set_point(ctx, camera_id, set_point_c, tolerance_c, settle_by, &report).await {
         SetPointHold::Ready => None,
-        SetPointHold::Cancelled(result) => Some(result),
+        SetPointHold::Canceled(result) => Some(result),
         SetPointHold::NotReached { reason } if !calibration => {
             let message = format!(
                 "Frame {frame}/{} is taken on the reopened camera off its {set_point_c:.1}°C \
@@ -1367,13 +1367,13 @@ async fn recenter_after_mount_fault(
         match ImagingTrainClaimGuard::acquire(ctx, "the recenter after a mount fault", 120.0).await
         {
             Ok(claim) => claim,
-            Err(cancelled) => return MountFaultRecenter::Stop(cancelled),
+            Err(canceled) => return MountFaultRecenter::Stop(canceled),
         };
     let config = ctx.run.recenter_config();
     let result = crate::instructions::execute_center(&config, ctx, None).await;
     claim.release(ctx).await;
-    if let Some(cancelled) = ctx.check_cancelled() {
-        return MountFaultRecenter::Stop(cancelled);
+    if let Some(canceled) = ctx.check_canceled() {
+        return MountFaultRecenter::Stop(canceled);
     }
     if result.status == NodeStatus::Success {
         trigger_state
@@ -1398,8 +1398,8 @@ async fn recenter_after_mount_fault(
         if control.pause.is_paused() {
             break;
         }
-        if let Some(cancelled) = ctx.check_cancelled() {
-            return MountFaultRecenter::Stop(cancelled);
+        if let Some(canceled) = ctx.check_canceled() {
+            return MountFaultRecenter::Stop(canceled);
         }
         sleep(Duration::from_millis(100)).await;
     }

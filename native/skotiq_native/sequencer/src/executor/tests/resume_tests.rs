@@ -155,7 +155,7 @@ async fn drain_inner(leg: &mut Leg, stop: Option<StopAt>, notified: &mut u32) ->
                 }
             }
             Ok(ExecutorEvent::StateChanged(
-                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled,
+                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled,
             )) => return (frames, waits),
             Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
             Err(tokio::sync::broadcast::error::RecvError::Closed) => return (frames, waits),
@@ -259,7 +259,7 @@ async fn a_resume_does_not_send_a_finished_notification_again() {
 }
 
 /// Stop, Restore progress and Start without closing the app: the executor is
-/// still in its Cancelled state when the resume is prepared. The start then
+/// still in its Canceled state when the resume is prepared. The start then
 /// recycled the executor and wiped what the resume had marked, so the whole
 /// plan ran again (22 frames for an 18-frame plan on the simulator).
 #[tokio::test]
@@ -274,7 +274,7 @@ async fn a_resume_in_the_same_launch_continues_too() {
     let mut leg = start(executor).await;
     let (frames_before, _, sent_before) =
         drain_counting_notifications(&mut leg, Some(StopAt::Frame(FRAMES + 2))).await;
-    assert_eq!(leg.executor.get_state().await, ExecutorState::Cancelled);
+    assert_eq!(leg.executor.get_state().await, ExecutorState::Canceled);
 
     leg.executor
         .resume_from_checkpoint()

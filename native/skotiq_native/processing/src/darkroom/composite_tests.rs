@@ -420,7 +420,7 @@ fn a_custom_mix_is_offered_beside_the_narrowband_palettes_and_starts_as_sho() {
 #[test]
 fn the_registry_publishes_the_weights_each_narrowband_palette_is() {
     let reply: Value =
-        serde_json::from_str(&darkroom_registry("{}".to_string()).expect("the catalogue"))
+        serde_json::from_str(&darkroom_registry("{}".to_string()).expect("the catalog"))
             .expect("a JSON reply");
     assert_eq!(
         reply["channelMixes"],

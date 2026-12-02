@@ -1500,4 +1500,31 @@ mod tests {
 
         fs::remove_dir_all(&dir).expect("remove checkpoint dir");
     }
+
+    /// A checkpoint 9.6.0 wrote for a run with a canceled step still loads,
+    /// and saving it again writes the American spelling.
+    #[test]
+    fn a_9_6_0_checkpoint_with_a_canceled_step_loads() {
+        let dir = test_dir("v9_6_0_canceled");
+        let manager = CheckpointManager::new(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::copy(
+            skotiq_wire_fixtures::fixture_path("checkpoint/v9_6_0_canceled_run.json"),
+            manager.checkpoint_path(),
+        )
+        .unwrap();
+
+        let checkpoint = manager.load().unwrap().expect("the checkpoint loads");
+        assert_eq!(checkpoint.node_statuses["expose-ha"], NodeStatus::Canceled);
+        assert_eq!(checkpoint.node_statuses["slew"], NodeStatus::Success);
+        assert_eq!(checkpoint.executor_state, ExecutorState::Canceled);
+        assert_eq!(checkpoint.sequence.name, "M31 Ha");
+
+        manager.save(&checkpoint).unwrap();
+        let rewritten = fs::read_to_string(manager.checkpoint_path()).unwrap();
+        assert!(rewritten.contains("\"Canceled\""));
+        assert!(!rewritten.contains("Cancelled"));
+
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
+    }
 }

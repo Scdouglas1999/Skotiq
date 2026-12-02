@@ -89,7 +89,7 @@ async fn wait_for_frame(manager: &DeviceManager, id: &str) {
 }
 
 /// Capabilities come from the camera's own members: an ISO gain list, an
-/// offset range, exposure limits, the cooler and the colour pattern.
+/// offset range, exposure limits, the cooler and the color pattern.
 #[tokio::test]
 #[ignore = "needs OmniSim with the osc camera profile: set SKOTIQ_OMNISIM_URL"]
 async fn capabilities_report_the_cameras_own_controls() {

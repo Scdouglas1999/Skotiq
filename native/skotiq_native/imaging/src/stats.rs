@@ -1640,7 +1640,7 @@ mod tests {
                 .sources
                 .iter()
                 .all(|s| s.eccentricity <= config.max_eccentricity),
-            "sources must honour the caller's ceiling exactly, not exceed it"
+            "sources must honor the caller's ceiling exactly, not exceed it"
         );
 
         // The guider fix is untouched: `stars` is still the round-only list.
@@ -1661,7 +1661,7 @@ mod tests {
     }
 
     #[test]
-    fn sources_honours_a_caller_that_asked_for_a_tight_ceiling() {
+    fn sources_honors_a_caller_that_asked_for_a_tight_ceiling() {
         // The other direction: `sources` is "what you asked for", so the FITS
         // analysis screen's 0.7 config must NOT receive the widened
         // measurement population. Only `median_eccentricity` is allowed to
@@ -1797,7 +1797,7 @@ mod tests {
     /// stamped only over the HFR-derived disk (≈ 5 px radius), where a full
     /// 41×41 search-window stamp hides the second star.
     #[test]
-    fn two_neighbouring_stars_are_both_detected() {
+    fn two_neighboring_stars_are_both_detected() {
         let fwhm = 4.0;
         let sigma = sigma_for_fwhm(fwhm);
         let centers = [(30.0, 32.0), (55.0, 32.0)]; // 25 px apart
@@ -1818,7 +1818,7 @@ mod tests {
             let matched = stars.iter().any(|s| (s.x - cx).hypot(s.y - cy) < 2.0);
             assert!(
                 matched,
-                "no detection within 2 px of expected centre ({cx}, {cy}); detections = {:?}",
+                "no detection within 2 px of expected center ({cx}, {cy}); detections = {:?}",
                 stars.iter().map(|s| (s.x, s.y)).collect::<Vec<_>>()
             );
         }
@@ -1826,7 +1826,7 @@ mod tests {
 
     /// Three stars in a row 30 px apart must all be detected.
     #[test]
-    fn three_neighbouring_stars_are_all_detected_after_aperture_visited_fix() {
+    fn three_neighboring_stars_are_all_detected_after_aperture_visited_fix() {
         let fwhm = 4.0;
         let sigma = sigma_for_fwhm(fwhm);
         let centers = [(20.0, 32.0), (50.0, 32.0), (80.0, 32.0)]; // 30 px spacing
@@ -1846,7 +1846,7 @@ mod tests {
             let matched = stars.iter().any(|s| (s.x - cx).hypot(s.y - cy) < 2.0);
             assert!(
                 matched,
-                "no detection within 2 px of expected centre ({cx}, {cy})"
+                "no detection within 2 px of expected center ({cx}, {cy})"
             );
         }
     }

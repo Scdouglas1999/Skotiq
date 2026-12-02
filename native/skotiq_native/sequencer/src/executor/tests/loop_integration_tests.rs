@@ -80,7 +80,7 @@ async fn run_counting_frames(executor: &mut SequenceExecutor, stop_after: Option
                 }
             }
             Ok(ExecutorEvent::StateChanged(
-                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled,
+                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled,
             )) => return frames,
             Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
             Err(tokio::sync::broadcast::error::RecvError::Closed) => return frames,

@@ -605,7 +605,7 @@ async fn a_dither_during_a_restart_waits_for_its_settle() {
     assert_eq!(refused, 0, "{methods:?}");
 }
 
-/// An acknowledgement is not proof that capture stopped. The flip must not
+/// An acknowledgment is not proof that capture stopped. The flip must not
 /// advance to moving the mount when PHD2 is still issuing guide pulses.
 #[tokio::test]
 async fn an_acknowledged_stop_that_never_finishes_is_an_error() {

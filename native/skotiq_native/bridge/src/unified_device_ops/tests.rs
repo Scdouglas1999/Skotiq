@@ -425,7 +425,7 @@ async fn a_camera_abort_from_outside_the_run_cancels_its_frame() {
         .expect("the frame ends once its camera is aborted")
         .expect("the frame task finished");
     assert!(
-        matches!(result, Err(DeviceError::Cancelled(_))),
+        matches!(result, Err(DeviceError::Canceled(_))),
         "{:?}",
         result.map(|frame| frame.width)
     );
@@ -468,7 +468,7 @@ async fn an_exposure_given_up_mid_frame_announces_that_it_ended() {
 
     let mut ended = false;
     while let Ok(event) = events.try_recv() {
-        if let crate::event::bus::EventPayload::Imaging(ImagingEvent::ExposureCancelled) =
+        if let crate::event::bus::EventPayload::Imaging(ImagingEvent::ExposureCanceled) =
             event.payload
         {
             ended = true;

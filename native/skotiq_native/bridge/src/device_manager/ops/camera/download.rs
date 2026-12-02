@@ -113,13 +113,13 @@ mod alpaca_bayer_gate_tests {
     /// SensorType 1 is a direct-color sensor with no Bayer mask: its offsets
     /// name nothing, so they are not read and no BAYERPAT card is produced.
     #[tokio::test]
-    async fn direct_colour_sensor_reads_no_offsets_and_has_no_pattern() {
+    async fn direct_color_sensor_reads_no_offsets_and_has_no_pattern() {
         let camera = OffsetSpy::readable(0, 0);
         assert_eq!(download_bayer_pattern(1, &camera).await, None);
         assert_eq!(
             camera.reads.get(),
             0,
-            "a Bayer-less colour sensor's offsets are meaningless, so they are not read"
+            "a Bayer-less color sensor's offsets are meaningless, so they are not read"
         );
     }
 

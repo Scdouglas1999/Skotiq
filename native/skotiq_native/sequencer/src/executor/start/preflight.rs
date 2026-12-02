@@ -51,7 +51,7 @@ impl SequenceExecutor {
         let state = self.get_state().await;
         if matches!(
             state,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             tracing::info!(
                 "Start requested while executor was {:?}; recycling to Idle for a fresh run",

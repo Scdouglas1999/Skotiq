@@ -107,7 +107,7 @@ mod sim_mount_tests {
         );
         assert!(
             (moving.declination - 45.0).abs() > 1e-6,
-            "the mount teleported to the target declination instead of travelling to it"
+            "the mount teleported to the target declination instead of traveling to it"
         );
 
         wait_for_slew_to_finish(device_id).await;

@@ -15,7 +15,7 @@ use skotiq_device::ascom::cover_calibrator::Settle;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Poll the cover state until `target_state` is observed, the
-/// cancellation token is set (when `cancellable`), or `timeout`
+/// cancellation token is set (when `cancelable`), or `timeout`
 /// elapses. State 5 (Error) short-circuits to an error.
 async fn wait_for_cover_state(
     ctx: &InstructionContext,
@@ -23,12 +23,12 @@ async fn wait_for_cover_state(
     target_state: i32,
     timeout: std::time::Duration,
     poll_ms: u64,
-    cancellable: bool,
+    cancelable: bool,
 ) -> Result<(), DeviceError> {
     let start = tokio::time::Instant::now();
     loop {
-        if cancellable && ctx.cancellation_token.load(Ordering::Relaxed) {
-            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
+        if cancelable && ctx.cancellation_token.load(Ordering::Relaxed) {
+            return Err(DeviceError::Canceled("Operation canceled".to_string()));
         }
         let state = ctx
             .run
@@ -62,12 +62,12 @@ async fn wait_for_calibrator_state(
     target_state: i32,
     timeout: std::time::Duration,
     poll_ms: u64,
-    cancellable: bool,
+    cancelable: bool,
 ) -> Result<(), DeviceError> {
     let start = tokio::time::Instant::now();
     loop {
-        if cancellable && ctx.cancellation_token.load(Ordering::Relaxed) {
-            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
+        if cancelable && ctx.cancellation_token.load(Ordering::Relaxed) {
+            return Err(DeviceError::Canceled("Operation canceled".to_string()));
         }
         let state = ctx
             .run

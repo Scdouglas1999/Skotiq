@@ -333,7 +333,7 @@ async fn stop_during_the_retry_wait_returns_promptly() {
     let _ = std::fs::remove_dir_all(&dir);
 
     assert!(stopped_at.elapsed() < Duration::from_millis(500));
-    assert_eq!(result.status, NodeStatus::Cancelled);
+    assert_eq!(result.status, NodeStatus::Canceled);
     assert_eq!(
         ops.camera_exposure_calls.load(Ordering::SeqCst),
         1,
@@ -516,8 +516,8 @@ fn faults_are_classified_by_whether_a_retry_can_help() {
             Transient,
         ),
         (
-            DeviceError::Cancelled("Exposure cancelled".to_string()),
-            Cancelled,
+            DeviceError::Canceled("Exposure canceled".to_string()),
+            Canceled,
         ),
         (
             DeviceError::NotConnected {

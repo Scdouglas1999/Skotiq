@@ -63,7 +63,7 @@ impl Rig {
             ),
             ..crate::instructions::InstructionContext::new(
                 self.shared.for_step(),
-                run.is_cancelled.clone(),
+                run.is_canceled.clone(),
             )
         }
     }

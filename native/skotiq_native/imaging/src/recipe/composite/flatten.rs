@@ -38,7 +38,7 @@
 use rayon::prelude::*;
 use serde_json::{json, Value};
 
-use crate::background_extraction::{eval_poly, normalise_xy, poly_terms};
+use crate::background_extraction::{eval_poly, normalize_xy, poly_terms};
 use crate::recipe::ops::background_extract::{
     choose_degree, fit_plane, star_disks, Settings, StarDisk,
 };
@@ -167,7 +167,7 @@ impl Surface {
             .enumerate()
             .for_each(|(y, row)| {
                 for (x, value) in row.iter_mut().enumerate() {
-                    let (nx, ny) = normalise_xy(x as f64, y as f64, width as u32, height as u32);
+                    let (nx, ny) = normalize_xy(x as f64, y as f64, width as u32, height as u32);
                     apply(value, eval_poly(&self.coefficients, &terms, nx, ny));
                 }
             });
@@ -342,7 +342,7 @@ pub fn measure_throughput(
             let f = aperture_flux(plane, width, height, star)?;
             let r = aperture_flux(reference, width, height, star)?;
             (f > 0.0 && r > 0.0).then(|| {
-                let (nx, ny) = normalise_xy(star.x, star.y, width as u32, height as u32);
+                let (nx, ny) = normalize_xy(star.x, star.y, width as u32, height as u32);
                 (nx, ny, (f / r).log10())
             })
         })
@@ -410,10 +410,10 @@ fn clipped_fit(
             .zip(&keep)
             .filter_map(|(r, k)| k.then_some(*r))
             .collect();
-        let (centre, sigma) = median_and_sigma(&mut kept_residuals);
+        let (center, sigma) = median_and_sigma(&mut kept_residuals);
         let next: Vec<bool> = residuals
             .iter()
-            .map(|r| (r - centre).abs() <= THROUGHPUT_CLIP_SIGMA * sigma.max(1e-12))
+            .map(|r| (r - center).abs() <= THROUGHPUT_CLIP_SIGMA * sigma.max(1e-12))
             .collect();
         let count = next.iter().filter(|k| **k).count();
         let stable = next == keep;
@@ -456,7 +456,7 @@ fn surface_range(surface: &Surface, width: usize, height: usize) -> (f64, f64) {
         for col in 0..STEPS {
             let x = col as f64 / (STEPS - 1) as f64 * (width as f64 - 1.0);
             let y = row as f64 / (STEPS - 1) as f64 * (height as f64 - 1.0);
-            let (nx, ny) = normalise_xy(x, y, width as u32, height as u32);
+            let (nx, ny) = normalize_xy(x, y, width as u32, height as u32);
             let v = eval_poly(&surface.coefficients, &terms, nx, ny);
             lo = lo.min(v);
             hi = hi.max(v);
@@ -648,8 +648,8 @@ pub fn flatten_chroma(
         fill_from_neighbors(&mut delta, gw, gh);
         // Every box is filled now, so flattening keeps one value per box.
         let mut delta: Vec<f64> = delta.into_iter().flatten().collect();
-        let centre = median_of(&delta);
-        delta.iter_mut().for_each(|d| *d -= centre);
+        let center = median_of(&delta);
+        delta.iter_mut().for_each(|d| *d -= center);
         removed_sigma[c] = mad_sigma(&delta, 0.0);
         plane
             .par_chunks_exact_mut(width)
@@ -683,12 +683,12 @@ fn box_medians(plane: &[f32], width: usize, box_px: usize, gw: usize, gh: usize)
             if window.is_empty() {
                 return f64::NAN;
             }
-            let (centre, sigma) = median_and_sigma(&mut window);
+            let (center, sigma) = median_and_sigma(&mut window);
             if sigma > 0.0 {
-                window.retain(|v| (v - centre).abs() <= CHROMA_BOX_CLIP_SIGMA * sigma);
+                window.retain(|v| (v - center).abs() <= CHROMA_BOX_CLIP_SIGMA * sigma);
             }
             if window.is_empty() {
-                centre
+                center
             } else {
                 median_in_place(&mut window)
             }
@@ -703,10 +703,10 @@ fn object_boxes(mean: &[f64], gw: usize, gh: usize) -> Vec<bool> {
     if finite.is_empty() {
         return vec![false; mean.len()];
     }
-    let (centre, sigma) = median_and_sigma(&mut finite);
+    let (center, sigma) = median_and_sigma(&mut finite);
     let seed: Vec<bool> = excess
         .iter()
-        .map(|e| !e.is_finite() || e - centre > CHROMA_OBJECT_SIGMA * sigma)
+        .map(|e| !e.is_finite() || e - center > CHROMA_OBJECT_SIGMA * sigma)
         .collect();
     let grow = CHROMA_OBJECT_GROW as i64;
     (0..mean.len())

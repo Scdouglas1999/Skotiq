@@ -500,7 +500,7 @@ mod simulator_tests {
                 .await
                 .expect("cover state right after the command"),
             COVER_MOVING,
-            "the cover finished travelling before the command returned"
+            "the cover finished traveling before the command returned"
         );
 
         let path = poll_cover_until(&ops, &device_id, COVER_OPEN, Duration::from_secs(10)).await;

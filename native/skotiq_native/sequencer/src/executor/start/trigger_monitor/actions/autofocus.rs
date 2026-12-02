@@ -124,7 +124,7 @@ pub(in super::super) async fn run(request: AutofocusRequest<'_>) -> ActionFlow {
     // before handing the camera back, or the capture loop, waiting past its
     // pause check, starts one more unguided light.
     if af_result.status == NodeStatus::Failure
-        && !run.is_cancelled()
+        && !run.is_canceled()
         && autofocus_trigger_failure_cost(&af_result)
             == AutofocusTriggerFailureCost::EveryFrameUnguided
     {
@@ -147,7 +147,7 @@ pub(in super::super) async fn run(request: AutofocusRequest<'_>) -> ActionFlow {
         }
         return ActionFlow::Finished;
     }
-    if af_result.status == NodeStatus::Cancelled || run.is_cancelled() {
+    if af_result.status == NodeStatus::Canceled || run.is_canceled() {
         // A sweep the stop cut short is not a failed autofocus.
         tracing::info!(
             "Trigger autofocus '{}' ended by the run stopping; not \

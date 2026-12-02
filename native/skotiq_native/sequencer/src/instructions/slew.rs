@@ -105,7 +105,7 @@ pub async fn execute_slew(
         cb(0.0, format!("Slewing to RA: {:.2}h, Dec: {:.1}°", ra, dec));
     }
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -166,7 +166,7 @@ async fn unpark_for_slew(ctx: &InstructionContext, mount_id: &str) -> Option<Ins
     }
     let deadline = tokio::time::Instant::now() + UNPARK_TIMEOUT;
     loop {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             return Some(result);
         }
         match ctx.run.device_ops.mount_is_parked(mount_id).await {
@@ -381,8 +381,8 @@ async fn slew_mount(
                                 }
                             }
                         }
-                        Err(crate::slew_arrival::SlewWaitError::Cancelled) => {
-                            InstructionResult::cancelled("Slew cancelled")
+                        Err(crate::slew_arrival::SlewWaitError::Canceled) => {
+                            InstructionResult::canceled("Slew canceled")
                         }
                         Err(e @ crate::slew_arrival::SlewWaitError::DidNotMove) => {
                             InstructionResult::failure_because(e.to_string(), Setback::DidNotMove)
@@ -401,7 +401,7 @@ async fn slew_mount(
                     error
                 );
             }
-            InstructionResult::cancelled("Slew cancelled")
+            InstructionResult::canceled("Slew canceled")
         }
     }
 }

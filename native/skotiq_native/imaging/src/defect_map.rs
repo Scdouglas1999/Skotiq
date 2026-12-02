@@ -558,15 +558,15 @@ pub fn correct_u16_slice(
     let sigma = (half as f64).max(0.5);
     let two_sigma_sq = 2.0 * sigma * sigma;
 
-    let mut neighbour_scratch: Vec<u16> =
+    let mut neighbor_scratch: Vec<u16> =
         Vec::with_capacity(((2 * half + 1) * (2 * half + 1)) as usize);
     // Separate scratch for Gaussian weights so we don't pay an alloc per
-    // pixel. Same capacity as `neighbour_scratch`.
+    // pixel. Same capacity as `neighbor_scratch`.
     let mut weight_scratch: Vec<f64> =
         Vec::with_capacity(((2 * half + 1) * (2 * half + 1)) as usize);
 
     let mut corrected: u32 = 0;
-    let mut skipped_due_to_no_neighbours: u32 = 0;
+    let mut skipped_due_to_no_neighbors: u32 = 0;
 
     for y in 0..h_i32 {
         for x in 0..w_i32 {
@@ -575,7 +575,7 @@ pub fn correct_u16_slice(
             }
             let mut pixel_was_corrected = false;
             for c in 0..channels_usize {
-                neighbour_scratch.clear();
+                neighbor_scratch.clear();
                 weight_scratch.clear();
                 let mut defective_in_3x3 = 0u32;
 
@@ -609,7 +609,7 @@ pub fn correct_u16_slice(
                             w_usize,
                             channels_usize,
                         );
-                        neighbour_scratch.push(value);
+                        neighbor_scratch.push(value);
                         if matches!(method, CorrectionMethod::Gaussian) {
                             let r_sq = (dx as f64) * (dx as f64) + (dy as f64) * (dy as f64);
                             weight_scratch.push((-r_sq / two_sigma_sq).exp());
@@ -619,8 +619,8 @@ pub fn correct_u16_slice(
 
                 // A cluster (8 or 9 of the 3x3 defective) makes the 3x3
                 // estimate unreliable; widen to at least 5x5.
-                if neighbour_scratch.len() <= 1 || defective_in_3x3 >= 8 {
-                    neighbour_scratch.clear();
+                if neighbor_scratch.len() <= 1 || defective_in_3x3 >= 8 {
+                    neighbor_scratch.clear();
                     weight_scratch.clear();
                     let expanded_half = half.max(2);
                     for dy in -expanded_half..=expanded_half {
@@ -644,7 +644,7 @@ pub fn correct_u16_slice(
                                 w_usize,
                                 channels_usize,
                             );
-                            neighbour_scratch.push(value);
+                            neighbor_scratch.push(value);
                             if matches!(method, CorrectionMethod::Gaussian) {
                                 let r_sq = (dx as f64) * (dx as f64) + (dy as f64) * (dy as f64);
                                 weight_scratch.push((-r_sq / two_sigma_sq).exp());
@@ -653,40 +653,40 @@ pub fn correct_u16_slice(
                     }
                 }
 
-                if neighbour_scratch.is_empty() {
+                if neighbor_scratch.is_empty() {
                     // Whole region is defective: a zeroed pixel would
                     // amplify under stretch, so keep the raw value.
-                    skipped_due_to_no_neighbours += 1;
+                    skipped_due_to_no_neighbors += 1;
                     continue;
                 }
 
                 let replacement = match method {
                     CorrectionMethod::Median => {
-                        neighbour_scratch.sort_unstable();
-                        let mid = neighbour_scratch.len() / 2;
-                        if neighbour_scratch.len().is_multiple_of(2) {
-                            ((neighbour_scratch[mid - 1] as u32 + neighbour_scratch[mid] as u32)
+                        neighbor_scratch.sort_unstable();
+                        let mid = neighbor_scratch.len() / 2;
+                        if neighbor_scratch.len().is_multiple_of(2) {
+                            ((neighbor_scratch[mid - 1] as u32 + neighbor_scratch[mid] as u32)
                                 / 2) as u16
                         } else {
-                            neighbour_scratch[mid]
+                            neighbor_scratch[mid]
                         }
                     }
                     CorrectionMethod::Mean => {
-                        let sum: u64 = neighbour_scratch.iter().map(|&v| v as u64).sum();
-                        (sum / neighbour_scratch.len() as u64) as u16
+                        let sum: u64 = neighbor_scratch.iter().map(|&v| v as u64).sum();
+                        (sum / neighbor_scratch.len() as u64) as u16
                     }
                     CorrectionMethod::Gaussian => {
                         // Defensive: if weights are missing (shouldn't
                         // happen) fall back to plain mean. Both vectors
                         // are appended in lockstep above so the assert
                         // is more of a tripwire than a real branch.
-                        if weight_scratch.len() != neighbour_scratch.len() {
-                            let sum: u64 = neighbour_scratch.iter().map(|&v| v as u64).sum();
-                            (sum / neighbour_scratch.len() as u64) as u16
+                        if weight_scratch.len() != neighbor_scratch.len() {
+                            let sum: u64 = neighbor_scratch.iter().map(|&v| v as u64).sum();
+                            (sum / neighbor_scratch.len() as u64) as u16
                         } else {
                             let mut weighted_sum = 0.0f64;
                             let mut weight_sum = 0.0f64;
-                            for (val, w) in neighbour_scratch.iter().zip(&weight_scratch) {
+                            for (val, w) in neighbor_scratch.iter().zip(&weight_scratch) {
                                 weighted_sum += (*val as f64) * w;
                                 weight_sum += w;
                             }
@@ -699,7 +699,7 @@ pub fn correct_u16_slice(
                                     .clamp(0.0, u16::MAX as f64)
                                     as u16
                             } else {
-                                neighbour_scratch[0]
+                                neighbor_scratch[0]
                             }
                         }
                     }
@@ -722,18 +722,18 @@ pub fn correct_u16_slice(
         }
     }
 
-    if skipped_due_to_no_neighbours > 0 {
+    if skipped_due_to_no_neighbors > 0 {
         tracing::warn!(
             "Defect-map correction left {} pixel{} unchanged because no healthy \
-             neighbours existed inside the expanded kernel — {} inside a cluster \
+             neighbors existed inside the expanded kernel — {} inside a cluster \
              larger than the configured kernel can repair.",
-            skipped_due_to_no_neighbours,
-            if skipped_due_to_no_neighbours == 1 {
+            skipped_due_to_no_neighbors,
+            if skipped_due_to_no_neighbors == 1 {
                 ""
             } else {
                 "s"
             },
-            if skipped_due_to_no_neighbours == 1 {
+            if skipped_due_to_no_neighbors == 1 {
                 "that defect sits"
             } else {
                 "those defects sit"

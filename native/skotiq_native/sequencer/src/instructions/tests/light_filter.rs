@@ -133,7 +133,7 @@ async fn a_wheel_with_only_dark_slots_fails_center_before_it_captures() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_stop_while_leaving_the_dark_slot_reads_as_cancelled() {
+async fn a_stop_while_leaving_the_dark_slot_reads_as_canceled() {
     let ops = wheel_ops(&RIG_WHEEL, 7);
     let ctx = center_ctx(ops.clone()).await;
     ctx.cancellation_token.store(true, Ordering::SeqCst);
@@ -142,7 +142,7 @@ async fn a_stop_while_leaving_the_dark_slot_reads_as_cancelled() {
         .await
         .expect_err("a stopped run cannot move the wheel");
 
-    assert_eq!(result.status, NodeStatus::Cancelled, "{:?}", result.message);
+    assert_eq!(result.status, NodeStatus::Canceled, "{:?}", result.message);
 }
 
 #[tokio::test(start_paused = true)]

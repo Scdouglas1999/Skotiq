@@ -50,7 +50,7 @@ pub(crate) async fn sim_sky_view(
     if !pixel_size_um.is_finite() || pixel_size_um <= 0.0 {
         return None;
     }
-    let (centre_ra_deg, centre_dec_deg) = {
+    let (center_ra_deg, center_dec_deg) = {
         let mount = crate::simulator::mount::get_sim_mount().read().await;
         if !mount.status.connected {
             return None;
@@ -71,7 +71,7 @@ pub(crate) async fn sim_sky_view(
         .mount_to_j2000(pointing_ra, pointing_dec);
         (ra_hours * 15.0, dec_deg)
     };
-    if !centre_ra_deg.is_finite() || !centre_dec_deg.is_finite() {
+    if !center_ra_deg.is_finite() || !center_dec_deg.is_finite() {
         return None;
     }
 
@@ -103,8 +103,8 @@ pub(crate) async fn sim_sky_view(
     let arcsec_per_px = sim_plate_scale_arcsec_per_px(pixel_size_um, focal_length_mm);
     let radius_deg = sim_sky_field_radius_deg(sensor_w, sensor_h, arcsec_per_px);
     let stars = index.field(
-        centre_ra_deg,
-        centre_dec_deg,
+        center_ra_deg,
+        center_dec_deg,
         radius_deg,
         SIM_SKY_STAR_LIMIT,
     );
@@ -112,8 +112,8 @@ pub(crate) async fn sim_sky_view(
         return None;
     }
     Some(SimSkyView {
-        centre_ra_deg,
-        centre_dec_deg,
+        center_ra_deg,
+        center_dec_deg,
         rotation_deg,
         arcsec_per_px,
         stars,

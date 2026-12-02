@@ -1534,12 +1534,12 @@ mod tests {
         let (w, h) = (384usize, 384usize);
         let sky = 250.0f64;
         let ring_r = 16.0f64;
-        let centres = [(96.0, 96.0), (288.0, 96.0), (96.0, 288.0), (288.0, 288.0)];
+        let centers = [(96.0, 96.0), (288.0, 96.0), (96.0, 288.0), (288.0, 288.0)];
         let mut clean = vec![sky; w * h];
-        for &(cx, cy) in &centres {
+        for &(cx, cy) in &centers {
             paint_donut(&mut clean, w, h, cx, cy, ring_r);
         }
-        let expected_hfr = half_flux_radius(&clean, w, centres[0].0, centres[0].1, sky, 26.0);
+        let expected_hfr = half_flux_radius(&clean, w, centers[0].0, centers[0].1, sky, 26.0);
         assert!(
             (expected_hfr - ring_r).abs() < 1.5,
             "geometry HFR {expected_hfr:.2} should sit on the ring radius {ring_r}"
@@ -1579,10 +1579,10 @@ mod tests {
             .collect();
         assert_eq!(
             det.stars.len(),
-            centres.len(),
+            centers.len(),
             "each donut is one star (geometry HFR {expected_hfr:.2}), got {summary:?}"
         );
-        for &(cx, cy) in &centres {
+        for &(cx, cy) in &centers {
             let star = det
                 .stars
                 .iter()
@@ -1591,7 +1591,7 @@ mod tests {
             let off = (star.x - cx).hypot(star.y - cy);
             assert!(
                 off < 2.0,
-                "centroid ({:.1},{:.1}) is {off:.1} px from the ring centre, a rim knot",
+                "centroid ({:.1},{:.1}) is {off:.1} px from the ring center, a rim knot",
                 star.x,
                 star.y
             );

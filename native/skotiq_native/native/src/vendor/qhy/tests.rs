@@ -38,7 +38,7 @@ fn container_max_adu_is_a_reachable_sample() {
 /// When `OutputDataAlignment` reports low alignment (return value 0), the
 /// ADC range *is* the reachable ceiling and must not be shifted.
 #[test]
-fn container_max_adu_honours_low_alignment() {
+fn container_max_adu_honors_low_alignment() {
     assert_eq!(container_max_adu(16, Some(12), false), 4095);
     assert_eq!(container_max_adu(16, Some(14), false), 16383);
     assert_eq!(container_max_adu(16, Some(16), false), 65535);
@@ -163,7 +163,7 @@ fn bayer_ids_are_named_as_indi_and_nina_name_them() {
 }
 
 #[test]
-fn a_window_moved_by_an_odd_pixel_sees_the_neighbouring_pattern() {
+fn a_window_moved_by_an_odd_pixel_sees_the_neighboring_pattern() {
     use BayerPattern::*;
     for pattern in [Rggb, Grbg, Gbrg, Bggr] {
         assert_eq!(pattern.shifted(0, 0), pattern);

@@ -55,7 +55,7 @@ pub(crate) async fn wait_for_mount_arrival(
     ended.map_err(|end| match end {
         SlewEnd::Stopped { abort, .. } => {
             warn_abort(abort);
-            SlewWaitError::Cancelled
+            SlewWaitError::Canceled
         }
         SlewEnd::TimedOut { abort } => {
             warn_abort(abort);
@@ -92,7 +92,7 @@ pub(crate) async fn wait_for_focuser_idle(
                 Duration::from_secs(10),
             )
             .await;
-            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
+            return Err(DeviceError::Canceled("Operation canceled".to_string()));
         }
 
         match ctx.run.device_ops.focuser_is_moving(focuser_id).await {
@@ -176,7 +176,7 @@ pub(crate) async fn wait_for_filterwheel_idle(
 
     loop {
         if ctx.cancellation_token.load(Ordering::Relaxed) {
-            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
+            return Err(DeviceError::Canceled("Operation canceled".to_string()));
         }
 
         match ctx.run.device_ops.filterwheel_get_position(fw_id).await {

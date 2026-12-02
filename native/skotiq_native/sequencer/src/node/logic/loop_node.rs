@@ -42,7 +42,7 @@ pub async fn execute_loop_node(
     context.integration_loops.push(node.id().clone());
     let status = execute_loop(node, config, context).await;
     context.integration_loops.pop();
-    if status != NodeStatus::Cancelled {
+    if status != NodeStatus::Canceled {
         context.resume.loop_ended(node.id());
     }
     status
@@ -79,8 +79,8 @@ pub async fn execute_loop(
     let mut iterations_run_here: u32 = 0;
 
     loop {
-        if context.is_cancelled().await {
-            return NodeStatus::Cancelled;
+        if context.is_canceled().await {
+            return NodeStatus::Canceled;
         }
         // A skip-to-next-target request stops the loop starting another
         // iteration. What it must not do is turn the work the loop already did
@@ -246,7 +246,7 @@ pub async fn execute_loop(
         if result == NodeStatus::Skipped && context.is_skip_to_next_target_requested() {
             return NodeStatus::Skipped;
         }
-        if result == NodeStatus::Failure || result == NodeStatus::Cancelled {
+        if result == NodeStatus::Failure || result == NodeStatus::Canceled {
             return result;
         }
         context

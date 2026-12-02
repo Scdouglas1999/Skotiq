@@ -6,7 +6,7 @@ use super::calibration_master::{BuildCalibrationMasterResult, FrameLevelJson};
 use super::calibration_report::{
     AppliedMaster, CalibrationMismatch, CalibrationReport, CalibrationStaleness, MatchQuality,
 };
-use super::cancel::{CancelledOutcome, PostSessionCancelResult};
+use super::cancel::{CanceledOutcome, PostSessionCancelResult};
 use super::masters::{
     BuildMasterFlatResult, ExcludedFlat, MasterAccumulateResult, SaveFitsMasterResult,
 };
@@ -234,9 +234,9 @@ fn post_session_cancel_reply_fixture() {
         },
     );
     check_or_write(
-        "post_session_cancelled",
-        &CancelledOutcome {
-            kind: super::cancel::CANCELLED_KIND.to_string(),
+        "post_session_canceled",
+        &CanceledOutcome {
+            kind: super::cancel::CANCELED_KIND.to_string(),
             run_id: "run-7".to_string(),
             stage: "registration".to_string(),
             frames_done: Some(12),

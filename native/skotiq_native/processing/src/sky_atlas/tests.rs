@@ -126,7 +126,7 @@ fn fold_then_coverage_then_finalize() {
         .folds_by_tile
         .iter()
         .find(|s| s.tile_id == tid)
-        .expect("centre tile summarised");
+        .expect("center tile summarized");
     assert_eq!(summary.frames_added, 1);
     assert!(summary.coverage_mean > 0.5);
 

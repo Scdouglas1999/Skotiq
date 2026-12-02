@@ -116,7 +116,7 @@ impl Dispatcher {
             .record_evaluation(mode, flip_dispatching);
 
         for dispatch in dispatches {
-            if self.run.is_cancelled() {
+            if self.run.is_canceled() {
                 break;
             }
             if let Flow::Terminate(fired) = self.dispatch(dispatch, None).await {
@@ -227,7 +227,7 @@ impl Dispatcher {
             Err("Target recovery requires a mount, camera and target coordinates".into())
         };
         if let Err(problem) = result {
-            if !self.run.is_cancelled() {
+            if !self.run.is_canceled() {
                 let message = format!("{name}: target acquisition failed ({problem}). Applying the configured recovery failure action; the obstruction has not been learned.");
                 self.flip_failure.latch(|| message.clone());
                 match failure_action {
@@ -240,7 +240,7 @@ impl Dispatcher {
                         meridian_flip::abort_and_park(&self.rig, &self.run, &mut self.park).await;
                         self.fired.push((id.into(), RecoveryAction::ParkAndAbort));
                         return Flow::Terminate(terminate_with(
-                            &self.run.is_cancelled,
+                            &self.run.is_canceled,
                             std::mem::take(&mut self.fired),
                             "Probe recovery failed: AbortAndPark",
                         ));
@@ -321,7 +321,7 @@ impl Dispatcher {
         // Every camera-driving action waits for the frame in flight and holds
         // the imaging train; the guard releases on every exit.
         let mut camera_claim =
-            TriggerCameraClaim::acquire(&self.rig.trigger_state, &self.run.is_cancelled, &action)
+            TriggerCameraClaim::acquire(&self.rig.trigger_state, &self.run.is_canceled, &action)
                 .await;
 
         let flow = self
@@ -347,7 +347,7 @@ impl Dispatcher {
             ActionFlow::Terminate { recorded, reason } => {
                 self.fired.push((trigger_id, recorded));
                 Flow::Terminate(terminate_with(
-                    &self.run.is_cancelled,
+                    &self.run.is_canceled,
                     std::mem::take(&mut self.fired),
                     reason,
                 ))

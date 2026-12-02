@@ -182,7 +182,9 @@ pub enum ExecutorState {
     Running,
     Paused,
     Stopping,
-    Cancelled,
+    /// Checkpoints written before 9.7 spell it `Cancelled`.
+    #[serde(alias = "Cancelled")]
+    Canceled,
     Completed,
     Failed,
     /// the executor is currently driving a recovery loop after a
@@ -199,7 +201,7 @@ impl ExecutorState {
         Self::Running,
         Self::Paused,
         Self::Stopping,
-        Self::Cancelled,
+        Self::Canceled,
         Self::Completed,
         Self::Failed,
         Self::Recovering,
@@ -213,7 +215,7 @@ impl ExecutorState {
             Self::Running => "running",
             Self::Paused => "paused",
             Self::Stopping => "stopping",
-            Self::Cancelled => "cancelled",
+            Self::Canceled => "canceled",
             Self::Completed => "completed",
             Self::Failed => "failed",
             Self::Recovering => "recovering",
@@ -266,13 +268,17 @@ mod executor_state_tests {
     }
 
     /// A checkpoint written before the state had its status words still
-    /// reads back: the checkpoint keeps serde's spelling.
+    /// reads back: the checkpoint keeps serde's spelling, and 9.6 and older
+    /// wrote `Cancelled`.
     #[test]
     fn a_checkpointed_state_reads_back_in_its_old_spelling() {
-        let written = r#"["Idle","Running","Paused","Stopping","Cancelled","Completed","Failed","Recovering"]"#;
-        let read: Vec<ExecutorState> = serde_json::from_str(written).unwrap();
-        assert_eq!(read, ExecutorState::ALL.to_vec());
-        assert_eq!(serde_json::to_string(&read).unwrap(), written);
+        let old = r#"["Idle","Running","Paused","Stopping","Cancelled","Completed","Failed","Recovering"]"#;
+        let written = r#"["Idle","Running","Paused","Stopping","Canceled","Completed","Failed","Recovering"]"#;
+        for text in [old, written] {
+            let read: Vec<ExecutorState> = serde_json::from_str(text).unwrap();
+            assert_eq!(read, ExecutorState::ALL.to_vec());
+        }
+        assert_eq!(serde_json::to_string(&ExecutorState::ALL).unwrap(), written);
     }
 }
 
@@ -535,7 +541,7 @@ pub enum ExecutorEvent {
     },
     /// The run was canceled. Every way a run is stopped ends with this; the
     /// stop decision rows say who stopped it.
-    Cancelled,
+    Canceled,
     /// A non-fatal advisory: something the operator should know about a run
     /// that is otherwise proceeding normally.
     ///
@@ -678,7 +684,7 @@ pub enum ExecutorEvent {
         message: String,
         /// The step was stopped on request, not broken: a run's Stop, or the
         /// teardown of a run already failing.
-        cancelled: bool,
+        canceled: bool,
     },
     /// the executor has reached a `NodeType::PluginNode`
     /// and is waiting for the Dart side to run the plugin and reply with
@@ -719,7 +725,7 @@ mod all_list_tests {
                 super::ExecutorState::Running,
                 super::ExecutorState::Paused,
                 super::ExecutorState::Stopping,
-                super::ExecutorState::Cancelled,
+                super::ExecutorState::Canceled,
                 super::ExecutorState::Completed,
                 super::ExecutorState::Failed,
                 super::ExecutorState::Recovering

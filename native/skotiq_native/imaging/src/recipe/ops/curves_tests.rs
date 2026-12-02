@@ -329,7 +329,7 @@ fn a_raised_cancel_flag_aborts_the_operation() {
     ctx.request_cancel();
     assert_eq!(
         CurvesV1.apply(&base, &lift(), &ctx).unwrap_err(),
-        OpError::Cancelled
+        OpError::Canceled
     );
 }
 

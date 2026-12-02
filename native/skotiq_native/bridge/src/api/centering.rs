@@ -47,7 +47,7 @@ pub enum ApiCenteringStep {
     },
     Finished {
         centered: bool,
-        cancelled: bool,
+        canceled: bool,
         /// What happened, in operator words.
         message: String,
     },
@@ -99,10 +99,10 @@ pub async fn api_center_on_target(
     };
     let result = execute_center(&config, &ctx, Some(&report)).await;
 
-    let cancelled =
-        result.status == NodeStatus::Cancelled || ctx.cancellation_token.load(Ordering::Relaxed);
+    let canceled =
+        result.status == NodeStatus::Canceled || ctx.cancellation_token.load(Ordering::Relaxed);
     let message = result.message.unwrap_or_else(|| {
-        if cancelled {
+        if canceled {
             "Centering stopped".to_string()
         } else {
             "Centering ended".to_string()
@@ -110,7 +110,7 @@ pub async fn api_center_on_target(
     });
     sink.add(ApiCenteringStep::Finished {
         centered: result.status == NodeStatus::Success,
-        cancelled,
+        canceled,
         message,
     })
     .map_err(|e| SkotiqError::operation_failed(format!("Centering result not delivered: {e}")))

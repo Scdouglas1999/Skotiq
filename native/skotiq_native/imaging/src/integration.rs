@@ -1535,7 +1535,7 @@ mod tests {
     // Rejection map localizes the outlier to the right pixel
 
     #[test]
-    fn rejection_map_localises_a_satellite_trail_pixel() {
+    fn rejection_map_localizes_a_satellite_trail_pixel() {
         // 2x1 mono image, 10 frames. Pixel 0 is clean; pixel 1 has a trail hit
         // in one frame. Only pixel 1 should show a rejection.
         let w = 2u32;

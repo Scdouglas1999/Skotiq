@@ -7,7 +7,7 @@
 //! References: ASCOM Master Interfaces 1.1.0 (ICameraV4) and ConformU's
 //! `CameraTester.cs`.
 
-use crate::ascom::sensor_type::{bayer_pattern_from_sensor, is_colour_sensor};
+use crate::ascom::sensor_type::{bayer_pattern_from_sensor, is_color_sensor};
 use crate::{DriverError, FrameType, ImageMetadata, SensorInfo, SubFrame};
 
 /// The `Light` argument of `StartExposure`: false for frames taken with the
@@ -330,7 +330,7 @@ impl SensorMembers {
             } else {
                 8
             },
-            color: is_colour_sensor(sensor_type),
+            color: is_color_sensor(sensor_type),
             bayer_pattern: bayer_pattern_from_sensor(
                 sensor_type,
                 self.bayer_offset_x,
@@ -510,7 +510,7 @@ mod tests {
     }
 
     #[test]
-    fn a_colour_sensor_names_the_bayer_order_its_offsets_give() {
+    fn a_color_sensor_names_the_bayer_order_its_offsets_give() {
         let sensor = members(65535, Some(2), (Some(1), Some(1))).sensor_info();
         assert!(sensor.color);
         assert_eq!(

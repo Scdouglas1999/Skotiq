@@ -35,7 +35,7 @@ pub(crate) type ArtemisProperties_ =
     unsafe extern "C" fn(handle: ArtemisHandle, prop: *mut ArtemisProperties) -> c_int;
 pub(crate) type ArtemisColourProperties = unsafe extern "C" fn(
     handle: ArtemisHandle,
-    colour_type: *mut c_int,
+    color_type: *mut c_int,
     normal_offset_x: *mut c_int,
     normal_offset_y: *mut c_int,
     preview_offset_x: *mut c_int,
@@ -153,7 +153,7 @@ crate::load_vendor_sdk! {
         disconnect: b"ArtemisDisconnect\0" => ArtemisDisconnect,
         is_connected: b"ArtemisIsConnected\0" => ArtemisIsConnected,
         properties: b"ArtemisProperties\0" => ArtemisProperties_,
-        colour_properties: b"ArtemisColourProperties\0" => ArtemisColourProperties,
+        color_properties: b"ArtemisColourProperties\0" => ArtemisColourProperties,
         bin: b"ArtemisBin\0" => ArtemisBin,
         get_max_bin: b"ArtemisGetMaxBin\0" => ArtemisGetMaxBin,
         subframe: b"ArtemisSubframe\0" => ArtemisSubframe,

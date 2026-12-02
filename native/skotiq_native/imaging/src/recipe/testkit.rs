@@ -219,8 +219,8 @@ impl DarkroomOp for StretchLikeOp {
             .data()
             .iter()
             .map(|v| {
-                let normalised = (*v as f64 / pivot).clamp(0.0, 1.0);
-                normalised.powf(gamma) as f32
+                let normalized = (*v as f64 / pivot).clamp(0.0, 1.0);
+                normalized.powf(gamma) as f32
             })
             .collect();
         image.with_data(out)
@@ -373,9 +373,9 @@ impl DarkroomOp for CatalogDependentOp {
 
 /// A linear-stage operation that raises the cancel flag partway through its own
 /// loop and then observes it, the way a long operation aborts at safing.
-pub(crate) struct SelfCancellingOp;
+pub(crate) struct SelfCancelingOp;
 
-impl DarkroomOp for SelfCancellingOp {
+impl DarkroomOp for SelfCancelingOp {
     fn id(&self) -> &'static str {
         "test_self_cancel"
     }
@@ -555,7 +555,7 @@ pub(crate) fn test_registry() -> OpRegistry {
         .register(Arc::new(CatalogDependentOp))
         .expect("test_catalog@1 registers once");
     registry
-        .register(Arc::new(SelfCancellingOp))
+        .register(Arc::new(SelfCancelingOp))
         .expect("test_self_cancel@1 registers once");
     registry
         .register(Arc::new(CropOp))

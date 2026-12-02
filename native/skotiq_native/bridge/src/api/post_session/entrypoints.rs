@@ -14,7 +14,7 @@ use crate::error::{ErrorKind, SkotiqError};
 ///
 /// Passing a non-empty `runId` makes the run cancelable through
 /// [`api_post_session_cancel`]. A canceled run returns `Err` carrying the JSON
-/// encoding of a [`CancelledOutcome`] (`{"kind":"cancelled", …}`) and writes no
+/// encoding of a [`CanceledOutcome`] (`{"kind":"canceled", …}`) and writes no
 /// master — cancellation is never reported as a partial success.
 pub fn api_integrate_session(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::integrate_session(args_json)
@@ -34,7 +34,7 @@ pub fn api_integrate_session(args_json: String) -> Result<String, SkotiqError> {
 ///
 /// `add` accepts a `runId` and honors [`api_post_session_cancel`] the same way
 /// [`api_integrate_session`] does: a canceled fold returns the encoded
-/// [`CancelledOutcome`] and leaves the sidecar untouched.
+/// [`CanceledOutcome`] and leaves the sidecar untouched.
 pub fn api_master_accumulate(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::master_accumulate(args_json)
         .map_err(SkotiqError::from)

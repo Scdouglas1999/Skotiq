@@ -34,7 +34,7 @@ typedef struct skotiq_raw_info_t {
     unsigned filters;
     int colors;
     int dng_version;
-    /* CFA colour letters at the visible origin, row-major: 2x2 for Bayer,
+    /* CFA color letters at the visible origin, row-major: 2x2 for Bayer,
      * 6x6 for X-Trans; cfa_size is 2, 6, or 0 for no single-plane CFA. */
     int cfa_size;
     char cfa[36];
@@ -87,7 +87,7 @@ size_t skotiq_raw_info_offsets(size_t *out, size_t cap) {
 }
 
 /* Exported by LibRaw's C API (libraw.h, which the shim does not include):
- * the colour index of a visible (row, col). */
+ * the color index of a visible (row, col). */
 extern int libraw_COLOR(libraw_data_t *, int row, int col);
 
 static void copy_text(char *dst, size_t dst_len, const char *src) {
@@ -96,7 +96,7 @@ static void copy_text(char *dst, size_t dst_len, const char *src) {
     dst[n] = '\0';
 }
 
-/* LibRaw's black at a visible (row, col): a common level, a per-colour offset
+/* LibRaw's black at a visible (row, col): a common level, a per-color offset
  * (cblack[0..3]) and an optional cblack[4] x cblack[5] pattern stored from
  * cblack[6], indexed by visible position the way LibRaw applies it. */
 static unsigned black_at(libraw_data_t *p, int row, int col, int index) {
@@ -158,7 +158,7 @@ int skotiq_raw_describe(libraw_data_t *p, skotiq_raw_info_t *info) {
         size = 2;
     }
     /* filters 1..8 are the Leaf/Phase One 16x16 and other exotic layouts;
-     * 0 is already-colour data. Neither is reported as a CFA. */
+     * 0 is already-color data. Neither is reported as a CFA. */
     if (size > 0) {
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {

@@ -28,7 +28,7 @@ pub async fn execute_filter_change(
             .await
         {
             Ok(claim) => claim,
-            Err(cancelled) => return cancelled,
+            Err(canceled) => return canceled,
         };
     let (result, position) =
         execute_filter_change_holding_train(config, ctx, progress_callback).await;
@@ -348,7 +348,7 @@ async fn command_wheel(
 /// wheel retry budget. Returns the slot the wheel was sent to.
 ///
 /// With `arrival_timeout` set the move counts only once the wheel reads back
-/// at that slot. A Stop fails the move as [`DeviceError::Cancelled`].
+/// at that slot. A Stop fails the move as [`DeviceError::Canceled`].
 async fn move_filter_wheel(
     ctx: &InstructionContext,
     fw_id: &str,
@@ -370,9 +370,9 @@ async fn move_filter_wheel(
         {
             RetryOutcome::Retry => retries_done += 1,
             RetryOutcome::GiveUp(failure) => return Err(failure),
-            RetryOutcome::Cancelled => {
+            RetryOutcome::Canceled => {
                 return Err(DeviceFailure {
-                    error: DeviceError::Cancelled("Operation cancelled".to_string()),
+                    error: DeviceError::Canceled("Operation canceled".to_string()),
                     retries: retries_done,
                 })
             }

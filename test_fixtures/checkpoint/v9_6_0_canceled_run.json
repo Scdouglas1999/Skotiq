@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "timestamp": "2026-12-01T03:12:44Z",
+  "sequence": {
+    "id": "0e10f975-81f7-4390-a362-403225783262",
+    "name": "M31 Ha",
+    "description": null,
+    "root_node_id": "root",
+    "nodes": [],
+    "metadata": {}
+  },
+  "node_statuses": {
+    "slew": "Success",
+    "expose-ha": "Cancelled"
+  },
+  "last_completed_node": null,
+  "current_node": null,
+  "executor_state": "Cancelled",
+  "camera_id": null,
+  "mount_id": null,
+  "focuser_id": null,
+  "filterwheel_id": null,
+  "rotator_id": null,
+  "save_path": null,
+  "latitude": null,
+  "longitude": null,
+  "altitude_floor": null,
+  "completed_exposures": 0,
+  "completed_integration_secs": 0.0,
+  "is_active": true,
+  "trigger_state": null,
+  "wizard_states": {},
+  "budget_states": {
+    "states": []
+  },
+  "smart_exposure_states": {},
+  "science_photometry_states": {},
+  "loop_iterations": {},
+  "exposure_frames_taken": {},
+  "exposure_frames_done": {},
+  "loop_integration_secs": null,
+  "ended": null,
+  "sequence_run_id": null,
+  "imaging_session_id": null
+}

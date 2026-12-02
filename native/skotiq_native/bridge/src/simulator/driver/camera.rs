@@ -420,7 +420,7 @@ mod fault_injection_tests {
         faults::clear_all();
         assert!(
             camera().read_status().await.is_ok(),
-            "clearing the registry must restore normal behaviour"
+            "clearing the registry must restore normal behavior"
         );
     }
 

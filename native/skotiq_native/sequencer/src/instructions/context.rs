@@ -35,7 +35,7 @@ pub enum Setback {
     /// The target has no coordinates.
     TargetUnset,
     /// The step was stopped on request before it finished.
-    Cancelled,
+    Canceled,
 }
 
 /// Result of an instruction execution
@@ -118,8 +118,8 @@ impl InstructionResult {
     pub fn caused_by(self, error: &crate::device_ops::DeviceError) -> Self {
         let setback = match error {
             crate::device_ops::DeviceError::NotConnected { .. } => Setback::Disconnected,
-            crate::device_ops::DeviceError::Cancelled(_) if self.setback.is_none() => {
-                Setback::Cancelled
+            crate::device_ops::DeviceError::Canceled(_) if self.setback.is_none() => {
+                Setback::Canceled
             }
             _ => return self,
         };
@@ -138,9 +138,9 @@ impl InstructionResult {
         }
     }
 
-    pub fn cancelled(message: impl Into<String>) -> Self {
+    pub fn canceled(message: impl Into<String>) -> Self {
         Self {
-            status: NodeStatus::Cancelled,
+            status: NodeStatus::Canceled,
             message: Some(message.into()),
             ..Self::success()
         }
@@ -243,7 +243,7 @@ impl InstructionResult {
                 let _ = event_tx.send(crate::executor::ExecutorEvent::InstructionFailed {
                     node_name: node_name.to_string(),
                     message: message.to_string(),
-                    cancelled: self.setback() == Some(Setback::Cancelled),
+                    canceled: self.setback() == Some(Setback::Canceled),
                 });
             }
         }
@@ -266,9 +266,9 @@ impl InstructionResult {
                     tracing::error!("{} failed (no details)", node_name);
                 }
             }
-            NodeStatus::Cancelled => {
+            NodeStatus::Canceled => {
                 if let Some(msg) = &self.message {
-                    tracing::warn!("{} cancelled: {}", node_name, msg);
+                    tracing::warn!("{} canceled: {}", node_name, msg);
                 }
             }
             _ => {}
@@ -703,9 +703,9 @@ impl InstructionContext {
             .unwrap_or(super::SETPOINT_TOLERANCE_C)
     }
 
-    pub fn check_cancelled(&self) -> Option<InstructionResult> {
+    pub fn check_canceled(&self) -> Option<InstructionResult> {
         if self.cancellation_token.load(Ordering::Relaxed) {
-            Some(InstructionResult::cancelled("Operation cancelled"))
+            Some(InstructionResult::canceled("Operation canceled"))
         } else {
             None
         }
@@ -921,7 +921,7 @@ impl ImagingTrainClaimGuard {
         };
         let mut announced = false;
         loop {
-            if let Some(result) = ctx.check_cancelled() {
+            if let Some(result) = ctx.check_canceled() {
                 return Err(result);
             }
             let (token, hold) = {

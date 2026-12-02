@@ -7639,12 +7639,12 @@ impl CstDecode<crate::error::ErrorKind> for i32 {
             13 => crate::error::ErrorKind::RunStillPaused,
             14 => crate::error::ErrorKind::Image,
             15 => crate::error::ErrorKind::NoImageAvailable,
-            16 => crate::error::ErrorKind::ExposureCancelled,
+            16 => crate::error::ErrorKind::ExposureCanceled,
             17 => crate::error::ErrorKind::ExposureFailed,
             18 => crate::error::ErrorKind::Io,
             19 => crate::error::ErrorKind::Serialization,
             20 => crate::error::ErrorKind::Internal,
-            21 => crate::error::ErrorKind::Cancelled,
+            21 => crate::error::ErrorKind::Canceled,
             22 => crate::error::ErrorKind::RuntimeInitFailed,
             23 => crate::error::ErrorKind::NoLockPosition,
             24 => crate::error::ErrorKind::NoStarSelected,
@@ -7839,7 +7839,7 @@ impl CstDecode<crate::event::sequencer::SequencerErrorKind> for i32 {
             2 => crate::event::sequencer::SequencerErrorKind::RunHeld,
             3 => crate::event::sequencer::SequencerErrorKind::StepFailed,
             4 => crate::event::sequencer::SequencerErrorKind::Standalone,
-            5 => crate::event::sequencer::SequencerErrorKind::Cancelled,
+            5 => crate::event::sequencer::SequencerErrorKind::Canceled,
             _ => unreachable!("Invalid variant for SequencerErrorKind: {}", self),
         }
     }
@@ -8128,11 +8128,11 @@ impl SseDecode for crate::api::centering::ApiCenteringStep {
             }
             3 => {
                 let mut var_centered = <bool>::sse_decode(deserializer);
-                let mut var_cancelled = <bool>::sse_decode(deserializer);
+                let mut var_canceled = <bool>::sse_decode(deserializer);
                 let mut var_message = <String>::sse_decode(deserializer);
                 return crate::api::centering::ApiCenteringStep::Finished {
                     centered: var_centered,
-                    cancelled: var_cancelled,
+                    canceled: var_canceled,
                     message: var_message,
                 };
             }
@@ -10019,12 +10019,12 @@ impl SseDecode for crate::error::ErrorKind {
             13 => crate::error::ErrorKind::RunStillPaused,
             14 => crate::error::ErrorKind::Image,
             15 => crate::error::ErrorKind::NoImageAvailable,
-            16 => crate::error::ErrorKind::ExposureCancelled,
+            16 => crate::error::ErrorKind::ExposureCanceled,
             17 => crate::error::ErrorKind::ExposureFailed,
             18 => crate::error::ErrorKind::Io,
             19 => crate::error::ErrorKind::Serialization,
             20 => crate::error::ErrorKind::Internal,
-            21 => crate::error::ErrorKind::Cancelled,
+            21 => crate::error::ErrorKind::Canceled,
             22 => crate::error::ErrorKind::RuntimeInitFailed,
             23 => crate::error::ErrorKind::NoLockPosition,
             24 => crate::error::ErrorKind::NoStarSelected,
@@ -10964,7 +10964,7 @@ impl SseDecode for crate::event::imaging::ImagingEvent {
                 return crate::event::imaging::ImagingEvent::ExposureFailed { error: var_error };
             }
             6 => {
-                return crate::event::imaging::ImagingEvent::ExposureCancelled;
+                return crate::event::imaging::ImagingEvent::ExposureCanceled;
             }
             7 => {
                 return crate::event::imaging::ImagingEvent::DownloadStarted;
@@ -12551,11 +12551,11 @@ impl SseDecode for crate::api::plate_solve::PlateSolverInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_path = <String>::sse_decode(deserializer);
-        let mut var_flavour = <String>::sse_decode(deserializer);
+        let mut var_flavor = <String>::sse_decode(deserializer);
         let mut var_versionLine = <String>::sse_decode(deserializer);
         return crate::api::plate_solve::PlateSolverInfo {
             path: var_path,
-            flavour: var_flavour,
+            flavor: var_flavor,
             version_line: var_versionLine,
         };
     }
@@ -13186,7 +13186,7 @@ impl SseDecode for crate::event::sequencer::SequencerErrorKind {
             2 => crate::event::sequencer::SequencerErrorKind::RunHeld,
             3 => crate::event::sequencer::SequencerErrorKind::StepFailed,
             4 => crate::event::sequencer::SequencerErrorKind::Standalone,
-            5 => crate::event::sequencer::SequencerErrorKind::Cancelled,
+            5 => crate::event::sequencer::SequencerErrorKind::Canceled,
             _ => unreachable!("Invalid variant for SequencerErrorKind: {}", inner),
         };
     }
@@ -13759,7 +13759,7 @@ impl SseDecode for crate::event::sequencer::SequencerStop {
         let mut tag_ = <i32>::sse_decode(deserializer);
         match tag_ {
             0 => {
-                return crate::event::sequencer::SequencerStop::Cancelled;
+                return crate::event::sequencer::SequencerStop::Canceled;
             }
             1 => {
                 return crate::event::sequencer::SequencerStop::Operator;
@@ -14292,12 +14292,12 @@ impl flutter_rust_bridge::IntoDart for crate::api::centering::ApiCenteringStep {
             }
             crate::api::centering::ApiCenteringStep::Finished {
                 centered,
-                cancelled,
+                canceled,
                 message,
             } => [
                 3.into_dart(),
                 centered.into_into_dart().into_dart(),
-                cancelled.into_into_dart().into_dart(),
+                canceled.into_into_dart().into_dart(),
                 message.into_into_dart().into_dart(),
             ]
             .into_dart(),
@@ -16311,12 +16311,12 @@ impl flutter_rust_bridge::IntoDart for crate::error::ErrorKind {
             Self::RunStillPaused => 13.into_dart(),
             Self::Image => 14.into_dart(),
             Self::NoImageAvailable => 15.into_dart(),
-            Self::ExposureCancelled => 16.into_dart(),
+            Self::ExposureCanceled => 16.into_dart(),
             Self::ExposureFailed => 17.into_dart(),
             Self::Io => 18.into_dart(),
             Self::Serialization => 19.into_dart(),
             Self::Internal => 20.into_dart(),
-            Self::Cancelled => 21.into_dart(),
+            Self::Canceled => 21.into_dart(),
             Self::RuntimeInitFailed => 22.into_dart(),
             Self::NoLockPosition => 23.into_dart(),
             Self::NoStarSelected => 24.into_dart(),
@@ -17280,7 +17280,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::imaging::ImagingEvent {
             crate::event::imaging::ImagingEvent::ExposureFailed { error } => {
                 [5.into_dart(), error.into_into_dart().into_dart()].into_dart()
             }
-            crate::event::imaging::ImagingEvent::ExposureCancelled => [6.into_dart()].into_dart(),
+            crate::event::imaging::ImagingEvent::ExposureCanceled => [6.into_dart()].into_dart(),
             crate::event::imaging::ImagingEvent::DownloadStarted => [7.into_dart()].into_dart(),
             crate::event::imaging::ImagingEvent::DownloadCompleted => [8.into_dart()].into_dart(),
             crate::event::imaging::ImagingEvent::ImageReady { width, height } => [
@@ -18018,7 +18018,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::plate_solve::PlateSolverInfo 
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.path.into_into_dart().into_dart(),
-            self.flavour.into_into_dart().into_dart(),
+            self.flavor.into_into_dart().into_dart(),
             self.version_line.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -18679,7 +18679,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerErrorKi
             Self::RunHeld => 2.into_dart(),
             Self::StepFailed => 3.into_dart(),
             Self::Standalone => 4.into_dart(),
-            Self::Cancelled => 5.into_dart(),
+            Self::Canceled => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -19274,7 +19274,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::sequencer::SequencerState>
 impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerStop {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            crate::event::sequencer::SequencerStop::Cancelled => [0.into_dart()].into_dart(),
+            crate::event::sequencer::SequencerStop::Canceled => [0.into_dart()].into_dart(),
             crate::event::sequencer::SequencerStop::Operator => [1.into_dart()].into_dart(),
             crate::event::sequencer::SequencerStop::Autopilot => [2.into_dart()].into_dart(),
             crate::event::sequencer::SequencerStop::System { origin } => {
@@ -19847,12 +19847,12 @@ impl SseEncode for crate::api::centering::ApiCenteringStep {
             }
             crate::api::centering::ApiCenteringStep::Finished {
                 centered,
-                cancelled,
+                canceled,
                 message,
             } => {
                 <i32>::sse_encode(3, serializer);
                 <bool>::sse_encode(centered, serializer);
-                <bool>::sse_encode(cancelled, serializer);
+                <bool>::sse_encode(canceled, serializer);
                 <String>::sse_encode(message, serializer);
             }
             _ => {
@@ -21203,12 +21203,12 @@ impl SseEncode for crate::error::ErrorKind {
                 crate::error::ErrorKind::RunStillPaused => 13,
                 crate::error::ErrorKind::Image => 14,
                 crate::error::ErrorKind::NoImageAvailable => 15,
-                crate::error::ErrorKind::ExposureCancelled => 16,
+                crate::error::ErrorKind::ExposureCanceled => 16,
                 crate::error::ErrorKind::ExposureFailed => 17,
                 crate::error::ErrorKind::Io => 18,
                 crate::error::ErrorKind::Serialization => 19,
                 crate::error::ErrorKind::Internal => 20,
-                crate::error::ErrorKind::Cancelled => 21,
+                crate::error::ErrorKind::Canceled => 21,
                 crate::error::ErrorKind::RuntimeInitFailed => 22,
                 crate::error::ErrorKind::NoLockPosition => 23,
                 crate::error::ErrorKind::NoStarSelected => 24,
@@ -21963,7 +21963,7 @@ impl SseEncode for crate::event::imaging::ImagingEvent {
                 <i32>::sse_encode(5, serializer);
                 <String>::sse_encode(error, serializer);
             }
-            crate::event::imaging::ImagingEvent::ExposureCancelled => {
+            crate::event::imaging::ImagingEvent::ExposureCanceled => {
                 <i32>::sse_encode(6, serializer);
             }
             crate::event::imaging::ImagingEvent::DownloadStarted => {
@@ -23205,7 +23205,7 @@ impl SseEncode for crate::api::plate_solve::PlateSolverInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.path, serializer);
-        <String>::sse_encode(self.flavour, serializer);
+        <String>::sse_encode(self.flavor, serializer);
         <String>::sse_encode(self.version_line, serializer);
     }
 }
@@ -23661,7 +23661,7 @@ impl SseEncode for crate::event::sequencer::SequencerErrorKind {
                 crate::event::sequencer::SequencerErrorKind::RunHeld => 2,
                 crate::event::sequencer::SequencerErrorKind::StepFailed => 3,
                 crate::event::sequencer::SequencerErrorKind::Standalone => 4,
-                crate::event::sequencer::SequencerErrorKind::Cancelled => 5,
+                crate::event::sequencer::SequencerErrorKind::Canceled => 5,
                 _ => {
                     unimplemented!("");
                 }
@@ -24198,7 +24198,7 @@ impl SseEncode for crate::event::sequencer::SequencerStop {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {
-            crate::event::sequencer::SequencerStop::Cancelled => {
+            crate::event::sequencer::SequencerStop::Canceled => {
                 <i32>::sse_encode(0, serializer);
             }
             crate::event::sequencer::SequencerStop::Operator => {
@@ -24705,7 +24705,7 @@ mod io {
                     let ans = unsafe { self.kind.Finished };
                     crate::api::centering::ApiCenteringStep::Finished {
                         centered: ans.centered.cst_decode(),
-                        cancelled: ans.cancelled.cst_decode(),
+                        canceled: ans.canceled.cst_decode(),
                         message: ans.message.cst_decode(),
                     }
                 }
@@ -26993,7 +26993,7 @@ mod io {
                         error: ans.error.cst_decode(),
                     }
                 }
-                6 => crate::event::imaging::ImagingEvent::ExposureCancelled,
+                6 => crate::event::imaging::ImagingEvent::ExposureCanceled,
                 7 => crate::event::imaging::ImagingEvent::DownloadStarted,
                 8 => crate::event::imaging::ImagingEvent::DownloadCompleted,
                 9 => {
@@ -27874,7 +27874,7 @@ mod io {
         fn cst_decode(self) -> crate::api::plate_solve::PlateSolverInfo {
             crate::api::plate_solve::PlateSolverInfo {
                 path: self.path.cst_decode(),
-                flavour: self.flavour.cst_decode(),
+                flavor: self.flavor.cst_decode(),
                 version_line: self.version_line.cst_decode(),
             }
         }
@@ -28646,7 +28646,7 @@ mod io {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::event::sequencer::SequencerStop {
             match self.tag {
-                0 => crate::event::sequencer::SequencerStop::Cancelled,
+                0 => crate::event::sequencer::SequencerStop::Canceled,
                 1 => crate::event::sequencer::SequencerStop::Operator,
                 2 => crate::event::sequencer::SequencerStop::Autopilot,
                 3 => {
@@ -30653,7 +30653,7 @@ mod io {
         fn new_with_null_ptr() -> Self {
             Self {
                 path: core::ptr::null_mut(),
-                flavour: core::ptr::null_mut(),
+                flavor: core::ptr::null_mut(),
                 version_line: core::ptr::null_mut(),
             }
         }
@@ -35364,7 +35364,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_ApiCenteringStep_Finished {
         centered: bool,
-        cancelled: bool,
+        canceled: bool,
         message: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
@@ -37502,7 +37502,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_plate_solver_info {
         path: *mut wire_cst_list_prim_u_8_strict,
-        flavour: *mut wire_cst_list_prim_u_8_strict,
+        flavor: *mut wire_cst_list_prim_u_8_strict,
         version_line: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]

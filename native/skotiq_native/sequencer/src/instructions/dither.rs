@@ -246,7 +246,7 @@ pub async fn execute_dither(
     };
     report(0.0, "Starting dither");
     // There is no interrupting the guider once it dithers and settles.
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
     report(70.0, "Waiting for guiding to settle");

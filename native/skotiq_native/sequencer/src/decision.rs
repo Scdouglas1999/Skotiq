@@ -138,7 +138,7 @@ pub enum RunNotice {
 pub enum RunStop {
     /// The run's cancellation. Every way a run is stopped writes this row, so
     /// it says only that the run ended, not who ended it.
-    Cancelled,
+    Canceled,
     /// A person pressed Stop.
     Operator,
     /// The autopilot stopped the run on an unattended re-plan.

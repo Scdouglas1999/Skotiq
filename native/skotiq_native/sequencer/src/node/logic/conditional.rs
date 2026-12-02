@@ -528,7 +528,7 @@ mod tests {
         // Dart-emitted shape (explicit value:null) must still parse.
         let dart_shape = r#"{"type":"WeatherSafe","value":null}"#;
         let parsed: ConditionalCheck =
-            serde_json::from_str(dart_shape).expect("Dart-emitted unit shape must deserialise");
+            serde_json::from_str(dart_shape).expect("Dart-emitted unit shape must deserialize");
         assert!(matches!(parsed, ConditionalCheck::WeatherSafe));
     }
 
@@ -546,7 +546,7 @@ mod tests {
         // Dart-emitted shape must round-trip back to the same value.
         let dart_shape = r#"{"type":"HfrBelow","value":2.5}"#;
         let parsed: ConditionalCheck =
-            serde_json::from_str(dart_shape).expect("Dart-emitted tuple shape must deserialise");
+            serde_json::from_str(dart_shape).expect("Dart-emitted tuple shape must deserialize");
         match parsed {
             ConditionalCheck::HfrBelow(v) => assert!((v - 2.5).abs() < 1e-9),
             other => panic!("expected HfrBelow(2.5), got {:?}", other),
@@ -566,7 +566,7 @@ mod tests {
         let canonical = r#"{"type":"TimeAfter","value":1700000000}"#;
         let _ = dart_shape; // documentation reminder; the canonical shape is what we test.
         let parsed: ConditionalCheck =
-            serde_json::from_str(canonical).expect("TimeAfter wire shape must deserialise");
+            serde_json::from_str(canonical).expect("TimeAfter wire shape must deserialize");
         match parsed {
             ConditionalCheck::TimeAfter(t) => assert_eq!(t, 1_700_000_000),
             other => panic!("expected TimeAfter, got {:?}", other),
@@ -585,7 +585,7 @@ mod tests {
         assert!(
             result.is_err(),
             "with #[serde(tag=type, content=value)] the legacy externally-tagged \
-             shape MUST fail to deserialise; if it parses, the attribute is gone \
+             shape MUST fail to deserialize; if it parses, the attribute is gone \
              and Dart-emitted conditionals are broken at the FFI boundary"
         );
     }

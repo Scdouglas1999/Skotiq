@@ -186,7 +186,7 @@ impl PreparedFrame {
 // A from-scratch Rust implementation of the standard HEALPix NESTED scheme
 // (Górski et al. 2005), the Rust twin of the Dart HiPS addressing reference. We
 // implement exactly the pieces the atlas needs: `ang2pix_nest` (sky -> tile),
-// `pix2ang_nest` (tile -> center), and `neighbours_nest` (gap-free cone cover).
+// `pix2ang_nest` (tile -> center), and `neighbors_nest` (gap-free cone cover).
 
 /// `nside` for a HEALPix order (`2^order`).
 #[inline]
@@ -353,7 +353,7 @@ fn wrap_jp(jp: i64, modulus: i64) -> i64 {
 /// every found pixel's neighbors, which guarantees no boundary tile a frame
 /// clips is missed. Neighbors that fall off a face boundary are recomputed via
 /// the center direction, so the result is always valid (if conservative).
-fn neighbours_nest(ipix: TileId, order: u32) -> Vec<TileId> {
+fn neighbors_nest(ipix: TileId, order: u32) -> Vec<TileId> {
     let nside = nside_for(order) as i64;
     let (ix, iy, _face) = nest_to_xyf(ipix, order);
     let mut out = Vec::with_capacity(8);
@@ -472,7 +472,7 @@ pub fn tile_ids_for_cone(
         ids.clone()
     };
     for id in seed {
-        for n in neighbours_nest(id, order) {
+        for n in neighbors_nest(id, order) {
             ids.push(n);
         }
     }
@@ -1983,7 +1983,7 @@ mod tests {
             let id = id % npix;
             let (ra, dec) = tile_center(id, order);
             let back = radec_to_tile(ra, dec, order);
-            assert_eq!(back, id, "tile {id} centre ({ra},{dec}) -> {back}");
+            assert_eq!(back, id, "tile {id} center ({ra},{dec}) -> {back}");
         }
     }
 
@@ -1995,7 +1995,7 @@ mod tests {
         let ids = tile_ids_for_cone(ra, dec, 0.0, order);
         assert!(
             ids.contains(&center),
-            "zero-radius cone must include centre"
+            "zero-radius cone must include center"
         );
 
         // A 0.3° cone at order 9 (~6.9' tiles) should cover a handful of tiles,
@@ -2079,7 +2079,7 @@ mod tests {
     }
 
     #[test]
-    fn fold_honours_frame_sip_distortion() {
+    fn fold_honors_frame_sip_distortion() {
         // The atlas reproject must route through the frame's full SipWcs, not a
         // CD-only shortcut. Fold the same pixel data once with a CD-only frame WCS
         // and once with the same WCS plus a non-trivial forward SIP; the sampled
@@ -2671,12 +2671,12 @@ mod tests {
         let cmid = 32 * 64 + 32;
         assert!(
             (cut_f[cmid] as f64 - 1234.0).abs() < 5.0,
-            "query cutout centre {} should recover the folded value",
+            "query cutout center {} should recover the folded value",
             cut_f[cmid]
         );
         assert!(
             cov_f[cmid] > 0.0,
-            "query must report coverage at the centre"
+            "query must report coverage at the center"
         );
 
         let _ = std::fs::remove_dir_all(&dir);
@@ -2755,7 +2755,7 @@ mod tests {
         // Center on a point between two neighboring tiles so the cone crosses
         // tile edges.
         let a = radec_to_tile(60.0, 15.0, order);
-        let n = neighbours_nest(a, order)[0];
+        let n = neighbors_nest(a, order)[0];
         let (ra1, dec1) = tile_center(a, order);
         let (ra2, dec2) = tile_center(n, order);
         let (ra, dec) = ((ra1 + ra2) / 2.0, (dec1 + dec2) / 2.0);

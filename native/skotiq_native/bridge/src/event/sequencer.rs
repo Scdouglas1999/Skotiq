@@ -22,7 +22,7 @@ pub enum SequencerErrorKind {
     Standalone,
     /// The run was canceled and `Stopped` follows. The message is a fixed
     /// notice; who stopped the run is on the stop decision rows.
-    Cancelled,
+    Canceled,
 }
 
 impl SequencerErrorKind {
@@ -30,7 +30,7 @@ impl SequencerErrorKind {
     pub(crate) fn run_severity(self) -> EventSeverity {
         match self {
             Self::Advisory | Self::StepProblem => EventSeverity::Warning,
-            Self::RunHeld | Self::StepFailed | Self::Standalone | Self::Cancelled => {
+            Self::RunHeld | Self::StepFailed | Self::Standalone | Self::Canceled => {
                 EventSeverity::Error
             }
         }
@@ -131,7 +131,7 @@ impl From<skotiq_sequencer::RunNotice> for SequencerNotice {
 pub enum SequencerStop {
     /// The run's cancellation. Every way a run is stopped writes this row, so
     /// it says only that the run ended, not who ended it.
-    Cancelled,
+    Canceled,
     /// A person pressed Stop.
     Operator,
     /// The autopilot stopped the run on an unattended re-plan.
@@ -175,7 +175,7 @@ impl From<skotiq_sequencer::RunStop> for SequencerStop {
     fn from(stop: skotiq_sequencer::RunStop) -> Self {
         use skotiq_sequencer::RunStop;
         match stop {
-            RunStop::Cancelled => Self::Cancelled,
+            RunStop::Canceled => Self::Canceled,
             RunStop::Operator => Self::Operator,
             RunStop::Autopilot => Self::Autopilot,
             RunStop::System { origin } => Self::System { origin },
@@ -486,7 +486,7 @@ pub enum SequencerEvent {
     },
     NodeCompleted {
         node_id: String,
-        /// Completion status: "success", "failed", "cancelled", or "skipped"
+        /// Completion status: "success", "failed", "canceled", or "skipped"
         status: String,
     },
     Progress {

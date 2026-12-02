@@ -256,7 +256,7 @@ fn the_solve_recovers_an_injected_color_cast_from_a_synthetic_scene() {
     );
     assert_eq!(
         solved.channel_scale[1], 1.0,
-        "green is the normalisation anchor and is pinned to exactly 1.0"
+        "green is the normalization anchor and is pinned to exactly 1.0"
     );
     for channel in [0usize, 2] {
         let expected = expected_scale(channel, solved.white_ref_bv);
@@ -494,7 +494,7 @@ fn a_raised_cancel_flag_aborts_the_operation() {
         ColorCalibrateV1
             .apply(&scene.image, &json!({}), &ctx)
             .unwrap_err(),
-        OpError::Cancelled
+        OpError::Canceled
     );
 }
 
@@ -583,7 +583,7 @@ fn two_solves_of_the_same_scene_agree_exactly() {
 }
 
 #[test]
-fn a_wider_reference_colour_moves_the_scales_the_way_the_planted_lines_say() {
+fn a_wider_reference_color_moves_the_scales_the_way_the_planted_lines_say() {
     // The reference color is what the fit is evaluated at, so moving it moves
     // the scales along the planted slopes rather than leaving them alone.
     let scene = scene(200, 200, 0x8888);
@@ -839,7 +839,7 @@ fn pinning_the_reported_scales_replays_the_solved_render_bit_for_bit() {
     );
     assert!(
         pinned_report.get("matchedStars").is_none() && pinned_report.get("whiteRefBv").is_none(),
-        "pinned mode fits nothing, so it reports no star count and no reference colour: {pinned_report}"
+        "pinned mode fits nothing, so it reports no star count and no reference color: {pinned_report}"
     );
 }
 

@@ -416,8 +416,8 @@ pub enum OpError {
         reason: String,
     },
     /// The cancel flag was raised while the operation was running.
-    #[error("cancelled")]
-    Cancelled,
+    #[error("canceled")]
+    Canceled,
     /// The operation ran and failed for a reason of its own.
     #[error("{op_id}@{op_version}: {reason}")]
     Failed {
@@ -530,8 +530,8 @@ pub enum RecipeError {
         source: Box<OpError>,
     },
     /// The cancel flag was raised during the render.
-    #[error("cancelled")]
-    Cancelled,
+    #[error("canceled")]
+    Canceled,
 }
 
 /// The image an operation reads and writes: linear-or-stretched F32 samples plus
@@ -915,11 +915,11 @@ impl OpContext {
         self.cancel.store(true, Ordering::Relaxed);
     }
 
-    /// `Err(OpError::Cancelled)` once cancellation has been requested. Called at
+    /// `Err(OpError::Canceled)` once cancellation has been requested. Called at
     /// least once per [`CANCEL_POLL_PIXELS`] pixels inside a long loop.
     pub fn check_cancel(&self) -> Result<(), OpError> {
         if self.cancel_requested() {
-            Err(OpError::Cancelled)
+            Err(OpError::Canceled)
         } else {
             Ok(())
         }

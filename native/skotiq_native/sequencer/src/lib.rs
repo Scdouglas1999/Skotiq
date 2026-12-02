@@ -179,14 +179,16 @@ pub enum NodeStatus {
     Success,
     Failure,
     Skipped,
-    Cancelled,
+    /// Checkpoints written before 9.7 spell it `Cancelled`.
+    #[serde(alias = "Cancelled")]
+    Canceled,
 }
 
 impl NodeStatus {
     pub fn is_terminal(&self) -> bool {
         matches!(
             self,
-            NodeStatus::Success | NodeStatus::Failure | NodeStatus::Skipped | NodeStatus::Cancelled
+            NodeStatus::Success | NodeStatus::Failure | NodeStatus::Skipped | NodeStatus::Canceled
         )
     }
 }

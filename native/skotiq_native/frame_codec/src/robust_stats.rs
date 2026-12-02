@@ -352,7 +352,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn median_takes_the_mean_of_the_two_centres_for_an_even_count() {
+    fn median_takes_the_mean_of_the_two_centers_for_an_even_count() {
         assert_eq!(median_sorted(&[1.0, 2.0, 3.0, 8.0]), 2.5);
         assert_eq!(median_sorted(&[1.0, 2.0, 3.0]), 2.0);
         assert_eq!(median_sorted(&[]), 0.0);

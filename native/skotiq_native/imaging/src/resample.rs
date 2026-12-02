@@ -249,7 +249,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lanczos3_is_one_at_the_centre_zero_at_whole_offsets_and_even() {
+    fn lanczos3_is_one_at_the_center_zero_at_whole_offsets_and_even() {
         assert_eq!(lanczos3(0.0), 1.0);
         for k in 1..=3 {
             assert!(lanczos3(k as f64).abs() < 1e-15);

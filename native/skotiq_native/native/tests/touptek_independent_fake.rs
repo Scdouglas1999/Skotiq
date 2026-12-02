@@ -348,12 +348,12 @@ fn the_offset_is_the_black_level() {
     });
 }
 
-/// A camera another program left in trigger cancel mode 1 outputs the cancelled
+/// A camera another program left in trigger cancel mode 1 outputs the canceled
 /// frame after its readout (toupcam.h OPTION_TRIGGER_CANCEL_MODE); that frame
 /// must not be delivered as the next exposure.
 #[test]
 #[ignore = "run by touptek_driver_against_the_independent_fake"]
-fn a_late_cancelled_frame_is_not_the_next_exposure() {
+fn a_late_canceled_frame_is_not_the_next_exposure() {
     let fake = fake();
     let cam = fake.camera(COOLED_MONO_12, 64, 48, 12);
     fake.set(cam, "cancel_mode", 1);

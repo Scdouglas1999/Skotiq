@@ -254,7 +254,7 @@ pub fn darkroom_render_preview(
         "baseMasterRef": recipe.base_master_ref,
         "masterPath": context.master_path,
         "renderId": token.id(),
-        "cancellable": !token.id().is_empty(),
+        "cancelable": !token.id().is_empty(),
         "stopAfter": context.stop_after,
         "catalogStars": catalog_stars,
         "level": level_json(&master.pyramid, level, &base),

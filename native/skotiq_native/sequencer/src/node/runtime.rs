@@ -66,10 +66,10 @@ async fn execute_skippable_step(
         tracing::info!("Step '{}' skipped at the operator's request", node_id);
         return NodeStatus::Skipped;
     }
-    let run_cancel = context.is_cancelled.clone();
+    let run_cancel = context.is_canceled.clone();
     let skip = context.skip_current_step.clone();
     let step_cancel = Arc::new(AtomicBool::new(false));
-    context.is_cancelled = step_cancel.clone();
+    context.is_canceled = step_cancel.clone();
     let watch = async {
         loop {
             if run_cancel.load(Ordering::Relaxed) || skip.load(Ordering::Relaxed) {
@@ -80,10 +80,10 @@ async fn execute_skippable_step(
     };
     let result = tokio::select! {
         result = execute_instruction_with_disconnect_retry(node_id, node_type, context) => result,
-        () = watch => NodeStatus::Cancelled,
+        () = watch => NodeStatus::Canceled,
     };
-    context.is_cancelled = run_cancel;
-    if !context.is_cancelled.load(Ordering::Relaxed) && context.take_skip_current_step_request() {
+    context.is_canceled = run_cancel;
+    if !context.is_canceled.load(Ordering::Relaxed) && context.take_skip_current_step_request() {
         tracing::info!("Step '{}' skipped at the operator's request", node_id);
         return NodeStatus::Skipped;
     }
@@ -173,11 +173,11 @@ pub(crate) async fn run_sub_step(
 /// asks it to recover (see [`InstructionResult::settle`]); the node then
 /// waits for the driver to engage and finish (it pauses the tree, reconnects
 /// unavailable devices, then clears `is_paused` on success or sets
-/// `is_cancelled` on give-up) and runs the instruction again. Its failure is
+/// `is_canceled` on give-up) and runs the instruction again. Its failure is
 /// reported once, on the first attempt.
 ///
 /// Fails closed: if no recovery driver engages within `RECOVERY_ENGAGE_TIMEOUT`,
-/// if recovery gives up (`is_cancelled`), or if retries are exhausted, the
+/// if recovery gives up (`is_canceled`), or if retries are exhausted, the
 /// original `Failure` propagates and the normal unwind/park-on-give-up logic
 /// runs.
 async fn execute_instruction_with_disconnect_retry(
@@ -211,9 +211,9 @@ async fn retry_after_disconnects(
             return settled.status;
         }
 
-        if context.is_cancelled().await {
+        if context.is_canceled().await {
             // A cancel arrived concurrently with the disconnect; unwind.
-            return NodeStatus::Cancelled;
+            return NodeStatus::Canceled;
         }
 
         if attempt >= MAX_DISCONNECT_RETRIES {
@@ -245,13 +245,13 @@ async fn retry_after_disconnects(
                 );
                 // Loop around and re-run the instruction.
             }
-            DisconnectRecoveryOutcome::Cancelled => {
+            DisconnectRecoveryOutcome::Canceled => {
                 tracing::warn!(
                     "[RECOVERY] Recovery for instruction '{}' ended without reconnect; \
                      propagating failure",
                     node_id
                 );
-                return NodeStatus::Cancelled;
+                return NodeStatus::Canceled;
             }
             DisconnectRecoveryOutcome::NoDriver => {
                 tracing::error!(
@@ -271,7 +271,7 @@ enum DisconnectRecoveryOutcome {
     /// Recovery succeeded — the device is reconnected and the tree is unpaused.
     Recovered,
     /// Recovery gave up or the sequence was canceled — unwind.
-    Cancelled,
+    Canceled,
     /// No recovery driver engaged (no channel / closed) within the window.
     NoDriver,
 }
@@ -281,8 +281,8 @@ enum DisconnectRecoveryOutcome {
 ///
 /// State contract with the executor's recovery driver task:
 /// * on entry it sets `is_paused = true`,
-/// * on success it clears `is_paused` (and leaves `is_cancelled` false),
-/// * on give-up it sets `is_cancelled = true`.
+/// * on success it clears `is_paused` (and leaves `is_canceled` false),
+/// * on give-up it sets `is_canceled = true`.
 async fn wait_for_disconnect_recovery(
     context: &ExecutionContext,
     generation_before: u64,
@@ -291,8 +291,8 @@ async fn wait_for_disconnect_recovery(
     // missing/closed recovery channel does not hang the night.
     let engage_deadline = tokio::time::Instant::now() + RECOVERY_ENGAGE_TIMEOUT;
     loop {
-        if context.is_cancelled().await {
-            return DisconnectRecoveryOutcome::Cancelled;
+        if context.is_canceled().await {
+            return DisconnectRecoveryOutcome::Canceled;
         }
         if context.is_paused() {
             break;
@@ -316,13 +316,13 @@ async fn wait_for_disconnect_recovery(
     }
 
     // Phase 2: wait for the recovery cycle to finish. `wait_while_paused`
-    // blocks until `is_paused` clears or `is_cancelled` is set, returning
+    // blocks until `is_paused` clears or `is_canceled` is set, returning
     // `false` on cancel. A cleared pause with no cancel means the driver
     // reconnected successfully and resumed the tree.
     if context.wait_while_paused().await {
         DisconnectRecoveryOutcome::Recovered
     } else {
-        DisconnectRecoveryOutcome::Cancelled
+        DisconnectRecoveryOutcome::Canceled
     }
 }
 
@@ -508,7 +508,7 @@ impl Node for RuntimeNode {
         let verb = match result {
             NodeStatus::Success => "Completed",
             NodeStatus::Failure => "Failed",
-            NodeStatus::Cancelled => "Cancelled",
+            NodeStatus::Canceled => "Canceled",
             NodeStatus::Skipped => "Skipped",
             // Not reachable: `result` is the terminal status of the node body.
             // Kept exhaustive so a new NodeStatus variant fails to compile here
@@ -534,7 +534,7 @@ impl Node for RuntimeNode {
     }
 
     async fn abort(&mut self) {
-        self.status = NodeStatus::Cancelled;
+        self.status = NodeStatus::Canceled;
         for child in &mut self.children {
             child.abort().await;
         }
@@ -613,21 +613,21 @@ mod disconnect_recovery_tests {
         );
     }
 
-    /// When the recovery driver engages then gives up (sets is_cancelled), the
-    /// wait resolves to Cancelled so the node unwinds.
+    /// When the recovery driver engages then gives up (sets is_canceled), the
+    /// wait resolves to Canceled so the node unwinds.
     #[tokio::test]
-    async fn wait_resolves_cancelled_when_driver_gives_up() {
+    async fn wait_resolves_canceled_when_driver_gives_up() {
         let ctx = ExecutionContext::new_for_test("n".to_string());
         let is_paused = ctx.is_paused.clone();
-        let is_cancelled = ctx.is_cancelled.clone();
+        let is_canceled = ctx.is_canceled.clone();
         let resume_notify = ctx.resume_notify.clone();
 
         tokio::spawn(async move {
             is_paused.store(true, Ordering::Relaxed);
             tokio::time::sleep(std::time::Duration::from_millis(600)).await;
-            // Give-up contract: set is_cancelled (the driver also leaves
-            // is_paused set, but wait_while_paused checks is_cancelled first).
-            is_cancelled.store(true, Ordering::Relaxed);
+            // Give-up contract: set is_canceled (the driver also leaves
+            // is_paused set, but wait_while_paused checks is_canceled first).
+            is_canceled.store(true, Ordering::Relaxed);
             resume_notify.notify_waiters();
         });
 
@@ -635,21 +635,21 @@ mod disconnect_recovery_tests {
             wait_for_disconnect_recovery(&ctx, ctx.recovery_generation.load(Ordering::Acquire))
                 .await;
         assert!(
-            matches!(outcome, DisconnectRecoveryOutcome::Cancelled),
-            "driver give-up must resolve as Cancelled so the node unwinds"
+            matches!(outcome, DisconnectRecoveryOutcome::Canceled),
+            "driver give-up must resolve as Canceled so the node unwinds"
         );
     }
 
     /// If a cancel is already pending when the wait begins, it resolves to
-    /// Cancelled immediately without waiting for a driver to engage.
+    /// Canceled immediately without waiting for a driver to engage.
     #[tokio::test]
-    async fn wait_resolves_cancelled_when_already_cancelled() {
+    async fn wait_resolves_canceled_when_already_canceled() {
         let ctx = ExecutionContext::new_for_test("n".to_string());
-        ctx.is_cancelled.store(true, Ordering::Relaxed);
+        ctx.is_canceled.store(true, Ordering::Relaxed);
         let outcome =
             wait_for_disconnect_recovery(&ctx, ctx.recovery_generation.load(Ordering::Acquire))
                 .await;
-        assert!(matches!(outcome, DisconnectRecoveryOutcome::Cancelled));
+        assert!(matches!(outcome, DisconnectRecoveryOutcome::Canceled));
     }
 }
 
@@ -1040,9 +1040,9 @@ mod disconnect_recovery_race_tests {
     async fn cancellation_during_wait_unwinds() {
         let context = ctx();
         let before = context.recovery_generation.load(AtomicOrdering::Acquire);
-        context.is_cancelled.store(true, AtomicOrdering::Relaxed);
+        context.is_canceled.store(true, AtomicOrdering::Relaxed);
 
         let outcome = wait_for_disconnect_recovery(&context, before).await;
-        assert!(matches!(outcome, DisconnectRecoveryOutcome::Cancelled));
+        assert!(matches!(outcome, DisconnectRecoveryOutcome::Canceled));
     }
 }

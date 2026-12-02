@@ -2780,7 +2780,7 @@ mod tests {
         }
         assert!(
             !matches.iter().any(|m| m.ref_star.x == 60.0),
-            "the orphaned reference star must go unmatched rather than take a neighbour"
+            "the orphaned reference star must go unmatched rather than take a neighbor"
         );
     }
 

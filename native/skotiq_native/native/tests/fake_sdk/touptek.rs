@@ -2,7 +2,7 @@
 // Models the ToupTek-family SDK as its header and en.html describe it: option defaults
 // (TEC on, BITDEPTH 8-bit, UPSIDE_DOWN 1 on Windows), E_NOTIMPL for what a model lacks,
 // ROI in unbinned sensor coordinates (even, >= 16), saturating digital binning, a frame
-// queue that a cancelled trigger does not empty, and frame info carrying the exposure the
+// queue that a canceled trigger does not empty, and frame info carrying the exposure the
 // sensor ran (a 15 us line time). SK_TOUPTEK_UPSIDE_DOWN=1 gives the Windows default on
 // any host; SK_TOUPTEK_PULL_ERROR reports EVENT_ERROR instead of a frame.
 use std::ffi::{c_char,c_int,c_uint,c_ushort,c_void};

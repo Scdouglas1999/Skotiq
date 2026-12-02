@@ -104,7 +104,7 @@ mod tests {
         assert_eq!(
             current(),
             Some(GuidingStopReason::Autofocus),
-            "an autofocus stop is never relabelled as the operator's"
+            "an autofocus stop is never relabeled as the operator's"
         );
         assert_eq!(
             reported(&super::super::GuiderActivity::Stopped).as_deref(),

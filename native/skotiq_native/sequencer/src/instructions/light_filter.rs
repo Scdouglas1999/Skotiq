@@ -172,7 +172,7 @@ pub(crate) async fn leave_dark_slot_for_capture(
         )));
     };
     if let Err(error) = move_for_capture(ctx, fw_id, &slot).await {
-        return Err(ctx.check_cancelled().unwrap_or_else(|| {
+        return Err(ctx.check_canceled().unwrap_or_else(|| {
             error.failure_with(format!(
                 "{step} cannot capture: the filter wheel is on the dark slot \"{current}\" and \
                  moving it to \"{}\" failed: {error}",
@@ -238,7 +238,7 @@ pub(crate) async fn select_step_filter(
     }
     let slot = (index as i32, names[index].clone());
     if let Err(error) = move_for_capture(ctx, fw_id, &slot).await {
-        return Err(ctx.check_cancelled().unwrap_or_else(|| {
+        return Err(ctx.check_canceled().unwrap_or_else(|| {
             error.failure_with(format!(
                 "{step} could not move to filter \"{}\": {error}",
                 slot.1

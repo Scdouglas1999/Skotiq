@@ -272,7 +272,7 @@ async fn entering_a_target_announces_the_target_by_name() {
     for _ in 0..200 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -334,7 +334,7 @@ async fn an_unnamed_target_is_not_announced() {
     for _ in 0..200 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -494,7 +494,7 @@ async fn a_run_that_never_reaches_part_of_its_tree_does_not_report_completed() {
         let state = executor.get_state().await;
         if matches!(
             state,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             final_state = Some(state);
             break;
@@ -557,7 +557,7 @@ async fn a_failed_run_reports_the_reason_the_instruction_gave() {
     for _ in 0..200 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -632,7 +632,7 @@ async fn the_shutdown_steps_succeeding_after_a_failure_keep_its_reason() {
     for _ in 0..200 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -708,7 +708,7 @@ async fn an_unevaluable_target_trigger_states_its_reason_on_the_run() {
     for _ in 0..200 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -747,20 +747,20 @@ async fn an_unevaluable_target_trigger_states_its_reason_on_the_run() {
 /// The rule that replaced "prefer the most recent reason". A dying run's most
 /// recent complaint is its teardown; see `executor::failure_cause`.
 #[tokio::test]
-async fn the_reported_reason_is_the_first_fault_not_the_cancelled_cleanup() {
+async fn the_reported_reason_is_the_first_fault_not_the_canceled_cleanup() {
     let (tx, rx) = broadcast::channel(16);
     let collector = super::failure_cause::FailureCollector::spawn(rx);
     let _ = tx.send(ExecutorEvent::InstructionFailed {
         node_name: "Take Exposures".to_string(),
         message: "Daylight gate: refusing light-frame exposure".to_string(),
-        cancelled: false,
+        canceled: false,
     });
     // What the executor's cancellation cascade adds on the way out, and what
     // the owner was shown instead of the line above.
     let _ = tx.send(ExecutorEvent::InstructionFailed {
         node_name: "Change Filter".to_string(),
-        message: "Operation cancelled".to_string(),
-        cancelled: false,
+        message: "Operation canceled".to_string(),
+        canceled: false,
     });
 
     let report = collector.finish(None).await;
@@ -771,7 +771,7 @@ async fn the_reported_reason_is_the_first_fault_not_the_cancelled_cleanup() {
     assert_eq!(
         report.cascade.len(),
         2,
-        "the cancelled step is kept, just not promoted to the reason"
+        "the canceled step is kept, just not promoted to the reason"
     );
 
     let empty = super::failure_cause::FailureCollector::spawn(tx.subscribe())
@@ -1062,7 +1062,7 @@ async fn start_refusal_for(node_type: crate::NodeType, step_name: &str) -> Strin
 /// Reproduced against the Linux appliance (release bundle, headless, no
 /// devices connected): each one answers `POST /api/sequencer/start -> 200
 /// {"status":"started"}` followed by
-/// `{"state":"failed","message":"Cancelled: Target"}`, with the real reason
+/// `{"state":"failed","message":"Canceled: Target"}`, with the real reason
 /// only in the log — `ERROR Change Filter failed: No filter wheel
 /// connected`, `ERROR Slew failed: No mount connected`, `ERROR Cool Camera
 /// failed: No camera connected`, `ERROR Autofocus failed: No camera
@@ -1684,7 +1684,7 @@ async fn a_finished_run_publishes_its_own_verdict_as_the_terminal_message() {
     for _ in 0..200 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -1769,7 +1769,7 @@ async fn a_fault_the_run_recovered_from_is_not_the_reason_it_failed() {
     for _ in 0..200 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -1860,7 +1860,7 @@ async fn a_run_failed_by_its_meridian_flip_names_the_flip() {
     for _ in 0..600 {
         if matches!(
             executor.get_state().await,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }

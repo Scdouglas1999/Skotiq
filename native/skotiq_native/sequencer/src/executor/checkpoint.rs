@@ -220,7 +220,7 @@ impl SequenceExecutor {
         // again without a restart never runs the whole plan a second time.
         if matches!(
             self.shared.run_state.get(),
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             self.reset().await;
         }

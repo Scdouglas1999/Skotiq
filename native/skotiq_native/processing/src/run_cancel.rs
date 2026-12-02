@@ -238,7 +238,7 @@ impl CancelToken {
         Arc::clone(&self.flag)
     }
 
-    pub(crate) fn is_cancelled(&self) -> bool {
+    pub(crate) fn is_canceled(&self) -> bool {
         self.flag.load(Ordering::Relaxed)
     }
 }
@@ -286,11 +286,11 @@ mod tests {
 
         let state = RUNS.request_cancel("owned").expect("cancel");
         assert!(state.running && state.cancel_requested);
-        assert!(token.is_cancelled());
+        assert!(token.is_canceled());
 
         drop(token);
         let reused = RUNS.register("owned").expect("the id is free again");
-        assert!(!reused.is_cancelled());
+        assert!(!reused.is_canceled());
     }
 
     #[test]
@@ -298,14 +298,14 @@ mod tests {
         let state = RUNS.request_cancel("early").expect("pre-arm");
         assert!(!state.running);
         let token = RUNS.register("early").expect("register");
-        assert!(token.is_cancelled());
+        assert!(token.is_canceled());
     }
 
     #[test]
-    fn a_run_without_an_id_cannot_be_cancelled() {
+    fn a_run_without_an_id_cannot_be_canceled() {
         let token = RUNS.register("  ").expect("an id-less run still runs");
         assert_eq!(token.id(), "");
-        assert!(!token.is_cancelled());
+        assert!(!token.is_canceled());
     }
 
     #[test]
@@ -317,7 +317,7 @@ mod tests {
                 .expect("a late cancel is accepted past the cap");
         }
         let fresh = FLOOD.register("fresh").expect("a new run is admitted");
-        assert!(!fresh.is_cancelled());
+        assert!(!fresh.is_canceled());
     }
 
     #[test]

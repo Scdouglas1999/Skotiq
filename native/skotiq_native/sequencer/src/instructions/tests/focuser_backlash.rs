@@ -49,7 +49,7 @@ const BACKGROUND_ADU: f64 = 1000.0;
 const STAR_PEAK_ADU: f64 = 30000.0;
 /// Background noise. Needed, and not decoration: star detection thresholds
 /// at `background + 5 * noise`, so a perfectly flat frame gives a threshold
-/// sitting on the background and every PSF wing joins its neighbours into one
+/// sitting on the background and every PSF wing joins its neighbors into one
 /// enormous blob.
 const NOISE_SIGMA_ADU: f64 = 25.0;
 
@@ -409,7 +409,7 @@ async fn the_progress_payload_carries_the_fields_the_wizard_parses() {
         "the second scan must report progress under its own phase"
     );
     assert!(
-        parsed.iter().any(|frame| frame["phase"] == "analysing"),
+        parsed.iter().any(|frame| frame["phase"] == "analyzing"),
         "the fit needs its own phase — it is the pause after the last exposure"
     );
 
@@ -438,7 +438,7 @@ async fn the_result_payload_carries_every_field_dart_requires() {
     let outcome = run_calibration(&test_config(400), &ctx)
         .await
         .expect("the calibration must run to a conclusion");
-    let json = serde_json::to_value(&outcome).expect("the outcome must serialise");
+    let json = serde_json::to_value(&outcome).expect("the outcome must serialize");
 
     assert_eq!(json["outcome"], "measured");
     let calibration = &json["calibration"];
@@ -540,7 +540,7 @@ async fn focuser_backlash_outcomes_fixture() {
 #[test]
 fn the_plan_payload_carries_every_field_dart_requires() {
     let plan = plan_backlash_calibration(&test_config(400), 6620);
-    let json = serde_json::to_value(plan).expect("the plan must serialise");
+    let json = serde_json::to_value(plan).expect("the plan must serialize");
 
     for field in [
         "points_per_scan",
@@ -1290,7 +1290,7 @@ async fn a_calibration_stopped_during_a_focuser_move_reads_as_canceled() {
         .expect_err("a stopped calibration does not finish");
 
     assert!(
-        error.starts_with(BACKLASH_CALIBRATION_CANCELLED),
+        error.starts_with(BACKLASH_CALIBRATION_CANCELED),
         "got {error:?}"
     );
 }

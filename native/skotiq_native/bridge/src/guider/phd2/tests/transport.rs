@@ -27,7 +27,7 @@ async fn stop_guiding_recovers_the_connection_and_waits_for_stopped() {
                     "get_app_state" if stops == 0 => serde_json::json!("Guiding"),
                     "get_app_state" => {
                         confirmation_reads += 1;
-                        // The stop acknowledgement precedes the end of capture.
+                        // The stop acknowledgment precedes the end of capture.
                         serde_json::json!(if confirmation_reads == 1 {
                             "Guiding"
                         } else {
@@ -77,7 +77,7 @@ async fn stop_guiding_recovers_the_connection_and_waits_for_stopped() {
     assert_eq!(stops, 2);
     assert_eq!(
         confirmation_reads, 2,
-        "must wait beyond the stop acknowledgement"
+        "must wait beyond the stop acknowledgment"
     );
 }
 

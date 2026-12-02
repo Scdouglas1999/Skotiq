@@ -11,7 +11,7 @@ use crate::triggers::{FlipBlocked, FlipProgress};
 /// shared trigger state) until the trigger-driven flip completes, instead of
 /// starting a frame the flip slew would ruin mid-exposure.
 ///
-/// Returns `None` to proceed with the exposure, `Some(cancelled)` when the
+/// Returns `None` to proceed with the exposure, `Some(canceled)` when the
 /// sequence was canceled while holding. Bounded: gives up with a loud
 /// warning after [`MERIDIAN_GATE_MAX_WAIT`] so a failed or disabled flip can
 /// never deadlock the night; the post-crossing trigger remains the backstop.
@@ -74,7 +74,7 @@ async fn wait_for_flip(
     // gate entry; a hold for a request must not switch them off.
     let mut announced_request = false;
     loop {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             return Some(result);
         }
         let (threshold_min, polled_ha, pier, blocked, flip_requested, refusal) = {
@@ -121,7 +121,7 @@ async fn wait_for_flip(
             tokio::select! {
                 _ = sleep(Duration::from_millis(500)) => {}
                 _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                    return Some(InstructionResult::cancelled("Exposure cancelled"));
+                    return Some(InstructionResult::canceled("Exposure canceled"));
                 }
             }
             continue;
@@ -187,7 +187,7 @@ async fn wait_for_flip(
             if trigger_can_fire {
                 match wait_for_overdue_flip_to_start(ctx, lock).await {
                     OverdueFlip::Flipped => return None,
-                    OverdueFlip::Cancelled(result) => return Some(result),
+                    OverdueFlip::Canceled(result) => return Some(result),
                     OverdueFlip::Starting => {
                         let message = format!(
                             "Holding the next {exposure_secs:.0}s exposure for the meridian \
@@ -259,7 +259,7 @@ async fn wait_for_flip(
         tokio::select! {
             _ = sleep(POLL_INTERVAL) => {}
             _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                return Some(InstructionResult::cancelled("Exposure cancelled"));
+                return Some(InstructionResult::canceled("Exposure canceled"));
             }
         }
     }
@@ -274,7 +274,7 @@ enum OverdueFlip {
     /// The trigger had a running evaluation and did not fire, or no trigger
     /// monitor is running at all.
     NotComing,
-    Cancelled(InstructionResult),
+    Canceled(InstructionResult),
 }
 
 /// Wait for an overdue flip trigger's first running evaluation since the run
@@ -294,8 +294,8 @@ async fn wait_for_overdue_flip_to_start(
     const POLL_INTERVAL: Duration = Duration::from_millis(250);
     let deadline = tokio::time::Instant::now() + FIRST_EVALUATION_GRACE;
     loop {
-        if let Some(result) = ctx.check_cancelled() {
-            return OverdueFlip::Cancelled(result);
+        if let Some(result) = ctx.check_canceled() {
+            return OverdueFlip::Canceled(result);
         }
         let verdict = match lock.read().await.flip_progress() {
             FlipProgress::Flipped => Some(OverdueFlip::Flipped),
@@ -317,7 +317,7 @@ async fn wait_for_overdue_flip_to_start(
         tokio::select! {
             _ = sleep(POLL_INTERVAL) => {}
             _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                return OverdueFlip::Cancelled(InstructionResult::cancelled("Exposure cancelled"));
+                return OverdueFlip::Canceled(InstructionResult::canceled("Exposure canceled"));
             }
         }
     }

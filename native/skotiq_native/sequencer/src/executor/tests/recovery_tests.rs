@@ -37,9 +37,9 @@ fn plan_row(name: &str, count: u32, duration_secs: f64) -> crate::FilterPlan {
 
 /// SmartExposure with no budget cap: totals must sum every plan's count
 /// and integration time. Before this was 0 / 0.0 because walk()
-/// only recognised `NodeType::TakeExposure`.
+/// only recognized `NodeType::TakeExposure`.
 #[test]
-fn calculate_totals_recognises_smart_exposure_plans_without_budget() {
+fn calculate_totals_recognizes_smart_exposure_plans_without_budget() {
     let exec = SequenceExecutor::new();
     let seq = build_smart_exposure_sequence(
         vec![
@@ -167,12 +167,12 @@ fn calculate_totals_smart_exposure_inside_loop_multiplies() {
 
 #[test]
 fn executor_state_recovering_round_trips_through_serde() {
-    // The bridge layer serialises ExecutorState to JSON for the
+    // The bridge layer serializes ExecutorState to JSON for the
     // streaming-checkpoint blob; if `Recovering` ever fails to
     // round-trip the live state machine would silently drop the
     // recovery flag on a checkpoint reload.
-    let json = serde_json::to_string(&ExecutorState::Recovering).expect("serialise");
-    let back: ExecutorState = serde_json::from_str(&json).expect("deserialise");
+    let json = serde_json::to_string(&ExecutorState::Recovering).expect("serialize");
+    let back: ExecutorState = serde_json::from_str(&json).expect("deserialize");
     assert_eq!(back, ExecutorState::Recovering);
     assert_eq!(format!("{:?}", ExecutorState::Recovering), "Recovering");
 }
@@ -182,7 +182,7 @@ fn fresh_executor_has_no_recovery_in_flight() {
     let executor = SequenceExecutor::new();
     assert!(executor.handle().current_recovery().is_none());
     assert!(executor.handle().recovery_history().is_empty());
-    // Signals are initialised; entry counter is at the initial value.
+    // Signals are initialized; entry counter is at the initial value.
     let signals = executor.shared.recovery_signals.clone();
     assert_eq!(signals.current_entry(), 0);
     // The default RecoveryRuntimeConfig is pre-seeded into the
@@ -674,7 +674,7 @@ async fn holding_escalation_carries_a_failed_tracking_restore_into_progress_mess
     });
     let run_state = RunCell::starting_in(event_tx, ExecutorState::Recovering);
     let current = Arc::new(StdRwLock::new(None));
-    let is_cancelled = Arc::new(AtomicBool::new(false));
+    let is_canceled = Arc::new(AtomicBool::new(false));
     let gave_up = Arc::new(AtomicBool::new(false));
 
     let escalation_state = RecoveryEscalationState {
@@ -682,7 +682,7 @@ async fn holding_escalation_carries_a_failed_tracking_restore_into_progress_mess
         run_state: &run_state,
         runtime_config: &runtime,
         current_recovery: &current,
-        is_cancelled: &is_cancelled,
+        is_canceled: &is_canceled,
         gave_up: &gave_up,
         mount_id: Some("mount-1"),
         cover_id: None,

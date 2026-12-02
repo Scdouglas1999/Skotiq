@@ -255,7 +255,7 @@ pub(crate) enum FrameEnd {
     /// abort went.
     Stopped { abort: DeviceResult<()> },
     /// The run was stopped while a retry waited.
-    Cancelled,
+    Canceled,
     /// The frame failed, after the retries it had.
     Failed(DeviceFailure),
 }
@@ -263,7 +263,7 @@ pub(crate) enum FrameEnd {
 impl std::fmt::Display for FrameEnd {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Stopped { .. } | Self::Cancelled => f.write_str("Exposure cancelled"),
+            Self::Stopped { .. } | Self::Canceled => f.write_str("Exposure canceled"),
             Self::Failed(failure) => failure.fmt(f),
         }
     }
@@ -308,7 +308,7 @@ pub(crate) async fn take_run_frame(
         }
         match camera_retries.after_failure(scope, error, what).await {
             RetryOutcome::Retry => {}
-            RetryOutcome::Cancelled => return Err(FrameEnd::Cancelled),
+            RetryOutcome::Canceled => return Err(FrameEnd::Canceled),
             RetryOutcome::GiveUp(failure) => return Err(FrameEnd::Failed(failure)),
         }
     }

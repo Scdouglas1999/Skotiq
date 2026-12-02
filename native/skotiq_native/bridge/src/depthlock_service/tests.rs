@@ -321,9 +321,9 @@ impl Drop for Night {
 
 fn definition(night: &Night) -> GoalDefinition {
     // The measurement grid from the store tests is 40"x40" at 10" cells
-    // (16 apertures of 5x5 px) centred on RA 90 / Dec 30 = the reference
-    // centre; here the structure sits at reference pixel (200, 150), so the
-    // region is re-centred there and the background 100 px east.
+    // (16 apertures of 5x5 px) centered on RA 90 / Dec 30 = the reference
+    // center; here the structure sits at reference pixel (200, 150), so the
+    // region is re-centered there and the background 100 px east.
     let wcs = night.geometry.wcs();
     let mut measurement = spec();
     let (ra, dec) = wcs.pixel_to_world(200.0, 150.0);

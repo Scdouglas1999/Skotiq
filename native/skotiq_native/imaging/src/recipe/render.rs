@@ -298,7 +298,7 @@ pub fn render(
     };
 
     let ctx = ctx.clone().at_level(opts.level);
-    ctx.check_cancel().map_err(|_| RecipeError::Cancelled)?;
+    ctx.check_cancel().map_err(|_| RecipeError::Canceled)?;
 
     let Some(last) = last else {
         return Ok(RenderOutput {
@@ -339,7 +339,7 @@ pub fn render(
     }
 
     for index in resume_at..=last {
-        ctx.check_cancel().map_err(|_| RecipeError::Cancelled)?;
+        ctx.check_cancel().map_err(|_| RecipeError::Canceled)?;
         let step = &recipe.steps[index];
         if !step.enabled {
             reports.push(StepReport {
@@ -382,7 +382,7 @@ pub fn render(
                     measurement: None,
                 });
             }
-            Err(OpError::Cancelled) => return Err(RecipeError::Cancelled),
+            Err(OpError::Canceled) => return Err(RecipeError::Canceled),
             Err(source) => {
                 return Err(RecipeError::Step {
                     index,
@@ -394,7 +394,7 @@ pub fn render(
         cache.insert(key, Arc::clone(&image), Arc::new(reports.clone()));
     }
 
-    ctx.check_cancel().map_err(|_| RecipeError::Cancelled)?;
+    ctx.check_cancel().map_err(|_| RecipeError::Canceled)?;
 
     Ok(RenderOutput {
         image,

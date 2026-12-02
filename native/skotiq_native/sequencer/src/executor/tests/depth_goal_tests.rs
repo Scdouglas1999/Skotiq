@@ -307,7 +307,7 @@ async fn run(
         state = executor.get_state().await;
         if matches!(
             state,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -548,7 +548,7 @@ async fn no_verdict_source_keeps_the_bounded_plan_with_one_warning() {
     assert!(outcome.warnings[0].contains("no DepthLock goal store"));
 }
 
-/// Acceptance scenario 8 (prior behaviour): an unbound sequence never
+/// Acceptance scenario 8 (prior behavior): an unbound sequence never
 /// touches the verdict source.
 #[tokio::test]
 async fn an_unbound_sequence_never_consults_the_store() {
@@ -987,7 +987,7 @@ async fn resume_or_fresh(
         state = executor.get_state().await;
         if matches!(
             state,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }

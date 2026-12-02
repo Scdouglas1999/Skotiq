@@ -648,15 +648,15 @@ fn no_sky_view_reproduces_the_original_field_byte_for_byte() {
             digest(&frame(&request)),
             expected,
             "{name} frame changed; the pseudo-random field must stay identical \
-             when no catalogue is configured"
+             when no catalog is configured"
         );
     }
 }
 
 fn sky_view(stars: Vec<crate::simulator::sky::SkyStar>) -> SimSkyView {
     SimSkyView {
-        centre_ra_deg: 83.822,
-        centre_dec_deg: -5.391,
+        center_ra_deg: 83.822,
+        center_dec_deg: -5.391,
         rotation_deg: 0.0,
         // 3.76 um pixels at 1000 mm, the simulated rig's declared geometry.
         arcsec_per_px: 0.7756,
@@ -686,17 +686,17 @@ fn star(ra_deg: f64, dec_deg: f64, mag: f64) -> crate::simulator::sky::SkyStar {
 
 /// A star at the tangent point lands on the sensor's center pixel.
 #[test]
-fn tan_projection_puts_the_pointing_at_the_frame_centre() {
+fn tan_projection_puts_the_pointing_at_the_frame_center() {
     let sky = sky_view(Vec::new());
-    let centre = project_star(
+    let center = project_star(
         &sky,
         SIM_W as f64,
         SIM_H as f64,
-        &star(sky.centre_ra_deg, sky.centre_dec_deg, 8.0),
+        &star(sky.center_ra_deg, sky.center_dec_deg, 8.0),
     )
     .expect("the tangent point always projects");
-    assert!((centre.0 - SIM_W as f64 / 2.0).abs() < 1e-6, "{centre:?}");
-    assert!((centre.1 - SIM_H as f64 / 2.0).abs() < 1e-6, "{centre:?}");
+    assert!((center.0 - SIM_W as f64 / 2.0).abs() < 1e-6, "{center:?}");
+    assert!((center.1 - SIM_H as f64 / 2.0).abs() < 1e-6, "{center:?}");
 }
 
 /// A known angular offset lands on the pixel the plate scale predicts, in
@@ -711,7 +711,7 @@ fn tan_projection_places_a_known_offset_on_the_predicted_pixel() {
         &sky,
         SIM_W as f64,
         SIM_H as f64,
-        &star(sky.centre_ra_deg, sky.centre_dec_deg + north_deg, 8.0),
+        &star(sky.center_ra_deg, sky.center_dec_deg + north_deg, 8.0),
     )
     .unwrap();
     assert!((north.0 - SIM_W as f64 / 2.0).abs() < 0.05, "{north:?}");
@@ -721,12 +721,12 @@ fn tan_projection_places_a_known_offset_on_the_predicted_pixel() {
     );
 
     // 100 pixels' worth of RA east, which shrinks by cos(dec) on the sky.
-    let east_deg = 100.0 * sky.arcsec_per_px / 3600.0 / sky.centre_dec_deg.to_radians().cos();
+    let east_deg = 100.0 * sky.arcsec_per_px / 3600.0 / sky.center_dec_deg.to_radians().cos();
     let east = project_star(
         &sky,
         SIM_W as f64,
         SIM_H as f64,
-        &star(sky.centre_ra_deg + east_deg, sky.centre_dec_deg, 8.0),
+        &star(sky.center_ra_deg + east_deg, sky.center_dec_deg, 8.0),
     )
     .unwrap();
     assert!(
@@ -738,10 +738,10 @@ fn tan_projection_places_a_known_offset_on_the_predicted_pixel() {
 
 /// A rotator angle turns the field about the sensor center.
 #[test]
-fn rotation_turns_the_field_about_the_frame_centre() {
+fn rotation_turns_the_field_about_the_frame_center() {
     let mut sky = sky_view(Vec::new());
     let north_deg = 100.0 * sky.arcsec_per_px / 3600.0;
-    let target = star(sky.centre_ra_deg, sky.centre_dec_deg + north_deg, 8.0);
+    let target = star(sky.center_ra_deg, sky.center_dec_deg + north_deg, 8.0);
     sky.rotation_deg = 90.0;
     let rotated = project_star(&sky, SIM_W as f64, SIM_H as f64, &target).unwrap();
     // What was 100 px above the center is now 100 px to one side of it, at
@@ -761,7 +761,7 @@ fn stars_beyond_the_tangent_horizon_do_not_project() {
         &sky,
         SIM_W as f64,
         SIM_H as f64,
-        &star(sky.centre_ra_deg + 180.0, -sky.centre_dec_deg, 8.0),
+        &star(sky.center_ra_deg + 180.0, -sky.center_dec_deg, 8.0),
     )
     .is_none());
 }
@@ -810,19 +810,19 @@ fn the_brightest_sky_star_lands_at_its_projected_pixel() {
 #[test]
 fn moving_the_pointing_moves_the_rendered_field() {
     let stars = vec![star(83.822, -5.391, 8.0)];
-    let centred = frame(&SimFrameRequest {
+    let centered = frame(&SimFrameRequest {
         sky: Some(sky_view(stars.clone())),
         ..Default::default()
     });
     let mut nudged_view = sky_view(stars);
     // 200 pixels' worth of declination.
-    nudged_view.centre_dec_deg -= 200.0 * nudged_view.arcsec_per_px / 3600.0;
+    nudged_view.center_dec_deg -= 200.0 * nudged_view.arcsec_per_px / 3600.0;
     let nudged = frame(&SimFrameRequest {
         sky: Some(nudged_view),
         ..Default::default()
     });
 
-    let before = brightest_star_in(&centred);
+    let before = brightest_star_in(&centered);
     let after = brightest_star_in(&nudged);
     // The star is fixed on the sky, so dropping the pointing south puts it
     // further north of center — UP the frame, at a smaller row.
@@ -900,15 +900,15 @@ fn field_radius_covers_the_sensor_diagonal() {
 /// A grid of stars spanning the sensor, spaced far enough apart that the
 /// detector resolves them individually.
 fn grid_field(arcsec_per_px: f64) -> Vec<crate::simulator::sky::SkyStar> {
-    let centre_ra: f64 = 83.822;
-    let centre_dec: f64 = -5.391;
+    let center_ra: f64 = 83.822;
+    let center_dec: f64 = -5.391;
     let step_deg = 90.0 * arcsec_per_px / 3600.0;
     let mut stars = Vec::new();
     for row in -4i32..=4 {
         for col in -8i32..=8 {
             stars.push(star(
-                centre_ra + f64::from(col) * step_deg / centre_dec.to_radians().cos(),
-                centre_dec + f64::from(row) * step_deg,
+                center_ra + f64::from(col) * step_deg / center_dec.to_radians().cos(),
+                center_dec + f64::from(row) * step_deg,
                 // A spread wide enough that the brightness ladder is
                 // exercised rather than 153 identical stars.
                 9.0 + f64::from((row + col).rem_euclid(5)),

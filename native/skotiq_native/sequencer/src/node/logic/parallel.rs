@@ -45,15 +45,15 @@ pub async fn execute_parallel(
     // parallel node spawns its branch tasks regardless of the pause flag, so a
     // parallel subtree whose children are hardware instructions (slew, expose,
     // dome control) keeps driving the rig while the UI reports "Paused". Block
-    // here until resumed; unwind (Cancelled) if the sequence is canceled while
+    // here until resumed; unwind (Canceled) if the sequence is canceled while
     // paused. This is the sole pause-enforcement seam for parallel.
     if !context.wait_while_paused().await {
         tracing::debug!("Execution canceled while paused before parallel branches");
-        return NodeStatus::Cancelled;
+        return NodeStatus::Canceled;
     }
 
     let success_count = Arc::new(AtomicUsize::new(0));
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
 
     // Children are owned by &mut node but the spawned tasks need 'static
     // lifetimes; wrapping each in Arc<Mutex<_>> lets them survive join_all
@@ -71,7 +71,7 @@ pub async fn execute_parallel(
         .map(|(i, child)| {
             let child = child.clone();
             let success_count = success_count.clone();
-            let cancelled = cancelled.clone();
+            let canceled = canceled.clone();
             // The callbacks are `Arc<dyn Fn>` rather than `Box<dyn Fn>`,
             // which is what lets `ExecutionContext` derive `Clone`: every
             // non-Copy field is Arc'd, so the whole context clones cheaply.
@@ -83,11 +83,11 @@ pub async fn execute_parallel(
             branch_context.progress_callback = None;
             branch_context.polar_align_image_callback = None;
 
-            let is_cancelled = context.is_cancelled.clone();
+            let is_canceled = context.is_canceled.clone();
 
             tokio::spawn(async move {
-                if is_cancelled.load(Ordering::Relaxed) || cancelled.load(Ordering::Relaxed) {
-                    return (i, NodeStatus::Cancelled);
+                if is_canceled.load(Ordering::Relaxed) || canceled.load(Ordering::Relaxed) {
+                    return (i, NodeStatus::Canceled);
                 }
 
                 let mut child_guard = child.lock().await;
@@ -97,8 +97,8 @@ pub async fn execute_parallel(
                     NodeStatus::Success => {
                         success_count.fetch_add(1, Ordering::Relaxed);
                     }
-                    NodeStatus::Cancelled => {
-                        cancelled.store(true, Ordering::Relaxed);
+                    NodeStatus::Canceled => {
+                        canceled.store(true, Ordering::Relaxed);
                     }
                     _ => {}
                 }
@@ -152,8 +152,8 @@ pub async fn execute_parallel(
         return NodeStatus::Failure;
     }
 
-    if context.is_cancelled.load(Ordering::Relaxed) || cancelled.load(Ordering::Relaxed) {
-        return NodeStatus::Cancelled;
+    if context.is_canceled.load(Ordering::Relaxed) || canceled.load(Ordering::Relaxed) {
+        return NodeStatus::Canceled;
     }
 
     let successes = success_count.load(Ordering::Relaxed);
@@ -267,7 +267,7 @@ mod pause_gate_tests {
 
     /// with the pause flag already set on entry, `execute_parallel` must
     /// block on `wait_while_paused`; canceling while paused must unwind to
-    /// Cancelled and NO branch may have executed (no exposure / slew). Without
+    /// Canceled and NO branch may have executed (no exposure / slew). Without
     /// the gate, the branches spawn and run regardless of the pause flag.
     #[tokio::test]
     async fn paused_parallel_does_not_spawn_branches_and_cancels() {
@@ -280,15 +280,15 @@ mod pause_gate_tests {
         // Operator Pause is active before the node runs.
         ctx.is_paused.store(true, Ordering::Relaxed);
 
-        let is_cancelled = ctx.is_cancelled.clone();
+        let is_canceled = ctx.is_canceled.clone();
         let resume_notify = ctx.resume_notify.clone();
 
         // Operator never resumes — instead the sequence is canceled while
-        // paused (e.g. they hit Stop). The gate must observe is_cancelled and
-        // return Cancelled.
+        // paused (e.g. they hit Stop). The gate must observe is_canceled and
+        // return Canceled.
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(150)).await;
-            is_cancelled.store(true, Ordering::Relaxed);
+            is_canceled.store(true, Ordering::Relaxed);
             resume_notify.notify_waiters();
         });
 
@@ -299,8 +299,8 @@ mod pause_gate_tests {
 
         assert_eq!(
             status,
-            NodeStatus::Cancelled,
-            "cancel-while-paused before parallel branches must unwind to Cancelled"
+            NodeStatus::Canceled,
+            "cancel-while-paused before parallel branches must unwind to Canceled"
         );
         assert_eq!(
             executed.load(Ordering::SeqCst),

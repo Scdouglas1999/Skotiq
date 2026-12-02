@@ -422,7 +422,7 @@ mod tests {
     }
 
     #[test]
-    fn resolved_filter_cap_normalises_ratios() {
+    fn resolved_filter_cap_normalizes_ratios() {
         let b = ratio_budget(
             8.0 * 3600.0,
             &[("L", 4.0), ("R", 1.0), ("G", 1.0), ("B", 1.0)],

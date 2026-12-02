@@ -150,7 +150,7 @@ pub(crate) enum DeviceFault {
     /// driver exception. Retried.
     Transient,
     /// The operator (or the run) stopped it. Never retried.
-    Cancelled,
+    Canceled,
     /// The device says it is not connected. Left to the device-disconnect
     /// recovery path, which reconnects before it re-runs anything.
     Disconnected,
@@ -160,7 +160,7 @@ pub(crate) enum DeviceFault {
 
 pub(crate) fn classify_device_fault(error: &DeviceError) -> DeviceFault {
     match error {
-        DeviceError::Cancelled(_) => DeviceFault::Cancelled,
+        DeviceError::Canceled(_) => DeviceFault::Canceled,
         DeviceError::NotConnected { .. } => DeviceFault::Disconnected,
         // A frame that fails image validation is the operator's exposure to
         // fix (saturated, blank), not a fault.
@@ -221,7 +221,7 @@ pub(crate) enum RetryOutcome {
     /// Report the failure.
     GiveUp(DeviceFailure),
     /// The run was stopped while waiting to retry.
-    Cancelled,
+    Canceled,
 }
 
 /// Decide whether a failed camera or filter-wheel attempt is retried, and if it
@@ -267,12 +267,12 @@ fn retry_or_stop(
     error: DeviceError,
 ) -> Result<DeviceError, RetryOutcome> {
     if (scope.stop)().is_some() {
-        return Err(RetryOutcome::Cancelled);
+        return Err(RetryOutcome::Canceled);
     }
     let budget = device.budget(scope.run.device_retry.get());
     let fault = classify_device_fault(&error);
-    if fault == DeviceFault::Cancelled {
-        return Err(RetryOutcome::Cancelled);
+    if fault == DeviceFault::Canceled {
+        return Err(RetryOutcome::Canceled);
     }
     if retries_done >= budget || fault != DeviceFault::Transient {
         return Err(RetryOutcome::GiveUp(DeviceFailure {
@@ -301,7 +301,7 @@ async fn announce_and_wait(
 
     tokio::select! {
         biased;
-        _ = wait_for_stop(scope.stop) => RetryOutcome::Cancelled,
+        _ = wait_for_stop(scope.stop) => RetryOutcome::Canceled,
         _ = sleep(delay) => RetryOutcome::Retry,
     }
 }

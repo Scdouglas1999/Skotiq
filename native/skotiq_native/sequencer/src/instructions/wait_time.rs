@@ -34,7 +34,7 @@ pub async fn execute_wait_time(
 
             // Wait in 1-second increments to allow cancellation
             for elapsed in 0..total_wait_secs {
-                if let Some(result) = ctx.check_cancelled() {
+                if let Some(result) = ctx.check_canceled() {
                     return result;
                 }
 
@@ -108,7 +108,7 @@ Sequence cannot wait for an unreachable twilight state.",
             }
 
             for elapsed in 0..total_wait_secs {
-                if let Some(result) = ctx.check_cancelled() {
+                if let Some(result) = ctx.check_canceled() {
                     return result;
                 }
 

@@ -51,7 +51,7 @@ fn stop_hour_angle(state: &crate::triggers::TriggerState, hour_angle: f64) -> Op
 
 impl Dispatcher {
     pub(super) async fn update_tracking_limit_hold(&mut self, calibration_run: bool) {
-        if self.run.is_cancelled() {
+        if self.run.is_canceled() {
             return;
         }
         let executor_state = self.run.state.get();
@@ -312,7 +312,7 @@ impl Dispatcher {
             state.telemetry.mount_is_tracking = Some(true);
         }
         // A pause arriving during the device query must not be lifted.
-        if self.run.state.get() == ExecutorState::Running && !self.run.is_cancelled() {
+        if self.run.state.get() == ExecutorState::Running && !self.run.is_canceled() {
             self.run.is_paused.store(false, Ordering::Relaxed);
             let message =
                 "Tracking-limit recovery finished: the mount flipped and tracks again; imaging \
@@ -650,7 +650,7 @@ mod tests {
             .current_hour_angle = Some(0.4);
         h.tick().await;
         assert!(!h.ops.calls().iter().any(|c| c.starts_with("mount_slew:")));
-        h.dispatcher.run.is_cancelled.store(true, Ordering::Relaxed);
+        h.dispatcher.run.is_canceled.store(true, Ordering::Relaxed);
         h.dispatcher.update_tracking_limit_hold(false).await;
         assert!(!h
             .ops
@@ -668,7 +668,7 @@ mod tests {
             state.telemetry.weather_safe = false;
         }
         h.tick().await;
-        assert!(h.dispatcher.run.is_cancelled());
+        assert!(h.dispatcher.run.is_canceled());
         let calls = h.ops.calls();
         assert!(calls.iter().any(|c| c == "mount_park:mount"), "{calls:?}");
         assert!(
@@ -687,7 +687,7 @@ mod tests {
             state.telemetry.dawn_time = Some(chrono::Utc::now().timestamp() + 60);
         }
         h.tick().await;
-        assert!(h.dispatcher.run.is_cancelled());
+        assert!(h.dispatcher.run.is_canceled());
         let calls = h.ops.calls();
         assert!(calls.iter().any(|c| c == "mount_park:mount"), "{calls:?}");
         assert!(

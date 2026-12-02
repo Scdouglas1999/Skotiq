@@ -261,7 +261,7 @@ async fn run_center(keep: &[&str]) -> CenterRun {
         state = executor.get_state().await;
         if matches!(
             state,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }

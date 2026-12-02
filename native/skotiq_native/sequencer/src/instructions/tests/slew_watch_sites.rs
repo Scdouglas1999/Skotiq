@@ -150,7 +150,7 @@ async fn run(site: Site, script: Script, stop_at: Option<Duration>) -> String {
         });
     }
     let ops: SharedDeviceOps = mount.clone();
-    let cancelled = || ctx.cancellation_token.load(Ordering::SeqCst);
+    let canceled = || ctx.cancellation_token.load(Ordering::SeqCst);
     let started = tokio::time::Instant::now();
     let outcome = match site {
         Site::FlipSlew | Site::FlipCentering => {
@@ -158,7 +158,7 @@ async fn run(site: Site, script: Script, stop_at: Option<Duration>) -> String {
                 Site::FlipSlew => FLIP_SLEW,
                 _ => FLIP_CENTERING_SLEW,
             };
-            match wait_for_slew(&ops, "mount-1", bounds, &|| cancelled().then_some(())).await {
+            match wait_for_slew(&ops, "mount-1", bounds, &|| canceled().then_some(())).await {
                 SlewWait::Done => "done".to_string(),
                 SlewWait::Stopped { phase, abort, .. } => {
                     format!("stopped {phase:?} abort {}", abort.is_ok())
@@ -303,10 +303,10 @@ const EXPECTED: &[&str] = &[
     "BridgeWatch / every read fails: Lost contact with the mount during the slew (10 status reads failed) | 9000 ms | 10 reads | 0 aborts",
     "FlipSlew / stopped at 5 s: stopped Moving abort true | 5100 ms | 16 reads | 1 aborts",
     "FlipCentering / stopped at 5 s: stopped Moving abort true | 5500 ms | 12 reads | 1 aborts",
-    "CenterCorrection / stopped at 5 s: Cancelled: Some(\"Operation cancelled\") | 5500 ms | 12 reads | 1 aborts",
-    "CenterInProgress / stopped at 5 s: Cancelled: Some(\"Operation cancelled\") | 5500 ms | 11 reads | 1 aborts",
-    "SlewInstruction / stopped at 5 s: Operation cancelled | 5500 ms | 11 reads | 1 aborts",
-    "Wizard / stopped at 5 s: Operation cancelled during slew | 5500 ms | 11 reads | 1 aborts",
+    "CenterCorrection / stopped at 5 s: Canceled: Some(\"Operation canceled\") | 5500 ms | 12 reads | 1 aborts",
+    "CenterInProgress / stopped at 5 s: Canceled: Some(\"Operation canceled\") | 5500 ms | 11 reads | 1 aborts",
+    "SlewInstruction / stopped at 5 s: Operation canceled | 5500 ms | 11 reads | 1 aborts",
+    "Wizard / stopped at 5 s: Operation canceled during slew | 5500 ms | 11 reads | 1 aborts",
     "BridgeWatch / stopped at 5 s: arrived near true | 23000 ms | 24 reads | 0 aborts",
     "FlipSlew / never stops: overran abort true | 600500 ms | 1203 reads | 1 aborts",
     "FlipCentering / never stops: overran abort true | 300500 ms | 603 reads | 1 aborts",

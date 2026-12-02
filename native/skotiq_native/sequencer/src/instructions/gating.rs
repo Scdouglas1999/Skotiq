@@ -206,7 +206,7 @@ pub(crate) async fn wait_for_darkness(
 
     let deadline = tokio::time::Instant::now() + MAX_DARKNESS_WAIT;
     loop {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             return Some(result);
         }
         let sun_alt =

@@ -87,7 +87,7 @@ impl SequenceExecutor {
     /// without re-loading.
     pub async fn reset(&mut self) {
         self.shared.commands.set(None);
-        self.is_cancelled.store(false, Ordering::Relaxed);
+        self.is_canceled.store(false, Ordering::Relaxed);
         self.shared.run_state.reset();
 
         if let Some(ref mut node) = self.root_node {

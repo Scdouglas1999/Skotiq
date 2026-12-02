@@ -45,7 +45,7 @@ pub(super) async fn run_command_handler(run: Arc<Run>, mut rx: mpsc::Receiver<Ex
                 run.state.transition(ExecutorState::Running);
             }
             ExecutorCommand::Stop => {
-                run.is_cancelled.store(true, Ordering::Relaxed);
+                run.is_canceled.store(true, Ordering::Relaxed);
                 run.state.begin_stopping();
                 // Keep the command future alive. Breaking here
                 // lets this select! branch win and drops the
@@ -215,7 +215,7 @@ mod tests {
         let mut handler = running_handler();
         handler.send(ExecutorCommand::Stop).await;
 
-        assert!(handler.run.is_cancelled());
+        assert!(handler.run.is_canceled());
         assert_eq!(handler.run.state.get(), ExecutorState::Stopping);
         assert_eq!(handler.run.state.progress().state, ExecutorState::Stopping);
         assert_eq!(handler.state_changes(), vec![ExecutorState::Stopping]);

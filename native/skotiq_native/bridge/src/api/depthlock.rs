@@ -870,7 +870,7 @@ mod tests {
                     // inside the drawn edges.
                     assert!(
                         x > x0 + 3.0 && x < x1 - 3.0 && y > y0 + 3.0 && y < y1 - 3.0,
-                        "rotation {rotation} flipped {flipped}: aperture centre ({x:.2},{y:.2}) outside {x0}..{x1} x {y0}..{y1}"
+                        "rotation {rotation} flipped {flipped}: aperture center ({x:.2},{y:.2}) outside {x0}..{x1} x {y0}..{y1}"
                     );
                 }
             }

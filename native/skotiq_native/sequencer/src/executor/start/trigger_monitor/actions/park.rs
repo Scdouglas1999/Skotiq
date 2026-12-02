@@ -70,7 +70,7 @@ pub(in super::super) async fn end_without_parking(
     run: &RunControl,
     park: &mut ParkSignals,
 ) -> ActionFlow {
-    park.stop_node_tree(&run.is_cancelled).await;
+    park.stop_node_tree(&run.is_canceled).await;
     let guiding_stopped = night_end::ends_the_night(trigger_id) && stop_guiding(rig, run).await;
     let steps = finish_the_run(
         trigger_name,
@@ -118,7 +118,7 @@ pub(in super::super) async fn park_and_abort(
     // The exposure instruction aborts its integration on cancellation before
     // the tree reports quiescence; only then may hardware move.
     park.parking_begins();
-    park.stop_node_tree(&run.is_cancelled).await;
+    park.stop_node_tree(&run.is_canceled).await;
 
     let guiding_stopped = stop_guiding(rig, run).await;
 

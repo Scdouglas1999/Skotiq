@@ -246,7 +246,7 @@ impl MountDriver for Lx200Mount {
         };
         self.send_command_no_response(start_cmd)?;
 
-        let cancelled = serial_link::pulse_guide_wait(
+        let canceled = serial_link::pulse_guide_wait(
             Duration::from_millis(duration_ms as u64),
             &self.pulse_guide_cancel,
         )
@@ -254,7 +254,7 @@ impl MountDriver for Lx200Mount {
 
         let stop_result = self.send_command_no_response(stop_cmd);
 
-        if cancelled {
+        if canceled {
             tracing::info!(
                 "LX200 pulse_guide canceled mid-sleep; stop {} sent immediately",
                 stop_cmd

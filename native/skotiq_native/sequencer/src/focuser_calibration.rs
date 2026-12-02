@@ -1267,13 +1267,13 @@ mod tests {
     }
 
     #[test]
-    fn a_refusal_serialises_with_a_stable_code_for_the_ui() {
+    fn a_refusal_serializes_with_a_stable_code_for_the_ui() {
         let refusal = CalibrationRefusal::PoorFit {
             direction: ApproachDirection::FromAbove,
             r_squared: 0.4,
             required: 0.9,
         };
-        let json = serde_json::to_value(&refusal).expect("refusals must serialise");
+        let json = serde_json::to_value(&refusal).expect("refusals must serialize");
         assert_eq!(json["code"], "poor_fit");
         assert_eq!(json["direction"], "from_above");
     }
@@ -1283,9 +1283,9 @@ mod tests {
         let (below, above) = rig_scans();
         let calibration =
             derive_backlash_calibration(below, above, thresholds(), context()).expect("figure");
-        let json = serde_json::to_string(&calibration).expect("must serialise");
+        let json = serde_json::to_string(&calibration).expect("must serialize");
         let restored: FocuserBacklashCalibration =
-            serde_json::from_str(&json).expect("must deserialise");
+            serde_json::from_str(&json).expect("must deserialize");
 
         assert_eq!(restored.steps, 105);
         assert_eq!(restored.below.points.len(), 6);

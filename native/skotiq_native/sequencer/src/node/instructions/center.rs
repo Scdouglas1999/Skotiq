@@ -70,8 +70,8 @@ pub(crate) async fn execute(
         * (config.exposure_duration.max(0.0) + CENTER_ATTEMPT_OVERHEAD_SECS);
     let claim = match ImagingTrainClaimGuard::acquire(&ctx, "centering", expected_secs).await {
         Ok(claim) => claim,
-        Err(cancelled) => {
-            return cancelled;
+        Err(canceled) => {
+            return canceled;
         }
     };
     let result = execute_center(config, &ctx, Some(&progress_fn)).await;
