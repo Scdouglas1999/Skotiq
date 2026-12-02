@@ -53,6 +53,17 @@ pub(crate) fn sim_singleton_test_lock() -> &'static Mutex<()> {
     SIM_SINGLETON_TEST_LOCK.get_or_init(|| Mutex::new(()))
 }
 
+/// Panics when a test changes a simulator singleton without holding
+/// [`sim_singleton_test_lock`]: another test reading that singleton at the
+/// same moment would see the change.
+#[cfg(test)]
+pub(crate) fn assert_sim_singleton_held(what: &str) {
+    assert!(
+        sim_singleton_test_lock().try_lock().is_err(),
+        "{what} changed without sim_singleton_test_lock held"
+    );
+}
+
 /// Registers a simulated device and connects it the way the app does, so
 /// it has a handle.
 #[cfg(test)]

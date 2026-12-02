@@ -239,6 +239,8 @@ fn next_unit_f64() -> f64 {
 /// `"mount.slew"`, `"filterwheel.set_position"`. Keys are matched exactly; see
 /// [`crate::simulator::gate`] for the ones the gates consult.
 pub fn arm(key: &str, spec: FaultSpec) {
+    #[cfg(test)]
+    crate::simulator::assert_sim_singleton_held("a simulator fault");
     let remaining = match spec.trigger {
         Trigger::Times(n) => n,
         _ => 0,
@@ -260,6 +262,7 @@ pub fn arm(key: &str, spec: FaultSpec) {
 /// Disarm `key` and release any stall latched on it.
 #[cfg(test)]
 pub fn clear(key: &str) {
+    crate::simulator::assert_sim_singleton_held("a simulator fault");
     let mut reg = registry().lock().expect("sim fault registry poisoned");
     reg.faults.remove(key);
     reg.latches.remove(key);
@@ -270,6 +273,7 @@ pub fn clear(key: &str) {
 /// an unrelated test failing somewhere else entirely.
 #[cfg(test)]
 pub fn clear_all() {
+    crate::simulator::assert_sim_singleton_held("a simulator fault");
     let mut reg = registry().lock().expect("sim fault registry poisoned");
     reg.faults.clear();
     reg.latches.clear();

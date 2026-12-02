@@ -291,6 +291,8 @@ impl CameraDriver for SimCameraDriver {
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
+        #[cfg(test)]
+        crate::simulator::assert_sim_singleton_held("the simulated camera's exposure");
         self.start(params).await.map_err(refuse)
     }
 

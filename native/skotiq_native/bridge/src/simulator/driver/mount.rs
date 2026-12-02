@@ -368,11 +368,15 @@ impl DeviceDriver for SimMountDriver {
     }
 
     async fn connect(&mut self) -> Result<(), DriverError> {
+        #[cfg(test)]
+        crate::simulator::assert_sim_singleton_held("the simulated mount's connection");
         get_sim_mount().write().await.status.connected = true;
         Ok(())
     }
 
     async fn disconnect(&mut self) -> Result<(), DriverError> {
+        #[cfg(test)]
+        crate::simulator::assert_sim_singleton_held("the simulated mount's connection");
         get_sim_mount().write().await.status.connected = false;
         tracing::info!("Simulator disconnected: id={} type=Mount", self.device_id);
         Ok(())

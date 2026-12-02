@@ -505,6 +505,16 @@ mod sim_sky_wiring_tests {
         crate::simulator::register_connected(mgr, info).await;
         get_sim_camera().write().await.status.connected = true;
         clear_sim_exposure().await;
+        // A focuser another test left connected would blur the field by its
+        // distance from best focus; with none connected the frame is in focus.
+        let focuser_was_connected = std::mem::replace(
+            &mut crate::simulator::focuser::get_sim_focuser()
+                .write()
+                .await
+                .status
+                .connected,
+            false,
+        );
 
         mgr.camera_start_exposure(device_id, 1.0, None, None, 1, 1, FrameType::Light)
             .await
@@ -522,6 +532,11 @@ mod sim_sky_wiring_tests {
         get_sim_mount().write().await.status.connected = false;
         get_sim_camera().write().await.status.connected = false;
         let _ = crate::solver::preference::save(&previous);
+        crate::simulator::focuser::get_sim_focuser()
+            .write()
+            .await
+            .status
+            .connected = focuser_was_connected;
 
         let data = skotiq_imaging::ImageData::from_u16(image.width, image.height, 1, &image.data);
         let found = skotiq_imaging::detect_stars_with_stats(
