@@ -24,6 +24,31 @@ import 'package:skotiq_remote_protocol/wire.dart' show ApiResource, ApiScope;
 
 import 'handler_test_helpers.dart';
 
+/// The flat search's steps without the native library: start mid-range and
+/// step straight to the target.
+final class _Steps implements FlatExposureSteps {
+  const _Steps();
+
+  @override
+  double firstExposure({required double minSecs, required double maxSecs}) =>
+      (minSecs + maxSecs) / 2;
+
+  @override
+  double nextExposure({
+    required double currentSecs,
+    required double adu,
+    required double targetAdu,
+    required double minSecs,
+    required double maxSecs,
+  }) => adu <= 0
+      ? maxSecs
+      : (currentSecs * targetAdu / adu).clamp(minSecs, maxSecs);
+
+  @override
+  bool cannotChange({required double currentSecs, required double nextSecs}) =>
+      currentSecs == nextSecs;
+}
+
 class _Backend extends DisconnectedBackend {
   final exposureStarted = Completer<void>();
   final exposureDone = Completer<void>();
@@ -167,6 +192,7 @@ void main() {
         activeEquipmentProfileProvider.overrideWithValue(null),
         flatPanelAvailableProvider.overrideWith((ref) => hostPanel != null),
         flatPanelProvider.overrideWith((ref) => hostPanel),
+        flatExposureStepsProvider.overrideWithValue(const _Steps()),
       ],
     );
     await container.read(appSettingsProvider.future);
