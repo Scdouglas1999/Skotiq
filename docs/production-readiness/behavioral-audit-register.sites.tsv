@@ -52,8 +52,6 @@ apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleGetFocusM
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleImportFocusData	literal_null_coalesce	1	V0036	"dataPointCount": profileData?.dataPoints.length ?? 0,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleImportFocusData	literal_null_coalesce	1	V0036	"modelIsReliable": profileData?.temperatureModel?.isReliable ?? false,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handlePredictFocus	literal_null_coalesce	1	V0036	final confidence = decision.confidence ?? 0.0;
-apps/desktop/lib/headless_api/handlers/guiding_handlers.dart	GuidingHandlers	guessed_numeric_fallback	1	V0037	final pixels = optionalDouble(payload, 'settlePixels') ?? 1.0;
-apps/desktop/lib/headless_api/handlers/guiding_handlers.dart	handleGuiderDither	literal_null_coalesce	1	V0037	raOnly: optionalBool(payload, 'raOnly') ?? false,
 apps/desktop/lib/headless_api/handlers/guiding_handlers.dart	handleGuiderSetLockPosition	literal_null_coalesce	1	V0037	exact: optionalBool(payload, 'exact') ?? false,
 apps/desktop/lib/headless_api/handlers/imaging_handlers.dart	_showSavedCaptureInPreview	literal_null_coalesce	1	V0036	gain: header.gain ?? 0,
 apps/desktop/lib/headless_api/handlers/imaging_handlers.dart	_showSavedCaptureInPreview	literal_null_coalesce	1	V0036	offset: header.offset ?? 0,
@@ -312,8 +310,8 @@ native/skotiq_native/bridge/src/device_manager/connection.rs	close_device	rust_l
 native/skotiq_native/bridge/src/device_manager/connection.rs	install_reconnect_cancel_token	rust_let_underscore	1	V0050	let _ = sender.send_replace(false);
 native/skotiq_native/bridge/src/device_manager/connection.rs	trip_reconnect_cancel_token	rust_let_underscore	1	V0050	let _ = sender.send_replace(true);
 native/skotiq_native/bridge/src/device_manager/device_reopen.rs	reopen_in_background	rust_let_underscore	1	O10-07	let _ = sender.send((manager, device_id, error));
-native/skotiq_native/bridge/src/device_manager/device_reopen.rs	hold_camera_state	unwrap_or_default	1	O10-06	dev.held_camera_state.unwrap_or_default()
-native/skotiq_native/bridge/src/device_manager/device_reopen.rs	restore_camera_state	unwrap_or_default	1	O10-06	dev.held_camera_state.unwrap_or_default(),
+native/skotiq_native/bridge/src/device_manager/device_reopen.rs	hold_camera_state	unwrap_or_default	1	O10-06	.unwrap_or_default(),
+native/skotiq_native/bridge/src/device_manager/device_reopen.rs	restore_camera_state	unwrap_or_default	1	O10-06	camera.and_then(|camera| camera.state).unwrap_or_default(),
 native/skotiq_native/bridge/src/device_manager/error.rs	from	unwrap_or_default	1	G96-02	device_id: e.device_id.unwrap_or_default(),
 native/skotiq_native/bridge/src/device_manager/handle.rs	capabilities	rust_drop_result	1	O10-01	let status = d.status().await.ok();
 native/skotiq_native/bridge/src/device_manager/heartbeat.rs	get_device_health	unwrap_or_literal	1	V0050	let last_comm = device.last_successful_comm.unwrap_or(0);
@@ -386,8 +384,6 @@ native/skotiq_native/bridge/src/simulator/mod.rs	-	simulated_runtime_path	1	R9-0
 native/skotiq_native/bridge/src/simulator/sky.rs	astap_dir	unwrap_or_default	1	V0708	let home = std::env::var("HOME").unwrap_or_default();
 native/skotiq_native/bridge/src/simulator/sky.rs	choose_prefix	unwrap_or_literal	1	V0706	let bytes = path.metadata().map(|meta| meta.len()).unwrap_or(0);
 native/skotiq_native/bridge/src/simulator/sky.rs	synth_area	unwrap_or_literal	1	V0707	.unwrap_or(0);
-native/skotiq_native/bridge/src/solver/admission.rs	a_finished_solve_releases_its_frame	rust_let_underscore	2	V0779	let _ = coalesced_solve(path, "near", SolvePreference::Hinted, || {
-native/skotiq_native/bridge/src/solver/admission.rs	two_frames_still_get_two_solves	rust_let_underscore	2	V0779	let _ = coalesced_solve(
 native/skotiq_native/bridge/src/solver/ladder.rs	a_follower_receives_the_escalated_result_not_the_first_rung	rust_let_underscore	1	V0779	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/solver/ladder.rs	a_frame_with_no_solver_installed_names_no_search	rust_let_underscore	1	V0779	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/solver/preference.rs	open_for_tests	rust_let_underscore	1	V0631	let _ = open(dir.path());

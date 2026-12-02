@@ -434,6 +434,7 @@ its own settings (algorithm parameters, clearing and flipping its calibration).
 - `POST /api/guider/start-guiding` `{settlePixels, settleTime, settleTimeout}`
 - `POST /api/guider/stop-guiding`
 - `POST /api/guider/dither` `{amount, raOnly, settlePixels, settleTime, settleTimeout}`
+  Settle values a request leaves out take the host's saved guide settings.
 - `POST /api/guider/pause` `{paused}`
 - `POST /api/guider/loop`, `POST /api/guider/find-star`,
   `POST /api/guider/set-lock-position` `{x, y, exact}`, `GET /api/guider/lock-position`,
