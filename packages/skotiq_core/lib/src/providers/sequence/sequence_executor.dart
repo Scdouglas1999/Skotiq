@@ -2335,6 +2335,35 @@ class SequenceExecutor {
     );
   }
 
+  /// Reopens [session] for the resumed run; false when it could not be
+  /// reopened, and the run then opens a new session.
+  Future<bool> _continueCheckpointSession(
+    CheckpointInfo info,
+    SessionRecoveryInfo session,
+  ) async {
+    try {
+      await _ref.read(sessionStateProvider.notifier).recoverSession(session);
+    } catch (e) {
+      _logger.warning(
+        'Could not reopen session ${session.sessionId} for the resumed run; '
+        'it opens a new one: $e',
+        source: 'SequenceExecutor',
+      );
+      return false;
+    }
+    if (_ref.read(sessionStateProvider).targetName == null) {
+      _ref
+          .read(sessionStateProvider.notifier)
+          .setTarget(name: info.sequenceName);
+    }
+    _logger.info(
+      'Continuing "${info.sequenceName}" in session ${session.sessionId}, '
+      'where its checkpoint filed its frames',
+      source: 'SequenceExecutor',
+    );
+    return true;
+  }
+
   /// The interrupted session the checkpoint's run filed its frames in, when
   /// it is one tonight's night can continue; null otherwise.
   Future<SessionRecoveryInfo?> _interruptedSessionOf(
@@ -2415,28 +2444,16 @@ class SequenceExecutor {
       final checkpointSession = _ref.read(sessionStateProvider).isActive
           ? null
           : await _interruptedSessionOf(info);
-      if (_ref.read(sessionStateProvider).isActive) {
+      final continued =
+          checkpointSession != null &&
+          await _continueCheckpointSession(info, checkpointSession);
+      if (_ref.read(sessionStateProvider).isActive && !continued) {
         _logger.info(
           'Continuing "${info.sequenceName}" in the session that is already '
           'open',
           source: 'SequenceExecutor',
         );
-      } else if (checkpointSession != null) {
-        await _ref
-            .read(sessionStateProvider.notifier)
-            .recoverSession(checkpointSession);
-        if (_ref.read(sessionStateProvider).targetName == null) {
-          _ref
-              .read(sessionStateProvider.notifier)
-              .setTarget(name: info.sequenceName);
-        }
-        _logger.info(
-          'Continuing "${info.sequenceName}" in session '
-          '${checkpointSession.sessionId}, where its checkpoint filed its '
-          'frames',
-          source: 'SequenceExecutor',
-        );
-      } else {
+      } else if (!continued) {
         await _ref
             .read(sessionStateProvider.notifier)
             .startSession(
