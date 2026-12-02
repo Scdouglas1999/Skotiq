@@ -202,7 +202,7 @@ class _EditableChip extends ConsumerWidget {
       return chip;
     }
 
-    final label = _editLabel(fragment.kind);
+    final label = fragment.kind.editLabel;
     return SkotiqTooltip(
       message: 'Tap to edit $label',
       child: Semantics(
@@ -286,35 +286,5 @@ class _ChipContent extends StatelessWidget {
         ],
       ],
     );
-  }
-}
-
-/// A short, human-readable name for [kind] used in the tooltip + accessibility
-/// label of an editable chip (e.g. "Tap to edit exposure count").
-String _editLabel(InlineEditKind kind) {
-  switch (kind) {
-    case InlineEditKind.exposureFilter:
-    case InlineEditKind.filterChange:
-      return 'filter';
-    case InlineEditKind.exposureCount:
-      return 'exposure count';
-    case InlineEditKind.loopIterations:
-      return 'loop iterations';
-    case InlineEditKind.exposureDuration:
-      return 'exposure duration';
-    case InlineEditKind.delaySeconds:
-      return 'delay';
-    case InlineEditKind.gain:
-      return 'gain';
-    case InlineEditKind.binning:
-      return 'binning';
-    case InlineEditKind.ditherPixels:
-      return 'dither amount';
-    case InlineEditKind.ditherPattern:
-      return 'dither pattern';
-    case InlineEditKind.autofocusMethod:
-      return 'autofocus method';
-    case InlineEditKind.coolTargetTemp:
-      return 'target temperature';
   }
 }

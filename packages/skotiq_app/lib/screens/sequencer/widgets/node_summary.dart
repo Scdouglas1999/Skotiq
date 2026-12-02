@@ -57,50 +57,56 @@ import '../../../utils/count_label.dart';
 enum InlineEditKind {
   /// [ExposureNode.filter] — the imaging filter (closed dropdown of the
   /// active profile's filter names).
-  exposureFilter,
+  exposureFilter('filter'),
 
   /// [FilterChangeNode.filterName] — the target filter for a standalone
   /// filter change (closed dropdown).
-  filterChange,
+  filterChange('filter'),
 
   /// [ExposureNode.count] — number of sub-exposures (integer stepper).
-  exposureCount,
+  exposureCount('exposure count'),
 
   /// [LoopNode.repeatCount] — iteration count for a `count`-mode loop
   /// (integer stepper). Only valid when the loop's condition is
   /// [LoopConditionType.count]; other loop conditions are static.
-  loopIterations,
+  loopIterations('loop iterations'),
 
   /// [ExposureNode.durationSecs] — per-sub exposure length in seconds
   /// (number field).
-  exposureDuration,
+  exposureDuration('exposure duration'),
 
   /// [DelayNode.seconds] — fixed delay in seconds (number field).
-  delaySeconds,
+  delaySeconds('delay'),
 
   /// [ExposureNode.gain] — camera gain override (integer field).
-  gain,
+  gain('gain'),
 
   /// [ExposureNode.binning] — binning mode (closed dropdown: 1x1..4x4).
-  binning,
+  binning('binning'),
 
   /// [DitherNode.pixels] — dither amplitude in pixels (number field).
-  ditherPixels,
+  ditherPixels('dither amount'),
 
   /// [DitherNode.pattern] — dither pattern (closed dropdown:
   /// random / grid).
-  ditherPattern,
+  ditherPattern('dither pattern'),
 
   /// [AutofocusNode.method] — autofocus curve-fit method (closed
   /// dropdown). Only offered while the node is in override mode
   /// ([AutofocusNode.useSettingsDefaults] false); with defaults on, the
   /// executor discards this field, so the row shows the global method
   /// instead of an inert control.
-  autofocusMethod,
+  autofocusMethod('autofocus method'),
 
   /// [CoolCameraNode.targetTemp] — target sensor temperature in °C
   /// (number field).
-  coolTargetTemp,
+  coolTargetTemp('target temperature');
+
+  const InlineEditKind(this.editLabel);
+
+  /// A short name for the property, in the tooltip and accessibility label
+  /// of its editable chip ("Tap to edit exposure count").
+  final String editLabel;
 }
 
 /// A single piece of a node's at-a-glance summary line.
