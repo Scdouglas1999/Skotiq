@@ -272,10 +272,26 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
     }
   }
 
+  /// The body as a send would show it: the variables this category's built-in
+  /// message uses and the clock variables carry their catalog examples, every
+  /// other one shows as `${name?}`.
   String _previewBody() {
     final tpl = _bodyTemplateController.text.trim();
     if (tpl.isEmpty) return 'the default message';
-    return previewInterpolation(tpl);
+    final defaults = NotificationPresentation.of(widget.category);
+    final builtIn = '${defaults.title}\n${defaults.body}';
+    bool usedByBuiltIn(String name) =>
+        builtIn.contains('\${$name}') || builtIn.contains('\${$name:');
+    final preview = previewInterpolation(
+      tpl,
+      catalog: [
+        for (final v in interpolationCatalog)
+          if (v.name.startsWith('time.') || usedByBuiltIn(v.name)) v,
+      ],
+    );
+    if (!preview.contains('?}')) return preview;
+    return '$preview. A variable shown as \${name?} is not in this event\'s '
+        'built-in message, so the event may leave it unfilled.';
   }
 }
 

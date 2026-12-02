@@ -245,3 +245,14 @@ String previewInterpolation(
     unformatted: (value, spec) => '$value (:$spec)',
   );
 }
+
+/// Why the sequencer would refuse [template] at run time, judged against the
+/// catalog examples, or null when it would render it. Preview surfaces show
+/// this next to [previewInterpolation], which renders refused templates anyway.
+String? previewInterpolationRefusal(String template) {
+  final byName = {for (final v in interpolationCatalog) v.name: v};
+  return interpolationRefusal(
+    template,
+    valueOf: (name) => byName[name]?.example,
+  );
+}

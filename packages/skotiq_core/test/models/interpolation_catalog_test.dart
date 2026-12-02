@@ -41,6 +41,20 @@ void main() {
     });
   });
 
+  group('previewInterpolationRefusal', () {
+    test('names what the sequencer refuses', () {
+      expect(
+        previewInterpolationRefusal(r'${target.naem}'),
+        'There is no variable named "target.naem".',
+      );
+      expect(previewInterpolationRefusal(r'${filter:.1f}'), contains('text'));
+    });
+
+    test('is null for a template the sequencer renders', () {
+      expect(previewInterpolationRefusal(r'sub_${frame:04}.fits'), isNull);
+    });
+  });
+
   group('previewInterpolation', () {
     test('substitutes a single variable with its example', () {
       final result = previewInterpolation(r'Target ${target.name}');

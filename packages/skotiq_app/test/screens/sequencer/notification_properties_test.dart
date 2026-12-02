@@ -148,6 +148,18 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('the preview names a template the run refuses', (tester) async {
+    await pumpNode(
+      tester,
+      node: NotificationNode(title: r'Done ${frame:.1f', message: 'M'),
+    );
+    expect(
+      find.textContaining('The run refuses this: The placeholder at 5'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('preview_section_is_present: the live preview header renders',
       (tester) async {
     // The title/body strings appear in BOTH the text input controllers

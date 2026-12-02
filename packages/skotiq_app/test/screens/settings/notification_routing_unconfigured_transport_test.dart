@@ -89,6 +89,36 @@ void main() {
     expect(inDialog('In-app banner'), findsOneWidget);
   });
 
+  testWidgets(
+      'the message preview leaves unfilled a variable the event does not carry',
+      (tester) async {
+    final handle = await _pump(tester);
+    addTearDown(handle.container.dispose);
+
+    await _openEditor(tester, 'Sequence paused');
+    final message = find
+        .descendant(
+          of: find.byType(SkotiqDialog),
+          matching: find.byType(TextField),
+        )
+        .last;
+    await tester.enterText(
+      message,
+      r'Paused on ${target.name} at ${time.local_clock}',
+    );
+    await tester.pump();
+
+    expect(find.textContaining('M42'), findsNothing);
+    expect(
+      find.textContaining(r'Paused on ${target.name?} at '),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('the event may leave it unfilled'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('selecting an unconfigured transport says it will not reach you',
       (tester) async {
     final handle = await _pump(tester);
