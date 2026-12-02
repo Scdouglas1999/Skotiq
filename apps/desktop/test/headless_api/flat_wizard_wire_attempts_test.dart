@@ -8,23 +8,19 @@ import 'package:skotiq_desktop/headless_api/handlers/sequencer_handlers.dart';
 void main() {
   String wire(Map<String, Object?> flat) => jsonEncode({
     'name': 'Flats',
-    'root': {
-      'id': 'root',
-      'children': [
-        {
-          'id': 'flat-1',
-          'node_type': {'FlatWizard': flat},
-        },
-      ],
-    },
+    'nodes': [
+      {
+        'id': 'flat-1',
+        'node_type': {'type': 'FlatWizard', ...flat},
+        'children': <String>[],
+      },
+    ],
+    'root_node_id': 'flat-1',
   });
 
   Map<String, dynamic> flatOf(String json) {
-    final root = (jsonDecode(json) as Map)['root'] as Map;
-    final child = (root['children'] as List).single as Map;
-    return Map<String, dynamic>.from(
-      (child['node_type'] as Map)['FlatWizard'] as Map,
-    );
+    final node = ((jsonDecode(json) as Map)['nodes'] as List).single as Map;
+    return Map<String, dynamic>.from(node['node_type'] as Map);
   }
 
   test('a flat step without a limit gets the setting', () {
@@ -38,7 +34,7 @@ void main() {
   });
 
   test('a sequence without flats passes through untouched', () {
-    const input = '{"name":"Lights","root":{"id":"root","children":[]}}';
+    const input = '{"name":"Lights","nodes":[],"root_node_id":null}';
     expect(withFlatCalibrationAttempts(input, 20), input);
     expect(withFlatCalibrationAttempts('not json', 20), 'not json');
   });

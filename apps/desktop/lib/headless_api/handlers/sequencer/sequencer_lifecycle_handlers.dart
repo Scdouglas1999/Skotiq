@@ -848,30 +848,38 @@ extension _SequencerLifecycle on SequencerHandlers {
 /// its own `max_iterations` keeps it. JSON that will not decode is returned
 /// unchanged for the native loader to reject with its own error.
 String withFlatCalibrationAttempts(String wireJson, int attempts) {
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(wireJson);
-  } on FormatException {
-    return wireJson;
-  }
+  final decoded = _decodeWire(wireJson);
+  if (decoded == null) return wireJson;
   var changed = false;
+  for (final flat in _wireSteps(decoded, 'FlatWizard')) {
+    if (flat.containsKey('max_iterations')) continue;
+    flat['max_iterations'] = attempts;
+    changed = true;
+  }
+  return changed ? jsonEncode(decoded) : wireJson;
+}
+
+Object? _decodeWire(String wireJson) {
+  try {
+    return jsonDecode(wireJson);
+  } on FormatException {
+    return null;
+  }
+}
+
+/// The step objects of kind [type] anywhere in [decoded]: the native tree
+/// tags each `node_type` with its kind as `{"type": "<kind>", ...}`.
+List<Map<String, dynamic>> _wireSteps(Object? decoded, String type) {
+  final found = <Map<String, dynamic>>[];
   void visit(Object? node) {
-    if (node is Map) {
-      final flat = node['FlatWizard'];
-      if (flat is Map && !flat.containsKey('max_iterations')) {
-        flat['max_iterations'] = attempts;
-        changed = true;
-      }
-      for (final value in node.values) {
-        visit(value);
-      }
+    if (node is Map<String, dynamic>) {
+      if (node['type'] == type) found.add(node);
+      node.values.forEach(visit);
     } else if (node is List) {
-      for (final value in node) {
-        visit(value);
-      }
+      node.forEach(visit);
     }
   }
 
   visit(decoded);
-  return changed ? jsonEncode(decoded) : wireJson;
+  return found;
 }
