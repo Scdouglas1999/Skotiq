@@ -6,6 +6,7 @@
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// A command whose body is only the device it drives: park, unpark, abort,
 /// halt, set-park, find-home, the dome shutter and the mount guard's
@@ -16,6 +17,9 @@ class DeviceCommand {
   final String deviceId;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId};
+
+  factory DeviceCommand.fromBody(RequestBody body) =>
+      DeviceCommand(body.requireString('deviceId'));
 }
 
 /// `POST /api/devices/connect` and `/api/devices/disconnect`. [deviceType]
@@ -209,6 +213,14 @@ class MountSlewRequest {
 
   /// The body key a mount move carries its guider choice under.
   static const guiderSilentOkKey = 'guiderSilentOk';
+
+  factory MountSlewRequest.fromBody(RequestBody body) => MountSlewRequest(
+    deviceId: body.requireString('deviceId'),
+    ra: body.requireDouble('ra', min: 0, max: 24),
+    dec: body.requireDouble('dec', min: -90, max: 90),
+    guiderSilentOk:
+        body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+  );
 }
 
 /// `POST /api/mount/slew-alt-az`.
@@ -231,6 +243,15 @@ class MountSlewAltAzRequest {
     'azimuth': azimuth,
     MountSlewRequest.guiderSilentOkKey: guiderSilentOk,
   };
+
+  factory MountSlewAltAzRequest.fromBody(RequestBody body) =>
+      MountSlewAltAzRequest(
+        deviceId: body.requireString('deviceId'),
+        altitude: body.requireDouble('altitude', min: -90, max: 90),
+        azimuth: body.requireDouble('azimuth', min: 0, max: 360),
+        guiderSilentOk:
+            body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+      );
 }
 
 /// `POST /api/mount/sync`.
@@ -246,6 +267,12 @@ class MountSyncRequest {
   final double dec;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'ra': ra, 'dec': dec};
+
+  factory MountSyncRequest.fromBody(RequestBody body) => MountSyncRequest(
+    deviceId: body.requireString('deviceId'),
+    ra: body.requireDouble('ra', min: 0, max: 24),
+    dec: body.requireDouble('dec', min: -90, max: 90),
+  );
 }
 
 /// `POST /api/mount/park`. [forSafety] marks a park a safety rule asked for.
@@ -259,6 +286,11 @@ class MountParkRequest {
     'deviceId': deviceId,
     'forSafety': forSafety,
   };
+
+  factory MountParkRequest.fromBody(RequestBody body) => MountParkRequest(
+    deviceId: body.requireString('deviceId'),
+    forSafety: body.optionalBool('forSafety') ?? false,
+  );
 }
 
 /// `POST /api/mount/tracking`.
@@ -269,6 +301,12 @@ class MountTrackingRequest {
   final bool enabled;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'enabled': enabled};
+
+  factory MountTrackingRequest.fromBody(RequestBody body) =>
+      MountTrackingRequest(
+        deviceId: body.requireString('deviceId'),
+        enabled: body.requireBool('enabled'),
+      );
 }
 
 /// `POST /api/mount/set-tracking-rate`: the driver's rate index.
@@ -279,6 +317,12 @@ class MountTrackingRateRequest {
   final int rate;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'rate': rate};
+
+  factory MountTrackingRateRequest.fromBody(RequestBody body) =>
+      MountTrackingRateRequest(
+        deviceId: body.requireString('deviceId'),
+        rate: body.requireInt('rate', min: 0, max: 3),
+      );
 }
 
 /// `POST /api/mount/pulse-guide`.
@@ -298,6 +342,26 @@ class MountPulseGuideRequest {
     'direction': direction,
     'durationMs': durationMs,
   };
+
+  /// The directions a pulse can go, in any case.
+  static const directions = {'north', 'south', 'east', 'west'};
+
+  factory MountPulseGuideRequest.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId');
+    final direction = body.requireString('direction');
+    if (!directions.contains(direction.toLowerCase())) {
+      throw BadRequestError(
+        field: 'direction',
+        expected: 'north|south|east|west',
+        message: 'direction must be north, south, east, or west',
+      );
+    }
+    return MountPulseGuideRequest(
+      deviceId: deviceId,
+      direction: direction,
+      durationMs: body.requireInt('durationMs', min: 1),
+    );
+  }
 }
 
 /// `POST /api/mount/move-axis`. [rateIndex] names the hand-pad rate the
@@ -321,6 +385,14 @@ class MountMoveAxisRequest {
     'rate': rate,
     'rateIndex': ?rateIndex,
   };
+
+  factory MountMoveAxisRequest.fromBody(RequestBody body) =>
+      MountMoveAxisRequest(
+        deviceId: body.requireString('deviceId'),
+        axis: body.requireInt('axis', min: 0, max: 1),
+        rate: body.requireDouble('rate'),
+        rateIndex: body.optionalInt('rateIndex', min: 0),
+      );
 }
 
 /// `POST /api/mount/site`. Longitude is east-positive.
@@ -343,6 +415,13 @@ class MountSetSiteRequest {
     'longitudeDeg': longitudeDeg,
     'elevationM': ?elevationM,
   };
+
+  factory MountSetSiteRequest.fromBody(RequestBody body) => MountSetSiteRequest(
+    deviceId: body.requireString('deviceId'),
+    latitudeDeg: body.requireDouble('latitudeDeg', min: -90, max: 90),
+    longitudeDeg: body.requireDouble('longitudeDeg', min: -180, max: 180),
+    elevationM: body.optionalDouble('elevationM', min: -500, max: 9000),
+  );
 }
 
 /// `POST /api/mount/time`.
@@ -362,6 +441,12 @@ class MountSetTimeRequest {
     'utcUnixSeconds': utcUnixSeconds,
     'utcOffsetHours': utcOffsetHours,
   };
+
+  factory MountSetTimeRequest.fromBody(RequestBody body) => MountSetTimeRequest(
+    deviceId: body.requireString('deviceId'),
+    utcUnixSeconds: body.requireInt('utcUnixSeconds'),
+    utcOffsetHours: body.requireDouble('utcOffsetHours', min: -14, max: 14),
+  );
 }
 
 /// `POST /api/mount/guard/solve`: plate-solve where the mount points.
