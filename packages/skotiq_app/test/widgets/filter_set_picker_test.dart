@@ -241,4 +241,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(dropdown(tester).itemLabels, isNot(contains('HaRGB')));
   });
+
+  testWidgets(
+      'a filter row reads as one checkbox named for the filter, its share '
+      'field a separate node', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester);
+    dropdown(tester).onChanged!('filter-set-builder');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ha').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Ha').last),
+      matchesSemantics(
+        label: 'Ha',
+        hasCheckedState: true,
+        isChecked: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      tester
+          .getSemantics(find.byKey(const ValueKey('filter-set-share-Ha')))
+          .label,
+      isNot('Ha'),
+    );
+    semantics.dispose();
+  });
 }

@@ -124,4 +124,21 @@ void main() {
     expect(text.style?.decoration, TextDecoration.underline,
         reason: 'A credit with a URL is shown as a tappable link.');
   });
+
+  testWidgets('a credit with a link reads as a link', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      HipsAttributionBadge(
+        properties: _propsWith(
+          copyright: 'STScI/NASA',
+          url: 'https://example.org/credit',
+        ),
+        visible: true,
+      ),
+    );
+    final node = tester.getSemantics(find.text('STScI/NASA'));
+    expect(node.flagsCollection.isLink, isTrue);
+    semantics.dispose();
+  });
 }
