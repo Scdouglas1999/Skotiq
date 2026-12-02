@@ -3,9 +3,10 @@
 // marks it, or marks the row that stands in for it while it is not on the page
 // (the row that shows it once changed, opens the dialog it is in, or says where
 // it lives instead). Each section is opened on this machine, as a linked client
-// and in the states its own rows need; a text must land wherever the search
-// offers it: on this machine, on a linked client, and on a phone for the
-// sections opened there.
+// with and without admin access to the host's settings, and in the states its
+// own rows need; a text must land wherever the search offers it: on this
+// machine, on each kind of linked client, and on a phone for the sections
+// opened there.
 //
 // Texts that are not offered as row results (a page's own title, long
 // descriptions, a page's loading and failure states) only need their section
@@ -16,18 +17,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/screens/settings/settings_catalog.dart';
 import 'package:skotiq_app/screens/settings/settings_screen.dart';
 import 'package:skotiq_app/screens/equipment/profile_actions.dart'
     show selectedEquipmentProfileIdProvider;
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
+import 'package:skotiq_core/backend.dart'
+    show HostCloudSync, HostPlugins, HostRigSettings, HostSettingsRows;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show RemotePluginManifest;
 import 'package:skotiq_astro/skotiq_astro.dart' show CatalogManager;
-
 import 'package:skotiq_app/screens/settings/settings_search_terms.dart';
 
 import '../../harness/harness.dart';
@@ -203,11 +208,82 @@ class _ConnectedWheel extends FilterWheelStateNotifier {
 
 const _thisMachine = 'this machine';
 const _linkedClient = 'linked client';
+const _linkedAdmin = 'linked client with admin access';
 const _phone = 'phone';
 
+/// The imaging computer's settings as an admin link reads them: what a fresh
+/// install has.
+class _AdminHostSettings extends Mock implements HostRigSettings {
+  @override
+  Future<HostSettingsRows> getSettingsStore() async =>
+      const HostSettingsRows({}, adminAccess: true);
+
+  @override
+  Future<void> updateSettingsStore(
+    Map<String, String> settings, {
+    List<String> remove = const [],
+  }) async {}
+
+  @override
+  Future<HomeAssistantHostSettings> getHomeAssistantHostSettings() async =>
+      const HomeAssistantHostSettings(
+        config: HomeAssistantDiscoveryConfig(),
+        broker: MqttTransportConfig(),
+        brokerPasswordConfigured: false,
+      );
+
+  @override
+  Future<AppSettingsState> getSettings() async => const AppSettingsState();
+
+  @override
+  Future<MeridianFlipSettings> getMeridianFlipSettings() async =>
+      const MeridianFlipSettings();
+
+  @override
+  Future<Map<String, String>> getScienceSettings() async => const {};
+
+  @override
+  Future<Map<String, String>> getSmartNightSettings() async => const {};
+}
+
+/// The imaging computer's cloud backup, not set up.
+class _HostCloudSync extends Mock implements HostCloudSync {
+  @override
+  Future<SyncStatus> getCloudSyncStatus() async => const SyncStatus(
+        configured: false,
+        autoPushEnabled: false,
+        machineName: 'rig',
+        serverUrl: '',
+        pushInProgress: false,
+      );
+}
+
+/// The imaging computer's built-in plugins.
+class _HostPlugins extends Mock implements HostPlugins {
+  @override
+  Future<List<RemotePluginManifest>> listPlugins() async => [
+        for (final (id, name) in const [
+          ('discord', 'Discord webhook'),
+          ('pushover', 'Pushover'),
+          ('home_assistant', 'Home Assistant'),
+        ])
+          RemotePluginManifest(
+            id: id,
+            name: name,
+            version: '1.0.0',
+            enabled: false,
+            signed: false,
+            signatureValid: false,
+            source: 'bundled',
+            runtimeLoaded: true,
+            canEnable: true,
+          ),
+      ];
+}
+
 /// A state a section is opened in. [modes] are the places a search is made
-/// from ([_thisMachine], [_linkedClient], [_phone]) whose row results it may
-/// land.
+/// from ([_thisMachine], [_linkedClient], [_linkedAdmin], [_phone]) whose row
+/// results it may land.
 typedef _State = ({
   String name,
   List<Override> overrides,
@@ -234,6 +310,23 @@ List<_State> _statesFor(String key) => [
         ],
         device: null,
         modes: const {_linkedClient},
+      ),
+      (
+        name: _linkedAdmin,
+        overrides: [
+          isRemoteModeProvider.overrideWithValue(true),
+          isRemoteClientProvider.overrideWithValue(true),
+          linkedHostRigSettingsProvider.overrideWithValue(
+            _AdminHostSettings(),
+          ),
+          linkedHostEventsProvider.overrideWithValue(
+            () => const Stream<SkotiqEvent>.empty(),
+          ),
+          linkedHostPluginsProvider.overrideWithValue(_HostPlugins()),
+          linkedHostCloudSyncProvider.overrideWithValue(_HostCloudSync()),
+        ],
+        device: null,
+        modes: const {_linkedAdmin},
       ),
       ...switch (key) {
         'autofocus' => [
@@ -283,8 +376,9 @@ List<_State> _statesFor(String key) => [
       },
     ];
 
-/// The texts of [key]'s catalog entries that land with [stateOverrides].
-Future<({Set<String> targets, Set<String> landed})> _landIn(
+/// The texts of [key]'s catalog entries that land with [stateOverrides], and
+/// whether the page saw admin access to the host's settings.
+Future<({Set<String> targets, Set<String> landed, bool? adminAccess})> _landIn(
   WidgetTester tester,
   String key,
   List<Override> stateOverrides,
@@ -324,6 +418,11 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
     await tester.pump(const Duration(milliseconds: 50));
   }
   final context = tester.element(find.byType(SettingsScreen));
+  final adminAccess = await tester.runAsync(
+    () => ProviderScope.containerOf(context).read(
+      hostAdminAccessProvider.future,
+    ),
+  );
   final l10n = context.l10n;
   final label = buildSettingsGroups(context)
       .expand((group) => group.sections)
@@ -370,7 +469,7 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
   target.value = null;
   await tester.pump(const Duration(seconds: 5));
   await handle.unmount(tester);
-  return (targets: targets, landed: landed);
+  return (targets: targets, landed: landed, adminAccess: adminAccess);
 }
 
 void main() {
@@ -418,6 +517,10 @@ void main() {
           addTearDown(() => DeviceTraits.debugOverride = null);
         }
         final result = await _landIn(tester, key, state.overrides);
+        if (state.modes.contains(_linkedAdmin)) {
+          expect(result.adminAccess, isTrue,
+              reason: 'the page reads the host store with admin access');
+        }
         for (final mode in state.modes) {
           ((targets[key] ??= {})[mode] ??= {}).addAll(result.targets);
           ((landed[key] ??= {})[mode] ??= {}).addAll(result.landed);

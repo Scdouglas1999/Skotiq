@@ -5,15 +5,16 @@ class _TransportsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // A linked client edits Discord and Pushover above, through the settings
-    // the host keeps them in step with, and the MQTT broker with Home
-    // Assistant.
+    // A linked client edits the imaging host's MQTT broker with its Home
+    // Assistant settings.
     if (ref.watch(settingsAuthorityProvider).isClient) {
       return const Column(
         children: [
           _EmailTransportSection(),
           _WebhookTransportSection(),
+          _PushoverRoutingSection(),
           _TelegramTransportSection(),
+          _DiscordRoutingSection(),
           _HomeAssistantSection(),
         ],
       );

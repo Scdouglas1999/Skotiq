@@ -24,6 +24,14 @@ class _HostPluginsSection extends ConsumerWidget {
     final plugins = ref.watch(_hostPluginsProvider);
     return SettingsSection(
       title: IntegrationsRows.pluginsImagingComputer.title,
+      // Where an admin link turns the host's plugins on or off, in place of
+      // this machine's plugin rows and the unlinked notice.
+      standsInFor: const [
+        IntegrationsRows.imagingHost,
+        IntegrationsRows.managedImagingHost,
+        IntegrationsRows.turningPluginsOff,
+        ..._localPluginRows,
+      ],
       children: [
         ...switch (plugins) {
           AsyncValue(:final List<RemotePluginManifest> value) => [

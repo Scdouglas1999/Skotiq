@@ -390,6 +390,7 @@ class _RemoteHomeAssistantFormState
           ),
         SettingsSection(
           title: NotificationsRows.homeAssistantImagingHost.title,
+          standsInFor: _localBrokerAndHomeAssistantRows,
           children: [
             SettingRow(
               title: NotificationsRows.runsImagingHost.title,
