@@ -43,6 +43,31 @@ core.SkotiqEvent wireEventFromTyped(bridge.SkotiqEvent event) {
 bridge.SkotiqEvent? typedEventFromWire(core.SkotiqEvent event) =>
     (_typedOf[event] ??= _Typed(_decode(event))).event;
 
+/// The one title an event is shown under, in a toast and on Tonight alike:
+/// the typed event's display title ([bridge.skotiqEventDisplayTitle]). An
+/// event with no typed form (a job, session or catalog envelope, an event the
+/// host makes in Dart) or a blank title is named by its category and severity.
+String eventTitle(core.SkotiqEvent event) {
+  final typed = typedEventFromWire(event);
+  if (typed != null) {
+    final title = bridge.skotiqEventDisplayTitle(typed);
+    if (title.trim().isNotEmpty) return title;
+  }
+  final category = switch (event.category) {
+    core.EventCategory.equipment => 'Device',
+    core.EventCategory.imaging => 'Imaging',
+    core.EventCategory.guiding => 'Guiding',
+    core.EventCategory.sequencer => 'Sequence',
+    core.EventCategory.safety => 'Safety',
+    core.EventCategory.system => 'System',
+    core.EventCategory.polarAlignment => 'Polar Alignment',
+    core.EventCategory.job => 'Job',
+    core.EventCategory.session => 'Session',
+    core.EventCategory.catalog => 'Catalog',
+  };
+  return '$category ${event.severity == core.EventSeverity.warning ? 'Warning' : 'Error'}';
+}
+
 /// The equipment event [event] carries; null for any other event.
 bridge.EquipmentEvent? equipmentEventOf(core.SkotiqEvent event) {
   if (event.category != core.EventCategory.equipment) return null;
