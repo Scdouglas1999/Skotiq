@@ -23,6 +23,7 @@ String ongoingRunText(
 void main() {
   SequenceProgress at(
     String node, {
+    String? type,
     InstructionProgressDetail? reading,
     String? filter,
     int done = 0,
@@ -31,6 +32,7 @@ void main() {
   }) => SequenceProgress(
     currentNodeId: 'step',
     currentNodeName: node,
+    currentNodeType: type,
     nodeProgressStructuredDetail: {'step': ?reading},
     currentFilter: filter,
     completedExposures: done,
@@ -44,7 +46,12 @@ void main() {
     expect(
       ongoingRunText(
         running,
-        at('Initial autofocus', done: 0, message: 'Progress: 0/75 exposures'),
+        at(
+          'Initial autofocus',
+          type: 'Autofocus',
+          done: 0,
+          message: 'Progress: 0/75 exposures',
+        ),
       ),
       'Autofocus · 0/75 exposures',
     );
@@ -62,7 +69,10 @@ void main() {
       'Centering · 0/75 exposures',
     );
     expect(
-      ongoingRunText(running, at('Start guiding', done: 3)),
+      ongoingRunText(
+        running,
+        at('Start guiding', type: 'StartGuiding', done: 3),
+      ),
       'Guiding · 3/75 exposures (4%)',
     );
     expect(
