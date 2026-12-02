@@ -35,13 +35,23 @@ class _PHD2Settings extends AppSettingsNotifier {
   );
 }
 
+const _savedSettle = GuideSettle(
+  pixels: 0.8,
+  seconds: 5,
+  timeoutSeconds: 45,
+  ditherPixels: 3,
+  ditherRaOnly: true,
+);
+
 void main() {
   group('GuidingHandlers', () {
     late ProviderContainer container;
     late GuidingHandlers handlers;
 
     setUp(() {
-      container = ProviderContainer();
+      container = ProviderContainer(
+        overrides: [guideSettleProvider.overrideWithValue(_savedSettle)],
+      );
       handlers = GuidingHandlers(container);
     });
 
@@ -278,6 +288,7 @@ void main() {
             backendProvider.overrideWith(
               (ref) => _FixedBackendNotifier(ref, backend),
             ),
+            guideSettleProvider.overrideWithValue(_savedSettle),
           ],
         );
         addTearDown(hostContainer.dispose);
@@ -422,6 +433,7 @@ void main() {
           backendProvider.overrideWith(
             (ref) => _FixedBackendNotifier(ref, backend),
           ),
+          guideSettleProvider.overrideWithValue(_savedSettle),
         ],
       );
       addTearDown(hostContainer.dispose);
@@ -448,6 +460,84 @@ void main() {
       await start;
       await stop;
       verify(() => backend.guiderStopGuiding()).called(1);
+    });
+
+    group('a request that omits values takes the saved guide settings', () {
+      late _MockBackend backend;
+      late GuidingHandlers hostHandlers;
+
+      setUp(() {
+        backend = _MockBackend();
+        when(
+          () => backend.eventStream,
+        ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
+        when(
+          () => backend.guiderStartGuiding(
+            settlePixels: any(named: 'settlePixels'),
+            settleTime: any(named: 'settleTime'),
+            settleTimeout: any(named: 'settleTimeout'),
+          ),
+        ).thenAnswer((_) async {});
+        when(
+          () => backend.guiderDither(
+            amount: any(named: 'amount'),
+            raOnly: any(named: 'raOnly'),
+            settlePixels: any(named: 'settlePixels'),
+            settleTime: any(named: 'settleTime'),
+            settleTimeout: any(named: 'settleTimeout'),
+          ),
+        ).thenAnswer((_) async {});
+        final hostContainer = ProviderContainer(
+          overrides: [
+            backendProvider.overrideWith(
+              (ref) => _FixedBackendNotifier(ref, backend),
+            ),
+            guideSettleProvider.overrideWithValue(_savedSettle),
+          ],
+        );
+        addTearDown(hostContainer.dispose);
+        hostHandlers = GuidingHandlers(hostContainer);
+      });
+
+      test('start guiding', () async {
+        final response = await hostHandlers.handleGuiderStartGuiding(
+          Request(
+            'POST',
+            Uri.parse('http://localhost/api/guider/start-guiding'),
+            body: jsonEncode(<String, Object?>{}),
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.ok);
+        verify(
+          () => backend.guiderStartGuiding(
+            settlePixels: 0.8,
+            settleTime: 5,
+            settleTimeout: 45,
+          ),
+        ).called(1);
+      });
+
+      test('dither', () async {
+        final response = await hostHandlers.handleGuiderDither(
+          Request(
+            'POST',
+            Uri.parse('http://localhost/api/guider/dither'),
+            body: jsonEncode(<String, Object?>{}),
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.ok);
+        verify(
+          () => backend.guiderDither(
+            amount: 3,
+            raOnly: true,
+            settlePixels: 0.8,
+            settleTime: 5,
+            settleTimeout: 45,
+          ),
+        ).called(1);
+      });
     });
   });
 

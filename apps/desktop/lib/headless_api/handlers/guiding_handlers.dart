@@ -301,7 +301,8 @@ class GuidingHandlers implements RouteSource {
   Future<Response> handleGuiderDither(Request request) async {
     _logInfo('[API] POST /api/guider/dither');
     final payload = await readJsonObject(request);
-    final amount = optionalDouble(payload, 'amount') ?? 5.0;
+    final saved = container.read(guideSettleProvider);
+    final amount = optionalDouble(payload, 'amount') ?? saved.ditherPixels;
     if (!amount.isFinite || amount < 0.1 || amount > 100) {
       throw BadRequestError(
         field: 'amount',
@@ -313,7 +314,7 @@ class GuidingHandlers implements RouteSource {
     final backend = container.read(guidingBackendProvider);
     await backend.guiderDither(
       amount: amount,
-      raOnly: optionalBool(payload, 'raOnly') ?? false,
+      raOnly: optionalBool(payload, 'raOnly') ?? saved.ditherRaOnly,
       settlePixels: settle.pixels,
       settleTime: settle.time,
       settleTimeout: settle.timeout,
@@ -437,12 +438,15 @@ class GuidingHandlers implements RouteSource {
     return jsonOk({"status": "ok"});
   }
 
+  /// The settle a request asks for; a value it omits is the saved one.
   ({double pixels, double time, double timeout}) _readSettle(
     Map<String, dynamic> payload,
   ) {
-    final pixels = optionalDouble(payload, 'settlePixels') ?? 1.0;
-    final time = optionalDouble(payload, 'settleTime') ?? 10.0;
-    final requestedTimeout = optionalDouble(payload, 'settleTimeout') ?? 60.0;
+    final saved = container.read(guideSettleProvider);
+    final pixels = optionalDouble(payload, 'settlePixels') ?? saved.pixels;
+    final time = optionalDouble(payload, 'settleTime') ?? saved.seconds;
+    final requestedTimeout =
+        optionalDouble(payload, 'settleTimeout') ?? saved.timeoutSeconds;
     if (!pixels.isFinite || pixels < 0.05 || pixels > 20) {
       throw BadRequestError(
         field: 'settlePixels',
