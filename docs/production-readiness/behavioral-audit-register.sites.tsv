@@ -2557,7 +2557,8 @@ packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_feed.dar
 packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_settings.dart	_parseSources	empty_catch	1	V0413	} catch (_) {
 packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_settings.dart	_parseTypes	empty_catch	1	V0414	} catch (_) {
 packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_settings.dart	_queueSettingsUpdate	empty_catch	1	V0415	} catch (_) {
-packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	-	empty_catch	2	V0171	} catch (_) {
+packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	-	empty_catch	1	V0171	} catch (_) {
+packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	crop	empty_catch	1	V0171	} catch (_) {
 packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	transientDetectionFromWireJson	literal_null_coalesce	1	V0171	dismissed: (json['dismissed'] as bool?) ?? false,
 packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	transientDetectionFromWireJson	literal_null_coalesce	1	V0171	positionAngleDeg: (json['positionAngleDeg'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	transientDetectionFromWireJson	literal_null_coalesce	1	V0171	reviewed: (json['reviewed'] as bool?) ?? false,
