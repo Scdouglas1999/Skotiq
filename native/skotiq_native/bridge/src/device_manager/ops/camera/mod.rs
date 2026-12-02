@@ -270,6 +270,41 @@ mod sim_camera_tests {
         );
     }
 
+    /// A camera has one record of its aborts, kept across a reopen: the new
+    /// handle does not read as an abort to a frame already waiting, an abort
+    /// asked while the camera is away still stops that frame, and an abort
+    /// on the reopened camera does too.
+    #[tokio::test]
+    async fn the_abort_record_outlives_a_reopen_of_the_camera() {
+        use crate::device_manager::handle::DeviceHandle;
+        use crate::device_manager::rig::camera::driver::DriverCamera;
+        let _serialized = sim_singleton_test_lock().lock().await;
+        let device_id = "sim_camera_abort_record";
+        attach_sim_camera(device_id).await;
+        let mgr = get_device_manager();
+        let reopen = || {
+            mgr.handles.insert(
+                device_id,
+                DeviceHandle::Camera(std::sync::Arc::new(DriverCamera::simulator(device_id))),
+            )
+        };
+
+        let waiting = mgr.exposure_aborts.of(device_id).watch();
+        assert!(mgr.handles.remove(device_id).is_some());
+        reopen();
+        assert!(!waiting.aborted(), "a reopen read as an abort");
+
+        assert!(mgr.handles.remove(device_id).is_some());
+        assert!(mgr.camera_abort_exposure(device_id).await.is_err());
+        assert!(waiting.aborted(), "an abort with the camera away was lost");
+
+        reopen();
+        let next = mgr.exposure_aborts.of(device_id).watch();
+        mgr.camera_abort_exposure(device_id).await.expect("abort");
+        assert!(next.aborted(), "an abort after the reopen was lost");
+        mgr.unregister_device(device_id).await;
+    }
+
     /// Aborting must still release a caller that is waiting on completion —
     /// the refusal above applies to the download, not to the poll loop.
     #[tokio::test]

@@ -228,16 +228,18 @@ fn calls(calls: &Calls) -> Vec<&'static str> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_abort_answers_the_download_while_the_frame_is_still_being_read() {
     let (camera, seen) = vendor_camera(Duration::from_millis(1500), false);
+    let aborts = ExposureAborts::new();
     let downloading = tokio::spawn({
         let camera = camera.clone();
-        async move { download(camera.as_ref(), "native:test:slow").await }
+        let aborts = aborts.clone();
+        async move { download(camera.as_ref(), "native:test:slow", &aborts).await }
     });
     tokio::time::sleep(Duration::from_millis(150)).await;
 
     let asked = Instant::now();
     let aborting = tokio::spawn({
         let camera = camera.clone();
-        async move { abort(camera.as_ref()).await }
+        async move { abort(camera.as_ref(), &aborts).await }
     });
     let answer = downloading.await.expect("download task");
     assert!(
@@ -263,14 +265,16 @@ async fn an_abort_answers_the_download_while_the_frame_is_still_being_read() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_read_that_can_be_given_up_ends_at_the_abort() {
     let (camera, seen) = vendor_camera(Duration::from_secs(20), true);
+    let aborts = ExposureAborts::new();
     let downloading = tokio::spawn({
         let camera = camera.clone();
-        async move { download(camera.as_ref(), "native:test:slow").await }
+        let aborts = aborts.clone();
+        async move { download(camera.as_ref(), "native:test:slow", &aborts).await }
     });
     tokio::time::sleep(Duration::from_millis(150)).await;
 
     let asked = Instant::now();
-    abort(camera.as_ref()).await.expect("abort");
+    abort(camera.as_ref(), &aborts).await.expect("abort");
     assert!(
         asked.elapsed() < Duration::from_millis(500),
         "the abort waited {:?} behind the frame read",
@@ -293,8 +297,9 @@ async fn a_read_that_can_be_given_up_ends_at_the_abort() {
 #[tokio::test]
 async fn a_download_after_an_abort_reads_its_frame() {
     let (camera, _) = vendor_camera(Duration::from_millis(20), false);
-    abort(camera.as_ref()).await.expect("abort");
-    let frame = download(camera.as_ref(), "native:test:slow")
+    let aborts = ExposureAborts::new();
+    abort(camera.as_ref(), &aborts).await.expect("abort");
+    let frame = download(camera.as_ref(), "native:test:slow", &aborts)
         .await
         .expect("frame");
     assert_eq!(frame.data, [1, 2]);
@@ -309,7 +314,7 @@ async fn a_second_camera_works_while_the_first_reads_its_frame() {
     let (guide, guide_seen) = vendor_camera(Duration::from_millis(20), false);
     let downloading = tokio::spawn({
         let camera = imaging.clone();
-        async move { download(camera.as_ref(), "native:test:slow").await }
+        async move { download(camera.as_ref(), "native:test:slow", &ExposureAborts::new()).await }
     });
     tokio::time::sleep(Duration::from_millis(100)).await;
 
@@ -319,7 +324,7 @@ async fn a_second_camera_works_while_the_first_reads_its_frame() {
         .await
         .expect("guide exposure");
     guide.status().await.expect("guide status");
-    download(guide.as_ref(), "native:test:guide")
+    download(guide.as_ref(), "native:test:guide", &ExposureAborts::new())
         .await
         .expect("guide frame");
     assert!(
@@ -348,7 +353,7 @@ async fn a_disconnect_during_a_frame_read_closes_the_camera_after_it() {
     let (camera, seen) = vendor_camera(Duration::from_millis(400), false);
     let downloading = tokio::spawn({
         let camera = camera.clone();
-        async move { download(camera.as_ref(), "native:test:slow").await }
+        async move { download(camera.as_ref(), "native:test:slow", &ExposureAborts::new()).await }
     });
     tokio::time::sleep(Duration::from_millis(100)).await;
     camera.disconnect().await.expect("disconnect");

@@ -229,7 +229,13 @@ async fn start(camera: &dyn Camera) -> String {
 }
 
 async fn download(camera: &dyn Camera) -> String {
-    match crate::device_manager::rig::camera::download(camera, CAMERA).await {
+    match crate::device_manager::rig::camera::download(
+        camera,
+        CAMERA,
+        &crate::device_manager::rig::camera::ExposureAborts::new(),
+    )
+    .await
+    {
         Ok(frame) => {
             let meta = &frame.metadata;
             format!(
@@ -266,7 +272,13 @@ async fn camera_op(camera: &dyn Camera, op: &str) -> String {
         "start" => start(camera).await,
         "is_exposure_complete" => answer(camera.is_exposure_complete().await),
         "download" => download(camera).await,
-        "abort" => answer(crate::device_manager::rig::camera::abort(camera).await),
+        "abort" => answer(
+            crate::device_manager::rig::camera::abort(
+                camera,
+                &crate::device_manager::rig::camera::ExposureAborts::new(),
+            )
+            .await,
+        ),
         "capture_preview" => answer(camera.capture_preview().await.map(|bytes| bytes.len())),
         "take_notices" => format!("{:?}", camera.take_notices().await),
         "retained_captures" => format!("{:?}", camera.retained_captures().await),

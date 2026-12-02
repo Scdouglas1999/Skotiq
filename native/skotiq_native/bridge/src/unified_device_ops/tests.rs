@@ -1,8 +1,6 @@
 use super::*;
 use crate::device::{DeviceInfo, DeviceKind, DriverType};
-use crate::device_manager::capture::exposure_wait::{
-    exposure_abort_generation, wait_for_camera_exposure_complete,
-};
+use crate::device_manager::capture::exposure_wait::wait_for_camera_exposure_complete;
 use crate::device_manager::{get_device_manager, DeviceManager};
 use crate::event::imaging::ImagingEvent;
 use crate::unified_device_ops::rich_header::build_rich_header;
@@ -484,7 +482,7 @@ async fn exposure_polling_times_out_when_driver_never_completes() {
         "native:test_hung_camera",
         300.0,
         std::time::Duration::from_millis(20),
-        exposure_abort_generation("native:test_hung_camera").await,
+        &crate::device_manager::rig::camera::ExposureAborts::new().watch(),
         crate::state::get_state(),
         || {
             let poll_count = Arc::clone(&poll_count);

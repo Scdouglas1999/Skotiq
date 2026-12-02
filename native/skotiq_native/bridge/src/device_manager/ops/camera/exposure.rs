@@ -1,5 +1,5 @@
 use crate::device_manager::error::DeviceOpError;
-use crate::device_manager::{rig, DeviceManager};
+use crate::device_manager::DeviceManager;
 use skotiq_device::SubFrame;
 
 impl DeviceManager {
@@ -86,17 +86,17 @@ impl DeviceManager {
     }
 
     /// Stop the exposure `device_id` is taking, whoever asks: the run, the
-    /// app or the built-in guider. The abort generation moves first: it is
-    /// what stops a frame's wait in [`Self::capture`], and some SDKs report
-    /// a finished exposure right after the stop, which must not be
-    /// downloaded as a frame.
+    /// app or the built-in guider. The abort is counted first, even with the
+    /// camera away: it is what stops a frame's wait in [`Self::capture`], and
+    /// some SDKs report a finished exposure right after the stop, which must
+    /// not be downloaded as a frame.
     pub async fn camera_abort_exposure(&self, device_id: &str) -> Result<(), DeviceOpError> {
         tracing::info!("DeviceManager: camera_abort_exposure for {}", device_id);
-        crate::device_manager::capture::exposure_wait::mark_camera_exposure_aborted(device_id)
-            .await;
+        let aborts = self.exposure_aborts.of(device_id);
+        aborts.announce();
 
         let camera = self.camera(device_id).await?;
 
-        rig::camera::abort(camera.as_ref()).await
+        camera.stop_exposure().await
     }
 }

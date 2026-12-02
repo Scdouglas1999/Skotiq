@@ -11,8 +11,8 @@ use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;
 use exposure_wait::{
-    claim_camera_acquisition, exposure_abort_generation, exposure_completion_timeout,
-    wait_for_camera_exposure_complete, watch_exposure, Watch,
+    claim_camera_acquisition, exposure_completion_timeout, wait_for_camera_exposure_complete,
+    watch_exposure, Watch,
 };
 use skotiq_sequencer::{DeviceError, DeviceResult, ExposureRequest, ImageData};
 use std::time::Duration;
@@ -79,7 +79,7 @@ impl DeviceManager {
             readout_mode,
         } = request;
         let _acquisition = claim_camera_acquisition(camera_id).await?;
-        let acquisition_generation = exposure_abort_generation(camera_id).await;
+        let acquisition = self.exposure_aborts.of(camera_id).watch();
         let native_frame_type = frame_type.taken_as();
         let mgr = self;
 
@@ -150,7 +150,7 @@ impl DeviceManager {
             camera_id,
             duration_secs,
             exposure_completion_timeout(duration_secs),
-            acquisition_generation,
+            &acquisition,
             &self.app_state,
             || async {
                 mgr.camera_is_exposure_complete(camera_id)
@@ -170,7 +170,7 @@ impl DeviceManager {
             return Err(e);
         }
 
-        if exposure_abort_generation(camera_id).await != acquisition_generation {
+        if acquisition.aborted() {
             exposure.cancel();
             return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
         }
@@ -188,7 +188,7 @@ impl DeviceManager {
             Ok(Ok(image)) => image,
             // An abort releases the download at once; that is a canceled
             // exposure, not a failed one.
-            Ok(Err(_)) if exposure_abort_generation(camera_id).await != acquisition_generation => {
+            Ok(Err(_)) if acquisition.aborted() => {
                 exposure.cancel();
                 return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
             }
@@ -213,7 +213,7 @@ impl DeviceManager {
             }
         };
 
-        if exposure_abort_generation(camera_id).await != acquisition_generation {
+        if acquisition.aborted() {
             exposure.cancel();
             return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
         }
@@ -404,13 +404,9 @@ impl DeviceManager {
 
         let timeout_after =
             Duration::from_secs_f64(exposure.secs.max(0.0)) + GUIDE_COMPLETION_MARGIN;
-        let watched = watch_exposure(
-            camera_id,
-            exposure.secs,
-            timeout_after,
-            Watch::Guiding,
-            || self.camera_is_exposure_complete(camera_id),
-        )
+        let watched = watch_exposure(exposure.secs, timeout_after, Watch::Guiding, || {
+            self.camera_is_exposure_complete(camera_id)
+        })
         .await;
         match watched {
             Ok(()) => {}
