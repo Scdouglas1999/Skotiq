@@ -329,9 +329,14 @@ impl From<DeviceOpError> for SkotiqError {
     fn from(e: DeviceOpError) -> Self {
         match e {
             DeviceOpError::DeviceNotFound(id) => SkotiqError::device_not_found(id),
-            DeviceOpError::NotConnected { device_id, detail } => {
-                SkotiqError::not_connected(device_id.unwrap_or(detail))
-            }
+            DeviceOpError::NotConnected {
+                device_id: Some(device_id),
+                detail,
+            } => SkotiqError::device_not_connected(device_id, detail),
+            DeviceOpError::NotConnected {
+                device_id: None,
+                detail,
+            } => SkotiqError::not_connected_unnamed(detail),
             DeviceOpError::Unsupported { detail } => SkotiqError::not_supported("", detail),
             DeviceOpError::InvalidParameter { detail } => SkotiqError::invalid_parameter(detail),
             DeviceOpError::InvalidState { device_id, detail } => {
@@ -448,49 +453,51 @@ mod tests {
         }
     }
 
-    /// A not-connected device is a caller precondition, not a server fault.
-    /// The headless API turns `NotConnected` into HTTP 409, and remote clients
-    /// treat 5xx as retryable.
+    /// A not-connected device is a caller precondition, not a server fault
+    /// (HTTP 409). The device's id and the driver's words both cross.
     #[test]
-    fn ffi_mapping_forwards_not_connected_structurally() {
-        let err = DeviceOpError::not_connected(
-            Some("ascom:ASCOM.PegasusAstroNYX101.Telescope".to_string()),
-            "ASCOM mount not connected",
+    fn ffi_mapping_forwards_not_connected_with_its_device_and_words() {
+        let mapped = SkotiqError::from(DeviceOpError::not_connected(
+            Some("sim_mount_1".to_string()),
+            "Device not connected",
+        ));
+        assert_eq!(mapped.kind, crate::error::ErrorKind::NotConnected);
+        assert_eq!(mapped.device_id.as_deref(), Some("sim_mount_1"));
+        assert_eq!(mapped.message, "Device not connected");
+        assert_eq!(
+            mapped.to_string(),
+            "Device not connected: sim_mount_1 - Device not connected"
         );
-        let mapped: SkotiqError = err.into();
-        match mapped {
-            SkotiqError {
-                kind: crate::error::ErrorKind::NotConnected,
-                message: id,
-                ..
-            } => {
-                assert_eq!(id, "ascom:ASCOM.PegasusAstroNYX101.Telescope");
-                // The Dart-side classifiers key on this substring.
-                assert!(SkotiqError::not_connected(id)
-                    .to_string()
-                    .to_lowercase()
-                    .contains("not connected"));
-            }
-            other => panic!("expected NotConnected, got {other:?}"),
-        }
     }
 
-    /// The driver-bare arms omit the id; keep their own phrasing as the payload
-    /// so the message still says which subsystem is down.
+    /// The driver-bare arms name no device: the id is absent and the
+    /// driver's sentence is the message.
     #[test]
     fn ffi_mapping_not_connected_without_id_keeps_driver_detail() {
-        let err = DeviceOpError::not_connected(None, "INDI client not connected for ccd");
-        let mapped: SkotiqError = err.into();
-        match mapped {
-            SkotiqError {
-                kind: crate::error::ErrorKind::NotConnected,
-                message: detail,
-                ..
-            } => {
-                assert_eq!(detail, "INDI client not connected for ccd");
-            }
-            other => panic!("expected NotConnected, got {other:?}"),
-        }
+        let mapped = SkotiqError::from(DeviceOpError::not_connected(
+            None,
+            "INDI client not connected for ccd",
+        ));
+        assert_eq!(mapped.kind, crate::error::ErrorKind::NotConnected);
+        assert_eq!(mapped.device_id, None);
+        assert_eq!(mapped.message, "INDI client not connected for ccd");
+        assert_eq!(
+            mapped.to_string(),
+            "Device not connected: INDI client not connected for ccd"
+        );
+    }
+
+    /// A driver that names no device leaves the id absent, never empty.
+    #[test]
+    fn an_unnamed_device_is_absent_not_empty() {
+        let unsupported = SkotiqError::from(DeviceOpError::Unsupported {
+            detail: "live view".into(),
+        });
+        assert_eq!(unsupported.device_id, None);
+        assert_eq!(
+            unsupported.to_string(),
+            "Operation not supported: live view on device "
+        );
     }
 
     /// `DeviceNotFound` renders identically in both enums, so forwarding it

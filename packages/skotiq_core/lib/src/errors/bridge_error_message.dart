@@ -45,7 +45,13 @@ typedef _BridgeErrorTexts = ({SkotiqError core, String sentence, String shown});
 /// and the sentence it is told in. A rewording lands here.
 _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
   final bridge.SkotiqError(:kind, :message, :retryable) = error;
-  final deviceId = error.deviceId ?? '';
+  // The device the failure concerns; null where the driver named none. The
+  // technical text keeps the Rust rendering, which writes an absent id as
+  // empty.
+  final id = error.deviceId == null || error.deviceId!.isEmpty
+      ? null
+      : error.deviceId;
+  final deviceId = id ?? '';
   _BridgeErrorTexts told(SkotiqError core, String sentence) =>
       (core: core, sentence: sentence, shown: sentence);
   // A kind whose published sentence is only the driver's payload (often a
@@ -62,10 +68,8 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       message.trim().isEmpty
       ? payloadOnly(core, message, shown: shown)
       : told(core, message);
-  // `deviceId` is empty where the driver did not scope the failure to one
-  // device; appending "(device )" there would be noise.
   String scoped(String sentence) =>
-      deviceId.isEmpty ? sentence : '$sentence (device $deviceId)';
+      id == null ? sentence : '$sentence (device $id)';
   SkotiqError core(
     BackendErrorCategory category,
     String text, {
@@ -79,7 +83,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     message: text,
     isRecoverable: retryable,
     shouldReconnect: shouldReconnect,
-    deviceId: withDevice ? error.deviceId : null,
+    deviceId: withDevice ? id : null,
     reason: reason,
   );
   const connection = BackendErrorCategory.connection;
@@ -88,6 +92,9 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
   const system = BackendErrorCategory.system;
   const io = BackendErrorCategory.io;
   const busy = BackendErrorCategory.busy;
+  // The device is named by its id; with none named, the driver's own
+  // sentence says what is not connected.
+  final notConnected = id == null ? message : "'$id' is not connected";
   SkotiqError failed() =>
       core(system, 'Operation failed: $message', reason: message);
   SkotiqError canceled() => core(system, 'Operation cancelled');
@@ -110,17 +117,21 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
         withDevice: true,
         reason: message,
       ),
-      'Could not connect to $deviceId: $message',
+      id == null
+          ? 'Could not connect: $message'
+          : 'Could not connect to $id: $message',
     ),
     bridge.ErrorKind.notConnected => told(
       core(
         connection,
-        'Device not connected: $message',
+        id == null || id == message
+            ? 'Device not connected: $message'
+            : 'Device not connected: $id - $message',
         shouldReconnect: true,
         withDevice: true,
-        reason: "'$message' is not connected",
+        reason: notConnected,
       ),
-      'Device not connected: $message',
+      notConnected,
     ),
     bridge.ErrorKind.disconnected => told(
       core(
@@ -130,7 +141,9 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
         withDevice: true,
         reason: message,
       ),
-      'Device $deviceId disconnected: $message',
+      id == null
+          ? 'A device disconnected: $message'
+          : 'Device $id disconnected: $message',
     ),
     bridge.ErrorKind.hardware => told(
       core(
@@ -139,11 +152,13 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
         withDevice: true,
         reason: message,
       ),
-      'Hardware error on $deviceId: $message',
+      id == null
+          ? 'Hardware error: $message'
+          : 'Hardware error on $id: $message',
     ),
     // A timeout on one device carries the whole sentence ("cam timed out
     // after 30s during download"); a bare one only the operation.
-    bridge.ErrorKind.timeout when error.deviceId != null => told(
+    bridge.ErrorKind.timeout when id != null => told(
       core(
         BackendErrorCategory.timeout,
         'Operation timed out: $message',
@@ -181,19 +196,25 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
         BackendErrorCategory.unsupported,
         'Operation not supported: $message on device $deviceId',
         withDevice: true,
-        reason: "'$deviceId' does not support $message",
+        reason: id == null
+            ? 'Not supported: $message'
+            : "'$id' does not support $message",
       ),
       scoped(message),
-      shown: "'$deviceId' does not support: $message",
+      shown: id == null
+          ? 'Not supported: $message'
+          : "'$id' does not support: $message",
     ),
     bridge.ErrorKind.busy => told(
       core(
         busy,
         'Device busy: $deviceId - $message',
         withDevice: true,
-        reason: "'$deviceId' is busy with $message",
+        reason: id == null
+            ? 'The device is busy with $message'
+            : "'$id' is busy with $message",
       ),
-      '$deviceId is busy: $message',
+      id == null ? 'The device is busy: $message' : '$id is busy: $message',
     ),
     bridge.ErrorKind.invalidState => told(
       core(busy, message, reason: message),
@@ -230,7 +251,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
         withDevice: true,
         reason: message,
       ),
-      shown: "Exposure failed on '$deviceId'",
+      shown: id == null ? 'Exposure failed' : "Exposure failed on '$id'",
     ),
     bridge.ErrorKind.io => payloadOnly(
       core(io, 'I/O error: $message', reason: message),

@@ -41,7 +41,7 @@
   },
   "dome.open.capabilities_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetDomeCapabilities",
@@ -111,7 +111,7 @@
   },
   "dome.close.capabilities_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetDomeCapabilities",
@@ -181,7 +181,7 @@
   },
   "dome.park.capabilities_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetDomeCapabilities",
@@ -251,7 +251,7 @@
   },
   "dome.home.capabilities_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetDomeCapabilities",
@@ -321,7 +321,7 @@
   },
   "dome.halt.capabilities_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetDomeCapabilities",
@@ -598,7 +598,7 @@
   },
   "dome.status.native_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetDomeStatus",
@@ -644,7 +644,7 @@
   },
   "dome.capabilities.native_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetDomeCapabilities",
@@ -733,7 +733,7 @@
   },
   "switch.status.one_capabilities_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "GetSwitchCapabilities",
@@ -836,7 +836,7 @@
   },
   "switch.set.max_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "SwitchGetMax",
@@ -1034,7 +1034,7 @@
   },
   "cover.status.native_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "CoverCalibratorGetStatus",
@@ -1811,7 +1811,7 @@
   },
   "secondary.status.native_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "SecondaryRigGetStatus",
@@ -1953,7 +1953,7 @@
   },
   "secondary.stop.native_fail": {
     "status": 409,
-    "body": "{\"error\":\"device_error\",\"message\":\"Device not connected: dome-1\",\"requestId\":\"test-request-id\"}",
+    "body": "{\"error\":\"device_error\",\"message\":\"'dome-1' is not connected\",\"requestId\":\"test-request-id\"}",
     "native": [
       {
         "fn": "SecondaryRigStop",

@@ -153,13 +153,16 @@ impl SkotiqError {
         }
     }
 
+    /// An empty `device_id` means the driver named no device: the id is
+    /// absent, not an empty name.
     fn on_device(
         kind: ErrorKind,
         device_id: impl Into<String>,
         message: impl Into<String>,
     ) -> Self {
+        let device_id = device_id.into();
         SkotiqError {
-            device_id: Some(device_id.into()),
+            device_id: (!device_id.is_empty()).then_some(device_id),
             ..Self::new(kind, message)
         }
     }
@@ -235,6 +238,19 @@ impl SkotiqError {
         Self::on_device(ErrorKind::NotConnected, who.clone(), who)
     }
 
+    /// `device_id` is not connected; `detail` is the driver's words.
+    pub(crate) fn device_not_connected(
+        device_id: impl Into<String>,
+        detail: impl Into<String>,
+    ) -> Self {
+        Self::on_device(ErrorKind::NotConnected, device_id, detail)
+    }
+
+    /// Not connected, in the driver's words, with no device named.
+    pub(crate) fn not_connected_unnamed(detail: impl Into<String>) -> Self {
+        Self::new(ErrorKind::NotConnected, detail)
+    }
+
     pub fn connection_failed(device_id: impl Into<String>, reason: impl Into<String>) -> Self {
         Self::on_device(ErrorKind::ConnectionFailed, device_id, reason)
     }
@@ -285,7 +301,10 @@ impl fmt::Display for SkotiqError {
         match self.kind {
             K::DeviceNotFound => write!(f, "Device not found: {m}"),
             K::ConnectionFailed => write!(f, "Device connection failed: {id} - {m}"),
-            K::NotConnected => write!(f, "Device not connected: {m}"),
+            K::NotConnected => match self.device_id.as_deref() {
+                Some(id) if id != m => write!(f, "Device not connected: {id} - {m}"),
+                _ => write!(f, "Device not connected: {m}"),
+            },
             K::Disconnected => write!(f, "Device disconnected unexpectedly: {id} - {m}"),
             K::Hardware => write!(f, "Hardware error: {id} - {m}"),
             K::Timeout => write!(f, "Operation timed out: {m}"),

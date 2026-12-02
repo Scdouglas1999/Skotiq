@@ -339,7 +339,7 @@ void main() {
         ),
         domain: ErrorDomain.device,
       );
-      expect(text.message, 'Device not connected: cam');
+      expect(text.message, "'cam' is not connected");
       expect(text.suggestion, 'Reconnect the device, then try again.');
       expect(text.isRecoverable, isFalse);
     });

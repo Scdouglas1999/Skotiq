@@ -49,7 +49,7 @@
     "core": {
       "category": "connection",
       "message": "Device not connected: native:zwo:0",
-      "userMessage": "Device not connected: native:zwo:0",
+      "userMessage": "'native:zwo:0' is not connected",
       "reason": "'native:zwo:0' is not connected",
       "isRecoverable": false,
       "shouldReconnect": true,
@@ -62,10 +62,56 @@
       "status": 409,
       "body": {
         "error": "device_error",
-        "message": "Device not connected: native:zwo:0",
+        "message": "'native:zwo:0' is not connected",
         "requestId": "test-request-id"
       },
-      "describeBackendError": "Device not connected: native:zwo:0"
+      "describeBackendError": "'native:zwo:0' is not connected"
+    }
+  },
+  "notConnectedWithDetail": {
+    "core": {
+      "category": "connection",
+      "message": "Device not connected: sim_mount_1 - Device not connected",
+      "userMessage": "'sim_mount_1' is not connected",
+      "reason": "'sim_mount_1' is not connected",
+      "isRecoverable": false,
+      "shouldReconnect": true,
+      "isTimeout": false,
+      "deviceId": "sim_mount_1",
+      "errorCode": null,
+      "bridgeErrorMessage": "'sim_mount_1' is not connected"
+    },
+    "host": {
+      "status": 409,
+      "body": {
+        "error": "device_error",
+        "message": "'sim_mount_1' is not connected",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "'sim_mount_1' is not connected"
+    }
+  },
+  "notConnectedNoDevice": {
+    "core": {
+      "category": "connection",
+      "message": "Device not connected: Simulator focuser is not connected. Call connect_device first.",
+      "userMessage": "Simulator focuser is not connected. Call connect_device first.",
+      "reason": "Simulator focuser is not connected. Call connect_device first.",
+      "isRecoverable": false,
+      "shouldReconnect": true,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "Simulator focuser is not connected. Call connect_device first."
+    },
+    "host": {
+      "status": 409,
+      "body": {
+        "error": "device_error",
+        "message": "Simulator focuser is not connected. Call connect_device first.",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "Simulator focuser is not connected. Call connect_device first."
     }
   },
   "disconnected": {
@@ -118,12 +164,12 @@
     "core": {
       "category": "hardware",
       "message": "Hardware error:  - shutter jam",
-      "userMessage": "Hardware error on : shutter jam",
+      "userMessage": "Hardware error: shutter jam",
       "reason": "shutter jam",
       "isRecoverable": true,
       "shouldReconnect": false,
       "isTimeout": false,
-      "deviceId": "",
+      "deviceId": null,
       "errorCode": null,
       "bridgeErrorMessage": "shutter jam"
     },
@@ -131,10 +177,10 @@
       "status": 500,
       "body": {
         "error": "internal_error",
-        "message": "Hardware error on : shutter jam",
+        "message": "Hardware error: shutter jam",
         "requestId": "test-request-id"
       },
-      "describeBackendError": "Hardware error on : shutter jam"
+      "describeBackendError": "Hardware error: shutter jam"
     }
   },
   "timeout": {
@@ -261,7 +307,7 @@
       "isRecoverable": false,
       "shouldReconnect": false,
       "isTimeout": false,
-      "deviceId": "",
+      "deviceId": null,
       "errorCode": null,
       "bridgeErrorMessage": "Invalid INDI device ID format"
     },
