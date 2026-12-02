@@ -39,7 +39,9 @@ async fn reconnect_reapplies_mount_tracking() {
             .await
             .get(device_id)
             .unwrap()
-            .held_tracking
+            .held
+            .mount()
+            .and_then(|mount| mount.tracking)
             .map(|held| held.tracking),
         Some(true),
         "successful set_tracking must record the held tracking"
@@ -103,7 +105,9 @@ async fn reconnect_reapplies_camera_cooler() {
             .await
             .get(device_id)
             .unwrap()
-            .desired_cooler,
+            .held
+            .camera()
+            .and_then(|camera| camera.desired_cooler),
         Some((true, Some(-12.0))),
         "successful set_cooler must record desired_cooler"
     );
@@ -688,7 +692,9 @@ async fn a_setpoint_supplied_with_a_cooler_off_command_is_dropped() {
             .await
             .get(device_id)
             .unwrap()
-            .desired_cooler,
+            .held
+            .camera()
+            .and_then(|camera| camera.desired_cooler),
         Some((false, None))
     );
 }

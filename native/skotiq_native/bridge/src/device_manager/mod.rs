@@ -123,6 +123,77 @@ pub struct HeldCameraState {
     pub cooler_off: Option<(std::time::Instant, (bool, Option<f64>))>,
 }
 
+/// What a camera's reopen restores.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HeldCamera {
+    /// Last commanded cooler `(enabled, target_temp_c)`, recorded whenever
+    /// `camera_set_cooler` succeeds. A reopen restores it ahead of what the
+    /// last status read said (see `DeviceManager::restore_camera_state`).
+    /// `None` until the cooler has been commanded at least once.
+    pub desired_cooler: Option<(bool, Option<f64>)>,
+    /// What the camera read back at its last good status read and the gain
+    /// and offset last set on it.
+    pub state: Option<HeldCameraState>,
+}
+
+/// What a mount's reconnect keeps.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HeldMount {
+    /// The tracking as it last read or was last commanded (see
+    /// [`HeldTracking`]): what a reconnect keeps
+    /// ([`DeviceManager::keep_mount_tracking`]). `None` until the mount has
+    /// been read or commanded once.
+    pub tracking: Option<HeldTracking>,
+    /// The equatorial frame the driver declared at its last connect (ASCOM
+    /// `EquatorialSystem`). `None` when it declared none Skotiq can use;
+    /// [`DeviceManager::mount_frame`] then falls back to the driver type's
+    /// frame.
+    pub(crate) declared_frame: Option<epoch::MountFrame>,
+}
+
+/// The state a device holds across a reconnect, in the record of its kind.
+/// Nothing is held until the first record for the device is written.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HeldState {
+    pub(crate) camera: Option<HeldCamera>,
+    pub(crate) mount: Option<HeldMount>,
+}
+
+impl HeldState {
+    pub fn camera(&self) -> Option<&HeldCamera> {
+        self.camera.as_ref()
+    }
+
+    pub fn mount(&self) -> Option<&HeldMount> {
+        self.mount.as_ref()
+    }
+
+    /// The camera record, started empty if this device holds none yet.
+    pub fn camera_mut(&mut self) -> &mut HeldCamera {
+        self.camera.get_or_insert_with(HeldCamera::default)
+    }
+
+    /// The mount record, started empty if this device holds none yet.
+    pub fn mount_mut(&mut self) -> &mut HeldMount {
+        self.mount.get_or_insert_with(HeldMount::default)
+    }
+
+    /// What a device followed to a new id takes over from its old id: each
+    /// record the new id has not written yet. The mount's declared frame is
+    /// the new connect's own.
+    pub(crate) fn carry_from(&mut self, old: &Self) {
+        if let Some(old) = old.camera {
+            let camera = self.camera_mut();
+            camera.desired_cooler = camera.desired_cooler.or(old.desired_cooler);
+            camera.state = camera.state.or(old.state);
+        }
+        if let Some(old) = old.mount {
+            let mount = self.mount_mut();
+            mount.tracking = mount.tracking.or(old.tracking);
+        }
+    }
+}
+
 /// State of a managed device
 #[derive(Debug, Clone)]
 pub struct ManagedDevice {
@@ -140,26 +211,9 @@ pub struct ManagedDevice {
     pub heartbeat_deferred_at: Option<i64>,
     /// Whether heartbeat monitoring is active
     pub heartbeat_active: bool,
-    /// Last commanded camera cooler state `(enabled, target_temp_c)`, recorded
-    /// whenever `camera_set_cooler` succeeds. A reopen of the camera restores
-    /// it ahead of what the last status read said (see
-    /// `DeviceManager::restore_camera_state`). `None` until the cooler has
-    /// been commanded at least once; cameras only.
-    pub desired_cooler: Option<(bool, Option<f64>)>,
-    /// What the camera read back at its last good status read and the gain
-    /// and offset last set on it. With `desired_cooler` this is what a reopen
-    /// of the camera restores. Cameras only.
-    pub held_camera_state: Option<HeldCameraState>,
-    /// The mount's tracking as it last read or was last commanded (see
-    /// [`HeldTracking`]): what a reconnect keeps
-    /// ([`DeviceManager::keep_mount_tracking`]). `None` until the mount has
-    /// been read or commanded once; mounts only.
-    pub held_tracking: Option<HeldTracking>,
-    /// The equatorial frame the mount's driver declared at its last connect
-    /// (ASCOM `EquatorialSystem`). `None` when it declared none Skotiq can
-    /// use; [`DeviceManager::mount_frame`] then falls back to the driver
-    /// type's frame. Mounts only.
-    pub(crate) declared_mount_frame: Option<epoch::MountFrame>,
+    /// What a reconnect of this device keeps: a camera's cooler, gain and
+    /// offset, or a mount's tracking and declared frame.
+    pub held: HeldState,
 }
 
 /// The Device Manager handles all device connections
@@ -474,7 +528,9 @@ impl DeviceManager {
         let devices = self.devices.read().await;
         devices.get(device_id).map(|device| {
             device
-                .declared_mount_frame
+                .held
+                .mount()
+                .and_then(|mount| mount.declared_frame)
                 .unwrap_or_else(|| epoch::MountFrame::for_driver(device.info.driver_type))
         })
     }
@@ -509,7 +565,7 @@ impl DeviceManager {
             }
         };
         if let Some(device) = self.devices.write().await.get_mut(device_id) {
-            device.declared_mount_frame = declared;
+            device.held.mount_mut().declared_frame = declared;
         }
     }
 

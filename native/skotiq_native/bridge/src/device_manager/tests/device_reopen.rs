@@ -371,7 +371,9 @@ async fn hold(manager: &DeviceManager, id: &str, held: HeldCameraState) -> Order
         .await
         .get_mut(id)
         .unwrap()
-        .held_camera_state = Some(held);
+        .held
+        .camera_mut()
+        .state = Some(held);
     camera
 }
 
@@ -428,6 +430,8 @@ async fn only_what_the_camera_held_is_restored() {
         .await
         .get_mut(id)
         .unwrap()
+        .held
+        .camera_mut()
         .desired_cooler = Some((true, Some(-15.0)));
     manager.restore_camera_state(&order_camera_info(id)).await;
     assert_eq!(*camera.calls.lock().unwrap(), ["cooler true Some(-15.0)"]);

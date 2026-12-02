@@ -249,10 +249,7 @@ mod tests {
                 last_successful_comm: None,
                 heartbeat_deferred_at: None,
                 heartbeat_active: false,
-                desired_cooler: None,
-                held_camera_state: None,
-                held_tracking: None,
-                declared_mount_frame: None,
+                held: Default::default(),
             },
         );
 

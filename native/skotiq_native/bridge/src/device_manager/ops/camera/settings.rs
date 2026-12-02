@@ -194,7 +194,15 @@ impl DeviceManager {
     /// last switched off, switched on without a setpoint, or never commanded.
     pub async fn camera_commanded_setpoint(&self, device_id: &str) -> Option<f64> {
         let device_id = self.current_id(device_id);
-        match self.devices.read().await.get(&device_id)?.desired_cooler {
+        match self
+            .devices
+            .read()
+            .await
+            .get(&device_id)?
+            .held
+            .camera()?
+            .desired_cooler
+        {
             Some((true, target)) => target,
             _ => None,
         }
@@ -211,17 +219,15 @@ impl DeviceManager {
             .camera_set_cooler_dispatch(device_id, enabled, target_temp)
             .await;
 
-        // Record the commanded cooler state so an unplanned reconnect (USB yank
-        // mid-run) can re-apply it. The driver comes back from a reconnect with
-        // the cooler off and the setpoint cleared; without this the sensor
-        // silently warms up while the sequence "resumes". Only record on a
-        // successful command — a failed set must not overwrite the last known
-        // good desired state.
+        // A reopened camera comes back with its cooler off and no set-point;
+        // a reconnect puts back the cooler last commanded. A failed command
+        // leaves the record alone.
         if result.is_ok() {
             let mut devices = self.devices.write().await;
             if let Some(dev) = devices.get_mut(device_id) {
-                let held = dev.held_camera_state.get_or_insert_with(Default::default);
-                let running = dev
+                let camera = dev.held.camera_mut();
+                let held = camera.state.get_or_insert_with(Default::default);
+                let running = camera
                     .desired_cooler
                     .or(held.cooler_on.map(|on| (on, held.target_temp)));
                 held.cooler_off = match running {
@@ -231,7 +237,7 @@ impl DeviceManager {
                     )),
                     _ => None,
                 };
-                dev.desired_cooler = Some((enabled, target_temp));
+                camera.desired_cooler = Some((enabled, target_temp));
             }
             drop(devices);
             self.positions

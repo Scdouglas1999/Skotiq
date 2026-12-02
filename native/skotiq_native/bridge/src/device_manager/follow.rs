@@ -276,9 +276,7 @@ impl DeviceManager {
             return;
         };
         if let Some(new) = devices.get_mut(to) {
-            new.desired_cooler = new.desired_cooler.or(old.desired_cooler);
-            new.held_camera_state = new.held_camera_state.or(old.held_camera_state);
-            new.held_tracking = new.held_tracking.or(old.held_tracking);
+            new.held.carry_from(&old.held);
         }
         drop(devices);
         self.carry_session(from, to);

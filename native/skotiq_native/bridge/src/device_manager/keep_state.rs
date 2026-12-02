@@ -33,7 +33,7 @@ impl DeviceManager {
             let devices = self.devices.read().await;
             match devices.get(device_id) {
                 Some(dev) if dev.connection_state == ConnectionState::Connected => {
-                    dev.held_tracking
+                    dev.held.mount().and_then(|mount| mount.tracking)
                 }
                 _ => return,
             }
@@ -43,7 +43,7 @@ impl DeviceManager {
             return;
         }
         if let Some(dev) = self.devices.write().await.get_mut(device_id) {
-            dev.held_tracking = Some(next);
+            dev.held.mount_mut().tracking = Some(next);
         }
     }
 
@@ -138,7 +138,7 @@ impl DeviceManager {
     /// read just after the connect recorded what the mount reports.
     async fn hold_again(&self, device_id: &str, held: HeldTracking) {
         if let Some(dev) = self.devices.write().await.get_mut(device_id) {
-            dev.held_tracking = Some(held);
+            dev.held.mount_mut().tracking = Some(held);
         }
     }
 
