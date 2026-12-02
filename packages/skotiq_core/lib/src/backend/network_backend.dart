@@ -22,6 +22,7 @@ import '../models/backend/host_runtime_update.dart';
 import '../models/defect_map.dart';
 import '../models/depthlock/depthlock_anchor.dart';
 import '../models/depthlock/depthlock_models.dart';
+import '../models/depthlock/depthlock_requests.dart';
 import '../models/equipment/guider_for_move.dart';
 import '../models/equipment/known_devices.dart';
 import '../database/rows/equipment_profile_remote_mapping.dart';

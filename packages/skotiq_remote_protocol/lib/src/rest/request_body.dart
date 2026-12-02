@@ -197,6 +197,31 @@ extension type const RequestBody(Map<String, dynamic> json) {
     return value;
   }
 
+  /// Required object read by [fromJson]. A shape [fromJson] refuses (a
+  /// [FormatException], or a [TypeError] from a missing or mistyped value)
+  /// is a 400 naming [field].
+  T requireDecoded<T>(String field, T Function(Map<String, dynamic>) fromJson) {
+    final value = json[field];
+    if (value is! Map) {
+      throw BadRequestError(field: field, expected: 'object');
+    }
+    try {
+      return fromJson(value.cast<String, dynamic>());
+    } on FormatException catch (e) {
+      throw BadRequestError(
+        field: field,
+        expected: 'object',
+        message: e.message,
+      );
+    } on TypeError {
+      throw BadRequestError(
+        field: field,
+        expected: 'object',
+        message: '$field is missing a required value or has the wrong type',
+      );
+    }
+  }
+
   List<T> requireList<T>(String field) {
     final value = json[field];
     if (value is! List) {

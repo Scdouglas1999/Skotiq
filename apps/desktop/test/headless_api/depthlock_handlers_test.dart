@@ -822,6 +822,75 @@ void main() {
       expect(body['message'], 'automaticCompletion requires enabled');
     });
 
+    test('a refused body names the first field it refuses', () async {
+      final reference = definition().reference.toJson();
+      final cases = <(Future<Response> Function(Request), Object, Object?)>[
+        (
+          handlers.handleCreateGoal,
+          {'goalId': 3, 'definition': 3},
+          badField('goalId', 'string'),
+        ),
+        (
+          handlers.handleCreateGoal,
+          {'goalId': 'g', 'definition': 3},
+          badField('definition', 'object'),
+        ),
+        (
+          handlers.handleCreateGoal,
+          {
+            'definition': {'label': 'half a goal'},
+          },
+          badField(
+            'definition',
+            'object',
+            message:
+                'definition is missing a required value or has the wrong type',
+          ),
+        ),
+        (
+          (r) => handlers.handleReviseGoal(r, 'm42-ha'),
+          {'expectedRevision': -1, 'definition': 3},
+          badField(
+            'expectedRevision',
+            'number',
+            message: 'Value must be >= 0.0',
+          ),
+        ),
+        (
+          (r) => handlers.handleReviseGoal(r, 'm42-ha'),
+          {'expectedRevision': 1, 'definition': 3},
+          badField('definition', 'object'),
+        ),
+        (
+          handlers.handleSkyRectangle,
+          {'reference': <String, Object?>{}, 'x0': 'a'},
+          badField(
+            'reference',
+            'object',
+            message:
+                'reference is missing a required value or has the wrong type',
+          ),
+        ),
+        (
+          handlers.handleSkyRectangle,
+          {'reference': reference, 'x0': 1, 'y0': 'a', 'x1': 'b'},
+          badField('y0', 'number'),
+        ),
+        (
+          handlers.handleCheckMeasurement,
+          {'measurement': 3},
+          badField('measurement', 'object'),
+        ),
+      ];
+      for (final (method, body, answer) in cases) {
+        expect(
+          await refusalOf(method(post('/api/depthlock/x', body))),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('a malformed definition names the field, not a Dart type', () async {
       final response = await translateHandlerErrors(
         handlers.handleCreateGoal(
