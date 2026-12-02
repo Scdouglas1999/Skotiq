@@ -1,6 +1,8 @@
 use crate::device::FilterWheelStatus;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
+use crate::util::operator_command;
+use skotiq_sequencer::OperatorCommand;
 
 /// Get filter wheel status
 pub async fn api_get_filterwheel_status(
@@ -46,11 +48,12 @@ pub async fn api_get_filterwheel_status(
     })
 }
 
-/// Set filter wheel position
+/// Set filter wheel position. Refused while a run drives the rig.
 pub async fn api_filterwheel_set_position(
     device_id: String,
     position: i32,
 ) -> Result<(), SkotiqError> {
+    let _admitted = operator_command::admit(OperatorCommand::FilterChange).await?;
     tracing::info!(
         target: "skotiq_bridge::api::devices::filter_wheel",
         "[API] api_filterwheel_set_position called: device_id={}, position={}",

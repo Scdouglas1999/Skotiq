@@ -163,8 +163,9 @@ BackendErrorReply _backendErrorReply(bridge_error.SkotiqError e) {
       503,
       'depthlock_unavailable',
     ),
-    // A manual operation (autofocus, centering, polar alignment) refused
-    // while a run drives the rig, in the run's words.
+    // A manual operation (autofocus, centering, polar alignment) or a
+    // device move by hand (jog, GoTo, homing, focuser, rotator, filter)
+    // refused while a run drives the rig, in the run's words.
     bridge_error.ErrorKind.executorNotIdle => refusal(
       409,
       'sequencer_busy',
