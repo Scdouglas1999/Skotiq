@@ -48,20 +48,10 @@ const double kDarkroomSliderMaxSpan = 10000.0;
 List<RecipeDraftNote> darkroomComposedAccount(
   List<DarkroomStep> steps,
   List<RecipeDraftNote> notes,
-) {
-  final account = <RecipeDraftNote>[...notes];
-  for (final step in steps) {
-    if (account.any((note) => note.opId == step.opId)) continue;
-    account.add(
-      RecipeDraftNote(
-        opId: step.opId,
-        outcome: 'included',
-        reason: 'measured from this master by Skotiq',
-      ),
+) =>
+    List.unmodifiable(
+      draftAccountWithIncluded([for (final step in steps) step.opId], notes),
     );
-  }
-  return List.unmodifiable(account);
-}
 
 /// One draft note as the editor prints it.
 ///

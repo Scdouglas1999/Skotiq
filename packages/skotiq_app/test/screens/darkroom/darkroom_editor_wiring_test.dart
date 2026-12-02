@@ -454,6 +454,21 @@ void main() {
     expect(account.map((n) => n.outcome), ['omitted', 'included', 'included']);
   });
 
+  test('a carried step with only an omitted note still gets its included line',
+      () {
+    final account = darkroomComposedAccount(
+      [DarkroomStep.fromJson(_step('stretch'), index: 0)],
+      const [
+        RecipeDraftNote(
+          opId: 'stretch',
+          outcome: 'omitted',
+          reason: 'the first attempt failed',
+        ),
+      ],
+    );
+    expect(account.map((n) => n.outcome), ['omitted', 'included']);
+  });
+
   testWidgets(
       'a mono master\'s draft states the color step it left out, and why',
       (tester) async {
