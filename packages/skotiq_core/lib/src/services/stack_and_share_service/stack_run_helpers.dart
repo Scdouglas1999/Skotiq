@@ -63,8 +63,6 @@ extension _StackRunHelpers on StackAndShareService {
       StackAndShareConfig(:final stackingConfig)
           when stackingConfig != const LiveStackingConfig() =>
         'live-stacking settings for the run',
-      StackAndShareConfig(sensorMode: SensorMode.mono) =>
-        'mono stacking of a color session',
       StackAndShareConfig(:final String bayerPatternOverride) =>
         'a Bayer pattern set for the run ($bayerPatternOverride)',
       StackAndShareConfig(:final demosaicQuality)
@@ -81,20 +79,30 @@ extension _StackRunHelpers on StackAndShareService {
     );
   }
 
-  /// Refuse an OSC run whose reference light names no color pattern: it
-  /// would build a mono master of the mosaic.
-  Future<void> _refuseUnresolvedColor(
+  /// Refuse a sensor mode the reference light contradicts: OSC on a light
+  /// that names no color pattern would build a mono master of the mosaic, and
+  /// mono on a light that names one would demosaic it anyway.
+  Future<void> _refuseContradictedSensorMode(
     StackAndShareConfig config,
     String referencePath,
   ) async {
-    if (config.sensorMode != SensorMode.osc) return;
+    if (config.sensorMode == SensorMode.auto) return;
     final pattern = (await _readHeader(referencePath)).string('BAYERPAT');
-    if (pattern != null && pattern.trim().isNotEmpty) return;
-    throw StateError(
-      'Stack-and-Share is configured for OSC (color) stacking but reference '
-      'frame "$referencePath" carries no FITS BAYERPAT, so its color pattern '
-      'is unknown. Use auto or mono mode.',
-    );
+    final hasPattern = pattern != null && pattern.trim().isNotEmpty;
+    if (config.sensorMode == SensorMode.osc && !hasPattern) {
+      throw StateError(
+        'Stack-and-Share is configured for OSC (color) stacking but reference '
+        'frame "$referencePath" carries no FITS BAYERPAT, so its color pattern '
+        'is unknown. Use auto or mono mode.',
+      );
+    }
+    if (config.sensorMode == SensorMode.mono && hasPattern) {
+      throw StateError(
+        'Stack-and-Share is configured for mono stacking but reference frame '
+        '"$referencePath" is from a color sensor ($pattern), and the Darkroom '
+        'master build demosaics every color light. Use auto or OSC mode.',
+      );
+    }
   }
 
   /// A build that integrated no light, as the run's all-rejected failure, or

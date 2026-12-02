@@ -23,7 +23,13 @@ extension _StackFrameIo on StackAndShareService {
           : await _calibrationOf(frame, context);
       _ensureSameHost();
       final key = [
-        for (final kind in const ['dark', 'scaleDark', 'flat', 'bias'])
+        for (final kind in const [
+          'dark',
+          'scaleDark',
+          'darkTemperatureToleranceC',
+          'flat',
+          'bias',
+        ])
           '${calibration[kind]}',
       ].join('\u0000');
       calibrationOf[key] = calibration;
@@ -70,6 +76,8 @@ extension _StackFrameIo on StackAndShareService {
     return {
       if (darkAndBias.darkPath case final String dark) 'dark': dark,
       if (darkAndBias.scaleDark) 'scaleDark': true,
+      if (darkAndBias.darkPath != null)
+        'darkTemperatureToleranceC': context.tolerances.temperatureC,
       if (context.flatPath case final String flat) 'flat': flat,
       if (darkAndBias.biasPath case final String bias) 'bias': bias,
       'cosmeticCorrection': true,

@@ -210,7 +210,7 @@ class StackAndShareService {
       _ensureSameHost();
       final targetId = session?.targetId;
 
-      await _refuseUnresolvedColor(config, referencePath);
+      await _refuseContradictedSensorMode(config, referencePath);
       _ensureSameHost();
 
       if (config.applyCalibration) {

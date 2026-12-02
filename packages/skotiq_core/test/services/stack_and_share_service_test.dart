@@ -725,6 +725,8 @@ void main() {
           // A dark of the light's exposure holds its bias already.
           'calibration': {
             'dark': '/darks/60s.xisf',
+            'darkTemperatureToleranceC':
+                DarkLibraryMatchTolerances.defaults.temperatureC,
             'flat': flat.path,
             'cosmeticCorrection': true,
           },
@@ -819,7 +821,6 @@ void main() {
     });
 
     for (final (name, config) in [
-      ('mono stacking', const StackAndShareConfig(sensorMode: SensorMode.mono)),
       (
         'a Bayer pattern override',
         const StackAndShareConfig(bayerPatternOverride: 'RGGB'),
@@ -876,6 +877,53 @@ void main() {
             (e) => e.message,
             'message',
             contains('BAYERPAT'),
+          ),
+        ),
+      );
+      expect(build.requests, isEmpty);
+    });
+
+    test('mono on a mono reference builds', () async {
+      final build = _FakeBuild();
+      final c = container(
+        selector: _FakeSelector(_selection(followerCount: 1)),
+        build: build,
+      );
+
+      final result = await service(c).run(
+        sessionId: sessionId,
+        config: const StackAndShareConfig(
+          applyCalibration: false,
+          sensorMode: SensorMode.mono,
+        ),
+      );
+      expect(result.isColor, isFalse);
+      expect(build.requests, hasLength(1));
+    });
+
+    test('mono on a color reference is refused before any build', () async {
+      final build = _FakeBuild();
+      final c = container(
+        selector: _FakeSelector(_selection(followerCount: 1)),
+        build: build,
+      );
+
+      await expectLater(
+        service(
+          c,
+          readHeader: (_) async => FrameHeader({'BAYERPAT': 'RGGB'}),
+        ).run(
+          sessionId: sessionId,
+          config: const StackAndShareConfig(
+            applyCalibration: false,
+            sensorMode: SensorMode.mono,
+          ),
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('from a color sensor (RGGB)'),
           ),
         ),
       );
