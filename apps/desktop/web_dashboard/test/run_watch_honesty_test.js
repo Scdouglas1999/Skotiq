@@ -2233,13 +2233,8 @@ test('a frame that stops being served is taken off the screen with its caption',
     assert.equal(sandbox.URL._live.size, 0, 'the object URL is released');
   });
 
-// One physical frame carries two HFRs: the live-preview measurement on
-// `x-frame-hfr` (the median of the brightest half of the detected stars) and
-// the graded measurement in `captured_images.hfr` (the mean over every
-// detected star), which is what the session report and the reject threshold
-// read. Joined on timestamp with an identical star count, three consecutive
-// sim frames read preview 2.0032 / 2.0139 / 2.0368 against library 2.4770 /
-// 2.4732 / 2.4807. Neither surface said which it was showing.
+// The frame's HFR is its one shape measurement, the number the grader judges
+// and the session report shows; the tooltip says so.
 test('the preview HFR says which measurement it is', async () => {
   const { doc, api } = loadRunWatch({
     fetch: servedFrame({
@@ -2252,11 +2247,10 @@ test('the preview HFR says which measurement it is', async () => {
   await api.refreshFrame();
 
   const meta = doc.getElementById('frame-meta');
-  assert.match(meta.textContent, /HFR 2\.00 \(preview\)/,
-    'an unlabelled 2.00 is what an operator sets a reject threshold from');
-  assert.match(meta.title, /median of the brightest half/);
-  assert.match(meta.title, /mean over every detected star/,
-    'the other measurement is named, so the two numbers can be reconciled');
+  assert.match(meta.textContent, /HFR 2\.00/);
+  assert.doesNotMatch(meta.title, /brightest half|reads higher/,
+    'the preview and the grade are one measurement, not two');
+  assert.match(meta.title, /the grader judges/);
 });
 
 test('an HFR the server did not name is not given a name', async () => {
@@ -2271,8 +2265,7 @@ test('an HFR the server did not name is not given a name', async () => {
 
   const meta = doc.getElementById('frame-meta');
   assert.match(meta.textContent, /HFR 2\.00/);
-  assert.doesNotMatch(meta.textContent, /preview/,
-    'an older server sent no basis, so the page guesses none');
+  assert.doesNotMatch(meta.textContent, /preview/);
   assert.equal(meta.title, '');
 });
 

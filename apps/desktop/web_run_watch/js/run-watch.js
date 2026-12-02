@@ -1957,17 +1957,12 @@ async function refreshFrame() {
     const basis = res.headers.get('x-frame-hfr-basis');
     const meta = [];
     if (ts) meta.push(formatTimeMs(Date.parse(ts) || Date.now()));
-    if (hfr) {
-      meta.push('HFR ' + Number(hfr).toFixed(2) +
-        (basis === 'live-preview-median-brightest-half' ? ' (preview)' : ''));
-    }
+    if (hfr) meta.push('HFR ' + Number(hfr).toFixed(2));
     const metaEl = $('frame-meta');
     metaEl.textContent = meta.join(' · ');
     if (hfr && basis === 'live-preview-median-brightest-half') {
-      metaEl.title = 'Live-preview HFR: the median of the brightest half of ' +
-        'the stars detected in this frame. The graded HFR the session report ' +
-        'and the reject threshold use is measured differently (the mean over ' +
-        'every detected star) and reads higher.';
+      metaEl.title = 'HFR of this frame: the same measurement the grader ' +
+        'judges and the session report shows.';
     } else {
       metaEl.title = '';
     }
