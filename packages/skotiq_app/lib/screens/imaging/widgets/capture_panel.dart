@@ -101,6 +101,12 @@ class CapturePanel extends ConsumerWidget {
     // the camera's first option.
     final currentBinning = exposureSettings.binning;
     final binningOffered = binningOptions.contains(currentBinning);
+    // Only a connected camera whose own list has loaded can be said not to
+    // offer it; until then the list is the default one.
+    final cameraId = cameraState.deviceId;
+    final cameraOffersKnown = cameraId != null &&
+        cameraState.connectionState == DeviceConnectionState.connected &&
+        ref.watch(cameraCapabilitiesProvider(cameraId)).hasValue;
 
     // "252 GiB": the shared size format Tonight uses, split for the readout.
     // Selected as text: the free bytes change on every 10 s sample.
@@ -195,7 +201,7 @@ class CapturePanel extends ConsumerWidget {
               ),
             ),
           ),
-          if (!binningOffered)
+          if (!binningOffered && cameraOffersKnown)
             Padding(
               padding: const EdgeInsets.only(top: SkotiqTokens.spaceXs),
               child: Text(
