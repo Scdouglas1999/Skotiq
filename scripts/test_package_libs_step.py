@@ -1,6 +1,7 @@
 """`package_linux.sh libs --libraw ldconfig` on a fake bundle and a fake ldconfig."""
 
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -21,6 +22,7 @@ def _write_executable(path: Path, text: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
+@unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "a Linux packaging step")
 class LibrawFromLdconfigTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
