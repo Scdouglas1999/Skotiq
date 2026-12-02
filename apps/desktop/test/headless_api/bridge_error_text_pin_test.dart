@@ -31,6 +31,17 @@ const _variants = <String, bridge.SkotiqError>{
     deviceId: 'native:zwo:0',
     retryable: false,
   ),
+  'notConnectedWithDetail': bridge.SkotiqError(
+    kind: bridge.ErrorKind.notConnected,
+    message: 'Device not connected',
+    deviceId: 'sim_mount_1',
+    retryable: false,
+  ),
+  'notConnectedNoDevice': bridge.SkotiqError(
+    kind: bridge.ErrorKind.notConnected,
+    message: 'Simulator focuser is not connected. Call connect_device first.',
+    retryable: false,
+  ),
   'disconnected': bridge.SkotiqError(
     kind: bridge.ErrorKind.disconnected,
     message: 'cable pulled',

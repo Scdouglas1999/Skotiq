@@ -100,13 +100,16 @@ class ImagingException extends SkotiqException {
     required super.userMessage,
     super.isRecoverable = false,
     super.deviceId,
+    super.kind,
   }) : super(category: BackendErrorCategory.imaging, shouldReconnect: false);
 
-  /// Exposure canceled (not really an error)
-  factory ImagingException.cancelled() {
-    return const ImagingException(
+  /// The exposure was stopped on purpose.
+  factory ImagingException.cancelled({String? deviceId}) {
+    return ImagingException(
       message: 'Exposure cancelled',
       userMessage: 'Exposure was canceled',
+      deviceId: deviceId,
+      kind: SkotiqErrorKind.canceled,
     );
   }
 

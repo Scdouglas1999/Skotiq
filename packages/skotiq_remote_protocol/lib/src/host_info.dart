@@ -65,8 +65,8 @@ class LinkProblem {
       'No answer from $address. Check that the host computer is on, awake '
           'and on the same network as this device.',
     LinkProblemKind.refused =>
-      '$address answered, but Skotiq is not listening there. Start Skotiq '
-          'on the host with Remote access on, and check the port.',
+      '$address refused the connection. Start Skotiq on the host with '
+          'Remote access on, and check the port.',
     LinkProblemKind.wrongAddress =>
       _nameNotFound
           ? 'The name in $address could not be found. Check the address.'

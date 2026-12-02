@@ -200,6 +200,7 @@ mixin _DemoCameraOps on _DemoRigCore {
       run.done.completeError(
         SkotiqException(
           category: BackendErrorCategory.imaging,
+          kind: SkotiqErrorKind.canceled,
           message: 'Exposure cancelled',
           userMessage: 'Exposure cancelled',
           deviceId: camera.deviceId,

@@ -43,7 +43,7 @@
     "status": 409,
     "body": {
       "error": "device_error",
-      "message": "Device not connected: PHD2",
+      "message": "'PHD2' is not connected",
       "requestId": "test-request-id"
     }
   },
@@ -124,7 +124,7 @@
     "status": 409,
     "body": {
       "error": "device_error",
-      "message": "Device not connected: PHD2",
+      "message": "'PHD2' is not connected",
       "requestId": "test-request-id"
     }
   },

@@ -2,6 +2,7 @@
 // retrying an unreachable host, never retries a rejected token, and is never
 // sent into the first-run equipment wizard.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
@@ -159,6 +160,54 @@ void main() {
         tokenRejected: false,
       ),
       RemoteLaunchFailure.tokenRejected,
+    );
+  });
+
+  test('a failed connect is read by its type and kind, not its words', () {
+    RemoteLaunchFailure read(Object error) =>
+        classifyRemoteLaunchFailure(error, tokenRejected: false);
+    expect(
+      read(const SocketException('Connection refused')),
+      RemoteLaunchFailure.unreachable,
+    );
+    expect(
+      read(TimeoutException('no answer')),
+      RemoteLaunchFailure.unreachable,
+    );
+    // The backend's own connect that did not complete, whatever it says.
+    expect(
+      read(
+        const SkotiqError(
+          category: BackendErrorCategory.connection,
+          message: 'The link to the host did not come up',
+          isRecoverable: true,
+        ),
+      ),
+      RemoteLaunchFailure.unreachable,
+    );
+    expect(
+      read(
+        const SkotiqError(
+          category: BackendErrorCategory.timeout,
+          message: 'No answer from the host',
+          isRecoverable: true,
+        ),
+      ),
+      RemoteLaunchFailure.unreachable,
+    );
+    expect(
+      read(
+        const ServerIdentityMismatchError(
+          message: 'Server identity mismatch',
+          expectedFingerprint: 'aa',
+          actualFingerprint: 'bb',
+        ),
+      ),
+      RemoteLaunchFailure.refused,
+    );
+    expect(
+      read(StateError('the request timed out')),
+      RemoteLaunchFailure.refused,
     );
   });
 

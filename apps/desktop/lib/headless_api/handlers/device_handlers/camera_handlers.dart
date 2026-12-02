@@ -266,19 +266,15 @@ extension CameraDeviceHandlers on DeviceHandlers {
         height: height,
       );
     } catch (error, stackTrace) {
-      final message = error.toString();
-      final isBridgeCancellation =
-          error is bridge_error.SkotiqError &&
-          switch (error.kind) {
-            bridge_error.ErrorKind.exposureCancelled ||
-            bridge_error.ErrorKind.cancelled => true,
-            bridge_error.ErrorKind.operationFailed =>
-              error.message.trim() == 'Exposure cancelled',
-            _ => false,
-          };
-      if (isBridgeCancellation ||
-          message == 'Exposure cancelled' ||
-          message.endsWith(': Exposure cancelled')) {
+      final canceled = switch (error) {
+        bridge_error.SkotiqError(:final kind) =>
+          kind == bridge_error.ErrorKind.exposureCancelled ||
+              kind == bridge_error.ErrorKind.cancelled,
+        SkotiqError(:final kind) => kind == SkotiqErrorKind.canceled,
+        ServerError(:final code) => code == 'exposure_cancelled',
+        _ => false,
+      };
+      if (canceled) {
         throw HandlerFailure(
           code: 'exposure_cancelled',
           message: 'Exposure cancelled',
@@ -626,7 +622,7 @@ extension CameraDeviceHandlers on DeviceHandlers {
       final message = switch (e.kind) {
         bridge_error.ErrorKind.operationFailed => e.message,
         bridge_error.ErrorKind.notSupported =>
-          'Live view is not supported for ${e.deviceId ?? ''} (${e.message})',
+          'Live view is not supported for $deviceId (${e.message})',
         _ => 'Live view capture failed',
       };
       _logInfo('live-view unavailable for $deviceId: $message');

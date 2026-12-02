@@ -16,30 +16,30 @@
 > halt: ok ()
 > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, can_halt: true, can_reverse: true }
 # no travel
-> travel: err SkotiqError { kind: NotSupported, message: "the simulated focuser has no travel set", device_id: Some(""), retryable: false } run=Unsupported
-> capabilities: err SkotiqError { kind: NotSupported, message: "the simulated focuser has no travel set", device_id: Some(""), retryable: false }
+> travel: err SkotiqError { kind: NotSupported, message: "the simulated focuser has no travel set", device_id: None, retryable: false } run=Unsupported
+> capabilities: err SkotiqError { kind: NotSupported, message: "the simulated focuser has no travel set", device_id: None, retryable: false }
 # never connected
 > heartbeat: ok false
 > identity: None
-> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> is_moving: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> is_absolute: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> temperature: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> travel: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> is_moving: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> is_absolute: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> temperature: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> travel: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
 > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, can_halt: true, can_reverse: true }
-> move_to: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> move_by: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> move_to back: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> halt: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> move_to: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> move_by: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> move_to back: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> halt: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
 > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, can_halt: true, can_reverse: true }
 # disconnected
 > disconnect: ok ()
 > heartbeat: ok false
-> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
-> move_to: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
+> move_to: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: None, retryable: false } run=NotConnected
 > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, can_halt: true, can_reverse: true }
 # faults
 focuser.move first > move_to: err SkotiqError { kind: OperationFailed, message: "injected focuser.move", device_id: None, retryable: true } run=Failed

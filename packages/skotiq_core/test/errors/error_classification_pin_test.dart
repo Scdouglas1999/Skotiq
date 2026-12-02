@@ -258,7 +258,7 @@ void main() {
       });
     }
 
-    test('a device card reads their type by kind, recovery by text', () {
+    test('a device card reads their type and recovery by kind', () {
       final notConnected = DeviceError.fromException(
         const ConnectionException(
           message: 'Not connected to server.',
@@ -292,7 +292,7 @@ void main() {
       expect(busy.deviceId, 'cam');
       expect(busy.recoverable, isTrue);
 
-      // Not recoverable by its own flag, recoverable as its text reads.
+      // Recoverable as its own flag says, whatever its text reads.
       final saveFailed = DeviceError.fromException(
         const ImagingException(
           message: 'Failed to write FITS',
@@ -300,7 +300,7 @@ void main() {
         ),
       );
       expect(saveFailed.type, DeviceErrorType.driverError);
-      expect(saveFailed.recoverable, isTrue);
+      expect(saveFailed.recoverable, isFalse);
 
       final notFound = DeviceError.fromException(
         ConnectionException.notFound('cam'),
@@ -339,7 +339,7 @@ void main() {
         ),
         domain: ErrorDomain.device,
       );
-      expect(text.message, 'Device not connected: cam');
+      expect(text.message, "'cam' is not connected");
       expect(text.suggestion, 'Reconnect the device, then try again.');
       expect(text.isRecoverable, isFalse);
     });

@@ -383,4 +383,15 @@ void main() {
     }
     expect(userFacingError(refused), userFacingError(failed));
   });
+
+  test('a run held by a manual action is refused in one set of words', () {
+    expect(
+      runHeldByActionText,
+      'A manual action holds the run paused until it finishes.',
+    );
+    expect(
+      runHeldByActionRefusal('resume'),
+      'Cannot resume: a manual action holds the run paused until it finishes.',
+    );
+  });
 }

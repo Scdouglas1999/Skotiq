@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
-import 'package:skotiq_core/errors.dart' show DeviceConnectException;
+import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -23,6 +23,11 @@ import 'handler_test_helpers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
 
 class _CancelledExposureBackend implements DeviceBackend {
+  _CancelledExposureBackend(this.abort);
+
+  /// What the backend's expose fails with.
+  final Object abort;
+
   @override
   Future<void> cameraStartExposure({
     required String deviceId,
@@ -37,13 +42,7 @@ class _CancelledExposureBackend implements DeviceBackend {
     int? width,
     int? height,
   }) async {
-    // This is the exact wrapper emitted by the live NetworkBackend after the
-    // native camera reports an operator abort.
-    throw const bridge.SkotiqError(
-      kind: bridge.ErrorKind.operationFailed,
-      message: 'Exposure cancelled',
-      retryable: true,
-    );
+    throw abort;
   }
 
   @override
@@ -385,7 +384,7 @@ void main() {
             loggingServiceProvider.overrideWithValue(logger),
             databaseProvider.overrideWithValue(db),
             deviceBackendProvider.overrideWithValue(
-              _CancelledExposureBackend(),
+              _CancelledExposureBackend(StateError('not reached')),
             ),
             isFlipInProgressProvider.overrideWithValue(true),
           ],
@@ -412,16 +411,60 @@ void main() {
       },
     );
 
-    test(
-      'camera expose maps an operator abort to a structured conflict',
-      () async {
+    // An abort is read by its kind: the native one, the demo rig's and a
+    // linked host's reply. A failure that only says the words is not one.
+    final aborts = <String, (Object, int)>{
+      'native exposure cancel': (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.exposureCancelled,
+          message: '',
+          retryable: false,
+        ),
+        HttpStatus.conflict,
+      ),
+      'native cancel': (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.cancelled,
+          message: '',
+          retryable: false,
+        ),
+        HttpStatus.conflict,
+      ),
+      'demo rig cancel': (
+        const SkotiqException(
+          category: BackendErrorCategory.imaging,
+          kind: SkotiqErrorKind.canceled,
+          message: 'Exposure cancelled',
+          userMessage: 'Exposure cancelled',
+        ),
+        HttpStatus.conflict,
+      ),
+      'linked host cancel': (
+        const ServerError(
+          code: 'exposure_cancelled',
+          message: 'Exposure cancelled',
+          httpStatus: HttpStatus.conflict,
+        ),
+        HttpStatus.conflict,
+      ),
+      'a failure worded as a cancel': (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.operationFailed,
+          message: 'Exposure cancelled',
+          retryable: true,
+        ),
+        HttpStatus.internalServerError,
+      ),
+    };
+    for (final MapEntry(key: name, value: (abort, status)) in aborts.entries) {
+      test('camera expose reads an abort by its kind: $name', () async {
         container.dispose();
         container = ProviderContainer(
           overrides: [
             loggingServiceProvider.overrideWithValue(logger),
             databaseProvider.overrideWithValue(db),
             deviceBackendProvider.overrideWithValue(
-              _CancelledExposureBackend(),
+              _CancelledExposureBackend(abort),
             ),
           ],
         );
@@ -440,12 +483,13 @@ void main() {
           ),
         );
 
-        expect(response.statusCode, HttpStatus.conflict);
+        expect(response.statusCode, status);
+        if (status != HttpStatus.conflict) return;
         final body = jsonDecode(await response.readAsString()) as Map;
         expect(body['error'], 'exposure_cancelled');
         expect(body['message'], 'Exposure cancelled');
-      },
-    );
+      });
+    }
 
     // A device the driver registry still holds must ALWAYS be releasable.
     // Gating on the equipment state notifier alone is not enough: it mirrors

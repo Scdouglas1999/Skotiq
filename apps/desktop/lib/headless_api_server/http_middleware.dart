@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shelf/shelf.dart';
+import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
@@ -134,18 +135,12 @@ Response _internalError(
   });
 }
 
-/// Produce a short, single-line message from an arbitrary thrown object for the
-/// generic-500 wire body. Strips the `Exception:`/`StateError:` prefixes, keeps
-/// only the first line (so a multi-line message can't smuggle a stack trace),
-/// and caps the length.
+/// A short, single-line message from an arbitrary thrown object for the
+/// generic-500 wire body: the error's own sentence ([userFacingError], never
+/// its class name or a code), its first line only (so a multi-line message
+/// can't smuggle a stack trace), capped in length.
 String _sanitizeErrorDetail(Object e) {
-  var msg = e.toString().trim();
-  for (final prefix in const ['Exception: ', 'StateError: ', 'Bad state: ']) {
-    if (msg.startsWith(prefix)) {
-      msg = msg.substring(prefix.length).trim();
-    }
-  }
-  final firstLine = msg.split('\n').first.trim();
+  final firstLine = userFacingError(e).split('\n').first.trim();
   const maxLen = 300;
   return firstLine.length > maxLen
       ? '${firstLine.substring(0, maxLen)}…'

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/handlers/device_discovery_handlers.dart';
@@ -39,6 +40,36 @@ Request _get(String path) => Request('GET', Uri.parse('http://localhost$path'));
 /// translation: a native error keeps the status its kind maps to, and every
 /// failure carries the request id.
 void main() {
+  test(
+    'a core error reaching the generic 500 answers its own sentence',
+    () async {
+      final goals = _Goals();
+      when(goals.listAll).thenThrow(
+        const ConnectionException(
+          message: 'Not connected: mount',
+          userMessage: 'The mount is not connected',
+        ),
+      );
+      final container = createHeadlessTestContainer(
+        overrides: [integrationGoalServiceProvider.overrideWithValue(goals)],
+      );
+      addTearDown(container.dispose);
+
+      final reply = await _answer(
+        PlanningDataHandlers(
+          container,
+        ).handleGetIntegrationGoals(_get('/api/goals')),
+      );
+
+      expect(reply.status, 500);
+      expect(reply.body, {
+        'error': 'internal_error',
+        'message': 'The mount is not connected',
+        'requestId': 'test-request',
+      });
+    },
+  );
+
   test(
     'a native timeout reading goals answers 504 with the request id',
     () async {
