@@ -71,7 +71,7 @@ final captureFolderReadinessProvider = Provider<CaptureFolderReadiness?>((ref) {
   );
 });
 
-Stream<T> _cancellablePollStream<T>({
+Stream<T> _cancelablePollStream<T>({
   required Ref ref,
   required Duration interval,
   required Future<T> Function() sample,
@@ -185,7 +185,7 @@ final _captureDiskSamplesProvider =
         return controller.stream;
       },
       linked: (_, host) =>
-          (ref) => _cancellablePollStream<DiskSpaceInfo?>(
+          (ref) => _cancelablePollStream<DiskSpaceInfo?>(
             ref: ref,
             interval: const Duration(seconds: 10),
             sample: host.files.getHostCaptureDiskSpace,

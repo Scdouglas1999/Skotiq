@@ -564,7 +564,7 @@ class _AutoBuildOptionsDialogState extends State<AutoBuildOptionsDialog> {
                     value: int.tryParse(_gain.text.trim()),
                     onChanged: (v) => setState(() => _gain.text = '$v'),
                     unsetHint: 'Camera default',
-                    labelled: true,
+                    labeled: true,
                     gainField: (_) =>
                         _number('Gain', _gain, optional: true, integer: true),
                   );

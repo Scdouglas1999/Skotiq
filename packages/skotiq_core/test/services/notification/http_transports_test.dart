@@ -187,7 +187,7 @@ void main() {
       expect(decoded['username'], 'SkotiqBot');
       expect((decoded['embeds'] as List).first['title'], 'Boom');
       expect((decoded['embeds'] as List).first['description'], 'Reason');
-      // Sequence-failed should colour red:
+      // Sequence-failed should color red:
       expect((decoded['embeds'] as List).first['color'], 0xEF4444);
       await t.dispose();
     });

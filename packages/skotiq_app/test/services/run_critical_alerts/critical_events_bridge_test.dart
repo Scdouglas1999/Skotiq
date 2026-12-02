@@ -6,7 +6,7 @@
 //   * Enqueues one `PushNotification` (mobile push, gated by
 //     `pushCriticalAlerts`), on a host only
 //
-// Also pins the cooldown behaviour so a storm of critical events doesn't
+// Also pins the cooldown behavior so a storm of critical events doesn't
 // trigger the system bell more than once per 5 seconds, and confirms
 // `effectiveHorizonDeg` flows into the planetarium-side provider so the
 // altitude card and dashboard agree on time-to-set.

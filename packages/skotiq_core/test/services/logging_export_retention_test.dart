@@ -77,7 +77,7 @@ void main() {
 
     final service = buildService();
     // Named rather than counted, because the service writes a third file into
-    // this directory the moment it initialises: its own daily-rolling
+    // this directory the moment it initializes: its own daily-rolling
     // `skotiq-dart.log.<day>`, which is where every Dart entry now lands.
     // A count assertion would read that arrival as a regression.
     String leafOf(String path) => path.split(Platform.pathSeparator).last;

@@ -84,7 +84,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
   /// at 816 px (a 1600 px window with the rail expanded and both side panels
   /// open) the labels and the summary cannot both fit, and the summary is the
   /// one carrying facts.
-  static const double _labelledToolbarWidth = 900.0;
+  static const double _labeledToolbarWidth = 900.0;
 
   /// The narrowest canvas that can afford anything but the name and the menu.
   static const double _narrowBarWidth = 400.0;
@@ -114,12 +114,12 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
   /// What the labeled Timeline / Map pair costs, measured at 1600 px
   /// (148.8 + 2 + 83.3 = 234.1) and rounded up, because a pressed toggle is
   /// `secondary` and carries a border the idle one does not.
-  static const double _labelledToggleGroupWidth = 260.0;
+  static const double _labeledToggleGroupWidth = 260.0;
 
   /// What the labeled density switch adds to the same group: three
   /// `buttonSm` segment labels ("Comfortable" is the long word) with the
   /// control's own segment padding and gaps, plus the item gap separating it
-  /// from the Map button. Measured like [_labelledToggleGroupWidth] and
+  /// from the Map button. Measured like [_labeledToggleGroupWidth] and
   /// rounded up.
   static const double _densityControlWidth = 244.0;
 
@@ -759,8 +759,8 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
           final toggledToolbarWidth = _toolbarWidth(9, 3, glyphExtent);
           // Labeled, the middle group is two worded buttons and the
           // segmented density control.
-          final labelledToolbarWidth = _toolbarWidth(4, 3, glyphExtent) +
-              _labelledToggleGroupWidth +
+          final labeledToolbarWidth = _toolbarWidth(4, 3, glyphExtent) +
+              _labeledToggleGroupWidth +
               _densityControlWidth;
 
           final touch = SkotiqTouchTarget.isTouch(context);
@@ -786,10 +786,10 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
           // "Map" are ~90 px wider than their glyphs, and at 570 px even the
           // glyphs are 32 px too many. Nothing loses its name at either step:
           // the glyphs keep the tooltips and the menu entries keep the words.
-          final labelledToggles = !isNarrowRow &&
+          final labeledToggles = !isNarrowRow &&
               constraints.maxWidth >=
-                  math.max(_labelledToolbarWidth,
-                      _barWidthFor(labelledToolbarWidth));
+                  math.max(
+                      _labeledToolbarWidth, _barWidthFor(labeledToolbarWidth));
           final inlineToggles = !isNarrowRow &&
               constraints.maxWidth >=
                   math.max(
@@ -837,7 +837,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
 
           List<Widget> viewToggles() {
             if (!inlineToggles) return const <Widget>[];
-            if (labelledToggles) {
+            if (labeledToggles) {
               return <Widget>[
                 // Labeled, with the on-state carried by the button's own
                 // variant rather than a color of its own: a pressed toggle is
@@ -1022,8 +1022,8 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                       constraints.maxWidth * _nameWidthFraction,
                       constraints.maxWidth -
                           _leadingCost -
-                          (labelledToggles
-                              ? labelledToolbarWidth
+                          (labeledToggles
+                              ? labeledToolbarWidth
                               : inlineToggles
                                   ? toggledToolbarWidth
                                   : barToolbarWidth),

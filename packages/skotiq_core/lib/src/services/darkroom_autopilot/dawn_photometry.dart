@@ -94,9 +94,9 @@ class DawnPhotometryResolver {
     }
 
     final radiusDeg = wcs.coneSearchRadiusDegrees;
-    final centre = GnomonicProjection(wcs).imageCentre;
+    final center = GnomonicProjection(wcs).imageCenter;
     final found = await _coneSearch(
-      CelestialCoordinate(ra: centre.raDegrees / 15.0, dec: centre.decDegrees),
+      CelestialCoordinate(ra: center.raDegrees / 15.0, dec: center.decDegrees),
       radiusDeg,
       maxMagnitude: magnitudeLimit,
     );

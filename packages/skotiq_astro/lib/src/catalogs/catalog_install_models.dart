@@ -109,7 +109,7 @@ class DownloadProgress {
   final bool isComplete;
 
   /// The user canceled: terminal, but not an error.
-  final bool cancelled;
+  final bool canceled;
   final String? error;
 
   const DownloadProgress({
@@ -119,14 +119,14 @@ class DownloadProgress {
     required this.totalBytes,
     required this.status,
     this.isComplete = false,
-    this.cancelled = false,
+    this.canceled = false,
     this.error,
   });
 
   String get catalogName => catalog.displayName;
 
   /// Success, cancellation or failure: the install is no longer in flight.
-  bool get isTerminal => isComplete || cancelled || error != null;
+  bool get isTerminal => isComplete || canceled || error != null;
 
   const DownloadProgress.starting(this.catalog)
     : progress = 0,
@@ -134,7 +134,7 @@ class DownloadProgress {
       totalBytes = 0,
       status = 'Starting download...',
       isComplete = false,
-      cancelled = false,
+      canceled = false,
       error = null;
 
   const DownloadProgress.complete(this.catalog, int bytes)
@@ -143,16 +143,16 @@ class DownloadProgress {
       totalBytes = bytes,
       status = 'Complete',
       isComplete = true,
-      cancelled = false,
+      canceled = false,
       error = null;
 
-  const DownloadProgress.cancelled(this.catalog)
+  const DownloadProgress.canceled(this.catalog)
     : progress = 0,
       bytesReceived = 0,
       totalBytes = 0,
       status = 'Canceled',
       isComplete = false,
-      cancelled = true,
+      canceled = true,
       error = null;
 
   const DownloadProgress.failed(this.catalog, String this.error)
@@ -161,7 +161,7 @@ class DownloadProgress {
       totalBytes = 0,
       status = 'Error',
       isComplete = false,
-      cancelled = false;
+      canceled = false;
 }
 
 /// Outcome of a successful install.
@@ -294,8 +294,8 @@ class CatalogEvent {
 }
 
 /// The caller's cancellation token fired during an install.
-class CatalogCancelled implements Exception {
-  const CatalogCancelled();
+class CatalogCanceled implements Exception {
+  const CatalogCanceled();
   @override
   String toString() => 'Download canceled';
 }

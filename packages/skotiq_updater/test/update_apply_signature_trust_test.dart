@@ -107,10 +107,10 @@ void main() {
     applicationSupportDirectoryProvider: appSupportDir,
   );
 
-  /// Materialise a staging tree on disk exactly as the download / LAN update-push
+  /// Materialize a staging tree on disk exactly as the download / LAN update-push
   /// paths do: extracted/<files>, manifest.json, staged_verified.marker
   /// (= sha256(manifest)), and ready.json. The marker is always written to
-  /// match [markerManifest], modelling an attacker who recomputes it.
+  /// match [markerManifest], modeling an attacker who recomputes it.
   Future<Directory> stageTree({
     required UpdateManifest markerManifest,
     required String fileName,

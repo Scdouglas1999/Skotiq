@@ -154,7 +154,7 @@ void main() {
       verification.complete(
         const PlateSolverInfo(
           path: '/old-host/astap',
-          flavour: 'ASTAP',
+          flavor: 'ASTAP',
           versionLine: 'old host',
         ),
       );

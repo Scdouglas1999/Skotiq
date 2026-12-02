@@ -354,19 +354,19 @@ void main() {
   });
 
   // Pressing Stop must not be reported as a failure: a report titled "Stopped
-  // (resumable)" carrying a red "Errors - Sequence cancelled" section beside
+  // (resumable)" carrying a red "Errors - Sequence canceled" section beside
   // that title states a critical fault for a deliberate user action.
   testWidgets('a run the operator stopped has no Errors section',
       (tester) async {
     await _pump(
       tester,
       _fakeReport(
-          status: 'paused-stopped', errors: const ['Sequence cancelled']),
+          status: 'paused-stopped', errors: const ['Sequence canceled']),
     );
 
     expect(find.textContaining('Stopped (resumable)'), findsOneWidget);
     expect(find.text('Errors'), findsNothing);
-    expect(find.text('Sequence cancelled'), findsNothing);
+    expect(find.text('Sequence canceled'), findsNothing);
     expect(
       find.textContaining('You stopped this run'),
       findsOneWidget,
@@ -380,29 +380,29 @@ void main() {
       tester,
       _fakeReport(
         status: 'paused-stopped',
-        errors: const ['Sequence cancelled', 'Focuser lost communication'],
+        errors: const ['Sequence canceled', 'Focuser lost communication'],
       ),
     );
 
     expect(find.text('Errors'), findsOneWidget);
     expect(find.text('Focuser lost communication'), findsOneWidget);
-    expect(find.text('Sequence cancelled'), findsNothing);
+    expect(find.text('Sequence canceled'), findsNothing);
   });
 
   testWidgets('a run that failed on its own keeps every error message',
       (tester) async {
     await _pump(
       tester,
-      _fakeReport(status: 'failed', errors: const ['Sequence cancelled']),
+      _fakeReport(status: 'failed', errors: const ['Sequence canceled']),
     );
 
     // No cause was chosen for this run, so the list keeps its own heading.
     expect(find.text('Errors'), findsOneWidget);
-    expect(find.text('Sequence cancelled'), findsOneWidget);
+    expect(find.text('Sequence canceled'), findsOneWidget);
   });
 
   // Reading the Errors list top-down is how the owner came to believe a
-  // cancelled filter change had ended his night. The cause goes above it.
+  // canceled filter change had ended his night. The cause goes above it.
   group('a failed run leads with why it ended', () {
     const rejectStorm =
         'Image grading: 3 consecutive rejects (limit 3). Sequence paused for '
@@ -417,7 +417,7 @@ void main() {
           rejectFolder: r'C:\Images\NGC7380\Reject',
           errors: const [
             rejectStorm,
-            'Change Filter failed: Operation cancelled',
+            'Change Filter failed: Operation canceled',
           ],
         ),
       );
@@ -453,8 +453,8 @@ void main() {
         tester,
         _fakeReport(
           status: 'stopped',
-          terminalCause: 'Change Filter failed: Operation cancelled',
-          errors: const ['Sequence cancelled'],
+          terminalCause: 'Change Filter failed: Operation canceled',
+          errors: const ['Sequence canceled'],
         ),
       );
 

@@ -5,6 +5,6 @@ import '../services/mount_home_watcher.dart';
 /// shrink the motion window and poll cadence; production keeps the defaults.
 final mountHomeWatcherFactoryProvider = Provider<MountHomeWatcherFactory>(
   (ref) =>
-      ({required readStatus, isCancelled}) =>
-          MountHomeWatcher(readStatus: readStatus, isCancelled: isCancelled),
+      ({required readStatus, isCanceled}) =>
+          MountHomeWatcher(readStatus: readStatus, isCanceled: isCanceled),
 );

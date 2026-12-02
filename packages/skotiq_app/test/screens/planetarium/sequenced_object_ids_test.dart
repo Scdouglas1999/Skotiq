@@ -95,7 +95,7 @@ void main() {
     await tester.pump();
     expect(find.text("In tonight's sequence"), findsNothing);
 
-    // Queue it as a mosaic panel: the badge must still recognise the parent
+    // Queue it as a mosaic panel: the badge must still recognize the parent
     // object, matched through its Messier designation.
     final sequencer = container.read(currentSequenceProvider.notifier);
     sequencer.createSequence(name: 'tonight');

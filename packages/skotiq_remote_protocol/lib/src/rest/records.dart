@@ -180,8 +180,8 @@ class CatalogDownloadRequest {
 
 /// `DarkroomDeliveryApi.acknowledgeDelivery`: peer [peerId] holds artifact
 /// [artifactId] with [checksum].
-class DeliveryAcknowledgement {
-  const DeliveryAcknowledgement({
+class DeliveryAcknowledgment {
+  const DeliveryAcknowledgment({
     required this.peerId,
     required this.artifactId,
     required this.checksum,
@@ -197,8 +197,8 @@ class DeliveryAcknowledgement {
     'checksum': checksum,
   };
 
-  factory DeliveryAcknowledgement.fromBody(RequestBody body) =>
-      DeliveryAcknowledgement(
+  factory DeliveryAcknowledgment.fromBody(RequestBody body) =>
+      DeliveryAcknowledgment(
         peerId: body.requireString('peerId'),
         artifactId: body.requireString('artifactId'),
         checksum: body.requireString('checksum'),

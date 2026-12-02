@@ -1,6 +1,6 @@
 // Everything on the sky chart shares ONE equinox.
 //
-// The star and DSO catalogues are J2000. The planetary theory (VSOP87D), the
+// The star and DSO catalogs are J2000. The planetary theory (VSOP87D), the
 // Sun and the Moon are theories of DATE, so output that reaches the chart
 // unconverted draws the 2026 solar-system bodies ~22 arcmin (about two thirds
 // of a Moon diameter) from the star background they are read against — Jupiter
@@ -121,7 +121,7 @@ void main() {
       final container = pinnedAt(_instant);
       addTearDown(container.dispose);
 
-      // The provider quantises to the minute, and _instant is minute-aligned.
+      // The provider quantizes to the minute, and _instant is minute-aligned.
       final (ra, dec) = container.read(sunPositionProvider);
       final (ofDateRa, ofDateDec) = AstronomyCalculations.sunPosition(_instant);
 

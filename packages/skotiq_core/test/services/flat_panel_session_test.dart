@@ -159,7 +159,7 @@ void main() {
     final panel = _FakePanel();
     final session = _session(panel);
 
-    await session.prepare(cancelled: () => true);
+    await session.prepare(canceled: () => true);
     await session.finish(leaveCoverClosed: false);
 
     expect(panel.commands, isEmpty);

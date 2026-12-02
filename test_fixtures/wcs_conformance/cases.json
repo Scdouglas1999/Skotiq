@@ -46,7 +46,7 @@
     },
     {
       "id": "astap_crlf_delimited",
-      "why": "The same header written one padded card per line with CRLF terminators. Must parse to byte-identical results as astap_card_stream: the card splitter honours newlines first and only splits segments longer than one card.",
+      "why": "The same header written one padded card per line with CRLF terminators. Must parse to byte-identical results as astap_card_stream: the card splitter honors newlines first and only splits segments longer than one card.",
       "file": "cases/astap_crlf_delimited.wcs",
       "cards": {
         "count": 20,
@@ -245,7 +245,7 @@
     },
     {
       "id": "nan_crval1",
-      "why": "Edge case the fixture exists to document rather than to bless: the literal 'NaN' is accepted by Rust f64::from_str AND by Dart double.tryParse, so a WCS carrying it produces a solve both parsers report as SUCCESSFUL with a NaN position. Pinned as current behaviour on both sides; see README 'Known hazards'.",
+      "why": "Edge case the fixture exists to document rather than to bless: the literal 'NaN' is accepted by Rust f64::from_str AND by Dart double.tryParse, so a WCS carrying it produces a solve both parsers report as SUCCESSFUL with a NaN position. Pinned as current behavior on both sides; see README 'Known hazards'.",
       "file": "cases/nan_crval1.wcs",
       "cards": {
         "count": 8,

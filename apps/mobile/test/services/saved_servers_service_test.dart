@@ -378,7 +378,7 @@ void main() {
       expect(current?.authToken, 'token-b');
     });
 
-    test('the last rig reached over its tailnet address is dialled there, '
+    test('the last rig reached over its tailnet address is dialed there, '
         'with the row\'s token', () async {
       final service = SavedServersService(random: fixedRandom());
       final row = await service.add(

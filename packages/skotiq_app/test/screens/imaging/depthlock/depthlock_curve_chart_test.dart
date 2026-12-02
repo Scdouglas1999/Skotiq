@@ -116,7 +116,7 @@ void main() {
     );
 
     expect(backend.curveCalls, 1);
-    // Two series and the threshold are all named — identity is never colour
+    // Two series and the threshold are all named — identity is never color
     // alone.
     expect(find.text('Conservative S/N'), findsOneWidget);
     expect(find.text('Raw S/N'), findsOneWidget);

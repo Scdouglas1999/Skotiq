@@ -100,7 +100,7 @@ typedef SkyCatalogInstaller =
     Future<Object?> Function(
       SkyCatalog catalog, {
       void Function(DownloadProgress)? onProgress,
-      Future<bool> Function()? isCancelled,
+      Future<bool> Function()? isCanceled,
     });
 
 enum SkyCatalogInstallPhase { idle, running, failed, done }
@@ -154,7 +154,7 @@ class SkyCatalogInstallNotifier extends StateNotifier<SkyCatalogInstallState> {
       for (var i = 0; i < catalogs.length; i++) {
         await _install(
           catalogs[i],
-          isCancelled: () async => _cancelRequested,
+          isCanceled: () async => _cancelRequested,
           onProgress: (p) {
             if (!mounted || p.isTerminal) return;
             state = SkyCatalogInstallState(
@@ -171,7 +171,7 @@ class SkyCatalogInstallNotifier extends StateNotifier<SkyCatalogInstallState> {
           progress: 1,
         );
       }
-    } on CatalogCancelled {
+    } on CatalogCanceled {
       if (mounted) state = const SkyCatalogInstallState();
     } catch (error) {
       if (mounted) {

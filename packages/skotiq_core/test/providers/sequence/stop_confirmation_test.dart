@@ -74,7 +74,7 @@ void main() {
     await confirmer(
       readNativeState: () async {
         polls++;
-        return polls < 2 ? 'running' : 'cancelled';
+        return polls < 2 ? 'running' : 'canceled';
       },
       infoLog: infoLog,
     ).awaitTermination(target, Completer<void>());

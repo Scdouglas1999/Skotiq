@@ -169,15 +169,15 @@ void main() {
       () => dao.releaseForOrderlyStop(3),
     );
     await pins(
-      'markCancelled 3 reason',
-      () => dao.markCancelled(3, reason: 'operator', now: pinT(35)),
+      'markCanceled 3 reason',
+      () => dao.markCanceled(3, reason: 'operator', now: pinT(35)),
     );
     await pins('markRunning 4', () => dao.markRunning(4, now: pinT(36)));
     await pins(
       'markDone 4 note',
       () => dao.markDone(4, note: 'all done', now: pinT(37)),
     );
-    await pins('markCancelled done', () => dao.markCancelled(4));
+    await pins('markCanceled done', () => dao.markCanceled(4));
     await pins.dump(db, 'darkroom_jobs', 'after transitions');
 
     await pins(

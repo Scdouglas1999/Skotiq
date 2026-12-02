@@ -159,7 +159,7 @@ void main() {
           // Incompatible-version is a terminal failure mode now,
           // surfaced as `error` rather than the legacy `disconnected`.
           // We wait for either so this test asserts the documented
-          // behaviour (server rejected the upgrade) regardless of which
+          // behavior (server rejected the upgrade) regardless of which
           // terminal state the backend picked.
           await backend.connectionStateStream
               .firstWhere(

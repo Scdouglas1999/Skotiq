@@ -237,8 +237,8 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour = isReference ? colors.primary : colors.surfaceAlt;
-    final textColour = isReference ? colors.background : colors.textPrimary;
+    final color = isReference ? colors.primary : colors.surfaceAlt;
+    final textColor = isReference ? colors.background : colors.textPrimary;
     final sign = offset > 0 ? '+' : '';
     final valueText = isReference ? 'reference' : '$sign$offset steps';
     // The tap lived on a bare gesture wrapper, which publishes an action
@@ -253,7 +253,7 @@ class _FilterChip extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: colour,
+              color: color,
               border: Border.all(
                 color: isReference ? colors.primary : colors.border,
               ),
@@ -267,7 +267,7 @@ class _FilterChip extends StatelessWidget {
                   style: TextStyle(
                     fontSize: SkotiqTypography.fontSize12,
                     fontWeight: FontWeight.w600,
-                    color: textColour,
+                    color: textColor,
                   ),
                 ),
                 const SizedBox(width: 6),

@@ -255,7 +255,7 @@ class MobileEventNotifier {
   /// job lifecycle events. A long-running operation registered
   /// in `JobManager` emits five event types in this category:
   ///
-  ///   JobStarted | JobProgress | JobCompleted | JobFailed | JobCancelled
+  ///   JobStarted | JobProgress | JobCompleted | JobFailed | JobCanceled
   ///
   /// Only `JobFailed` warrants a notification. The other four are noise on
   /// a mobile companion:
@@ -267,11 +267,11 @@ class MobileEventNotifier {
   ///     queue. The downstream event the operator actually cares about
   ///     (e.g. TargetCompleted, sequencer state changes) is already
   ///     covered by the category alerts.
-  ///   * JobCancelled — the user themselves almost always triggered the
+  ///   * JobCanceled — the user themselves almost always triggered the
   ///     cancel, so they already know.
   Future<void> _handleJob(SkotiqEvent event) async {
     if (event.eventType != 'JobFailed') {
-      // Drop JobStarted/JobProgress/JobCompleted/JobCancelled entirely.
+      // Drop JobStarted/JobProgress/JobCompleted/JobCanceled entirely.
       // No log spam: these are normal and we explicitly chose not to
       // surface them.
       return;

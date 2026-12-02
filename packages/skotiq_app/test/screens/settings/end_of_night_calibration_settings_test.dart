@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
     final report = await run;
-    expect(report.phase, EonPhase.cancelled);
+    expect(report.phase, EonPhase.canceled);
     expect(find.text('Calibration: Stopped'), findsOneWidget);
   });
 }

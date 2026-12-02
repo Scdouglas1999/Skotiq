@@ -170,7 +170,7 @@ bool _isSubtreeComplete(
 
   final status = statuses[nodeId];
   final result = switch (status) {
-    NodeStatus.success || NodeStatus.skipped || NodeStatus.cancelled => true,
+    NodeStatus.success || NodeStatus.skipped || NodeStatus.canceled => true,
     // A FAILED branch stays open — it is the one outcome the operator has to
     // look at — and a RUNNING one is by definition not finished.
     NodeStatus.failure || NodeStatus.running => false,

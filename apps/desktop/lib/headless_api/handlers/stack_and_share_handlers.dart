@@ -74,7 +74,7 @@ class StackAndShareHandlers implements RouteSource {
       operation: JobOperation.stackAndShare,
       work: (sink, cancellation) async {
         final cancel = StackAndShareCancel();
-        unawaited(cancellation.whenCancelled.then((_) => cancel.request()));
+        unawaited(cancellation.whenCanceled.then((_) => cancel.request()));
         final StackAndShareRun run;
         try {
           run = await runner.run(
@@ -88,7 +88,7 @@ class StackAndShareHandlers implements RouteSource {
             ),
           );
         } on StackAndShareCanceledException {
-          throw const JobCancelledException('canceled_by_operator');
+          throw const JobCanceledException('canceled_by_operator');
         } catch (error) {
           throw JobFailedException(
             code:

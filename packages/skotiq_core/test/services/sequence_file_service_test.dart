@@ -105,7 +105,7 @@ void main() {
         onExportSaved: (_) => callbackCalls++,
       );
       final sequence = Sequence.create(
-        id: 'cancelled-export',
+        id: 'canceled-export',
         name: 'Canceled export',
         rootNodeId: 'root',
         nodes: {'root': InstructionSetNode(id: 'root', name: 'Root')},
@@ -115,7 +115,7 @@ void main() {
 
       // `exportSequence` returns the path written rather than a bool, because
       // on Android/iOS the caller has to hand that path to the share sheet or
-      // the file stays stranded in the app sandbox. Cancelling still has to
+      // the file stays stranded in the app sandbox. Canceling still has to
       // read as "nothing was written".
       expect(saved, isNull);
       expect(callbackCalls, 0);
@@ -580,7 +580,7 @@ void main() {
 
   test('cover / calibrator / science-photometry nodes survive export/import '
       '(P0 data-loss regression)', () async {
-    // Five node types the encoder serialises need matching decoder cases, and
+    // Five node types the encoder serializes need matching decoder cases, and
     // the cover/calibrator config has to survive the encode: without both, a
     // saved sequence containing one is permanently unloadable and the whole
     // sequence throws on reload.

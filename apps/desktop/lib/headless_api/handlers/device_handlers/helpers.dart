@@ -18,7 +18,7 @@ FrameType _parseFrameType(String type) =>
 /// against a long-running backend call. We can't pass `null` because the
 /// race's result type is non-nullable; a sentinel keeps the type system
 /// happy without requiring a wrapper class on every result type.
-class _CancelledMarker {
-  const _CancelledMarker._();
-  static const _CancelledMarker instance = _CancelledMarker._();
+class _CanceledMarker {
+  const _CanceledMarker._();
+  static const _CanceledMarker instance = _CanceledMarker._();
 }

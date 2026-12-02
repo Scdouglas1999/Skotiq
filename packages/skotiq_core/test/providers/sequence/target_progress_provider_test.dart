@@ -109,7 +109,7 @@ void main() {
       final c = _container(
         sequence: t.sequence,
         progress: SequenceProgress(
-          nodeStatuses: {t.firstExpoId: NodeStatus.cancelled},
+          nodeStatuses: {t.firstExpoId: NodeStatus.canceled},
           // The budget report after each burst leaves the percent at 0.
           nodeProgressPercent: {t.firstExpoId: 0.0},
         ),

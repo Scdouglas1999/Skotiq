@@ -138,7 +138,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
 
-      // Dispose so the clock timer is cancelled before the binding's timer
+      // Dispose so the clock timer is canceled before the binding's timer
       // check runs.
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();

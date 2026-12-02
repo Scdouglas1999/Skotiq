@@ -1,5 +1,5 @@
 // Component C10 — app-level registration guard for the Flutter-side GPU HiPS
-// framing tile layer, fed the committed real DSS2-colour C-FIX fixtures.
+// framing tile layer, fed the committed real DSS2-color C-FIX fixtures.
 //
 // THE CONTRACT THIS PINS (anti-jank requirement #7, "Registration"):
 // the HiPS tile mosaic the C8 painter composites and the FOV/mosaic overlay the
@@ -20,7 +20,7 @@
 //   3. We independently build the FOV-overlay projection
 //      ([FramingSkyProjection], what the framing reticle/mosaic overlay
 //      registers against) from the identical plate scale / target / zoom / pan /
-//      rotation, pick a known sky point (the fixture field centre and several
+//      rotation, pick a known sky point (the fixture field center and several
 //      tile corners), and assert that point's overlay-projected screen position
 //      co-locates with the SAME sky point as carried in the painter's emitted
 //      mesh — to within 0.5 logical px — at zoom {0.5, 1, 2, 4}.

@@ -709,7 +709,7 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
     );
     return PlateSolverInfo(
       path: info.path,
-      flavour: info.flavour,
+      flavor: info.flavor,
       versionLine: info.versionLine,
     );
   }

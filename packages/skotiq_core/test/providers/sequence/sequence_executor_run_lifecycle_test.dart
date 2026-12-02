@@ -284,7 +284,7 @@ void main() {
     // Let fire-and-forget DB work queued by the run lifecycle (run-row
     // finalize, live-stats persist, sequencer-defaults load, per-session
     // diagnostics upsert) settle against the still-open DB, then dispose the
-    // container (cancelling every provider subscription/timer) BEFORE closing
+    // container (canceling every provider subscription/timer) BEFORE closing
     // the DB. Without this ordering a straggling in-memory SQLite read/write
     // races db.close() and throws "Can't re-open a database" after the test.
     for (var i = 0; i < 8; i++) {
@@ -477,7 +477,7 @@ void main() {
       // The created session was ended failed (not left active).
       expect(session.endedStatuses, ['failed']);
       // No stranded native event subscription: an event pushed after rollback
-      // must NOT be processed by the executor (its subscription is cancelled),
+      // must NOT be processed by the executor (its subscription is canceled),
       // so the failed state is not flipped back to running. `hasListener` is
       // avoided because other legitimate providers (notification router) also
       // subscribe to the backend event stream.
@@ -1135,7 +1135,7 @@ void main() {
         ).thenAnswer((_) async {});
         // ...but the native executor itself says the run is over. That is the
         // same authority the event carries, pulled instead of pushed.
-        stubNativeStatus('cancelled');
+        stubNativeStatus('canceled');
 
         final watch = Stopwatch()..start();
         await executor.stop();
@@ -1168,7 +1168,7 @@ void main() {
         when(
           () => backend.sequencerStop(origin: any(named: 'origin')),
         ).thenAnswer((_) async {});
-        stubNativeStatus('cancelled');
+        stubNativeStatus('canceled');
 
         // First stop settles the run.
         await executor.stop();

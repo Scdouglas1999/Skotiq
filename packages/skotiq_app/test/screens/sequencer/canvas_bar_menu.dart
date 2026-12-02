@@ -33,7 +33,7 @@ Finder canvasBarAction(String label) => find.descendant(
       matching: find.text(label),
     );
 
-/// Whether the entry labelled [label] is enabled.
+/// Whether the entry labeled [label] is enabled.
 bool canvasBarActionEnabled(WidgetTester tester, String label) {
   final item = tester.widget<PopupMenuItem<(int,)>>(
     find.ancestor(
@@ -44,7 +44,7 @@ bool canvasBarActionEnabled(WidgetTester tester, String label) {
   return item.enabled;
 }
 
-/// Opens the menu and taps the entry labelled [label].
+/// Opens the menu and taps the entry labeled [label].
 Future<void> tapCanvasBarAction(WidgetTester tester, String label) async {
   await openCanvasBarMenu(tester);
   await tester.tap(canvasBarAction(label));

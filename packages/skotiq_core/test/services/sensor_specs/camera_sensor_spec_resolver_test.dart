@@ -150,7 +150,7 @@ void main() {
     });
 
     test('a zeroed driver reading is ignored, not believed', () {
-      // Drivers report zeroes before a camera finishes initialising.
+      // Drivers report zeroes before a camera finishes initializing.
       final specs = resolver.resolve(
         CameraSensorSpecInputs(
           cameraName: 'ASI1600MM-Cool',
@@ -291,7 +291,7 @@ void main() {
         ),
       );
       expect(specs.originLabel, 'Remembered');
-      // One clause per distinct source phrase, labelled with the fields it
+      // One clause per distinct source phrase, labeled with the fields it
       // covers — collapsing by tier hid the read noise's operating point,
       // which is the clause a reader can be misled by.
       expect(

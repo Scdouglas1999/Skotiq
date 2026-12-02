@@ -91,7 +91,7 @@ void main() {
 
     // The middleware's allowlist and `/api/info`'s `publicEndpoints` both read
     // the one declaration in `headless_api/auth/public_paths.dart`; what is
-    // asserted here is the behaviour: everything published answers
+    // asserted here is the behavior: everything published answers
     // unauthenticated.
     test('publishes the endpoints it really serves without a token', () async {
       final info = await _request(client, baseUri, '/api/info');

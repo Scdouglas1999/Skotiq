@@ -1,8 +1,8 @@
 /// A real OpenSSH server, running as this user, for tests that need to prove
 /// something against the wire rather than against a scripted process runner.
 ///
-/// Everything the server needs — host key, an authorised user key, an
-/// unauthorised one, `authorized_keys`, `sshd_config`, its pid file and its
+/// Everything the server needs — host key, an authorized user key, an
+/// unauthorized one, `authorized_keys`, `sshd_config`, its pid file and its
 /// log — is generated into one temporary directory and removed with it. The
 /// server listens on 127.0.0.1 only, on the first free port in
 /// [_portSearchStart]..[_portSearchEnd], and authenticates the same account
@@ -18,7 +18,7 @@
 ///     connections from a source that fails authentication or connects
 ///     without authenticating (measured: two failed authentications is
 ///     enough). A test that deliberately presents a wrong key would poison
-///     every case after it. The penalty behaviour itself is real and worth
+///     every case after it. The penalty behavior itself is real and worth
 ///     knowing about; it is simply not what these tests are measuring.
 library;
 

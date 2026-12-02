@@ -2,7 +2,7 @@
 //
 // With HIP42327 selected and the view panned to RA 0h / Dec 0 at 1.5 deg FOV,
 // "Export finder chart" writes a PDF titled "Finder Chart: HIP42327" whose
-// footer reads "Center: 0h 0m 0.0s +0d 0' 0"" — the view centre, 8h37m of RA and
+// footer reads "Center: 0h 0m 0.0s +0d 0' 0"" — the view center, 8h37m of RA and
 // 19 deg of Dec from the named object, which appears nowhere on the chart. A
 // hard-coded `fieldOfView < 10 ? 12.0 : 6.0` likewise claims "Mag limit: 12.0"
 // over a chart holding about six stars, without consulting the plotted data.

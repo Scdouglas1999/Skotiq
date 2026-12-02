@@ -7,7 +7,7 @@
 //   1. The offer/answer/ICE HTTP plumbing — verify the offer body is
 //      well-formed, the offer endpoint is reachable, and a non-2xx
 //      response surfaces as a stream error.
-//   2. The auto-fallback behaviour — when WebRTC fails before the
+//   2. The auto-fallback behavior — when WebRTC fails before the
 //      first frame (which happens immediately in the test env because
 //      `createPeerConnection` throws), `subscribeLiveViewAuto` MUST
 //      fall back to the WS path silently (with a logged note). When

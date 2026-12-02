@@ -1,6 +1,6 @@
 // Pillar C ("Constellation") — privacy plumbing for contributeTarget().
 //
-// Pins the SUBS (raw subframe) behaviour now that the path is real:
+// Pins the SUBS (raw subframe) behavior now that the path is real:
 //   * SUMS (default) keeps its existing additive-sums path.
 //   * SUBS against a hub that DOES NOT advertise acceptsRawSubs is refused up
 //     front (no per-frame pixel leak to a 405-ing hub).

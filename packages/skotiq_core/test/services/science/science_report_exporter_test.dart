@@ -203,7 +203,7 @@ void main() {
   // A report is shared: it goes to the AAVSO, the MPC, a forum thread. Drift
   // hands session times back as LOCAL DateTimes, and printing one raw gives an
   // ISO-8601-SHAPED string with no offset and no Z, a few lines above a
-  // light-curve block explicitly labelled UTC — ambiguous by up to a day to
+  // light-curve block explicitly labeled UTC — ambiguous by up to a day to
   // whoever reads it. Asserted structurally (label + exact UTC instant) so the
   // test is decisive on a machine whose local zone happens to be UTC too.
   test('session start/end are printed as labeled UTC instants', () async {
@@ -224,7 +224,7 @@ void main() {
         '- **Ended (UTC):** ${session.endTime!.toUtc().toIso8601String()}',
       ),
     );
-    // The unlabelled forms must not appear: a bare local time is ambiguous.
+    // The unlabeled forms must not appear: a bare local time is ambiguous.
     expect(md, isNot(contains('- **Started:**')));
     expect(md, isNot(contains('- **Ended:**')));
   });

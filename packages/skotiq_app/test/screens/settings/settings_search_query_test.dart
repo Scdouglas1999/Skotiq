@@ -44,7 +44,7 @@ void _swallowKnownOverflows() {
 
 /// Types [query] into the real Settings search box and returns the labels the
 /// sidebar shows, in order. Driving the screen (rather than calling `matches`)
-/// is deliberate: the tokenising and ranking live at the call site, so a test
+/// is deliberate: the tokenizing and ranking live at the call site, so a test
 /// that called the predicate directly would pass with the screen unwired.
 Future<List<String>> _search(WidgetTester tester, String query) async {
   await tester.enterText(find.byType(TextField).first, query);

@@ -9,7 +9,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 import '../harness/args_fixture.dart';
 
 /// Minimal scriptable [PostSessionSeam]: records the photometry + calibrate
-/// calls and returns canned results. Only the two methods the colour-cal
+/// calls and returns canned results. Only the two methods the color-cal
 /// service uses are meaningful; the rest throw if ever reached.
 class _FakeSeam implements PostSessionSeam {
   StarPhotometryResult photometry = StarPhotometryResult.empty;
@@ -75,7 +75,7 @@ DetectedStarPhotometry _det(
   channelFlux: flux,
 );
 
-/// A catalog star at (RA°, Dec°) with colour index [bv].
+/// A catalog star at (RA°, Dec°) with color index [bv].
 Star _star(String id, double raDeg, double decDeg, {double? bv}) => Star(
   id: id,
   name: id,
@@ -90,8 +90,8 @@ Star _star(String id, double raDeg, double decDeg, {double? bv}) => Star(
 }
 
 void main() {
-  // Identity-ish WCS centred at RA=10°, Dec=20°, 1"/px, 100×100, no rotation.
-  // crpix at the centre so pixel (50,50) ≈ the reference coordinate.
+  // Identity-ish WCS centered at RA=10°, Dec=20°, 1"/px, 100×100, no rotation.
+  // crpix at the center so pixel (50,50) ≈ the reference coordinate.
   SolvedWcs buildWcs() => const SolvedWcs(
     raHours: 10.0 / 15.0,
     decDegrees: 20.0,
@@ -189,7 +189,7 @@ void main() {
 
     // A bright, round, high-SNR detection — exactly the kind a naive matcher
     // keeps — but its peak sits at the detection-plane ceiling: saturated, so
-    // its colour ratio is unreliable and it must be dropped.
+    // its color ratio is unreliable and it must be dropped.
     const saturatedPeak =
         ColorCalibrationService.detectionPlaneFullScale; // 65535
     final photometry = StarPhotometryResult(
@@ -278,7 +278,7 @@ void main() {
       starSearch: (_, __, {maxMagnitude}) async => const [],
     );
 
-    // One catalog star at the centre. Two detections compete for it: the FAR one
+    // One catalog star at the center. Two detections compete for it: the FAR one
     // is iterated FIRST, the NEAR one second. Old "first-iterated wins" would
     // bind the far detection; nearest-detection-wins must bind the near one.
     final (cra, cdec) = _skyOf(wcs, 50, 50);

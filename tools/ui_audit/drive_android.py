@@ -167,7 +167,7 @@ def cmd_tree(args: argparse.Namespace) -> int:
     return 0
 
 
-def _centre(bounds: str) -> tuple[int, int] | None:
+def _center(bounds: str) -> tuple[int, int] | None:
     m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds or "")
     if not m:
         return None
@@ -190,7 +190,7 @@ def cmd_tap(args: argparse.Namespace) -> int:
         low = label.lower()
         (exact if low == want else partial if want in low else []).append((n, label))
     for n, label in exact + partial:
-        pt = _centre(n.get("bounds"))
+        pt = _center(n.get("bounds"))
         if pt is None:
             continue
         if n.get("enabled") == "false":

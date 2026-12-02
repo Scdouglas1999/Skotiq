@@ -121,8 +121,8 @@ void main() {
         final job = manager.start(
           operation: JobOperation.plateSolve,
           work: (sink, cancellation) async {
-            await cancellation.whenCancelled;
-            throw const JobCancelledException('test');
+            await cancellation.whenCanceled;
+            throw const JobCanceledException('test');
           },
         );
         await _pumpUntil(
@@ -140,7 +140,7 @@ void main() {
         );
         expect(cancelResp.statusCode, HttpStatus.ok);
         await _pumpUntil(
-          () => manager.get(job.jobId)?.state == JobState.cancelled,
+          () => manager.get(job.jobId)?.state == JobState.canceled,
         );
 
         final getResp = await translateHandlerErrors(

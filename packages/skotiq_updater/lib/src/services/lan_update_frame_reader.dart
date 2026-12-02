@@ -8,7 +8,7 @@ class LanUpdateFrameReader {
   final StreamIterator<Uint8List> _chunks;
   final Duration _idleTimeout;
   List<int> _buffer = const [];
-  var _cancelled = false;
+  var _canceled = false;
 
   LanUpdateFrameReader(
     Stream<Uint8List> stream, {
@@ -60,7 +60,7 @@ class LanUpdateFrameReader {
   /// so the read that the receiver is awaiting is the one that fails.
   /// The transfer then cannot continue into extract or `ready.json`.
   Future<bool> _moveNext(Duration limit) async {
-    if (_cancelled) {
+    if (_canceled) {
       throw TimeoutException(
         'LAN update push stalled: no data for ${limit.inSeconds}s',
       );
@@ -72,14 +72,14 @@ class LanUpdateFrameReader {
     });
     try {
       final moved = await _chunks.moveNext();
-      if (timedOut || _cancelled) {
+      if (timedOut || _canceled) {
         throw TimeoutException(
           'LAN update push stalled: no data for ${limit.inSeconds}s',
         );
       }
       return moved;
     } catch (e) {
-      if (timedOut || _cancelled || e is TimeoutException) {
+      if (timedOut || _canceled || e is TimeoutException) {
         throw TimeoutException(
           'LAN update push stalled: no data for ${limit.inSeconds}s',
         );
@@ -91,8 +91,8 @@ class LanUpdateFrameReader {
   }
 
   Future<void> cancel() {
-    if (_cancelled) return Future<void>.value();
-    _cancelled = true;
+    if (_canceled) return Future<void>.value();
+    _canceled = true;
     return _chunks.cancel();
   }
 }

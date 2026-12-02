@@ -61,7 +61,7 @@ class _FakeStackAndShareService implements StackAndShareService {
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress)? onProgress,
-    bool Function() cancelled = _neverCancelled,
+    bool Function() canceled = _neverCanceled,
   }) async {
     runCount++;
     // Reference the call args so a misconfigured override surfaces loudly
@@ -75,7 +75,7 @@ class _FakeStackAndShareService implements StackAndShareService {
       // Yield so the awaiting notifier observes each transition as a distinct
       // microtask, mirroring the real async service.
       await Future<void>.delayed(Duration.zero);
-      if (cancelled()) throw const StackAndShareCanceledException();
+      if (canceled()) throw const StackAndShareCanceledException();
       onProgress?.call(p);
     }
 
@@ -144,7 +144,7 @@ StackAndShareResult _result({int id = 42}) => StackAndShareResult(
   createdAt: DateTime.utc(2026, 5, 28, 3),
 );
 
-bool _neverCancelled() => false;
+bool _neverCanceled() => false;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -291,7 +291,7 @@ void main() {
         expect(state.resultMono, equals(raw.data));
         expect(state.resultMono, hasLength(width * height * 3));
 
-        // reset() must drop the colour layout back to the mono default.
+        // reset() must drop the color layout back to the mono default.
         container.read(stackAndShareProvider.notifier).reset();
         final afterReset = container.read(stackAndShareProvider);
         expect(afterReset.resultChannels, 1);

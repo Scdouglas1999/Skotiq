@@ -653,7 +653,7 @@ class ScienceHandlers implements RouteSource {
       });
     }
     final projection = GnomonicProjection(solvedWcs);
-    final center = projection.imageCentre;
+    final center = projection.imageCenter;
     final catalogStars = await catalogManager.searchStarsNearby(
       ra: center.raDegrees,
       dec: center.decDegrees,

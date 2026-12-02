@@ -134,17 +134,17 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final analysed = <int>[];
-    await tester.pumpWidget(_tab(analysed));
+    final analyzed = <int>[];
+    await tester.pumpWidget(_tab(analyzed));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // `analysed.last`, not `contains`: the default is async, so the very first
+    // `analyzed.last`, not `contains`: the default is async, so the very first
     // frame legitimately falls through to `allSessions.first` (5) before it
     // resolves. What the operator is left
     // looking at is the settled choice.
     expect(
-      analysed.last,
+      analyzed.last,
       4,
       reason: 'session 5 is the newest session, but the default is 4. The '
           'tab has to settle on it or the operator lands on the never-started '
@@ -157,12 +157,12 @@ void main() {
 /// The default answers an OLDER session than the newest one, and every
 /// session-keyed query records the id the tab asked for: the tab's choice,
 /// observed at the production call site.
-Widget _tab(List<int> analysed) => ProviderScope(
+Widget _tab(List<int> analyzed) => ProviderScope(
       overrides: [
         allSessionsProvider.overrideWith((ref) => Stream.value(_sessions)),
         scienceDefaultSessionProvider.overrideWith((ref) async => 4),
         sessionPhotometryProvider.overrideWith((ref, id) {
-          analysed.add(id);
+          analyzed.add(id);
           return Stream.value(_curve(id));
         }),
         sessionTransparencySamplesProvider.overrideWith(

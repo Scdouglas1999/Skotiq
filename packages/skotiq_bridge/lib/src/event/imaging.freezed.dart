@@ -55,7 +55,7 @@ extension ImagingEventPatterns on ImagingEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ImagingEvent_ExposureStarted value)?  exposureStarted,TResult Function( ImagingEvent_ExposureStartedWithFrame value)?  exposureStartedWithFrame,TResult Function( ImagingEvent_ExposureProgress value)?  exposureProgress,TResult Function( ImagingEvent_ExposureCompleted value)?  exposureCompleted,TResult Function( ImagingEvent_ExposureCompletedWithFrame value)?  exposureCompletedWithFrame,TResult Function( ImagingEvent_ExposureFailed value)?  exposureFailed,TResult Function( ImagingEvent_ExposureCancelled value)?  exposureCancelled,TResult Function( ImagingEvent_DownloadStarted value)?  downloadStarted,TResult Function( ImagingEvent_DownloadCompleted value)?  downloadCompleted,TResult Function( ImagingEvent_ImageReady value)?  imageReady,TResult Function( ImagingEvent_ImageSaved value)?  imageSaved,TResult Function( ImagingEvent_IntegrationProgress value)?  integrationProgress,TResult Function( ImagingEvent_IntegrationTelemetry value)?  integrationTelemetry,TResult Function( ImagingEvent_TemperatureChanged value)?  temperatureChanged,TResult Function( ImagingEvent_ExposureComplete value)?  exposureComplete,TResult Function( ImagingEvent_ExposureFailedOld value)?  exposureFailedOld,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ImagingEvent_ExposureStarted value)?  exposureStarted,TResult Function( ImagingEvent_ExposureStartedWithFrame value)?  exposureStartedWithFrame,TResult Function( ImagingEvent_ExposureProgress value)?  exposureProgress,TResult Function( ImagingEvent_ExposureCompleted value)?  exposureCompleted,TResult Function( ImagingEvent_ExposureCompletedWithFrame value)?  exposureCompletedWithFrame,TResult Function( ImagingEvent_ExposureFailed value)?  exposureFailed,TResult Function( ImagingEvent_ExposureCanceled value)?  exposureCanceled,TResult Function( ImagingEvent_DownloadStarted value)?  downloadStarted,TResult Function( ImagingEvent_DownloadCompleted value)?  downloadCompleted,TResult Function( ImagingEvent_ImageReady value)?  imageReady,TResult Function( ImagingEvent_ImageSaved value)?  imageSaved,TResult Function( ImagingEvent_IntegrationProgress value)?  integrationProgress,TResult Function( ImagingEvent_IntegrationTelemetry value)?  integrationTelemetry,TResult Function( ImagingEvent_TemperatureChanged value)?  temperatureChanged,TResult Function( ImagingEvent_ExposureComplete value)?  exposureComplete,TResult Function( ImagingEvent_ExposureFailedOld value)?  exposureFailedOld,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ImagingEvent_ExposureStarted() when exposureStarted != null:
@@ -64,8 +64,8 @@ return exposureStartedWithFrame(_that);case ImagingEvent_ExposureProgress() when
 return exposureProgress(_that);case ImagingEvent_ExposureCompleted() when exposureCompleted != null:
 return exposureCompleted(_that);case ImagingEvent_ExposureCompletedWithFrame() when exposureCompletedWithFrame != null:
 return exposureCompletedWithFrame(_that);case ImagingEvent_ExposureFailed() when exposureFailed != null:
-return exposureFailed(_that);case ImagingEvent_ExposureCancelled() when exposureCancelled != null:
-return exposureCancelled(_that);case ImagingEvent_DownloadStarted() when downloadStarted != null:
+return exposureFailed(_that);case ImagingEvent_ExposureCanceled() when exposureCanceled != null:
+return exposureCanceled(_that);case ImagingEvent_DownloadStarted() when downloadStarted != null:
 return downloadStarted(_that);case ImagingEvent_DownloadCompleted() when downloadCompleted != null:
 return downloadCompleted(_that);case ImagingEvent_ImageReady() when imageReady != null:
 return imageReady(_that);case ImagingEvent_ImageSaved() when imageSaved != null:
@@ -92,7 +92,7 @@ return exposureFailedOld(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ImagingEvent_ExposureStarted value)  exposureStarted,required TResult Function( ImagingEvent_ExposureStartedWithFrame value)  exposureStartedWithFrame,required TResult Function( ImagingEvent_ExposureProgress value)  exposureProgress,required TResult Function( ImagingEvent_ExposureCompleted value)  exposureCompleted,required TResult Function( ImagingEvent_ExposureCompletedWithFrame value)  exposureCompletedWithFrame,required TResult Function( ImagingEvent_ExposureFailed value)  exposureFailed,required TResult Function( ImagingEvent_ExposureCancelled value)  exposureCancelled,required TResult Function( ImagingEvent_DownloadStarted value)  downloadStarted,required TResult Function( ImagingEvent_DownloadCompleted value)  downloadCompleted,required TResult Function( ImagingEvent_ImageReady value)  imageReady,required TResult Function( ImagingEvent_ImageSaved value)  imageSaved,required TResult Function( ImagingEvent_IntegrationProgress value)  integrationProgress,required TResult Function( ImagingEvent_IntegrationTelemetry value)  integrationTelemetry,required TResult Function( ImagingEvent_TemperatureChanged value)  temperatureChanged,required TResult Function( ImagingEvent_ExposureComplete value)  exposureComplete,required TResult Function( ImagingEvent_ExposureFailedOld value)  exposureFailedOld,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ImagingEvent_ExposureStarted value)  exposureStarted,required TResult Function( ImagingEvent_ExposureStartedWithFrame value)  exposureStartedWithFrame,required TResult Function( ImagingEvent_ExposureProgress value)  exposureProgress,required TResult Function( ImagingEvent_ExposureCompleted value)  exposureCompleted,required TResult Function( ImagingEvent_ExposureCompletedWithFrame value)  exposureCompletedWithFrame,required TResult Function( ImagingEvent_ExposureFailed value)  exposureFailed,required TResult Function( ImagingEvent_ExposureCanceled value)  exposureCanceled,required TResult Function( ImagingEvent_DownloadStarted value)  downloadStarted,required TResult Function( ImagingEvent_DownloadCompleted value)  downloadCompleted,required TResult Function( ImagingEvent_ImageReady value)  imageReady,required TResult Function( ImagingEvent_ImageSaved value)  imageSaved,required TResult Function( ImagingEvent_IntegrationProgress value)  integrationProgress,required TResult Function( ImagingEvent_IntegrationTelemetry value)  integrationTelemetry,required TResult Function( ImagingEvent_TemperatureChanged value)  temperatureChanged,required TResult Function( ImagingEvent_ExposureComplete value)  exposureComplete,required TResult Function( ImagingEvent_ExposureFailedOld value)  exposureFailedOld,}){
 final _that = this;
 switch (_that) {
 case ImagingEvent_ExposureStarted():
@@ -101,8 +101,8 @@ return exposureStartedWithFrame(_that);case ImagingEvent_ExposureProgress():
 return exposureProgress(_that);case ImagingEvent_ExposureCompleted():
 return exposureCompleted(_that);case ImagingEvent_ExposureCompletedWithFrame():
 return exposureCompletedWithFrame(_that);case ImagingEvent_ExposureFailed():
-return exposureFailed(_that);case ImagingEvent_ExposureCancelled():
-return exposureCancelled(_that);case ImagingEvent_DownloadStarted():
+return exposureFailed(_that);case ImagingEvent_ExposureCanceled():
+return exposureCanceled(_that);case ImagingEvent_DownloadStarted():
 return downloadStarted(_that);case ImagingEvent_DownloadCompleted():
 return downloadCompleted(_that);case ImagingEvent_ImageReady():
 return imageReady(_that);case ImagingEvent_ImageSaved():
@@ -125,7 +125,7 @@ return exposureFailedOld(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ImagingEvent_ExposureStarted value)?  exposureStarted,TResult? Function( ImagingEvent_ExposureStartedWithFrame value)?  exposureStartedWithFrame,TResult? Function( ImagingEvent_ExposureProgress value)?  exposureProgress,TResult? Function( ImagingEvent_ExposureCompleted value)?  exposureCompleted,TResult? Function( ImagingEvent_ExposureCompletedWithFrame value)?  exposureCompletedWithFrame,TResult? Function( ImagingEvent_ExposureFailed value)?  exposureFailed,TResult? Function( ImagingEvent_ExposureCancelled value)?  exposureCancelled,TResult? Function( ImagingEvent_DownloadStarted value)?  downloadStarted,TResult? Function( ImagingEvent_DownloadCompleted value)?  downloadCompleted,TResult? Function( ImagingEvent_ImageReady value)?  imageReady,TResult? Function( ImagingEvent_ImageSaved value)?  imageSaved,TResult? Function( ImagingEvent_IntegrationProgress value)?  integrationProgress,TResult? Function( ImagingEvent_IntegrationTelemetry value)?  integrationTelemetry,TResult? Function( ImagingEvent_TemperatureChanged value)?  temperatureChanged,TResult? Function( ImagingEvent_ExposureComplete value)?  exposureComplete,TResult? Function( ImagingEvent_ExposureFailedOld value)?  exposureFailedOld,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ImagingEvent_ExposureStarted value)?  exposureStarted,TResult? Function( ImagingEvent_ExposureStartedWithFrame value)?  exposureStartedWithFrame,TResult? Function( ImagingEvent_ExposureProgress value)?  exposureProgress,TResult? Function( ImagingEvent_ExposureCompleted value)?  exposureCompleted,TResult? Function( ImagingEvent_ExposureCompletedWithFrame value)?  exposureCompletedWithFrame,TResult? Function( ImagingEvent_ExposureFailed value)?  exposureFailed,TResult? Function( ImagingEvent_ExposureCanceled value)?  exposureCanceled,TResult? Function( ImagingEvent_DownloadStarted value)?  downloadStarted,TResult? Function( ImagingEvent_DownloadCompleted value)?  downloadCompleted,TResult? Function( ImagingEvent_ImageReady value)?  imageReady,TResult? Function( ImagingEvent_ImageSaved value)?  imageSaved,TResult? Function( ImagingEvent_IntegrationProgress value)?  integrationProgress,TResult? Function( ImagingEvent_IntegrationTelemetry value)?  integrationTelemetry,TResult? Function( ImagingEvent_TemperatureChanged value)?  temperatureChanged,TResult? Function( ImagingEvent_ExposureComplete value)?  exposureComplete,TResult? Function( ImagingEvent_ExposureFailedOld value)?  exposureFailedOld,}){
 final _that = this;
 switch (_that) {
 case ImagingEvent_ExposureStarted() when exposureStarted != null:
@@ -134,8 +134,8 @@ return exposureStartedWithFrame(_that);case ImagingEvent_ExposureProgress() when
 return exposureProgress(_that);case ImagingEvent_ExposureCompleted() when exposureCompleted != null:
 return exposureCompleted(_that);case ImagingEvent_ExposureCompletedWithFrame() when exposureCompletedWithFrame != null:
 return exposureCompletedWithFrame(_that);case ImagingEvent_ExposureFailed() when exposureFailed != null:
-return exposureFailed(_that);case ImagingEvent_ExposureCancelled() when exposureCancelled != null:
-return exposureCancelled(_that);case ImagingEvent_DownloadStarted() when downloadStarted != null:
+return exposureFailed(_that);case ImagingEvent_ExposureCanceled() when exposureCanceled != null:
+return exposureCanceled(_that);case ImagingEvent_DownloadStarted() when downloadStarted != null:
 return downloadStarted(_that);case ImagingEvent_DownloadCompleted() when downloadCompleted != null:
 return downloadCompleted(_that);case ImagingEvent_ImageReady() when imageReady != null:
 return imageReady(_that);case ImagingEvent_ImageSaved() when imageSaved != null:
@@ -161,7 +161,7 @@ return exposureFailedOld(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double durationSecs,  FrameType frameType)?  exposureStarted,TResult Function( double durationSecs,  FrameType frameType,  int frameNumber,  int? totalFrames)?  exposureStartedWithFrame,TResult Function( double progress,  double remainingSecs)?  exposureProgress,TResult Function( String? filePath,  double hfr,  int starsDetected)?  exposureCompleted,TResult Function( int frameNumber,  int? totalFrames,  double hfr,  int starsDetected)?  exposureCompletedWithFrame,TResult Function( String error)?  exposureFailed,TResult Function()?  exposureCancelled,TResult Function()?  downloadStarted,TResult Function()?  downloadCompleted,TResult Function( int width,  int height)?  imageReady,TResult Function( String filePath)?  imageSaved,TResult Function( String phase,  double fraction,  int? framesDone,  int? framesTotal)?  integrationProgress,TResult Function( String runId,  String kind,  String detailJson)?  integrationTelemetry,TResult Function( double tempCelsius,  double coolerPower)?  temperatureChanged,TResult Function( bool success)?  exposureComplete,TResult Function( String reason)?  exposureFailedOld,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double durationSecs,  FrameType frameType)?  exposureStarted,TResult Function( double durationSecs,  FrameType frameType,  int frameNumber,  int? totalFrames)?  exposureStartedWithFrame,TResult Function( double progress,  double remainingSecs)?  exposureProgress,TResult Function( String? filePath,  double hfr,  int starsDetected)?  exposureCompleted,TResult Function( int frameNumber,  int? totalFrames,  double hfr,  int starsDetected)?  exposureCompletedWithFrame,TResult Function( String error)?  exposureFailed,TResult Function()?  exposureCanceled,TResult Function()?  downloadStarted,TResult Function()?  downloadCompleted,TResult Function( int width,  int height)?  imageReady,TResult Function( String filePath)?  imageSaved,TResult Function( String phase,  double fraction,  int? framesDone,  int? framesTotal)?  integrationProgress,TResult Function( String runId,  String kind,  String detailJson)?  integrationTelemetry,TResult Function( double tempCelsius,  double coolerPower)?  temperatureChanged,TResult Function( bool success)?  exposureComplete,TResult Function( String reason)?  exposureFailedOld,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ImagingEvent_ExposureStarted() when exposureStarted != null:
 return exposureStarted(_that.durationSecs,_that.frameType);case ImagingEvent_ExposureStartedWithFrame() when exposureStartedWithFrame != null:
@@ -169,8 +169,8 @@ return exposureStartedWithFrame(_that.durationSecs,_that.frameType,_that.frameNu
 return exposureProgress(_that.progress,_that.remainingSecs);case ImagingEvent_ExposureCompleted() when exposureCompleted != null:
 return exposureCompleted(_that.filePath,_that.hfr,_that.starsDetected);case ImagingEvent_ExposureCompletedWithFrame() when exposureCompletedWithFrame != null:
 return exposureCompletedWithFrame(_that.frameNumber,_that.totalFrames,_that.hfr,_that.starsDetected);case ImagingEvent_ExposureFailed() when exposureFailed != null:
-return exposureFailed(_that.error);case ImagingEvent_ExposureCancelled() when exposureCancelled != null:
-return exposureCancelled();case ImagingEvent_DownloadStarted() when downloadStarted != null:
+return exposureFailed(_that.error);case ImagingEvent_ExposureCanceled() when exposureCanceled != null:
+return exposureCanceled();case ImagingEvent_DownloadStarted() when downloadStarted != null:
 return downloadStarted();case ImagingEvent_DownloadCompleted() when downloadCompleted != null:
 return downloadCompleted();case ImagingEvent_ImageReady() when imageReady != null:
 return imageReady(_that.width,_that.height);case ImagingEvent_ImageSaved() when imageSaved != null:
@@ -197,7 +197,7 @@ return exposureFailedOld(_that.reason);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double durationSecs,  FrameType frameType)  exposureStarted,required TResult Function( double durationSecs,  FrameType frameType,  int frameNumber,  int? totalFrames)  exposureStartedWithFrame,required TResult Function( double progress,  double remainingSecs)  exposureProgress,required TResult Function( String? filePath,  double hfr,  int starsDetected)  exposureCompleted,required TResult Function( int frameNumber,  int? totalFrames,  double hfr,  int starsDetected)  exposureCompletedWithFrame,required TResult Function( String error)  exposureFailed,required TResult Function()  exposureCancelled,required TResult Function()  downloadStarted,required TResult Function()  downloadCompleted,required TResult Function( int width,  int height)  imageReady,required TResult Function( String filePath)  imageSaved,required TResult Function( String phase,  double fraction,  int? framesDone,  int? framesTotal)  integrationProgress,required TResult Function( String runId,  String kind,  String detailJson)  integrationTelemetry,required TResult Function( double tempCelsius,  double coolerPower)  temperatureChanged,required TResult Function( bool success)  exposureComplete,required TResult Function( String reason)  exposureFailedOld,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double durationSecs,  FrameType frameType)  exposureStarted,required TResult Function( double durationSecs,  FrameType frameType,  int frameNumber,  int? totalFrames)  exposureStartedWithFrame,required TResult Function( double progress,  double remainingSecs)  exposureProgress,required TResult Function( String? filePath,  double hfr,  int starsDetected)  exposureCompleted,required TResult Function( int frameNumber,  int? totalFrames,  double hfr,  int starsDetected)  exposureCompletedWithFrame,required TResult Function( String error)  exposureFailed,required TResult Function()  exposureCanceled,required TResult Function()  downloadStarted,required TResult Function()  downloadCompleted,required TResult Function( int width,  int height)  imageReady,required TResult Function( String filePath)  imageSaved,required TResult Function( String phase,  double fraction,  int? framesDone,  int? framesTotal)  integrationProgress,required TResult Function( String runId,  String kind,  String detailJson)  integrationTelemetry,required TResult Function( double tempCelsius,  double coolerPower)  temperatureChanged,required TResult Function( bool success)  exposureComplete,required TResult Function( String reason)  exposureFailedOld,}) {final _that = this;
 switch (_that) {
 case ImagingEvent_ExposureStarted():
 return exposureStarted(_that.durationSecs,_that.frameType);case ImagingEvent_ExposureStartedWithFrame():
@@ -205,8 +205,8 @@ return exposureStartedWithFrame(_that.durationSecs,_that.frameType,_that.frameNu
 return exposureProgress(_that.progress,_that.remainingSecs);case ImagingEvent_ExposureCompleted():
 return exposureCompleted(_that.filePath,_that.hfr,_that.starsDetected);case ImagingEvent_ExposureCompletedWithFrame():
 return exposureCompletedWithFrame(_that.frameNumber,_that.totalFrames,_that.hfr,_that.starsDetected);case ImagingEvent_ExposureFailed():
-return exposureFailed(_that.error);case ImagingEvent_ExposureCancelled():
-return exposureCancelled();case ImagingEvent_DownloadStarted():
+return exposureFailed(_that.error);case ImagingEvent_ExposureCanceled():
+return exposureCanceled();case ImagingEvent_DownloadStarted():
 return downloadStarted();case ImagingEvent_DownloadCompleted():
 return downloadCompleted();case ImagingEvent_ImageReady():
 return imageReady(_that.width,_that.height);case ImagingEvent_ImageSaved():
@@ -229,7 +229,7 @@ return exposureFailedOld(_that.reason);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double durationSecs,  FrameType frameType)?  exposureStarted,TResult? Function( double durationSecs,  FrameType frameType,  int frameNumber,  int? totalFrames)?  exposureStartedWithFrame,TResult? Function( double progress,  double remainingSecs)?  exposureProgress,TResult? Function( String? filePath,  double hfr,  int starsDetected)?  exposureCompleted,TResult? Function( int frameNumber,  int? totalFrames,  double hfr,  int starsDetected)?  exposureCompletedWithFrame,TResult? Function( String error)?  exposureFailed,TResult? Function()?  exposureCancelled,TResult? Function()?  downloadStarted,TResult? Function()?  downloadCompleted,TResult? Function( int width,  int height)?  imageReady,TResult? Function( String filePath)?  imageSaved,TResult? Function( String phase,  double fraction,  int? framesDone,  int? framesTotal)?  integrationProgress,TResult? Function( String runId,  String kind,  String detailJson)?  integrationTelemetry,TResult? Function( double tempCelsius,  double coolerPower)?  temperatureChanged,TResult? Function( bool success)?  exposureComplete,TResult? Function( String reason)?  exposureFailedOld,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double durationSecs,  FrameType frameType)?  exposureStarted,TResult? Function( double durationSecs,  FrameType frameType,  int frameNumber,  int? totalFrames)?  exposureStartedWithFrame,TResult? Function( double progress,  double remainingSecs)?  exposureProgress,TResult? Function( String? filePath,  double hfr,  int starsDetected)?  exposureCompleted,TResult? Function( int frameNumber,  int? totalFrames,  double hfr,  int starsDetected)?  exposureCompletedWithFrame,TResult? Function( String error)?  exposureFailed,TResult? Function()?  exposureCanceled,TResult? Function()?  downloadStarted,TResult? Function()?  downloadCompleted,TResult? Function( int width,  int height)?  imageReady,TResult? Function( String filePath)?  imageSaved,TResult? Function( String phase,  double fraction,  int? framesDone,  int? framesTotal)?  integrationProgress,TResult? Function( String runId,  String kind,  String detailJson)?  integrationTelemetry,TResult? Function( double tempCelsius,  double coolerPower)?  temperatureChanged,TResult? Function( bool success)?  exposureComplete,TResult? Function( String reason)?  exposureFailedOld,}) {final _that = this;
 switch (_that) {
 case ImagingEvent_ExposureStarted() when exposureStarted != null:
 return exposureStarted(_that.durationSecs,_that.frameType);case ImagingEvent_ExposureStartedWithFrame() when exposureStartedWithFrame != null:
@@ -237,8 +237,8 @@ return exposureStartedWithFrame(_that.durationSecs,_that.frameType,_that.frameNu
 return exposureProgress(_that.progress,_that.remainingSecs);case ImagingEvent_ExposureCompleted() when exposureCompleted != null:
 return exposureCompleted(_that.filePath,_that.hfr,_that.starsDetected);case ImagingEvent_ExposureCompletedWithFrame() when exposureCompletedWithFrame != null:
 return exposureCompletedWithFrame(_that.frameNumber,_that.totalFrames,_that.hfr,_that.starsDetected);case ImagingEvent_ExposureFailed() when exposureFailed != null:
-return exposureFailed(_that.error);case ImagingEvent_ExposureCancelled() when exposureCancelled != null:
-return exposureCancelled();case ImagingEvent_DownloadStarted() when downloadStarted != null:
+return exposureFailed(_that.error);case ImagingEvent_ExposureCanceled() when exposureCanceled != null:
+return exposureCanceled();case ImagingEvent_DownloadStarted() when downloadStarted != null:
 return downloadStarted();case ImagingEvent_DownloadCompleted() when downloadCompleted != null:
 return downloadCompleted();case ImagingEvent_ImageReady() when imageReady != null:
 return imageReady(_that.width,_that.height);case ImagingEvent_ImageSaved() when imageSaved != null:
@@ -674,8 +674,8 @@ as String,
 /// @nodoc
 
 
-class ImagingEvent_ExposureCancelled extends ImagingEvent {
-  const ImagingEvent_ExposureCancelled(): super._();
+class ImagingEvent_ExposureCanceled extends ImagingEvent {
+  const ImagingEvent_ExposureCanceled(): super._();
   
 
 
@@ -685,7 +685,7 @@ class ImagingEvent_ExposureCancelled extends ImagingEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImagingEvent_ExposureCancelled);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImagingEvent_ExposureCanceled);
 }
 
 
@@ -694,7 +694,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ImagingEvent.exposureCancelled()';
+  return 'ImagingEvent.exposureCanceled()';
 }
 
 

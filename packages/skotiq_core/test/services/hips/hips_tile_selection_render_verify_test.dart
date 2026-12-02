@@ -17,7 +17,7 @@ import 'package:skotiq_core/src/services/hips/hips_tile_selection.dart';
 ///   * [HipsTileSelection.computeVisibleTiles] returns every tile touching the
 ///     canvas (no blank gutters), and
 ///   * each tile's subdivided mesh, forward-projected through C2, abuts its
-///     neighbours seam-free (shared corners coincide on screen) and follows the
+///     neighbors seam-free (shared corners coincide on screen) and follows the
 ///     field rotation — so the FOV/mosaic overlay stays registered to the tiles.
 ///
 /// The render draws, for the live framing projection (with pan + rotation), the

@@ -1,9 +1,9 @@
 // Aborting a capture is not a capture failure.
 //
 // A camera driver that is told to stop mid-exposure reports the acquisition as
-// failed — the native path returns `Exposure cancelled` from the very
+// failed — the native path returns `Exposure canceled` from the very
 // `cameraStartExposure` call the service is still awaiting. Surfaced as an
-// error that put "Capture failed: Exposure cancelled" on screen every time the
+// error that put "Capture failed: Exposure canceled" on screen every time the
 // operator pressed the abort X, which reads as "your frame broke" when what
 // actually happened is the thing they asked for.
 //
@@ -87,7 +87,7 @@ void main() {
   const settings = ExposureSettings(exposureTime: 30, gain: 100, offset: 10);
 
   test('an operator abort does not surface as a capture failure', () async {
-    stubExposureFailingWith(Exception('Exposure cancelled'));
+    stubExposureFailingWith(Exception('Exposure canceled'));
     final container = buildContainer();
     final service = container.read(imagingServiceProvider);
 

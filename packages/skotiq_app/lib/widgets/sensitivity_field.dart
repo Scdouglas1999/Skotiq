@@ -24,7 +24,7 @@ class SensitivityField extends ConsumerWidget {
     this.sensitivity,
     this.unsetHint,
     this.dense = false,
-    this.labelled = false,
+    this.labeled = false,
     this.isoField,
   });
 
@@ -37,7 +37,7 @@ class SensitivityField extends ConsumerWidget {
 
   /// Each speed reads "ISO 800" rather than "800", for a control that has
   /// no label of its own beside it.
-  final bool labelled;
+  final bool labeled;
 
   /// The form's gain field, used as it is for a gain camera.
   final WidgetBuilder gainField;
@@ -61,7 +61,7 @@ class SensitivityField extends ConsumerWidget {
           onChanged: onChanged,
           unsetHint: unsetHint,
           dense: dense,
-          labelled: labelled,
+          labeled: labeled,
         ),
     };
   }
@@ -76,7 +76,7 @@ class IsoSpeedPicker extends StatelessWidget {
     required this.onChanged,
     this.unsetHint,
     this.dense = false,
-    this.labelled = false,
+    this.labeled = false,
   });
 
   final IsoSensitivity sensitivity;
@@ -84,7 +84,7 @@ class IsoSpeedPicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final String? unsetHint;
   final bool dense;
-  final bool labelled;
+  final bool labeled;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +97,7 @@ class IsoSpeedPicker extends StatelessWidget {
         value: shown,
         hint: unsetHint ?? 'Choose ISO',
         items: speeds,
-        itemLabels: labelled
+        itemLabels: labeled
             ? [for (final s in sensitivity.speeds) sensitivity.describe(s)]
             : null,
         dense: dense,

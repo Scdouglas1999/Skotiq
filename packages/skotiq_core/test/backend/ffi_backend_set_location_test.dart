@@ -1,4 +1,4 @@
-// `FfiBackend.setLocation` honours its `Future<void>` contract.
+// `FfiBackend.setLocation` honors its `Future<void>` contract.
 //
 // Invoking `apiSetLocation(...)` WITHOUT awaiting it completes the returned
 // `Future<void>` before the native write resolves: a failed observer-location

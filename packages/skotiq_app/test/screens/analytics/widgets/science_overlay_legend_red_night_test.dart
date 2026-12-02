@@ -24,7 +24,7 @@ const _rampsByKey = <String, List<Color>>{
   'clip_low': SkotiqChartColors.clipLowGradient,
 };
 
-/// Every solid swatch colour the four inline legend strips paint.
+/// Every solid swatch color the four inline legend strips paint.
 List<Color> _swatches(WidgetTester tester) => tester
     .widgetList<Container>(find.byType(Container))
     .map((c) => c.decoration)

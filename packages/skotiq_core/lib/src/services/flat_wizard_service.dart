@@ -9,7 +9,7 @@ import '../backend/bridge_event_codec.dart'
     show eventMayBeFromCamera, imagingEventOf;
 import '../backend/bridge_events.dart'
     show
-        ImagingEvent_ExposureCancelled,
+        ImagingEvent_ExposureCanceled,
         ImagingEvent_ExposureComplete,
         ImagingEvent_ExposureCompleted,
         ImagingEvent_ExposureCompletedWithFrame,
@@ -238,7 +238,7 @@ class FlatWizardService {
   ///   * Cooperative cancel: if [cancelToken] is (or becomes) canceled while
   ///     the exposure is in flight, [cameraAbortExposure] is called EXACTLY
   ///     once, then we wait a bounded time for the hardware to settle before
-  ///     returning [FlatFrameOutcome.cancelled] — the caller then starts no
+  ///     returning [FlatFrameOutcome.canceled] — the caller then starts no
   ///     further frame.
   ///   * Timeout: an exposure that does not reach a terminal event within the
   ///     overall bound is aborted EXACTLY once and awaited-to-settle just like a
@@ -265,8 +265,8 @@ class FlatWizardService {
     Duration? overallTimeout,
   }) async {
     // A cancel that arrived before we even started: do not touch the hardware.
-    if (cancelToken?.isCancelled ?? false) {
-      return const FlatFrameCapture(outcome: FlatFrameOutcome.cancelled);
+    if (cancelToken?.isCanceled ?? false) {
+      return const FlatFrameCapture(outcome: FlatFrameOutcome.canceled);
     }
 
     try {
@@ -282,8 +282,8 @@ class FlatWizardService {
         }
       }
 
-      if (cancelToken?.isCancelled ?? false) {
-        return const FlatFrameCapture(outcome: FlatFrameOutcome.cancelled);
+      if (cancelToken?.isCanceled ?? false) {
+        return const FlatFrameCapture(outcome: FlatFrameOutcome.canceled);
       }
 
       // Subscribe BEFORE starting the exposure to avoid a lost-wakeup race.
@@ -320,7 +320,7 @@ class FlatWizardService {
           abortSettleTimeout,
           onTimeout: () {
             settled = false; // idle could not be confirmed in time
-            return _ExposureEventKind.cancelled;
+            return _ExposureEventKind.canceled;
           },
         );
         return settled;
@@ -339,7 +339,7 @@ class FlatWizardService {
 
         // Race the authoritative terminal event against a cancel request and a
         // generous overall timeout (exposure + readout/download headroom).
-        // `whenCancelled` completes immediately if the token was already
+        // `whenCanceled` completes immediately if the token was already
         // canceled just before we got here, so a late cancel is never missed.
         final overall =
             overallTimeout ??
@@ -349,7 +349,7 @@ class FlatWizardService {
         ];
         if (cancelToken != null) {
           futures.add(
-            cancelToken.whenCancelled.then((_) => _CaptureWake.cancel()),
+            cancelToken.whenCanceled.then((_) => _CaptureWake.cancel()),
           );
         }
         final wake = await Future.any(
@@ -382,14 +382,14 @@ class FlatWizardService {
           // driver is quiescent before the caller moves on (or stops).
           final quiescent = await abortAndSettle();
           return FlatFrameCapture(
-            outcome: FlatFrameOutcome.cancelled,
+            outcome: FlatFrameOutcome.canceled,
             cameraQuiescent: quiescent,
           );
         }
 
         final kind = wake.kind!;
-        if (kind == _ExposureEventKind.cancelled) {
-          return const FlatFrameCapture(outcome: FlatFrameOutcome.cancelled);
+        if (kind == _ExposureEventKind.canceled) {
+          return const FlatFrameCapture(outcome: FlatFrameOutcome.canceled);
         }
         if (kind == _ExposureEventKind.failed) {
           return const FlatFrameCapture(
@@ -528,13 +528,13 @@ class FlatWizardService {
       // Cooperative cancel BETWEEN iterations: a cancel requested during the
       // previous exposure (or the settle wait) stops the solver immediately
       // instead of running another test frame.
-      if (cancelToken?.isCancelled ?? false) {
+      if (cancelToken?.isCanceled ?? false) {
         return FlatResult(
           filter: filter,
           exposure: exposure,
           adu: lastAdu ?? 0,
           success: false,
-          cancelled: true,
+          canceled: true,
           iterations: iteration - 1,
           errorMessage: 'Canceled',
         );
@@ -563,13 +563,13 @@ class FlatWizardService {
         overallTimeout: overallTimeout,
       );
 
-      if (outcome != null && outcome.isCancelled) {
+      if (outcome != null && outcome.isCanceled) {
         return FlatResult(
           filter: filter,
           exposure: exposure,
           adu: lastAdu ?? 0,
           success: false,
-          cancelled: true,
+          canceled: true,
           iterations: iteration,
           errorMessage: 'Canceled',
         );
@@ -592,13 +592,13 @@ class FlatWizardService {
         // A terminal failure/null image (or a pre-start cancel). The camera IS
         // settled, so the run may continue to the next filter (this filter is
         // marked failed). The exact cause is logged in [exposeAndAwait].
-        if (cancelToken?.isCancelled ?? false) {
+        if (cancelToken?.isCanceled ?? false) {
           return FlatResult(
             filter: filter,
             exposure: exposure,
             adu: lastAdu ?? 0,
             success: false,
-            cancelled: true,
+            canceled: true,
             iterations: iteration,
             errorMessage: 'Canceled',
           );
@@ -736,13 +736,13 @@ class FlatWizardService {
     int iteration = 0;
 
     for (iteration = 1; iteration <= attempts; iteration++) {
-      if (cancelToken?.isCancelled ?? false) {
+      if (cancelToken?.isCanceled ?? false) {
         return FlatResult(
           filter: filter,
           exposure: exposure,
           adu: lastAdu ?? 0,
           success: false,
-          cancelled: true,
+          canceled: true,
           iterations: iteration - 1,
           errorMessage: 'Canceled',
         );
@@ -767,13 +767,13 @@ class FlatWizardService {
         overallTimeout: overallTimeout,
       );
 
-      if (outcome != null && outcome.isCancelled) {
+      if (outcome != null && outcome.isCanceled) {
         return FlatResult(
           filter: filter,
           exposure: exposure,
           adu: lastAdu ?? 0,
           success: false,
-          cancelled: true,
+          canceled: true,
           iterations: iteration,
           errorMessage: 'Canceled',
         );
@@ -791,13 +791,13 @@ class FlatWizardService {
         );
       }
       if (adu == null) {
-        if (cancelToken?.isCancelled ?? false) {
+        if (cancelToken?.isCanceled ?? false) {
           return FlatResult(
             filter: filter,
             exposure: exposure,
             adu: lastAdu ?? 0,
             success: false,
-            cancelled: true,
+            canceled: true,
             iterations: iteration,
             errorMessage: 'Canceled',
           );
@@ -925,7 +925,7 @@ class FlatWizardService {
     final results = <FlatResult>[];
 
     for (final filter in filters) {
-      if (cancelToken?.isCancelled ?? false) break;
+      if (cancelToken?.isCanceled ?? false) break;
 
       Log.info(
         'FlatWizardService: Starting calibration for filter: $filter',
@@ -955,7 +955,7 @@ class FlatWizardService {
       results.add(result);
       onFilterComplete?.call(filter, result);
 
-      if (result.cancelled) break;
+      if (result.canceled) break;
       // Fail-safe: a timeout/uncertain-camera result stops the whole batch, not
       // just this filter.
       if (result.haltRun) break;

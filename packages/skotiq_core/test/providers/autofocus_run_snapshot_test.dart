@@ -88,16 +88,16 @@ void main() {
           'running': false,
           'currentPoint': 3,
           'totalPoints': 9,
-          'status': 'Autofocus cancelled',
-          'outcome': 'cancelled',
+          'status': 'Autofocus canceled',
+          'outcome': 'canceled',
           'vcurvePoints': <Object>[],
           'starCrops': <Object>[],
         });
-    final cancelled = viewer.read(autofocusOverlayProvider);
-    expect(cancelled.isRunning, isFalse);
-    expect(cancelled.result, isNull);
-    expect(cancelled.hasError, isFalse);
-    expect(cancelled.cancelled, isTrue);
+    final canceled = viewer.read(autofocusOverlayProvider);
+    expect(canceled.isRunning, isFalse);
+    expect(canceled.result, isNull);
+    expect(canceled.hasError, isFalse);
+    expect(canceled.canceled, isTrue);
   });
 
   test('panel visibility stays on the window that opened it', () {

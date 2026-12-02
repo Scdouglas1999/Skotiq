@@ -711,7 +711,7 @@ class LiveStackDarkroomNotifier extends StateNotifier<LiveStackDarkroomState> {
         renderedByFilter: Map.unmodifiable(rendered),
         isRendering: false,
       );
-    } on DarkroomCancelledOutcome {
+    } on DarkroomCanceledOutcome {
       // Superseded render — quiet.
     } catch (error) {
       if (!mounted || gen != _renderGeneration) return;

@@ -17,7 +17,7 @@ import 'calibration/calibration_frame_groups.dart';
 import 'calibration/calibration_selection.dart';
 import 'darkroom_autopilot/darkroom_replies.dart' show DarkroomUniformDelivery;
 import 'darkroom_autopilot/darkroom_seam.dart'
-    show DarkroomCancelledOutcome, nativeErrorPayload;
+    show DarkroomCanceledOutcome, nativeErrorPayload;
 import 'darkroom_build_plan.dart';
 import 'darkroom_registration_preview.dart';
 import '../database/rows/frame_gain.dart';
@@ -571,7 +571,7 @@ class DarkroomBuildService {
       });
       return DarkroomRegistrationPreview.fromJson(result);
     } catch (e) {
-      if (DarkroomCancelledOutcome.tryDecode(e) != null) {
+      if (DarkroomCanceledOutcome.tryDecode(e) != null) {
         throw DarkroomBuildStopped('Stopped during the framing check.');
       }
       rethrow;
@@ -829,7 +829,7 @@ class DarkroomBuildService {
           await _write(receipt, result);
           results.add(result);
         } catch (e) {
-          if (_stop || DarkroomCancelledOutcome.tryDecode(e) != null) {
+          if (_stop || DarkroomCanceledOutcome.tryDecode(e) != null) {
             throw DarkroomBuildStopped(
               'Stopped. Resume this folder to keep completed filters.',
             );

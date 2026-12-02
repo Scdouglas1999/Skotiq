@@ -139,7 +139,7 @@ void main() {
         reason: '$label sits in the header row ($rect, header $header)',
       );
     }
-    // The way back is a labelled action, not a bare arrow beside History.
+    // The way back is a labeled action, not a bare arrow beside History.
     expect(find.widgetWithText(SkotiqButton, 'Back'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

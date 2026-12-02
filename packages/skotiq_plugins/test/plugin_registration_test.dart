@@ -59,7 +59,7 @@ class _FakeSequencePlugin extends SequencePlugin {
 }
 
 /// Enablement store driven by an explicit disabled-set, for asserting that
-/// registration honours per-plugin enable/disable.
+/// registration honors per-plugin enable/disable.
 class _FakeEnablementStore implements PluginEnablementStore {
   _FakeEnablementStore({this.disabled = const {}});
 

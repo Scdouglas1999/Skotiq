@@ -1,7 +1,7 @@
 // Your Sky must not ask for RA in degrees while the rest of the app speaks
 // hours.
 //
-// A field labelled `RA (degrees)` with the hint `0-360`, accepting digits only,
+// A field labeled `RA (degrees)` with the hint `0-360`, accepting digits only,
 // sits two tabs from a Framing readout printing the same quantity as
 // `05h 35m 16s`, a planetarium readout of `Center RA: 0h 42m 44s`, and Framing's
 // own sexagesimal RA box. A user who copies the RA in front of them into this
@@ -21,7 +21,7 @@ class _FixedBackendNotifier extends BackendNotifier {
   }
 }
 
-/// Records the centre the sheet actually committed.
+/// Records the center the sheet actually committed.
 class _CapturingBackend extends Mock implements NetworkBackend, HostSkyAtlas {
   _CapturingBackend() {
     RemoteHost.attach(this, domains: [this]);
@@ -57,7 +57,7 @@ Widget _surface(NetworkBackend backend) {
   );
 }
 
-Future<void> _enterCentre(WidgetTester tester, String ra, String dec) async {
+Future<void> _enterCenter(WidgetTester tester, String ra, String dec) async {
   await tester.tap(find.text('Custom RA/Dec'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).at(0), ra);
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // M42, exactly as Framing prints it.
-    await _enterCentre(tester, '05h 35m 16s', "-05 23' 24\"");
+    await _enterCenter(tester, '05h 35m 16s', "-05 23' 24\"");
     await tester.tap(find.text('Create region'));
     await tester.pumpAndSettle();
 
@@ -85,7 +85,7 @@ void main() {
     await tester.pumpWidget(_surface(backend));
     await tester.pumpAndSettle();
 
-    await _enterCentre(tester, '83.82', '-5.39');
+    await _enterCenter(tester, '83.82', '-5.39');
     await tester.tap(find.text('Create region'));
     await tester.pumpAndSettle();
 
@@ -97,7 +97,7 @@ void main() {
     await tester.pumpWidget(_surface(_CapturingBackend()));
     await tester.pumpAndSettle();
 
-    await _enterCentre(tester, '83.82', '-5.39');
+    await _enterCenter(tester, '83.82', '-5.39');
 
     expect(find.textContaining('Reads as 05h 35m 16'), findsOneWidget);
     expect(find.textContaining('83.820°'), findsOneWidget);

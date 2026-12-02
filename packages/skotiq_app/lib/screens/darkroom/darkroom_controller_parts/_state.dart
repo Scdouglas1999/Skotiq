@@ -186,7 +186,7 @@ class DarkroomViewState {
 
   /// The phase the last canceled render stopped in, so the screen can say what
   /// the operator's stop actually interrupted. Null when nothing was canceled.
-  final String? cancelledPhase;
+  final String? canceledPhase;
 
   /// Why the last reorder was refused, in the engine's words. Null when the
   /// last reorder was accepted or none has been attempted.
@@ -310,7 +310,7 @@ class DarkroomViewState {
     this.cancelRequested = false,
     this.renderError,
     this.renderFailure,
-    this.cancelledPhase,
+    this.canceledPhase,
     this.reorderRefusal,
     this.reorderRefusalAttempt = 0,
     this.insertBusy = false,
@@ -497,8 +497,8 @@ class DarkroomViewState {
     bool clearRenderError = false,
     DarkroomRenderFailure? renderFailure,
     bool clearRenderFailure = false,
-    String? cancelledPhase,
-    bool clearCancelledPhase = false,
+    String? canceledPhase,
+    bool clearCanceledPhase = false,
     String? reorderRefusal,
     int? reorderRefusalAttempt,
     bool clearReorderRefusal = false,
@@ -552,8 +552,8 @@ class DarkroomViewState {
       renderError: clearRenderError ? null : (renderError ?? this.renderError),
       renderFailure:
           clearRenderFailure ? null : (renderFailure ?? this.renderFailure),
-      cancelledPhase:
-          clearCancelledPhase ? null : (cancelledPhase ?? this.cancelledPhase),
+      canceledPhase:
+          clearCanceledPhase ? null : (canceledPhase ?? this.canceledPhase),
       reorderRefusal:
           clearReorderRefusal ? null : (reorderRefusal ?? this.reorderRefusal),
       // The stamp goes with the sentence it is about: cleared with it, so a

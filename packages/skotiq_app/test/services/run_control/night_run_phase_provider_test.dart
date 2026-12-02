@@ -123,7 +123,7 @@ void main() {
     for (final (state, ending) in <(SequenceExecutionState, NightRunEnding)>[
       (SequenceExecutionState.completed, NightRunEnding.completed),
       (SequenceExecutionState.failed, NightRunEnding.failed),
-      // The host's "cancelled" and "stopped" settle idle on a linked client.
+      // The host's "canceled" and "stopped" settle idle on a linked client.
       (SequenceExecutionState.idle, NightRunEnding.ended),
     ]) {
       final container = planContainer(

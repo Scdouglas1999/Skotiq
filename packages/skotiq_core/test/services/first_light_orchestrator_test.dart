@@ -424,7 +424,7 @@ void main() {
       await controller.run(exposureSeconds: 11);
 
       final state = container.read(firstLightControllerProvider);
-      // The solve stage ran and the flow reached a real, labelled success —
+      // The solve stage ran and the flow reached a real, labeled success —
       // NOT the "plate solver not configured" early-out.
       expect(fakeSolver.solveCalled, isTrue);
       expect(state.phase, FirstLightPhase.success);

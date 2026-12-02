@@ -404,7 +404,7 @@ class _RecommendationTabState extends ConsumerState<_RecommendationTab> {
   Widget _buildErrorState(BuildContext context, Object error) {
     final l10n = context.l10n;
     final isLocationError = error is PlannerSiteUnsetError;
-    return plannerCentredEmptyState(
+    return plannerCenteredEmptyState(
       Builder(
         builder: (context) => isLocationError
             ? EmptyState(

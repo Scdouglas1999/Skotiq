@@ -1,4 +1,4 @@
-// A secondary component of a multiple star never enters the catalogue named
+// A secondary component of a multiple star never enters the catalog named
 // after its raw row id.
 //
 // The chart draws the label "Capella"; clicking it must not open a panel headed

@@ -2,7 +2,7 @@
 // the Rust grader emits on accepted frames.
 //
 // `_registerSequenceFrame` leaving `file_path` blank for accepted frames shows
-// a colour-bordered placeholder tile in the thumbnail strip.
+// a color-bordered placeholder tile in the thumbnail strip.
 //
 // Accepted frames carry the on-disk save path via the `save_path` field on
 // `SequencerEvent::FrameAccepted` → `event.data`, and the inserted

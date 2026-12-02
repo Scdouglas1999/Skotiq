@@ -141,7 +141,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
         NodeStatus.success ||
         NodeStatus.failure ||
         NodeStatus.skipped ||
-        NodeStatus.cancelled =>
+        NodeStatus.canceled =>
           true,
         _ => false,
       };

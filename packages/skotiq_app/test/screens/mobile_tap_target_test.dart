@@ -179,7 +179,7 @@ void main() {
 
         // Tear the tree down inside the test body. Screens that watch a
         // polling provider (analytics -> activeTransientAlertsProvider) hold a
-        // periodic Timer that is only cancelled by the provider's `onDispose`.
+        // periodic Timer that is only canceled by the provider's `onDispose`.
         // `pumpAppScreen` disposes the container in an `addTearDown`, which
         // runs *after* the binding's "no pending timers" invariant check — so
         // those screens failed here on a timer leak rather than on a tap

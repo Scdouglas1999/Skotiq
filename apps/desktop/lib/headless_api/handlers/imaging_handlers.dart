@@ -127,8 +127,8 @@ class ImagingHandlers implements RouteSource {
         // running until the solver really exits; JobManager observes the
         // cancellation flag after this callback returns and transitions it
         // to canceled instead of falsely orphaning live host work.
-        if (cancellation.isCancelled) {
-          throw const JobCancelledException(
+        if (cancellation.isCanceled) {
+          throw const JobCanceledException(
             'Plate-solve cancellation requested by client',
           );
         }
@@ -237,7 +237,7 @@ class ImagingHandlers implements RouteSource {
     return jsonOk(
       PlateSolverVersion(
         path: info.path,
-        flavour: info.flavour,
+        flavor: info.flavor,
         versionLine: info.versionLine,
       ).toJson(),
     );

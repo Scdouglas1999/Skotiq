@@ -332,7 +332,7 @@ void main() {
 
           expect(result, equals(TokenVerificationResult.expired));
           // No DB write should have happened — expired tokens must not bump
-          // last_connected_at because they cannot be honoured.
+          // last_connected_at because they cannot be honored.
           verifyNever(() => mockDb.updateLastConnected(any()));
         },
       );

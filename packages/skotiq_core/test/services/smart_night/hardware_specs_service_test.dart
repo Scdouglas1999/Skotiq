@@ -50,7 +50,7 @@ void main() {
       // The old matcher matched on edit distance ≤ 3 plus a substring rule, so
       // an ASI2400MC Pro (5.94 µm) silently inherited the ASI2600's 3.76 µm
       // and an ASI183MM Pro inherited the ASI533's. Nothing but an exact
-      // normalised name may match.
+      // normalized name may match.
       const service = HardwareSpecsService(cameraOverrides: [asi2600Override]);
       for (final name in [
         'ASI2400MC Pro',

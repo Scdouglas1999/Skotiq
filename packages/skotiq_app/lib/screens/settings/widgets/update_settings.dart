@@ -695,11 +695,11 @@ class _HostUpdatesSectionState extends ConsumerState<HostUpdatesSection> {
                       // say which happened instead of "request accepted" over
                       // a no-op.
                       describeResult: (result) {
-                        final cancelled = result is List ? result.length : 0;
-                        return cancelled == 0
+                        final canceled = result is List ? result.length : 0;
+                        return canceled == 0
                             ? 'Nothing was in flight to abort'
                             : 'Abort accepted: '
-                                '$cancelled job${cancelled == 1 ? '' : 's'} '
+                                '$canceled job${canceled == 1 ? '' : 's'} '
                                 'canceled';
                       },
                     ),

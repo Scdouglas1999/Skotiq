@@ -12,7 +12,7 @@ void main() {
     severity: bridge.EventSeverity.info,
     category: bridge.EventCategory.imaging,
     payload: const bridge.EventPayload.imaging(
-      bridge.ImagingEvent.exposureCancelled(),
+      bridge.ImagingEvent.exposureCanceled(),
     ),
     deviceId: deviceId,
   );
@@ -50,6 +50,6 @@ void main() {
     expect(received.eventId, 7);
     expect(typedEventFromWire(received)?.eventId, BigInt.from(7));
     expect(received.copyWith(seq: 3).identity, received.identity);
-    expect(received.identity, isNot(contains('ExposureCancelled')));
+    expect(received.identity, isNot(contains('ExposureCanceled')));
   });
 }

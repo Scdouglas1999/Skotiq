@@ -2,7 +2,7 @@
 // counting down the exposure it just gave up on.
 //
 // Observed on the running release build: a 30 s light was aborted 24 s in, the
-// native log recorded "Exposure cancelled" — and the on-image ring carried on
+// native log recorded "Exposure canceled" — and the on-image ring carried on
 // to 97% / "1.0s remaining" for another four seconds, then the exposure ran to
 // its full duration. `ExposureProgress` keeps ticking after a cancel because
 // the native waiter publishes progress until the driver reports not-exposing
@@ -112,7 +112,7 @@ void main() {
 
     // Abort. The device keeps publishing progress for the exposure it was told
     // to drop — the same three ticks the release build showed after "Exposure
-    // cancelled" was logged.
+    // canceled" was logged.
     await tester.tap(find.byKey(TourTarget.imagingAbortButton.key));
     await _drain(tester);
     expect(service.cancelRequested, isTrue,

@@ -182,7 +182,7 @@ export 'src/services/sequence_time_estimator.dart';
 export 'src/services/pre_session_simulator.dart';
 export 'src/services/plan_timer.dart';
 export 'src/services/science/astrometric_residuals.dart';
-export 'src/services/science/nearest_neighbour_matching.dart';
+export 'src/services/science/nearest_neighbor_matching.dart';
 export 'src/services/science/science_backend.dart';
 export 'src/services/science/science_settings.dart';
 export 'src/services/science/default_science_backend.dart';

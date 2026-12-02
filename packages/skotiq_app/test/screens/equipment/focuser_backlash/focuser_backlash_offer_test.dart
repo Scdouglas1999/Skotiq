@@ -110,7 +110,7 @@ void main() {
       find.textContaining('Backlash compensation is off'),
       findsOneWidget,
     );
-    // The three exits, each labelled with the promise it keeps.
+    // The three exits, each labeled with the promise it keeps.
     expect(
       find.widgetWithText(SkotiqButton, 'Skip and focus now'),
       findsOneWidget,

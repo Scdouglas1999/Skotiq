@@ -111,7 +111,7 @@ extension FlatExposureRun on FlatWizardNotifier {
         final prepared = FlatPanelSession(panel, onChanged: onPanel);
         session = prepared;
         try {
-          await prepared.prepare(cancelled: () => cancelToken.isCancelled);
+          await prepared.prepare(canceled: () => cancelToken.isCanceled);
         } on FlatPanelException catch (e) {
           return FlatSearchOutcome(FlatSearchStop.halted, error: e.message);
         }
@@ -169,7 +169,7 @@ extension FlatExposureRun on FlatWizardNotifier {
     required FlatSearchLight Function(String filter) light,
   }) async {
     for (var i = 0; i < filters.length; i++) {
-      if (cancelToken.isCancelled) {
+      if (cancelToken.isCanceled) {
         return const FlatSearchOutcome(FlatSearchStop.canceled);
       }
       final (:filter, :wheelPosition) = filters[i];
@@ -178,7 +178,7 @@ extension FlatExposureRun on FlatWizardNotifier {
           wheelPosition,
           cancelToken,
         );
-        if (cancelToken.isCancelled) {
+        if (cancelToken.isCanceled) {
           return const FlatSearchOutcome(FlatSearchStop.canceled);
         }
         if (moveError != null) {
@@ -204,7 +204,7 @@ extension FlatExposureRun on FlatWizardNotifier {
         cancelToken: cancelToken,
         onProgress: (progress) => onProgress(i, progress),
       );
-      if (result.cancelled || cancelToken.isCancelled) {
+      if (result.canceled || cancelToken.isCanceled) {
         return const FlatSearchOutcome(FlatSearchStop.canceled);
       }
       onResult(result);

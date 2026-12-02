@@ -155,7 +155,7 @@ void main() {
         );
         final result = await svc.queryFov(wcs: _wcs, magnitudeLimit: 10);
         expect(result.objects.length, 1);
-        // 0-based pixel centres: the centre of a 2048 px frame is 1023.5.
+        // 0-based pixel centers: the center of a 2048 px frame is 1023.5.
         expect(result.objects.first.imageX, closeTo(1023.5, 1e-3));
         expect(result.objects.first.imageY, closeTo(1023.5, 1e-3));
       },
@@ -212,7 +212,7 @@ void main() {
       final svc = CatalogOverlayService(
         source: _FakeCatalogOverlaySource(
           stars: [
-            // 30 degrees away from the centre — way outside the ~50 arcmin
+            // 30 degrees away from the center — way outside the ~50 arcmin
             // FOV.
             _star(id: 'farStar', raHours: 8.0, decDeg: -5.0, magnitude: 4.0),
           ],
@@ -225,7 +225,7 @@ void main() {
 
     test('downsamples when more than maxObjects fall inside the FOV', () async {
       final stars = <Star>[];
-      // Pack 12 stars near the centre with varying magnitudes.
+      // Pack 12 stars near the center with varying magnitudes.
       for (var i = 0; i < 12; i++) {
         stars.add(
           _star(
@@ -283,9 +283,9 @@ void main() {
     // from hardcoded 0.05 to a user-configurable constructor parameter.
     test('bboxPaddingFraction widens the catalog query bbox so off-frame DSOs '
         'just past the chip edge are returned', () async {
-      // Centre frame on (5.5h, -5°). At pixelScale 1.5"/px and 2048×2048,
+      // Center frame on (5.5h, -5°). At pixelScale 1.5"/px and 2048×2048,
       // the chip is ~0.85° on a side, so ~0.43° half-FOV. Place a DSO
-      // 0.1° east of the centre — well inside the chip at any padding.
+      // 0.1° east of the center — well inside the chip at any padding.
       final inFovDso = _dso(
         id: 'in-fov',
         raHours: 5.5 + 0.1 / 15.0,

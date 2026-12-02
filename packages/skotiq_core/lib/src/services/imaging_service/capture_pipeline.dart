@@ -153,7 +153,7 @@ extension _ImagingServiceCapturePipeline on ImagingService {
             if (!exposureCompleter.isCompleted) {
               exposureCompleter.complete(true);
             }
-          case ImagingEvent_ExposureCancelled():
+          case ImagingEvent_ExposureCanceled():
             if (!exposureCompleter.isCompleted) {
               exposureCompleter.complete(false);
             }
@@ -210,8 +210,8 @@ extension _ImagingServiceCapturePipeline on ImagingService {
         } catch (e) {
           // An abort reaches the driver while this call is still blocked on the
           // exposure, so the driver reports the acquisition as failed
-          // ("Exposure cancelled"). That is the abort working. Reported as a
-          // capture error it put "Capture failed: Exposure cancelled" on screen
+          // ("Exposure canceled"). That is the abort working. Reported as a
+          // capture error it put "Capture failed: Exposure canceled" on screen
           // every time the operator pressed the X. Only a cancel THIS service
           // asked for is swallowed; every other driver failure still propagates.
           if (!_cancelRequested) rethrow;

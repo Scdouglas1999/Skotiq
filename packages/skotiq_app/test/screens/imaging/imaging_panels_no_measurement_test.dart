@@ -10,7 +10,7 @@
 //     the underlying Phd2GuideStats fields are guide-camera PIXELS.
 //   * Stack tab — "Average matched pairs 0.0" and "Average alignment residual 0.00 px"
 //     while "Rejection Rate" (correctly) showed "--". Both averages are
-//     per-aligned-frame metrics that stay at their 0.0 initialiser until a
+//     per-aligned-frame metrics that stay at their 0.0 initializer until a
 //     second frame is registered against the reference.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +23,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/harness.dart';
 
 /// Guide stats carrying real samples. Values are guide-camera pixels and the
-/// built-in guider reports no pixel scale, so they must be labelled px.
+/// built-in guider reports no pixel scale, so they must be labeled px.
 class _MeasuredGuideStats extends GuideStatsNotifier {
   _MeasuredGuideStats(super.ref) {
     // ignore: invalid_use_of_protected_member

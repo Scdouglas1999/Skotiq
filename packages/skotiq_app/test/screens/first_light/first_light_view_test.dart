@@ -177,7 +177,7 @@ void main() {
         candidates: [
           // Confirmed: reviewed, not dismissed -> belongs under Confirmed.
           _detection(id: 1, catalogMatch: 'Confirmed SN', reviewed: true),
-          // Dismissed artefact: markReviewed sets reviewed=true AND dismissed=true.
+          // Dismissed artifact: markReviewed sets reviewed=true AND dismissed=true.
           // Must NOT pollute the curated Confirmed list.
           _detection(
             id: 2,

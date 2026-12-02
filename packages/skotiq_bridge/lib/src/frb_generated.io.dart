@@ -4098,11 +4098,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     }
     if (apiObj is ApiCenteringStep_Finished) {
       var pre_centered = cst_encode_bool(apiObj.centered);
-      var pre_cancelled = cst_encode_bool(apiObj.cancelled);
+      var pre_canceled = cst_encode_bool(apiObj.canceled);
       var pre_message = cst_encode_String(apiObj.message);
       wireObj.tag = 3;
       wireObj.kind.Finished.centered = pre_centered;
-      wireObj.kind.Finished.cancelled = pre_cancelled;
+      wireObj.kind.Finished.canceled = pre_canceled;
       wireObj.kind.Finished.message = pre_message;
       return;
     }
@@ -6610,7 +6610,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.kind.ExposureFailed.error = pre_error;
       return;
     }
-    if (apiObj is ImagingEvent_ExposureCancelled) {
+    if (apiObj is ImagingEvent_ExposureCanceled) {
       wireObj.tag = 6;
       return;
     }
@@ -7177,7 +7177,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wire_cst_plate_solver_info wireObj,
   ) {
     wireObj.path = cst_encode_String(apiObj.path);
-    wireObj.flavour = cst_encode_String(apiObj.flavour);
+    wireObj.flavor = cst_encode_String(apiObj.flavor);
     wireObj.version_line = cst_encode_String(apiObj.versionLine);
   }
 
@@ -8179,7 +8179,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SequencerStop apiObj,
     wire_cst_sequencer_stop wireObj,
   ) {
-    if (apiObj is SequencerStop_Cancelled) {
+    if (apiObj is SequencerStop_Canceled) {
       wireObj.tag = 0;
       return;
     }
@@ -23593,7 +23593,7 @@ final class wire_cst_ApiCenteringStep_Finished extends ffi.Struct {
   external bool centered;
 
   @ffi.Bool()
-  external bool cancelled;
+  external bool canceled;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
 }
@@ -24486,7 +24486,7 @@ final class wire_cst_plate_solver_detection extends ffi.Struct {
 final class wire_cst_plate_solver_info extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> path;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> flavour;
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> flavor;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> version_line;
 }

@@ -50,12 +50,12 @@ MountStatus _status({
 /// read.
 ({MountHomeWatcher watcher, _FakeStopwatch clock}) _watcher(
   MountStatus Function(Duration elapsed) statusAt, {
-  bool Function()? isCancelled,
+  bool Function()? isCanceled,
 }) {
   final clock = _FakeStopwatch();
   final watcher = MountHomeWatcher(
     readStatus: () async => statusAt(clock.now),
-    isCancelled: isCancelled,
+    isCanceled: isCanceled,
     delay: (d) async => clock.now += d,
     stopwatch: () => clock,
   );
@@ -186,7 +186,7 @@ void main() {
         reads++;
         return _status(slewing: true);
       },
-      isCancelled: () => reads >= 3,
+      isCanceled: () => reads >= 3,
       delay: (d) async => clock.now += d,
       stopwatch: () => clock,
     );
@@ -197,7 +197,7 @@ void main() {
         isA<MountHomeException>().having(
           (e) => e.message,
           'message',
-          MountHomeWatcher.cancelledMessage,
+          MountHomeWatcher.canceledMessage,
         ),
       ),
     );

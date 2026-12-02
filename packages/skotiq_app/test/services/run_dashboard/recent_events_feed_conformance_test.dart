@@ -38,8 +38,8 @@ be.SkotiqEvent _cancellation(int id, DateTime at) => be.SkotiqEvent(
       category: be.EventCategory.sequencer,
       payload: be.EventPayload.sequencer(
         be.SequencerEvent.error(
-          message: kSequenceCancelledNotice,
-          kind: be.SequencerErrorKind.cancelled,
+          message: kSequenceCanceledNotice,
+          kind: be.SequencerErrorKind.canceled,
         ),
       ),
     );
@@ -53,10 +53,10 @@ be.SkotiqEvent _cancellationRow(int id, DateTime at) => be.SkotiqEvent(
         be.SequencerEvent.decisionLogged(
           timestampIso: at.toUtc().toIso8601String(),
           category: 'system_event',
-          summary: kSequenceCancelledNotice,
-          detailsJson: '{"phase":"cancelled"}',
+          summary: kSequenceCanceledNotice,
+          detailsJson: '{"phase":"canceled"}',
           sequenceRunId: 15,
-          stop: const be.SequencerStop.cancelled(),
+          stop: const be.SequencerStop.canceled(),
         ),
       ),
     );
@@ -157,7 +157,7 @@ void main() {
   }
 
   /// The REAL safety-abort producer set: every cancellation path (weather,
-  /// dome, ParkAndAbort) runs the same is_cancelled machinery and publishes
+  /// dome, ParkAndAbort) runs the same is_canceled machinery and publishes
   /// the cancel-notice Error AND decision plus the Stopped pair — but NO
   /// manual-intervention decision, because no operator acted.
   void abortStop(ProviderContainer c, {required int base, DateTime? at}) {
@@ -173,7 +173,7 @@ void main() {
 
   test('C1 a genuine repeat storm spaced 60 s apart stays ONE row', () {
     // A flapping condition that re-reports every minute for 25 minutes. Every
-    // neighbouring pair is 60 s apart, so by the stated rule ("identical rows
+    // neighboring pair is 60 s apart, so by the stated rule ("identical rows
     // further apart than 10 minutes are separate happenings") this is one
     // happening, still going.
     final rows = <RunDashboardEvent>[
@@ -502,7 +502,7 @@ void main() {
   });
 
   test('D12 a kind-poor natural terminal keeps its own row beside a press', () {
-    // A run cancelled by executor state alone publishes a bare Stopped and
+    // A run canceled by executor state alone publishes a bare Stopped and
     // nothing else. Four seconds later the operator stops the NEXT run (its
     // Started between). Both rows survive.
     final c = makeContainer();

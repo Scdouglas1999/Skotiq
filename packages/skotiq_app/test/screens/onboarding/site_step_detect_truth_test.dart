@@ -5,7 +5,7 @@
 // "Estimate from IP" — the screen denying what it has just done. An offer
 // latched once at seed time and never re-derived does exactly that. The same
 // detection must not write 39.9527237 / -75.1635262 into the fields either:
-// seven decimals, about a centimetre, for a lookup the app's own consent dialog
+// seven decimals, about a centimeter, for a lookup the app's own consent dialog
 // calls accurate to roughly 10 km.
 //
 // And the consent dialog must not render ~680 px tall for two short paragraphs,
@@ -46,12 +46,12 @@ const _philadelphia = PositioningAttempt(
 );
 
 /// What the Wi-Fi tier lands where a positioning service has coverage: the
-/// same button, tens of metres, from the radios within earshot.
+/// same button, tens of meters, from the radios within earshot.
 const _wifiFix = PositioningAttempt(
   fix: PositioningResult(
     latitude: 39.9527237,
     longitude: -75.1635262,
-    accuracyMetres: 42,
+    accuracyMeters: 42,
     source: PositioningSource.wifiScan,
     provider: 'beaconDB',
     accessPointsUsed: 11,
@@ -64,7 +64,7 @@ const _deviceFix = PositioningAttempt(
   fix: PositioningResult(
     latitude: 39.9527237,
     longitude: -75.1635262,
-    accuracyMetres: 14,
+    accuracyMeters: 14,
     source: PositioningSource.platformService,
     provider: 'Windows Location Services',
   ),
@@ -235,7 +235,7 @@ void main() {
     await tester.tap(find.text('Use my current location'));
     await tester.pumpAndSettle();
 
-    // AlertDialog's own box is the full-screen Align that centres the surface,
+    // AlertDialog's own box is the full-screen Align that centers the surface,
     // so the panel the operator sees is the Material inside it. What the
     // finding is about is the dead space around the body, not the body's own
     // height: the prose was floated in the middle of a card stretched to 85%

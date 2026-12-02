@@ -872,7 +872,7 @@ void main() {
     // A meridian flip nested three deep at the narrowest canvas Ledger will
     // still take: marker, chevron, icon, three depth guides, the reserved
     // actions block, the four columns and the badge gutter leave the name and
-    // the badge ~60 px between them. The labelled badge alone is wider than
+    // the badge ~60 px between them. The labeled badge alone is wider than
     // that, so on a real trigger row it ran straight past the row's edge.
     final flip = MeridianFlipNode(name: 'Meridian flip');
     final built = _threeLevelSequence(const <ExposureNode>[]);

@@ -14,9 +14,9 @@ import 'package:skotiq_core/src/services/sky_atlas/sky_atlas_models.dart';
 import 'package:skotiq_core/src/models/imaging/gnomonic_projection.dart';
 import 'package:skotiq_core/src/services/wcs/plate_solve_data_from_result.dart';
 
-/// A master's solve referenced off its centre, with distortion: the form a
+/// A master's solve referenced off its center, with distortion: the form a
 /// cropped master or a PixInsight solve has.
-final SolvedWcs _offCentre = SolvedWcs.tryFromFits(
+final SolvedWcs _offCenter = SolvedWcs.tryFromFits(
   crval1: 40.53,
   crval2: 42.76,
   crpix1: 812.0,
@@ -68,27 +68,27 @@ PlateSolveResult _result({
 
 void main() {
   test('an annotation of a solve maps the sky as the solve does', () {
-    final back = plateSolveDataFromSolvedWcs(_offCentre).toSolvedWcs();
-    expect(back.referencePixel, _offCentre.referencePixel);
-    expect(back.sip.aCoeffs, _offCentre.sip.aCoeffs);
-    final centre = GnomonicProjection(
+    final back = plateSolveDataFromSolvedWcs(_offCenter).toSolvedWcs();
+    expect(back.referencePixel, _offCenter.referencePixel);
+    expect(back.sip.aCoeffs, _offCenter.sip.aCoeffs);
+    final center = GnomonicProjection(
       back,
     ).worldToPixel(raDegrees: 40.53, decDegrees: 42.76)!;
-    expect(centre.pixel.x, closeTo(811.0, 1e-9));
-    expect(centre.pixel.y, closeTo(299.5, 1e-9));
+    expect(center.pixel.x, closeTo(811.0, 1e-9));
+    expect(center.pixel.y, closeTo(299.5, 1e-9));
   });
 
   test('a fold reference keeps the solve\'s reference pixel and SIP', () {
     final ref = SolvedFrameRef.fromSolvedWcs(
       framePath: '/m.fits',
-      wcs: _offCentre,
+      wcs: _offCenter,
     );
     expect((ref.crpix1, ref.crpix2), (812.0, 300.5));
-    expect(ref.toWcsJson()['aCoeffs'], _offCentre.sip.aCoeffs);
+    expect(ref.toWcsJson()['aCoeffs'], _offCenter.sip.aCoeffs);
   });
 
   test('a solver\'s CD matrix keeps a mirrored frame mirrored, and the '
-      'master\'s FITS terms reference the frame centre', () {
+      'master\'s FITS terms reference the frame center', () {
     const scale = 0.97 / 3600;
     final mirrored = solvedWcsFromResult(
       _result(cd11: scale, cd22: scale),
@@ -143,54 +143,54 @@ void main() {
       imageWidth: 1914,
       imageHeight: 1074,
     )!;
-    expect(query(same), query(_offCentre));
-    expect(query(same).hashCode, query(_offCentre).hashCode);
+    expect(query(same), query(_offCenter));
+    expect(query(same).hashCode, query(_offCenter).hashCode);
 
     final otherSip = SolvedWcs(
-      raHours: _offCentre.raHours,
-      decDegrees: _offCentre.decDegrees,
-      rotationDeg: _offCentre.rotationDeg,
-      pixelScaleArcsec: _offCentre.pixelScaleArcsec,
+      raHours: _offCenter.raHours,
+      decDegrees: _offCenter.decDegrees,
+      rotationDeg: _offCenter.rotationDeg,
+      pixelScaleArcsec: _offCenter.pixelScaleArcsec,
       imageWidth: 1914,
       imageHeight: 1074,
-      cd1_1: _offCentre.cd1_1,
-      cd1_2: _offCentre.cd1_2,
-      cd2_1: _offCentre.cd2_1,
-      cd2_2: _offCentre.cd2_2,
-      referenceX: _offCentre.referenceX,
-      referenceY: _offCentre.referenceY,
+      cd1_1: _offCenter.cd1_1,
+      cd1_2: _offCenter.cd1_2,
+      cd2_1: _offCenter.cd2_1,
+      cd2_2: _offCenter.cd2_2,
+      referenceX: _offCenter.referenceX,
+      referenceY: _offCenter.referenceY,
       sip: (
         aOrder: 2,
         bOrder: 2,
         aCoeffs: const [0, 0, 9e-7, 0, 1e-7, 0, 3e-7, 0, 0],
-        bCoeffs: _offCentre.sip.bCoeffs,
+        bCoeffs: _offCenter.sip.bCoeffs,
         apOrder: 0,
         bpOrder: 0,
         apCoeffs: const [],
         bpCoeffs: const [],
       ),
     );
-    expect(query(otherSip), isNot(query(_offCentre)));
-    final centred = SolvedWcs(
-      raHours: _offCentre.raHours,
-      decDegrees: _offCentre.decDegrees,
-      rotationDeg: _offCentre.rotationDeg,
-      pixelScaleArcsec: _offCentre.pixelScaleArcsec,
+    expect(query(otherSip), isNot(query(_offCenter)));
+    final centered = SolvedWcs(
+      raHours: _offCenter.raHours,
+      decDegrees: _offCenter.decDegrees,
+      rotationDeg: _offCenter.rotationDeg,
+      pixelScaleArcsec: _offCenter.pixelScaleArcsec,
       imageWidth: 1914,
       imageHeight: 1074,
-      cd1_1: _offCentre.cd1_1,
-      cd1_2: _offCentre.cd1_2,
-      cd2_1: _offCentre.cd2_1,
-      cd2_2: _offCentre.cd2_2,
-      sip: _offCentre.sip,
+      cd1_1: _offCenter.cd1_1,
+      cd1_2: _offCenter.cd1_2,
+      cd2_1: _offCenter.cd2_1,
+      cd2_2: _offCenter.cd2_2,
+      sip: _offCenter.sip,
     );
-    expect(query(centred), isNot(query(_offCentre)));
+    expect(query(centered), isNot(query(_offCenter)));
   });
 
   test('a stored SIP block decodes to the terms it was encoded from', () {
-    final json = encodeSolvedSip(_offCentre.sip)!;
+    final json = encodeSolvedSip(_offCenter.sip)!;
     final decoded = decodeSolvedSip(json)!;
-    expect(decoded.aCoeffs, _offCentre.sip.aCoeffs);
+    expect(decoded.aCoeffs, _offCenter.sip.aCoeffs);
     expect(decoded.bOrder, 2);
     expect(encodeSolvedSip(noSipTerms), isNull);
   });

@@ -925,7 +925,7 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
     if (remote != null) {
       unawaited(
         _askHost(
-          remote.cancelSafetyAcknowledgement,
+          remote.cancelSafetyAcknowledgment,
           'Could not cancel host snooze',
         ),
       );

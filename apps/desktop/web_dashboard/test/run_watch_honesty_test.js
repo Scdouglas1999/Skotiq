@@ -412,7 +412,7 @@ test('no weather source never renders an affirmative verdict', () => {
 // A fail-closed safety policy refuses BECAUSE nothing could be read, so
 // the refusal arrives with dataSource 'unavailable' — the same payload shape as
 // "no sensor". The badge answered the sensor question first and printed a
-// neutral grey "no sensor"; the word "unsafe" appeared nowhere on the page
+// neutral gray "no sensor"; the word "unsafe" appeared nowhere on the page
 // while the rig had decided not to image.
 test('a fail-closed refusal reads as unsafe, not as an absence', () => {
   const { doc, api } = loadRunWatch();
@@ -498,8 +498,8 @@ test('a control reports the server refusal instead of a success toast', async ()
 });
 
 // The limiter's JSON body must never be what the operator reads, and
-// the page must honour the server's own retry window rather than re-firing.
-test('a 429 is honoured as a retry window, not printed', async () => {
+// the page must honor the server's own retry window rather than re-firing.
+test('a 429 is honored as a retry window, not printed', async () => {
   const body = {
     code: 'rate_limited',
     message: 'Token token-6e609b0e exceeded read bucket',
@@ -583,19 +583,19 @@ test('retryAfterSecsFrom prefers the body, then the header, then one second',
   });
 
 // ---------------------------------------------------------------------------
-// A cancelled night is not an idle rig
+// A canceled night is not an idle rig
 // ---------------------------------------------------------------------------
 
 /**
  * What GET /api/run-watch/snapshot actually answers six seconds after
  * POST /api/sequencer/stop, measured against the release bundle: the sequencer
- * status says `cancelled` while the executor's own progress block has already
- * fallen back to `idle` — `SequenceExecutionState` has no cancelled member.
+ * status says `canceled` while the executor's own progress block has already
+ * fallen back to `idle` — `SequenceExecutionState` has no canceled member.
  */
-function cancelledSnapshot(progressExtra) {
+function canceledSnapshot(progressExtra) {
   return runningSnapshot({
     sequencer: {
-      state: 'cancelled',
+      state: 'canceled',
       currentNodeName: null,
       progress: Object.assign({
         state: 'idle',
@@ -609,22 +609,22 @@ function cancelledSnapshot(progressExtra) {
   });
 }
 
-test('a cancelled run is not reported as an idle rig', () => {
+test('a canceled run is not reported as an idle rig', () => {
   const { doc, api } = loadRunWatch();
   api.noteLinkOk();
-  api.applySnapshot(cancelledSnapshot());
-  assert.equal(doc.getElementById('state-badge').textContent, 'cancelled',
+  api.applySnapshot(canceledSnapshot());
+  assert.equal(doc.getElementById('state-badge').textContent, 'canceled',
     'the badge must read the field the snapshot actually carries');
   assert.equal(doc.getElementById('seq-name').textContent, 'D1 Simulated Field');
 });
 
-test('a cancelled run with nothing left to name still says cancelled', () => {
+test('a canceled run with nothing left to name still says canceled', () => {
   const { doc, api } = loadRunWatch();
   api.noteLinkOk();
-  api.applySnapshot(cancelledSnapshot({ currentTarget: null }));
-  assert.equal(doc.getElementById('state-badge').textContent, 'cancelled');
-  assert.equal(doc.getElementById('seq-name').textContent, 'Cancelled',
-    'an unnamed cancelled run must not read "Idle"');
+  api.applySnapshot(canceledSnapshot({ currentTarget: null }));
+  assert.equal(doc.getElementById('state-badge').textContent, 'canceled');
+  assert.equal(doc.getElementById('seq-name').textContent, 'Canceled',
+    'an unnamed canceled run must not read "Idle"');
 });
 
 test('a live run still reports the executor state, not the wire state', () => {
@@ -667,10 +667,10 @@ test('a run the wire says has ended outranks a live-looking executor block',
     const { doc, api } = loadRunWatch();
     api.noteLinkOk();
     for (const executorState of ['paused', 'running', 'recovering']) {
-      api.applySnapshot(cancelledSnapshot({ state: executorState }));
+      api.applySnapshot(canceledSnapshot({ state: executorState }));
       const badge = doc.getElementById('state-badge');
-      assert.equal(badge.textContent, 'cancelled',
-        'a cancelled run cannot be repainted ' + executorState);
+      assert.equal(badge.textContent, 'canceled',
+        'a canceled run cannot be repainted ' + executorState);
       assert.ok(badge.className.includes('badge-idle'),
         'and it must not be styled as a live run');
     }
@@ -721,7 +721,7 @@ test('the run controls open only for the state the rig reports', () => {
     pause: true, resume: false, skip: false, stop: false, reset: false,
   }, 'a paused rig offers resume, skip and stop — not pause');
 
-  api.applySnapshot(cancelledSnapshot());
+  api.applySnapshot(canceledSnapshot());
   assert.deepEqual(controlState(doc), {
     pause: true, resume: true, skip: true, stop: true, reset: false,
   }, 'a run that has ended offers nothing but reset');
@@ -773,7 +773,7 @@ test('the shipped markup offers no run control before the first snapshot', () =>
     'Reset is the way out of a wedged executor and stays available');
 });
 
-/** The declarations of one CSS rule, normalised for comparison. */
+/** The declarations of one CSS rule, normalized for comparison. */
 function ruleBody(css, selector) {
   const at = css.indexOf(selector + ' {');
   assert.notEqual(at, -1, selector + ' must exist in the stylesheet');
@@ -814,7 +814,7 @@ test('a refused control reports the refusal in the server\'s own words',
           error: 'sequencer_not_running',
           message: 'No sequence is running; nothing to pause.',
           wasRunning: false,
-          state: 'cancelled',
+          state: 'canceled',
         }),
       }),
     });
@@ -992,7 +992,7 @@ test('a token that was never accepted is not called a revoked pairing', async ()
   assert.ok(status.className.includes('error'));
 });
 
-// The same typed token, once the desktop has honoured it, IS a credential that
+// The same typed token, once the desktop has honored it, IS a credential that
 // can later be revoked — so a refusal after a working session gets the
 // revocation sentence. The distinction is provenance plus history, not whether
 // a token happens to exist.
@@ -1016,7 +1016,7 @@ test('a typed token the desktop accepted earns the revoked sentence later', asyn
 
   await api.apiFetch('RunWatchApi.snapshot');
   assert.equal(api.tokenWasEverAccepted(), true,
-    'a 2xx carrying the credential is the desktop honouring it');
+    'a 2xx carrying the credential is the desktop honoring it');
 
   refuse = true;
   await assert.rejects(
@@ -1108,7 +1108,7 @@ test('a wake-lock request that cannot be made is refused out loud', async () => 
   assert.equal(api.readOpts().wakeLock, false);
 });
 
-test('a push opt-in that cannot be honoured is refused out loud', async () => {
+test('a push opt-in that cannot be honored is refused out loud', async () => {
   const { doc, api } = insecureOrigin();
   api.pokeOpts({ push: true });
   await api.applyPushOption();
@@ -1427,7 +1427,7 @@ test('a wrongly-typed number states no reading rather than painting NaN', () => 
   // The name IS a string on the wire and stays readable — only the arithmetic
   // fields lose their reading.
   assert.equal(read('target-name'), 'Poisoned Field');
-  assert.equal(read('guide-dec'), '0.38 px', 'a well-typed neighbour is unharmed');
+  assert.equal(read('guide-dec'), '0.38 px', 'a well-typed neighbor is unharmed');
 });
 
 test('one poisoned field does not abort the fields under it', () => {
@@ -1508,7 +1508,7 @@ function foldRowText(doc) {
   return null;
 }
 
-test('the progress families the server emits at ~Hz are recognised as ticks', () => {
+test('the progress families the server emits at ~Hz are recognized as ticks', () => {
   const { api } = loadRunWatch();
   for (const t of ['ExposureProgress', 'Progress', 'InstructionProgress',
     'FrameWatchReport', 'DitherPerformed']) {
@@ -2488,7 +2488,7 @@ test('the same server event heard twice is shown once', () => {
 
 test('a seqless event falls back to the timestamp and type key', () => {
   const { api } = loadRunWatch();
-  // No seq (a client-synthesised entry, or an older host): same timestamp AND
+  // No seq (a client-synthesized entry, or an older host): same timestamp AND
   // type still de-dupes, because that pair is all it carries.
   api.noteFeedEvent({ timestamp: 2000, eventType: 'NodeTransition' });
   api.noteFeedEvent({ timestamp: 2000, eventType: 'NodeTransition' });
@@ -2585,7 +2585,7 @@ const RUN_WATCH_RUN_STATE = {
   'paused, step finishing': ['pausing: step finishing', 'badge-paused', 'resume', 'skip', 'stop'],
   'paused, step finished': ['paused', 'badge-paused', 'resume', 'skip', 'stop'],
   'stopping': ['stopping', 'badge-idle'],
-  'cancelled': ['cancelled', 'badge-idle'],
+  'canceled': ['canceled', 'badge-idle'],
   'completed': ['completed', 'badge-completed'],
   'failed': ['failed', 'badge-error'],
   'recovering': ['recovering', 'badge-recovering', 'pause', 'skip', 'stop'],
@@ -2597,7 +2597,7 @@ const RUN_WATCH_RUN_STATE = {
   'error': ['error', 'badge-error'],
   'stopped': ['stopped', 'badge-idle'],
   'no state': ['unknown', 'badge-error'],
-  'cancelled over an idle executor': ['cancelled', 'badge-idle'],
+  'canceled over an idle executor': ['canceled', 'badge-idle'],
   'completed over a running executor': ['completed', 'badge-completed'],
   'recovering executor over a running status': ['recovering', 'badge-recovering', 'pause', 'skip', 'stop'],
   'paused, held by an action': ['paused', 'badge-paused', 'stop'],

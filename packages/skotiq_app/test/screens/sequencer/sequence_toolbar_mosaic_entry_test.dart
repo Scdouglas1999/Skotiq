@@ -44,7 +44,7 @@ void main() {
       findsOneWidget,
       reason: 'the mosaic planner had no entry point in the shipping app',
     );
-    // The neighbouring wizards are untouched.
+    // The neighboring wizards are untouched.
     expect(canvasBarAction('Quick-start wizard'), findsOneWidget);
     expect(canvasBarAction('Plan tonight'), findsOneWidget);
   });

@@ -3,7 +3,7 @@
 // Every tile of a clean 32-frame session reading "75 score" while the stored
 // quality_score for those same frames runs 83.94-85.38 and is distinct per frame
 // makes two different numbers both "the score", with the one on screen not the
-// one in the database and neither labelled with its scale.
+// one in the database and neither labeled with its scale.
 //
 // And the inspector's summary line reading "Good — Low star count (39)" on every
 // frame of that same clean session makes the explanation contradict its own

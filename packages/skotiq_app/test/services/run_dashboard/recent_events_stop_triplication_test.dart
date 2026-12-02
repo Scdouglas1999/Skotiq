@@ -2,22 +2,22 @@
 //
 // A Stop puts FOUR events on the wire, and a feed writer that renders each one
 // as its own row triplicates it: three 'Sequence stopped' rows at the same
-// second plus 'Decision logged - system_event #15: Sequence cancelled'. The
+// second plus 'Decision logged - system_event #15: Sequence canceled'. The
 // four, in the order the native side emits them:
 //
-//   1. `ExecutorEvent::Error { message: "Sequence cancelled" }`
-//      — sequencer/src/executor/start.rs, the `NodeStatus::Cancelled` arm.
-//   2. the lifecycle decision, summary "Sequence cancelled"
+//   1. `ExecutorEvent::Error { message: "Sequence canceled" }`
+//      — sequencer/src/executor/start.rs, the `NodeStatus::Canceled` arm.
+//   2. the lifecycle decision, summary "Sequence canceled"
 //      — executor/trigger_context.rs:724-729 via `emit_lifecycle_decision`.
 //   3. `SequencerEvent::Stopped`, translated from
-//      `StateChanged(ExecutorState::Cancelled)`
+//      `StateChanged(ExecutorState::Canceled)`
 //      — bridge/src/api/sequencer/event_bridge.rs:196.
 //   4. `SequencerEvent::Stopped` again, published by the stop API itself
 //      — bridge/src/api/sequencer/lifecycle.rs:175.
 //
 // A collapse that folds only ADJACENT rows with byte-identical content cannot
 // catch them: the four render three different messages ('Stopped by request',
-// '', 'system_event #15: Sequence cancelled') with the decision row sitting
+// '', 'system_event #15: Sequence canceled') with the decision row sitting
 // between them.
 //
 // The feed is how an operator reconstructs their night. One press of Stop is
@@ -57,8 +57,8 @@ bridge_event.SkotiqEvent _cancellation(int id, DateTime at) =>
       category: bridge_event.EventCategory.sequencer,
       payload: bridge_event.EventPayload.sequencer(
         bridge_event.SequencerEvent.error(
-          message: kSequenceCancelledNotice,
-          kind: bridge_event.SequencerErrorKind.cancelled,
+          message: kSequenceCanceledNotice,
+          kind: bridge_event.SequencerErrorKind.canceled,
         ),
       ),
     );
@@ -73,10 +73,10 @@ bridge_event.SkotiqEvent _cancellationRow(int id, DateTime at) =>
         bridge_event.SequencerEvent.decisionLogged(
           timestampIso: at.toUtc().toIso8601String(),
           category: 'system_event',
-          summary: kSequenceCancelledNotice,
-          detailsJson: '{"phase":"cancelled"}',
+          summary: kSequenceCanceledNotice,
+          detailsJson: '{"phase":"canceled"}',
           sequenceRunId: 15,
-          stop: const bridge_event.SequencerStop.cancelled(),
+          stop: const bridge_event.SequencerStop.canceled(),
         ),
       ),
     );
@@ -210,11 +210,11 @@ void main() {
     expect(recent.last.time, earlier);
   });
 
-  test('a real fault whose text contains "cancelled" keeps its own row', () {
+  test('a real fault whose text contains "canceled" keeps its own row', () {
     final container = makeContainer();
     final history = container.read(eventHistoryProvider.notifier);
     history.addEvent(
-      _error(1, 'Temperature compensation cancelled', _stopAt),
+      _error(1, 'Temperature compensation canceled', _stopAt),
     );
     pressStop(container, base: 10);
 
@@ -223,7 +223,7 @@ void main() {
         .toList();
     expect(recent, hasLength(2));
     expect(recent.first.title, 'Sequence stopped');
-    expect(recent.last.message, 'Temperature compensation cancelled');
+    expect(recent.last.message, 'Temperature compensation canceled');
     expect(recent.last.severity, isNot(RunDashboardEventSeverity.info));
   });
 }

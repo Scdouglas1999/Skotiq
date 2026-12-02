@@ -225,7 +225,7 @@ void main() {
         'bpCoeffs',
       }),
     );
-    // crval from RA hours -> degrees, crpix at 1-based image centre.
+    // crval from RA hours -> degrees, crpix at 1-based image center.
     expect(json['crval1'] as double, closeTo(83.625, 1e-6));
     expect(json['crpix1'] as double, closeTo(500.5, 1e-9));
     expect(json['crpix2'] as double, closeTo(400.5, 1e-9));
@@ -579,7 +579,7 @@ void main() {
     'mergeSwarmDelta writes the swarm overlay tree, not the own-light base',
     () async {
       // The `info` dispatch (read against the overlay root) supplies the
-      // centre/channels used to seed a base index row for a never-imaged tile.
+      // center/channels used to seed a base index row for a never-imaged tile.
       seam.onDispatch = (args) {
         if (args['action'] == 'info') {
           return {
@@ -854,7 +854,7 @@ void main() {
         label: '2026-06-21',
       );
 
-      // The native scan path (the prior behaviour) returns the same per-tile
+      // The native scan path (the prior behavior) returns the same per-tile
       // scalars the fold persisted; model it as a coverage dispatch so we can
       // compare the indexed read against the scan-derived value.
       seam.onDispatch = (args) {

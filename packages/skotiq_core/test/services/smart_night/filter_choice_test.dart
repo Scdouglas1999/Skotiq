@@ -82,7 +82,7 @@ void main() {
     });
 
     test(
-      'a galaxy with catalogued emission regions is LRGB with Ha offered',
+      'a galaxy with cataloged emission regions is LRGB with Ha offered',
       () {
         final choice = _choose(_target('M33', 'Galaxy'), emissionRegions: 9);
         expect(choice.strategy, SmartNightStrategy.autoLrgb);

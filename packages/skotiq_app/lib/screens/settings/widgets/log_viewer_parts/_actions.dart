@@ -293,7 +293,7 @@ extension _LogViewerActions on _LogViewerState {
           context.showInfoSnackBar('Saved to ${outcome.savedPath}');
         case FileDownloadStatus.shared:
           context.showInfoSnackBar('Log file ready to share');
-        case FileDownloadStatus.cancelled:
+        case FileDownloadStatus.canceled:
           break;
         case FileDownloadStatus.failed:
           context.showErrorSnackBar(outcome.error ?? 'Download failed');

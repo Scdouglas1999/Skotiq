@@ -105,7 +105,7 @@ void main() {
           ),
           skyCatalogInstallProvider.overrideWith(
             (ref) => SkyCatalogInstallNotifier(
-              (catalog, {onProgress, isCancelled}) async {
+              (catalog, {onProgress, isCanceled}) async {
                 await download.future;
                 return null;
               },

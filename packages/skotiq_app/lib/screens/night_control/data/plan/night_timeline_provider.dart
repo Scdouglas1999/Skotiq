@@ -81,7 +81,7 @@ final nightTargetWindowsProvider = Provider<List<NightTargetWindow>>((ref) {
       NodeStatus.success ||
       NodeStatus.failure ||
       NodeStatus.skipped ||
-      NodeStatus.cancelled =>
+      NodeStatus.canceled =>
         TimelineWindowState.done,
       NodeStatus.running => TimelineWindowState.active,
       NodeStatus.pending || null => activeTarget?.id == target.id

@@ -26,7 +26,7 @@ class RunNodeTimes {
   final Map<String, DateTime> started;
 
   /// The latest `NodeCompleted` per node, and its wire status ("success",
-  /// "failed", "cancelled", "skipped").
+  /// "failed", "canceled", "skipped").
   final Map<String, DateTime> completed;
   final Map<String, String> completedStatus;
 

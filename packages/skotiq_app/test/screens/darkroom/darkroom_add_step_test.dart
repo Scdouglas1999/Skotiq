@@ -64,11 +64,11 @@ class _ScriptedDarkroom implements DarkroomSeam {
   /// The notes it recorded about the operations that draft does NOT carry.
   List<Map<String, dynamic>> draftNotes = const [];
 
-  /// When set, an operation the catalogue publishes with a stage token this
+  /// When set, an operation the catalog publishes with a stage token this
   /// build does not model.
-  bool publishUnmodelledOp = false;
+  bool publishUnmodeledOp = false;
 
-  /// When set, the catalogue also publishes `color_calibrate` — the operation
+  /// When set, the catalog also publishes `color_calibrate` — the operation
   /// the engine defines a result for on three channels only.
   bool publishColorCalibrate = false;
 
@@ -158,7 +158,7 @@ class _ScriptedDarkroom implements DarkroomSeam {
   Future<Map<String, dynamic>> registry(Map<String, dynamic> args) async {
     registryCalls.add(args);
     expectNativeReadsEveryKeyAtEnd(args, ['darkroom_registry']);
-    final catalogue = <String, dynamic>{
+    final catalog = <String, dynamic>{
       'schemaVersion': 1,
       'ops': [
         {
@@ -240,7 +240,7 @@ class _ScriptedDarkroom implements DarkroomSeam {
             },
           ],
         },
-        if (publishUnmodelledOp)
+        if (publishUnmodeledOp)
           {
             'id': 'sharpen',
             'version': 1,
@@ -261,10 +261,10 @@ class _ScriptedDarkroom implements DarkroomSeam {
       ],
     };
     if (args['masterPath'] == null || (args['masterPath'] as String).isEmpty) {
-      return catalogue;
+      return catalog;
     }
     return {
-      ...catalogue,
+      ...catalog,
       'draft': {
         'recipe': {'steps': draftSteps},
         'notes': draftNotes,
@@ -354,7 +354,7 @@ void main() {
     }
   }
 
-  /// The catalogue entry for [opId], as the open editor holds it.
+  /// The catalog entry for [opId], as the open editor holds it.
   DarkroomOpSpec opSpec(DarkroomController controller, String opId) {
     return controller.state.catalog!.ops.firstWhere((op) => op.id == opId);
   }
@@ -523,7 +523,7 @@ void main() {
     await pumpDebounces();
     expect((await recipes.getById(id))!.stepsJson, before);
 
-    // And redo puts it back, so the insert is an ordinary journalled edit.
+    // And redo puts it back, so the insert is an ordinary journaled edit.
     controller.redo();
     expect(controller.state.steps, hasLength(2));
   });
@@ -608,7 +608,7 @@ void main() {
   test(
       'an operation whose stage this build does not model is refused, and the '
       'engine is never asked', () async {
-    darkroom.publishUnmodelledOp = true;
+    darkroom.publishUnmodeledOp = true;
     final id = await seedRecipe();
     final scope = DarkroomScope.recipe(id);
     await settle(scope);
@@ -810,7 +810,7 @@ void main() {
     testWidgets(
         'an operation this build cannot place is disabled with its '
         'reason, not hidden', (tester) async {
-      darkroom.publishUnmodelledOp = true;
+      darkroom.publishUnmodeledOp = true;
       final id = await seedScreenRecipe(const []);
       await pump(tester, recipeId: id);
       await tester.tap(find.byKey(const ValueKey('darkroom_add_step')));
@@ -1010,21 +1010,21 @@ void main() {
       // Close dialog", with the description and every operation nested inside
       // it: the title was readable only as part of a control's name, and the
       // control that closes the dialog had no node of its own to activate.
-      String? labelled(String label) {
+      String? labeled(String label) {
         for (final node in _traversal(tester)) {
           if (node.getSemanticsData().label == label) return label;
         }
         return null;
       }
 
-      final title = _dataLabelled(tester, 'Add a step');
+      final title = _dataLabeled(tester, 'Add a step');
       expect(title, isNotNull, reason: 'the title has to read as text');
       expect(title!.flagsCollection.isButton, isFalse);
 
-      final close = _dataLabelled(tester, 'Close dialog');
+      final close = _dataLabeled(tester, 'Close dialog');
       expect(close, isNotNull);
       expect(close!.flagsCollection.isButton, isTrue);
-      expect(labelled('Close dialog'), isNotNull);
+      expect(labeled('Close dialog'), isNotNull);
 
       // And each operation keeps the node it always had.
       expect(
@@ -1171,7 +1171,7 @@ SemanticsData? _dataLabelStartingWith(WidgetTester tester, Pattern pattern) {
 }
 
 /// The node whose label is exactly [label], or null when none is.
-SemanticsData? _dataLabelled(WidgetTester tester, String label) {
+SemanticsData? _dataLabeled(WidgetTester tester, String label) {
   for (final node in _traversal(tester)) {
     final data = node.getSemanticsData();
     if (data.label == label) return data;

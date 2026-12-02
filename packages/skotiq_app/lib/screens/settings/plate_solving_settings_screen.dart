@@ -536,7 +536,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
     }
     final info = uiState.astapVerifyInfo;
     if (info != null) {
-      return 'OK: ${info.flavour}: ${info.versionLine}';
+      return 'OK: ${info.flavor}: ${info.versionLine}';
     }
     return 'Run --help against $target to confirm the binary is healthy.';
   }
@@ -559,7 +559,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
     }
     final info = uiState.astrometryVerifyInfo;
     if (info != null) {
-      return 'OK: ${info.flavour}: ${info.versionLine}';
+      return 'OK: ${info.flavor}: ${info.versionLine}';
     }
     return 'Run --help against $target to confirm the binary is healthy.';
   }

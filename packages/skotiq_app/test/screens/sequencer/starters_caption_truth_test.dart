@@ -1,12 +1,12 @@
 // The Starters section used to promise something it does not do.
 //
 // Caption: "Tap a card to copy one into your current sequence."
-// Behaviour: _useStarter calls loadSequence, which REPLACES the current
+// Behavior: _useStarter calls loadSequence, which REPLACES the current
 // sequence outright. "Copy into" reads as append/merge, which is the one
 // reading that would make an operator tap it with work already loaded.
 //
 // This pins the caption and the button label to what the code actually does,
-// and asserts the replace behaviour in the same test so the words cannot be
+// and asserts the replace behavior in the same test so the words cannot be
 // made true by weakening them.
 
 import 'package:flutter/material.dart';

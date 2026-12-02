@@ -1,7 +1,7 @@
 // Cover for the structurally-simple SequenceNode subclasses.
 //
 // "Simple" here means: plain `?? this.X` copyWith for every field, NO
-// JSON serde on the model itself (sequences are serialised by the
+// JSON serde on the model itself (sequences are serialized by the
 // editor / repository layer, not by the model — except for the
 // node-type-specific Rust-config encoders covered by
 // `trigger_type_serialization_test.dart` and the SciencePhotometry
@@ -596,7 +596,7 @@ void main() {
       );
       expect(n.nodeType, equals('PluginNode'));
       // iconName forwards from iconHint — pin BOTH the default ('puzzle')
-      // and the override behaviour.
+      // and the override behavior.
       expect(n.iconName, equals('puzzle'));
       expect(n.category, equals(NodeCategory.instruction));
       expect(n.requiredDevices, isEmpty);
@@ -643,7 +643,7 @@ void main() {
     });
   });
 
-  // Shared base-class behaviour (SequenceNode)
+  // Shared base-class behavior (SequenceNode)
   group('SequenceNode (base)', () {
     test('auto_generates_uuid_when_id_omitted', () {
       final a = DelayNode();

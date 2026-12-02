@@ -2,23 +2,23 @@
 // framing tile layer, over the committed C-FIX primary tile set.
 //
 // THE CONTRACT THIS PINS (anti-jank requirement #5, seam-free mosaicing):
-// neighbouring HEALPix tiles must share byte-identical boundary sky points, so
+// neighboring HEALPix tiles must share byte-identical boundary sky points, so
 // when each is projected to the canvas their touching edges coincide to the
 // pixel and the mosaic has NO gaps / black slivers between tiles at any zoom.
 //
 // HOW IT PROVES IT, without trusting a single code path twice:
 //   1. Build the production C3 visible-tile meshes for the M31 fixture field.
-//   2. For every pair of tiles that are HEALPix neighbours (their NESTED indices
+//   2. For every pair of tiles that are HEALPix neighbors (their NESTED indices
 //      address adjacent diamonds), find the boundary they share and assert the
 //      mesh vertices along that shared boundary co-locate on screen — to the
 //      pixel — between the two tiles. Coinciding projected edges == seam-free.
 //   3. Independently, assert each tile's projected footprint (its mesh screen
-//      bounds) overlaps or abuts its neighbour with no gap wider than a sub-pixel
+//      bounds) overlaps or abuts its neighbor with no gap wider than a sub-pixel
 //      tolerance, at multiple zooms, so a regression that left a gutter is caught
 //      visually as well as per-vertex.
 //
 // The fixture's committed primary set (the full gap-free Norder6 mosaic footprint
-// over M31) is the realistic, dense neighbour graph this needs.
+// over M31) is the realistic, dense neighbor graph this needs.
 
 import 'dart:math' as math;
 
@@ -85,7 +85,7 @@ void main() {
     final visibleSet = visibleSetAt(1.0);
     expect(visibleSet.tiles.length, greaterThan(1),
         reason: 'A multi-tile mosaic is needed to test seams between '
-            'neighbours.');
+            'neighbors.');
 
     // The set of distinct projected vertices of each tile, rounded to a fine
     // grid so a shared boundary point on two tiles compares equal despite
@@ -100,15 +100,15 @@ void main() {
       tileVertexKeys[i] = keys;
     }
 
-    // For every pair of tiles whose HEALPix diamonds are HEALPix neighbours, the
+    // For every pair of tiles whose HEALPix diamonds are HEALPix neighbors, the
     // seam-free witness depends on HOW they touch:
-    //   * EDGE-adjacent neighbours (compass W/N/E/S) share a full common edge, so
+    //   * EDGE-adjacent neighbors (compass W/N/E/S) share a full common edge, so
     //     their meshes MUST share BOTH of that edge's projected corner vertices
     //     (>= 2 coincident corners). A gap there would be a visible seam.
-    //   * DIAGONAL (corner-only) neighbours (compass NW/NE/SE/SW) meet at a SINGLE
+    //   * DIAGONAL (corner-only) neighbors (compass NW/NE/SE/SW) meet at a SINGLE
     //     shared corner, so they coincide at exactly 1 vertex; requiring 2 there
     //     would be a false failure (the diamonds genuinely touch at one point).
-    // We classify each neighbour pair by WHICH compass slot of neighboursNest
+    // We classify each neighbor pair by WHICH compass slot of neighborsNest
     // holds it (the library's canonical W,NW,N,NE,E,SE,S,SW ordering: even slots
     // are edges, odd slots are diagonals), so the test shares the production
     // HEALPix topology rather than re-deriving adjacency across face seams.
@@ -158,7 +158,7 @@ void main() {
 
       final healpix = HealpixNested(visibleSet.norder);
 
-      // For each adjacent neighbour pair, the gap between their projected
+      // For each adjacent neighbor pair, the gap between their projected
       // footprints along the shared edge must be effectively zero: their bounding
       // rects must touch or overlap (a positive separation would be a visible
       // black sliver).
@@ -196,22 +196,22 @@ void main() {
 
 /// How two HEALPix NESTED diamonds touch.
 enum _Adjacency {
-  /// Not neighbours at all.
+  /// Not neighbors at all.
   none,
 
-  /// Share a full common edge (compass W/N/E/S neighbour) — two shared corners.
+  /// Share a full common edge (compass W/N/E/S neighbor) — two shared corners.
   edge,
 
-  /// Touch at a single corner only (compass NW/NE/SE/SW neighbour).
+  /// Touch at a single corner only (compass NW/NE/SE/SW neighbor).
   diagonal,
 }
 
 /// Classifies how HEALPix NESTED pixels [npixA] and [npixB] at the [healpix]
-/// order touch, using the library's own neighbour query so the test shares the
+/// order touch, using the library's own neighbor query so the test shares the
 /// production HEALPix topology rather than re-deriving adjacency across face
 /// seams.
 ///
-/// `neighboursNest` returns the eight compass neighbours in the canonical
+/// `neighborsNest` returns the eight compass neighbors in the canonical
 /// `W, NW, N, NE, E, SE, S, SW` order (with `-1` in any slot missing at a face
 /// corner). The EVEN slots (0=W, 2=N, 4=E, 6=S) are edge-adjacent; the ODD slots
 /// (1=NW, 3=NE, 5=SE, 7=SW) are corner-only diagonals. Classifying by slot is
@@ -219,9 +219,9 @@ enum _Adjacency {
 /// ambiguous.
 _Adjacency _healpixAdjacency(HealpixNested healpix, int npixA, int npixB) {
   if (npixA == npixB) return _Adjacency.none;
-  final neighbours = healpix.neighboursNest(npixA);
-  final slot = neighbours.indexOf(npixB);
+  final neighbors = healpix.neighborsNest(npixA);
+  final slot = neighbors.indexOf(npixB);
   if (slot < 0) return _Adjacency.none;
-  // Even compass slots (W/N/E/S) are edge neighbours; odd (NW/NE/SE/SW) diagonal.
+  // Even compass slots (W/N/E/S) are edge neighbors; odd (NW/NE/SE/SW) diagonal.
   return slot.isEven ? _Adjacency.edge : _Adjacency.diagonal;
 }

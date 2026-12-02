@@ -143,7 +143,7 @@ class MainActivity : FlutterActivity() {
     /**
      * Decode the `skotiq://voice-action/<wireId>` URI into the wire id.
      * Returns null if the intent isn't a voice-control URI or the wire id
-     * is unknown. Unrecognised ids are never forwarded, so a typo fails here
+     * is unknown. Unrecognized ids are never forwarded, so a typo fails here
      * instead of silently no-opping on the Dart side.
      */
     private fun extractWireId(intent: Intent): String? {

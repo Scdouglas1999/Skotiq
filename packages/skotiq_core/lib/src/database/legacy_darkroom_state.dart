@@ -94,7 +94,7 @@ const _buildStates = {
   'exporting': 'running',
   'done': 'done',
   'failed': 'failed',
-  'stopped': 'cancelled',
+  'stopped': 'canceled',
 };
 
 List<Object?> _list(Object? value) => value is List ? value : const [];

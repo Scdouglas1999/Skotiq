@@ -151,7 +151,7 @@ void main() {
       expect(cleared.defaultBinY, isNull);
       expect(cleared.defaultCoolingTempC, isNull);
 
-      // Clearing one field leaves its neighbours alone.
+      // Clearing one field leaves its neighbors alone.
       final onlyGain = applied.copyWith(clearGain: true);
       expect(onlyGain.defaultGain, isNull);
       expect(onlyGain.defaultOffset, 50);

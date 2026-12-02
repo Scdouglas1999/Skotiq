@@ -21,7 +21,7 @@ enum NodeStatusPresentation {
         NodeStatus.success => completed,
         NodeStatus.failure => failed,
         NodeStatus.skipped => skipped,
-        NodeStatus.cancelled => stopped,
+        NodeStatus.canceled => stopped,
         NodeStatus.pending || null => null,
       };
 
@@ -48,6 +48,6 @@ Color? nodeRunMarkColor(NodeStatus? status, SkotiqColors colors) =>
       NodeStatus.running => colors.brandWarm,
       NodeStatus.success => colors.success,
       NodeStatus.failure => colors.error,
-      NodeStatus.skipped || NodeStatus.cancelled || NodeStatus.pending => null,
+      NodeStatus.skipped || NodeStatus.canceled || NodeStatus.pending => null,
       null => null,
     };

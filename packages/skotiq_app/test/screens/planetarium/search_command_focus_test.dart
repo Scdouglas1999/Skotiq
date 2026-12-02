@@ -116,7 +116,7 @@ Future<void> _withPlanetarium(
 }
 
 Future<void> _tapSearchCommand(WidgetTester tester) async {
-  // The wide command-bar entry: an InkWell labelled "Search" carrying the
+  // The wide command-bar entry: an InkWell labeled "Search" carrying the
   // platform's own shortcut badge (Ctrl+K on Linux/Windows, ⌘K on macOS).
   final entry = find.ancestor(
     of: find.text(shortcutLabel('K')),

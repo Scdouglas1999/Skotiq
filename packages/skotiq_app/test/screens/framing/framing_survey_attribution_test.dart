@@ -7,7 +7,7 @@
 // real publisher imagery through the hips2fits cutout path and render it on the
 // canvas. Selecting 2MASS J / SDSS9 / WISE / DSS2 IR therefore displayed
 // publisher imagery with no credit anywhere on screen, which the CDS/2MASS/SDSS/
-// WISE data licences require.
+// WISE data licenses require.
 //
 // The contract these pin:
 //   * imagery on screen (by EITHER delivery path) => a credit is rendered;

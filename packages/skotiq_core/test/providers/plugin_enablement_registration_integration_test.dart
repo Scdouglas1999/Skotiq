@@ -8,7 +8,7 @@
 //                                  └─ reads the persisted `plugin_enablement`
 //                                     map from a real SettingsDao / Drift DB.
 //
-// It proves the behaviour the review flagged as a blocker: with a persisted
+// It proves the behavior the review flagged as a blocker: with a persisted
 // `{discord:false}` choice and the override installed (the same one
 // `pluginEnablementStoreOverride()` builds), `pluginRegistrationProvider`
 // registers the Discord plugin LOADED but NOT enabled — i.e. the user's saved
@@ -89,7 +89,7 @@ void main() {
 
         // Loaded (so it appears in the Integrations list + can be re-enabled)…
         expect(host.isLoaded(_discordId), isTrue);
-        // …but NOT enabled: the user's saved disable choice was honoured.
+        // …but NOT enabled: the user's saved disable choice was honored.
         expect(host.isEnabled(_discordId), isFalse);
 
         // Every other bundled plugin defaults to enabled.

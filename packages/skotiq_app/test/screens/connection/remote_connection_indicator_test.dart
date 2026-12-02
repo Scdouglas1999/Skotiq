@@ -5,7 +5,7 @@
 // puts only its top ~75px on screen — the title, the line "Not connected to a
 // server", no bottom edge and no visible control — and 1750x1040 is the same,
 // because it is positioning rather than window size. Every other modal in the
-// build centres.
+// build centers.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';

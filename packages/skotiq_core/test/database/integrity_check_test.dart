@@ -624,7 +624,7 @@ void main() {
       );
     });
 
-    test('two-phase read preserves the marker until acknowledgement', () async {
+    test('two-phase read preserves the marker until acknowledgment', () async {
       await dbFile.writeAsBytes(Uint8List(4096), flush: true);
       await runIntegrityCheckAndRecover(dbFile);
 

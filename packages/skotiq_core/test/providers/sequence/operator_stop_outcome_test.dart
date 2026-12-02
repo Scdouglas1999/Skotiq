@@ -2,14 +2,14 @@
 // running.
 //
 // Stop pressed while a Slew is in flight cancels the slew, which comes back as
-// a node FAILURE carrying "Slew: Operation cancelled", so the native run ends
+// a node FAILURE carrying "Slew: Operation canceled", so the native run ends
 // with `SequenceFailed` rather than `Stopped` — while a stop during an exposure
 // ends with `Stopped`. Left there, one deliberate action gets two different
 // verdicts: `Failed` plus a Critical toast for the autopilot's run,
 // `Stopped (resumable)` for a hand-started one.
 //
 // The discriminator is deliberately NOT the message text — substring-matching
-// "cancelled" swallows real faults whose text contains the word. It is the
+// "canceled" swallows real faults whose text contains the word. It is the
 // executor's own state: an explicit stop is IN FLIGHT, so whatever terminal the
 // native reports is the outcome of that stop.
 import 'dart:async';
@@ -33,10 +33,10 @@ class _TestBackendNotifier extends BackendNotifier {
   }
 }
 
-/// What a cancelled Slew really puts on the wire (bridge delivers
+/// What a canceled Slew really puts on the wire (bridge delivers
 /// `InstructionFailed` as a mid-run `Error` carrying `"<node>: <message>"`, then
 /// the terminal restates it).
-const _slewCancelled = 'Slew: Operation cancelled';
+const _slewCanceled = 'Slew: Operation canceled';
 
 void main() {
   late MockBackend backend;
@@ -99,10 +99,10 @@ void main() {
       ).thenAnswer((_) async {
         scheduleMicrotask(() {
           executor.handleSequencerEventForTest(
-            event('Error', {'kind': 'step_failed', 'message': _slewCancelled}),
+            event('Error', {'kind': 'step_failed', 'message': _slewCanceled}),
           );
           executor.handleSequencerEventForTest(
-            event('SequenceFailed', {'error': _slewCancelled}),
+            event('SequenceFailed', {'error': _slewCanceled}),
           );
         });
       });
@@ -148,7 +148,7 @@ void main() {
     // ...and the node tree's own failure lands afterwards, once the stop's
     // finalization has already been dropped.
     executor.handleSequencerEventForTest(
-      event('SequenceFailed', {'error': _slewCancelled}),
+      event('SequenceFailed', {'error': _slewCanceled}),
     );
     await executor.terminalCleanupSettledForTest;
     await Future<void>.delayed(Duration.zero);

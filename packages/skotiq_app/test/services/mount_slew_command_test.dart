@@ -123,7 +123,7 @@ Future<HarnessHandle> _pump(
         required readStatus,
         required targetRa,
         required targetDec,
-        isCancelled,
+        isCanceled,
         onProgress,
       }) {
         final clock = _FakeStopwatch();
@@ -131,7 +131,7 @@ Future<HarnessHandle> _pump(
           readStatus: readStatus,
           targetRa: targetRa,
           targetDec: targetDec,
-          isCancelled: isCancelled,
+          isCanceled: isCanceled,
           onProgress: onProgress,
           delay: (d) async => clock.now += d,
           stopwatch: () => clock,
@@ -260,7 +260,7 @@ void main() {
     final result = await service.slewTo(_target.ra, _target.dec);
 
     expect(result.isSuccess, isFalse);
-    expect(result.message, MountSlewWatcher.cancelledMessage);
+    expect(result.message, MountSlewWatcher.canceledMessage);
     verify(() => backend.mountAbort(_mountId)).called(1);
     expect(handle.container.read(mountSlewProgressProvider), isNull);
   });

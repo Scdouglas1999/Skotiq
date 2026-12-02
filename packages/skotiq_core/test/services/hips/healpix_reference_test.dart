@@ -114,11 +114,11 @@ void main() {
   });
 
   test('neighboursNest matches astropy_healpix (as a set)', () {
-    // astropy returns neighbours starting SW rotating clockwise
+    // astropy returns neighbors starting SW rotating clockwise
     // ([SW, W, NW, N, NE, E, SE, S]); this implementation starts at W
     // ([W, NW, N, NE, E, SE, S, SW]). The two are rotations of the same
-    // cyclic sequence, so compare the neighbour *sets* (both use -1 for the
-    // missing neighbour at base-face corners).
+    // cyclic sequence, so compare the neighbor *sets* (both use -1 for the
+    // missing neighbor at base-face corners).
     final cases = (ref['neighbours'] as List).cast<Map<String, dynamic>>();
     expect(cases, isNotEmpty);
     for (final c in cases) {
@@ -129,7 +129,7 @@ void main() {
           .map((e) => e.toInt())
           .toSet();
       final h = HealpixNested(order);
-      final got = h.neighboursNest(ipix).toSet();
+      final got = h.neighborsNest(ipix).toSet();
       expect(got, expected, reason: 'order $order ipix $ipix');
     }
   });

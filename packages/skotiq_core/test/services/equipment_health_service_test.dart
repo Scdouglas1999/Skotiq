@@ -259,7 +259,7 @@ void main() {
       expect(insight.message, contains('Guider'));
     });
 
-    test('names every offline device and pluralises', () {
+    test('names every offline device and pluralizes', () {
       final report = service.analyze(
         sessions: const [],
         deviceHealth: const [],

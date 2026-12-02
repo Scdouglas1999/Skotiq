@@ -63,7 +63,7 @@ import 'package:skotiq_core/src/services/hips/hips_tile_fetcher.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // The live DSS2-color HiPS pyramid published by CDS. This is the colour
+  // The live DSS2-color HiPS pyramid published by CDS. This is the color
   // composite of the DSS2 red/blue mono pyramids the framing assistant streams;
   // its `properties`/`Allsky`/tile layout were confirmed against the standard
   // HiPS 1.0 paths. The canonical CDS HiPS id for it is `CDS/P/DSS2/color`.
@@ -128,7 +128,7 @@ void main() {
         );
 
         // Attribution the framing UI surfaces to the user must be present and
-        // non-empty — a colour DSS composite always carries an STScI/NASA +
+        // non-empty — a color DSS composite always carries an STScI/NASA +
         // CDS credit. We assert it parsed, not its exact wording (CDS may revise
         // the copy), so the test stays robust to harmless text edits.
         expect(

@@ -2,9 +2,9 @@
 // mosaic.
 //
 // With Mosaic ON and a 2x2 grid drawn on the canvas, this flow inserted exactly
-// ONE bare target header at the grid's CENTRE. The four panels the user composed
+// ONE bare target header at the grid's CENTER. The four panels the user composed
 // were dropped with no warning: the dialog said only 'Insert "<target>" as a new
-// target group', and the resulting sequence contained a single centre frame.
+// target group', and the resulting sequence contained a single center frame.
 //
 // The contract pinned here:
 //   * a mosaic of 2+ panels inserts one target group PER PANEL, each at its own
@@ -86,7 +86,7 @@ void main() {
         headers.map((h) => h.decDegrees),
         [-5.14, -5.14, -5.64, -5.64],
       );
-      // Every header is distinct — the bug collapsed all four onto the centre.
+      // Every header is distinct — the bug collapsed all four onto the center.
       expect(
         headers.map((h) => '${h.raHours}/${h.decDegrees}').toSet(),
         hasLength(4),
@@ -205,11 +205,11 @@ void main() {
 
       expect(targets, hasLength(4), reason: 'the mosaic panels were discarded');
       expect(targets.map((t) => t.raHours), [5.55, 5.62, 5.62, 5.55]);
-      // No header sits at the grid centre — that was the whole bug.
-      const centreRa = 5.588;
+      // No header sits at the grid center — that was the whole bug.
+      const centerRa = 5.588;
       for (final target in targets) {
         expect(
-          (target.raHours - centreRa).abs(),
+          (target.raHours - centerRa).abs(),
           greaterThan(1e-6),
           reason: 'a panel collapsed onto the mosaic center',
         );

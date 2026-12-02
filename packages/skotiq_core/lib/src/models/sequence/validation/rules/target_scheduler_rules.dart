@@ -102,7 +102,7 @@ class TargetSchedulerWeightsRule implements SequenceValidator {
     final issues = <ValidationIssue>[];
     for (final node in sequence.enabledNodes) {
       if (node is! TargetSchedulerNode) continue;
-      if (!node.weightsNormalised) {
+      if (!node.weightsNormalized) {
         issues.add(
           ValidationIssue(
             severity: ValidationSeverity.warning,

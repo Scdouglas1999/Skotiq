@@ -213,7 +213,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
     final isSuccess = widget.nodeStatus == NodeStatus.success;
     final isFailed = widget.nodeStatus == NodeStatus.failure;
     final isSkipped = widget.nodeStatus == NodeStatus.skipped;
-    final isCancelled = widget.nodeStatus == NodeStatus.cancelled;
+    final isCanceled = widget.nodeStatus == NodeStatus.canceled;
     final isTargetHeader = widget.node is TargetHeaderNode;
     final isMobile = ShellLayout.of(context).isPhone;
 
@@ -275,7 +275,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
                     isSuccess: isSuccess,
                     isFailed: isFailed,
                     isSkipped: isSkipped,
-                    isCancelled: isCancelled,
+                    isCanceled: isCanceled,
                     isTargetHeader: isTargetHeader,
                     isNested: isNested,
                     isMobile: isMobile,
@@ -413,7 +413,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
     required bool isSuccess,
     required bool isFailed,
     required bool isSkipped,
-    required bool isCancelled,
+    required bool isCanceled,
     required bool isTargetHeader,
     required bool isNested,
     required bool isMobile,
@@ -423,7 +423,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
     return Opacity(
       opacity: isDisabled
           ? 0.5
-          : (isSkipped || isCancelled)
+          : (isSkipped || isCanceled)
               ? 0.6
               : 1.0,
       child: Row(
@@ -515,7 +515,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
                               ? widget.colors.success
                               : isFailed
                                   ? widget.colors.error
-                                  : (isSkipped || isCancelled)
+                                  : (isSkipped || isCanceled)
                                       ? widget.colors.textMuted
                                       : widget.colors.textPrimary,
                           decoration: isDisabled || isSkipped
@@ -556,7 +556,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
                     child: NodeSummaryLine(
                       node: widget.node,
                       colors: widget.colors,
-                      mutedColorOverride: (isSkipped || isCancelled)
+                      mutedColorOverride: (isSkipped || isCanceled)
                           ? widget.colors.textMuted
                           : null,
                     ),

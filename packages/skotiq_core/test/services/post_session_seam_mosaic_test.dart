@@ -15,7 +15,7 @@
 // code. What this test pins is the half that does not need the library: the
 // `MosaicStitchResult` decoder against the *exact* native serde key spelling
 // (`previewPngPath`, `outWidth`, `meanPanelGain`, …), the request envelope
-// shape, and the fake's scriptable / call-recording behaviour. If the native
+// shape, and the fake's scriptable / call-recording behavior. If the native
 // result keys drift, or the model's defensive decode regresses, this catches it.
 
 import 'dart:convert';

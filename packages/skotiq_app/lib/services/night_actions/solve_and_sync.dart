@@ -155,10 +155,10 @@ class SolveAndSync {
   final Stopwatch Function() _stopwatch;
 
   /// Solves [lastFramePath] when given, otherwise a fresh frame, then syncs.
-  /// [cancelled] is checked between steps; a canceled run never syncs.
+  /// [canceled] is checked between steps; a canceled run never syncs.
   Future<SolveAndSyncResult> run({
     String? lastFramePath,
-    bool Function()? cancelled,
+    bool Function()? canceled,
   }) async {
     final usedLastFrame = lastFramePath != null;
     final path = lastFramePath ?? await captureSolveFrame();
@@ -168,7 +168,7 @@ class SolveAndSync {
         error: 'No solve frame was captured',
       );
     }
-    if (cancelled?.call() == true) {
+    if (canceled?.call() == true) {
       return SolveAndSyncResult(
         usedLastFrame: usedLastFrame,
         error: 'Canceled',
@@ -190,7 +190,7 @@ class SolveAndSync {
     // Solvers report RA in degrees; the mount and the app use hours.
     final raHours = result.ra / 15.0;
     final decDegrees = result.dec;
-    if (cancelled?.call() == true) {
+    if (canceled?.call() == true) {
       return SolveAndSyncResult(
         usedLastFrame: usedLastFrame,
         solveDuration: duration,

@@ -319,11 +319,11 @@ void main() {
           const Readout(value: '61%', label: 'Progress', size: ReadoutSize.sm),
         ),
       );
-      final labelled = tester.getSize(find.byType(Readout)).height;
+      final labeled = tester.getSize(find.byType(Readout)).height;
 
       expect(
         bare,
-        lessThan(labelled),
+        lessThan(labeled),
         reason:
             'the label row must not be reserved when there is no label; '
             'the ring centers the value on nothing otherwise',

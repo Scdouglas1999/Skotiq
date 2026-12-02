@@ -1,7 +1,7 @@
 // The library card must not contradict itself or the Builder toolbar.
 //
 // The collapsed card's chips come from a grouped roll-up query that counts
-// exposure NODES, so a "10 × 60s" node is 1 — labelling that "exposures" read
+// exposure NODES, so a "10 × 60s" node is 1 — labeling that "exposures" read
 // as frames. The expandable preview loads the real node tree, so it CAN quote
 // frames, but its old walk only looked at ExposureNode and ignored loop
 // multipliers: a target imaged by a Smart Exposure rendered "No exposures",

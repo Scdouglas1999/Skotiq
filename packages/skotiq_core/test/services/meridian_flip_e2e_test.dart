@@ -18,7 +18,7 @@
 // a pure Dart Riverpod listener with one input (`mountStateProvider`) and five
 // outputs (the flip-state providers). Driving it via a ProviderContainer with a
 // mock backend hits every line of the guard code, the same surface an
-// integration test against a live sequencer would exercise for this behaviour.
+// integration test against a live sequencer would exercise for this behavior.
 // `app_shell.dart` mounts the guard; the guard itself is the unit under test.
 
 import 'dart:async';

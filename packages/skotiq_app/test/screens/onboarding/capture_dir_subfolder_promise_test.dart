@@ -11,7 +11,7 @@
 // SHIPPED DEFAULT pattern (`$TARGET_$FILTER_$DATE_$SEQ`, database/
 // default_settings.dart) contains no separator, so nothing is ever nested.
 //
-// This test binds the copy to the behaviour: whatever the shipped default
+// This test binds the copy to the behavior: whatever the shipped default
 // pattern is, the step is not allowed to promise subfolders the pattern does
 // not create.
 

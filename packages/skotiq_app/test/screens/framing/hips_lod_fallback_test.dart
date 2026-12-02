@@ -424,7 +424,7 @@ void main() {
   });
 }
 
-/// Rasterises [snapshot] through the production [HipsTileLayerPainter] over a
+/// Rasterizes [snapshot] through the production [HipsTileLayerPainter] over a
 /// transparent surface to a [ui.Image], for sub-quadrant sampling comparisons.
 Future<ui.Image> _renderSnapshotToImage(
   HipsResidentSnapshot snapshot,

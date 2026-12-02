@@ -35,7 +35,7 @@ void main() {
         'running false true true',
         'paused false true true',
         'stopping false true true',
-        'cancelled true false false',
+        'canceled true false false',
         'completed true false false',
         'failed true false false',
         'recovering false true true',

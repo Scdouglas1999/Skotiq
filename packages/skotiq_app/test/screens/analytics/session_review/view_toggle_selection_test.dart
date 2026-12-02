@@ -7,7 +7,7 @@
 // The DEFECTS the old test pinned are still the ones worth pinning:
 //
 //  * the app theme's `hoverColor` is opaque, and the pointer rests on whichever
-//    tab was just clicked, so a selection painted as a FILL was repainted grey
+//    tab was just clicked, so a selection painted as a FILL was repainted gray
 //    by its own hover and the open tab looked disabled. The underline style has
 //    no fill to erase, and the selected label must stay `textPrimary` with the
 //    pointer parked on it;
@@ -37,7 +37,7 @@ Widget _tabs(int selected, ValueChanged<int> onSelected) {
   );
 }
 
-/// The colour the label [text] is painted in.
+/// The color the label [text] is painted in.
 Color? _labelColor(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
 

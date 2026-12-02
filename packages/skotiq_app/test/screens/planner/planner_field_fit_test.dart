@@ -38,7 +38,7 @@ void main() {
     expect(m31.label, 'Needs a 7 × 13 mosaic');
   });
 
-  test('no catalogued size, no verdict', () {
+  test('no cataloged size, no verdict', () {
     expect(fit(null), isNull);
     expect(fit(0), isNull);
   });

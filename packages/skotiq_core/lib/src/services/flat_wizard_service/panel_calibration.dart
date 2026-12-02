@@ -54,8 +54,8 @@ extension FlatWizardPanelCalibration on FlatWizardService {
         base.copyWith(panelBrightness: brightness);
 
     while (used < attempts) {
-      if (cancelToken != null && cancelToken.isCancelled) {
-        return stopped(_cancelledResult(filter, exposure, used));
+      if (cancelToken != null && cancelToken.isCanceled) {
+        return stopped(_canceledResult(filter, exposure, used));
       }
       try {
         await setBrightness(brightness);
@@ -85,8 +85,8 @@ extension FlatWizardPanelCalibration on FlatWizardService {
       final failure = _testFrameFailure(filter, exposure, used, adu, outcome);
       if (failure != null) {
         return stopped(
-          failure.cancelled || (cancelToken != null && cancelToken.isCancelled)
-              ? _cancelledResult(filter, exposure, used)
+          failure.canceled || (cancelToken != null && cancelToken.isCanceled)
+              ? _canceledResult(filter, exposure, used)
               : failure,
         );
       }
@@ -338,7 +338,7 @@ extension FlatWizardPanelCalibration on FlatWizardService {
             'at brightness $brightness.',
       );
     }
-    if (result.cancelled || result.haltRun) {
+    if (result.canceled || result.haltRun) {
       return result.copyWith(iterations: total, panelBrightness: brightness);
     }
     final atBound =
@@ -380,13 +380,13 @@ extension FlatWizardPanelCalibration on FlatWizardService {
     return (result.exposure - bound).abs() <= bound * 1e-6;
   }
 
-  FlatResult _cancelledResult(String filter, double exposure, int used) =>
+  FlatResult _canceledResult(String filter, double exposure, int used) =>
       FlatResult(
         filter: filter,
         exposure: exposure,
         adu: 0,
         success: false,
-        cancelled: true,
+        canceled: true,
         iterations: used,
         errorMessage: 'Canceled',
       );
@@ -400,8 +400,8 @@ extension FlatWizardPanelCalibration on FlatWizardService {
     double? adu,
     FlatFrameCapture? outcome,
   ) {
-    if (outcome != null && outcome.isCancelled) {
-      return _cancelledResult(filter, exposure, used);
+    if (outcome != null && outcome.isCanceled) {
+      return _canceledResult(filter, exposure, used);
     }
     if (outcome != null && outcome.isTimedOut) {
       return FlatResult(

@@ -14,7 +14,7 @@ import 'golden_harness.dart';
 
 void main() {
   // The reference board is tall — give the capture a generous logical canvas so
-  // the whole board is in-frame (no scroll clipping in the rasterised PNG).
+  // the whole board is in-frame (no scroll clipping in the rasterized PNG).
   const boardSize = Size(1360, 2600);
 
   testWidgets('design gallery: light theme', (tester) async {

@@ -7,7 +7,7 @@
 // activity, together with the dynamic `ContentState` that the host app
 // pushes via `Activity.update(...)` whenever progress changes.
 //
-// The host (Flutter) side serialises both halves as JSON over the
+// The host (Flutter) side serializes both halves as JSON over the
 // `com.skotiq.live_activity` MethodChannel and the Swift channel
 // handler reconstructs the typed values before requesting / updating an
 // activity. Field names MUST be kept in sync with

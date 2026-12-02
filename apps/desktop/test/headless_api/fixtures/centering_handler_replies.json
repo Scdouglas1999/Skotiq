@@ -1,5 +1,5 @@
 {
-  "framing.cancelled": {
+  "framing.canceled": {
     "status": 200,
     "body": {
       "jobId": "<job>",

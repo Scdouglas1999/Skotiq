@@ -13,11 +13,11 @@
 // changed the transport:
 //
 //   * `ssh-keyscan` opens SIX connections per invocation and authenticates on
-//     none of them. An sshd built after 9.8 penalises exactly that, and three
+//     none of them. An sshd built after 9.8 penalizes exactly that, and three
 //     scans is enough for it to start dropping the client — good key and all.
 //     So the learned key is stored and the scan happens once per destination,
 //     not once per delivery.
-//   * A server the key is not authorised for answers `Permission denied
+//   * A server the key is not authorized for answers `Permission denied
 //     (publickey)` with SSH's own exit status 255, not with the remote
 //     command's. Read as "the directory did not answer" that became a
 //     RETRYABLE unreachable-destination — a wrong key retried forever, which

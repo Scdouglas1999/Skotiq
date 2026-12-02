@@ -179,7 +179,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
 
   void _requestCancel() {
     final token = _cancelToken;
-    if (token == null || token.isCancelled) return;
+    if (token == null || token.isCanceled) return;
     token.cancel();
     setState(() {
       _calculationStatus = 'Canceling and waiting for the camera to stop...';
@@ -330,7 +330,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
             cancelToken: token,
             setupUnchanged: () => _snapshotContextIsCurrent(snapshot),
             onProgress: (index, progress) {
-              if (!_isActiveRun(generation, token) || token.isCancelled) {
+              if (!_isActiveRun(generation, token) || token.isCanceled) {
                 return;
               }
               final brightness = progress.brightness;
@@ -396,7 +396,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
       }
 
       if (!_isActiveRun(generation, token)) return;
-      if (token.isCancelled) {
+      if (token.isCanceled) {
         setState(() {
           _snapshot = null;
           _calculationStatus = 'Calibration canceled.';

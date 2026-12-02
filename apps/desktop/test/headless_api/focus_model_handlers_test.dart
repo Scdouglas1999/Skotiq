@@ -229,7 +229,7 @@ void main() {
       return jsonDecode(text) as Map<String, dynamic>;
     }
 
-    // ── STEP 2: pin the run-time prediction as the target behaviour ─────────
+    // ── STEP 2: pin the run-time prediction as the target behavior ─────────
     test(
       'predict returns the SAME position the run model (PredictiveAfService) '
       'uses for a representative temp/filter',

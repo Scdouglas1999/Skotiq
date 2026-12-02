@@ -168,7 +168,7 @@ void main() {
         allSessionsProvider.overrideWith(
           (ref) => Stream.value([
             _session(
-                114, runStart.add(const Duration(minutes: 19)), 'cancelled'),
+                114, runStart.add(const Duration(minutes: 19)), 'canceled'),
             _session(113, runStart, 'completed'),
           ]),
         ),

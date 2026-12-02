@@ -204,7 +204,7 @@ void main() {
       (tester) async {
     final handle = await _pumpScreen(tester);
 
-    // A cancelled all-sky run: the "initial" error is whichever noisy sample
+    // A canceled all-sky run: the "initial" error is whichever noisy sample
     // landed first, so the naive percentage reads +97% for an axis nobody
     // touched.
     await handle.database.polarAlignmentHistoryDao.insertResult(

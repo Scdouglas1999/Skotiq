@@ -28,9 +28,9 @@ const int kDarkroomJobMaxAttempts = 3;
 /// [DarkroomJobsDao] write):
 ///
 /// ```text
-///   queued  -> running | cancelled
-///   running -> done | failed | cancelled | queued
-///   done / failed / cancelled -> (terminal)
+///   queued  -> running | canceled
+///   running -> done | failed | canceled | queued
+///   done / failed / canceled -> (terminal)
 /// ```
 ///
 /// `running -> queued` is the interruption edge, and only these two take it:
@@ -51,7 +51,7 @@ enum DarkroomJobState {
   running,
 
   /// Stopped on request before completing.
-  cancelled,
+  canceled,
 
   /// Completed; its artifacts exist.
   done,
@@ -66,17 +66,17 @@ enum DarkroomJobState {
   bool get isTerminal =>
       this == DarkroomJobState.done ||
       this == DarkroomJobState.failed ||
-      this == DarkroomJobState.cancelled;
+      this == DarkroomJobState.canceled;
 
   /// Whether [next] is a legal successor of this state.
   bool canTransitionTo(DarkroomJobState next) {
     switch (this) {
       case DarkroomJobState.queued:
         return next == DarkroomJobState.running ||
-            next == DarkroomJobState.cancelled;
+            next == DarkroomJobState.canceled;
       case DarkroomJobState.running:
         return next != DarkroomJobState.running;
-      case DarkroomJobState.cancelled:
+      case DarkroomJobState.canceled:
       case DarkroomJobState.done:
       case DarkroomJobState.failed:
         return false;
@@ -94,8 +94,8 @@ enum DarkroomJobState {
         return DarkroomJobState.queued;
       case 'running':
         return DarkroomJobState.running;
-      case 'cancelled':
-        return DarkroomJobState.cancelled;
+      case 'canceled':
+        return DarkroomJobState.canceled;
       case 'done':
         return DarkroomJobState.done;
       case 'failed':
@@ -259,7 +259,7 @@ class DarkroomJob {
   final String? note;
 
   /// Why the job failed, or null. Set only alongside
-  /// [DarkroomJobState.failed] / [DarkroomJobState.cancelled].
+  /// [DarkroomJobState.failed] / [DarkroomJobState.canceled].
   final String? errorText;
 
   /// How many times this job has been started. Incremented on each transition

@@ -132,7 +132,7 @@ void main() {
       );
     });
 
-    test('the acknowledgement is rate limited like the rest of the control '
+    test('the acknowledgment is rate limited like the rest of the control '
         'surface', () {
       expect(endpointRateLimitFor(method: 'POST', path: ack), isNotNull);
     });
@@ -616,7 +616,7 @@ void main() {
       );
     });
 
-    test('audits collaborative-mosaic egress + assemble (parameterised)', () {
+    test('audits collaborative-mosaic egress + assemble (parameterized)', () {
       // Both templated and instantiated path forms must produce an audit
       // row so an operator can trace who triggered the off-device egress
       // or the heavy stitch.

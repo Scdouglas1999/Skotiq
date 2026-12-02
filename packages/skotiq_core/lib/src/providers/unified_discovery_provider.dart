@@ -30,7 +30,7 @@ final unifiedDiscoveryProvider =
 class UnifiedDiscoveryNotifier extends StateNotifier<UnifiedDiscoveryState> {
   static const _discoveryTimeout = Duration(seconds: 45);
   final Ref _ref;
-  bool _cancelled = false;
+  bool _canceled = false;
   int _operationGeneration = 0;
   Future<void>? _scan;
 
@@ -121,16 +121,16 @@ class UnifiedDiscoveryNotifier extends StateNotifier<UnifiedDiscoveryState> {
   }
 
   int _startDiscovery() {
-    _cancelled = false;
+    _canceled = false;
     return ++_operationGeneration;
   }
 
   bool _canPublish(int generation) {
-    return !_cancelled && generation == _operationGeneration;
+    return !_canceled && generation == _operationGeneration;
   }
 
   void _invalidateInFlightDiscovery() {
-    _cancelled = true;
+    _canceled = true;
     _operationGeneration++;
     _scan = null;
   }

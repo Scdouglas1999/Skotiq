@@ -452,11 +452,11 @@
     "startedAt": null,
     "finishedAt": null
   },
-  "markCancelled 3 reason": {
+  "markCanceled 3 reason": {
     "id": 3,
     "sessionId": null,
     "kind": "DarkroomJobKind.dawn",
-    "state": "DarkroomJobState.cancelled",
+    "state": "DarkroomJobState.canceled",
     "progress": 0.0,
     "note": "service stopping",
     "errorText": "operator",
@@ -491,9 +491,9 @@
     "startedAt": "2025-03-01T22:36:00.000Z",
     "finishedAt": "2025-03-01T22:37:00.000Z"
   },
-  "markCancelled done": {
+  "markCanceled done": {
     "threw": "DarkroomJobTransitionException",
-    "message": "Darkroom job 4 cannot go done -> cancelled"
+    "message": "Darkroom job 4 cannot go done -> canceled"
   },
   "after transitions :: darkroom_jobs": [
     {
@@ -610,7 +610,7 @@
         "t": "text"
       },
       "state": {
-        "v": "cancelled",
+        "v": "canceled",
         "t": "text"
       },
       "progress": {
@@ -842,7 +842,7 @@
         "t": "text"
       },
       "state": {
-        "v": "cancelled",
+        "v": "canceled",
         "t": "text"
       },
       "progress": {

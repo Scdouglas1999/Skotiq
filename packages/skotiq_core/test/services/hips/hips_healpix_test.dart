@@ -11,7 +11,7 @@
 //   * the round-trip holds through the polar caps (|dec| -> 90) and at the
 //     12 base-pixel (order-0) corners, where the cap/belt math switches branch,
 //   * a pixel's four [boundaries] corners are *exactly* shared with its
-//     neighbours (the property that makes adjacent tiles seam-free), and
+//     neighbors (the property that makes adjacent tiles seam-free), and
 //   * quadtree parent/child bit arithmetic is consistent so coarse fallbacks
 //     register over the sharp tiles they stand in for.
 //
@@ -188,7 +188,7 @@ void main() {
     test('a pixel boundary corner coincides with the adjacent pixel corner', () {
       // Seam-free mosaicing requires that the *same sky point* is produced for a
       // shared corner regardless of which of the two tiles asks for it. Test an
-      // interior pixel whose neighbours are all on-face plus a face-seam pixel.
+      // interior pixel whose neighbors are all on-face plus a face-seam pixel.
       for (final order in <int>[3, 5]) {
         final h = HealpixNested(order);
         for (final pix in <int>[
@@ -197,11 +197,11 @@ void main() {
           h.npix ~/ 4, // a north/belt boundary region
         ]) {
           final corners = h.boundaries(pix);
-          // Each of the (up to 8) neighbours shares at least one corner sky
+          // Each of the (up to 8) neighbors shares at least one corner sky
           // point with `pix` to within floating-point round-trip tolerance.
-          final neighbours = h.neighboursNest(pix).where((n) => n >= 0);
+          final neighbors = h.neighborsNest(pix).where((n) => n >= 0);
           var sharedCornerCount = 0;
-          for (final nb in neighbours) {
+          for (final nb in neighbors) {
             final nbCorners = h.boundaries(nb);
             for (final c in corners) {
               for (final nc in nbCorners) {
@@ -213,8 +213,8 @@ void main() {
               }
             }
           }
-          // An edge-adjacent neighbour shares two corners; a corner-adjacent one
-          // shares one. With at least 3 valid neighbours there must be several
+          // An edge-adjacent neighbor shares two corners; a corner-adjacent one
+          // shares one. With at least 3 valid neighbors there must be several
           // shared corners — proving the mesh edges coincide (no seam gap).
           expect(
             sharedCornerCount,

@@ -1,4 +1,4 @@
-// Relay registration / auth / capacity / rate-limit behaviour, exercised
+// Relay registration / auth / capacity / rate-limit behavior, exercised
 // against a real (loopback, ephemeral-port) RelayServer with real WebSocket
 // uplinks. These talk the raw mux control protocol so the test pins the wire
 // contract the appliance and phone clients depend on.

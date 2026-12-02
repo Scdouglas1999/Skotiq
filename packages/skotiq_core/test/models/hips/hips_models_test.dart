@@ -4,7 +4,7 @@ import 'package:skotiq_core/src/models/hips/hips_survey_registry.dart';
 import 'package:skotiq_core/src/models/hips/hips_tile_id.dart';
 import 'package:skotiq_core/src/models/framing_models.dart' show SurveySource;
 
-/// A realistic, minimal HiPS `properties` document modelled on the live
+/// A realistic, minimal HiPS `properties` document modeled on the live
 /// CDS/P/DSS2/red metadata (order 9, equatorial, 512px, jpeg+fits).
 const _dss2RedProperties = '''
 creator_did          = ivo://CDS/P/DSS2/red

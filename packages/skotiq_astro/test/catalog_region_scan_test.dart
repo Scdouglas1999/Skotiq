@@ -113,7 +113,7 @@ void main() {
   group('GladePlusCatalogLoader.searchNearby', () {
     test('keeps only the rows inside the cone', () async {
       final path = await writeGladeCatalog([
-        '10.0,20.0,12.0,3000,1', // centre
+        '10.0,20.0,12.0,3000,1', // center
         '10.1,20.1,13.0,3000,2', // inside
         '40.0,20.0,13.0,3000,3', // far away in RA
         '10.0,70.0,13.0,3000,4', // far away in Dec
@@ -222,7 +222,7 @@ void main() {
     );
 
     test('leaves the calling isolate free to make progress', () async {
-      // The freeze was a synchronous parse loop monopolising the UI isolate.
+      // The freeze was a synchronous parse loop monopolizing the UI isolate.
       // A one-shot timer is not enough to catch that — the old code awaited
       // `readAsLines()` first, so a single tick could slip through before the
       // blocking loop began. A PERIODIC timer must keep being serviced for the

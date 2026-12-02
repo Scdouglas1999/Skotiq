@@ -66,7 +66,7 @@ hips_frame        = equatorial
     final gate = _Gate();
     final server = MockClient((request) async {
       final url = request.url.toString();
-      // Distinct colour per tile so the mosaic + LOD layering is visible.
+      // Distinct color per tile so the mosaic + LOD layering is visible.
       final seed = url.hashCode & 0x7fffffff;
       // Hold the deep (sharp) order in flight; serve coarse + allsky promptly.
       if (url.contains('/Norder8/') && url.contains('/Npix')) {
@@ -232,12 +232,12 @@ class _FakeClock implements HipsLoaderClock {
 class _FakeTimer implements HipsLoaderTimer {
   final void Function() _callback;
   bool _fired = false;
-  bool _cancelled = false;
+  bool _canceled = false;
   _FakeTimer(this._callback);
   @override
-  void cancel() => _cancelled = true;
+  void cancel() => _canceled = true;
   @override
-  bool get isActive => !_fired && !_cancelled;
+  bool get isActive => !_fired && !_canceled;
   void fire() {
     if (!isActive) return;
     _fired = true;

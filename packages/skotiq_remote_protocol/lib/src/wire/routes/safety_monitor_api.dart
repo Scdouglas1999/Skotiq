@@ -21,9 +21,9 @@ enum SafetyMonitorApi implements ApiEndpoint {
       rate: ApiRateTier.control,
     ),
   ),
-  cancelAcknowledgement(
+  cancelAcknowledgment(
     ApiRoute.post(
-      '/api/safety/cancel-acknowledgement',
+      '/api/safety/cancel-acknowledgment',
       resource: ApiResource.safety,
       rate: ApiRateTier.control,
     ),

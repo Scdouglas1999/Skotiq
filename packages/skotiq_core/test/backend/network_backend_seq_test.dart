@@ -187,7 +187,7 @@ void main() {
           // The cursor advances to the highest-seen seq even when a gap is
           // detected — the implementation does NOT wedge waiting for the
           // missing event(s), it logs and moves on. That keeps the live
-          // stream flowing while signalling the loss to the operator via
+          // stream flowing while signaling the loss to the operator via
           // the existing log infrastructure.
           //
           // Note: the original brief asked us to also assert that a warning
@@ -195,7 +195,7 @@ void main() {
           // `developer.log` writes to the Dart VM service, which standard
           // `runZoned` print() capture doesn't intercept, and wiring the
           // VM service into a unit test is more machinery than the assert
-          // is worth. The behavioural assertion (cursor still advanced
+          // is worth. The behavioral assertion (cursor still advanced
           // past the gap) is the user-visible contract; the log line is a
           // diagnostic aid verified by manual inspection.
           expect(backend.lastSeenEventSeq, 8);

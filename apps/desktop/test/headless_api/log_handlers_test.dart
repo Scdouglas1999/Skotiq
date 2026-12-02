@@ -1,7 +1,7 @@
 // Tests for the remote-log retrieval/tail handlers.
 //
 // The tests use a real LoggingService backed by a temp directory so the
-// file-system + ring-buffer interactions match production behaviour.
+// file-system + ring-buffer interactions match production behavior.
 // The provider container overrides `loggingServiceProvider` to point at
 // the test instance.
 import 'dart:async';

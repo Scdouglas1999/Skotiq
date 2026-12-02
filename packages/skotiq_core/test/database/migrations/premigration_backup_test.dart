@@ -7,7 +7,7 @@
 // already unusable. A schema upgrade rewrites tables in place, and a v7 install
 // opened once by an older build re-stamps the version down and lets its foreign
 // keys cascade over rows the old schema does not know about — so "restore from
-// before the upgrade" had no artefact to restore from.
+// before the upgrade" had no artifact to restore from.
 import 'dart:io';
 
 import 'package:drift/native.dart';

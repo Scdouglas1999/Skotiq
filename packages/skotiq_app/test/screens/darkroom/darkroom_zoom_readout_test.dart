@@ -461,11 +461,11 @@ void main() {
     expect(find.byKey(kDarkroomPreviewSurfaceKey), findsOneWidget);
 
     // The picker promises zoom and pan stay locked together, and the wheel over
-    // the surviving pane honours it — so four dead buttons above that pane were
+    // the surviving pane honors it — so four dead buttons above that pane were
     // the promise outliving its truth. One transform, one pane with pixels,
     // four live controls.
     //
-    // The icon pair is read off the published node; the two labelled buttons
+    // The icon pair is read off the published node; the two labeled buttons
     // are read off the widget, because a live [SkotiqButton] merges its
     // annotation into the row rather than publishing a node of its own — the
     // reason the disabled branch has to build one, and the reason the tests

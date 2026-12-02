@@ -118,15 +118,15 @@ void main() {
 
   test('a stored rectangle comes back to the pixels it was drawn on', () {
     final geometry = depthLockReferenceFromSolvedWcs(_wcs)!;
-    // A 200 x 140 pixel box near the centre of the frame.
+    // A 200 x 140 pixel box near the center of the frame.
     const double x0 = 1900;
     const double y0 = 1300;
     const double x1 = 2100;
     const double y1 = 1440;
-    final centre = _referenceWorld(geometry, (x0 + x1) / 2, (y0 + y1) / 2);
+    final center = _referenceWorld(geometry, (x0 + x1) / 2, (y0 + y1) / 2);
     final rectangle = SkyRectangle(
-      raDeg: centre.ra,
-      decDeg: centre.dec,
+      raDeg: center.ra,
+      decDeg: center.dec,
       widthArcsec: (x1 - x0) * _wcs.pixelScaleArcsec,
       heightArcsec: (y1 - y0) * _wcs.pixelScaleArcsec,
       // The native converter reports the position angle of image +y as
@@ -152,9 +152,9 @@ void main() {
 
   test('the TAN projection matches the native solver on a header geometry', () {
     // The synthetic night's reference: 2"/px, north up, east left, tangent
-    // point at the FITS centre — and, for the second case, a header whose
-    // tangent point is nowhere near the centre.
-    const centred = ReferenceGeometry(
+    // point at the FITS center — and, for the second case, a header whose
+    // tangent point is nowhere near the center.
+    const centered = ReferenceGeometry(
       width: 512,
       height: 384,
       crval1: 90.0,
@@ -168,14 +168,14 @@ void main() {
     );
     // The goal the native API created at reference pixel (200, 150).
     final pixel = depthLockWorldToPixel(
-      centred,
+      centered,
       90.03559499248212,
       29.976939660226954,
     )!;
     expect(pixel.dx, closeTo(200.0, 1e-4));
     expect(pixel.dy, closeTo(150.0, 1e-4));
 
-    const offCentre = ReferenceGeometry(
+    const offCenter = ReferenceGeometry(
       width: 512,
       height: 384,
       crval1: 83.82,
@@ -193,15 +193,15 @@ void main() {
       (200, 150),
       (39, 699),
     ]) {
-      final (ra, dec) = depthLockPixelToWorld(offCentre, x, y);
-      final back = depthLockWorldToPixel(offCentre, ra, dec)!;
+      final (ra, dec) = depthLockPixelToWorld(offCenter, x, y);
+      final back = depthLockWorldToPixel(offCenter, ra, dec)!;
       expect(back.dx, closeTo(x, 1e-6), reason: 'x at ($x,$y)');
       expect(back.dy, closeTo(y, 1e-6), reason: 'y at ($x,$y)');
     }
 
-    // A rectangle centred on a pixel projects back onto it, for either
+    // A rectangle centered on a pixel projects back onto it, for either
     // geometry: the drawn box and the measured apertures share pixels.
-    for (final geometry in <ReferenceGeometry>[centred, offCentre]) {
+    for (final geometry in <ReferenceGeometry>[centered, offCenter]) {
       final (ra, dec) = depthLockPixelToWorld(geometry, 200, 150);
       final corners = depthLockRectangleCorners(
         rectangle: SkyRectangle(

@@ -102,7 +102,7 @@ void main() {
   });
 
   test('the downloader\'s cancellation is a clean stop', () async {
-    downloadAnswers(() async => throw DownloadCancelledException());
+    downloadAnswers(() async => throw DownloadCanceledException());
 
     await controller.downloadAndStage(jobId: 'job-1');
     await pumpEventQueue();

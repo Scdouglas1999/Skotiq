@@ -5,7 +5,7 @@
 // then ends in the error state on the solver's own 30 s timeout, so the screen
 // blames the solver for a run the user stopped. The teardown itself is bounded
 // (the backend stop awaits real termination), but a bounded teardown with no
-// acknowledgement is indistinguishable from a click that was dropped.
+// acknowledgment is indistinguishable from a click that was dropped.
 import 'dart:async';
 
 import 'package:drift/native.dart';

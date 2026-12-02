@@ -2,7 +2,7 @@
 //
 // The planetarium is a leaf package: it draws a star chart and knows nothing
 // about survey imagery. But a star chart at an imaging field is nearly empty
-// (the HYG catalogue carries ~3 stars per square degree), so the sky view
+// (the HYG catalog carries ~3 stars per square degree), so the sky view
 // exposes a *slot* a host can composite real imagery into, beneath the stars.
 //
 // Two things have to hold for that slot to be worth anything, and both are

@@ -2,7 +2,7 @@
 //
 // Without the cancellation check here, one operator Stop raises TWO toasts: the
 // info "Sequence stopped / Sequence stopped by request at 01:54." AND a RED
-// "Sequence Error / Sequence cancelled" beside it.
+// "Sequence Error / Sequence canceled" beside it.
 //
 // `errorNotificationBridgeProvider` (providers/event_provider.dart) forwards
 // EVERY error-severity backend event straight to `uiNotificationProvider`
@@ -36,8 +36,8 @@ class _FixedBackendNotifier extends BackendNotifier {
 }
 
 /// A sequencer `Error` of [kind]; by default the event the native executor's
-/// cancelled arm produces.
-SkotiqEvent _sequencerError(String message, {String kind = 'cancelled'}) =>
+/// canceled arm produces.
+SkotiqEvent _sequencerError(String message, {String kind = 'canceled'}) =>
     SkotiqEvent(
       timestamp: DateTime.now().millisecondsSinceEpoch,
       severity: EventSeverity.error,
@@ -90,7 +90,7 @@ void main() {
     addTearDown(container.dispose);
     addTearDown(controller.close);
 
-    controller.add(_sequencerError('Sequence cancelled'));
+    controller.add(_sequencerError('Sequence canceled'));
     await pumpEventQueue();
 
     expect(
@@ -98,7 +98,7 @@ void main() {
       isEmpty,
       reason:
           'the stop already has its INFO "Sequence stopped" toast; this '
-          'producer added a second, RED "Sequence Error / Sequence cancelled" '
+          'producer added a second, RED "Sequence Error / Sequence canceled" '
           'card beside it',
     );
   });
@@ -113,10 +113,7 @@ void main() {
     addTearDown(controller.close);
 
     controller.add(
-      _sequencerError(
-        'Temperature compensation cancelled',
-        kind: 'step_failed',
-      ),
+      _sequencerError('Temperature compensation canceled', kind: 'step_failed'),
     );
     controller.add(
       SkotiqEvent(

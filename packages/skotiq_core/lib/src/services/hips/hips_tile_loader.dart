@@ -64,7 +64,7 @@
 // snapshot's [HipsResidentSnapshot.failures] and re-thrown to an injected
 // [HipsTileLoaderErrorSink] (defaulting to the app log) so a
 // developer/operator sees them, while the never-blank coarse fallback keeps the
-// view usable. A *cancellation* ([HipsFetchCancelledException]) is the expected
+// view usable. A *cancellation* ([HipsFetchCanceledException]) is the expected
 // outcome of a superseded generation and is dropped quietly — it is not an error
 // the user should see.
 //
@@ -501,7 +501,7 @@ class HipsTileLoader extends ChangeNotifier {
           _allskyByOrder[allskyOrder] = image;
         }
         _onCoarseLayerArrived(gen);
-      } on HipsFetchCancelledException {
+      } on HipsFetchCanceledException {
         // Expected on supersession; drop quietly.
       } on HipsFetchException catch (e) {
         _recordFailure(
@@ -603,7 +603,7 @@ class HipsTileLoader extends ChangeNotifier {
         }
         _cache.put(id, image);
         _onTileArrived(gen);
-      } on HipsFetchCancelledException {
+      } on HipsFetchCanceledException {
         // Expected on supersession; drop quietly.
       } on HipsFetchException catch (e) {
         _recordFailure(id, e, gen);

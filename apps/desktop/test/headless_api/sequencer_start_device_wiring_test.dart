@@ -455,7 +455,7 @@ void main() {
 
       /// The guard must stay narrow. A failure in the SETUP calls that run
       /// before the native start is not a pre-flight refusal and must keep its
-      /// old handling, or a genuine host fault would be relabelled a bad
+      /// old handling, or a genuine host fault would be relabeled a bad
       /// request and hidden from whoever has to fix it.
       test('a failure before the native start is not relabeled', () async {
         when(

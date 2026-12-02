@@ -87,7 +87,7 @@ void main() {
   late SkotiqDatabase db;
   late SkyAtlasService atlas;
 
-  // A swarm target whose centre sits on the seeded local tile, so the cone
+  // A swarm target whose center sits on the seeded local tile, so the cone
   // search finds tile 1234 to pull.
   const target = SharedTarget(
     targetId: 7,

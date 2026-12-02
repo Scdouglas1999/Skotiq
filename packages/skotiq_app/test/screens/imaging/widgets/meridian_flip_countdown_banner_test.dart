@@ -46,7 +46,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         // The projection is now a pure synchronous Provider; override it with a
-        // fixed state. (The banner owns its own 15s ticker, cancelled on dispose,
+        // fixed state. (The banner owns its own 15s ticker, canceled on dispose,
         // so no timer leaks past this test's teardown.)
         meridianCountdownProvider.overrideWith((ref) => state),
         if (dismissedSeverityIndex != null)

@@ -129,7 +129,7 @@ void main() {
   test('a stopped Center step is not listed as a failed centering', () async {
     final records = await _recordsAfter([
       _center('center-1', attempt: 1),
-      _completed('center-1', 'cancelled'),
+      _completed('center-1', 'canceled'),
     ]);
     expect(records.where((r) => r.kind == NightSolveKind.center), isEmpty);
   });

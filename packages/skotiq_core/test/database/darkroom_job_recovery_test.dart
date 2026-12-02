@@ -47,7 +47,7 @@ void main() {
         expect(running.startedAt, isNotNull);
       } finally {
         // The process dies here — nothing marks the job done, failed, or
-        // cancelled.
+        // canceled.
         await first.close();
       }
 
@@ -172,7 +172,7 @@ void main() {
     final first = open();
     late int doneId;
     late int failedId;
-    late int cancelledId;
+    late int canceledId;
     late int queuedId;
     try {
       final dao = DarkroomJobsDao(first);
@@ -185,8 +185,8 @@ void main() {
       await dao.markRunning(failedId);
       await dao.markFailed(failedId, 'Corrupt FITS in the stack');
 
-      cancelledId = await dao.enqueue();
-      await dao.markCancelled(cancelledId, reason: 'Safing');
+      canceledId = await dao.enqueue();
+      await dao.markCanceled(canceledId, reason: 'Safing');
 
       queuedId = await dao.enqueue(note: 'Waiting for the queue');
     } finally {
@@ -202,10 +202,7 @@ void main() {
       expect(failed!.state, DarkroomJobState.failed);
       expect(failed.errorText, 'Corrupt FITS in the stack');
 
-      expect(
-        (await dao.getById(cancelledId))!.state,
-        DarkroomJobState.cancelled,
-      );
+      expect((await dao.getById(canceledId))!.state, DarkroomJobState.canceled);
 
       final queued = await dao.getById(queuedId);
       expect(queued!.state, DarkroomJobState.queued);

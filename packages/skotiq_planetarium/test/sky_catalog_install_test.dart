@@ -21,7 +21,7 @@ void main() {
       final notifier = SkyCatalogInstallNotifier((
         catalog, {
         onProgress,
-        isCancelled,
+        isCanceled,
       }) async {
         onProgress?.call(_at(catalog, 0.5));
         installed.add(catalog);
@@ -42,7 +42,7 @@ void main() {
     final notifier = SkyCatalogInstallNotifier((
       catalog, {
       onProgress,
-      isCancelled,
+      isCanceled,
     }) async {
       attempts++;
       if (attempts == 1) {
@@ -67,10 +67,10 @@ void main() {
     notifier = SkyCatalogInstallNotifier((
       catalog, {
       onProgress,
-      isCancelled,
+      isCanceled,
     }) async {
       notifier.cancel();
-      if (await isCancelled!()) throw const CatalogCancelled();
+      if (await isCanceled!()) throw const CatalogCanceled();
       return null;
     });
 

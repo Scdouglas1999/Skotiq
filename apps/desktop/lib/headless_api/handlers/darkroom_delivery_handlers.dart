@@ -205,10 +205,10 @@ class DarkroomDeliveryHandlers implements RouteSource {
     final ifRange = request.headers['if-range'];
     // RFC 7233 3.2: an If-Range that does not match the current validator
     // means the Range is ignored and the whole body is sent.
-    final honourRange =
+    final honorRange =
         rangeHeader != null && (ifRange == null || ifRange == etag);
 
-    if (!honourRange) {
+    if (!honorRange) {
       return attachmentResponse(
         file.openRead(),
         fileName: fileName,
@@ -252,8 +252,8 @@ class DarkroomDeliveryHandlers implements RouteSource {
     String jobId,
   ) async {
     final id = requirePathInt(jobId, 'jobId', positive: true);
-    final DeliveryAcknowledgement(:peerId, :artifactId, :checksum) =
-        await readBody(request, DeliveryAcknowledgement.fromBody);
+    final DeliveryAcknowledgment(:peerId, :artifactId, :checksum) =
+        await readBody(request, DeliveryAcknowledgment.fromBody);
     _logger.info(
       '[API] POST /api/darkroom/delivery/ack/$id peer=$peerId',
       source: 'DarkroomDeliveryHandlers',

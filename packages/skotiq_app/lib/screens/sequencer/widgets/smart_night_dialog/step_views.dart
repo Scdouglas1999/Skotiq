@@ -115,7 +115,7 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
 
   Widget _buildWindowStep(SkotiqColors colors) {
     final floor = ref.watch(altitudeFloorProvider);
-    _ensureWindowInitialised();
+    _ensureWindowInitialized();
     final start = _windowStart;
     final end = _windowEnd;
     final clock = ref.watch(clockProvider);

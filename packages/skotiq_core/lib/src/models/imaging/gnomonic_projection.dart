@@ -528,7 +528,7 @@ class GnomonicProjection {
     final rho = math.sqrt(xi * xi + eta * eta);
     if (rho < 1e-12) {
       return (
-        raDegrees: _normaliseRaDeg(_ra0Rad * 180.0 / math.pi),
+        raDegrees: _normalizeRaDeg(_ra0Rad * 180.0 / math.pi),
         decDegrees: _dec0Rad * 180.0 / math.pi,
       );
     }
@@ -544,13 +544,13 @@ class GnomonicProjection {
         math.atan2(xi * sinC, rho * _cosDec0 * cosC - eta * _sinDec0 * sinC);
 
     return (
-      raDegrees: _normaliseRaDeg(raRad * 180.0 / math.pi),
+      raDegrees: _normalizeRaDeg(raRad * 180.0 / math.pi),
       decDegrees: decRad * 180.0 / math.pi,
     );
   }
 
   /// Sky position of the image center.
-  ({double raDegrees, double decDegrees}) get imageCentre => pixelToWorld(
+  ({double raDegrees, double decDegrees}) get imageCenter => pixelToWorld(
     x: (wcs.imageWidth - 1) / 2.0,
     y: (wcs.imageHeight - 1) / 2.0,
   );
@@ -665,7 +665,7 @@ class GnomonicProjection {
     // For RA: normalize each sample relative to the center, then take
     // signed min/max so a frame centered near RA = 0 yields a box that
     // straddles the wrap rather than a box of width 360.
-    final centerRaDeg = _normaliseRaDeg(wcs.raHours * 15.0);
+    final centerRaDeg = _normalizeRaDeg(wcs.raHours * 15.0);
     var raDeltaMin = double.infinity;
     var raDeltaMax = double.negativeInfinity;
     for (final s in samples) {
@@ -680,8 +680,8 @@ class GnomonicProjection {
       if (delta > raDeltaMax) raDeltaMax = delta;
     }
 
-    final raMin = _normaliseRaDeg(centerRaDeg + raDeltaMin);
-    final raMax = _normaliseRaDeg(centerRaDeg + raDeltaMax);
+    final raMin = _normalizeRaDeg(centerRaDeg + raDeltaMin);
+    final raMax = _normalizeRaDeg(centerRaDeg + raDeltaMax);
     final crossesWrap = raMin > raMax;
 
     return SkyBoundingBox(
@@ -701,7 +701,7 @@ class GnomonicProjection {
     heightDeg: wcs.imageHeight * _pixelScaleDegrees,
   );
 
-  static double _normaliseRaDeg(double raDeg) {
+  static double _normalizeRaDeg(double raDeg) {
     var v = raDeg % 360.0;
     if (v < 0) v += 360.0;
     return v;

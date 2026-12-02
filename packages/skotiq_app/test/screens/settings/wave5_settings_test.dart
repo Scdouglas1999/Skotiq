@@ -4,7 +4,7 @@
 //
 // Why this file is separate from settings_screen_test.dart: the existing
 // settings test file is large and tightly scoped to a curated set of
-// behaviour assertions. These tests target the *category routing*
+// behavior assertions. These tests target the *category routing*
 // (sidebar entry → correct content widget) and the *new strictness radio* —
 // both are additive and don't interact with the pre-existing scenarios.
 //

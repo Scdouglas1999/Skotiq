@@ -3,7 +3,7 @@
 // `selectNorder` is the single decision that keeps the framing tile layer crisp
 // without over-fetching: pick the HiPS resolution level whose native texel scale
 // is the first one at least as fine as the current screen arcsec/px, clamped to
-// the survey's published [hips_order_min, hips_order] range. Mis-levelling here
+// the survey's published [hips_order_min, hips_order] range. Mis-leveling here
 // is a smoothness bug (soft imagery, or a 4x tile-count blow-up), so this suite
 // pins the rule precisely:
 //
@@ -33,7 +33,7 @@ hips_tile_format  = jpeg
 hips_frame        = equatorial
 ''');
 
-/// The reference formula the implementation must reproduce, parameterised by the
+/// The reference formula the implementation must reproduce, parameterized by the
 /// survey tile width exactly as the production code rescales the 512-px constant.
 int _expected(double pxPerDeg, HipsProperties props) {
   final arcsecPerPx = 3600.0 / pxPerDeg;

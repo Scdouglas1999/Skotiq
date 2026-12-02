@@ -627,7 +627,7 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
       case DarkroomOpStage.stretched:
         return 'Emits stretched (display-domain) pixels. Everything after it '
             'works on the stretched image.';
-      case DarkroomOpStage.unmodelled:
+      case DarkroomOpStage.unmodeled:
         return 'The registry names this operation\'s stage as '
             '"${spec.stageWire}", which this build does not model, so the '
             'ordering rule for it is whatever the engine says at validation.';

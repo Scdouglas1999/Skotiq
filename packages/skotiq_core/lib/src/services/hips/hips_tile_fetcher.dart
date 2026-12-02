@@ -35,7 +35,7 @@
 //   * **Cancelable.** Every fetch takes an optional [HipsFetchToken]; canceling
 //     it aborts the in-flight request (closing the underlying HTTP client used
 //     for that request) and makes the pending future complete with a thrown
-// [HipsFetchCancelledException]. The tile-request scheduler cancels
+// [HipsFetchCanceledException]. The tile-request scheduler cancels
 //     superseded requests during pan/zoom so stale tiles never thrash the
 //     network or land in the cache after the view moved on. A decoded image
 //     produced by a request that lost the cancellation race is disposed here so
@@ -133,8 +133,8 @@ final class HipsFetchDecodeException extends HipsFetchException {
 /// to surface to the user. It is still a thrown exception (never a silently
 /// swallowed no-op) so the caller's `await` unwinds deterministically and never
 /// proceeds to use a half-loaded result.
-final class HipsFetchCancelledException extends HipsFetchException {
-  HipsFetchCancelledException(String requestUrl)
+final class HipsFetchCanceledException extends HipsFetchException {
+  HipsFetchCanceledException(String requestUrl)
     : super('HiPS fetch was canceled before it completed', requestUrl);
 }
 
@@ -146,7 +146,7 @@ final class HipsFetchCancelledException extends HipsFetchException {
 ///     per-request client (which forces the in-flight `GET` to error out
 ///     promptly instead of running to completion), and
 ///   * causes any subsequent fetch started with this token to throw
-///     [HipsFetchCancelledException] immediately, before opening a socket.
+///     [HipsFetchCanceledException] immediately, before opening a socket.
 ///
 /// One token may guard several fetches (e.g. the properties + Allsky + first
 /// batch of tiles for a view): canceling it aborts the whole group, which is
@@ -154,21 +154,21 @@ final class HipsFetchCancelledException extends HipsFetchException {
 /// stale. A token is single-use — once canceled it stays canceled; create a
 /// fresh token for the next batch.
 class HipsFetchToken {
-  bool _cancelled = false;
+  bool _canceled = false;
 
   /// The set of abort callbacks for requests currently bound to this token.
   /// Each in-flight fetch registers a callback that aborts its own HTTP request
   /// and removes itself on completion, so this never grows unbounded.
   final Set<void Function()> _aborts = <void Function()>{};
 
-  bool get isCancelled => _cancelled;
+  bool get isCanceled => _canceled;
 
   /// Cancels the token: aborts every currently-bound request and marks all
   /// future fetches with this token as canceled. Idempotent — calling it again
   /// after the first cancellation is a no-op.
   void cancel() {
-    if (_cancelled) return;
-    _cancelled = true;
+    if (_canceled) return;
+    _canceled = true;
     // Copy first: an abort callback removes itself from the set, which would
     // otherwise mutate the collection mid-iteration.
     final pending = List<void Function()>.of(_aborts);
@@ -180,7 +180,7 @@ class HipsFetchToken {
 
   /// Registers [onAbort] to run if/when this token is canceled while the
   /// request is in flight. If the token is *already* canceled, [onAbort] is
-  /// not invoked (the caller is expected to check [isCancelled] first and throw)
+  /// not invoked (the caller is expected to check [isCanceled] first and throw)
   /// — this only arms abort for the live window. Returns a disposer the caller
   /// invokes on completion to unregister, so a finished request's client is not
   /// closed by a later [cancel].
@@ -273,7 +273,7 @@ class HipsTileFetcher {
   /// text file per IVOA HiPS 1.0 §4.4). Returns the validated [HipsProperties].
   ///
   /// Throws:
-  ///   * [HipsFetchCancelledException] if [token] is/becomes canceled.
+  ///   * [HipsFetchCanceledException] if [token] is/becomes canceled.
   ///   * [HipsFetchHttpException] on transport failure / timeout / non-200.
   ///   * [HipsFetchDecodeException] if the body is empty, not valid UTF-8, or
   ///     fails [HipsProperties.parse] (the parse exception is carried as
@@ -340,7 +340,7 @@ class HipsTileFetcher {
   /// cache, which takes ownership, or dispose it).
   ///
   /// Throws:
-  ///   * [HipsFetchCancelledException] if [token] is/becomes canceled.
+  ///   * [HipsFetchCanceledException] if [token] is/becomes canceled.
   ///   * [HipsFetchHttpException] on transport failure / timeout / non-200.
   ///   * [HipsFetchDecodeException] if the body is empty, oversized, or the
   ///     image bytes cannot be decoded.
@@ -380,8 +380,8 @@ class HipsTileFetcher {
     required HipsFetchToken? token,
   }) async {
     // Fail fast if already canceled — never open a socket for a dead request.
-    if (token != null && token.isCancelled) {
-      throw HipsFetchCancelledException(url);
+    if (token != null && token.isCanceled) {
+      throw HipsFetchCanceledException(url);
     }
 
     final Uri uri;
@@ -406,7 +406,7 @@ class HipsTileFetcher {
     if (token != null) {
       disarm = token._arm(() {
         if (!cancelCompleter.isCompleted) {
-          cancelCompleter.completeError(HipsFetchCancelledException(url));
+          cancelCompleter.completeError(HipsFetchCanceledException(url));
         }
       });
     }
@@ -454,7 +454,7 @@ class HipsTileFetcher {
           ),
         );
         // Race the send against cancellation: whichever settles first wins. On
-        // cancel, [cancelCompleter] throws [HipsFetchCancelledException] here.
+        // cancel, [cancelCompleter] throws [HipsFetchCanceledException] here.
         streamed = await Future.any<http.StreamedResponse>(
           <Future<http.StreamedResponse>>[sendFuture, cancelCompleter.future],
         );
@@ -552,7 +552,7 @@ class HipsTileFetcher {
   /// [HipsFetchDecodeException] rather than returning a null/blank image.
   ///
   /// Honors late cancellation: if [token] is canceled while decoding, the
-  /// decoded image (if any) is disposed and [HipsFetchCancelledException] is
+  /// decoded image (if any) is disposed and [HipsFetchCanceledException] is
   /// thrown, so a superseded request never returns a live image the cache would
   /// then have to evict.
   Future<ui.Image> _decode(
@@ -560,8 +560,8 @@ class HipsTileFetcher {
     String url, {
     required HipsFetchToken? token,
   }) async {
-    if (token != null && token.isCancelled) {
-      throw HipsFetchCancelledException(url);
+    if (token != null && token.isCanceled) {
+      throw HipsFetchCanceledException(url);
     }
 
     ui.Codec? codec;
@@ -601,9 +601,9 @@ class HipsTileFetcher {
       // If the request was canceled during the (async) decode, do not return a
       // live image: dispose it and surface the cancellation. This keeps the
       // never-leak invariant — a canceled request owns nothing on return.
-      if (token != null && token.isCancelled) {
+      if (token != null && token.isCanceled) {
         image.dispose();
-        throw HipsFetchCancelledException(url);
+        throw HipsFetchCanceledException(url);
       }
 
       return image;

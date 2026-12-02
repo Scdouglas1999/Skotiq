@@ -156,7 +156,7 @@ extension ImageGradingSettingsSection on AppSettingsNotifier {
   /// `<save_path>/Reject/`. Relative paths resolve against the run
   /// save_path; absolute paths are honored verbatim.
   Future<void> setImageGradingRejectFolderPath(String? value) async {
-    final normalised = (value == null || value.trim().isEmpty) ? null : value;
-    await _set(AppSettingDefs.imageGradingRejectFolderPath, normalised);
+    final normalized = (value == null || value.trim().isEmpty) ? null : value;
+    await _set(AppSettingDefs.imageGradingRejectFolderPath, normalized);
   }
 }

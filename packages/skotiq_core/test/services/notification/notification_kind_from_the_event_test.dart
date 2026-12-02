@@ -233,7 +233,7 @@ void main() {
       isNull,
       reason: "a run tells a missed focus by its continuation notice",
     );
-    expect(autofocus('Cancelled', inRun: false), isNull);
+    expect(autofocus('Canceled', inRun: false), isNull);
   });
 
   test('a failed exposure is told with its reason', () {

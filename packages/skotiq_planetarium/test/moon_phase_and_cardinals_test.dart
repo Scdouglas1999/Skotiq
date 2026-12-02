@@ -147,7 +147,7 @@ void main() {
   });
 
   group('bright limb screen angle', () {
-    // Equatorial view centred on the Moon. In this frame celestial north is
+    // Equatorial view centered on the Moon. In this frame celestial north is
     // screen-up and celestial east is screen-left (the mirrored "looking at the
     // sky" orientation), so a known position angle has a known screen angle.
     const view = SkyViewState(centerRA: 0, centerDec: 0, fieldOfView: 20);
@@ -192,7 +192,7 @@ void main() {
     });
 
     test('horizontal mode keeps north-up over the southern horizon', () {
-      // The Moon due south at 40 deg altitude, with the view centred on it.
+      // The Moon due south at 40 deg altitude, with the view centered on it.
       // Looking south, celestial north runs up toward the zenith on screen.
       final lst = AstronomyCalculations.localSiderealTime(time, longitude);
       final (moonRa, moonDec) = AstronomyCalculations.horizontalToEquatorial(
@@ -328,7 +328,7 @@ void main() {
         isNot(contains('N')),
         reason: 'North is behind the viewer and must not be labeled',
       );
-      // Due south sits on the vertical centre line of the view.
+      // Due south sits on the vertical center line of the view.
       expect(south['S']!.dx, closeTo(size.width / 2, 1.0));
 
       // Facing south, azimuth increases to the right: SE is left of S, SW right.
@@ -364,7 +364,7 @@ void main() {
 
       expect(points.keys, contains('S'));
       expect(points.keys, isNot(contains('N')));
-      // South is straight ahead and below the view centre (the centre is 45 deg
+      // South is straight ahead and below the view center (the center is 45 deg
       // up, the compass point is on the horizon).
       expect(points['S']!.dx, closeTo(size.width / 2, 2.0));
       expect(points['S']!.dy, greaterThan(size.height / 2));

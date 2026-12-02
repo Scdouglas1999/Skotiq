@@ -3,7 +3,7 @@
 //
 // The heuristic belongs in the editor layer, not in
 // `MeridianFlipNode.copyWith`, so the data model stays a plain field-replace
-// (see `meridian_flip_edit_helper.dart`). These tests pin the behaviour where it
+// (see `meridian_flip_edit_helper.dart`). These tests pin the behavior where it
 // lives.
 
 import 'package:flutter_test/flutter_test.dart';

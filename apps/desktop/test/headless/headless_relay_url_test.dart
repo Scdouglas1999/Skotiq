@@ -5,7 +5,7 @@
 // pure seam. The one piece of validation it performs before any I/O is
 // normalizeRelayUrl(Uri.parse(raw)) — a misconfigured URL there is
 // the path that disables the relay without stopping the daemon. That
-// normaliser is the load-bearing, deterministic seam, so it is what we pin.
+// normalizer is the load-bearing, deterministic seam, so it is what we pin.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_relay/uplink.dart' show normalizeRelayUrl;
@@ -63,7 +63,7 @@ void main() {
 
     test('a schemeless URI throws ArgumentError', () {
       // The bootstrap wraps this in try/catch and disables the relay, leaving
-      // LAN access unaffected — but the normaliser itself must reject it.
+      // LAN access unaffected — but the normalizer itself must reject it.
       expect(
         () => normalizeRelayUrl(Uri.parse('relay.example:8443')),
         throwsArgumentError,

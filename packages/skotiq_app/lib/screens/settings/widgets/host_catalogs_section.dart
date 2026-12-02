@@ -245,7 +245,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
                 host,
                 _HostDownload(jobId: accepted.jobId, catalog: catalog.name),
               );
-        if (completed.knownState == JobState.cancelled) {
+        if (completed.knownState == JobState.canceled) {
           canceled = true;
           return;
         }

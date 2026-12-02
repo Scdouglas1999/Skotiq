@@ -101,7 +101,7 @@ sealed class ApiCenteringStep with _$ApiCenteringStep {
       ApiCenteringStep_Correcting;
   const factory ApiCenteringStep.finished({
     required bool centered,
-    required bool cancelled,
+    required bool canceled,
 
     /// What happened, in operator words.
     required String message,

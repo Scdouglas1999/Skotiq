@@ -3,7 +3,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_desktop/headless_api/event_replay_buffer.dart';
 
 /// Helper: build a stamped [SkotiqEvent] with the given seq. The
-/// content of the event is irrelevant to ring-buffer behaviour — only the
+/// content of the event is irrelevant to ring-buffer behavior — only the
 /// seq matters for ordering / replay slicing.
 SkotiqEvent _stamped(int seq, {String? instanceId}) {
   return SkotiqEvent(

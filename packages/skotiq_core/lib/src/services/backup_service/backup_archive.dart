@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../database/legacy_darkroom_state.dart';
+import '../../database/stored_spelling_v80.dart';
 
 /// The format this build writes.
 const String backupArchiveVersion = '3.1';
@@ -309,9 +310,10 @@ Future<BackupArchiveContents> readBackupArchive({
       );
       try {
         for (final MapEntry(:key, :value) in settings.entries) {
-          if (omitSettings.contains(key) || value == null) continue;
-          write.execute([key, '$value']);
-          settingKeys.add(key);
+          final stored = kSettingKeysRenamedInV80[key] ?? key;
+          if (omitSettings.contains(stored) || value == null) continue;
+          write.execute([stored, '$value']);
+          settingKeys.add(stored);
         }
       } finally {
         write.close();
@@ -432,6 +434,7 @@ class _TableLoader {
   String? _table;
   PreparedStatement? _insert;
   List<int> _kept = const [];
+  List<String> _columns = const [];
   int _width = 0;
   _LegacyJoinRows? _legacyJoins;
   _LegacyDarkroomState? _legacyDarkroom;
@@ -440,6 +443,7 @@ class _TableLoader {
     endTable();
     _table = table;
     _width = columns.length;
+    _columns = columns;
     if (table == 'darkroom_state') {
       _legacyDarkroom = _LegacyDarkroomState.of(_db, columns);
       loaded['darkroom_jobs'] ??= 0;
@@ -506,7 +510,12 @@ class _TableLoader {
     }
     try {
       insert.execute([
-        for (final i in _kept) decodeBackupCell(row[i], '$where of "$table"'),
+        for (final i in _kept)
+          storedCellInV80(
+            table,
+            _columns[i],
+            decodeBackupCell(row[i], '$where of "$table"'),
+          ),
       ]);
     } on SqliteException catch (e) {
       throw BackupArchiveException(

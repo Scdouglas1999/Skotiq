@@ -31,7 +31,7 @@ const _result = AutofocusResult(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('a running panel can be hidden without cancelling the run',
+  testWidgets('a running panel can be hidden without canceling the run',
       (tester) async {
     final handle = await pumpAppScreen(
       tester,
@@ -95,7 +95,7 @@ void main() {
       ..onAutofocusStarted();
     await tester.pump();
 
-    overlay.onAutofocusCancelled();
+    overlay.onAutofocusCanceled();
     await tester.pump();
 
     await tester.pump(

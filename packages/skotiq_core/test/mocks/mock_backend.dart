@@ -21,7 +21,7 @@ class MockBackend extends Mock implements SkotiqBackend, HostLocalBackend {
 class TestFixtures {
   // Every device id passes `isValidDeviceIdFormat` so the
   // connect-precondition format check accepts these in unit tests. Using
-  // the `simulator:` prefix keeps the fixtures recognisable as test data
+  // the `simulator:` prefix keeps the fixtures recognizable as test data
   // while still matching one of the known driver-prefix conventions.
 
   /// Default camera device ID

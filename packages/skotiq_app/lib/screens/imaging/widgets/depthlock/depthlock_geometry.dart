@@ -149,10 +149,10 @@ Offset? depthLockWorldToPixel(
     math.sin(dec0) + eta * math.cos(dec0),
     math.sqrt(xi * xi + denom * denom),
   );
-  return (_normaliseRaDeg(ra / d2r), dec / d2r);
+  return (_normalizeRaDeg(ra / d2r), dec / d2r);
 }
 
-double _normaliseRaDeg(double raDeg) {
+double _normalizeRaDeg(double raDeg) {
   var value = raDeg % 360.0;
   if (value < 0) value += 360.0;
   return value;

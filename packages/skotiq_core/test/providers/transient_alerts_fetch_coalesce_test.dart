@@ -139,7 +139,7 @@ void main() {
 
       // Subscribe — kicks off the immediate fetch. The provider also rebuilds
       // once when the async settings load resolves, so drain to a quiescent
-      // baseline before measuring the burst-coalescing behaviour. Draining
+      // baseline before measuring the burst-coalescing behavior. Draining
       // completes every in-flight fetch (old rebuilt closures are guarded by
       // `controller.isClosed`) until no fetch is outstanding.
       final sub = container.listen(

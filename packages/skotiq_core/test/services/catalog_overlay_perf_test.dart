@@ -39,14 +39,14 @@ const _wcs = SolvedWcs(
 void main() {
   test('queryFov completes quickly with a large synthetic catalog', () async {
     // Spread the synthetic objects across a 4-degree square around the
-    // WCS centre so the bounding-box filter sees a realistic 1-2% hit
+    // WCS center so the bounding-box filter sees a realistic 1-2% hit
     // rate, not 100%.
     final dsos = <DeepSkyObject>[];
     for (var i = 0; i < 13000; i++) {
       final hash = i * 2654435761;
-      // RA in hours: centre +/- 0.5 hour (~7.5 deg).
+      // RA in hours: center +/- 0.5 hour (~7.5 deg).
       final raOffset = ((hash % 1000) / 1000.0 - 0.5) * 1.0;
-      // Dec in degrees: centre +/- 4 deg.
+      // Dec in degrees: center +/- 4 deg.
       final decOffset = ((hash >>> 8) % 1000) / 1000.0 * 8.0 - 4.0;
       dsos.add(
         DeepSkyObject(

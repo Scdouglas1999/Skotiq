@@ -1,5 +1,5 @@
 // The draft builder's operation facts against what the engine publishes:
-// `test_fixtures/darkroom_ops/catalog.json` (the operation catalogue, pinned by
+// `test_fixtures/darkroom_ops/catalog.json` (the operation catalog, pinned by
 // `catalog_fixture_tests.rs`) and `test_fixtures/ffi_replies/
 // darkroom_render_preview.json` (a preview's step report, pinned by the
 // processing crate's `darkroom_render_preview_reply_fixture`).
@@ -27,7 +27,7 @@ Map<String, dynamic> _param(Map<String, dynamic> op, String name) =>
 void main() {
   final ops = _catalogOps();
 
-  test('every operation the draft names is in the catalogue', () {
+  test('every operation the draft names is in the catalog', () {
     for (final id in [...kIdentityAtDefaults, DarkroomOpIds.channelCombine]) {
       expect(ops.keys, contains(id));
     }

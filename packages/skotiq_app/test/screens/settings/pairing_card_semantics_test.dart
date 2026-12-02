@@ -1,7 +1,7 @@
 // Two ways the pairing card fails its reader.
 //
 // Contrast: with no paired devices, painting the instruction "Start pairing mode
-// to connect a device" in `colorScheme.outline` — a border colour — gives a
+// to connect a device" in `colorScheme.outline` — a border color — gives a
 // brightest glyph pixel of rgb(43,49,59) against a rgb(24,28,34) card, 1.31:1,
 // where AA body text needs 4.5:1.
 //
@@ -92,15 +92,15 @@ void main() {
       find.text('Pair a phone, tablet or browser above.'),
     );
     final colors = SkotiqColors.of(context);
-    final colour = text.style!.color!;
+    final color = text.style!.color!;
 
     expect(
-      colour,
+      color,
       isNot(Theme.of(context).colorScheme.outline),
       reason: 'outline is a border color, not a text color',
     );
     expect(
-      _contrast(colour, colors.surface),
+      _contrast(color, colors.surface),
       greaterThanOrEqualTo(4.5),
       reason: 'it measured 1.31:1 on the live frame',
     );

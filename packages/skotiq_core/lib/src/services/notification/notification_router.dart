@@ -105,7 +105,7 @@ class NotificationRouter {
   ///   * its own [attachEventStream] subscription (core event stream), which
   ///     the classifier may map to the same category from more than one wire
   ///     event — an operator Stop arrives as BOTH a sequencer `Error` carrying
-  ///     the "Sequence cancelled" notice AND the `Stopped` lifecycle event, and
+  ///     the "Sequence canceled" notice AND the `Stopped` lifecycle event, and
   ///   * an explicit [route] / [routeCriticalPush] call from the Run
   ///     Dashboard critical-events bridge (which observes the bridge-typed
   ///     event history — a different representation of the SAME backend events

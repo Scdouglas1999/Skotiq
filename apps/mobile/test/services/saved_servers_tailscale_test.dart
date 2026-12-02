@@ -127,7 +127,7 @@ void main() {
         port: 8080,
       );
       expect(s.toJsonNonSecret().containsKey('scheme'), isFalse);
-      // A blob with no scheme deserialises to the http default (backward
+      // A blob with no scheme deserializes to the http default (backward
       // compatibility with pre-2.6 rows).
       final reloaded = SavedServer.fromJsonNonSecret(s.toJsonNonSecret());
       expect(reloaded.scheme, 'http');

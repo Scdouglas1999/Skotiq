@@ -47,7 +47,7 @@ void main() {
     'surfaceOverlay': Color(0xFF300000),
   };
 
-  /// The tokens this palette hands to a `Text` or `Icon` colour: the three-level
+  /// The tokens this palette hands to a `Text` or `Icon` color: the three-level
   /// text ladder plus the four status semantics. `primary` and `accent` are
   /// fill tokens, paired with [SkotiqColors.onPrimary] rather than a
   /// surface, and are covered by the onPrimary assertions instead.
@@ -81,7 +81,7 @@ void main() {
 
     /// The map above is pinned as hex so the audit's numbers stay quotable.
     /// That is only safe while the hex IS the palette — a repainted surface
-    /// with a stale copy here would measure the colour it used to be and pass.
+    /// with a stale copy here would measure the color it used to be and pass.
     test('the pinned surfaces are the palette\'s own', () {
       expect(surfaces['background'], colors.background);
       expect(surfaces['surface'], colors.surface);
@@ -95,7 +95,7 @@ void main() {
   });
 
   group('red night status chips', () {
-    /// A status word usually sits ON its own colour: `SkotiqDecorations
+    /// A status word usually sits ON its own color: `SkotiqDecorations
     /// .statusChip` fills at [SkotiqTokens.opacityStatusFill], which lifts the
     /// background toward the text. In one hue the fill costs about a tenth of
     /// the ratio, so chips on the two card surfaces are held to 3.5:1.

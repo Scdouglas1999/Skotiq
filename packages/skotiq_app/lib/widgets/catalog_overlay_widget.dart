@@ -392,7 +392,7 @@ class CatalogOverlayPainter extends CustomPainter {
     );
 
     for (final obj in objects) {
-      final centre = imageToViewport(
+      final center = imageToViewport(
         imagePoint: Offset(obj.imageX, obj.imageY),
         imageOffset: imageOffset,
         zoomLevel: zoomLevel,
@@ -403,8 +403,8 @@ class CatalogOverlayPainter extends CustomPainter {
           : _markerColor;
 
       final markerSize = _markerSizeFor(obj);
-      _drawMarker(canvas, centre, obj.type, markerSize, color, isHighlighted);
-      _drawLabel(canvas, centre, obj, markerSize, labelStyle);
+      _drawMarker(canvas, center, obj.type, markerSize, color, isHighlighted);
+      _drawLabel(canvas, center, obj, markerSize, labelStyle);
     }
   }
 
@@ -414,7 +414,7 @@ class CatalogOverlayPainter extends CustomPainter {
 
   void _drawMarker(
     Canvas canvas,
-    Offset centre,
+    Offset center,
     DsoType type,
     double size,
     Color color,
@@ -429,11 +429,11 @@ class CatalogOverlayPainter extends CustomPainter {
     switch (type.kind) {
       case DsoKind.star:
       case DsoKind.doubleStar:
-        _drawCross(canvas, centre, size, paint);
+        _drawCross(canvas, center, size, paint);
         break;
       case DsoKind.galaxy:
         canvas.save();
-        canvas.translate(centre.dx, centre.dy);
+        canvas.translate(center.dx, center.dy);
         canvas.drawOval(
           Rect.fromCenter(
             center: Offset.zero,
@@ -445,50 +445,50 @@ class CatalogOverlayPainter extends CustomPainter {
         canvas.restore();
         break;
       case DsoKind.cluster when type == DsoType.globularCluster:
-        canvas.drawCircle(centre, size / 2, paint);
+        canvas.drawCircle(center, size / 2, paint);
         // Plus sign through the circle — standard globular notation.
         final crossPaint = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = paint.strokeWidth * 0.8
           ..color = paint.color;
         canvas.drawLine(
-          centre + Offset(-size / 2, 0),
-          centre + Offset(size / 2, 0),
+          center + Offset(-size / 2, 0),
+          center + Offset(size / 2, 0),
           crossPaint,
         );
         canvas.drawLine(
-          centre + Offset(0, -size / 2),
-          centre + Offset(0, size / 2),
+          center + Offset(0, -size / 2),
+          center + Offset(0, size / 2),
           crossPaint,
         );
         break;
       case DsoKind.cluster:
-        canvas.drawCircle(centre, size / 2, paint);
+        canvas.drawCircle(center, size / 2, paint);
         final dotPaint = Paint()
           ..style = PaintingStyle.fill
           ..color = paint.color;
         canvas.drawCircle(
-            centre + Offset(-size * 0.15, -size * 0.1), 1.5, dotPaint);
+            center + Offset(-size * 0.15, -size * 0.1), 1.5, dotPaint);
         canvas.drawCircle(
-            centre + Offset(size * 0.1, -size * 0.12), 1.5, dotPaint);
+            center + Offset(size * 0.1, -size * 0.12), 1.5, dotPaint);
         canvas.drawCircle(
-            centre + Offset(size * 0.12, size * 0.1), 1.5, dotPaint);
+            center + Offset(size * 0.12, size * 0.1), 1.5, dotPaint);
         canvas.drawCircle(
-            centre + Offset(-size * 0.08, size * 0.12), 1.5, dotPaint);
+            center + Offset(-size * 0.08, size * 0.12), 1.5, dotPaint);
         break;
       case DsoKind.planetaryNebula:
-        canvas.drawCircle(centre, size / 2, paint);
-        canvas.drawCircle(centre, size / 6, paint);
+        canvas.drawCircle(center, size / 2, paint);
+        canvas.drawCircle(center, size / 6, paint);
         break;
       case DsoKind.nebula when type == DsoType.supernova:
-        canvas.drawCircle(centre, size / 2, paint);
+        canvas.drawCircle(center, size / 2, paint);
         for (var i = 0; i < 6; i++) {
           final angle = (i / 6) * 2 * math.pi;
           final out = size / 2 + 4;
           final inn = size / 2;
           canvas.drawLine(
-            centre + Offset(out * math.cos(angle), out * math.sin(angle)),
-            centre + Offset(inn * math.cos(angle), inn * math.sin(angle)),
+            center + Offset(out * math.cos(angle), out * math.sin(angle)),
+            center + Offset(inn * math.cos(angle), inn * math.sin(angle)),
             paint,
           );
         }
@@ -496,7 +496,7 @@ class CatalogOverlayPainter extends CustomPainter {
       case DsoKind.nebula:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromCenter(center: centre, width: size, height: size * 0.8),
+            Rect.fromCenter(center: center, width: size, height: size * 0.8),
             Radius.circular(size * 0.25),
           ),
           paint,
@@ -504,28 +504,28 @@ class CatalogOverlayPainter extends CustomPainter {
         break;
       case DsoKind.starGroup:
       case DsoKind.other:
-        canvas.drawCircle(centre, size / 2, paint);
+        canvas.drawCircle(center, size / 2, paint);
         break;
     }
   }
 
-  void _drawCross(Canvas canvas, Offset centre, double size, Paint paint) {
+  void _drawCross(Canvas canvas, Offset center, double size, Paint paint) {
     final half = size / 2;
     canvas.drawLine(
-      centre + Offset(-half, 0),
-      centre + Offset(half, 0),
+      center + Offset(-half, 0),
+      center + Offset(half, 0),
       paint,
     );
     canvas.drawLine(
-      centre + Offset(0, -half),
-      centre + Offset(0, half),
+      center + Offset(0, -half),
+      center + Offset(0, half),
       paint,
     );
   }
 
   void _drawLabel(
     Canvas canvas,
-    Offset centre,
+    Offset center,
     CatalogOverlayObject obj,
     double markerSize,
     TextStyle style,
@@ -540,8 +540,8 @@ class CatalogOverlayPainter extends CustomPainter {
     );
     painter.layout();
     final offset = Offset(
-      centre.dx - painter.width / 2,
-      centre.dy + markerSize / 2 + 4,
+      center.dx - painter.width / 2,
+      center.dy + markerSize / 2 + 4,
     );
     painter.paint(canvas, offset);
   }

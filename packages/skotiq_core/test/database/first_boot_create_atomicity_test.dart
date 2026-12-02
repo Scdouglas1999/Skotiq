@@ -69,7 +69,7 @@ void main() {
 
   /// The version a complete creation stamps: the database's own, never a
   /// literal. A schema bump is a one-line change in `database.dart`, and a test
-  /// that spells the number out fails on the bump rather than on the behaviour
+  /// that spells the number out fails on the bump rather than on the behavior
   /// it is about.
   final currentSchemaVersion = SkotiqDatabase.forTesting(
     NativeDatabase.memory(),

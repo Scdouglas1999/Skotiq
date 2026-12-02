@@ -1,6 +1,6 @@
 // The rig's side of peer delivery, end to end over a real v58 database: the
 // publication is journal rows, the manifest is built from them, and an
-// acknowledgement is the only thing that turns a published row into a
+// acknowledgment is the only thing that turns a published row into a
 // delivered one.
 
 import 'dart:convert';

@@ -13,7 +13,7 @@ import 'package:skotiq_core/services.dart';
 ///   * [HealpixNested.queryDisc] selects exactly the cells inside the FOV,
 ///   * [HealpixNested.boundaries] gives the four sky corners of each cell,
 ///   * cells abut with no gaps (shared corners), and
-///   * each cell is labelled with the parent it rolls up to under LOD
+///   * each cell is labeled with the parent it rolls up to under LOD
 ///     ([HealpixNested.parent]), tinted by parent so the quadtree grouping
 ///     is visible.
 ///
@@ -121,11 +121,11 @@ void main() {
     }
 
     // Verify seam-free adjacency analytically (independent of the render):
-    // every in-disc cell whose east neighbour is also in the disc shares two
+    // every in-disc cell whose east neighbor is also in the disc shares two
     // exact corner sky points with it.
     final inDisc = pixels.toSet();
     for (final pix in pixels) {
-      final nbrs = h.neighboursNest(pix);
+      final nbrs = h.neighborsNest(pix);
       for (final nb in nbrs) {
         if (nb < 0 || !inDisc.contains(nb)) continue;
         final a = h.boundaries(pix).map(_key).toSet();

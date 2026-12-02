@@ -7,7 +7,7 @@
 //   * The banner stays hidden when there is no in-flight recovery.
 //   * Pressing "Try Now" calls `backend.recoveryTryNow`.
 //   * Pressing "Abort" calls `backend.recoveryAbort`.
-//   * The `SequencerStatusLed` chooses the right colour for each
+//   * The `SequencerStatusLed` chooses the right color for each
 //     SequenceExecutionState (including the new `.recovering` value).
 
 import 'package:flutter/material.dart';

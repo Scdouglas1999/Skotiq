@@ -3,7 +3,7 @@
 //
 // Pins:
 //   * The strip renders one tile per ProducingNodeThumbnail it receives
-//     from the provider override, with the correct border colour for
+//     from the provider override, with the correct border color for
 //     each runtime grade verdict.
 //   * Tapping a tile opens the saved-frame viewer on that frame, decoded
 //     at full resolution from its own file.
@@ -132,7 +132,7 @@ void main() {
       // Three filter labels under the tiles.
       expect(find.text('L'), findsNWidgets(3));
 
-      // Pull the rendered Containers that have a 2-pixel coloured border —
+      // Pull the rendered Containers that have a 2-pixel colored border —
       // there should be one per tile (plus any siblings inside, but the
       // outer-most tile container is the unique 2px-bordered one).
       final containers =
@@ -150,10 +150,10 @@ void main() {
           tileBorderColors.add(border.top.color);
         }
       }
-      // 3 tiles → at least 3 border colours collected.
+      // 3 tiles → at least 3 border colors collected.
       expect(tileBorderColors.length, greaterThanOrEqualTo(3));
 
-      // Resolve the theme colours so we can assert against them. Pull
+      // Resolve the theme colors so we can assert against them. Pull
       // the extension off any Scaffold child context (the MaterialApp
       // itself doesn't yet have the inherited theme below it).
       final element = tester.element(find.byType(ExposureNodeThumbnailStrip));

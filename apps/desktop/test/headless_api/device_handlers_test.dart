@@ -22,8 +22,8 @@ import 'package:shelf/shelf.dart';
 import 'handler_test_helpers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
 
-class _CancelledExposureBackend implements DeviceBackend {
-  _CancelledExposureBackend(this.abort);
+class _CanceledExposureBackend implements DeviceBackend {
+  _CanceledExposureBackend(this.abort);
 
   /// What the backend's expose fails with.
   final Object abort;
@@ -384,7 +384,7 @@ void main() {
             loggingServiceProvider.overrideWithValue(logger),
             databaseProvider.overrideWithValue(db),
             deviceBackendProvider.overrideWithValue(
-              _CancelledExposureBackend(StateError('not reached')),
+              _CanceledExposureBackend(StateError('not reached')),
             ),
             isFlipInProgressProvider.overrideWithValue(true),
           ],
@@ -416,7 +416,7 @@ void main() {
     final aborts = <String, (Object, int)>{
       'native exposure cancel': (
         const bridge.SkotiqError(
-          kind: bridge.ErrorKind.exposureCancelled,
+          kind: bridge.ErrorKind.exposureCanceled,
           message: '',
           retryable: false,
         ),
@@ -424,7 +424,7 @@ void main() {
       ),
       'native cancel': (
         const bridge.SkotiqError(
-          kind: bridge.ErrorKind.cancelled,
+          kind: bridge.ErrorKind.canceled,
           message: '',
           retryable: false,
         ),
@@ -434,15 +434,15 @@ void main() {
         const SkotiqException(
           category: BackendErrorCategory.imaging,
           kind: SkotiqErrorKind.canceled,
-          message: 'Exposure cancelled',
-          userMessage: 'Exposure cancelled',
+          message: 'Exposure canceled',
+          userMessage: 'Exposure canceled',
         ),
         HttpStatus.conflict,
       ),
       'linked host cancel': (
         const ServerError(
-          code: 'exposure_cancelled',
-          message: 'Exposure cancelled',
+          code: 'exposure_canceled',
+          message: 'Exposure canceled',
           httpStatus: HttpStatus.conflict,
         ),
         HttpStatus.conflict,
@@ -450,7 +450,7 @@ void main() {
       'a failure worded as a cancel': (
         const bridge.SkotiqError(
           kind: bridge.ErrorKind.operationFailed,
-          message: 'Exposure cancelled',
+          message: 'Exposure canceled',
           retryable: true,
         ),
         HttpStatus.internalServerError,
@@ -464,7 +464,7 @@ void main() {
             loggingServiceProvider.overrideWithValue(logger),
             databaseProvider.overrideWithValue(db),
             deviceBackendProvider.overrideWithValue(
-              _CancelledExposureBackend(abort),
+              _CanceledExposureBackend(abort),
             ),
           ],
         );
@@ -486,8 +486,8 @@ void main() {
         expect(response.statusCode, status);
         if (status != HttpStatus.conflict) return;
         final body = jsonDecode(await response.readAsString()) as Map;
-        expect(body['error'], 'exposure_cancelled');
-        expect(body['message'], 'Exposure cancelled');
+        expect(body['error'], 'exposure_canceled');
+        expect(body['message'], 'Exposure canceled');
       });
     }
 

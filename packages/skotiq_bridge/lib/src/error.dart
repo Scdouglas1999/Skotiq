@@ -64,7 +64,7 @@ enum ErrorKind {
   noImageAvailable,
 
   /// The exposure was canceled.
-  exposureCancelled,
+  exposureCanceled,
 
   /// The camera delivered an exposure that validation rejected.
   exposureFailed,
@@ -79,7 +79,7 @@ enum ErrorKind {
   internal,
 
   /// The operation was canceled.
-  cancelled,
+  canceled,
 
   /// The async runtime did not start.
   runtimeInitFailed,

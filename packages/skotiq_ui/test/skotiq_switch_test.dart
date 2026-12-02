@@ -20,7 +20,7 @@ AnimatedContainer _trackOf(WidgetTester tester) {
 }
 
 void main() {
-  // These pin behaviour the rendered visuals cannot show. Measured on the
+  // These pin behavior the rendered visuals cannot show. Measured on the
   // running app, a Settings screen can expose ZERO checkable accessibility
   // nodes and only five focusable ones, so no switch is readable by a screen
   // reader or reachable by a keyboard while every control looks perfect.

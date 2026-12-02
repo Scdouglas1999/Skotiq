@@ -9,10 +9,10 @@
 //      DiagnosticsScreen auto-selects the active session if there is one;
 //      pinning the empty-list path guarantees we test the EmptyState branch
 //      (which is what new users see) rather than the data branch.
-//   2. shows_title_and_no_session_empty_state — the localised "Optical Train
+//   2. shows_title_and_no_session_empty_state — the localized "Optical Train
 //      Diagnostics" title is in the header AND the "Select an imaging
 //      session to analyze" EmptyState body renders. Together these prove
-//      the localised title flow + the gating empty state both reach the
+//      the localized title flow + the gating empty state both reach the
 //      tree under the harness.
 //
 // DiagnosticDumpScreen (bug-report attachment surface):

@@ -65,7 +65,7 @@ void main() {
     });
 
     test(
-      'endFrame moves inflight into history and synthesises summary event',
+      'endFrame moves inflight into history and synthesizes summary event',
       () async {
         tracker.beginFrame(imagePath: '/tmp/img3.fits');
         tracker.skipStage(ScienceStage.frameQuality, note: 'feature disabled');

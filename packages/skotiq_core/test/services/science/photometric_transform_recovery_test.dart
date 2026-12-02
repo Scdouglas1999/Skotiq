@@ -1,6 +1,6 @@
 // Ground-truth recovery test for the photometric transform fit.
 //
-// Star fluxes are SYNTHESISED from known (zeroPoint, extinction, colorTerm)
+// Star fluxes are SYNTHESIZED from known (zeroPoint, extinction, colorTerm)
 // through the service's own documented equation, so the fit must return the
 // coefficients that generated them. Anything else is a real error in the fit.
 import 'dart:math' as math;
@@ -41,7 +41,7 @@ List<CatalogStarMatch> _stars({
   return List.generate(count, (i) {
     final frac = count == 1 ? 0.0 : i / (count - 1);
     final airmass = airmassMin + (airmassMax - airmassMin) * frac;
-    // Spread colours across a realistic main-sequence range.
+    // Spread colors across a realistic main-sequence range.
     final colorIndex = -0.15 + 1.85 * rng.nextDouble();
     final v = 10.0 + 5.0 * rng.nextDouble();
     final instMag =
@@ -110,7 +110,7 @@ void main() {
   });
 
   test('reported RMS is unbiased across noise draws', () {
-    // Averaged over many realisations the reported scatter equals the injected
+    // Averaged over many realizations the reported scatter equals the injected
     // scatter. Dividing the residual sum of squares by n instead of the
     // residual degrees of freedom pulls this to 0.65 at 6 stars and 0.86 at 12
     // — and the wizard accepts fits from as few as 4 matched stars, so the

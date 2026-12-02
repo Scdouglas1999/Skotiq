@@ -48,7 +48,7 @@ void main() {
     return Color(int.parse('FF$clean', radix: 16));
   }
 
-  /// 03 §0, the colour rows: JSON key -> the field of [SkotiqColors] it
+  /// 03 §0, the color rows: JSON key -> the field of [SkotiqColors] it
   /// mirrors. `onPrimary` is deliberately absent — it is DERIVED from
   /// `useDarkOnPrimary` rather than stored, and is asserted separately below.
   /// `accentSwatches` and `bands` are nested and are asserted separately too.
@@ -133,7 +133,7 @@ void main() {
         expect(dart.isRedNight, json['isRedNight']);
         // onPrimary is not a field: it is `background` or white, chosen by
         // useDarkOnPrimary. The JSON writes the resolved value, so this
-        // asserts the derivation as well as the colour.
+        // asserts the derivation as well as the color.
         expect(
           dart.onPrimary.toARGB32(),
           parseHex(json['onPrimary'] as String).toARGB32(),
@@ -164,7 +164,7 @@ void main() {
       });
     }
 
-    /// The mirror is only worth having if it is exhaustive. Every colour-valued
+    /// The mirror is only worth having if it is exhaustive. Every color-valued
     /// key in the JSON must be claimed by the map above, so adding a token to
     /// the JSON and forgetting the Dart side fails HERE rather than in a
     /// screenshot review three waves later.
@@ -189,7 +189,7 @@ void main() {
 
   group('red night stays on the red axis', () {
     /// The wavelength rule, asserted against the SOURCE rather than the Dart
-    /// copy: red dominant and green exactly equal to blue, for every colour in
+    /// copy: red dominant and green exactly equal to blue, for every color in
     /// the palette including the night band. Anything with green ≠ blue has a
     /// hue — orange or magenta — and a hue is light the operator's rods can
     /// see, which is the one thing this mode may not spend.
@@ -345,7 +345,7 @@ void main() {
 
     /// The component sizes on [SkotiqTokens]. They are held to the JSON for the
     /// same reason the
-    /// colours are: a height that only exists in Dart drifts from the mockups
+    /// colors are: a height that only exists in Dart drifts from the mockups
     /// the moment someone edits one of them.
     test('the component sizes match the JSON', () {
       final shell = tokens['shell'] as Map<String, dynamic>;
@@ -429,7 +429,7 @@ void main() {
       );
     });
 
-    /// The type scale, by the same rule as the colours. `body`, `bodySm`,
+    /// The type scale, by the same rule as the colors. `body`, `bodySm`,
     /// `caption`, `button` and `buttonSm` carry line heights and tracking from
     /// the old scale, because changing a line height moves every screen. Only
     /// the styles the overhaul INTRODUCED are held to the JSON here.

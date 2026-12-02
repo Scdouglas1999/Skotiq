@@ -24,13 +24,13 @@ void main() {
 
   group('meanRaHours', () {
     test('averages a mosaic straddling RA 0h to 0h, not the opposite sky', () {
-      // The 2x2 grid a mosaic centred on RA 0h produces once panel RAs are
+      // The 2x2 grid a mosaic centered on RA 0h produces once panel RAs are
       // normalized into [0, 24). An arithmetic mean of these is 12.0h.
       final mean = meanRaHours(const [23.97, 0.03, 23.97, 0.03]);
       expect(mean, isNotNull);
       expect(mean, greaterThanOrEqualTo(0.0));
       expect(mean, lessThan(24.0));
-      // Circular mean lands back at the true centre (0h), not 12h.
+      // Circular mean lands back at the true center (0h), not 12h.
       final wrapped = mean! > 12.0 ? mean - 24.0 : mean;
       expect(wrapped, closeTo(0.0, 1e-6));
     });

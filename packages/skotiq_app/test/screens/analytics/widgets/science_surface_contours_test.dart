@@ -128,9 +128,9 @@ void main() {
     // lollipop stem per tile would be 25 segments, which no set of contour
     // levels over this dome produces.
     //
-    // The painter normalises tile values against the 5th/95th percentile of
+    // The painter normalizes tile values against the 5th/95th percentile of
     // the layer: sorted, that is low = 0.0 and high = 0.75 here.
-    final normalised = List<List<double?>>.generate(
+    final normalized = List<List<double?>>.generate(
       5,
       (r) => List<double?>.generate(
         5,
@@ -138,7 +138,7 @@ void main() {
             ((1.0 - ((r - 2).abs() + (c - 2).abs()) / 4.0) / 0.75).clamp(0, 1),
       ),
     );
-    final expected = isoContourSegments(normalised, kSurfaceContourLevels);
+    final expected = isoContourSegments(normalized, kSurfaceContourLevels);
     expect(expected.length, greaterThan(4),
         reason: 'a 5x5 dome should produce several iso-line segments');
     expect(expected.length, isNot(tiles.length));

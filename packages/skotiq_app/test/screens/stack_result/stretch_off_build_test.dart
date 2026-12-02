@@ -129,7 +129,7 @@ void main() {
 
   test('the linear stretches survive the isolate hop unchanged', () async {
     // 2x2 mono, then 2x2 interleaved RGB16. Byte-for-byte equality across the
-    // hop is what makes moving them off the UI isolate behaviour-preserving:
+    // hop is what makes moving them off the UI isolate behavior-preserving:
     // a closure that captured anything non-sendable would throw instead.
     final mono = Uint16List.fromList([0, 100, 200, 65535]);
     expect(

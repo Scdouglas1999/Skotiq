@@ -13,7 +13,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-/// Captures the colour of every mark the surface painter makes.
+/// Captures the color of every mark the surface painter makes.
 class _RecordingCanvas implements Canvas {
   final List<Color> painted = [];
 
@@ -50,7 +50,7 @@ double _redShare(Color c) {
   return total == 0 ? 1.0 : c.r / total;
 }
 
-/// Greys carry no hue to remap; the plot's axes and baseline are drawn from
+/// Grays carry no hue to remap; the plot's axes and baseline are drawn from
 /// theme text/border tokens, which are already theme-correct.
 bool _isAchromatic(Color c) => c.r == c.g && c.g == c.b;
 

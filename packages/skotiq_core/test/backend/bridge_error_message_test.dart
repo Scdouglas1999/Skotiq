@@ -116,7 +116,7 @@ void main() {
   test(
     'a JSON entry point fails with the words it answered with before',
     () async {
-      const words = '{"kind":"cancelled","runId":"r1","phase":"stack"}';
+      const words = '{"kind":"canceled","runId":"r1","phase":"stack"}';
       await expectLater(
         bridgeJsonReply(
           () async => throw const bridge.SkotiqError(
@@ -133,8 +133,8 @@ void main() {
 
   test('a canceled JSON entry point stays a canceled bridge error', () async {
     const stopped = bridge.SkotiqError(
-      kind: bridge.ErrorKind.cancelled,
-      message: '{"kind":"cancelled","runId":"r1","stage":"framing"}',
+      kind: bridge.ErrorKind.canceled,
+      message: '{"kind":"canceled","runId":"r1","stage":"framing"}',
       retryable: false,
     );
     await expectLater(

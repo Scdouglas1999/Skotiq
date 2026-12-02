@@ -328,7 +328,7 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                       child: SensitivityField(
                         sensitivity: sensitivity,
                         value: exposureSettings.gain,
-                        labelled: true,
+                        labeled: true,
                         onChanged: (int gain) => ref
                             .read(manualExposureSettingsUpdaterProvider)
                             .update(exposureSettings.copyWith(gain: gain)),

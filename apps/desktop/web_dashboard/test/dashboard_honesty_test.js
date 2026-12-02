@@ -2470,7 +2470,7 @@ test('a NaN or an Infinity is an absence, not a reading', () => {
 });
 
 test('a numeric string is not a number the panel will print', () => {
-  // The Dart handler serialises these as JSON numbers. A string arriving here
+  // The Dart handler serializes these as JSON numbers. A string arriving here
   // means the wire changed shape, and guessing at it is how "banana" got on
   // screen in the first place.
   const { read } = analyticsPanel({
@@ -2837,7 +2837,7 @@ test('an empty buffer over a stocked library shows the library frame', () => {
   assert.doesNotMatch(text, /No image captured yet/);
 });
 
-test('a rejected last capture is labelled as one', () => {
+test('a rejected last capture is labeled as one', () => {
   const { text } = emptyPreview({
     status: 'read',
     item: { id: 9, filter: 'L', isAccepted: false,
@@ -3216,7 +3216,7 @@ test('a pause that did pause logs the act and raises no toast', async () => {
 });
 
 test('a 200 reporting wasRunning false is not read as a pause', async () => {
-  // The stop contract, honoured on this path too: a host that answers the
+  // The stop contract, honored on this path too: a host that answers the
   // no-op with 200 rather than 409 must not be logged as "Sequence paused".
   const { run, toasts, log } = seqNoopRunner();
   await run(
@@ -3467,7 +3467,7 @@ const DASHBOARD_RUN_STATE = {
   'paused, step finishing': ['pausing: step finishing', 'badge-paused', 'resume', 'stop'],
   'paused, step finished': ['paused', 'badge-paused', 'resume', 'stop'],
   'stopping': ['stopping', 'badge-idle'],
-  'cancelled': ['cancelled', 'badge-idle', 'start'],
+  'canceled': ['canceled', 'badge-idle', 'start'],
   'completed': ['completed', 'badge-completed', 'start'],
   'failed': ['failed', 'badge-error', 'start'],
   'recovering': ['recovering', 'badge-recovering', 'stop'],
@@ -3479,7 +3479,7 @@ const DASHBOARD_RUN_STATE = {
   'error': ['error', 'badge-error', 'start'],
   'stopped': ['stopped', 'badge-idle', 'start'],
   'no state': ['unknown', 'badge-error', 'start'],
-  'cancelled over an idle executor': ['cancelled', 'badge-idle', 'start'],
+  'canceled over an idle executor': ['canceled', 'badge-idle', 'start'],
   'completed over a running executor': ['completed', 'badge-completed', 'start'],
   'recovering executor over a running status': ['running', 'badge-running', 'pause', 'stop'],
   'paused, held by an action': ['paused', 'badge-paused', 'stop'],

@@ -127,7 +127,7 @@ void main() {
       expect(response.headers['allow'], 'GET, POST');
     });
 
-    test('the parameterised route is untouched for real ids', () async {
+    test('the parameterized route is untouched for real ids', () async {
       final response = await _call(router, 'GET', '/api/calibration/darks/42');
 
       expect(response.statusCode, 200);
@@ -143,7 +143,7 @@ void main() {
   });
 
   group('route resolution', () {
-    test('a parameterised path is never refused for its verb', () {
+    test('a parameterized path is never refused for its verb', () {
       final index = ApiRouteIndex(const [
         ApiRoute.get('/api/things/<id>', resource: ApiResource.system),
       ]);
@@ -151,7 +151,7 @@ void main() {
       expect(index.resolve('POST', '/api/things/5'), isA<ApiRouteNotFound>());
     });
 
-    test('a parameterised route declared before a literal one keeps it', () {
+    test('a parameterized route declared before a literal one keeps it', () {
       final index = ApiRouteIndex(const [
         ApiRoute.get('/api/things/<id>', resource: ApiResource.system),
         ApiRoute.post('/api/things/find', resource: ApiResource.system),

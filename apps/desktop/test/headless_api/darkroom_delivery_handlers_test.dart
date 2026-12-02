@@ -3,7 +3,7 @@
 // What is pinned here: a manifest signed for the calling principal and
 // round-tripped by the client parser, refusals for an id or a peer this job
 // never published for, RFC 7233 serving that the resumable downloader can
-// resume against, and an acknowledgement that only closes a row when the
+// resume against, and an acknowledgment that only closes a row when the
 // checksum agrees with the rig's own copy.
 
 import 'dart:convert';

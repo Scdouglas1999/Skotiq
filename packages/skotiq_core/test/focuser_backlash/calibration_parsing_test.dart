@@ -101,7 +101,7 @@ void main() {
 
   group('refusals', () {
     /// Every variant of the native `CalibrationRefusal`, with the fields it
-    /// actually serialises. A refusal Dart cannot read is a refusal the
+    /// actually serializes. A refusal Dart cannot read is a refusal the
     /// operator never sees.
     final refusalsByCode = <String, Map<String, dynamic>>{
       'scan_abandoned_for_stars': {
@@ -308,7 +308,7 @@ void main() {
       expect(config['center_position'], isNull);
       expect(config['app_version'], '7.0.0+27');
       // The operator's whole tuning goes on the wire under the snake_case
-      // keys the native struct deserialises — nothing falls back to a
+      // keys the native struct deserializes — nothing falls back to a
       // native default the operator never saw.
       expect(
         config.keys,

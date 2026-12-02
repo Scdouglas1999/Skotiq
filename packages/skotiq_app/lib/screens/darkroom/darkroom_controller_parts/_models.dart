@@ -8,7 +8,7 @@ extension DarkroomOpStageLabel on DarkroomOpStage {
         return 'Linear';
       case DarkroomOpStage.stretched:
         return 'Stretched';
-      case DarkroomOpStage.unmodelled:
+      case DarkroomOpStage.unmodeled:
         return 'Stage unstated';
     }
   }

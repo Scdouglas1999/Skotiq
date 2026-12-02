@@ -256,7 +256,7 @@ void main() {
     });
 
     testWidgets('a cancel is not a failure', (tester) async {
-      const cancelled =
+      const canceled =
           'The calibration was canceled; the focuser is back at 6620';
       final notifier = await _open(
         tester,
@@ -272,7 +272,7 @@ void main() {
       );
       notifier.afterCancel = const FocuserBacklashCalibrationState(
         plan: plan9Points,
-        status: cancelled,
+        status: canceled,
       );
 
       await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel'));
@@ -289,7 +289,7 @@ void main() {
       );
       expect(banners.map((b) => b.tone), isNot(contains(BannerTone.error)));
       // It says where the focuser went, and offers the run again.
-      expect(find.textContaining(cancelled), findsOneWidget);
+      expect(find.textContaining(canceled), findsOneWidget);
       final button = tester.widget<SkotiqButton>(
         find.widgetWithText(SkotiqButton, 'Measure backlash'),
       );

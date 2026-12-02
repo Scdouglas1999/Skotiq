@@ -22,7 +22,7 @@ class _Service extends EndOfNightCalibrationService {
   }
 
   var confirmed = 0;
-  var cancelled = 0;
+  var canceled = 0;
 
   @override
   bool confirmCapped() {
@@ -31,7 +31,7 @@ class _Service extends EndOfNightCalibrationService {
   }
 
   @override
-  Future<void> cancel() async => cancelled++;
+  Future<void> cancel() async => canceled++;
 }
 
 Future<_Service> _pump(WidgetTester tester, EonStatus status,
@@ -73,7 +73,7 @@ void main() {
     await tester.tap(find.text('The telescope is capped'));
     expect(service.confirmed, 1);
     await tester.tap(find.text('Skip the darks'));
-    expect(service.cancelled, 1);
+    expect(service.canceled, 1);
     expect(tester.takeException(), isNull);
   });
 

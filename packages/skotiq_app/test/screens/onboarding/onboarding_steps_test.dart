@@ -479,7 +479,7 @@ void main() {
 
     // First launch must not persist an IP-geolocation estimate as the observing
     // site before the user sees it. The estimate is a suggestion — visible,
-    // labelled with its provenance, and inert until clicked.
+    // labeled with its provenance, and inert until clicked.
     testWidgets('IP estimate is offered but never persisted on its own',
         (tester) async {
       final db = _newDb();

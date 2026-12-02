@@ -8,7 +8,7 @@
 // a backup never reached the field.
 //
 // Rebuilding them on the canonical SettingsTextInput is what closes all of
-// that; these tests assert the behaviour, not the widget.
+// that; these tests assert the behavior, not the widget.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

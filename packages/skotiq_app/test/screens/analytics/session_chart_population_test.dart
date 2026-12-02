@@ -102,7 +102,7 @@ void main() {
           sensorTemp: -10,
         ),
         // Graded out: its 4.2" guiding and 15100-step focus excursion are why
-        // it was rejected, and they must not colour the night's charts.
+        // it was rejected, and they must not color the night's charts.
         _image(
           id: 3,
           type: 'light',

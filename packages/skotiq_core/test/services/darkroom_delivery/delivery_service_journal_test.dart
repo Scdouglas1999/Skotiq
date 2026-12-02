@@ -25,7 +25,7 @@ import 'package:skotiq_core/src/services/darkroom_delivery/delivery_service.dart
 import 'package:skotiq_core/src/services/darkroom_delivery/watched_folder_transport.dart';
 import 'package:path/path.dart' as p;
 
-/// A transport whose behaviour the test dictates per file.
+/// A transport whose behavior the test dictates per file.
 class _ScriptedTransport implements ArtifactTransport {
   _ScriptedTransport({
     required this.kind,
@@ -316,7 +316,7 @@ void main() {
 
       expect(transport.delivered, isEmpty);
       expect(report.delivered, 0);
-      expect(report.unjournalled, 1);
+      expect(report.unjournaled, 1);
       expect(await DeliveryJournalDao(db).listForJob(second), isEmpty);
     });
 

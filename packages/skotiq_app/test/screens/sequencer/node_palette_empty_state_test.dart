@@ -52,7 +52,7 @@ void main() {
     expect(find.byType(NodePaletteEmptyState), findsOneWidget);
     expect(find.text('No nodes match "$_noMatch"'), findsOneWidget);
 
-    // The clear affordance has to actually restore the catalogue.
+    // The clear affordance has to actually restore the catalog.
     await tester.tap(find.text('Clear search'));
     await tester.pump();
     expect(find.byType(NodePaletteEmptyState), findsNothing);

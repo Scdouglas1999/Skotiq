@@ -1,7 +1,7 @@
 // A field map has to say WHERE on the sensor and HOW BAD.
 //
-// Observed: with a 5x5 uniformity grid seeded the card drew 25 coloured dots on
-// an otherwise empty panel — no axes, no colour bar, no min/max, no units, no
+// Observed: with a 5x5 uniformity grid seeded the card drew 25 colored dots on
+// an otherwise empty panel — no axes, no color bar, no min/max, no units, no
 // hover or tap readout. A 2% uniformity spread and a 40% one drew the same
 // picture, and a red corner could not be mapped onto a physical adjustment.
 

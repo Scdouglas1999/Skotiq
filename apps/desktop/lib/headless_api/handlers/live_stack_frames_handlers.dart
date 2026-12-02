@@ -62,7 +62,7 @@ class LiveStackFramesHandlers implements RouteSource {
         final added = await stack.addFrames(
           paths,
           onFrame: (done) => sink.update(done / total, 'Frame $done of $total'),
-          cancelled: () => cancellation.isCancelled,
+          canceled: () => cancellation.isCanceled,
         );
         return LiveStackFramesDone(
           framesAdded: added,

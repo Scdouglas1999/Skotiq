@@ -23,7 +23,7 @@ class _TestBackendNotifier extends BackendNotifier {
 ///
 /// Without the verdict crossing the bridge, a flip trigger fires, the executor
 /// logs an 8-step flip including a 15.0 s mount slew, its post-flip plate-solve
-/// recentre FAILS, and the run still persists
+/// recenter FAILS, and the run still persists
 /// `{"meridianFlips":0, "errorMessages":[], "warningMessages":[]}` with
 /// `status = completed`.
 void main() {
@@ -162,7 +162,7 @@ void main() {
         .single;
     expect(warning, contains('Failed: resuming guider (Start guiding failed'));
     expect(warning, contains('Guiding did not settle'));
-    expect(warning, isNot(contains('recenter')));
+    expect(warning, isNot(contains('recentre')));
     expect(warning, isNot(contains('recentre')));
     expect(warning, isNot(contains('framing')));
   });
@@ -265,7 +265,7 @@ void main() {
 
     // The persisted `sequence_runs.stats_json` blob is what the session report
     // and history read, so the counter and the degradation warning have to
-    // survive serialisation, not just live in memory.
+    // survive serialization, not just live in memory.
     final restored = SequenceRunStats.fromJson(
       container.read(liveSequenceStatsProvider)!.toJson(),
     );

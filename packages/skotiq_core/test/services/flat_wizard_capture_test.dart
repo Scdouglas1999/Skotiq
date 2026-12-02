@@ -8,12 +8,12 @@
 //   * A terminal event tagged with a DIFFERENT device id is ignored (multi
 //     camera event streams cannot cross-satisfy a wait).
 //   * A cancel that lands mid-exposure aborts the hardware EXACTLY once and is
-//     reported as cancelled — through both the low-level primitive and the
+//     reported as canceled — through both the low-level primitive and the
 //     calibration loop.
 //
 // The backend is a hand-driven double: exposures do NOT auto-complete, so each
 // test emits the terminal event (or cancels) at a controlled moment. Abort
-// models real hardware by emitting `ExposureCancelled`.
+// models real hardware by emitting `ExposureCanceled`.
 
 import 'dart:async';
 
@@ -188,7 +188,7 @@ void main() {
       'exposureCompletedWithFrame': 'completed ours=completed theirs=waiting',
       'exposureFailed': 'failed ours=failed theirs=waiting',
       'exposureFailedOld': 'failed ours=failed theirs=waiting',
-      'exposureCancelled': 'cancelled ours=cancelled theirs=waiting',
+      'exposureCanceled': 'canceled ours=canceled theirs=waiting',
       'downloadStarted': 'waiting ours=waiting theirs=waiting',
       'downloadCompleted': 'waiting ours=waiting theirs=waiting',
       'imageReady': 'waiting ours=waiting theirs=waiting',
@@ -228,7 +228,7 @@ void main() {
         token.cancel();
         final result = await future;
 
-        expect(result.outcome, FlatFrameOutcome.cancelled);
+        expect(result.outcome, FlatFrameOutcome.canceled);
         expect(
           backend.abortCalls,
           equals([cam]),
@@ -255,7 +255,7 @@ void main() {
         cancelToken: token,
       );
 
-      expect(result.outcome, FlatFrameOutcome.cancelled);
+      expect(result.outcome, FlatFrameOutcome.canceled);
       expect(backend.startCalls, isEmpty);
       expect(backend.abortCalls, isEmpty);
     });
@@ -292,7 +292,7 @@ void main() {
         token.cancel();
         final result = await future;
 
-        expect(result.cancelled, isTrue);
+        expect(result.canceled, isTrue);
         expect(result.success, isFalse);
         expect(
           backend.abortCalls,
@@ -306,7 +306,7 @@ void main() {
   group('captureTestFrame: outcome travels with the call', () {
     test('two overlapping captures each get their own outcome', () async {
       // `flatWizardServiceProvider` is a plain Provider, so the GUI wizard and
-      // the headless API drive ONE instance with nothing serialising them. The
+      // the headless API drive ONE instance with nothing serializing them. The
       // outcome therefore has to come back from the call; a field on the
       // service would let the second capture's result answer the first's read.
       const other = 'native:asi:1';
@@ -351,7 +351,7 @@ void main() {
 
 /// Hand-driven camera double. Exposures do NOT auto-complete — the test emits
 /// the terminal event (or cancels) explicitly. `cameraAbortExposure` models
-/// real hardware by emitting `ExposureCancelled` so the settle wait resolves.
+/// real hardware by emitting `ExposureCanceled` so the settle wait resolves.
 class _ManualBackend extends Mock implements SkotiqBackend {
   _ManualBackend({this.imageMean = 25000});
 
@@ -431,7 +431,7 @@ class _ManualBackend extends Mock implements SkotiqBackend {
     scheduleMicrotask(() {
       if (_events.isClosed) return;
       _events.add(
-        _event(const bridge.ImagingEvent.exposureCancelled(), deviceId),
+        _event(const bridge.ImagingEvent.exposureCanceled(), deviceId),
       );
     });
   }

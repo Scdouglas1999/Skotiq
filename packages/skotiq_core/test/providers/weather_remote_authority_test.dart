@@ -297,7 +297,7 @@ void main() {
       );
       final hostCancel = Completer<void>();
       when(
-        () => backend.host.weather.cancelSafetyAcknowledgement(),
+        () => backend.host.weather.cancelSafetyAcknowledgment(),
       ).thenAnswer((_) => hostCancel.future);
       final container = ProviderContainer(
         overrides: [
@@ -323,9 +323,7 @@ void main() {
       expect(pending.snoozeUntil, isNull);
       expect(pending.actions.shouldPause, isTrue);
       expect(pending.actions.reason, contains('re-evaluating'));
-      verify(
-        () => backend.host.weather.cancelSafetyAcknowledgement(),
-      ).called(1);
+      verify(() => backend.host.weather.cancelSafetyAcknowledgment()).called(1);
 
       hostCancel.complete();
     },

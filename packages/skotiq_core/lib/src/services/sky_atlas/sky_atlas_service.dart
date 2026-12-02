@@ -340,8 +340,8 @@ class SkyAtlasService {
     // so their frames are told apart by file as well.
     String frameLabel(SolvedFrameRef frame) {
       final label = frame.label ?? foldLabel;
-      final unlabelled = frame.label == null && callerLabel.isEmpty;
-      return labels[label]! > 1 || unlabelled
+      final unlabeled = frame.label == null && callerLabel.isEmpty;
+      return labels[label]! > 1 || unlabeled
           ? '$label | ${frame.framePath}'
           : label;
     }

@@ -361,7 +361,7 @@ Future<void> _waitUntil(
 ///   * onIceCandidate / onIceGatheringState / onConnectionState setters
 ///
 /// All other members throw `UnimplementedError`, so production code reaching
-/// past the modelled surface fails visibly instead of silently receiving null.
+/// past the modeled surface fails visibly instead of silently receiving null.
 class _FakePeerConnection implements RTCPeerConnection {
   final Map<String, dynamic> config;
   _FakePeerConnection({required this.config});

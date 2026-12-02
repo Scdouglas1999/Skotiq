@@ -39,12 +39,12 @@ const _cameraId = 'simulator:test-camera-1';
 ///    framesRejected: 0` for ten minutes while the grader logged "Accepted so
 ///    far: 0, rejected: 3" and wrote three FITS into a Reject folder. The
 ///    counters moved only on `ExposureCompleted`, which the executor
-///    synthesises for `TakeExposure` nodes and for advancing frame indices —
+///    synthesizes for `TakeExposure` nodes and for advancing frame indices —
 ///    and the run was a Smart Exposure node whose delegated single-frame
 ///    bursts report frame 1 of 1 over and over, so not one was ever emitted.
 ///
 ///  * The only failure the operator was shown was "Change Filter: Operation
-///    cancelled" — the filter wheel's wait loop noticing the cancellation
+///    canceled" — the filter wheel's wait loop noticing the cancellation
 ///    token one second after recovery had already abandoned the run.
 void main() {
   setUpAll(registerMocktailFallbackValues);
@@ -270,7 +270,7 @@ void main() {
       executor.handleSequencerEventForTest(
         sequencerEvent('Error', {
           'kind': 'step_failed',
-          'message': 'Change Filter failed: Operation cancelled',
+          'message': 'Change Filter failed: Operation canceled',
         }),
       );
       executor.handleSequencerEventForTest(
@@ -286,14 +286,14 @@ void main() {
       );
       expect(
         stats.terminalCause,
-        isNot(contains('Operation cancelled')),
+        isNot(contains('Operation canceled')),
         reason:
-            'an operation cancelled because the run was already failing is '
+            'an operation canceled because the run was already failing is '
             'never the failure reason',
       );
       expect(
         stats.errorMessages,
-        [rejectStorm, 'Change Filter failed: Operation cancelled'],
+        [rejectStorm, 'Change Filter failed: Operation canceled'],
         reason:
             'the whole cascade stays available underneath the cause, in the '
             'order it happened',
@@ -314,7 +314,7 @@ void main() {
         executor.handleSequencerEventForTest(
           sequencerEvent('Error', {
             'kind': 'step_failed',
-            'message': 'Change Filter failed: Operation cancelled',
+            'message': 'Change Filter failed: Operation canceled',
           }),
         );
         executor.handleSequencerEventForTest(
@@ -342,7 +342,7 @@ void main() {
         executor.handleSequencerEventForTest(
           sequencerEvent('Error', {
             'kind': 'step_failed',
-            'message': 'Change Filter failed: Operation cancelled',
+            'message': 'Change Filter failed: Operation canceled',
           }),
         );
         // The native executor sends this literal when it found no fault to

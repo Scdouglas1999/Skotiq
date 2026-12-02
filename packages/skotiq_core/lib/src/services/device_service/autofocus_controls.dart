@@ -212,7 +212,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         );
 
         if (_autofocusCancelRequested) {
-          throw const AutofocusCancelledException();
+          throw const AutofocusCanceledException();
         }
 
         final currentFocuser = _ports.focuser;
@@ -284,7 +284,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
           Error.throwWithStackTrace(runError, runStackTrace!);
         }
         if (_autofocusCancelRequested) {
-          throw const AutofocusCancelledException();
+          throw const AutofocusCanceledException();
         }
         final completedResult = result!;
 
@@ -332,8 +332,8 @@ extension _DeviceServiceAutofocusControls on DeviceService {
           }
         }
         if (_autofocusCancelRequested || _isAutofocusCancellation(e)) {
-          overlayNotifier.onAutofocusCancelled();
-          throw const AutofocusCancelledException();
+          overlayNotifier.onAutofocusCanceled();
+          throw const AutofocusCanceledException();
         }
         overlayNotifier.onAutofocusFailed('$e');
         _ports.focuserBacklashOffer.noteAutofocusOutcome(
@@ -454,7 +454,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
   }
 
   bool _isAutofocusCancellation(Object error) {
-    if (error is AutofocusCancelledException) return true;
+    if (error is AutofocusCanceledException) return true;
     return saysCanceled(error.toString());
   }
 

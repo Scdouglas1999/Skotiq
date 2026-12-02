@@ -4,7 +4,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// States a post-session pass that a PROCESS EXIT cut off.
 ///
 /// Sibling of [DarkroomPassBanner], and here for the same reason. That banner
-/// covers a pass that reached an ending: `failed` or `cancelled` on its own
+/// covers a pass that reached an ending: `failed` or `canceled` on its own
 /// `darkroom_jobs` row. A pass the machine died inside reaches no ending at
 /// all — the row is simply still `running` when the process stops existing —
 /// so the open-time recovery is what discovers it, hours later, in

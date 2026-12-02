@@ -1,7 +1,7 @@
 // Unit tests for the USB / device disconnect log.
 //
 // Verifies the 24 h sliding window semantics, per-device aggregation,
-// and pruning behaviour. The log feeds
+// and pruning behavior. The log feeds
 // `DeviceHealthSnapshot.disconnectCountLast24h` (consumed by the
 // pre-flight USB stability rule) and the post-session diagnostics
 // summary, so a broken cutoff silently makes both checks vacuous.

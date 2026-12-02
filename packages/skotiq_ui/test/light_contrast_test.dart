@@ -47,7 +47,7 @@ void main() {
     'surfaceOverlay': colors.surfaceOverlay,
   };
 
-  /// The tokens this palette hands to a `Text` or `Icon` colour: the three-level
+  /// The tokens this palette hands to a `Text` or `Icon` color: the three-level
   /// text ladder plus the four status semantics. `primary` and `accent` are
   /// fill tokens, paired with [SkotiqColors.onPrimary] rather than a
   /// surface, and are measured separately below.

@@ -4,7 +4,7 @@
 // SKOTIQ_DATA_DIR=/tmp/sk-audit/... carried 400+ lines naming three OTHER
 // Skotiq instances' capture directories, target names and FITS filenames.
 // Cause: the log directory was hard-coded to
-// getApplicationSupportDirectory()/logs while only the Rust side honoured the
+// getApplicationSupportDirectory()/logs while only the Rust side honored the
 // env var, so every instance on the machine appended to one shared
 // skotiq.log.
 import 'dart:io';

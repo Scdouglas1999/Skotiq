@@ -102,10 +102,10 @@ final class HostCenteringRunner implements CenteringRunner {
       }
       yield ApiCenteringStep.finished(
         centered: job.knownState == JobState.succeeded,
-        cancelled: job.knownState == JobState.cancelled,
+        canceled: job.knownState == JobState.canceled,
         message: switch (job.knownState) {
           JobState.succeeded => 'Centered on the imaging host',
-          JobState.cancelled => 'Centering stopped',
+          JobState.canceled => 'Centering stopped',
           _ =>
             job.error?['message'] as String? ??
                 'Centering did not reach the target.',
@@ -361,7 +361,7 @@ class CenteringService {
     if (done == null) {
       return _failure('Centering ended without a result', iterations);
     }
-    if (done.cancelled || _abortRequested) {
+    if (done.canceled || _abortRequested) {
       return _failure('Aborted by user', iterations);
     }
     if (!done.centered) return _failure(done.message, iterations);

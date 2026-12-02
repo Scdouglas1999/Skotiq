@@ -9,7 +9,7 @@ import 'package:skotiq_core/src/services/weather/radar_tile_decoder.dart';
 /// Tests for the radar tile decoder + colormap mapping.
 ///
 /// These pin the colormap → intensity contract with SYNTHETIC in-memory PNG
-/// tiles (no network): a tile painted with a colormap anchor colour must decode
+/// tiles (no network): a tile painted with a colormap anchor color must decode
 /// to that anchor's intensity, transparent pixels to 0, and the downsampled grid
 /// must place a painted band in the correct rows.
 void main() {
@@ -20,7 +20,7 @@ void main() {
   /// providers use).
   Uint8List encode(img.Image image) => Uint8List.fromList(img.encodePng(image));
 
-  /// A 256×256 RGBA tile filled with a single straight-alpha colour.
+  /// A 256×256 RGBA tile filled with a single straight-alpha color.
   img.Image solidTile(int r, int g, int b, int a) {
     final image = img.Image(width: 256, height: 256, numChannels: 4);
     img.fill(image, color: img.ColorRgba8(r, g, b, a));
@@ -52,7 +52,7 @@ void main() {
     });
 
     test('a color far from every anchor is rejected as not-precipitation', () {
-      // Mid grey is not on the ramp and is > maxRgbDistance from any anchor.
+      // Mid gray is not on the ramp and is > maxRgbDistance from any anchor.
       expect(colormap.intensityForPixel(128, 128, 128, 255), 0.0);
     });
 

@@ -42,7 +42,7 @@ void main() {
   });
 
   group('bind mode — the security-critical default', () {
-    // NOTE (verified behaviour): the headless server binds LOOPBACK-ONLY by
+    // NOTE (verified behavior): the headless server binds LOOPBACK-ONLY by
     // default. With no token and no --allow-unauthenticated-lan flag,
     // bindLocalOnly resolves to TRUE. The implementation is:
     //   bindLocalOnly = !hasAuthentication && !allowUnauthenticatedLan
@@ -84,7 +84,7 @@ void main() {
   });
 
   group('unauthenticated LAN behavior', () {
-    // NOTE (verified behaviour): --allow-unauthenticated-lan is the ONLY way to
+    // NOTE (verified behavior): --allow-unauthenticated-lan is the ONLY way to
     // expose the server to the LAN WITHOUT any authentication. It does not add
     // a token or force --require-auth; it simply lets bindLocalOnly become
     // false while token stays null. This is an explicit, deliberate opt-in.

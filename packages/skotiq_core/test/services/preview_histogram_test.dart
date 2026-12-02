@@ -35,13 +35,13 @@ void main() {
   });
 
   test('a discarded histogram stops at the next yield', () async {
-    var cancelled = false;
+    var canceled = false;
     final result = histogram256FromRawU16(
       Uint16List(1024 * 1024),
-      isCancelled: () => cancelled,
+      isCanceled: () => canceled,
     );
     await Future<void>.delayed(Duration.zero);
-    cancelled = true;
+    canceled = true;
     expect(await result, isNull);
   });
 }

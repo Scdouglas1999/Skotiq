@@ -9,7 +9,7 @@
 //
 // These tests pin two halves: the switches write through to the
 // settings store and survive a reload, and the meridian row states its
-// off-by-default status in words instead of just showing a grey toggle.
+// off-by-default status in words instead of just showing a gray toggle.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

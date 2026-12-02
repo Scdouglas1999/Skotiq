@@ -1,8 +1,8 @@
-# Bundled real-HiPS test fixtures (M31, DSS2 colour)
+# Bundled real-HiPS test fixtures (M31, DSS2 color)
 
 Committed, offline, deterministic real HiPS data for **one fixed sky field**, so
 the framing GPU/HiPS tile-layer golden and render-verify tests composite genuine
-DSS2-colour survey pixels with **no network access** and a **byte-stable**
+DSS2-color survey pixels with **no network access** and a **byte-stable**
 result in CI.
 
 This directory is **data only** — no code depends on it at runtime; it is loaded
@@ -17,7 +17,7 @@ exclusively by offline tests via [`fixture_field.dart`](fixture_field.dart).
 | Dec (ICRS/J2000) | `+41.2687°` (`+41° 16′ 07″`) |
 | Plate scale used to pick tiles | `3.0° × 2.0°` FOV over a `900 × 600` px cutout |
 
-M31 was chosen deliberately: it is a large, instantly-recognisable galaxy (so a
+M31 was chosen deliberately: it is a large, instantly-recognizable galaxy (so a
 rendered golden is easy for a human to sanity-check), and at Norder 6 its visible
 tile set — together with its whole Norder 5 / Norder 4 fallback chain — falls
 entirely within HiPS directory bucket **`Dir0`** (`npix < 10000`). That keeps
@@ -27,7 +27,7 @@ every committed tile under the standard `Norder{k}/Dir0/` path this tree mirrors
 
 | | |
 |---|---|
-| HiPS id | `CDS/P/DSS2/color` (DSS2 colour) |
+| HiPS id | `CDS/P/DSS2/color` (DSS2 color) |
 | Base URL | <https://alasky.cds.unistra.fr/DSS/DSSColor> |
 | Tile width | `512` px |
 | Tile format | `jpeg` |
@@ -35,7 +35,7 @@ every committed tile under the standard `Norder{k}/Dir0/` path this tree mirrors
 | `hips_order` / `hips_order_min` | `9` / `0` |
 | Allsky preview order | **`3`** (CDS publishes Allsky only at order 3; 0–2 are 404) |
 
-This is the colour DSS2 HiPS the framing survey-image cutout path already uses,
+This is the color DSS2 HiPS the framing survey-image cutout path already uses,
 so the streamed tiles agree in content with the existing single-cutout snapshot.
 
 ## Files
@@ -58,7 +58,7 @@ The committed tile set is the exact **level-of-detail fallback chain** the
 loader (`HipsTileLoader`) streams:
 
 * **Norder 6** — the *primary* sharp layer at the golden zoom (28 tiles, a
-  complete seam-free mosaic of the field — every neighbour present so there are
+  complete seam-free mosaic of the field — every neighbor present so there are
   no black gaps to verify against);
 * **Norder 5** — the *parent* fallback (`npix >> 2`), drawn under the primary
   while it streams in;
@@ -74,7 +74,7 @@ brain, `HipsTileSelection.computeVisibleTiles`
 against the field and plate scale above at the golden zoom for each order. They
 are recorded identically in `fixture_field.dart` (`primaryNpix` / `parentNpix` /
 `grandparentNpix`) and in `tiles_manifest.json`, so a test asks for *exactly* the
-tiles that are on disk and the mosaic has no missing neighbours.
+tiles that are on disk and the mosaic has no missing neighbors.
 
 ## Provenance — how these bytes were obtained (reproducible, not magic)
 
@@ -135,11 +135,11 @@ The imagery is the **Digitized Sky Survey**, redistributed by CDS as the
 > National Geographic Society, the Sloan Foundation, the Samuel Oschin
 > Foundation, and the Eastman Kodak Corporation. …
 
-* HiPS distribution: **CDS, Université de Strasbourg / CNRS** — colour composite
+* HiPS distribution: **CDS, Université de Strasbourg / CNRS** — color composite
   and HEALPix tiling by A. Oberto & P. Fernique (CDS).
 * HiPS DOI: `10.26093/cds/aladin/ht9n-7r`
-* HiPS licence (as published): `ODbL-1.0`; `hips_copyright = CNRS/Unistra`.
+* HiPS license (as published): `ODbL-1.0`; `hips_copyright = CNRS/Unistra`.
 
-The full, unaltered acknowledgement text is preserved verbatim in
+The full, unaltered acknowledgment text is preserved verbatim in
 `dss2color_properties.txt` (`obs_ack`). These fixtures are used solely for
 automated regression testing of the framing renderer.

@@ -97,7 +97,7 @@ abstract class ConditionsScoreWeights with _$ConditionsScoreWeights {
       transparencyWeight + seeingWeight + cloudWeight + windWeight;
 
   /// True when the weights sum to ~1.0 (validator lenient ±5% band).
-  bool get isNormalised => sum >= 0.95 && sum <= 1.05;
+  bool get isNormalized => sum >= 0.95 && sum <= 1.05;
 }
 
 /// Composite sky-conditions score (0..=100) pushed from Dart
@@ -155,7 +155,7 @@ abstract class AdaptiveSwapRuntimeState with _$AdaptiveSwapRuntimeState {
     String? lastDecisionReason,
     // `last_swap_unix_secs` (nullable int seconds). When `null`, the
     // JSON field is present-with-null (not omitted) — Phase 1's
-    // `null_last_swap_serialises_as_null_field` contract test pins this.
+    // `null_last_swap_serializes_as_null_field` contract test pins this.
     @JsonKey(name: 'last_swap_unix_secs')
     @NullableUnixSecsDateTimeConverter()
     DateTime? lastSwapAt,

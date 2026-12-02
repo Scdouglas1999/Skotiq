@@ -433,7 +433,7 @@ class _RetryNowButtonState extends ConsumerState<_RetryNowButton> {
       if (swept.suspended > 0)
         '${swept.suspended} suspended while the destination is switched off',
       if (swept.failed > 0) '${swept.failed} failed again',
-      if (swept.unjournalled > 0) '${swept.unjournalled} not journaled',
+      if (swept.unjournaled > 0) '${swept.unjournaled} not journaled',
     ];
     return parts.isEmpty ? 'nothing was attempted' : parts.join(', ');
   }

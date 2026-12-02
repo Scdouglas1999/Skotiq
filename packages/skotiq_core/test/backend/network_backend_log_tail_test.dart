@@ -17,7 +17,7 @@ import 'package:skotiq_core/src/utils/logging_service.dart';
 import '../fakes/fakes.dart';
 
 /// Case-insensitive header lookup. Both the `package:http` request layer
-/// and the dart:io HttpClient normalise header keys to lowercase, but the
+/// and the dart:io HttpClient normalize header keys to lowercase, but the
 /// production code calls `Map.set('Authorization', ...)` — so a literal
 /// `headers['Authorization']` lookup misses the lowercase form. Mirror
 /// the helper in `network_backend_test.dart`.

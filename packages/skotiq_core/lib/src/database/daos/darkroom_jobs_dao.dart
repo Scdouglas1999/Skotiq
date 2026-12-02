@@ -348,14 +348,14 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
 
   /// Cancel a queued or running job, recording [reason] as its error text.
   /// Progress is left where it stopped. Returns the job as it now stands.
-  Future<DarkroomJob> markCancelled(int id, {String? reason, DateTime? now}) {
+  Future<DarkroomJob> markCanceled(int id, {String? reason, DateTime? now}) {
     final at = toEpochSeconds(now ?? DateTime.now());
     return retryDatabaseWrite(() async {
-      await _requireTransition(id, DarkroomJobState.cancelled);
+      await _requireTransition(id, DarkroomJobState.canceled);
       await _write(
         id,
         DarkroomJobsCompanion(
-          state: Value(DarkroomJobState.cancelled.wire),
+          state: Value(DarkroomJobState.canceled.wire),
           finishedAt: Value(at),
           errorText: Value.absentIfNull(reason),
         ),

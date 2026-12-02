@@ -125,13 +125,13 @@ return finished(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int attempt)?  capturing,TResult Function( int attempt,  double raHours,  double decDegrees,  double separationArcsec)?  solved,TResult Function( int attempt)?  correcting,TResult Function( bool centered,  bool cancelled,  String message)?  finished,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int attempt)?  capturing,TResult Function( int attempt,  double raHours,  double decDegrees,  double separationArcsec)?  solved,TResult Function( int attempt)?  correcting,TResult Function( bool centered,  bool canceled,  String message)?  finished,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ApiCenteringStep_Capturing() when capturing != null:
 return capturing(_that.attempt);case ApiCenteringStep_Solved() when solved != null:
 return solved(_that.attempt,_that.raHours,_that.decDegrees,_that.separationArcsec);case ApiCenteringStep_Correcting() when correcting != null:
 return correcting(_that.attempt);case ApiCenteringStep_Finished() when finished != null:
-return finished(_that.centered,_that.cancelled,_that.message);case _:
+return finished(_that.centered,_that.canceled,_that.message);case _:
   return orElse();
 
 }
@@ -149,13 +149,13 @@ return finished(_that.centered,_that.cancelled,_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int attempt)  capturing,required TResult Function( int attempt,  double raHours,  double decDegrees,  double separationArcsec)  solved,required TResult Function( int attempt)  correcting,required TResult Function( bool centered,  bool cancelled,  String message)  finished,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int attempt)  capturing,required TResult Function( int attempt,  double raHours,  double decDegrees,  double separationArcsec)  solved,required TResult Function( int attempt)  correcting,required TResult Function( bool centered,  bool canceled,  String message)  finished,}) {final _that = this;
 switch (_that) {
 case ApiCenteringStep_Capturing():
 return capturing(_that.attempt);case ApiCenteringStep_Solved():
 return solved(_that.attempt,_that.raHours,_that.decDegrees,_that.separationArcsec);case ApiCenteringStep_Correcting():
 return correcting(_that.attempt);case ApiCenteringStep_Finished():
-return finished(_that.centered,_that.cancelled,_that.message);}
+return finished(_that.centered,_that.canceled,_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -169,13 +169,13 @@ return finished(_that.centered,_that.cancelled,_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int attempt)?  capturing,TResult? Function( int attempt,  double raHours,  double decDegrees,  double separationArcsec)?  solved,TResult? Function( int attempt)?  correcting,TResult? Function( bool centered,  bool cancelled,  String message)?  finished,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int attempt)?  capturing,TResult? Function( int attempt,  double raHours,  double decDegrees,  double separationArcsec)?  solved,TResult? Function( int attempt)?  correcting,TResult? Function( bool centered,  bool canceled,  String message)?  finished,}) {final _that = this;
 switch (_that) {
 case ApiCenteringStep_Capturing() when capturing != null:
 return capturing(_that.attempt);case ApiCenteringStep_Solved() when solved != null:
 return solved(_that.attempt,_that.raHours,_that.decDegrees,_that.separationArcsec);case ApiCenteringStep_Correcting() when correcting != null:
 return correcting(_that.attempt);case ApiCenteringStep_Finished() when finished != null:
-return finished(_that.centered,_that.cancelled,_that.message);case _:
+return finished(_that.centered,_that.canceled,_that.message);case _:
   return null;
 
 }
@@ -391,11 +391,11 @@ as int,
 
 
 class ApiCenteringStep_Finished extends ApiCenteringStep {
-  const ApiCenteringStep_Finished({required this.centered, required this.cancelled, required this.message}): super._();
+  const ApiCenteringStep_Finished({required this.centered, required this.canceled, required this.message}): super._();
   
 
  final  bool centered;
- final  bool cancelled;
+ final  bool canceled;
 /// What happened, in operator words.
  final  String message;
 
@@ -409,16 +409,16 @@ $ApiCenteringStep_FinishedCopyWith<ApiCenteringStep_Finished> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApiCenteringStep_Finished&&(identical(other.centered, centered) || other.centered == centered)&&(identical(other.cancelled, cancelled) || other.cancelled == cancelled)&&(identical(other.message, message) || other.message == message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApiCenteringStep_Finished&&(identical(other.centered, centered) || other.centered == centered)&&(identical(other.canceled, canceled) || other.canceled == canceled)&&(identical(other.message, message) || other.message == message));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,centered,cancelled,message);
+int get hashCode => Object.hash(runtimeType,centered,canceled,message);
 
 @override
 String toString() {
-  return 'ApiCenteringStep.finished(centered: $centered, cancelled: $cancelled, message: $message)';
+  return 'ApiCenteringStep.finished(centered: $centered, canceled: $canceled, message: $message)';
 }
 
 
@@ -429,7 +429,7 @@ abstract mixin class $ApiCenteringStep_FinishedCopyWith<$Res> implements $ApiCen
   factory $ApiCenteringStep_FinishedCopyWith(ApiCenteringStep_Finished value, $Res Function(ApiCenteringStep_Finished) _then) = _$ApiCenteringStep_FinishedCopyWithImpl;
 @useResult
 $Res call({
- bool centered, bool cancelled, String message
+ bool centered, bool canceled, String message
 });
 
 
@@ -446,10 +446,10 @@ class _$ApiCenteringStep_FinishedCopyWithImpl<$Res>
 
 /// Create a copy of ApiCenteringStep
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? centered = null,Object? cancelled = null,Object? message = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? centered = null,Object? canceled = null,Object? message = null,}) {
   return _then(ApiCenteringStep_Finished(
 centered: null == centered ? _self.centered : centered // ignore: cast_nullable_to_non_nullable
-as bool,cancelled: null == cancelled ? _self.cancelled : cancelled // ignore: cast_nullable_to_non_nullable
+as bool,canceled: null == canceled ? _self.canceled : canceled // ignore: cast_nullable_to_non_nullable
 as bool,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,
   ));

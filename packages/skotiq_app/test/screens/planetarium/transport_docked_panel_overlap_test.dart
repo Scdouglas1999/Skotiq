@@ -1,7 +1,7 @@
 // An open right-docked panel must not cover the planetarium's time transport.
 //
 // At a 900x900 window with the Layers drawer open the drawer is pinned to the
-// right edge from x=620; a transport centred on the FULL 900 px canvas sits at
+// right edge from x=620; a transport centered on the FULL 900 px canvas sits at
 // x 432-700, rendering the clock as `18:46:` with the seconds behind the drawer
 // and a fast-forward button that cannot be clicked at all, because the drawer
 // takes the pointer. There is no overlap at 1600x900, and none at 420x900 where

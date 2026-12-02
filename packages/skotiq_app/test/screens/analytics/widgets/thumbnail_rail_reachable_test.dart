@@ -95,9 +95,9 @@ void main() {
       reason: '16 frames at 108px do not fit in 400px; the rail must scroll',
     );
 
-    final railCentre = tester.getCenter(find.byType(Scrollbar));
+    final railCenter = tester.getCenter(find.byType(Scrollbar));
     final pointer = TestPointer(1, PointerDeviceKind.mouse);
-    await tester.sendEventToBinding(pointer.hover(railCentre));
+    await tester.sendEventToBinding(pointer.hover(railCenter));
     // dy only — no shift, no horizontal component: an ordinary wheel notch.
     await tester.sendEventToBinding(
       pointer.scroll(const Offset(0, 220)),

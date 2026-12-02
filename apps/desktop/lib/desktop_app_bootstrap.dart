@@ -296,7 +296,7 @@ class GuiRemoteAccess {
 /// Initialize the global catalog manager. Failures are non-fatal — the rest
 /// of the GUI can still operate without local catalog data — but they are
 /// logged as errors so the operator knows why catalog-backed UI is empty.
-Future<void> initialiseCatalogManager(LoggingService logger) async {
+Future<void> initializeCatalogManager(LoggingService logger) async {
   try {
     final appDataDir = await resolveSkotiqDataDirectory();
     await initializeCatalogs(

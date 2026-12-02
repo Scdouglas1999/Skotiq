@@ -4,7 +4,7 @@
 // `onUpgrade` ran in auto-commit: every statement committed as it ran while
 // `user_version` stayed at the OLD number until the whole chain returned. A
 // process killed part-way through therefore left a file that was half at the
-// new schema and labelled as being entirely at the old one — and the next
+// new schema and labeled as being entirely at the old one — and the next
 // launch re-ran the chain over it, where each step is only as re-runnable as
 // its own guard.
 //

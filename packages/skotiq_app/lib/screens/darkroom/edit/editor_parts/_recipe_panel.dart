@@ -649,7 +649,7 @@ class _DarkroomRecipePanelState extends State<_DarkroomRecipePanel> {
       );
     } else {
       final error = state.renderError;
-      final cancelled = state.cancelledPhase;
+      final canceled = state.canceledPhase;
       if (error != null) {
         // Collapsible for the same reason the draft account is: a render
         // failure names the path, the errno and two next steps, which is four
@@ -664,13 +664,13 @@ class _DarkroomRecipePanelState extends State<_DarkroomRecipePanel> {
             message: error,
           ),
         );
-      } else if (cancelled != null) {
+      } else if (canceled != null) {
         children.add(
           SkotiqBanner(
             title: 'The render was stopped',
             tone: BannerTone.info,
             message:
-                'You stopped the render during $cancelled. The picture above '
+                'You stopped the render during $canceled. The picture above '
                 'is the one before it.',
           ),
         );

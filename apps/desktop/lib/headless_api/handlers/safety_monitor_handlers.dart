@@ -25,7 +25,7 @@ class SafetyMonitorHandlers implements RouteSource {
     SafetyMonitorApi.getSafetySettings: handleGetSafetySettings,
     SafetyMonitorApi.updateSafetySettings: handleUpdateSafetySettings,
     SafetyMonitorApi.acknowledgeUnsafe: handleAcknowledgeUnsafe,
-    SafetyMonitorApi.cancelAcknowledgement: handleCancelAcknowledgement,
+    SafetyMonitorApi.cancelAcknowledgment: handleCancelAcknowledgment,
   };
 
   final ProviderContainer container;
@@ -44,7 +44,7 @@ class SafetyMonitorHandlers implements RouteSource {
   // last-acknowledgment key is endpoint-local (not part of SafetyConfig) and
   // stays here.
   static const _kWarningDelayKey = SafetyConfigStore.kWarningDelayKey;
-  static const _kLastAckKey = 'safety_last_acknowledgement';
+  static const _kLastAckKey = 'safety_last_acknowledgment';
 
   String _failModeToApi(SafetyFailMode mode) => switch (mode) {
     SafetyFailMode.failOpen => 'fail_open',
@@ -321,10 +321,10 @@ class SafetyMonitorHandlers implements RouteSource {
     });
   }
 
-  Future<Response> handleCancelAcknowledgement(Request request) async {
-    _logInfo('POST /api/safety/cancel-acknowledgement');
+  Future<Response> handleCancelAcknowledgment(Request request) async {
+    _logInfo('POST /api/safety/cancel-acknowledgment');
     container.read(weatherSafetyProvider.notifier).cancelSnooze();
     await container.read(settingsDaoProvider).deleteSetting(_kLastAckKey);
-    return jsonOk({'status': 'cancelled'});
+    return jsonOk({'status': 'canceled'});
   }
 }

@@ -102,7 +102,7 @@ bool pauseReachesHeldRun(SequenceExecutionState state, {required bool held}) =>
 /// WHO ended the run in progress, as the last authorship evidence on the wire
 /// named them — null while nothing has named anyone.
 ///
-/// The cancel notice the executor emits ("Sequence cancelled") is emitted by
+/// The cancel notice the executor emits ("Sequence canceled") is emitted by
 /// EVERY cancellation path, so it says only THAT a run ended. The rows that say
 /// WHO all land BEFORE it: measured on the release bundle, `Trigger fired: Dawn
 /// Approaching - action: ParkAndAbort` at 11:02:16.638243 and the cancel notice
@@ -292,7 +292,7 @@ void foldRunEvent(
     case SequencerEvent_Error(:final message, :final kind):
       // A cancellation is a stop whose cause comes from the authorship rows,
       // never an error.
-      if (kind == SequencerErrorKind.cancelled) {
+      if (kind == SequencerErrorKind.canceled) {
         final stopped = sequenceStoppedMessage(run.record.stopEvidence);
         Log.debug(
           '[$kStopClassificationLogTag] run event fold: cancellation notice '

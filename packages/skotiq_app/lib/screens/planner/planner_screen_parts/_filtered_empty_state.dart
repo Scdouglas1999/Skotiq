@@ -21,7 +21,7 @@ class _PlannerFilteredEmptyState extends ConsumerWidget {
     if (_plannerCatalogMissing(ref)) {
       // The download itself, here: a link to Settings was one more place to
       // find before a fresh install could plan anything.
-      return plannerCentredEmptyState(
+      return plannerCenteredEmptyState(
         SkyCatalogDownloadPanel(
           title: l10n.text('plannerNoCatalogTitle'),
           body: '${l10n.text('plannerNoCatalogBody')} '
@@ -32,7 +32,7 @@ class _PlannerFilteredEmptyState extends ConsumerWidget {
     }
 
     if (ref.watch(tonightSunStaysUpProvider)) {
-      return plannerCentredEmptyState(
+      return plannerCenteredEmptyState(
         EmptyState(
           icon: LucideIcons.sun,
           title: l10n.text('plannerMidnightSunTitle'),
@@ -72,7 +72,7 @@ class _PlannerFilteredEmptyState extends ConsumerWidget {
       suggestionFilterProvider.select((f) => f.searchQuery.trim()),
     );
     if (query.length < _PlannerSearchResults.localQueryFloor) {
-      return plannerCentredEmptyState(noMatches);
+      return plannerCenteredEmptyState(noMatches);
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.all(SkotiqTokens.space2xl),
@@ -102,7 +102,7 @@ bool _plannerCatalogMissing(WidgetRef ref) =>
 /// 150 px, which is shorter than an icon + title + sentence + button. Centered
 /// alone, that overflows and the button becomes unreachable — the state whose
 /// whole job is to offer the ONE fix.
-Widget plannerCentredEmptyState(Widget child) {
+Widget plannerCenteredEmptyState(Widget child) {
   return LayoutBuilder(
     builder: (context, constraints) => SingleChildScrollView(
       child: ConstrainedBox(

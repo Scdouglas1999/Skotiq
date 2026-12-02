@@ -99,7 +99,7 @@ void main() {
       await _enter(tester, 'Latitude', '44 3 29 N');
 
       // The operator must be able to see that "44 3 29 N" was read as 44.058
-      // and not, say, 4432.9 — the field normalises rather than echoing.
+      // and not, say, 4432.9 — the field normalizes rather than echoing.
       final field = tester.widget<TextField>(_fieldIn('Latitude'));
       expect(field.controller!.text, '44.058056');
     });

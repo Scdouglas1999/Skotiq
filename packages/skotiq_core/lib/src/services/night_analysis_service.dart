@@ -40,7 +40,7 @@ part 'night_analysis_service/statistics.dart';
 ///
 /// **Un-gradable nights.** Because the score only ever subtracts, silence from
 /// every detector is indistinguishable from a flawless night. A night with
-/// nothing analysable ([ungradableReason]) therefore yields an explicitly
+/// nothing analyzable ([ungradableReason]) therefore yields an explicitly
 /// un-graded report ([NightReport.graded] false, [NightReport.ungradedScore])
 /// whose headline says why — never a 100/100 "clean night".
 class NightAnalysisService {
@@ -162,7 +162,7 @@ class NightAnalysisService {
     findings.sort(_bySeverityDesc);
 
     // A night with nothing to analyze cannot be graded. The score subtracts
-    // penalties from 100, so without analysable frames it would land on a
+    // penalties from 100, so without analyzable frames it would land on a
     // perfect 100 / "A clean night" — the exact opposite of the truth for a
     // failed or dark-only run. Say "not graded" and why.
     final ungradable = ungradableReason(data);

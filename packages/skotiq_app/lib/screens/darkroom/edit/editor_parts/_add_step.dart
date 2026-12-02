@@ -309,7 +309,7 @@ class _DarkroomAddStepDialog extends StatelessWidget {
       case DarkroomOpStage.stretched:
         return 'Emits stretched (display-domain) pixels. Everything after it '
             'works on the stretched image.';
-      case DarkroomOpStage.unmodelled:
+      case DarkroomOpStage.unmodeled:
         return 'The registry names this operation\'s stage as '
             '"${op.stageWire}", which this build does not model.';
     }

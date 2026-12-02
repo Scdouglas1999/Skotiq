@@ -163,8 +163,8 @@ void main() {
     );
   }
 
-  /// The centre of the tight glyph box the decorator positions, relative to
-  /// the field box's centre. Positive means the ink sits low.
+  /// The center of the tight glyph box the decorator positions, relative to
+  /// the field box's center. Positive means the ink sits low.
   double lineBoxOffset(WidgetTester tester) {
     final field = tester.getRect(find.byType(SkotiqTextField));
     final editable = editableRender(tester);
@@ -180,8 +180,8 @@ void main() {
     return (editableTop + ink.center.dy) - field.center.dy;
   }
 
-  /// The centre of the bright glyph ink rows in a 4x raster of the field's
-  /// RepaintBoundary, relative to the well's centre row.
+  /// The center of the bright glyph ink rows in a 4x raster of the field's
+  /// RepaintBoundary, relative to the well's center row.
   Future<double> rasterInkOffset(
     WidgetTester tester, {
     int xFrom = 0,
@@ -240,7 +240,7 @@ void main() {
     );
 
     // Numeric mono field at the dense 28px height: the strut's tight box and
-    // the rasterised digit ink both centre on the well.
+    // the rasterized digit ink both center on the well.
     await tester.pumpWidget(
       field(
         const SkotiqTextField(initialValue: '100', mono: true, dense: true),
@@ -262,10 +262,10 @@ void main() {
       reason: 'digit ink should center on the well (was +2.5 low)',
     );
     // A lowercase Hanken value shares the same baseline and slot; its tight
-    // line box is identical, so it centres the same way. In 'galaxy' the 'g'
-    // descender balances the 'l' ascender, so the rasterised ink centres too
+    // line box is identical, so it centers the same way. In 'galaxy' the 'g'
+    // descender balances the 'l' ascender, so the rasterized ink centers too
     // — the offset is reported rather than asserted since which letters a
-    // value contains shifts its ink bounds within the same centred slot.
+    // value contains shifts its ink bounds within the same centered slot.
     await tester.pumpWidget(
       field(const SkotiqTextField(initialValue: 'galaxy')),
     );

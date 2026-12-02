@@ -1,8 +1,8 @@
 // Every active mosaic panel must carry a legible number.
 //
-// A panel number centred in its cell puts the middle panel of any odd grid
-// directly under the drag-centre handle — both are drawn at exactly the
-// planner's centre point — so the operator cannot tell which cell is panel 5,
+// A panel number centered in its cell puts the middle panel of any odd grid
+// directly under the drag-center handle — both are drawn at exactly the
+// planner's center point — so the operator cannot tell which cell is panel 5,
 // or which one they are about to toggle off.
 
 import 'package:flutter/material.dart';

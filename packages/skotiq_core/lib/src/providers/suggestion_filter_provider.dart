@@ -462,20 +462,20 @@ final plannerSimbadResultsProvider = FutureProvider.autoDispose
       final debounceTimer = Timer(const Duration(milliseconds: 350), () {
         if (!completer.isCompleted) completer.complete();
       });
-      var cancelled = false;
+      var canceled = false;
       ref.onDispose(() {
-        cancelled = true;
+        canceled = true;
         debounceTimer.cancel();
         if (!completer.isCompleted) completer.complete();
       });
 
       await completer.future;
-      if (cancelled) return const <SimbadNameMatch>[];
+      if (canceled) return const <SimbadNameMatch>[];
 
       final results = await SimbadProvider(
         sesame: ref.read(sesameNameResolverProvider),
       ).searchByName(trimmed);
-      if (cancelled) return const <SimbadNameMatch>[];
+      if (canceled) return const <SimbadNameMatch>[];
       return results;
     });
 

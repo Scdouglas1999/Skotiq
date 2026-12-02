@@ -79,7 +79,7 @@ void main() {
 
       // We can't read `nodePaletteProvider` directly here because the
       // built-in palette pulls sequencer defaults from the Drift
-      // database, which path_provider can't initialise in a plain
+      // database, which path_provider can't initialize in a plain
       // dart-test environment. Instead, we drive the same grouping
       // logic the palette uses (`PluginNodeBlueprint` → executor
       // dispatch wiring) by hand: a single blueprint must produce a

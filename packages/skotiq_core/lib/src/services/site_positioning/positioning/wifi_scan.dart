@@ -399,7 +399,7 @@ class WifiScanner {
       if (line.trim().isEmpty) continue;
       final fields = line.split(_nmcliFieldSeparator);
       if (fields.length < 3) continue;
-      final mac = _normaliseMac(fields[0].replaceAll(r'\:', ':'));
+      final mac = _normalizeMac(fields[0].replaceAll(r'\:', ':'));
       if (mac == null) continue;
       final quality = int.tryParse(fields[1].trim());
       if (quality == null) continue;
@@ -468,7 +468,7 @@ class WifiScanner {
         ssid = value;
       } else if (key.startsWith('bssid')) {
         flush();
-        mac = _normaliseMac(value);
+        mac = _normalizeMac(value);
       } else if (key == 'signal') {
         final quality = int.tryParse(value.replaceAll('%', '').trim());
         if (quality != null) dbm = (quality / 2).round() - 100;
@@ -529,7 +529,7 @@ class WifiScanner {
       if (trimmed.startsWith('BSS ')) {
         flush();
         final candidate = trimmed.substring(4).split('(').first.trim();
-        mac = _normaliseMac(candidate);
+        mac = _normalizeMac(candidate);
       } else if (trimmed.startsWith('signal:')) {
         final value = double.tryParse(
           trimmed.substring('signal:'.length).replaceAll('dBm', '').trim(),
@@ -555,7 +555,7 @@ class WifiScanner {
 
   static final RegExp _macPattern = RegExp(r'^([0-9a-f]{2}:){5}[0-9a-f]{2}$');
 
-  static String? _normaliseMac(String raw) {
+  static String? _normalizeMac(String raw) {
     final candidate = raw.trim().toLowerCase().replaceAll('-', ':');
     return _macPattern.hasMatch(candidate) ? candidate : null;
   }

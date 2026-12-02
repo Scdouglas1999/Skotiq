@@ -68,8 +68,8 @@ class InvalidDeviceIdException implements Exception {
 ///
 /// Kept distinct from hardware/fit failures so UI surfaces can say
 /// "canceled" without alarming the operator or firing failure recovery.
-class AutofocusCancelledException implements Exception {
-  const AutofocusCancelledException();
+class AutofocusCanceledException implements Exception {
+  const AutofocusCanceledException();
 
   @override
   String toString() => 'Autofocus canceled';

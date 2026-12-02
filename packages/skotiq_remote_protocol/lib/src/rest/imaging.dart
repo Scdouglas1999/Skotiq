@@ -57,19 +57,19 @@ class FitsDimensions {
 class PlateSolverVersion {
   const PlateSolverVersion({
     required this.path,
-    required this.flavour,
+    required this.flavor,
     required this.versionLine,
   });
 
   final String path;
 
   /// `ASTAP`, `Astrometry.net` or `Unknown`.
-  final String flavour;
+  final String flavor;
   final String versionLine;
 
   Map<String, Object?> toJson() => {
     'path': path,
-    'flavour': flavour,
+    'flavor': flavor,
     'versionLine': versionLine,
   };
 
@@ -77,7 +77,7 @@ class PlateSolverVersion {
     const row = 'plate solver version';
     return PlateSolverVersion(
       path: requiredString(json, 'path', row, allowEmpty: true),
-      flavour: requiredString(json, 'flavour', row, allowEmpty: true),
+      flavor: requiredString(json, 'flavor', row, allowEmpty: true),
       versionLine: requiredString(json, 'versionLine', row, allowEmpty: true),
     );
   }

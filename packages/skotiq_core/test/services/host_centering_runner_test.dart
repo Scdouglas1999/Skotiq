@@ -10,7 +10,7 @@ class _FakeHostPointing implements HostPointing {
   _FakeHostPointing(this._startGate);
 
   final Completer<String> _startGate;
-  final cancelledJobs = <String>[];
+  final canceledJobs = <String>[];
 
   @override
   Future<String> startCentering({
@@ -24,7 +24,7 @@ class _FakeHostPointing implements HostPointing {
 
   @override
   Future<void> cancelJob(String jobId) async {
-    cancelledJobs.add(jobId);
+    canceledJobs.add(jobId);
   }
 
   @override
@@ -65,12 +65,12 @@ void main() {
       final steps = runner.center(_request).toList();
       await Future<void>.delayed(Duration.zero);
       await runner.cancel();
-      expect(host.cancelledJobs, isEmpty);
+      expect(host.canceledJobs, isEmpty);
 
       startGate.complete('job-42');
       await steps;
 
-      expect(host.cancelledJobs, ['job-42']);
+      expect(host.canceledJobs, ['job-42']);
     },
   );
 
@@ -88,7 +88,7 @@ void main() {
       startGate.complete('job-7');
       await steps;
 
-      expect(host.cancelledJobs, ['job-7']);
+      expect(host.canceledJobs, ['job-7']);
     },
   );
 }

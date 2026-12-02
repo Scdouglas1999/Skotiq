@@ -13,7 +13,7 @@ import 'package:skotiq_planetarium/src/providers/planetarium_providers.dart';
 const _latitude = 40.0;
 const _longitude = -105.0;
 
-double _altitudeOfViewCentre(ProviderContainer container) {
+double _altitudeOfViewCenter(ProviderContainer container) {
   final view = container.read(skyViewStateProvider);
   final (alt, _) = AstronomyCalculations.objectAltAz(
     raDeg: view.centerRA * 15,
@@ -45,7 +45,7 @@ void main() {
     // The zenith, so within a minute of clock slop of straight up — and above
     // all the horizon is what actually matters.
     expect(
-      _altitudeOfViewCentre(container),
+      _altitudeOfViewCenter(container),
       greaterThan(85.0),
       reason: 'the opening view must not be aimed below the horizon',
     );
@@ -55,7 +55,7 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    // Materialise the view BEFORE the site is known — this is the real order:
+    // Materialize the view BEFORE the site is known — this is the real order:
     // the observer starts with no site and the app's settings sync pushes the
     // user's site in later.
     container.read(skyViewStateProvider);
@@ -67,7 +67,7 @@ void main() {
     final view = container.read(skyViewStateProvider);
     expect(view.centerRA, closeTo(homeRa, 0.02));
     expect(view.centerDec, closeTo(homeDec, 1e-9));
-    expect(_altitudeOfViewCentre(container), greaterThan(85.0));
+    expect(_altitudeOfViewCenter(container), greaterThan(85.0));
   });
 
   test('with no site on record there is no home to point at', () {

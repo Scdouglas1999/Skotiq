@@ -307,7 +307,7 @@ void main() {
         expect(issue.severity, ValidationSeverity.warning);
         expect(issue.category, ValidationCategory.exposures);
         expect(issue.code, 'import_indeterminate_exposure_count');
-        // The warning targets the realised exposure node.
+        // The warning targets the realized exposure node.
         final exposure = res.sequence.nodes.values
             .whereType<ExposureNode>()
             .single;

@@ -273,7 +273,7 @@ void main() {
         await db.imagesDao.setThumbnailPath(imageId, sidecar.path);
         final originalMtime = await sidecar.lastModified();
 
-        // Force a measurable mtime advance. Windows NTFS quantises file
+        // Force a measurable mtime advance. Windows NTFS quantizes file
         // mtime to ~10ms (sometimes 1s on FAT-style mounts); we wait 1.2s
         // to guarantee the post-regenerate stat strictly exceeds the
         // original. Bare-mtime assertion plus the byte-content check below

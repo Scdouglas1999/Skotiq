@@ -83,7 +83,7 @@ void main() {
       (tester) async {
     final router = _stubRouter();
     addTearDown(router.dispose);
-    var acknowledgements = 0;
+    var acknowledgments = 0;
     final marker = DatabaseRecoveryMarker(
       markerPath: '/tmp/recovered.txt',
       backupPath: '/tmp/skotiq-corrupt.db',
@@ -102,7 +102,7 @@ void main() {
           markerConsumer: () async => marker,
           markerAcknowledger: (value) async {
             expect(identical(value, marker), isTrue);
-            acknowledgements++;
+            acknowledgments++;
           },
           child: MaterialApp.router(routerConfig: router),
         ),
@@ -113,12 +113,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Database recovered'), findsOneWidget);
-    expect(acknowledgements, 0);
+    expect(acknowledgments, 0);
 
     await tester.tap(find.widgetWithText(SkotiqButton, 'OK'));
     await tester.pumpAndSettle();
 
-    expect(acknowledgements, 1);
+    expect(acknowledgments, 1);
     expect(find.text('Database recovered'), findsNothing);
   });
 
@@ -185,7 +185,7 @@ void main() {
     final router = _stubRouter();
     addTearDown(router.dispose);
     final staged = <String>[];
-    var acknowledgements = 0;
+    var acknowledgments = 0;
 
     await tester.pumpWidget(
       ProviderScope(
@@ -201,7 +201,7 @@ void main() {
             recoveredAtUtc: DateTime.utc(2026, 7, 14),
             reason: 'open-time error: database is locked',
           ),
-          markerAcknowledger: (_) async => acknowledgements++,
+          markerAcknowledger: (_) async => acknowledgments++,
           restoreStager: (path) async => staged.add(path),
           child: MaterialApp.router(routerConfig: router),
         ),
@@ -221,7 +221,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(SkotiqButton, 'OK'));
     await tester.pumpAndSettle();
-    expect(acknowledgements, 1);
+    expect(acknowledgments, 1);
   });
 
   testWidgets(

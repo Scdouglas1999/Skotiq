@@ -81,7 +81,7 @@ final List<HostStartupStep> hostStartupSteps = [
   HostStartupStep(
     name: 'catalog manager',
     phase: _core,
-    run: (host) => initialiseCatalogManager(host.logger),
+    run: (host) => initializeCatalogManager(host.logger),
   ),
   HostStartupStep(
     name: 'sequencer checkpoints',

@@ -1,4 +1,4 @@
-// Widget test for SequenceProgressBar pause behaviour.
+// Widget test for SequenceProgressBar pause behavior.
 //
 // Verifies that:
 //   * The background-pulse `AnimationController` runs while the sequence is

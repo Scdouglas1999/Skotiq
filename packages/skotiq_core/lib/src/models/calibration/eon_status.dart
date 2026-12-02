@@ -9,7 +9,7 @@ enum EonPhase {
   finished,
   skipped,
   failed,
-  cancelled;
+  canceled;
 
   bool get isActive =>
       this == preparing ||

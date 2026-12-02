@@ -1,4 +1,4 @@
-// Every series colour on the Analytics charts must come from
+// Every series color on the Analytics charts must come from
 // `SkotiqChartColors.forTheme`.
 //
 // Measured in the running app with red night active: the Image-quality line
@@ -79,7 +79,7 @@ Widget _sessionTab(ThemeData theme, List<DbCapturedImage> frames) {
   );
 }
 
-/// Card title -> the colour that card's line is drawn in under [colors].
+/// Card title -> the color that card's line is drawn in under [colors].
 Map<String, Color> _lineColorsByTitle(
     WidgetTester tester, SkotiqColors colors) {
   final out = <String, Color>{};
@@ -137,7 +137,7 @@ List<LightCurvePoint> _lightCurve() {
   });
 }
 
-/// Every series and marker colour the period charts draw with under [colors].
+/// Every series and marker color the period charts draw with under [colors].
 List<Color> _periodChartColors(WidgetTester tester, SkotiqColors colors) => [
       for (final chart in tester.widgetList<SkotiqChart>(
         find.byType(SkotiqChart),
@@ -181,7 +181,7 @@ void main() {
       _expectRedNightSafe(color, '$title series');
     });
 
-    // The exact colour the finding measured on screen must be gone.
+    // The exact color the finding measured on screen must be gone.
     expect(drawn['Image quality'], isNot(SkotiqChartColors.seriesBlue));
   });
 
@@ -190,7 +190,7 @@ void main() {
     await tester.pumpWidget(_sessionTab(SkotiqTheme.redNight, _frames()));
     await tester.pump();
 
-    // The fill is the line's own resolved colour at low alpha, so a filled
+    // The fill is the line's own resolved color at low alpha, so a filled
     // line is safe exactly when its line is.
     for (final (title, line) in _linesByTitle(tester)) {
       if (!line.filled) continue;

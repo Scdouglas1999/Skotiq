@@ -19,7 +19,7 @@
 // Coverage map:
 //   - Drag-drop test: target_queue_panel_test.dart and
 //     sequence_tree_queue_drop_test.dart.
-//   - canEditSequenceProvider honoured: pins the drag handle is
+//   - canEditSequenceProvider honored: pins the drag handle is
 //     hidden / disabled when the sequencer is running.
 
 import 'package:flutter/material.dart';

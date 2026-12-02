@@ -76,7 +76,7 @@ void main() {
 
       await expectLater(
         download.timeout(const Duration(seconds: 1)),
-        throwsA(isA<DownloadCancelledException>()),
+        throwsA(isA<DownloadCanceledException>()),
       );
       expect(await destination.exists(), isFalse);
     },
@@ -209,7 +209,7 @@ void main() {
   }
 
   test(
-    'cancelling a rejected resume prevents the replacement request',
+    'canceling a rejected resume prevents the replacement request',
     () async {
       final tempDir = await Directory.systemTemp.createTemp(
         'skotiq_dl_cancel_retry_',
@@ -232,7 +232,7 @@ void main() {
           destination.path,
           cancelToken: token,
         ),
-        throwsA(isA<DownloadCancelledException>()),
+        throwsA(isA<DownloadCanceledException>()),
       );
       expect(client.requests, hasLength(1));
       expect(await destination.exists(), isFalse);

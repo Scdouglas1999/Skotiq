@@ -6,7 +6,7 @@
 // the badge reads "SNR: 0.0" — for a star the log says was chosen out of 107
 // detections. The same panel reads "SNR: 445.9" while looping, and pressing
 // Loop Exposures again produces "SNR: 70.6" within 12 s. Zero is what an
-// unmeasured field arrives as, and on a badge coloured red below 5 it reads as
+// unmeasured field arrives as, and on a badge colored red below 5 it reads as
 // the worst star in the sky rather than as "not measured".
 import 'dart:typed_data';
 
@@ -16,7 +16,7 @@ import 'package:skotiq_app/widgets/guide_star_view.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 Uint8List _crop(int width, int height) {
-  // 16-bit little-endian payload, mid-grey so the widget accepts it as valid.
+  // 16-bit little-endian payload, mid-gray so the widget accepts it as valid.
   return Uint8List.fromList(
     List<int>.generate(width * height * 2, (i) => i.isEven ? 0x00 : 0x40),
   );

@@ -248,7 +248,7 @@ class NightActionController extends Notifier<ManualActionState>
             'HFR ${result.bestHfr.toStringAsFixed(2)}',
             source: _logSource,
           );
-        } on AutofocusCancelledException {
+        } on AutofocusCanceledException {
           _log.info('Autofocus canceled', source: _logSource);
         }
       });
@@ -279,7 +279,7 @@ class NightActionController extends Notifier<ManualActionState>
   @override
   Future<void> solveAndSync() => _start(ManualActionId.solveSync, () async {
         final result =
-            await _ops.solveAndSync(cancelled: () => _cancelRequested);
+            await _ops.solveAndSync(canceled: () => _cancelRequested);
         final duration = result.solveDuration;
         if (duration != null) _update(lastSolveDuration: duration);
         if (_cancelRequested) return;
@@ -619,7 +619,7 @@ class NightActionController extends Notifier<ManualActionState>
     try {
       if (holdRun) {
         await guard.hold(
-          cancelled: cancelSignal.future,
+          canceled: cancelSignal.future,
           onHeld: (held) {
             hold = held;
             _update(startedRunPause: held.weStartedPause);
@@ -742,7 +742,7 @@ class NightActionController extends Notifier<ManualActionState>
   }
 
   NightText? _holdError(RunHoldAborted e) => switch (e.reason) {
-        RunHoldAbortReason.cancelled => null,
+        RunHoldAbortReason.canceled => null,
         RunHoldAbortReason.pauseFailed => NightText('nightActErrPause',
             params: {'detail': e.detail ?? _noReason}),
         RunHoldAbortReason.runLeftPause =>

@@ -9,7 +9,7 @@
 //     actionStream.
 //
 // The class is iOS/Android only at runtime, but the channel-level
-// behaviour we want to cover is platform-independent. We use the
+// behavior we want to cover is platform-independent. We use the
 // TestDefaultBinaryMessenger to intercept channel traffic without
 // booting a real platform plugin.
 //

@@ -337,7 +337,7 @@ class _NightBandPainter extends CustomPainter {
 }
 
 /// Where a legend label sits relative to the time it names.
-enum _LabelAnchor { start, centre, end }
+enum _LabelAnchor { start, center, end }
 
 /// The legend: event labels on the first row at their own times, and the "now"
 /// label on a second row so the two can never collide.
@@ -386,7 +386,7 @@ class _NightBandLegend extends StatelessWidget {
                     ? _LabelAnchor.start
                     : (i == shown.length - 1
                           ? _LabelAnchor.end
-                          : _LabelAnchor.centre),
+                          : _LabelAnchor.center),
                 child: Text(
                   shown[i].$2,
                   style: _labelStyle(),
@@ -397,7 +397,7 @@ class _NightBandLegend extends StatelessWidget {
             _positioned(
               width: width,
               fraction: nowFraction,
-              anchor: _LabelAnchor.centre,
+              anchor: _LabelAnchor.center,
               top: NightBand.legendHeight - NightBand.nowRowHeight,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -498,7 +498,7 @@ class _NightBandLegend extends StatelessWidget {
       _LabelAnchor.end => Positioned(right: 0, top: top, child: child),
       // The label sizes itself, then slides half its own width left so its
       // CENTER lands on the time. A fixed box cannot do that without clipping.
-      _LabelAnchor.centre => Positioned(
+      _LabelAnchor.center => Positioned(
         left: x,
         top: top,
         child: FractionalTranslation(

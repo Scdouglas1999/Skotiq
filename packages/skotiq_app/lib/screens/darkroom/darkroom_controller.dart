@@ -630,12 +630,12 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
         candidate = '$baseName $number';
       }
       name = candidate;
-    } on DarkroomCancelledOutcome catch (cancelled) {
+    } on DarkroomCanceledOutcome catch (canceled) {
       if (!mounted) return;
       state = state.copyWith(
         offerBusy: false,
         newRecipeError:
-            'The draft was stopped during ${cancelled.phase}; no recipe was '
+            'The draft was stopped during ${canceled.phase}; no recipe was '
             'created.',
       );
       return;
@@ -1191,11 +1191,11 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
         'masterPath': masterPath,
         'baseMasterRef': masterPath,
       });
-    } on DarkroomCancelledOutcome catch (cancelled) {
+    } on DarkroomCanceledOutcome catch (canceled) {
       return (
         params: null,
         refusal: 'Measuring $names from this master was stopped during '
-            '${cancelled.phase}, so no $title step was added.',
+            '${canceled.phase}, so no $title step was added.',
       );
     } on DarkroomSeamException catch (error) {
       final nextStep = darkroomMasterFailureNextStep(error.message, masterPath);
@@ -1359,7 +1359,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
     if (_undoJournal.isEmpty) return;
     final previous = _undoJournal.removeLast();
     _redoJournal.add(state.steps);
-    _commitJournalledSteps(previous);
+    _commitJournaledSteps(previous);
   }
 
   /// Re-apply the step list an [undo] set aside.
@@ -1367,10 +1367,10 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
     if (_redoJournal.isEmpty) return;
     final next = _redoJournal.removeLast();
     _undoJournal.add(state.steps);
-    _commitJournalledSteps(next);
+    _commitJournaledSteps(next);
   }
 
-  void _commitJournalledSteps(List<DarkroomStep> steps) {
+  void _commitJournaledSteps(List<DarkroomStep> steps) {
     // An undo is a deliberate step, never part of the gesture that preceded it.
     _lastEditKey = null;
     _lastEditAt = null;
@@ -1643,7 +1643,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       cancelRequested: false,
       clearRenderError: true,
       clearRenderFailure: true,
-      clearCancelledPhase: true,
+      clearCanceledPhase: true,
       omittedFromRender: List.unmodifiable(omitted),
     );
 
@@ -1706,7 +1706,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
           }),
         );
       }
-    } on DarkroomCancelledOutcome catch (cancelled) {
+    } on DarkroomCanceledOutcome catch (canceled) {
       if (!mounted || generation != _renderGeneration) return;
       // A stopped render is the operator's own instruction being obeyed, not a
       // failure: the previous picture stays up and the phase it stopped in is
@@ -1714,7 +1714,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       state = state.copyWith(
         rendering: false,
         cancelRequested: false,
-        cancelledPhase: cancelled.phase,
+        canceledPhase: canceled.phase,
         clearRenderFailure: true,
       );
     } on DarkroomSeamException catch (error) {

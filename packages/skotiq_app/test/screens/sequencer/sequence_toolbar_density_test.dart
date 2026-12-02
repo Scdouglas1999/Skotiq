@@ -1,4 +1,4 @@
-// The canvas bar's density control at its two inline tiers: the labelled
+// The canvas bar's density control at its two inline tiers: the labeled
 // SegmentedControl on a wide bar and the three glyph buttons on a medium one,
 // plus the persisted write a tap produces.
 import 'package:flutter/material.dart';
@@ -55,7 +55,7 @@ void main() {
       Builder(
         builder: (context) => SequenceToolbar(colors: SkotiqColors.of(context)),
       ),
-      // The glyph band is [inlineToggles, labelledToggles); its edges move
+      // The glyph band is [inlineToggles, labeledToggles); its edges move
       // with the platform's button extent (28 desktop / 48 touch floor), so
       // 1100 px is inside for both.
       size: const Size(1100, 800),

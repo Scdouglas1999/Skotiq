@@ -53,7 +53,7 @@ class _DarkroomPassPageState extends ConsumerState<DarkroomPassPage> {
       // The lanes run in the native integration, which stops at its next
       // sub; the drafts run in a Darkroom job, which stops at its next step.
       if (active == null || active.$1 != null) {
-        await ref.read(passRunCancellerProvider).cancel(widget.runId);
+        await ref.read(passRunCancelerProvider).cancel(widget.runId);
       }
       if (sessionId != null) {
         await ref.read(dawnAutopilotServiceProvider).cancelLivePassesForSession(
@@ -82,7 +82,7 @@ class _DarkroomPassPageState extends ConsumerState<DarkroomPassPage> {
         // next run of this night.
         unawaited(
           ref
-              .read(passRunCancellerProvider)
+              .read(passRunCancelerProvider)
               .clear(widget.runId)
               .catchError((Object _) => ''),
         );

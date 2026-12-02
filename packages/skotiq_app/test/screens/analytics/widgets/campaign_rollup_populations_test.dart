@@ -190,7 +190,7 @@ void main() {
     // and CampaignRollup.totalCapturedIntegrationSecs are BOTH accepted-only,
     // so calling either of them "captured" on a card whose session rows use
     // that word for all 40 rebuilds the contradiction the header tiles were
-    // relabelled to remove.
+    // relabeled to remove.
     await tester.pumpWidget(_dialog(_partlyRejectedRollup()));
     await tester.pump();
 

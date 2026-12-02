@@ -30,7 +30,7 @@ void main() {
       expect(op.id, raw['id']);
       expect(op.version, raw['version']);
       expect(op.stageWire, raw['stage']);
-      expect(op.stage, isNot(DarkroomOpStage.unmodelled), reason: op.id);
+      expect(op.stage, isNot(DarkroomOpStage.unmodeled), reason: op.id);
       expect(op.summary, raw['summary']);
       final params = (raw['params'] as List).cast<Map<String, dynamic>>();
       expect(op.params, hasLength(params.length), reason: op.id);

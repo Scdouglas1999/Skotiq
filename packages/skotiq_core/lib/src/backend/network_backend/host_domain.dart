@@ -195,7 +195,7 @@ abstract class _HostDomain {
 
   /// POST a post-session op, await its job, and return the result envelope.
   ///
-  /// Throws an [IoException] when the job ends `failed` / `cancelled` (the
+  /// Throws an [IoException] when the job ends `failed` / `canceled` (the
   /// host's structured error, if any, is folded into the message), or a
   /// [ValidationException] when the terminal job carries no result map (a
   /// server contract violation).

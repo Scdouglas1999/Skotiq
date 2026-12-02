@@ -1,7 +1,7 @@
 // The planetarium's clock never rewrites the Dashboard's.
 //
 // A simulated time that escapes its scope leaves the Dashboard header reading
-// 17:43 (Aug 14) labelled "Local" against a real 09:20 (Aug 13), LST 14:21:12
+// 17:43 (Aug 14) labeled "Local" against a real 09:20 (Aug 13), LST 14:21:12
 // against 05:52, "Dark in 3h 54m" against 12h 19m and a 6% moon against 1% —
 // with the app's status bar showing the true clock two inches away — after
 // stepping the planetarium transport ~20 h forward and returning. "Dark in" is

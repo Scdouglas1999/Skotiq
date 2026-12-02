@@ -121,7 +121,7 @@ MountCapabilities _caps({double? minPulse, double? maxPulse}) =>
       maxPulseGuideMs: maxPulse,
     );
 
-/// The input for the config field labelled [label].
+/// The input for the config field labeled [label].
 Finder _fieldFor(String label) => find.byKey(ValueKey(switch (label) {
       'Min pulse' => 'builtin-guider-min-pulse',
       'Max pulse' => 'builtin-guider-max-pulse',

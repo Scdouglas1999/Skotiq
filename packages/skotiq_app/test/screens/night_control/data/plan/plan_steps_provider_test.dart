@@ -191,7 +191,7 @@ void main() {
       progress: const SequenceProgress(
         state: SequenceExecutionState.running,
         nodeStatuses: {
-          'm74-l': NodeStatus.cancelled,
+          'm74-l': NodeStatus.canceled,
           'ngc891-ha': NodeStatus.skipped,
         },
       ),

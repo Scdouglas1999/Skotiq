@@ -14,7 +14,7 @@
 // completed D1 night (one `done` job, four autopilot recipes, four rendered
 // drafts, nine delivered files): the Dashboard, the status bar and this screen
 // mentioned none of it, and the morning notification's deep link is routed by
-// the phone alone. The only way to those drafts was an unlabelled icon in an
+// the phone alone. The only way to those drafts was an unlabeled icon in an
 // Analytics session dialog.
 
 import 'dart:io';
@@ -135,7 +135,7 @@ void main() {
     when(() => jobs.listForSession(1)).thenAnswer(
       (_) async => [
         _job(
-          DarkroomJobState.cancelled,
+          DarkroomJobState.canceled,
           errorText: 'Stopped on request during delivery; 12 files are still '
               'owed and the retry sweep resumes them.',
         ),

@@ -2,7 +2,7 @@
 //
 // With no sequence, `$SEQUENCE` resolves to the literal "Sequence". The target
 // name there would file sequencer frames under the plan's name and manual
-// frames of the same object under the object's name, in a folder labelled as a
+// frames of the same object under the object's name, in a folder labeled as a
 // sequence.
 
 import 'dart:async';

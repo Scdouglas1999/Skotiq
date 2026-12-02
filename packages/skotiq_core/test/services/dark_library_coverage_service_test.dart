@@ -37,7 +37,7 @@ void main() {
 
       // The unified defaults are ±0.5s / ±1.0°C: the sample sits inside that
       // exposure window (180.3) and outside a ±0.5°C temperature window
-      // (-9.2), so it only matches when both unified values are honoured.
+      // (-9.2), so it only matches when both unified values are honored.
       final report = service.evaluate(
         requirements: const [
           DarkFrameRequirement(

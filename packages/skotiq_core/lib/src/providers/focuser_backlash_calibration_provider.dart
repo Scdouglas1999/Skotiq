@@ -169,9 +169,9 @@ class FocuserBacklashCalibrationNotifier
   }
 
   void _applyProgress(FocuserBacklashProgressData progress) {
-    if (progress.phase == FocuserBacklashPhase.analysing) {
+    if (progress.phase == FocuserBacklashPhase.analyzing) {
       state = state.copyWith(
-        phase: FocuserBacklashPhase.analysing,
+        phase: FocuserBacklashPhase.analyzing,
         progress: _analysisProgress,
         status: 'Comparing the two scans',
       );
@@ -284,7 +284,7 @@ class FocuserBacklashCalibrationNotifier
 
   /// Whether [error] is the operator's own cancellation rather than a fault.
   ///
-  /// Native raises `SkotiqError::Cancelled`; over a network backend the
+  /// Native raises `SkotiqError::Canceled`; over a network backend the
   /// same stop arrives as text. Both say so in their text.
   static bool _isCancellation(Object error) => saysCanceled(error.toString());
 

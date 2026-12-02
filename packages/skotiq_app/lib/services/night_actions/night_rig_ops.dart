@@ -68,7 +68,7 @@ abstract interface class NightRigOps {
 
   /// Solves the last frame when it is at the current pointing, otherwise a
   /// fresh one, then syncs.
-  Future<SolveAndSyncResult> solveAndSync({bool Function()? cancelled});
+  Future<SolveAndSyncResult> solveAndSync({bool Function()? canceled});
 
   /// Solves the image at [path] with the mount's pointing as the hint.
   /// Syncs nothing.
@@ -164,7 +164,7 @@ class ServiceNightRigOps implements NightRigOps {
   Future<void> cancelAutofocus() => _devices.cancelAutofocus();
 
   @override
-  Future<SolveAndSyncResult> solveAndSync({bool Function()? cancelled}) {
+  Future<SolveAndSyncResult> solveAndSync({bool Function()? canceled}) {
     final mount = _ref.read(mountStateProvider);
     final lastFrame = frameAtCurrentPointing(
       frame: _ref.read(currentImageProvider),
@@ -201,7 +201,7 @@ class ServiceNightRigOps implements NightRigOps {
         hintDecDegrees: mount.dec,
       ),
       sync: mountCommands.sync,
-    ).run(lastFramePath: lastFrame, cancelled: cancelled);
+    ).run(lastFramePath: lastFrame, canceled: canceled);
   }
 
   @override

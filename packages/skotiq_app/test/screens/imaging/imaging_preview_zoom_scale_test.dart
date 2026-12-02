@@ -5,12 +5,12 @@
 // consumers read it as if it were screen-pixels-per-image-pixel:
 //
 //   * the toolbar printed `${zoomLevel * 100}%`, so a 4144 x 2822 frame shown
-//     inside a ~990 px viewport (23.8% actual) was labelled "100%";
+//     inside a ~990 px viewport (23.8% actual) was labeled "100%";
 //   * every overlay painter (stars, annotations, celestial grid, science and
 //     moving-object overlays) was handed the same raw `zoomLevel` together with
 //     `computeImageOffset`, whose `scaledSize = imageSize * zoomLevel` assumes
 //     native scale — so markers were spread over 4.2x the true footprint and
-//     only landed on their stars at the exact centre of the frame.
+//     only landed on their stars at the exact center of the frame.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';

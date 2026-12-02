@@ -165,7 +165,7 @@ void main() {
       expect(body['snoozeUntil'], endsWith('Z'));
     });
 
-    test('cancel acknowledgement clears the host snooze', () async {
+    test('cancel acknowledgment clears the host snooze', () async {
       await handlers.handleAcknowledgeUnsafe(
         Request(
           'POST',
@@ -178,10 +178,10 @@ void main() {
         WeatherSafetyStatus.snoozed,
       );
 
-      final response = await handlers.handleCancelAcknowledgement(
+      final response = await handlers.handleCancelAcknowledgment(
         Request(
           'POST',
-          Uri.parse('http://localhost/api/safety/cancel-acknowledgement'),
+          Uri.parse('http://localhost/api/safety/cancel-acknowledgment'),
         ),
       );
 
@@ -191,7 +191,7 @@ void main() {
         isNot(WeatherSafetyStatus.snoozed),
       );
       expect(
-        await db.settingsDao.getSetting('safety_last_acknowledgement'),
+        await db.settingsDao.getSetting('safety_last_acknowledgment'),
         isNull,
       );
     });

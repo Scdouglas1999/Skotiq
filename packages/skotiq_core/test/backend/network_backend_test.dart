@@ -274,7 +274,7 @@ void main() {
         await backend.discoverDevices(DeviceType.camera);
 
         final captured = fake.requestsFor('/api/devices/discover').single;
-        // Why: `package:http` normalises header names to lowercase on the
+        // Why: `package:http` normalizes header names to lowercase on the
         // wire, so we look up case-insensitively. The header *value* is
         // load-bearing — it carries the pairing token.
         final auth = _headerValue(captured.headers, 'Authorization');

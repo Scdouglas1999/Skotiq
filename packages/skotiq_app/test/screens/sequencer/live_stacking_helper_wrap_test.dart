@@ -1,4 +1,4 @@
-// The Live Stacking helper sentences wrap, not ellipsise: the sequencer
+// The Live Stacking helper sentences wrap, not ellipsize: the sequencer
 // properties panel is 260-440 px wide, and the second clause of each helper
 // names the alternative the operator is choosing between.
 
@@ -20,7 +20,7 @@ const _methodHelper =
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Live Stacking helper sentences wrap instead of ellipsising',
+  testWidgets('Live Stacking helper sentences wrap instead of ellipsizing',
       (tester) async {
     await pumpAppScreen(
       tester,

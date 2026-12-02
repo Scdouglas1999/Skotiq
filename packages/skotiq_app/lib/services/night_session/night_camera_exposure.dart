@@ -3,7 +3,7 @@
 // Every exposure the camera takes (a run's frames, a snapshot, a loop)
 // goes through the native camera path, which publishes ExposureStarted with
 // its length, ExposureProgress about five times a second, and
-// ExposureComplete, ExposureCancelled or ExposureFailed when it ends. The
+// ExposureComplete, ExposureCanceled or ExposureFailed when it ends. The
 // sequencer's own "ExposureStarted" is not this: the executor synthesizes it
 // after a frame has already finished, immediately followed by its
 // ExposureCompleted, so it never describes an exposure still running.
@@ -182,7 +182,7 @@ class NightCameraExposureNotifier extends StateNotifier<NightCameraExposure?> {
       case sk_events.ImagingEvent_ExposureComplete() ||
             sk_events.ImagingEvent_ExposureCompleted() ||
             sk_events.ImagingEvent_ExposureCompletedWithFrame() ||
-            sk_events.ImagingEvent_ExposureCancelled() ||
+            sk_events.ImagingEvent_ExposureCanceled() ||
             sk_events.ImagingEvent_ExposureFailed() ||
             sk_events.ImagingEvent_ExposureFailedOld():
         state = null;

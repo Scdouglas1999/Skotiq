@@ -220,7 +220,7 @@ class _FlipProgressSection extends ConsumerWidget {
       FlipExecutionState.retrying => 'nightScopeFlipRetrying',
       FlipExecutionState.completed => 'statusSequenceCompleted',
       FlipExecutionState.failed => 'statusSequenceFailed',
-      FlipExecutionState.aborted => 'nightPanelAfCancelled',
+      FlipExecutionState.aborted => 'nightPanelAfCanceled',
       FlipExecutionState.idle => throw StateError(
           'idle flip has no progress section',
         ),

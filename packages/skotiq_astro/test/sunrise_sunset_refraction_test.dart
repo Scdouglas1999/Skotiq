@@ -5,12 +5,12 @@
 // either side of them (astro dark 22:01, astro dawn 04:11) stay right to the
 // minute. The crossing searches evaluate APPARENT altitude, but the rise/set
 // target (-0.8333 deg = -34' refraction - 16' semi-diameter) is a GEOMETRIC
-// sun-centre altitude that already spends 34' on refraction, so applying ~34'
+// sun-center altitude that already spends 34' on refraction, so applying ~34'
 // twice invents 7.5 minutes of daylight per day. The twilight angles escape
 // because Sæmundsson refraction is suppressed below -2 deg.
 //
 // Ground truth below is an independent NOAA solar-position solve on a 30 s
-// grid with 50-step bisection against a geometric sun-centre altitude of
+// grid with 50-step bisection against a geometric sun-center altitude of
 // -0.8333 deg (script: scratchpad/sunsolve.py), which agrees with USNO/NOAA
 // published times for this site and date.
 

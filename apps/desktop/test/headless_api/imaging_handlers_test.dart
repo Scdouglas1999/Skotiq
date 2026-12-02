@@ -795,7 +795,7 @@ class _RecordingPlateSolverBackend extends DisconnectedBackend {
     verified.add(executablePath);
     return PlateSolverInfo(
       path: executablePath,
-      flavour: 'astap',
+      flavor: 'astap',
       versionLine: 'ASTAP',
     );
   }

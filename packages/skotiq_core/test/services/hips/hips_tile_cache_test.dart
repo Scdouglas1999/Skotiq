@@ -24,8 +24,8 @@ import 'package:skotiq_core/src/services/hips/hips_tile_cache.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// Builds a solid-colour [ui.Image] of the given size. Real decoded RGBA
-  /// images, produced the same way the framing golden synthesises its survey
+  /// Builds a solid-color [ui.Image] of the given size. Real decoded RGBA
+  /// images, produced the same way the framing golden synthesizes its survey
   /// image (PictureRecorder -> toImage), so byte-budget math is exercised
   /// against genuine `width * height` dimensions.
   Future<ui.Image> makeImage(

@@ -3,7 +3,7 @@
 // `AstronomyCalculations.moonIllumination` returns a PERCENT (0-100). A
 // moonPosition tuple that documents its third slot as a 0-1 fraction and clamps
 // it pins every real phase above 1% to exactly 1.0: the chart draws a solid
-// white disc labelled "MOON 100%" while the app's own Dashboard card says
+// white disc labeled "MOON 100%" while the app's own Dashboard card says
 // "Waning Gibbous 74% illuminated".
 //
 // This drives the REAL widget: the moon tuple is built by

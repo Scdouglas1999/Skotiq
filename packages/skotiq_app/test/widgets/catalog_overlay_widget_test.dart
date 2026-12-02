@@ -102,7 +102,7 @@ void main() {
   testWidgets(
     'renders one painted marker per catalog object in the FOV',
     (tester) async {
-      // Three objects all near the WCS centre so they project on-screen.
+      // Three objects all near the WCS center so they project on-screen.
       final source = _StubCatalogSource(
         dsos: [
           _dso(id: 'M81', raHours: 5.5, decDeg: -5.0, magnitude: 6.9),

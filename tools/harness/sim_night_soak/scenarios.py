@@ -46,14 +46,14 @@ SCENARIOS = {
         actions=[{"verb": "pause", "at_min": 8.0, "budget_s": 30},
                  {"verb": "resume", "at_min": 11.0, "budget_s": 30},
                  {"verb": "stop", "at_min": 22.0, "budget_s": 45}],
-        expect_terminal=["stopped", "cancelled", "idle"], expect_flip=False, minutes=30.0),
+        expect_terminal=["stopped", "canceled", "idle"], expect_flip=False, minutes=30.0),
     "guider_lost_resume_fails": scenario(
         about="PHD2 loses the star mid-exposure and accepts every resume without locking (09-14)",
         phd2_faults="lose_star_at=600,resume_fails",
         # Held (paused or recovering) for longer than the 5-minute recovery
         # ladder before the harness Stops it, so the give-up branch runs.
         stop_after_pause_s=420,
-        expect_terminal=["stopped", "cancelled", "failed", "idle"],
+        expect_terminal=["stopped", "canceled", "failed", "idle"],
         cause_keywords=["guid", "star"], expect_flip=False, minutes=30.0),
     "guider_lost_recovers": scenario(
         about="PHD2 loses the star once; re-acquisition works, the night continues",
@@ -66,12 +66,12 @@ SCENARIOS = {
     "phd2_connection_drop": scenario(
         about="PHD2's socket closes mid-night and refuses reconnects for two minutes",
         phd2_faults="drop_at=900", phd2_drop_secs=120, stop_after_pause_s=420,
-        expect_terminal=["completed", "stopped", "cancelled", "failed", "idle"],
+        expect_terminal=["completed", "stopped", "canceled", "failed", "idle"],
         cause_keywords=["guid", "phd2", "connect"], minutes=40.0),
     "filterwheel_stall": scenario(
         about="the wheel accepts a move and never arrives (jammed) partway through",
         sim_faults="filterwheel.set_position=every(25):stall", stop_after_pause_s=420,
-        expect_terminal=["failed", "stopped", "cancelled", "idle"],
+        expect_terminal=["failed", "stopped", "canceled", "idle"],
         cause_keywords=["filter", "wheel"], expect_flip=False, minutes=30.0),
     "camera_download_hang": scenario(
         about="one download in 40 hangs 30 s then errors (INDI BLOB timeout shape)",
@@ -89,7 +89,7 @@ SCENARIOS = {
         about="the camera drops off the bus: every download and command after ~150 fails notconnected",
         sim_faults="camera.download=after(150):notconnected,camera.command=after(300):notconnected",
         stop_after_pause_s=420,
-        expect_terminal=["failed", "stopped", "cancelled", "idle"],
+        expect_terminal=["failed", "stopped", "canceled", "idle"],
         cause_keywords=["camera", "connect", "disconnect"], expect_flip=False, minutes=40.0),
     # Camera and filter-wheel retries (default 3 each, Settings > Sequencer >
     # Device retries). Short nights: each is about one fault and its retry. A

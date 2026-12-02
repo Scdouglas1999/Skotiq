@@ -79,7 +79,7 @@ CREATE TABLE darkroom_jobs (
   finished_at INTEGER,
   payload_json TEXT,
   CHECK (kind IN ('dawn', 'manual', 'delivery', 'build', 'night_end')),
-  CHECK (state IN ('queued', 'running', 'cancelled', 'done', 'failed')),
+  CHECK (state IN ('queued', 'running', 'canceled', 'done', 'failed')),
   CHECK (progress >= 0.0 AND progress <= 1.0),
   CHECK (attempts >= 0)
 ) AS DarkroomJobRow;

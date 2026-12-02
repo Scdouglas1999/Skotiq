@@ -63,11 +63,11 @@ void main() {
 
   test('the analyzing frame carries only its type and phase', () {
     final progress = FocuserBacklashProgressData.tryParse(
-      jsonEncode({'type': 'focuser_backlash_progress', 'phase': 'analysing'}),
+      jsonEncode({'type': 'focuser_backlash_progress', 'phase': 'analyzing'}),
     );
 
     expect(progress, isNotNull);
-    expect(progress!.phase, FocuserBacklashPhase.analysing);
+    expect(progress!.phase, FocuserBacklashPhase.analyzing);
     expect(progress.point, 0);
     expect(progress.totalPoints, 0);
     expect(progress.position, isNull);

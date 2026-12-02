@@ -30,7 +30,7 @@ void main() {
         .subscribeLiveView(deviceId: 'camera-1')
         .listen((_) {}, onError: (Object _) {});
     final uri = await upgrade.future.timeout(const Duration(seconds: 5));
-    // The refused upgrade leaves nothing to wait for; cancelling it is not
+    // The refused upgrade leaves nothing to wait for; canceling it is not
     // awaited.
     unawaited(subscription.cancel());
     backend.dispose();

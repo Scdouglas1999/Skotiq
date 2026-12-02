@@ -1,7 +1,7 @@
 // Widget tests for the off-canvas ImagingPreviewToolbar.
 //
 // The toolbar is a slim strip ABOVE the live preview, not an on-image overlay
-// bar, and its overlay toggles live in a single labelled "Overlays" popover.
+// bar, and its overlay toggles live in a single labeled "Overlays" popover.
 //
 // These tests pin that the Overlays menu flips the real providers. They
 // exercise the catalog-overlay row because it toggles a plain StateProvider
@@ -119,7 +119,7 @@ void main() {
         reason:
             'The relocated, off-canvas preview toolbar must render once above '
             'the live preview.');
-    // The single labelled Overlays control replaces the six former icons.
+    // The single labeled Overlays control replaces the six former icons.
     expect(find.text('Overlays'), findsOneWidget,
         reason:
             'The six loose overlay icons collapsed into one labeled Overlays '
@@ -149,7 +149,7 @@ void main() {
     await tester.tap(find.text('Overlays'));
     await _drainAsyncFrames(tester);
 
-    // The popover lists labelled overlay rows; tap the Catalog overlay one.
+    // The popover lists labeled overlay rows; tap the Catalog overlay one.
     expect(find.text('Catalog overlay'), findsOneWidget,
         reason:
             'The Overlays popover must expose a labeled Catalog overlay row '
@@ -204,7 +204,7 @@ void main() {
     final paragraph =
         tester.renderObject<RenderParagraph>(find.text('Readouts'));
     expect(paragraph.didExceedMaxLines, isFalse,
-        reason: 'The control name must not be ellipsised either: a label '
+        reason: 'The control name must not be ellipsized either: a label '
             'squeezed to "Rea…" is just as unreadable as one broken in half.');
   });
 

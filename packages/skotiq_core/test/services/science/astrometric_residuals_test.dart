@@ -8,7 +8,7 @@ import 'package:skotiq_core/src/models/imaging/gnomonic_projection.dart';
 
 // The rig's NGC 891 frame (see test/fixtures/wcs/ngc891_l0001_solve.json):
 // Gaia DR3 stars, Skotiq's own detections, and ASTAP's solve with and without
-// SIP. Without SIP the linear solve is about 0.7" off at the centre and 5"
+// SIP. Without SIP the linear solve is about 0.7" off at the center and 5"
 // in the corners, a radial pattern from the corrector.
 void main() {
   final f =

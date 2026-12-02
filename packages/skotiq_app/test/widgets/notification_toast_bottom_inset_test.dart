@@ -1,13 +1,13 @@
 // The two toast surfaces must agree about what they may paint over.
 //
 // The contextual tour nudge declares a TransientBottomInset and the SnackBar
-// path honours it, so on Equipment the snackbar clears the nudge card entirely.
+// path honors it, so on Equipment the snackbar clears the nudge card entirely.
 // A NotificationToastOverlay with a hardcoded `bottom: 56` does not: on the
 // Dashboard the refusal raised by clicking the disabled Edit Dashboard paints a
 // card at y 565-641 straight over the nudge card at y 578-670, covering its
 // title and body.
 //
-// One declaration, two consumers, one behaviour: the overlay reads the same
+// One declaration, two consumers, one behavior: the overlay reads the same
 // notifier the snackbar helper reads.
 
 import 'package:flutter/material.dart';

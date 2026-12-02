@@ -125,7 +125,7 @@ void main() {
     });
 
     // With no rig to measure, the wizard used to quote its field
-    // INITIALISERS as fact ("Panel size: 1.00° × 0.67°") and plan the whole
+    // INITIALIZERS as fact ("Panel size: 1.00° × 0.67°") and plan the whole
     // mosaic from them, while the framing dialog on the same screen refused
     // to guess. It must now admit the panel size is unknown and refuse to
     // build until it is supplied.

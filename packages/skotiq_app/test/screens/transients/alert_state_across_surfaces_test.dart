@@ -119,7 +119,7 @@ void main() {
       await _pump(
         tester,
         // Anchored top-left: `_showDropdownMenu` derives the menu's right
-        // inset from the badge's own x, so a centred badge leaves the popup
+        // inset from the badge's own x, so a centered badge leaves the popup
         // almost no width.
         const Align(
           alignment: Alignment.topLeft,
@@ -145,7 +145,7 @@ void main() {
       await _pump(
         tester,
         // Anchored top-left: `_showDropdownMenu` derives the menu's right
-        // inset from the badge's own x, so a centred badge leaves the popup
+        // inset from the badge's own x, so a centered badge leaves the popup
         // almost no width.
         const Align(
           alignment: Alignment.topLeft,

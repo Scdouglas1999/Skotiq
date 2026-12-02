@@ -283,7 +283,7 @@ void main() {
                   ],
                 },
               ),
-              isCancelled: () => transport.delivered.isNotEmpty,
+              isCanceled: () => transport.delivered.isNotEmpty,
             );
 
         expect(transport.delivered, ['L.fits']);

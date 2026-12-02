@@ -8,7 +8,7 @@ import 'package:skotiq_core/database.dart';
 import 'recovered_database.dart';
 
 /// `imaging_sessions.total_exposures` / `total_integration_secs` are
-/// denormalised counters that SessionService accumulates in memory and flushes
+/// denormalized counters that SessionService accumulates in memory and flushes
 /// when the session ends. A session that never ends cleanly — a crash, a power
 /// cut — keeps zeros forever, even though every frame it captured is safely in
 /// `captured_images`. Analytics sums those counters, so the loss shows up as

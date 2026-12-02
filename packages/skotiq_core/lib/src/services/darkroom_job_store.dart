@@ -138,5 +138,5 @@ DarkroomJobState darkroomJobStateOf(DarkroomJobStage stage) => switch (stage) {
   DarkroomJobStage.awaitingReview => DarkroomJobState.queued,
   DarkroomJobStage.done => DarkroomJobState.done,
   DarkroomJobStage.failed => DarkroomJobState.failed,
-  DarkroomJobStage.stopped => DarkroomJobState.cancelled,
+  DarkroomJobStage.stopped => DarkroomJobState.canceled,
 };

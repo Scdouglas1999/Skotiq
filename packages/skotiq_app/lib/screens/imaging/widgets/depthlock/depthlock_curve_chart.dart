@@ -733,15 +733,15 @@ class DepthLockCurvePainter extends CustomPainter {
     final Offset unit = (b - a) / length;
     const double dash = 4;
     const double gap = 3;
-    double travelled = 0;
-    while (travelled < length) {
-      final double segment = math.min(dash, length - travelled);
+    double traveled = 0;
+    while (traveled < length) {
+      final double segment = math.min(dash, length - traveled);
       canvas.drawLine(
-        a + unit * travelled,
-        a + unit * (travelled + segment),
+        a + unit * traveled,
+        a + unit * (traveled + segment),
         paint,
       );
-      travelled += dash + gap;
+      traveled += dash + gap;
     }
   }
 

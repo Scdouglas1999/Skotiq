@@ -122,9 +122,9 @@ Future<HipsTileLayerPainter> _buildPainter(HipsTileCache cache) async {
 
 /// Renders the mosaic painter (over a dark backdrop standing in for the framing
 /// canvas's survey snapshot / starfield this layer composites over) to a
-/// [ui.Image] via a [ui.PictureRecorder]. This direct rasterisation path is used
+/// [ui.Image] via a [ui.PictureRecorder]. This direct rasterization path is used
 /// instead of a `RepaintBoundary` capture because the golden comparator can hang
-/// rasterising a `drawVertices` layer tree offscreen; a `Picture.toImage` of the
+/// rasterizing a `drawVertices` layer tree offscreen; a `Picture.toImage` of the
 /// same painter is deterministic and fast.
 Future<ui.Image> _renderMosaic(HipsTileLayerPainter painter) async {
   final recorder = ui.PictureRecorder();
@@ -186,7 +186,7 @@ void main() {
 
     // Lock the rendered mosaic as a golden via the direct ui.Image form (the
     // RepaintBoundary capture path can hang the comparator on a drawVertices
-    // layer; rasterising the painter to an image is deterministic).
+    // layer; rasterizing the painter to an image is deterministic).
     await expectLater(
       image,
       matchesGoldenFile('goldens/hips_tile_mosaic.png'),

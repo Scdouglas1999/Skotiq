@@ -1,7 +1,7 @@
 /// How a stopped run is told: that it stopped, and who stopped it.
 ///
 /// Every way a run is stopped ends it the same way: a sequencer `Error` of
-/// kind `cancelled`, a cancellation decision row, then `Stopped`. None of
+/// kind `canceled`, a cancellation decision row, then `Stopped`. None of
 /// those says who stopped it. Only the stop decision rows do, through their
 /// typed `stop` ([sequenceStopDecisionOf]), and a parking trigger's
 /// `TriggerFired` ([sequenceStopTriggerDecision]). Every surface that names a
@@ -13,7 +13,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
     show
         SequencerStop,
         SequencerStop_Autopilot,
-        SequencerStop_Cancelled,
+        SequencerStop_Canceled,
         SequencerStop_Operator,
         SequencerStop_System,
         SequencerNightEnd,
@@ -21,7 +21,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         SequencerTriggerAction;
 
 /// The notice the native executor sends with a canceled run's `Error`.
-const String kSequenceCancelledNotice = 'Sequence cancelled';
+const String kSequenceCanceledNotice = 'Sequence canceled';
 
 /// What a run the operator stopped shows instead of an error.
 const String kSequenceStoppedByRequestMessage = 'Stopped by request';
@@ -41,12 +41,13 @@ const String kSequenceStoppedMessage = 'Stopped';
 const String kStopClassificationLogTag = 'stop-classification';
 
 /// True when [message] is the cancellation notice, as a run's stored error
-/// text can carry it, rather than a fault.
+/// text can carry it, rather than a fault. Runs stored by 9.6 and older spell
+/// it `Sequence cancelled`.
 ///
 /// The match is exact: real faults contain the word too ("Temperature
-/// compensation cancelled", "slew canceled by the mount (limit switch)") and
+/// compensation canceled", "slew canceled by the mount (limit switch)") and
 /// must stay errors.
-bool isSequenceCancelledNotice(String message) {
+bool isSequenceCanceledNotice(String message) {
   final normalized = message.trim().toLowerCase();
   return normalized == 'sequence cancelled' ||
       normalized == 'sequence canceled';
@@ -56,13 +57,13 @@ bool isSequenceCancelledNotice(String message) {
 /// notice rather than a fault.
 ///
 /// A run records no stop notice any more: the executor's cancellation arrives
-/// as an `Error` of kind `cancelled`, which the run event handler turns into a
+/// as an `Error` of kind `canceled`, which the run event handler turns into a
 /// stop before anything is stored. Runs stored before that carry the notice
-/// as text, in the native spelling ([isSequenceCancelledNotice]) or in one of
+/// as text, in the native spelling ([isSequenceCanceledNotice]) or in one of
 /// the operator phrasings the report has always dropped. The match is exact
-/// for the same reason as [isSequenceCancelledNotice].
+/// for the same reason as [isSequenceCanceledNotice].
 bool isStoredRunStopNotice(String message) {
-  if (isSequenceCancelledNotice(message)) return true;
+  if (isSequenceCanceledNotice(message)) return true;
   final m = message.trim().toLowerCase();
   return m == 'stopped by user' ||
       m == 'stopped by the user' ||
@@ -130,7 +131,7 @@ class SequenceStopDecision {
 /// nobody: no stop, or the cancellation row every stop writes.
 SequenceStopDecision? sequenceStopDecisionOf(SequencerStop? stop) =>
     switch (stop) {
-      null || SequencerStop_Cancelled() => null,
+      null || SequencerStop_Canceled() => null,
       SequencerStop_Operator() => const SequenceStopDecision(
         SequenceStopAuthor.operatorPress,
       ),

@@ -14,7 +14,7 @@ import 'package:skotiq_core/services.dart';
 /// A Darkroom seam that answers the registry with one crop step.
 ///
 /// A draft whose only step is the crop never reaches a preview: nothing here
-/// retries a background fit or proves a colour balance, so the composition is
+/// retries a background fit or proves a color balance, so the composition is
 /// the identity rule and nothing else.
 class _CropOnlyDarkroom implements DarkroomSeam {
   _CropOnlyDarkroom({required this.masterPath, required this.rect});

@@ -488,7 +488,7 @@ void main() {
       expect(tooltip.message, _parkedReason,
           reason: 'a "Hold to slew E" tooltip over an inert arrow is a lie');
 
-      // The whole pad dims, not just the icon colour: textPrimary -> textMuted
+      // The whole pad dims, not just the icon color: textPrimary -> textMuted
       // is not readable as "disabled" on the dark theme.
       final veil = tester.widget<Opacity>(find.byKey(mountJogDisabledVeilKey));
       expect(veil.opacity, lessThan(1.0));

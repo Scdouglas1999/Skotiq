@@ -15,7 +15,7 @@ import 'handler_test_helpers.dart';
 /// (framing-offset slew, capture-loop auto-contribute, altitude baton tick).
 /// These exercise the endpoints end-to-end through the real provider graph; with no hub configured the service seam fails closed,
 /// which is exactly the contract an appliance relies on (no silent slew/claim
-/// without a hub). The deep coordination behaviour is covered by the hub +
+/// without a hub). The deep coordination behavior is covered by the hub +
 /// skotiq_core suites.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

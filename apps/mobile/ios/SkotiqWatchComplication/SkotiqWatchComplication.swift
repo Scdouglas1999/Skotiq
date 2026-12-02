@@ -40,8 +40,8 @@ private enum SkotiqWatchBrand {
 // MARK: - Job-state helpers
 
 private extension SkotiqWatchComplicationEntry {
-    /// Tint colour for the progress ring / status text. Recovery and
-    /// failure get warning / error colours so the operator's eye is
+    /// Tint color for the progress ring / status text. Recovery and
+    /// failure get warning / error colors so the operator's eye is
     /// drawn immediately.
     var stateTint: Color {
         switch jobState.lowercased() {
@@ -53,7 +53,7 @@ private extension SkotiqWatchComplicationEntry {
         }
     }
 
-    /// Tint colour for the weather badge. Unsafe weather is always
+    /// Tint color for the weather badge. Unsafe weather is always
     /// danger-red regardless of the imaging state — the operator needs
     /// to see that even while the rig is mid-exposure.
     var weatherTint: Color {
@@ -179,7 +179,7 @@ private struct InlineComplicationView: View {
 
     var body: some View {
         // accessoryInline renders a single line of plain text. The OS
-        // tints it; no colours / fonts apply. Build the densest legible
+        // tints it; no colors / fonts apply. Build the densest legible
         // shorthand we can: target · pct · weather.
         Text(inlineText)
     }

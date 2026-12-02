@@ -14,7 +14,7 @@
 // returns SQLITE_BUSY at once rather than risk a deadlock it cannot see out
 // of. That makes an in-process reader the sharpest possible test of the retry
 // (every attempt gets a real, instant SQLITE_BUSY) and a useless test of the
-// timeout. The timeout's own behaviour — waiting for a reader in ANOTHER
+// timeout. The timeout's own behavior — waiting for a reader in ANOTHER
 // process and then succeeding — is proven against the running daemon, which is
 // the only place that arrangement exists.
 

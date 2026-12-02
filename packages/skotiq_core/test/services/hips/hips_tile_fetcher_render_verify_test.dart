@@ -36,7 +36,7 @@ void main() {
       'golden)', () async {
     const tileSize = 96;
 
-    // A recognisable test pattern: four colored quadrants + a diagonal, so a
+    // A recognizable test pattern: four colored quadrants + a diagonal, so a
     // channel swap or transpose in the decode path would change the golden.
     final source = img.Image(width: tileSize, height: tileSize);
     for (var y = 0; y < tileSize; y++) {
@@ -94,7 +94,7 @@ void main() {
 
     // Spot-check that the decoded content matches the source quadrants — the
     // fetch+decode path preserves pixels, not just dimensions.
-    // Sample off the white diagonal (x != y) so the quadrant colours are read.
+    // Sample off the white diagonal (x != y) so the quadrant colors are read.
     final tl = roundTrip.getPixel(tileSize ~/ 4, tileSize ~/ 2 - 4);
     expect(tl.r, closeTo(220, 2));
     expect(tl.g, closeTo(40, 2));

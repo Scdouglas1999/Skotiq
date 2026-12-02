@@ -37,9 +37,7 @@ final Map<String, bridge.EventPayload> imagingEventRows = {
   'exposureFailedOld': const bridge.EventPayload.imaging(
     _I.exposureFailedOld(reason: 'timeout'),
   ),
-  'exposureCancelled': const bridge.EventPayload.imaging(
-    _I.exposureCancelled(),
-  ),
+  'exposureCanceled': const bridge.EventPayload.imaging(_I.exposureCanceled()),
   'downloadStarted': const bridge.EventPayload.imaging(_I.downloadStarted()),
   'downloadCompleted': const bridge.EventPayload.imaging(
     _I.downloadCompleted(),

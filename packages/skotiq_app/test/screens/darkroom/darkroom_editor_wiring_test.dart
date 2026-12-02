@@ -4,14 +4,14 @@
 // that a reader of the code cannot see:
 //
 //  * the registry's draft NOTES reach the screen, so a mono master's draft says
-//    the colour calibration was left out and why;
+//    the color calibration was left out and why;
 //  * a cascade delete that takes the open recipe lands on the MASTER, and the
 //    load failure blames nothing that is still on disk;
 //  * every step card offers a keyboard-reachable move up / move down beside the
 //    pointer-only drag handle;
 //  * a slider-ranged parameter carries a typed field, so a working region
 //    narrower than the track can resolve is reachable exactly;
-//  * parameter controls are labelled with the registry's display name;
+//  * parameter controls are labeled with the registry's display name;
 //  * an ENABLED export option publishes its rationale in its accessible name;
 //  * the branch bar and the start offer name the night's other masters;
 //  * Escape and Alt+Left leave, and a Back control says so;
@@ -132,7 +132,7 @@ class _ScriptedDarkroom implements DarkroomSeam {
 
   @override
   Future<Map<String, dynamic>> registry(Map<String, dynamic> args) async {
-    final catalogue = {
+    final catalog = {
       'schemaVersion': 1,
       'ops': [
         {
@@ -180,9 +180,9 @@ class _ScriptedDarkroom implements DarkroomSeam {
         },
       ],
     };
-    if (args['masterPath'] == null) return catalogue;
+    if (args['masterPath'] == null) return catalog;
     return {
-      ...catalogue,
+      ...catalog,
       'draft': {
         'recipe': {'steps': draftSteps},
         'notes': draftNotes,
@@ -490,7 +490,7 @@ void main() {
     await pump(tester, location: '/darkroom?master=$masterId');
     expect(find.text('Master · B has no recipe yet'), findsOneWidget);
     expect(find.text('No recipe yet'), findsOneWidget, reason: 'its list row');
-    // The offer does not promise colour on a master that has one channel.
+    // The offer does not promise color on a master that has one channel.
     expect(
       find.textContaining('no color calibration, because the fit needs three'),
       findsOneWidget,

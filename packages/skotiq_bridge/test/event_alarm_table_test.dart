@@ -60,7 +60,7 @@ const _runErrorAlarms = [
   'runHeld: error,critical',
   'stepFailed: error,critical',
   'standalone: error,critical',
-  'cancelled: critical',
+  'canceled: critical',
 ];
 
 void main() {

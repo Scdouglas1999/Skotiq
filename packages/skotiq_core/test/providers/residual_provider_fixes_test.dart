@@ -133,7 +133,7 @@ void main() {
       contains('Canceling'),
     );
 
-    notifier.onAutofocusCancelled();
+    notifier.onAutofocusCanceled();
     final state = container.read(autofocusOverlayProvider);
     expect(state.isRunning, isFalse);
     expect(state.hasError, isFalse);

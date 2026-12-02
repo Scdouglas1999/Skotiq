@@ -1170,7 +1170,7 @@ void main() {
     expect(seam.finishingCalls['deconvolvePreview'], isEmpty);
 
     // Knobs ON: background + star-reduction + deconvolution each fire once
-    // against the master FITS. Colour calibration stays skipped (no
+    // against the master FITS. Color calibration stays skipped (no
     // ColorCalibrationService wired), so its seam method is never called.
     final outcomes = await service.integrate(
       subs: subs,
@@ -1538,7 +1538,7 @@ void main() {
       outputFitsPathBuilder: (_) => '/out/master.fits',
     );
 
-    // The master persisted fine; WCS stays null so annotation/colour-cal skip.
+    // The master persisted fine; WCS stays null so annotation/color-cal skip.
     final master = await mastersDao.getById(outcomes.single.masterId);
     expect(master, isNotNull);
     expect(master!.hasWcs, isFalse);
@@ -1558,9 +1558,9 @@ void main() {
     expect(master!.hasWcs, isFalse);
   });
 
-  // Colour calibration (wired via MasterColorCalibrator)
+  // Color calibration (wired via MasterColorCalibrator)
 
-  /// A plate-solver returning a fixed CD-matrix WCS so the colour-calibration
+  /// A plate-solver returning a fixed CD-matrix WCS so the color-calibration
   /// gate has a master to project against.
   MasterPlateSolver fixedSolver() =>
       ({
@@ -1639,7 +1639,7 @@ void main() {
         mastersDao: mastersDao,
         calibrationLibrary: calibrationLibrary,
         seam: seam,
-        // No plate-solver -> no WCS -> the colour gate has nothing to project.
+        // No plate-solver -> no WCS -> the color gate has nothing to project.
         colorCalibrator:
             ({
               required String masterFits,

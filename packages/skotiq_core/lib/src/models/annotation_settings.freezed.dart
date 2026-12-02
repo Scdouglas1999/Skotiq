@@ -15,29 +15,22 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AnnotationSettings {
 
-/// Whether annotations are enabled
  bool get enabled;/// Magnitude cutoff for displayed objects (fainter = higher number)
  double get magnitudeCutoff;/// Minimum magnitude to display (brighter = lower number)
- double get minMagnitude;/// Object types to display
- Set<AnnotationObjectFilter> get visibleTypes;/// Whether to show object labels
- bool get showLabels;/// Whether to show magnitude values
- bool get showMagnitudes;/// Whether to fade annotations when mouse is not over image
+ double get minMagnitude; Set<AnnotationObjectFilter> get visibleTypes; bool get showLabels; bool get showMagnitudes;/// Whether to fade annotations when mouse is not over image
  bool get fadeWhenNotHovering;/// Opacity when mouse is hovering over image (0.0-1.0)
  double get hoverOpacity;/// Opacity when mouse is not hovering (0.0-1.0)
  double get idleOpacity;/// Duration of fade animation in milliseconds
- int get fadeAnimationMs;/// Whether to enable click-to-identify
- bool get clickToIdentify;/// Search radius for click-to-identify in arcseconds
- double get clickSearchRadiusArcsec;/// Whether to auto-annotate new captured images
- bool get autoAnnotate;/// Maximum number of objects to display
- int get maxObjectsToDisplay;/// Fractional padding around the catalog FOV bounding box. 0.05 = 5%
-/// padding. Increase if large DSOs whose centre is just off-frame are
+ int get fadeAnimationMs; bool get clickToIdentify;/// Search radius for click-to-identify in arcseconds
+ double get clickSearchRadiusArcsec; bool get autoAnnotate; int get maxObjectsToDisplay;/// Fractional padding around the catalog FOV bounding box. 0.05 = 5%
+/// padding. Increase if large DSOs whose center is just off-frame are
 /// getting clipped from the overlay; decrease to query faster on slow
 /// disks.
- double get catalogBboxPaddingFraction;/// Whether to show compass overlay (N/E arrows from plate solve rotation)
+ double get catalogBboxPaddingFraction;// Both overlays are off by default: nothing covers the frame unless the
+// operator turns it on.
+/// Whether to show compass overlay (N/E arrows from plate solve rotation)
  bool get compassEnabled;/// Whether to show scale bar overlay (angular size reference)
- bool get scaleBarEnabled;/// Grid overlay type (none, pixel, or celestial RA/Dec)
- GridType get gridType;/// Whether to show plate solve residual vectors overlay
- bool get showSolveResiduals;
+ bool get scaleBarEnabled; GridType get gridType; bool get showSolveResiduals;
 /// Create a copy of AnnotationSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -252,24 +245,19 @@ class _AnnotationSettings implements AnnotationSettings {
   const _AnnotationSettings({this.enabled = true, this.magnitudeCutoff = 15.0, this.minMagnitude = -5.0, final  Set<AnnotationObjectFilter> visibleTypes = const {AnnotationObjectFilter.galaxies, AnnotationObjectFilter.nebulae, AnnotationObjectFilter.starClusters, AnnotationObjectFilter.planetaryNebulae}, this.showLabels = true, this.showMagnitudes = false, this.fadeWhenNotHovering = true, this.hoverOpacity = 0.8, this.idleOpacity = 0.2, this.fadeAnimationMs = 400, this.clickToIdentify = true, this.clickSearchRadiusArcsec = 30.0, this.autoAnnotate = true, this.maxObjectsToDisplay = 500, this.catalogBboxPaddingFraction = 0.05, this.compassEnabled = false, this.scaleBarEnabled = false, this.gridType = GridType.none, this.showSolveResiduals = false}): _visibleTypes = visibleTypes;
   factory _AnnotationSettings.fromJson(Map<String, dynamic> json) => _$AnnotationSettingsFromJson(json);
 
-/// Whether annotations are enabled
 @override@JsonKey() final  bool enabled;
 /// Magnitude cutoff for displayed objects (fainter = higher number)
 @override@JsonKey() final  double magnitudeCutoff;
 /// Minimum magnitude to display (brighter = lower number)
 @override@JsonKey() final  double minMagnitude;
-/// Object types to display
  final  Set<AnnotationObjectFilter> _visibleTypes;
-/// Object types to display
 @override@JsonKey() Set<AnnotationObjectFilter> get visibleTypes {
   if (_visibleTypes is EqualUnmodifiableSetView) return _visibleTypes;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableSetView(_visibleTypes);
 }
 
-/// Whether to show object labels
 @override@JsonKey() final  bool showLabels;
-/// Whether to show magnitude values
 @override@JsonKey() final  bool showMagnitudes;
 /// Whether to fade annotations when mouse is not over image
 @override@JsonKey() final  bool fadeWhenNotHovering;
@@ -279,26 +267,23 @@ class _AnnotationSettings implements AnnotationSettings {
 @override@JsonKey() final  double idleOpacity;
 /// Duration of fade animation in milliseconds
 @override@JsonKey() final  int fadeAnimationMs;
-/// Whether to enable click-to-identify
 @override@JsonKey() final  bool clickToIdentify;
 /// Search radius for click-to-identify in arcseconds
 @override@JsonKey() final  double clickSearchRadiusArcsec;
-/// Whether to auto-annotate new captured images
 @override@JsonKey() final  bool autoAnnotate;
-/// Maximum number of objects to display
 @override@JsonKey() final  int maxObjectsToDisplay;
 /// Fractional padding around the catalog FOV bounding box. 0.05 = 5%
-/// padding. Increase if large DSOs whose centre is just off-frame are
+/// padding. Increase if large DSOs whose center is just off-frame are
 /// getting clipped from the overlay; decrease to query faster on slow
 /// disks.
 @override@JsonKey() final  double catalogBboxPaddingFraction;
+// Both overlays are off by default: nothing covers the frame unless the
+// operator turns it on.
 /// Whether to show compass overlay (N/E arrows from plate solve rotation)
 @override@JsonKey() final  bool compassEnabled;
 /// Whether to show scale bar overlay (angular size reference)
 @override@JsonKey() final  bool scaleBarEnabled;
-/// Grid overlay type (none, pixel, or celestial RA/Dec)
 @override@JsonKey() final  GridType gridType;
-/// Whether to show plate solve residual vectors overlay
 @override@JsonKey() final  bool showSolveResiduals;
 
 /// Create a copy of AnnotationSettings
@@ -390,9 +375,7 @@ mixin _$AnnotationMarkerStyle {
  int get planetaryNebulaColor;/// Color for star markers (white)
  int get starColor;/// Color for unknown/other markers (green)
  int get otherColor;/// Stroke width for marker outlines
- double get strokeWidth;/// Font size for labels
- double get labelFontSize;/// Whether to scale markers based on object size
- bool get scaleBySize;/// Minimum marker size in pixels
+ double get strokeWidth; double get labelFontSize; bool get scaleBySize;/// Minimum marker size in pixels
  double get minMarkerSize;/// Maximum marker size in pixels
  double get maxMarkerSize;
 /// Create a copy of AnnotationMarkerStyle
@@ -615,9 +598,7 @@ class _AnnotationMarkerStyle implements AnnotationMarkerStyle {
 @override@JsonKey() final  int otherColor;
 /// Stroke width for marker outlines
 @override@JsonKey() final  double strokeWidth;
-/// Font size for labels
 @override@JsonKey() final  double labelFontSize;
-/// Whether to scale markers based on object size
 @override@JsonKey() final  bool scaleBySize;
 /// Minimum marker size in pixels
 @override@JsonKey() final  double minMarkerSize;
@@ -989,8 +970,7 @@ mixin _$CustomAnnotation {
  double get x; double get y;/// For circles: radius in pixels. For arrows: end X.
  double? get x2;/// For arrows: end Y.
  double? get y2;/// For circles: radius in pixels.
- double? get radius;/// Label text
- String get label;/// Color as ARGB int
+ double? get radius; String get label;/// Color as ARGB int
  int get color;
 /// Create a copy of CustomAnnotation
 /// with the given fields replaced by the non-null parameter values.
@@ -1207,7 +1187,6 @@ class _CustomAnnotation implements CustomAnnotation {
 @override final  double? y2;
 /// For circles: radius in pixels.
 @override final  double? radius;
-/// Label text
 @override@JsonKey() final  String label;
 /// Color as ARGB int
 @override@JsonKey() final  int color;

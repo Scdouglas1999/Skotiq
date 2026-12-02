@@ -191,12 +191,12 @@ void main() {
       expect(date.month, 6);
       expect(date.day, 1);
 
-      final sessionLabelled = AtlasGrowthCurve.fromJson({
+      final sessionLabeled = AtlasGrowthCurve.fromJson({
         'points': [
           {'label': 'session-42', 'cumulativeSeconds': 100.0},
         ],
       });
-      expect(sessionLabelled.points.single.date, isNull);
+      expect(sessionLabeled.points.single.date, isNull);
     });
 
     test('a missing / empty points block decodes to the empty curve', () {

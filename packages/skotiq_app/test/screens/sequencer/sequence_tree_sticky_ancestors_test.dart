@@ -259,7 +259,7 @@ void main() {
 
     // And no anonymous tappable node either. Each pin is a tap-to-scroll
     // GestureDetector wrapped around the IgnorePointer'd row it stands for;
-    // left in the semantics tree those contribute one UNLABELLED tappable node
+    // left in the semantics tree those contribute one UNLABELED tappable node
     // per pin, ahead of every step in the tree — the row's own content is
     // already excluded, so there would be nothing to announce them by.
     final pinDetectors = find.descendant(

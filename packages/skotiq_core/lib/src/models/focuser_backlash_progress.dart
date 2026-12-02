@@ -12,17 +12,17 @@ enum FocuserBacklashPhase {
   idle,
   scanningFromBelow,
   scanningFromAbove,
-  analysing,
+  analyzing,
   complete,
   refused,
   failed;
 
-  /// Whether the run is still working. [analysing] counts: both scans are
+  /// Whether the run is still working. [analyzing] counts: both scans are
   /// done but the focuser has not been released and no answer exists yet.
   bool get isActive =>
       this == scanningFromBelow ||
       this == scanningFromAbove ||
-      this == analysing;
+      this == analyzing;
 }
 
 /// One progress frame from a running calibration.
@@ -40,18 +40,18 @@ class FocuserBacklashProgressData {
 
   final FocuserBacklashPhase phase;
 
-  /// 1-based index within the current scan, 0 on the `analysing` frame which
+  /// 1-based index within the current scan, 0 on the `analyzing` frame which
   /// carries no point at all.
   final int point;
   final int totalPoints;
 
-  /// Null on the `analysing` frame.
+  /// Null on the `analyzing` frame.
   final int? position;
   final double? hfr;
   final int? starCount;
 
   /// The range both scans sample, so a chart can fix its axis before the
-  /// points arrive. Null on the `analysing` frame.
+  /// points arrive. Null on the `analyzing` frame.
   final FocusRange? scanRange;
 
   /// Every point of the CURRENT scan so far. A phase change starts this over.
@@ -66,16 +66,16 @@ class FocuserBacklashProgressData {
     final phase = switch (json['phase']) {
       'from_below' => FocuserBacklashPhase.scanningFromBelow,
       'from_above' => FocuserBacklashPhase.scanningFromAbove,
-      'analysing' => FocuserBacklashPhase.analysing,
+      'analyzing' => FocuserBacklashPhase.analyzing,
       _ => null,
     };
     if (phase == null) return null;
 
     // The analyzing frame carries only its type and phase: both scans are in,
     // nothing is being exposed, and there is no point to report.
-    if (phase == FocuserBacklashPhase.analysing) {
+    if (phase == FocuserBacklashPhase.analyzing) {
       return const FocuserBacklashProgressData(
-        phase: FocuserBacklashPhase.analysing,
+        phase: FocuserBacklashPhase.analyzing,
         point: 0,
         totalPoints: 0,
         position: null,

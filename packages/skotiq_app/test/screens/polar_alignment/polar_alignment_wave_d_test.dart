@@ -5,7 +5,7 @@
 //    and the footer read "Slewing to point 2..." — the mount is moving to point
 //    2, so the headline is the one that is wrong;
 //  * a completed run whose bullseye prints "No measurement yet" and puts the
-//    marker back at dead centre, while the row directly beneath it reads
+//    marker back at dead center, while the row directly beneath it reads
 //    Azimuth 3.2" · Altitude 0.6" · Total 3.2";
 //  * that same card showing a green "Alignment Complete — Final error: 3.2""
 //    beside a red "Worse" chip, with Before and After both rendering 3.2": a

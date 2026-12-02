@@ -58,7 +58,7 @@ void main() {
   });
 
   test('queryFailed stays the default so unclassified causes are not '
-      'mislabelled as a missing folder', () {
+      'mislabeled as a missing folder', () {
     const e = DiskSpaceException('/somewhere', 'subprocess exited 1');
     expect(e.kind, DiskSpaceFailureKind.queryFailed);
   });

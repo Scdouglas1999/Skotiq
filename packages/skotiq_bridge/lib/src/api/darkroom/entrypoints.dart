@@ -54,7 +54,7 @@ Future<String> apiDarkroomValidate({
 /// measurement written in, which a draft stores so every later render replays it.
 ///
 /// A canceled render returns `Err` carrying the JSON encoding of the canceled
-/// outcome (`{"kind":"cancelled", …}`) and no pixels — a partial render is never
+/// outcome (`{"kind":"canceled", …}`) and no pixels — a partial render is never
 /// returned as a picture.
 Future<DarkroomPreview> apiDarkroomRenderPreview({
   required String recipeJson,
@@ -118,7 +118,7 @@ Future<String> apiDarkroomRegistry({required String argsJson}) => RustLib
 ///
 /// The render ids here are the Darkroom's own; a post-session run id is
 /// canceled through `api_post_session_cancel`. Both report the same
-/// `{"kind":"cancelled", …}` shape from the call they stop.
+/// `{"kind":"canceled", …}` shape from the call they stop.
 Future<String> apiDarkroomCancel({required String argsJson}) => RustLib
     .instance
     .api

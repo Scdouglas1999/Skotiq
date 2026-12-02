@@ -75,18 +75,18 @@ class MasterAnnotationService {
     }
 
     final projection = GnomonicProjection(wcs);
-    final centre = projection.imageCentre;
+    final center = projection.imageCenter;
     final radiusDeg = wcs.coneSearchRadiusDegrees;
     final pixelScaleArcsec = wcs.pixelScaleArcsec;
 
     final dsos = await _safeDsoSearch(
-      ra: centre.raDegrees,
-      dec: centre.decDegrees,
+      ra: center.raDegrees,
+      dec: center.decDegrees,
       radiusDegrees: radiusDeg,
       maxMagnitude: maxMagnitude,
     );
     final stars = await _safeStarSearch(
-      CelestialCoordinate(ra: centre.raDegrees / 15.0, dec: centre.decDegrees),
+      CelestialCoordinate(ra: center.raDegrees / 15.0, dec: center.decDegrees),
       radiusDeg,
       maxMagnitude: maxMagnitude,
     );

@@ -93,12 +93,12 @@ Future<HarnessHandle> _pump(
       ),
       mountHomeWatcherFactoryProvider.overrideWithValue(({
         required readStatus,
-        isCancelled,
+        isCanceled,
       }) {
         final clock = _FakeStopwatch();
         return MountHomeWatcher(
           readStatus: readStatus,
-          isCancelled: isCancelled,
+          isCanceled: isCanceled,
           delay: (d) async => clock.now += d,
           stopwatch: () => clock,
         );
@@ -255,6 +255,6 @@ void main() {
     release.complete();
     final result = await home;
     expect(result.isSuccess, isFalse);
-    expect(result.message, MountHomeWatcher.cancelledMessage);
+    expect(result.message, MountHomeWatcher.canceledMessage);
   });
 }

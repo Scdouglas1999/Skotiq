@@ -14,7 +14,7 @@ import 'package:path/path.dart' as p;
 
 import '../models/update_manifest.dart';
 import 'android_installer.dart';
-import 'update_downloader.dart' show DownloadCancelledException;
+import 'update_downloader.dart' show DownloadCanceledException;
 import 'update_service.dart';
 
 /// The GitHub project shipped builds read releases from.
@@ -45,7 +45,7 @@ enum UpdateLifecycleState {
 
   /// Cancellation was requested, but the underlying future is still
   /// unwinding. A second update operation must not start in this window.
-  cancelling,
+  canceling,
 
   /// A verified update is staged and ready to apply.
   staged,
@@ -58,9 +58,12 @@ enum UpdateLifecycleState {
 }
 
 /// Wire-friendly name for [UpdateLifecycleState], used by both the JSON
-/// response builder and the event payload.
+/// response builder and the event payload. The update status route is read
+/// across versions, and 9.6 and older read [UpdateLifecycleState.canceling]
+/// as `cancelling`, so the wire keeps that spelling.
 extension UpdateLifecycleStateX on UpdateLifecycleState {
-  String get wireName => name;
+  String get wireName =>
+      this == UpdateLifecycleState.canceling ? 'cancelling' : name;
 }
 
 /// Snapshot exposed via `GET /api/system/update/status`. Immutable — the
@@ -861,8 +864,7 @@ class UpdateController {
       // whatever its text says, and bytes that failed verification always are.
       final badBytes = e is UpdateException && e.isVerificationFailure;
       final stoppedByOperator =
-          e is DownloadCancelledException ||
-          (gen != _opGeneration && !badBytes);
+          e is DownloadCanceledException || (gen != _opGeneration && !badBytes);
       if (stoppedByOperator) {
         final manifest = _lastManifest;
         _updateStatus(
@@ -1101,7 +1103,7 @@ class UpdateController {
     final manifest = wasDownloading ? _lastManifest : null;
     _updateStatus(
       UpdateControllerStatus(
-        state: UpdateLifecycleState.cancelling,
+        state: UpdateLifecycleState.canceling,
         availableVersion: manifest?.version,
         availableBuildNumber: manifest?.buildNumber,
         requiresManualUpgrade: _lastOfferRequiresManualUpgrade,
@@ -1280,7 +1282,7 @@ class UpdateController {
   }
 
   void _settleCancellation() {
-    if (_status.state != UpdateLifecycleState.cancelling) return;
+    if (_status.state != UpdateLifecycleState.canceling) return;
     final manifest = _lastManifest;
     _updateStatus(
       UpdateControllerStatus(

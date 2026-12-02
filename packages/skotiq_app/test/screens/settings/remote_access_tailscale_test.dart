@@ -1,7 +1,7 @@
 // Widget tests for the Tailscale reachability panel inside
 // [RemoteAccessSettings].
 //
-// What these lock in (the behaviour contract a senior reviewer would want
+// What these lock in (the behavior contract a senior reviewer would want
 // pinned, because each is a way the feature can silently regress into either
 // a broken UX or — worse — advertising a host the phone can't reach):
 //
@@ -86,7 +86,7 @@ class _StubPairingNotifier extends PairingNotifier {
 /// is a `StateNotifierProvider<WebServerStateNotifier, …>` and the panel reads
 /// `.notifier` with that concrete type for its Re-check call.
 ///
-/// Two production behaviours are neutralised so the panel sees a deterministic
+/// Two production behaviors are neutralized so the panel sees a deterministic
 /// state instead of the host machine's real interfaces:
 ///   * the base constructor kicks off an async interface scan
 ///     (`_resolveLocalIp`) that would overwrite `localIp` / `tailscaleIp`. We

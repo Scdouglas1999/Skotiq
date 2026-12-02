@@ -51,7 +51,7 @@ class _CountingDelivery extends DeliveryService {
 
   @override
   Future<DeliveryRunReport> sweepDueRetries({
-    DeliveryCancellation? isCancelled,
+    DeliveryCancellation? isCanceled,
   }) async {
     sweeps++;
     final held = gate;

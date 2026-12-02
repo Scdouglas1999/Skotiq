@@ -40,8 +40,7 @@ sealed class ImagingEvent with _$ImagingEvent {
   }) = ImagingEvent_ExposureCompletedWithFrame;
   const factory ImagingEvent.exposureFailed({required String error}) =
       ImagingEvent_ExposureFailed;
-  const factory ImagingEvent.exposureCancelled() =
-      ImagingEvent_ExposureCancelled;
+  const factory ImagingEvent.exposureCanceled() = ImagingEvent_ExposureCanceled;
   const factory ImagingEvent.downloadStarted() = ImagingEvent_DownloadStarted;
   const factory ImagingEvent.downloadCompleted() =
       ImagingEvent_DownloadCompleted;

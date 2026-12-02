@@ -1,11 +1,11 @@
-// One transient type, one name and one severity colour, on every surface.
+// One transient type, one name and one severity color, on every surface.
 //
 // `TransientType` was rendered by four independent switch statements — the
 // Observing Alerts card, the suggestions panel tile, that same file's settings
 // dialog, and the status-bar alert dropdown — and they disagreed. A gamma-ray
 // burst was a 'Gamma-Ray Burst' on two screens and a 'GRB Afterglow' on a
-// third; a variable star was drawn in the success colour on one screen, the
-// warning colour on another and the accent colour on a third. Same detection,
+// third; a variable star was drawn in the success color on one screen, the
+// warning color on another and the accent color on a third. Same detection,
 // different name and different urgency depending on where you looked.
 
 import 'package:flutter/material.dart';

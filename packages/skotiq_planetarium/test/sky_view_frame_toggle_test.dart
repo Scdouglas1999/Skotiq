@@ -1,11 +1,11 @@
 // Switching the sky view between the equatorial and horizontal frames is a
 // change of GRID, not of target.
 //
-// With the chart centred on M57 at a 2.0 deg imaging field, one click on the
-// command bar's Alt/Az toggle otherwise recentres it on RA 4h42m52s /
+// With the chart centered on M57 at a 2.0 deg imaging field, one click on the
+// command bar's Alt/Az toggle otherwise recenters it on RA 4h42m52s /
 // Dec +39d59' — hour angle 0 at declination = the 40 deg site latitude, i.e.
 // the zenith. Flipping only SkyViewState.viewMode leaves the two frames on
-// their independent centres, and the horizontal one still holds the
+// their independent centers, and the horizontal one still holds the
 // (az 0, alt 90) the last reset left there.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +50,7 @@ void main() {
 
     // The CAMERA transform, not objectAltAz: the renderer projects catalog
     // J2000 positions with this same unprecessed transform, so precessing the
-    // view centre would slide the frame ~22 arcmin off the stars it draws.
+    // view center would slide the frame ~22 arcmin off the stars it draws.
     final expected = AstronomyCalculations.equatorialToHorizontal(
       raDeg: _m57Ra * 15,
       decDeg: _m57Dec,

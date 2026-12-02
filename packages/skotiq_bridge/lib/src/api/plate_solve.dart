@@ -241,7 +241,7 @@ class PlateSolverInfo {
   final String path;
 
   /// `"ASTAP"`, `"Astrometry.net"`, or `"Unknown"`.
-  final String flavour;
+  final String flavor;
 
   /// First non-empty line of the binary's `--help` output, useful for
   /// surfacing the build version in the settings UI.
@@ -249,12 +249,12 @@ class PlateSolverInfo {
 
   const PlateSolverInfo({
     required this.path,
-    required this.flavour,
+    required this.flavor,
     required this.versionLine,
   });
 
   @override
-  int get hashCode => path.hashCode ^ flavour.hashCode ^ versionLine.hashCode;
+  int get hashCode => path.hashCode ^ flavor.hashCode ^ versionLine.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -262,6 +262,6 @@ class PlateSolverInfo {
       other is PlateSolverInfo &&
           runtimeType == other.runtimeType &&
           path == other.path &&
-          flavour == other.flavour &&
+          flavor == other.flavor &&
           versionLine == other.versionLine;
 }

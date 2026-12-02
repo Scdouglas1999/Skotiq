@@ -177,9 +177,9 @@ class ColorCalibrationService {
 
   /// Cone-search the catalog over the master's field.
   Future<List<Star>> _coneSearchForField(SolvedWcs wcs) {
-    final centre = GnomonicProjection(wcs).imageCentre;
+    final center = GnomonicProjection(wcs).imageCenter;
     return _starSearch(
-      CelestialCoordinate(ra: centre.raDegrees / 15.0, dec: centre.decDegrees),
+      CelestialCoordinate(ra: center.raDegrees / 15.0, dec: center.decDegrees),
       wcs.coneSearchRadiusDegrees,
     );
   }

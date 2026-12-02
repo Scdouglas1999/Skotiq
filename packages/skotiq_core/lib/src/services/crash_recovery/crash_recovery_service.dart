@@ -209,7 +209,7 @@ class CrashRecoveryService {
     for (final job in await _jobs.listByState(DarkroomJobState.queued)) {
       final id = job.id;
       if (id == null || job.kind != DarkroomJobKind.delivery) continue;
-      await _jobs.markCancelled(
+      await _jobs.markCanceled(
         id,
         reason:
             'The previous process exited before this delivery started; it is '

@@ -10,7 +10,7 @@
 //  * blink keeps both panes mounted, so a swap is a buffer change and not a
 //    remount with a blank frame in the middle of it;
 //  * the export sheet shows the engine's raster refusal as readable text, not
-//    just a greyed chip, and one switch turns it into a choice;
+//    just a grayed chip, and one switch turns it into a choice;
 //  * a FITS export names its `.skrecipe` sidecar on the wire rather than hoping
 //    the engine derives one;
 //  * what those controls publish to assistive tech — the refusal's reason, the
@@ -677,7 +677,7 @@ void main() {
   testWidgets('a second variant is suggested a name the first does not wear', (
     tester,
   ) async {
-    // Accepting the suggestion twice made two chips labelled "Draft variant",
+    // Accepting the suggestion twice made two chips labeled "Draft variant",
     // two identical rows in the compare picker, and a refusal that named the
     // same recipe twice — nothing on the bar could tell them apart.
     final root = await seedRecipe([_step('background_extract')]);
@@ -715,7 +715,7 @@ void main() {
   ) async {
     // The picker's options were label text inside a hairline outline, in a
     // dialog whose only element painted as a control was Cancel: a click at the
-    // row's visual centre of gravity did nothing unless it landed on the text.
+    // row's visual center of gravity did nothing unless it landed on the text.
     final root = await seedRecipe([_step('background_extract')]);
     await recipes.branchFrom(
       parentRecipeId: root,
@@ -829,7 +829,7 @@ void main() {
     expect(find.text('Delete "Draft"?'), findsOneWidget);
 
     // The corner of the window, which is barrier and nothing else — the dialog
-    // is 480 wide and centred.
+    // is 480 wide and centered.
     await tester.tapAt(const Offset(12, 12));
     await settle(tester);
 
@@ -1236,10 +1236,10 @@ void main() {
 
     final held = Completer<void>();
     darkroom.holdExport = held;
-    darkroom.exportFailure = const DarkroomCancelledOutcome(
+    darkroom.exportFailure = const DarkroomCanceledOutcome(
       id: 'darkroom-export',
       phase: 'render',
-      payload: {'kind': 'cancelled'},
+      payload: {'kind': 'canceled'},
     );
     await tester.tap(find.text('Export'));
     await tester.pump();
@@ -1479,7 +1479,7 @@ void main() {
     // so JPEG can be selected; switching the stage back to the linear master
     // takes them away again and leaves JPEG selected. `_stageBlocked` is null
     // for that state — the STAGE is fine — so the button fell through to its
-    // plain, unlabelled form: greyed, and announcing the bare word "Export"
+    // plain, unlabeled form: grayed, and announcing the bare word "Export"
     // over a bridge that publishes a node's name and nothing else.
     final handle = tester.ensureSemantics();
     final root = await seedRecipe([
@@ -1539,7 +1539,7 @@ void main() {
   // Driving the release build through AT-SPI turned up four things the widget
   // tree above could not see: the refused format chips announced no reason for
   // their refusal, Escape did nothing at all, the sheet stayed a 640-wide
-  // centred card on a 430-wide phone, and hold-to-compare published a button
+  // centered card on a 430-wide phone, and hold-to-compare published a button
   // with no enabled state and no action — reported as `[DISABLED]`, unusable
   // from a keyboard or from assistive tech.
   // ---------------------------------------------------------------------
@@ -2204,7 +2204,7 @@ void main() {
     fail('no semantics node carries "$text"');
   }
 
-  SemanticsData? nodeLabelled(WidgetTester tester, String label) {
+  SemanticsData? nodeLabeled(WidgetTester tester, String label) {
     for (final node in traversal(tester)) {
       final data = node.getSemanticsData();
       if (data.label == label) return data;
@@ -2231,11 +2231,11 @@ void main() {
     // Close dialog", with the explanation and the branch button nested inside
     // it: the title was readable only as part of a control's name, and the one
     // control that closes the dialog had no node of its own to activate.
-    final close = nodeLabelled(tester, 'Close dialog');
+    final close = nodeLabeled(tester, 'Close dialog');
     expect(close, isNotNull);
     expect(close!.flagsCollection.isButton, isTrue);
 
-    final title = nodeLabelled(tester, 'Compare with');
+    final title = nodeLabeled(tester, 'Compare with');
     expect(title, isNotNull, reason: 'the title has to read as text');
     expect(title!.flagsCollection.isButton, isFalse);
 
@@ -2439,7 +2439,7 @@ void main() {
     await tester.tap(find.text('Compare with…'));
     await settle(tester);
 
-    final option = nodeLabelled(tester, 'Warmer');
+    final option = nodeLabeled(tester, 'Warmer');
     expect(option, isNotNull);
     expect(option!.flagsCollection.isButton, isTrue);
     expect(

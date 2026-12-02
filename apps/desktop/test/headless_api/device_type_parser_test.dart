@@ -5,7 +5,7 @@ import 'package:skotiq_desktop/headless_api/utils/device_type_parser.dart';
 /// Found on live hardware, not by reading code: `GET /api/devices?deviceType=switch`
 /// returned `{"devices":[]}` against a rig with three PegasusAstro switches, two
 /// JustAHub switches and the simulated one. Asking for `switch_` returned all
-/// six. The wire vocabulary had a Dart artefact in it — `DeviceType.switch_` is
+/// six. The wire vocabulary had a Dart artifact in it — `DeviceType.switch_` is
 /// spelled that way only because `switch` is a reserved word — and no client
 /// would ever guess it.
 void main() {

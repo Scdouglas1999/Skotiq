@@ -167,7 +167,7 @@ void main() {
       try {
         final tDao = upgraded.transientDetectionsDao;
 
-        // A dismissed artefact on tile 11, a confirmed discovery on tile 22,
+        // A dismissed artifact on tile 11, a confirmed discovery on tile 22,
         // and an unreviewed candidate on tile 33.
         await tDao.insertDetection(
           _detection(tileId: 11, dismissed: true, reviewed: true),
@@ -192,7 +192,7 @@ void main() {
           reason: 'empty cover set suppresses nothing',
         );
 
-        // confirmedDetections = reviewed && !dismissed (the dismissed artefact
+        // confirmedDetections = reviewed && !dismissed (the dismissed artifact
         // must NOT leak in).
         final confirmed = await tDao.confirmedDetections();
         expect(confirmed, hasLength(1));

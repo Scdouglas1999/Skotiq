@@ -195,7 +195,7 @@ void main() {
         con: '',
       );
 
-      // Magnitude and the cross-catalogue ids are optional: a star with an
+      // Magnitude and the cross-catalog ids are optional: a star with an
       // unreadable magnitude is still a star at a known place.
       final star = _parseHygLinePublic(line);
       expect(star, isNotNull);

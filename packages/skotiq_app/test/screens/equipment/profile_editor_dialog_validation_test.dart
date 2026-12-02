@@ -42,7 +42,7 @@ Finder get _saveButton =>
 /// in `decoration.suffixText` (it was a sibling `Text` in the well's Row, and
 /// is now a `decoration.suffix` widget), so a `suffixText` predicate matched
 /// nothing and `enterText` threw `Bad state: No element`.
-Finder _millimetreFieldWithHint(String hint) => find.descendant(
+Finder _millimeterFieldWithHint(String hint) => find.descendant(
       of: find.byWidgetPredicate(
         (widget) =>
             widget is SkotiqTextField &&
@@ -52,8 +52,8 @@ Finder _millimetreFieldWithHint(String hint) => find.descendant(
       matching: find.byType(TextField),
     );
 
-Finder get _focalLengthField => _millimetreFieldWithHint('e.g., 550');
-Finder get _apertureField => _millimetreFieldWithHint('e.g., 100');
+Finder get _focalLengthField => _millimeterFieldWithHint('e.g., 550');
+Finder get _apertureField => _millimeterFieldWithHint('e.g., 100');
 
 /// A scan that clears the list, then lands one rotator, as a real one does.
 class _ScanLandsRotator extends UnifiedDiscoveryNotifier {

@@ -1955,7 +1955,7 @@ void main() {
     // operator follows the app's own empty-state prompt.
     //
     // Driven through the real engine rather than a scoring helper, because the
-    // behaviour lives in the wiring between the editor and the admission gate.
+    // behavior lives in the wiring between the editor and the admission gate.
     test('an unfiltered goal on a wheel-less rig still dispatches', () async {
       final sink = _RecordingSink();
       final now = DateTime.utc(2026, 5, 11, 4, 0);

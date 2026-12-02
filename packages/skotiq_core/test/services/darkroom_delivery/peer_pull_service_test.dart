@@ -13,7 +13,7 @@ import 'package:skotiq_core/src/services/darkroom_delivery/resumable_artifact_do
 import 'package:skotiq_remote_protocol/wire.dart' show computeServerFingerprint;
 import 'package:path/path.dart' as p;
 
-/// A rig that answers manifest, artifact and acknowledgement requests out of
+/// A rig that answers manifest, artifact and acknowledgment requests out of
 /// an in-memory publication.
 class _FakeRig implements ArtifactHttpClient {
   _FakeRig({

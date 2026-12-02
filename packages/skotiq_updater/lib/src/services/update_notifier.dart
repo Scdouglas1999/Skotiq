@@ -148,7 +148,7 @@ class UpdateNotifier extends StateNotifier<UpdateState> {
         skipped ? UpdateStatus.upToDate : UpdateStatus.available,
       UpdateLifecycleState.checking => UpdateStatus.checking,
       UpdateLifecycleState.downloading ||
-      UpdateLifecycleState.cancelling => UpdateStatus.downloading,
+      UpdateLifecycleState.canceling => UpdateStatus.downloading,
       UpdateLifecycleState.verifying => UpdateStatus.verifying,
       UpdateLifecycleState.staged => UpdateStatus.staged,
       UpdateLifecycleState.installing => UpdateStatus.applying,

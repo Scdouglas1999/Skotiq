@@ -12,10 +12,10 @@
 //
 // EQUATORIAL — a star atlas. It paints NO ground fill, and its background must
 // not depend on which way the view is pointed. The ground fill is a horizontal
-// screen band whose Y comes from the view centre's altitude, which only
+// screen band whose Y comes from the view center's altitude, which only
 // describes the horizon where screen-up is altitude; drawn in this frame it has
 // three completely different whole-screen regimes (no fill / a gradient band /
-// the entire canvas flooded with opaque ground once the centre drops below the
+// the entire canvas flooded with opaque ground once the center drops below the
 // horizon), so panning or rotating flips the sky between a night-sky gradient
 // and flat brown-black. Composing a session around a target that has not risen
 // yet is a first-class use of this frame, so the chart also has to stay legible
@@ -97,7 +97,7 @@ SkyViewState _equatorialPose({
 }
 
 /// Fraction of pixels in the bottom quarter of the raster that are the dark
-/// ground colour (the ground plane paints over the sky gradient).
+/// ground color (the ground plane paints over the sky gradient).
 Future<double> _groundFraction(SkyViewState viewState) async {
   final bytes = await _raster(viewState);
   final width = _canvasSize.width.toInt();
@@ -169,7 +169,7 @@ void main() {
 
     test('the background does not change with view direction', () async {
       // Sampled where no chart content can land: the four corners and the
-      // canvas centre are all background in an empty catalogue.
+      // canvas center are all background in an empty catalog.
       const probes = [
         Offset(3, 3),
         Offset(236, 3),

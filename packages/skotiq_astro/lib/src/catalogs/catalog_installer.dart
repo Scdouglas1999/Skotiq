@@ -282,7 +282,7 @@ class CatalogInstaller {
   /// a failed or abandoned download leaves an existing install intact.
   ///
   /// [tier] selects the GLADE+ depth and is ignored for the other catalogs.
-  /// Throws [CatalogCancelled] when [isCancelled] fires, otherwise the last
+  /// Throws [CatalogCanceled] when [isCanceled] fires, otherwise the last
   /// candidate's error. Either way a terminal [DownloadProgress] and
   /// [CatalogEvent] have been published first.
   Future<CatalogInstallResult> install(
@@ -290,7 +290,7 @@ class CatalogInstaller {
     AnnotationPackage tier = AnnotationPackage.standard,
     String? jobId,
     void Function(DownloadProgress)? onProgress,
-    Future<bool> Function()? isCancelled,
+    Future<bool> Function()? isCanceled,
   }) async {
     if (!isInitialized) {
       throw StateError('CatalogManager not initialized');
@@ -355,7 +355,7 @@ class CatalogInstaller {
             tempFile: tempFile,
             jobId: jobId,
             report: report,
-            isCancelled: isCancelled,
+            isCanceled: isCanceled,
           );
           usedUrl = url;
           _log(
@@ -363,7 +363,7 @@ class CatalogInstaller {
             '${i == 0 ? 'primary' : 'fallback'} candidate $url',
           );
           break;
-        } on CatalogCancelled {
+        } on CatalogCanceled {
           rethrow;
         } catch (e) {
           lastError = e;
@@ -415,17 +415,17 @@ class CatalogInstaller {
       );
       report(DownloadProgress.complete(catalog, bytesReceived));
       return result;
-    } on CatalogCancelled {
+    } on CatalogCanceled {
       _log('Download of ${catalog.displayName} canceled');
       _events.add(
         CatalogEvent.downloadFailed(
           jobId: jobId,
           name: catalog.name,
-          error: 'cancelled',
-          phase: 'cancelled',
+          error: 'canceled',
+          phase: 'canceled',
         ),
       );
-      report(DownloadProgress.cancelled(catalog));
+      report(DownloadProgress.canceled(catalog));
       rethrow;
     } catch (e, stackTrace) {
       _catalogManagerLog.severe(
@@ -457,7 +457,7 @@ class CatalogInstaller {
     required File tempFile,
     required String? jobId,
     required void Function(DownloadProgress) report,
-    required Future<bool> Function()? isCancelled,
+    required Future<bool> Function()? isCanceled,
   }) async {
     final client = httpClientFactory();
     try {
@@ -468,7 +468,7 @@ class CatalogInstaller {
         tempFile: tempFile,
         jobId: jobId,
         report: report,
-        isCancelled: isCancelled,
+        isCanceled: isCanceled,
       );
     } on http.ClientException catch (e) {
       throw _unreachable(url, e);
@@ -498,14 +498,14 @@ class CatalogInstaller {
     required File tempFile,
     required String? jobId,
     required void Function(DownloadProgress) report,
-    required Future<bool> Function()? isCancelled,
+    required Future<bool> Function()? isCanceled,
   }) async {
     final response = await sendCatalogRequest(
       client,
       http.Request('GET', Uri.parse(url)),
       timeout: connectTimeout,
       cancelPollInterval: cancelPollInterval,
-      isCancelled: isCancelled,
+      isCanceled: isCanceled,
     );
     if (response.statusCode != 200) {
       throw CatalogDownloadException(
@@ -558,7 +558,7 @@ class CatalogInstaller {
       response.stream,
       idleTimeout: streamIdleTimeout,
       cancelPollInterval: cancelPollInterval,
-      isCancelled: isCancelled,
+      isCanceled: isCanceled,
     );
 
     // Decided per URL: every HYG candidate ends in `.gz`, OpenNGC's do not.

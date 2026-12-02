@@ -86,7 +86,7 @@ void main() {
 
   test('a non-matching id does not mark', () async {
     // Matching is over the object's OWN designations (id, name, Messier number,
-    // NGC/IC). Cross-catalogue aliasing (M42 <-> NGC1976) is resolved on the
+    // NGC/IC). Cross-catalog aliasing (M42 <-> NGC1976) is resolved on the
     // sequence side, by the provider that builds the id set, not here.
     expect(await cyanPixelCount({'M31'}), 0);
     expect(await cyanPixelCount({'M42'}), 0);

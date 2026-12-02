@@ -1,7 +1,7 @@
 // All-zero score weights are not a readability preference: AdaptiveSwapService
 // .compose returns null at `weightTotal <= 0`, the driver pushes that null to
 // the executor, and every swap decision becomes ConditionsUnknown — so the page
-// must reject the all-zero config rather than describe it as a renormalisation.
+// must reject the all-zero config rather than describe it as a renormalization.
 
 import 'dart:convert';
 

@@ -103,7 +103,7 @@ void main() {
         userFacingError(ArgumentError.value(-1, 'port', 'must be positive')),
         contains('port'),
       );
-      // An unrecognised error type is passed through verbatim rather than
+      // An unrecognized error type is passed through verbatim rather than
       // reduced to something lossy.
       expect(
           userFacingError(_OpaqueFailure()), 'host unreachable after 3 tries');

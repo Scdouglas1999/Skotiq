@@ -324,7 +324,7 @@ mixin _$PlateSolveData {
 // which [rotation] cannot; null on solves that reported none.
  double? get cd1_1; double? get cd1_2; double? get cd2_1; double? get cd2_2;// SIP distortion block in the `solved_sip` encoding (sip_terms.dart).
  String? get sip;// The 0-based pixel the solution is referenced at; null for the image
-// centre, where every solver references its solve.
+// center, where every solver references its solve.
  double? get referenceX; double? get referenceY;
 /// Create a copy of PlateSolveData
 /// with the given fields replaced by the non-null parameter values.
@@ -559,7 +559,7 @@ class _PlateSolveData implements PlateSolveData {
 // SIP distortion block in the `solved_sip` encoding (sip_terms.dart).
 @override final  String? sip;
 // The 0-based pixel the solution is referenced at; null for the image
-// centre, where every solver references its solve.
+// center, where every solver references its solve.
 @override final  double? referenceX;
 @override final  double? referenceY;
 

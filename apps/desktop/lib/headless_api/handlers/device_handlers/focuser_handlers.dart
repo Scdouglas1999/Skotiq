@@ -193,14 +193,14 @@ extension FocuserDeviceHandlers on DeviceHandlers {
         final workFuture = backend.autofocusStart(autofocusRequest);
         final result = await Future.any<dynamic>([
           workFuture,
-          cancellation.whenCancelled.then((_) => _CancelledMarker.instance),
+          cancellation.whenCanceled.then((_) => _CanceledMarker.instance),
         ]);
-        if (result is _CancelledMarker) {
+        if (result is _CanceledMarker) {
           await backend.autofocusCancel();
           // `autofocusCancel` only requests cancellation. The native sweep
           // still has to halt the motor and command its return position, so
           // keep the job running until the original work future actually
-          // settles. A terminal JobCancelled event before that point would
+          // settles. A terminal JobCanceled event before that point would
           // let clients start another sweep on moving hardware.
           try {
             await workFuture;
@@ -214,7 +214,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
               source: 'DeviceHandlers',
             );
           }
-          throw const JobCancelledException(
+          throw const JobCanceledException(
             'Autofocus cancellation requested by client',
           );
         }
@@ -282,9 +282,9 @@ extension FocuserDeviceHandlers on DeviceHandlers {
         );
         final result = await Future.any<dynamic>([
           workFuture,
-          cancellation.whenCancelled.then((_) => _CancelledMarker.instance),
+          cancellation.whenCanceled.then((_) => _CanceledMarker.instance),
         ]);
-        if (result is _CancelledMarker) {
+        if (result is _CanceledMarker) {
           await backend.focuserBacklashCalibrationCancel();
           // Canceling only asks. The routine still has to halt the motor
           // and drive the focuser back to where the operator left it, so the
@@ -299,7 +299,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
               source: 'DeviceHandlers',
             );
           }
-          throw const JobCancelledException(
+          throw const JobCanceledException(
             'Backlash calibration cancellation requested by client',
           );
         }

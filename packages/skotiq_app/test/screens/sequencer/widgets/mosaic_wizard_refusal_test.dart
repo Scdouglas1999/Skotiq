@@ -130,7 +130,7 @@ void main() {
   testWidgets('BOTH typed dimensions unblock the primary action',
       (tester) async {
     // BOTH dimensions, deliberately. One typed number leaves the height at the
-    // 60x40 field initialiser, so the wizard would plan (and offer to persist) a
+    // 60x40 field initializer, so the wizard would plan (and offer to persist) a
     // grid from a dimension nobody supplied. A half-known panel size is still
     // unknown.
     await _pumpWizard(tester);

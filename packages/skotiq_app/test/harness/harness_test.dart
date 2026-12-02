@@ -127,7 +127,7 @@ void main() {
     );
 
     // Inserting a row and reading it back proves the schema is
-    // materialised. We use the drift-generated companion directly so the
+    // materialized. We use the drift-generated companion directly so the
     // smoke test stays inside skotiq_app and doesn't depend on the
     // helpers that live in skotiq_core/test.
     final dao = handle.container.read(equipmentProfilesDaoProvider);

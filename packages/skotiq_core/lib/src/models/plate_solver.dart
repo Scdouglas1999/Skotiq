@@ -88,7 +88,7 @@ class PlateSolverInfo {
   final String path;
 
   /// `"ASTAP"`, `"Astrometry.net"`, or `"Unknown"`.
-  final String flavour;
+  final String flavor;
 
   /// First non-empty line of the solver's `--help` output. Surfaced
   /// verbatim in the settings UI so users can confirm the expected build.
@@ -96,7 +96,7 @@ class PlateSolverInfo {
 
   const PlateSolverInfo({
     required this.path,
-    required this.flavour,
+    required this.flavor,
     required this.versionLine,
   });
 }
