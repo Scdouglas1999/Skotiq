@@ -49,7 +49,9 @@ case "$step" in
       ldconfig)
         # The bridge dynamically links libraw (-lraw); ship it in the bundle
         # (executable rpath = $ORIGIN/lib) so the release is self-contained.
-        LIBRAW_PATH="$(ldconfig -p | awk '/libraw\.so/ {print $NF; exit}')"
+        # awk reads the whole listing: stopping at the first match would kill
+        # ldconfig with SIGPIPE and fail the step under pipefail.
+        LIBRAW_PATH="$(ldconfig -p | awk '/libraw\.so/ && !found {print $NF; found = 1}')"
         if [ -z "${LIBRAW_PATH:-}" ] || [ ! -e "$LIBRAW_PATH" ]; then
           echo "libraw shared object not found via ldconfig" >&2
           exit 1
