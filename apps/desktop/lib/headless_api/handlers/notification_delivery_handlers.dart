@@ -85,12 +85,13 @@ class NotificationDeliveryHandlers implements RouteSource {
   ) async {
     final kind = _kindOf(rawKind);
     _logInfo('[API] POST /api/settings/notification-transports/$rawKind');
-    final payload = await readJsonObject(request);
-    final configJson = requireObject(payload, 'config');
-    final secretsJson = payload['secrets'] ?? const <String, dynamic>{};
-    if (secretsJson is! Map<String, dynamic>) {
-      throw BadRequestError(field: 'secrets', expected: 'object');
-    }
+    final NotificationTransportUpdate(
+      config: configJson,
+      secrets: secretsJson,
+    ) = await readBody(
+      request,
+      NotificationTransportUpdate.fromBody,
+    );
     final notifier = _notifier(kind);
     final storage = notifier.storage;
     final secrets = <String, String>{};

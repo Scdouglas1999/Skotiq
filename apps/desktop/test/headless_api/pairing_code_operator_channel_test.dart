@@ -21,6 +21,8 @@ import 'package:skotiq_remote_protocol/host.dart';
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_core/utils.dart';
 
+import 'handler_test_helpers.dart';
+
 void main() {
   group('pairing code operator channel', () {
     late Directory tempDir;
@@ -139,6 +141,49 @@ void main() {
         expect(remotelyReadableLogText(), contains(kPairingCodeFileName));
       },
     );
+
+    test('a refused verify body names the field it refuses', () async {
+      final cases = <(Object, Object?)>[
+        ({'deviceId': 3}, badField('code', 'string')),
+        (
+          {'code': 'x' * 33},
+          badField(
+            'code',
+            'string',
+            message: 'Value exceeds maximum length of 32',
+          ),
+        ),
+        ({'code': 'c', 'deviceId': 3}, badField('deviceId', 'string')),
+        (
+          {'code': 'c', 'deviceName': 'x' * 129},
+          badField(
+            'deviceName',
+            'string',
+            message: 'Value exceeds maximum length of 128',
+          ),
+        ),
+        ({'code': 'c', 'deviceType': 3}, badField('deviceType', 'string')),
+        (
+          {'code': 'c', 'requestedScope': 3},
+          badField('requestedScope', 'string'),
+        ),
+      ];
+      for (final (body, answer) in cases) {
+        expect(
+          await refusalOf(
+            handlers.handlePairingVerify(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/pairing/verify'),
+                body: jsonEncode(body),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
 
     test('a spent code is removed from disk on successful verify', () async {
       await start();

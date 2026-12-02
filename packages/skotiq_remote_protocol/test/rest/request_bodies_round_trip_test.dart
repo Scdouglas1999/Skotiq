@@ -1431,4 +1431,64 @@ void main() {
       );
     }
   });
+
+  test('report, key, transport, pairing, science and first-light bodies', () {
+    expectRoundTrip(
+      const RuntimeReportRequest(
+        channel: 'centeringResult',
+        origin: 'linux',
+        value: {'a': 1},
+      ).toJson(),
+      RuntimeReportRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const TnsApiKeyUpdate(apiKey: 'k').toJson(),
+      TnsApiKeyUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const NotificationTransportUpdate(
+        config: {'host': 'h'},
+        secrets: {'password': 'p'},
+      ).toJson(),
+      NotificationTransportUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PairingVerifyRequest(
+        code: 'ABC',
+        client: PairingClientFields(
+          deviceId: 'd',
+          deviceName: 'n',
+          deviceType: 'mobile',
+          requestedScope: 'view',
+        ),
+      ).toJson(),
+      PairingVerifyRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PairingClientFields(deviceId: 'd').toJson(),
+      PairingClientFields.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ScienceBundleRequest(
+        spatialVersions: {
+          'psfTiles': {'1': 'v'},
+        },
+      ).toJson(),
+      ScienceBundleRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FirstLightAavsoExportRequest(
+        magZeroPoint: 21.5,
+        standardBand: 'V',
+      ).toJson(),
+      FirstLightAavsoExportRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
 }

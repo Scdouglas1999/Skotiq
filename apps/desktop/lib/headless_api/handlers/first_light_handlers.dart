@@ -114,9 +114,8 @@ class FirstLightHandlers implements RouteSource {
     if (detection == null) {
       return jsonNotFound('No transient detection with id $detectionId');
     }
-    final payload = await readJsonObject(request);
-    final magZeroPoint = (payload['magZeroPoint'] as num?)?.toDouble();
-    final standardBand = optionalString(payload, 'standardBand');
+    final FirstLightAavsoExportRequest(:magZeroPoint, :standardBand) =
+        await readBody(request, FirstLightAavsoExportRequest.fromBody);
 
     final settings = await container.read(scienceSettingsProvider.future);
     final reports = TransientReportService();

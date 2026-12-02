@@ -74,11 +74,12 @@ class ScienceHandlers implements RouteSource {
     final database = container.read(databaseProvider);
     final scienceDao = database.scienceDao;
 
-    final payload = request.method == 'POST'
-        ? await readJsonObject(request)
+    final known = request.method == 'POST'
+        ? (await readBody(
+            request,
+            ScienceBundleRequest.fromBody,
+          )).spatialVersions
         : <String, dynamic>{};
-    final known =
-        optionalObject(payload, 'spatialVersions') ?? <String, dynamic>{};
     final snapshot = await scienceDao.transaction(() async {
       final versions = <String, Map<String, String>>{};
       final changed = <String, Set<int?>?>{};
@@ -514,21 +515,10 @@ class ScienceHandlers implements RouteSource {
     String sessionId,
   ) async {
     final sid = requirePathInt(sessionId, 'sessionId');
-    final payload = await readJsonObject(request);
-    final PeriodFinding? period;
-    try {
-      period = switch (payload['period']) {
-        null => null,
-        final Map<String, dynamic> json => PeriodFinding.fromJson(json),
-        _ => throw const FormatException('period must be an object'),
-      };
-    } on FormatException catch (e) {
-      throw BadRequestError(
-        field: 'period',
-        expected: 'a period finding',
-        message: e.message,
-      );
-    }
+    final ScienceReportRequest(:period) = await readBody(
+      request,
+      ScienceReportRequest.fromBody,
+    );
     final markdown = await container
         .read(scienceReportExporterProvider)
         .buildMarkdown(sid, period: period);

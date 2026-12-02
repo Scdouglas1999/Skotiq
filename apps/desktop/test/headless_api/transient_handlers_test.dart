@@ -47,6 +47,31 @@ void main() {
       await database.close();
     });
 
+    test('a refused TNS key body names the key field', () async {
+      final cases = <(Object, Object?)>[
+        ({}, badField('apiKey', 'string')),
+        (
+          {'apiKey': '   '},
+          badField('apiKey', 'a non-empty key', error: 'Invalid request'),
+        ),
+      ];
+      for (final (body, answer) in cases) {
+        expect(
+          await refusalOf(
+            handlers.handleStoreTnsApiKey(
+              Request(
+                'PUT',
+                Uri.parse('http://localhost/api/transients/tns-key'),
+                body: jsonEncode(body),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('get settings returns JSON defaults', () async {
       final response = await translateHandlerErrors(
         handlers.handleGetSettings(

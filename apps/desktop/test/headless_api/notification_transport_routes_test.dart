@@ -17,6 +17,8 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show ApiScope;
 import 'package:skotiq_desktop/headless_api_server.dart';
 
+import 'handler_test_helpers.dart';
+
 class _MockProfileSettingsBackend extends Mock
     implements ProfileSettingsBackend {}
 
@@ -273,6 +275,34 @@ void main() {
     );
     expect(badKind, HttpStatus.badRequest);
     expect(await secrets.read(SecretField.emailPassword), _password);
+  });
+
+  test('a refused transport body names the field it refuses', () async {
+    Future<Map<String, Object?>> refusal(Map<String, Object?> body) async {
+      final (status, json, _) = await call(
+        'admin-token',
+        'POST',
+        '$transports/email',
+        body,
+      );
+      return {
+        'status': status,
+        'body': {...json}..remove('requestId'),
+      };
+    }
+
+    expect(await refusal({'secrets': 3}), badField('config', 'object'));
+    expect(
+      await refusal({'config': <String, Object?>{}, 'secrets': 3}),
+      badField('secrets', 'object'),
+    );
+    expect(
+      await refusal({
+        'config': <String, Object?>{},
+        'secrets': {SecretField.emailPassword: 3},
+      }),
+      badField('secrets.${SecretField.emailPassword}', 'string'),
+    );
   });
 
   test('a test send reports what the host transport answered', () async {
