@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_desktop/launch_arguments.dart' show LaunchVariable;
 
 /// The one allowed-roots rule for host paths a client names: the folders a
 /// linked client may browse, validate and write under.
@@ -207,7 +208,9 @@ class AllowedRoots {
   }
 
   List<_ConfiguredRoot> _parseBrowseRootsEnv(Map<String, String> environment) {
-    final raw = environment['SKOTIQ_BROWSE_ROOTS']?.trim();
+    final raw = LaunchVariable.browseRoots
+        .environmentValue(environment)
+        ?.trim();
     if (raw == null || raw.isEmpty) return const [];
 
     return raw

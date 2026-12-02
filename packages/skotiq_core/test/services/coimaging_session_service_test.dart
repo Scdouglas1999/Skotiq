@@ -422,6 +422,30 @@ void main() {
     },
   );
 
+  test('a target already at this rig\'s tile is not offset again', () async {
+    await sessionsDao.upsertMembership(
+      hubKey,
+      's1',
+      targetRaDeg: 148.9,
+      targetDecDeg: 60.0,
+      framingOffsetIndex: 3,
+      framingOffsetRaArcsec: 90.0,
+      framingOffsetDecArcsec: 36.0,
+      active: true,
+    );
+    final service = serviceWith(throwingMock());
+    final once = await service.framedTarget(
+      raHours: 148.9 / 15.0,
+      decDeg: 60.0,
+    );
+    expect(once!.raHours * 15.0, closeTo(148.9 + 0.05, 1e-9));
+    expect(once.decDeg, closeTo(60.01, 1e-9));
+    expect(
+      await service.framedTarget(raHours: once.raHours, decDeg: once.decDeg),
+      isNull,
+    );
+  });
+
   test('framingOffsetFor returns null when not an active member', () async {
     expect(await serviceWith(throwingMock()).framingOffsetFor('nope'), isNull);
   });

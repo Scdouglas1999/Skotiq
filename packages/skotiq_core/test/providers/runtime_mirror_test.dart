@@ -618,7 +618,7 @@ void main() {
       final client = await roundTrip((host) {
         host.read(runRecordProvider.notifier)
           ..setLifecycle(SequenceExecutionState.running)
-          ..beginStep('exp-l', 'TakeExposure', FrameType.dark)
+          ..beginStep('exp-l', 'TakeExposure', 'TakeExposure', FrameType.dark)
           ..updateNodeStructuredProgress('exp-l', 66, reading)
           ..updateNodeStructuredProgress('exp-l', 66, hold);
       }, 'sequenceRun');

@@ -219,6 +219,7 @@ class NotificationRouter {
     NotificationCategory category,
     Map<String, String> contextValues, {
     EventSeverity severity = EventSeverity.info,
+    String? sourceEvent,
   }) {
     final rule = _ruleFor(category);
     final ruled =
@@ -244,7 +245,12 @@ class NotificationRouter {
       return;
     }
 
-    final message = _render(category, rule, contextValues);
+    final message = _render(
+      category,
+      rule,
+      contextValues,
+      sourceEvent: sourceEvent,
+    );
     final eligible = _willing(configured, message);
     if (eligible.isEmpty) return;
 
@@ -293,8 +299,9 @@ class NotificationRouter {
   NotificationMessage _render(
     NotificationCategory category,
     NotificationRoutingRule rule,
-    Map<String, String> values,
-  ) {
+    Map<String, String> values, {
+    String? sourceEvent,
+  }) {
     final ctx = NotificationContext(values);
     final defaults = NotificationPresentation.of(category);
     return NotificationMessage(
@@ -309,6 +316,7 @@ class NotificationRouter {
         ctx,
         clock: _now,
       ),
+      sourceEvent: sourceEvent,
     );
   }
 
@@ -584,6 +592,7 @@ class NotificationRouter {
           classified.category,
           _buildContext(event, classified.context),
           severity: classified.severity,
+          sourceEvent: event.identity,
         );
       }
       return;
@@ -593,6 +602,7 @@ class NotificationRouter {
         guideStar.category,
         guideStar.context,
         severity: guideStar.severity,
+        sourceEvent: event.identity,
       );
       return;
     }
@@ -669,7 +679,12 @@ class NotificationRouter {
     final classified = NotificationEventClassifier.classify(event);
     if (classified == null) return;
     final context = _buildContext(event, classified.context);
-    route(classified.category, context, severity: classified.severity);
+    route(
+      classified.category,
+      context,
+      severity: classified.severity,
+      sourceEvent: event.identity,
+    );
   }
 
   Map<String, String> _buildContext(

@@ -22,6 +22,7 @@
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -199,6 +200,48 @@ void main() {
       reason: 'the dialog printed "No Sequence" from a null here',
     );
   });
+
+  test(
+    'a resumed run continues the session its checkpoint filed frames in',
+    () async {
+      final profileId = await EquipmentProfilesDao(
+        db,
+      ).createProfile(EquipmentProfilesCompanion.insert(name: 'Backyard Rig'));
+      final interrupted = await sessionsDao.createSession(
+        ImagingSessionsCompanion.insert(
+          startTime: DateTime.now(),
+          name: const Value('M31 LRGB'),
+          status: Value(SessionStatus.interrupted.token),
+          totalExposures: const Value(4),
+        ),
+      );
+      when(() => backend.getCheckpointInfo()).thenAnswer(
+        (_) async => CheckpointInfo(
+          sequenceName: 'M31 LRGB',
+          timestamp: DateTime.now(),
+          completedExposures: 4,
+          completedIntegrationSecs: 720.0,
+          canResume: true,
+          ageSeconds: 30,
+          imagingSessionId: interrupted,
+        ),
+      );
+
+      final sequenceRowId = await SequencesDao(
+        db,
+      ).createSequence(SequencesCompanion.insert(name: 'M31 LRGB'));
+      final c = buildContainer(profileId: profileId);
+      c
+          .read(currentSequenceProvider.notifier)
+          .loadSequence(_builderSequence(sequenceRowId));
+      await c.read(sequenceExecutorProvider).resumeFromCheckpoint();
+
+      final active = await sessionsDao.getActiveSessions();
+      expect(active.map((s) => s.id), [interrupted]);
+      expect(c.read(sessionStateProvider).dbSessionId, interrupted);
+      expect(c.read(sessionStateProvider).targetName, 'M31 LRGB');
+    },
+  );
 
   test(
     'running a never-saved sequence still records which sequence ran',

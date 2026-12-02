@@ -64,4 +64,19 @@ void main() {
       expect(usage.contains(option.flag), !option.hidden, reason: option.flag);
     }
   });
+
+  test('help names every variable a start reads outside the options', () {
+    final usage = launchUsage();
+    for (final name in const [
+      'SKOTIQ_DATA_DIR',
+      'SKOTIQ_DATABASE_DIR',
+      'SKOTIQ_ALLOW_MULTIPLE_INSTANCES',
+      'SKOTIQ_BROWSE_ROOTS',
+      'SKOTIQ_FRAME_TIMING',
+      'SKOTIQ_FRAME_TARGET_HZ',
+      'SKOTIQ_FRAME_TIMING_JSONL',
+    ]) {
+      expect(usage, contains('  $name '), reason: name);
+    }
+  });
 }

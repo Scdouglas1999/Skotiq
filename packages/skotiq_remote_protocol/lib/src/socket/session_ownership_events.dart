@@ -10,4 +10,12 @@ enum SessionOwnershipEvent {
 
   /// The event type on the wire.
   final String eventType;
+
+  /// The ownership event [eventType] names; null for any other event type.
+  static SessionOwnershipEvent? fromWire(String eventType) {
+    for (final event in values) {
+      if (event.eventType == eventType) return event;
+    }
+    return null;
+  }
 }

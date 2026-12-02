@@ -39,6 +39,11 @@ class PushNotification {
   /// the phone's route table and must not guess at its shape.
   final String? deepLink;
 
+  /// The [SkotiqEvent.identity] of the event this push tells, so a phone
+  /// that also alerts on the event itself alerts once; null for a push no one
+  /// event raised.
+  final String? sourceEvent;
+
   const PushNotification({
     required this.title,
     required this.body,
@@ -47,6 +52,7 @@ class PushNotification {
     required this.category,
     required this.timestamp,
     this.deepLink,
+    this.sourceEvent,
   });
 
   Map<String, dynamic> toJson() => {
@@ -58,6 +64,7 @@ class PushNotification {
     'category': category.name,
     'timestamp': timestamp.millisecondsSinceEpoch,
     if (deepLink != null) 'deepLink': deepLink,
+    if (sourceEvent != null) 'sourceEvent': sourceEvent,
   };
 }
 

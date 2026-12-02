@@ -7,6 +7,15 @@ mixin _NetworkBackendRemoteCalibrationCatalogOperations
   /// (the server serializes `CalibrationMasterRecord.toJson`); callers read the
   /// fields they need for display. [type] filters to one master type by its
   /// wire name (`dark`/`bias`/`flat`/`defectMap`).
+  /// The host's captured calibration frames that wait for a master.
+  Future<List<RemoteCalibrationBacklogGroup>> getCalibrationBacklog() async {
+    final response = await _get(CalibrationLibraryApi.backlog);
+    return _rowsFromJson(
+      response['groups'],
+      RemoteCalibrationBacklogGroup.fromJson,
+    );
+  }
+
   Future<List<Map<String, dynamic>>> getCalibrationMasters({
     String? type,
   }) async {

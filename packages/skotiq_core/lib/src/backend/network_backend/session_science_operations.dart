@@ -13,19 +13,13 @@ mixin _NetworkBackendSessionScienceOperations on NetworkBackendTransport {
       AnalyticsApi.getSessionResiduals,
       path: {'id': sessionId},
     );
-    final rows = _sessionScienceObjectList(response, 'residuals', endpoint);
-    final seenIds = <int>{};
-    final vectors = <AstrometryResidualVectorRow>[];
-    for (var index = 0; index < rows.length; index++) {
-      final vector = _residualVectorFromJson(rows[index], endpoint, index);
-      if (!seenIds.add(vector.id)) {
-        throw FormatException(
-          '$endpoint row $index field `id` duplicates id ${vector.id}',
-        );
-      }
-      vectors.add(vector);
-    }
-    return vectors;
+    return _sessionScienceRows(
+      response,
+      'residuals',
+      endpoint,
+      _residualVectorFromJson,
+      (vector) => vector.id,
+    );
   }
 
   Future<Map<String, dynamic>> getAnalyticsSummary({
@@ -304,6 +298,30 @@ mixin _NetworkBackendSessionScienceOperations on NetworkBackendTransport {
 
 extension _NetworkBackendSessionScienceOperationsHelpers
     on NetworkBackendTransport {
+  /// The [field] list of a session science answer, each row read by [read];
+  /// a row whose [idOf] repeats an earlier row's throws.
+  List<T> _sessionScienceRows<T>(
+    Map<String, dynamic> response,
+    String field,
+    String endpoint,
+    T Function(Map<String, dynamic> json, String endpoint, int index) read,
+    int Function(T row) idOf,
+  ) {
+    final rows = _sessionScienceObjectList(response, field, endpoint);
+    final seenIds = <int>{};
+    final out = <T>[];
+    for (var index = 0; index < rows.length; index++) {
+      final row = read(rows[index], endpoint, index);
+      if (!seenIds.add(idOf(row))) {
+        throw FormatException(
+          '$endpoint row $index field `id` duplicates id ${idOf(row)}',
+        );
+      }
+      out.add(row);
+    }
+    return out;
+  }
+
   List<Map<String, dynamic>> _sessionScienceObjectList(
     Map<String, dynamic> response,
     String field,

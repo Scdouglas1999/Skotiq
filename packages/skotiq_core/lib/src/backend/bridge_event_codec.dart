@@ -28,6 +28,7 @@ core.SkotiqEvent wireEventFromTyped(bridge.SkotiqEvent event) {
     eventType: eventType,
     data: data,
     deviceId: event.deviceId,
+    eventId: event.eventId.toInt(),
   );
   _typedOf[wire] = _Typed(event);
   return wire;
@@ -119,7 +120,7 @@ bridge.SkotiqEvent? _decode(core.SkotiqEvent event) {
     return null;
   }
   return bridge.SkotiqEvent(
-    eventId: BigInt.from(event.timestamp),
+    eventId: BigInt.from(event.eventId ?? event.timestamp),
     timestamp: event.timestamp,
     severity: event.severity,
     category: category,

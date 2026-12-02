@@ -534,3 +534,13 @@ test('a job that outlasts the wait is reported as still running', async () => {
     (e) => e.kind === 'job_timeout' && /still running/.test(e.message),
   );
 });
+
+test('guiding start and dither leave unset settle values to the host', async () => {
+  const { client, requests } = recordingClient(() => ({}));
+
+  await client.guiderStartGuiding();
+  await client.guiderDither();
+  await client.guiderDither(2.5);
+
+  assert.deepEqual(requests.map((r) => r.body), [{}, {}, { amount: 2.5 }]);
+});

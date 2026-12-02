@@ -685,13 +685,20 @@ extension _SequencerLifecycle on SequencerHandlers {
 
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerLoadJson(
-      withFlatCalibrationAttempts(
-        json,
-        container
-                .read(appSettingsProvider)
-                .valueOrNull
-                ?.flatCalibrationAttempts ??
-            20,
+      await withCoImagingFraming(
+        withFlatCalibrationAttempts(
+          json,
+          container
+                  .read(appSettingsProvider)
+                  .valueOrNull
+                  ?.flatCalibrationAttempts ??
+              20,
+        ),
+        container.read(coImagingSessionServiceProvider).framedTarget,
+        onLookupFailed: (target, error) => _logWarning(
+          '[API] POST /api/sequencer/load: co-imaging tile lookup failed for '
+          '$target; the run points at its center: $error',
+        ),
       ),
     );
     // Keep what the start path needs to open a session row. The native
@@ -848,30 +855,79 @@ extension _SequencerLifecycle on SequencerHandlers {
 /// its own `max_iterations` keeps it. JSON that will not decode is returned
 /// unchanged for the native loader to reject with its own error.
 String withFlatCalibrationAttempts(String wireJson, int attempts) {
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(wireJson);
-  } on FormatException {
-    return wireJson;
-  }
+  final decoded = _decodeWire(wireJson);
+  if (decoded == null) return wireJson;
   var changed = false;
+  for (final flat in _wireSteps(decoded, 'FlatWizard')) {
+    if (flat.containsKey('max_iterations')) continue;
+    flat['max_iterations'] = attempts;
+    changed = true;
+  }
+  return changed ? jsonEncode(decoded) : wireJson;
+}
+
+/// Where this rig points for a target at a sky position: its co-imaging tile,
+/// or null for an ordinary target.
+typedef FramedTargetLookup =
+    Future<({double raHours, double decDeg})?> Function({
+      required double raHours,
+      required double decDeg,
+    });
+
+/// [wireJson] with every `TargetHeader` that a live co-imaging session of this
+/// rig covers moved to this rig's tile, as the app's own start sends it. A
+/// mosaic panel keeps its place, the mosaic being its own tiling. A failed
+/// lookup leaves the target at its center.
+Future<String> withCoImagingFraming(
+  String wireJson,
+  FramedTargetLookup framedTarget, {
+  required void Function(String target, Object error) onLookupFailed,
+}) async {
+  final decoded = _decodeWire(wireJson);
+  if (decoded == null) return wireJson;
+  var changed = false;
+  for (final target in _wireSteps(decoded, 'TargetHeader')) {
+    if (target['mosaic_panel'] != null) continue;
+    final ra = target['ra_hours'];
+    final dec = target['dec_degrees'];
+    if (ra is! num || dec is! num) continue;
+    try {
+      final at = await framedTarget(
+        raHours: ra.toDouble(),
+        decDeg: dec.toDouble(),
+      );
+      if (at == null) continue;
+      target['ra_hours'] = at.raHours;
+      target['dec_degrees'] = at.decDeg;
+      changed = true;
+    } catch (e) {
+      onLookupFailed('${target['target_name'] ?? 'a target'}', e);
+    }
+  }
+  return changed ? jsonEncode(decoded) : wireJson;
+}
+
+Object? _decodeWire(String wireJson) {
+  try {
+    return jsonDecode(wireJson);
+  } on FormatException {
+    return null;
+  }
+}
+
+/// The step objects of kind [type] anywhere in [decoded]: the native tree
+/// tags each `node_type` with its kind as `{"type": "<kind>", ...}`.
+List<Map<String, dynamic>> _wireSteps(Object? decoded, String type) {
+  final found = <Map<String, dynamic>>[];
   void visit(Object? node) {
-    if (node is Map) {
-      final flat = node['FlatWizard'];
-      if (flat is Map && !flat.containsKey('max_iterations')) {
-        flat['max_iterations'] = attempts;
-        changed = true;
-      }
-      for (final value in node.values) {
-        visit(value);
-      }
+    if (node is Map<String, dynamic>) {
+      if (node['type'] == type) found.add(node);
+      node.values.forEach(visit);
     } else if (node is List) {
-      for (final value in node) {
-        visit(value);
-      }
+      node.forEach(visit);
     }
   }
 
   visit(decoded);
-  return changed ? jsonEncode(decoded) : wireJson;
+  return found;
 }

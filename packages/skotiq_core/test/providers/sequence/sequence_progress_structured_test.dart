@@ -61,7 +61,12 @@ void main() {
     () {
       final notifier = RunRecordNotifier();
 
-      notifier.beginStep('darks', 'TakeExposure', FrameType.dark);
+      notifier.beginStep(
+        'darks',
+        'TakeExposure',
+        'TakeExposure',
+        FrameType.dark,
+      );
       expect(notifier.state.progress.currentFrameType, FrameType.dark);
       expect(notifier.state.progress.currentNodeId, 'darks');
       expect(notifier.state.progress.nodeStatuses['darks'], NodeStatus.running);
@@ -69,7 +74,7 @@ void main() {
       notifier.updateProgress(message: 'Progress: 1/10 exposures');
       expect(notifier.state.progress.currentFrameType, FrameType.dark);
 
-      notifier.beginStep('park', 'Park', null);
+      notifier.beginStep('park', 'Park', 'Park', null);
       expect(notifier.state.progress.currentFrameType, isNull);
     },
   );

@@ -64,6 +64,7 @@ class SystemPushTransport extends NotificationTransport {
         category: presentation.eventCategory,
         timestamp: DateTime.now(),
         deepLink: message.deepLink,
+        sourceEvent: message.sourceEvent,
       ),
     );
     return NotificationResult.ok();

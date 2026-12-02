@@ -207,7 +207,8 @@ void main() {
     addTearDown(notifier.stop);
 
     // The host's SystemPushTransport names the push by the category's
-    // storage key.
+    // storage key and the event it tells.
+    final event = _happenings[category]!();
     final push = PushNotification(
       title: 'Host: ${category.label}',
       body: 'From the host',
@@ -215,15 +216,15 @@ void main() {
       eventType: category.storageKey,
       category: EventCategory.sequencer,
       timestamp: DateTime(2026, 11, 26, 2),
+      sourceEvent: event?.identity,
     ).toJson();
     Future<void> deliverPush() async {
       // What the push listener does with a push from the host.
-      notifier.recordPushReceived(category.storageKey);
+      notifier.recordPushReceived(push['sourceEvent'] as String?);
       await service.notifyPush(push);
     }
 
     Future<void> deliverEvent() async {
-      final event = _happenings[category]!();
       if (event == null) return;
       events.add(event);
       await pumpEventQueue();

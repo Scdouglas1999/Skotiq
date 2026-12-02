@@ -216,6 +216,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     final eventType = notification['eventType'];
     final category = notification['category'];
     final deepLink = notification['deepLink'];
+    final sourceEvent = notification['sourceEvent'];
     final timestamp = notification['timestamp'];
     if (title is! String || body is! String) {
       _logWarning(
@@ -243,6 +244,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     if (deepLink is String && deepLink.isNotEmpty) {
       eventDeviceMap['deepLink'] = deepLink;
     }
+    if (sourceEvent is String) eventDeviceMap['sourceEvent'] = sourceEvent;
     final ts = timestamp is int
         ? DateTime.fromMillisecondsSinceEpoch(timestamp)
         : DateTime.now();

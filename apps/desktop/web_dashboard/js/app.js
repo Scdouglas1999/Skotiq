@@ -2740,7 +2740,7 @@
       (document.getElementById('guide-dither-amount') || {}).value,
     );
     try {
-      await api.guiderDither(isFinite(amount) ? amount : 5.0);
+      await api.guiderDither(isFinite(amount) ? amount : undefined);
       addLogEntry('guiding', 'Dither requested');
       showToast('Dither sent');
     } catch (e) {

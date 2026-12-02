@@ -8,6 +8,7 @@ import 'package:skotiq_core/models.dart';
 import 'notification_service.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show SessionOwnershipEvent;
 import 'package:skotiq_remote_protocol/wire_models.dart' show JobOperation;
 
 /// Subscribes to the backend's `SkotiqEvent` stream and converts critical
@@ -48,17 +49,24 @@ class MobileEventNotifier {
   /// drops again at once sends two disconnects).
   final Map<String, DateTime> _lastFired = <String, DateTime>{};
 
-  /// The last host push per push `eventType`, so a direct alert does not
-  /// follow a push for the same happening (the order of the event and the
-  /// push is not fixed). The host fills a push's `eventType` with the
-  /// notification category's storage key; job and session alerts key on the
-  /// event type. Recorded by callers via [recordPushReceived].
-  final Map<String, DateTime> _lastPushSeen = <String, DateTime>{};
+  /// The events the phone has told, by [SkotiqEvent.identity], with when. A
+  /// direct alert is not raised for an event the host's push already told
+  /// (their order is not fixed); a push after the direct alert posts under
+  /// the same notification id and replaces it with the host's wording.
+  final Map<String, DateTime> _told = <String, DateTime>{};
+
+  /// The last host push per category storage key among pushes that name no
+  /// event (a notice the host raised from its own state, not from one event):
+  /// a direct alert of that category inside [_pushDedupeWindow] is skipped.
+  final Map<String, DateTime> _lastEventlessPush = <String, DateTime>{};
 
   final ConnectingDevices _connecting = ConnectingDevices();
   final GuideStarEpisodes _guideStar = GuideStarEpisodes();
 
   static const Duration _repeatWindow = Duration(seconds: 5);
+
+  /// How long an event stays remembered as told.
+  static const Duration _toldMemory = Duration(minutes: 10);
   static const Duration _pushDedupeWindow = Duration(seconds: 10);
 
   void start() {
@@ -88,12 +96,29 @@ class MobileEventNotifier {
     _subscription = null;
   }
 
-  /// Called by the push notification listener whenever a `push_notification`
-  /// envelope is delivered, so we can suppress a redundant mobile-direct
-  /// notification for the same event within the dedupe window.
-  void recordPushReceived(String eventType) {
-    if (eventType.isEmpty) return;
-    _lastPushSeen[eventType] = DateTime.now();
+  /// Called by the push listener for every host push: the event the push
+  /// names ([sourceEvent]) is told. A push that names none is remembered by
+  /// its [eventType], the category storage key the host fills in.
+  void recordPushReceived(String? sourceEvent, {String? eventType}) {
+    if (sourceEvent != null) {
+      _markTold(sourceEvent);
+    } else if (eventType != null && eventType.isNotEmpty) {
+      _lastEventlessPush[eventType] = DateTime.now();
+    }
+  }
+
+  bool _eventlessPushCovers(String key) {
+    final last = _lastEventlessPush[key];
+    return last != null && DateTime.now().difference(last) < _pushDedupeWindow;
+  }
+
+  /// Remembers [identity] as told; false when it already was.
+  bool _markTold(String identity) {
+    final now = DateTime.now();
+    _told.removeWhere((_, at) => now.difference(at) > _toldMemory);
+    if (_told.containsKey(identity)) return false;
+    _told[identity] = now;
+    return true;
   }
 
   bool _firedRecently(String key, Duration window) {
@@ -106,12 +131,6 @@ class MobileEventNotifier {
     _lastFired[key] = DateTime.now();
   }
 
-  bool _pushAlreadyCovered(String eventType) {
-    final last = _lastPushSeen[eventType];
-    if (last == null) return false;
-    return DateTime.now().difference(last) < _pushDedupeWindow;
-  }
-
   Future<void> _handle(SkotiqEvent event) async {
     try {
       // Followed for every event: a device's `Connecting` decides whether
@@ -119,7 +138,7 @@ class MobileEventNotifier {
       final failedConnect = _connecting.isFailedConnect(event);
       final guideStar = _guideStar.observe(event);
       if (guideStar != null) {
-        await _notifyCategory(guideStar);
+        await _notifyCategory(guideStar, event);
         return;
       }
       switch (event.category) {
@@ -137,7 +156,7 @@ class MobileEventNotifier {
       // Whoever asked for the connect is told why it failed.
       if (failedConnect) return;
       final classified = NotificationEventClassifier.classify(event);
-      if (classified != null) await _notifyCategory(classified);
+      if (classified != null) await _notifyCategory(classified, event);
     } catch (e, st) {
       // Catching here keeps a malformed event from killing the subscriber.
       // We log loudly because a missed notification IS a failure mode.
@@ -153,7 +172,10 @@ class MobileEventNotifier {
   /// Wake the phone for [classified] when its category is one the phone
   /// alerts on directly and the host's switches let it through. The title and
   /// body are the ones the host's own notifications use for the category.
-  Future<void> _notifyCategory(ClassifiedNotification classified) async {
+  Future<void> _notifyCategory(
+    ClassifiedNotification classified,
+    SkotiqEvent event,
+  ) async {
     final category = classified.category;
     final presentation = NotificationPresentation.of(category);
     // The rest reach the phone through the host's push, or on screens of
@@ -222,10 +244,10 @@ class MobileEventNotifier {
       _ => (_repeatWindow, null),
     };
     if (send == null || !_allows(category)) return;
-    // The host's push names the category it is about.
     final key = category.storageKey;
     if (_firedRecently(key, window)) return;
-    if (_pushAlreadyCovered(key)) return;
+    if (_eventlessPushCovers(key)) return;
+    if (!_markTold(event.identity)) return;
     await send();
     _markFired(key);
   }
@@ -265,7 +287,7 @@ class MobileEventNotifier {
 
     final key = 'job:$operation:JobFailed';
     if (_firedRecently(key, _repeatWindow)) return;
-    if (_pushAlreadyCovered(event.eventType)) return;
+    if (_told.containsKey(event.identity)) return;
 
     switch (JobOperation.fromWire(operation)) {
       // Every autofocus sweep publishes its outcome, which
@@ -277,10 +299,12 @@ class MobileEventNotifier {
         if (!_allows(NotificationCategory.exposureFailed)) return;
         await _notifications.notifyPlateSolveFailed(errorMessage);
         _markFired(key);
+        _markTold(event.identity);
       case JobOperation.centerOnTarget:
         if (!_allows(NotificationCategory.exposureFailed)) return;
         await _notifications.notifyCenteringFailed(errorMessage);
         _markFired(key);
+        _markTold(event.identity);
       case final JobOperation job:
         // The host's own jobs a client started; gated on the same "exposure
         // failed" switch as the imaging failures.
@@ -290,6 +314,7 @@ class MobileEventNotifier {
           message: errorMessage,
         );
         _markFired(key);
+        _markTold(event.identity);
       case null:
         // No alert for these. Logged so a failure the phone does not alert
         // is still visible in mobile logs.
@@ -343,6 +368,7 @@ class MobileEventNotifier {
         polarAlignFailureReason(field0.status),
       );
       _markFired(key);
+      _markTold(event.identity);
     }
   }
 
@@ -366,10 +392,10 @@ class MobileEventNotifier {
   Future<void> _handleSession(SkotiqEvent event) async {
     final key = 'session:${event.eventType}';
     if (_firedRecently(key, _repeatWindow)) return;
-    if (_pushAlreadyCovered(event.eventType)) return;
+    if (_told.containsKey(event.identity)) return;
 
-    switch (event.eventType) {
-      case 'OwnershipTakenOver':
+    switch (SessionOwnershipEvent.fromWire(event.eventType)) {
+      case SessionOwnershipEvent.takenOver:
         final clientName = event.data['clientName'] as String?;
         final reason = event.data['reason'] as String?;
         await _notifications.notifyOwnershipTakenOver(
@@ -377,22 +403,20 @@ class MobileEventNotifier {
           reason: reason,
         );
         _markFired(key);
-        break;
-      case 'OwnershipAutoReleased':
+        _markTold(event.identity);
+      case SessionOwnershipEvent.autoReleased:
         final reason = event.data['reason'] as String? ?? 'heartbeat timeout';
         await _notifications.notifyOwnershipAutoReleased(reason);
         _markFired(key);
-        break;
-      case 'OwnershipClaimed':
-      case 'OwnershipReleased':
+        _markTold(event.identity);
+      case SessionOwnershipEvent.claimed || SessionOwnershipEvent.released:
         // The local user almost certainly triggered these. No notification.
         break;
-      default:
+      case null:
         Log.warning(
           '[MobileEventNotifier] Unknown session event "${event.eventType}"',
           source: 'MobileEventNotifier',
         );
-        break;
     }
   }
 }

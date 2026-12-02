@@ -430,7 +430,9 @@ class CoImagingSessionService {
   /// plus this rig's hub-assigned framing offset, so the rigs tile the field
   /// instead of stacking identically. Null when the rig is not an active
   /// member of any session covering the point. The session is found from the
-  /// point itself, so a caller needs no session id.
+  /// point itself, so a caller needs no session id. A point that already is
+  /// this rig's tile (the session center plus its offset) is returned as it
+  /// is, so framing a plan twice moves it once.
   Future<({double raDeg, double decDeg})?> framedCenterForPoint({
     required double centerRaDeg,
     required double centerDecDeg,
@@ -440,15 +442,28 @@ class CoImagingSessionService {
       decDeg: centerDecDeg,
     );
     for (final row in matches) {
-      final framed = await framedCenterFor(
-        row.sessionId,
-        centerRaDeg: centerRaDeg,
-        centerDecDeg: centerDecDeg,
+      final offset = await framingOffsetFor(row.sessionId);
+      if (offset == null) continue;
+      final atTile =
+          AstronomyCalculations.angularSeparation(
+            ra1Deg: centerRaDeg,
+            dec1Deg: centerDecDeg,
+            ra2Deg: row.targetRaDeg! + offset.raDeg,
+            dec2Deg: row.targetDecDeg! + offset.decDeg,
+          ) <=
+          _sameTileToleranceDeg;
+      if (atTile) return (raDeg: centerRaDeg, decDeg: centerDecDeg);
+      return (
+        raDeg: centerRaDeg + offset.raDeg,
+        decDeg: centerDecDeg + offset.decDeg,
       );
-      if (framed != null) return framed;
     }
     return null;
   }
+
+  /// How close a point lies to this rig's tile center to count as framed
+  /// already: one arcsecond.
+  static const double _sameTileToleranceDeg = 1.0 / 3600.0;
 
   /// Where this rig points for a target at [raHours]/[decDeg]: the center of
   /// its tile when the target is a live co-imaging session's that it is in,

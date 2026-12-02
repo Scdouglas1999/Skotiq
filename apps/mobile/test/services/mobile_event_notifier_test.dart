@@ -6,7 +6,13 @@ import 'package:skotiq_core/backend.dart' show wireEventFromTyped;
 import 'package:skotiq_core/bridge_events.dart' as sk;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart'
-    show NotificationPresentation, PushNotificationConfig;
+    show
+        NotificationMessage,
+        NotificationPresentation,
+        PushNotification,
+        PushNotificationConfig,
+        PushNotificationService,
+        SystemPushTransport;
 import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_mobile/services/mobile_event_notifier.dart';
 import 'package:skotiq_mobile/services/notification_service.dart';
@@ -714,8 +720,7 @@ void main() {
     });
 
     test('the host push for the same fault is not doubled', () async {
-      notifier.recordPushReceived(NotificationCategory.mountFault.storageKey);
-      await emitTyped(
+      final fault = _fromHost(
         sk.EventCategory.safety,
         const sk.EventPayload.safety(
           sk.SafetyEvent.mountMotionFault(
@@ -726,6 +731,8 @@ void main() {
         ),
         severity: sk.EventSeverity.critical,
       );
+      notifier.recordPushReceived(fault.identity);
+      await emit(fault);
       expect(notifications.calls, isEmpty);
     });
   });
@@ -743,31 +750,75 @@ void main() {
   });
 
   group('Host push dedupe', () {
-    // The host's push carries the notification category's storage key as
-    // its `eventType`.
-    test('a direct alert right after the host pushed it is skipped', () async {
-      notifier.recordPushReceived(
-        NotificationCategory.weatherUnsafe.storageKey,
-      );
-      await emitTyped(
-        sk.EventCategory.safety,
-        const sk.EventPayload.safety(
-          sk.SafetyEvent.weatherUnsafe(reason: 'rain'),
-        ),
-      );
+    SkotiqEvent weatherUnsafeAt(int timestamp) => _fromHost(
+      sk.EventCategory.safety,
+      const sk.EventPayload.safety(
+        sk.SafetyEvent.weatherUnsafe(reason: 'rain'),
+      ),
+      timestamp: timestamp,
+    );
+
+    // The host's push names the event it tells by its identity.
+    test('a direct alert for an event the host pushed is skipped', () async {
+      final event = weatherUnsafeAt(1000);
+      notifier.recordPushReceived(event.identity);
+      await emit(event);
       expect(notifications.calls, isEmpty);
     });
 
-    test('a push about something else does not skip it', () async {
+    test(
+      'a push about another event of the same kind does not skip it',
+      () async {
+        notifier.recordPushReceived(weatherUnsafeAt(1000).identity);
+        await emit(weatherUnsafeAt(2000));
+        expect(notifications.calls, hasLength(1));
+      },
+    );
+
+    test(
+      'a host notice push read as the socket reads it covers the alert',
+      () async {
+        final push = PushNotificationService();
+        addTearDown(push.dispose);
+        final sent = <PushNotification>[];
+        final sub = push.notifications.listen(sent.add);
+        addTearDown(sub.cancel);
+        await SystemPushTransport(push).send(
+          NotificationMessage(
+            category: NotificationCategory.weatherUnsafe,
+            title: 'Weather unsafe',
+            body: 'Rain',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        final data = jsonDecode(jsonEncode(sent.single.toJson())) as Map;
+        notifier.recordPushReceived(
+          data['sourceEvent'] as String?,
+          eventType: data['eventType'] as String?,
+        );
+        await emit(weatherUnsafeAt(1000));
+        expect(notifications.calls, isEmpty);
+      },
+    );
+
+    test(
+      'a push that names no event covers its category for a moment',
+      () async {
+        notifier.recordPushReceived(
+          null,
+          eventType: NotificationCategory.weatherUnsafe.storageKey,
+        );
+        await emit(weatherUnsafeAt(1000));
+        expect(notifications.calls, isEmpty);
+      },
+    );
+
+    test('a push about another category skips nothing', () async {
       notifier.recordPushReceived(
-        NotificationCategory.sequenceCompleted.storageKey,
+        null,
+        eventType: NotificationCategory.sequenceCompleted.storageKey,
       );
-      await emitTyped(
-        sk.EventCategory.safety,
-        const sk.EventPayload.safety(
-          sk.SafetyEvent.weatherUnsafe(reason: 'rain'),
-        ),
-      );
+      await emit(weatherUnsafeAt(1000));
       expect(notifications.calls, hasLength(1));
     });
   });
