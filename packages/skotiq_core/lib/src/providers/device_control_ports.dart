@@ -16,6 +16,7 @@ import '../settings/app_settings_state.g.dart' show AppSettingsState;
 import '../utils/logging_service.dart';
 import 'equipment/device_slots.dart';
 import 'equipment/guider_silent_move.dart';
+import 'equipment/guider_state_provider.dart';
 import 'equipment/mount_state_provider.dart';
 import 'equipment/rotator_state_provider.dart';
 import 'equipment/switch_state_provider.dart';
@@ -182,6 +183,9 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
 
   @override
   SwitchStateSink get switchSink => _ref.read(switchStateProvider.notifier);
+
+  @override
+  GuiderStateSink get guiderSink => _ref.read(guiderStateProvider.notifier);
 
   @override
   bool isCurrentBackend(SkotiqBackend backend) =>

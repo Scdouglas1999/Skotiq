@@ -1072,10 +1072,11 @@ fn pin_finishing(pins: &mut Pins) {
         ("mono_f32", &mono_f32),
         ("rgb_f32", &rgb_f32),
     ] {
-        match extract_and_subtract(image, &BackgroundConfig::default()) {
-            Ok((out, model)) => {
+        // The finishing call's defaults: a degree-4 surface, sky level kept.
+        match recipe::ops::background_extract::extract_background_in_frame(image, 4, true) {
+            Ok((out, levels)) => {
                 pins.add(&format!("finishing/background.{name}"), image_digest(&out));
-                pins.add_debug(&format!("finishing/background.{name}.model"), &model);
+                pins.add_debug(&format!("finishing/background.{name}.model"), &levels);
             }
             Err(e) => pins.add(
                 &format!("finishing/background.{name}.error"),

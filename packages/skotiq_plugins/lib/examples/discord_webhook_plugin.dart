@@ -19,12 +19,11 @@
 // At least one of `content`, `embedTitle`, `embedDescription` MUST be
 // non-empty; otherwise the node validates as invalid.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../src/plugin_api.dart';
-import '../src/plugin_http.dart';
+import '../src/plugin_notifications.dart';
 
 /// True only for Discord itself or one of its subdomains. A plain
 /// `endsWith('discord.com')` check also accepts attacker-controlled hosts such
@@ -38,10 +37,16 @@ bool isDiscordWebhookHost(String host) {
 }
 
 class DiscordWebhookPlugin extends SequencePlugin {
-  /// Optional HTTP client factory (test seam).
-  final http.Client Function()? clientBuilder;
+  /// Where the node sends: the app's notification senders, else
+  /// [HttpPluginNotificationHook] posting with [clientBuilder]'s client.
+  final PluginNotificationHook notifications;
 
-  DiscordWebhookPlugin({this.clientBuilder});
+  DiscordWebhookPlugin({
+    http.Client Function()? clientBuilder,
+    PluginNotificationHook? notifications,
+  }) : notifications =
+           notifications ??
+           HttpPluginNotificationHook(clientBuilder: clientBuilder);
 
   /// Live plugin context. The Discord plugin does not persist any
   /// per-plugin state today (every credential lives on the node itself),
@@ -114,7 +119,7 @@ class DiscordWebhookPlugin extends SequencePlugin {
               ? null
               : embedDescription,
           embedColor: embedColor,
-          clientBuilder: clientBuilder ?? http.Client.new,
+          notifications: notifications,
         );
       },
     ),
@@ -128,7 +133,7 @@ class _DiscordWebhookNode implements PluginSequenceNode {
   final String? embedTitle;
   final String? embedDescription;
   final int embedColor;
-  final http.Client Function() clientBuilder;
+  final PluginNotificationHook notifications;
 
   _DiscordWebhookNode({
     required this.webhookUrl,
@@ -137,7 +142,7 @@ class _DiscordWebhookNode implements PluginSequenceNode {
     required this.embedTitle,
     required this.embedDescription,
     required this.embedColor,
-    required this.clientBuilder,
+    required this.notifications,
   });
 
   @override
@@ -182,35 +187,22 @@ class _DiscordWebhookNode implements PluginSequenceNode {
       payload['embeds'] = [embed];
     }
 
-    final client = clientBuilder();
-    try {
-      context.logger.info(
-        'Posting Discord webhook (${hasEmbed ? "embed" : "content"})',
-      );
-      final response = await client
-          .post(
-            Uri.parse(webhookUrl),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(payload),
-          )
-          .timeout(pluginHttpTimeout);
-      // Discord responds 204 No Content on success.
-      if (response.statusCode == 204 || response.statusCode == 200) {
-        context.eventBus.emit('plugin.discord.sent', {
-          'has_content': content != null,
-          'has_embed': hasEmbed,
-        });
-        return true;
-      }
-      context.logger.error(
-        'Discord webhook returned ${response.statusCode}: ${response.body}',
-      );
+    context.logger.info(
+      'Posting Discord webhook (${hasEmbed ? "embed" : "content"})',
+    );
+    final result = await notifications.sendDiscord(
+      Uri.parse(webhookUrl),
+      payload,
+    );
+    final error = result.error;
+    if (error != null) {
+      context.logger.error(error, result.cause, result.stackTrace);
       return false;
-    } catch (e, stackTrace) {
-      context.logger.error('Discord webhook POST threw', e, stackTrace);
-      return false;
-    } finally {
-      client.close();
     }
+    context.eventBus.emit('plugin.discord.sent', {
+      'has_content': content != null,
+      'has_embed': hasEmbed,
+    });
+    return true;
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/remote_host.dart';
 
@@ -354,19 +355,31 @@ void main() {
   });
 
   group('NetworkBackend stacking: status requires real fields', () {
+    Map<String, Object?> status({
+      Object? active = true,
+      Object? frameCount = 7,
+      LiveStackingConfig config = const LiveStackingConfig(),
+    }) => {
+      'active': ?active,
+      'frameCount': ?frameCount,
+      'armed': true,
+      'started': true,
+      'config': config.toWireJson(),
+    };
+
+    Future<void> expectRefused(Map<String, Object?> body) async {
+      final fake = FakeNetworkClient()
+        ..setResponse('/api/stacking/status', body: jsonEncode(body));
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+      await expectLater(backend.stackingStatus(), throwsFormatException);
+    }
+
     test(
       'complete status decodes (including a legitimate idle host)',
       () async {
         final running = FakeNetworkClient()
-          ..setResponse(
-            '/api/stacking/status',
-            body: jsonEncode({
-              'active': true,
-              'frameCount': 7,
-              'armed': true,
-              'started': true,
-            }),
-          );
+          ..setResponse('/api/stacking/status', body: jsonEncode(status()));
         final runningBackend = _backend(running);
         addTearDown(runningBackend.dispose);
         final live = await runningBackend.stackingStatus();
@@ -379,7 +392,7 @@ void main() {
         final idle = FakeNetworkClient()
           ..setResponse(
             '/api/stacking/status',
-            body: jsonEncode({'active': false, 'frameCount': 0}),
+            body: jsonEncode(status(active: false, frameCount: 0)),
           );
         final idleBackend = _backend(idle);
         addTearDown(idleBackend.dispose);
@@ -389,48 +402,42 @@ void main() {
       },
     );
 
-    test('status missing active throws (not a fake idle host)', () async {
+    test('status carries the settings the host stacks with', () async {
+      const host = LiveStackingConfig(
+        sigmaClipThreshold: 3.25,
+        minStarCount: 40,
+        autoFeedEnabled: false,
+        bayerPattern: 'RGGB',
+      );
       final fake = FakeNetworkClient()
         ..setResponse(
           '/api/stacking/status',
-          body: jsonEncode({'frameCount': 0}),
+          body: jsonEncode(status(config: host)),
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingStatus(), throwsFormatException);
+      final read = await backend.stackingStatus();
+      expect(read.config.toWireJson(), host.toWireJson());
+    });
+
+    test('status without the host settings throws', () async {
+      await expectRefused(status()..remove('config'));
+    });
+
+    test('status missing active throws (not a fake idle host)', () async {
+      await expectRefused(status(active: null));
     });
 
     test('status missing frameCount throws', () async {
-      final fake = FakeNetworkClient()
-        ..setResponse(
-          '/api/stacking/status',
-          body: jsonEncode({'active': false}),
-        );
-      final backend = _backend(fake);
-      addTearDown(backend.dispose);
-      await expectLater(backend.stackingStatus(), throwsFormatException);
+      await expectRefused(status(frameCount: null));
     });
 
     test('status with a wrong-typed active throws', () async {
-      final fake = FakeNetworkClient()
-        ..setResponse(
-          '/api/stacking/status',
-          body: jsonEncode({'active': 'yes', 'frameCount': 0}),
-        );
-      final backend = _backend(fake);
-      addTearDown(backend.dispose);
-      await expectLater(backend.stackingStatus(), throwsFormatException);
+      await expectRefused(status(active: 'yes'));
     });
 
     test('status with a negative frameCount throws', () async {
-      final fake = FakeNetworkClient()
-        ..setResponse(
-          '/api/stacking/status',
-          body: jsonEncode({'active': true, 'frameCount': -1}),
-        );
-      final backend = _backend(fake);
-      addTearDown(backend.dispose);
-      await expectLater(backend.stackingStatus(), throwsFormatException);
+      await expectRefused(status(frameCount: -1));
     });
   });
 

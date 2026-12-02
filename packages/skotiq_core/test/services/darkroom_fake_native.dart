@@ -2,9 +2,21 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:skotiq_bridge/skotiq_bridge.dart' show ErrorKind, SkotiqError;
 import 'package:skotiq_core/services.dart' show DarkroomNativeOp;
+import 'package:skotiq_core/src/errors/bridge_error_message.dart'
+    show bridgeJsonReply;
 
 import '../harness/args_fixture.dart';
+
+/// A stopped run as the bridge entry point reports it: a canceled error whose
+/// message is the outcome that says where it stopped. The fake throws it
+/// through [bridgeJsonReply], the reader the app's calls go through.
+const _cancelled = SkotiqError(
+  kind: ErrorKind.cancelled,
+  message: '{"kind":"cancelled","runId":"x","stage":"registering"}',
+  retryable: false,
+);
 
 /// A native stand-in that records requests and writes the files a real build
 /// would.
@@ -50,7 +62,7 @@ class FakeDarkroomNative {
         return {};
       case 'registrationPreview':
         if (cancelPreview) {
-          throw '{"kind":"cancelled","runId":"x","stage":"registering"}';
+          await bridgeJsonReply(() async => throw _cancelled);
         }
         final frames = [
           for (final g in args['groups'] as List)
@@ -87,7 +99,7 @@ class FakeDarkroomNative {
         if (!buildStarted.isCompleted) buildStarted.complete();
         if (buildGate != null) await buildGate!.future;
         if (cancelFilters.remove(f)) {
-          throw '{"kind":"cancelled","runId":"x","stage":"registering"}';
+          await bridgeJsonReply(() async => throw _cancelled);
         }
         if (failFilters.contains(f)) {
           throw StateError('none of the subs could be folded');

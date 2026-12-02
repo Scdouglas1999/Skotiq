@@ -11,9 +11,11 @@ extension _SequencerCheckpoints on SequencerHandlers {
   /// crash unrecoverable.
   Future<Response> _handleSequencerSetCheckpointDir(Request request) async {
     _logInfo('[API] POST /api/sequencer/checkpoint/dir');
-    final payload = await readJsonObject(request);
-    final requested = optionalString(payload, 'path')?.trim();
-    if (requested != null && requested.isNotEmpty) {
+    final SequencerPathRequest(path: requested) = await readBody(
+      request,
+      SequencerPathRequest.fromBody,
+    );
+    if (requested != null) {
       _logger.warning(
         'Refused client-supplied checkpoint directory "$requested" — the host '
         'owns its crash-recovery storage layout',
@@ -65,8 +67,11 @@ extension _SequencerCheckpoints on SequencerHandlers {
   /// `{"start": true}` restores and starts at once (`status: resumed`).
   Future<Response> _handleSequencerResumeFromCheckpoint(Request request) async {
     _logInfo('[API] POST /api/sequencer/checkpoint/resume');
-    final payload = await readJsonObjectOrEmpty(request);
-    final startNow = optionalBool(payload, 'start') == true;
+    final body = await readBodyOrEmpty(
+      request,
+      CheckpointResumeRequest.fromBody,
+    );
+    final startNow = body.start == true;
     // A resume commands the mount exactly like a start does, but neither the
     // executor's resume path nor the native restore runs any pre-flight: the
     // checkpoint is replayed verbatim. A checkpoint written before target

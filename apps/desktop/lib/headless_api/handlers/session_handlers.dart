@@ -73,36 +73,21 @@ class SessionHandlers implements RouteSource {
 
   Future<Response> handleStartPolarAlignment(Request request) async {
     _logInfo('[API] POST /api/polar-alignment/start');
-    final payload = await readJsonObject(request);
-    // Bound every physical parameter before it reaches PolarAlignmentConfig /
-    // the native alignment routine. Without bounds a negative exposure,
-    // binning:0, or a negative timeout is admitted and produces invalid
-    // hardware work or a downstream 500 instead of a clean 400.
-    final exposureTime = requireDouble(
-      payload,
-      'exposure_time',
-      min: 0.001,
-      max: 3600,
-    );
-    final stepSize = requireDouble(payload, 'step_size', min: 0.001, max: 360);
-    final binning = requireInt(payload, 'binning', min: 1, max: 16);
-    final isNorth = requireBool(payload, 'is_north');
-    final manualRotation = requireBool(payload, 'manual_rotation');
-    final rotateEast = requireBool(payload, 'rotate_east');
-    final gain = optionalInt(payload, 'gain', min: 0);
-    final offset = optionalInt(payload, 'offset', min: 0);
-    final solveTimeout = optionalDouble(
-      payload,
-      'solve_timeout',
-      min: 1,
-      max: 3600,
-    );
-    final startFromCurrent = optionalBool(payload, 'start_from_current');
-    final autoCompleteThreshold = optionalDouble(
-      payload,
-      'auto_complete_threshold',
-      min: 0.001,
-      max: 3600,
+    final PolarAlignmentStartRequest(
+      :exposureTime,
+      :stepSize,
+      :binning,
+      :isNorth,
+      :manualRotation,
+      :rotateEast,
+      :gain,
+      :offset,
+      :solveTimeout,
+      :startFromCurrent,
+      :autoCompleteThreshold,
+    ) = await readBody(
+      request,
+      PolarAlignmentStartRequest.fromBody,
     );
 
     final config = PolarAlignmentConfig(
@@ -145,36 +130,19 @@ class SessionHandlers implements RouteSource {
 
   Future<Response> handleStartAllSkyPolarAlignment(Request request) async {
     _logInfo('[API] POST /api/polar-alignment/all-sky/start');
-    final payload = await readJsonObject(request);
-    // Bound physical parameters (see handleStartPolarAlignment).
-    final exposureTime = requireDouble(
-      payload,
-      'exposure_time',
-      min: 0.001,
-      max: 3600,
+    final AllSkyPolarAlignmentStartRequest(
+      :exposureTime,
+      :solveTimeout,
+      :binning,
+      :isNorth,
+      :acceptanceThresholdArcsec,
+      :iterationCadenceSecs,
+      :gain,
+      :offset,
+    ) = await readBody(
+      request,
+      AllSkyPolarAlignmentStartRequest.fromBody,
     );
-    final solveTimeout = requireDouble(
-      payload,
-      'solve_timeout',
-      min: 1,
-      max: 3600,
-    );
-    final binning = requireInt(payload, 'binning', min: 1, max: 16);
-    final isNorth = requireBool(payload, 'is_north');
-    final acceptanceThresholdArcsec = requireDouble(
-      payload,
-      'acceptance_threshold_arcsec',
-      min: 0.001,
-      max: 3600,
-    );
-    final iterationCadenceSecs = requireDouble(
-      payload,
-      'iteration_cadence_secs',
-      min: 0.1,
-      max: 3600,
-    );
-    final gain = optionalInt(payload, 'gain', min: 0);
-    final offset = optionalInt(payload, 'offset', min: 0);
 
     final config = PolarAlignmentConfig(
       exposureTime: exposureTime,

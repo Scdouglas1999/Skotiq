@@ -291,15 +291,14 @@ class SafetyMonitorHandlers implements RouteSource {
   /// Request body: { "deviceId": "safety_monitor_id", "reason": "Manually verified conditions", "durationMinutes": 60 }
   Future<Response> handleAcknowledgeUnsafe(Request request) async {
     _logInfo('POST /api/safety/acknowledge');
-    final payload = await readJsonObject(request);
-    final reason = requireString(payload, 'reason');
-    final durationMinutes =
-        optionalInt(payload, 'durationMinutes', min: 1) ?? 60;
+    final body = await readBody(request, SafetyAcknowledgeRequest.fromBody);
+    final reason = body.reason;
+    final durationMinutes = body.durationMinutes ?? 60;
 
     final stored = await container.read(settingsDaoProvider).getAllSettings();
     final ackRecord = {
       'reason': reason,
-      'deviceId': optionalString(payload, 'deviceId'),
+      'deviceId': body.deviceId,
       'durationMinutes': durationMinutes,
       'acknowledgedAt': DateTime.now().toWireTime(),
     };

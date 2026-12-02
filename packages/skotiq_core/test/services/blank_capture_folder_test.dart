@@ -27,7 +27,7 @@ class _BlankFolderSettings extends AppSettingsNotifier {
 }
 
 class _NoOpScience extends ScienceProcessingService {
-  _NoOpScience(super.ref);
+  _NoOpScience(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   @override
   Future<void> processCapturedFrame({

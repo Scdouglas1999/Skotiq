@@ -95,6 +95,42 @@ void main() {
       row.read<String>('kind'),
   ];
 
+  test(
+    'a merge into the running app shows the merged night-end runs',
+    () async {
+      final source = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(source.close);
+      await DarkroomJobStore(
+        source.darkroomJobsDao,
+      ).saveNightEndRuns([_run('night-1', 23)]);
+      final file = '${dir.path}/runs.skbackup';
+      final made = await service(source).createBackup(customPath: file);
+      expect(made.success, isTrue, reason: made.errorMessage);
+
+      final running = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(running.close);
+      final backups = Provider(
+        (ref) => backupServiceFor(
+          ref,
+          backupDirectory: () async => Directory('${dir.path}/backups'),
+        ),
+      );
+      final app = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(running),
+          loggingServiceProvider.overrideWithValue(logger),
+        ],
+      );
+      addTearDown(app.dispose);
+      await app.read(nightEndRunnerProvider).start();
+      expect(app.read(nightEndRunsProvider), isEmpty);
+
+      final result = await app.read(backups).restoreBackup(filePath: file);
+      expect(result.success, isTrue, reason: result.errorMessage);
+      expect(app.read(nightEndRunsProvider).map((r) => r.id), ['night-1']);
+    },
+  );
+
   test('a backup holds the builds and night-end runs, not the passes or '
       'deliveries', () async {
     final source = SkotiqDatabase.forTesting(NativeDatabase.memory());

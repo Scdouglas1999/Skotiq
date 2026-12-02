@@ -295,11 +295,14 @@ String? bridgeErrorMessage(Object error) =>
 
 /// The reply of a bridge JSON entry point. A failure is thrown as its words
 /// alone, the String these entry points failed with before they carried a
-/// kind, so the readers of those words keep reading them.
+/// kind, so the readers of those words keep reading them. A canceled call is
+/// thrown as the bridge error itself: its kind, not its words, says the work
+/// was stopped.
 Future<String> bridgeJsonReply(Future<String> Function() call) async {
   try {
     return await call();
   } on bridge.SkotiqError catch (e, stack) {
+    if (e.kind == bridge.ErrorKind.cancelled) rethrow;
     Error.throwWithStackTrace(e.message, stack);
   }
 }

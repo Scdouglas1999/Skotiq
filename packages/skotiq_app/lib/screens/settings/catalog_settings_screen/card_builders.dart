@@ -21,12 +21,8 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
   }) {
     final colors = context.skotiqColors;
     final isInstalled = status?.isInstalled ?? false;
-    // Only a version the app can actually FETCH and that is genuinely NEWER
-    // than the installed one earns the badge. This was `!=` against a hardcoded
-    // literal that had gone stale when HYG rolled to v4.4: the newest asset the
-    // resolver knows about was flagged "Update available" against itself,
-    // because 4.4 is not equal to the 4.2 the screen still named. See
-    // [_isNewerCatalogVersion].
+    // Only a version the app can fetch that is newer than the installed one
+    // earns the badge.
     final updateAvailable = isInstalled &&
         latestVersion != null &&
         status?.version != null &&
@@ -92,7 +88,6 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          // What this catalog powers — helps users decide whether they need it.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -141,13 +136,6 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
                     label: 'Version',
                     value: status.version!,
                   ),
-                // No "Package" chip: the download tiers were a placebo (all
-                // three
-                // downloaded the same bytes) and were retired. Everything the
-                // sidecar can
-                // honestly say is already on the card: the dataset name is the
-                // title and
-                // the object count, size, version and install date are chips.
                 if (_magnitudeDepth(catalog) != null)
                   _buildStatusChip(
                     context: context,

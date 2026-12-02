@@ -4,7 +4,7 @@ extension _DeviceServiceSwitchConnections on DeviceService {
   /// A failed channel read is not a failed connect; the card shows the
   /// switch with no channels and offers a refresh.
   Future<void> _bringUpSwitch() async {
-    _ref.read(switchStateProvider.notifier).setConnected();
+    _ports.switchSink.setConnected();
     try {
       await _refreshSwitchChannels();
     } on Object {

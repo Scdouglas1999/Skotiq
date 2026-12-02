@@ -3,10 +3,8 @@ part of '../device_handlers.dart';
 extension MountDeviceHandlers on DeviceHandlers {
   Future<Response> handleMountSlew(Request request) async {
     _logInfo('[API] POST /api/mount/slew');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final ra = requireDouble(payload, 'ra', min: 0, max: 24);
-    final dec = requireDouble(payload, 'dec', min: -90, max: 90);
+    final MountSlewRequest(:deviceId, :ra, :dec, :guiderSilentOk) =
+        await readBody(request, MountSlewRequest.fromBody);
 
     final backend = container.read(deviceBackendProvider);
     final guider = await goToFields(
@@ -15,7 +13,7 @@ extension MountDeviceHandlers on DeviceHandlers {
         deviceId,
         ra,
         dec,
-        guiderSilentOk: guiderSilentOk(payload),
+        guiderSilentOk: guiderSilentOk,
       ),
       untilStopped: () => mountStopped(backend, deviceId),
     );
@@ -25,10 +23,10 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountSync(Request request) async {
     _logInfo('[API] POST /api/mount/sync');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final ra = requireDouble(payload, 'ra', min: 0, max: 24);
-    final dec = requireDouble(payload, 'dec', min: -90, max: 90);
+    final MountSyncRequest(:deviceId, :ra, :dec) = await readBody(
+      request,
+      MountSyncRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     await backend.mountSync(deviceId, ra, dec);
@@ -38,16 +36,15 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountPark(Request request) async {
     _logInfo('[API] POST /api/mount/park');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final MountParkRequest(:deviceId, :forSafety) = await readBody(
+      request,
+      MountParkRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     final guider = await mountMoveFields(
       'park',
-      () => backend.mountPark(
-        deviceId,
-        forSafety: optionalBool(payload, 'forSafety') ?? false,
-      ),
+      () => backend.mountPark(deviceId, forSafety: forSafety),
     );
 
     return jsonOk({'status': 'parking', ...guider});
@@ -55,8 +52,10 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountUnpark(Request request) async {
     _logInfo('[API] POST /api/mount/unpark');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     await backend.mountUnpark(deviceId);
@@ -66,9 +65,10 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountSetTracking(Request request) async {
     _logInfo('[API] POST /api/mount/tracking');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final enabled = requireBool(payload, 'enabled');
+    final MountTrackingRequest(:deviceId, :enabled) = await readBody(
+      request,
+      MountTrackingRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     await backend.mountSetTracking(deviceId, enabled);
@@ -78,22 +78,8 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountPulseGuide(Request request) async {
     _logInfo('[API] POST /api/mount/pulse-guide');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final direction = requireString(payload, 'direction');
-    if (!const {
-      'north',
-      'south',
-      'east',
-      'west',
-    }.contains(direction.toLowerCase())) {
-      throw BadRequestError(
-        field: 'direction',
-        expected: 'north|south|east|west',
-        message: 'direction must be north, south, east, or west',
-      );
-    }
-    final durationMs = requireInt(payload, 'durationMs', min: 1);
+    final MountPulseGuideRequest(:deviceId, :direction, :durationMs) =
+        await readBody(request, MountPulseGuideRequest.fromBody);
 
     final backend = container.read(deviceBackendProvider);
     await backend.mountPulseGuide(
@@ -107,8 +93,10 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountAbort(Request request) async {
     _logInfo('[API] POST /api/mount/abort');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     await backend.mountAbort(deviceId);
@@ -136,25 +124,14 @@ extension MountDeviceHandlers on DeviceHandlers {
   /// POST `/api/mount/site` — write a site into the mount.
   Future<Response> handleMountSetSite(Request request) async {
     _logInfo('[API] POST /api/mount/site');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final latitudeDeg = requireDouble(
-      payload,
-      'latitudeDeg',
-      min: -90,
-      max: 90,
-    );
-    final longitudeDeg = requireDouble(
-      payload,
-      'longitudeDeg',
-      min: -180,
-      max: 180,
-    );
-    final elevationM = optionalDouble(
-      payload,
-      'elevationM',
-      min: -500,
-      max: 9000,
+    final MountSetSiteRequest(
+      :deviceId,
+      :latitudeDeg,
+      :longitudeDeg,
+      :elevationM,
+    ) = await readBody(
+      request,
+      MountSetSiteRequest.fromBody,
     );
 
     final backend = container.read(deviceBackendProvider);
@@ -173,15 +150,8 @@ extension MountDeviceHandlers on DeviceHandlers {
   /// is east of UTC in the ordinary sense: US Eastern Standard is -5.
   Future<Response> handleMountSetTime(Request request) async {
     _logInfo('[API] POST /api/mount/time');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final utcUnixSeconds = requireInt(payload, 'utcUnixSeconds');
-    final utcOffsetHours = requireDouble(
-      payload,
-      'utcOffsetHours',
-      min: -14,
-      max: 14,
-    );
+    final MountSetTimeRequest(:deviceId, :utcUnixSeconds, :utcOffsetHours) =
+        await readBody(request, MountSetTimeRequest.fromBody);
 
     final backend = container.read(deviceBackendProvider);
     await backend.mountSetTime(deviceId, utcUnixSeconds, utcOffsetHours);
@@ -225,9 +195,10 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountSetTrackingRate(Request request) async {
     _logInfo('[API] POST /api/mount/set-tracking-rate');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final rate = requireInt(payload, 'rate', min: 0, max: 3);
+    final MountTrackingRateRequest(:deviceId, :rate) = await readBody(
+      request,
+      MountTrackingRateRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     await backend.mountSetTrackingRate(deviceId, rate);
@@ -237,11 +208,8 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountMoveAxis(Request request) async {
     _logInfo('[API] POST /api/mount/move-axis');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final axis = requireInt(payload, 'axis', min: 0, max: 1);
-    final rate = requireDouble(payload, 'rate');
-    final rateIndex = optionalInt(payload, 'rateIndex', min: 0);
+    final MountMoveAxisRequest(:deviceId, :axis, :rate, :rateIndex) =
+        await readBody(request, MountMoveAxisRequest.fromBody);
 
     final backend = container.read(deviceBackendProvider);
     await container
@@ -259,10 +227,15 @@ extension MountDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleMountSlewAltAz(Request request) async {
     _logInfo('[API] POST /api/mount/slew-alt-az');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final altitude = requireDouble(payload, 'altitude', min: -90, max: 90);
-    final azimuth = requireDouble(payload, 'azimuth', min: 0, max: 360);
+    final MountSlewAltAzRequest(
+      :deviceId,
+      :altitude,
+      :azimuth,
+      :guiderSilentOk,
+    ) = await readBody(
+      request,
+      MountSlewAltAzRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     final guider = await goToFields(
@@ -271,7 +244,7 @@ extension MountDeviceHandlers on DeviceHandlers {
         deviceId,
         altitude,
         azimuth,
-        guiderSilentOk: guiderSilentOk(payload),
+        guiderSilentOk: guiderSilentOk,
       ),
       untilStopped: () => mountStopped(backend, deviceId),
     );
@@ -293,8 +266,10 @@ extension MountDeviceHandlers on DeviceHandlers {
   ///   the client unparks it first.
   Future<Response> handleMountHome(Request request) async {
     _logInfo('[API] POST /${request.url.path}');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     final capabilities = await backend.getMountCapabilities(deviceId);
@@ -346,8 +321,10 @@ extension MountDeviceHandlers on DeviceHandlers {
   ///   through is not one the client chose.
   Future<Response> handleMountSetPark(Request request) async {
     _logInfo('[API] POST /api/mount/set-park');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
     final capabilities = await backend.getMountCapabilities(deviceId);

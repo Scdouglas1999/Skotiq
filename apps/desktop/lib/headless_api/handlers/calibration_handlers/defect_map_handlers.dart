@@ -108,15 +108,14 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
   /// POST /api/calibration/defect-maps/clear
   Future<Response> handleClearDefectMap(Request request) async {
     _logInfo('[API] POST /api/calibration/defect-maps/clear');
-    final payload = await readJsonObject(request);
-    final cameraId = requireString(payload, 'cameraId');
-    final width = requireInt(payload, 'width', min: 1);
-    final height = requireInt(payload, 'height', min: 1);
-    final temperature = requireDouble(
-      payload,
-      'sensorTemperatureCelsius',
-      min: -273.15,
-      max: 100,
+    final DefectMapClearRequest(
+      :cameraId,
+      :width,
+      :height,
+      sensorTemperatureCelsius: temperature,
+    ) = await readBody(
+      request,
+      DefectMapClearRequest.fromBody,
     );
     await container
         .read(defectMapServiceProvider)
@@ -285,16 +284,18 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
   /// endpoint exists for restore + cross-machine sync.
   Future<Response> handleRegisterDefectMap(Request request) async {
     _logInfo('[API] POST /api/calibration/defect-maps');
-    final payload = await readJsonObject(request);
-
-    final cameraId = requireString(payload, 'cameraId');
-    final width = requireInt(payload, 'width', min: 1);
-    final height = requireInt(payload, 'height', min: 1);
-    final bucket = requireInt(payload, 'temperatureBucketDecicelsius');
-    final defectCount = requireInt(payload, 'defectCount', min: 0);
-    final sourceFilePath = optionalString(payload, 'sourceFilePath');
-
-    final bitmapField = requireString(payload, 'bitmap');
+    final DefectMapRegisterRequest(
+      :cameraId,
+      :width,
+      :height,
+      temperatureBucketDecicelsius: bucket,
+      :defectCount,
+      :sourceFilePath,
+      bitmap: bitmapField,
+    ) = await readBody(
+      request,
+      DefectMapRegisterRequest.fromBody,
+    );
     Uint8List bitmap;
     try {
       bitmap = base64Decode(bitmapField);
@@ -359,16 +360,15 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
   /// envelope returned by [handleRegenerateDefectMap].
   Future<Response> handleBuildDefectMap(Request request) async {
     _logInfo('[API] POST /api/calibration/defect-maps/build');
-    final payload = await readJsonObject(request);
-
-    final cameraId = requireString(payload, 'cameraId');
-    final temperatureCelsius = requireDouble(
-      payload,
-      'sensorTemperatureCelsius',
+    final DefectMapBuildRequest(
+      :cameraId,
+      sensorTemperatureCelsius: temperatureCelsius,
+      darkFramePaths: explicitPaths,
+      darkFramesDirectory: directory,
+    ) = await readBody(
+      request,
+      DefectMapBuildRequest.fromBody,
     );
-
-    final explicitPaths = optionalList<String>(payload, 'darkFramePaths');
-    final directory = optionalString(payload, 'darkFramesDirectory');
 
     List<String> darkFramePaths;
     if (explicitPaths != null && explicitPaths.isNotEmpty) {

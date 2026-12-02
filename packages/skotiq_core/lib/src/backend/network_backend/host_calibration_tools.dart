@@ -26,14 +26,14 @@ class HostCalibrationTools extends _HostDomain {
   }) async {
     final response = await _post(
       CalibrationApi.matchDark,
-      body: {
-        'exposureTime': exposureTime,
-        if (gain != null) 'gain': gain,
-        if (offset != null) 'offset': offset,
-        'binX': binX,
-        'binY': binY,
-        if (temperature != null) 'temperature': temperature,
-      },
+      body: DarkMatchRequest(
+        exposureTime: exposureTime,
+        gain: gain,
+        offset: offset,
+        binX: binX,
+        binY: binY,
+        temperature: temperature,
+      ).toJson(),
     );
     return response['matched'] as String?;
   }
@@ -52,14 +52,14 @@ class HostCalibrationTools extends _HostDomain {
   }) async {
     final response = await _post(
       CalibrationApi.matchFlat,
-      body: {
-        'filter': ?filter,
-        'gain': ?gain,
-        'offset': ?offset,
-        'binX': binX,
-        'binY': binY,
-        'temperature': ?temperature,
-      },
+      body: FlatMatchRequest(
+        filter: filter,
+        gain: gain,
+        offset: offset,
+        binX: binX,
+        binY: binY,
+        temperature: temperature,
+      ).toJson(),
     );
     return response['matched'] as String?;
   }
@@ -107,13 +107,12 @@ class HostCalibrationTools extends _HostDomain {
   }) async {
     final response = await _post(
       CalibrationApi.buildDefectMap,
-      body: {
-        'cameraId': cameraId,
-        'sensorTemperatureCelsius': sensorTemperatureCelsius,
-        if (darkFramePaths != null) 'darkFramePaths': darkFramePaths,
-        if (darkFramesDirectory != null)
-          'darkFramesDirectory': darkFramesDirectory,
-      },
+      body: DefectMapBuildRequest(
+        cameraId: cameraId,
+        sensorTemperatureCelsius: sensorTemperatureCelsius,
+        darkFramePaths: darkFramePaths,
+        darkFramesDirectory: darkFramesDirectory,
+      ).toJson(),
     );
     final status = response['status'] as Map<String, dynamic>;
     return _defectMapStatusFromJson(status);
@@ -128,12 +127,12 @@ class HostCalibrationTools extends _HostDomain {
   }) async {
     await _post(
       CalibrationApi.clearDefectMap,
-      body: {
-        'cameraId': cameraId,
-        'width': width,
-        'height': height,
-        'sensorTemperatureCelsius': sensorTemperatureCelsius,
-      },
+      body: DefectMapClearRequest(
+        cameraId: cameraId,
+        width: width,
+        height: height,
+        sensorTemperatureCelsius: sensorTemperatureCelsius,
+      ).toJson(),
     );
   }
 

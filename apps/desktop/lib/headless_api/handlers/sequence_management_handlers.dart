@@ -235,8 +235,10 @@ class SequenceManagementHandlers implements RouteSource {
   Future<Response> handleSetTags(Request request, String id) async {
     final sequenceId = requirePathInt(id, 'id');
     _logInfo('[API] PUT /api/sequence-management/$sequenceId/tags');
-    final payload = await readJsonObject(request);
-    final tags = requireList<String>(payload, 'tags');
+    final SequenceTagsUpdate(:tags) = await readBody(
+      request,
+      SequenceTagsUpdate.fromBody,
+    );
     final database = container.read(databaseProvider);
     final existing = await database.sequencesDao.getSequenceById(sequenceId);
     if (existing == null) {
@@ -443,11 +445,8 @@ class SequenceManagementHandlers implements RouteSource {
   Future<Response> handleDuplicateSequence(Request request, String id) async {
     _logInfo('[API] POST /api/sequence-management/$id/duplicate');
     final sequenceId = requirePathInt(id, 'id');
-    final payload = await readJsonObject(request);
-    final newName =
-        optionalString(payload, 'newName') ??
-        optionalString(payload, 'name') ??
-        'Copy';
+    final body = await readBody(request, SequenceDuplicateRequest.fromBody);
+    final newName = body.newName ?? body.name ?? 'Copy';
     final database = container.read(databaseProvider);
 
     final newId = await database.sequencesDao.duplicateSequence(
@@ -538,8 +537,10 @@ class SequenceManagementHandlers implements RouteSource {
   ) async {
     _logInfo('[API] POST /api/sequence-management/$sequenceId/reorder');
     final seqId = requirePathInt(sequenceId, 'sequenceId');
-    final payload = await readJsonObject(request);
-    final nodeIds = requireList<String>(payload, 'nodeIds');
+    final NodeOrderUpdate(:nodeIds) = await readBody(
+      request,
+      NodeOrderUpdate.fromBody,
+    );
     final database = container.read(databaseProvider);
 
     await database.sequencesDao.reorderNodes(seqId, nodeIds);
@@ -555,8 +556,10 @@ class SequenceManagementHandlers implements RouteSource {
   Future<Response> handleSetNodeEnabled(Request request, String nodeId) async {
     _logInfo('[API] POST /api/sequence-management/nodes/$nodeId/enabled');
     final nid = requirePathInt(nodeId, 'nodeId');
-    final payload = await readJsonObject(request);
-    final enabled = requireBool(payload, 'enabled');
+    final EnabledUpdate(:enabled) = await readBody(
+      request,
+      EnabledUpdate.fromBody,
+    );
     final database = container.read(databaseProvider);
 
     await database.sequencesDao.setNodeEnabled(nid, enabled);

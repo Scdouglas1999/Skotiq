@@ -103,7 +103,7 @@ class HostReplayDebug extends _HostDomain {
   Future<void> replaySetEnabled(bool enabled) async {
     final response = await _post(
       ReplayDebugApi.setEnabled,
-      body: {'enabled': enabled},
+      body: EnabledUpdate(enabled: enabled).toJson(),
     );
     if (response['status'] != 'ok' || response['enabled'] != enabled) {
       throw const FormatException(

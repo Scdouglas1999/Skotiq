@@ -419,6 +419,7 @@ impl DeviceManager {
                 device_type,
                 device_id: device_id.to_string(),
                 message: loss.announced(),
+                kind: Some(crate::error::ErrorKind::Disconnected),
             },
             EventSeverity::Error,
         );
@@ -654,6 +655,8 @@ impl DeviceManager {
                         device_type: info.device_type.as_str().to_string(),
                         device_id: device_id.clone(),
                         message: e.to_string(),
+                        // The kind connect_device answers a failed connect with.
+                        kind: Some(crate::error::ErrorKind::ConnectionFailed),
                     },
                     EventSeverity::Error,
                 );

@@ -41,8 +41,10 @@ extension MountGuardHandlers on DeviceHandlers {
   /// POST `/api/mount/guard/acknowledge`.
   Future<Response> handleMountGuardAcknowledge(Request request) async {
     _logInfo('[API] POST /api/mount/guard/acknowledge');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     await _guardCall(() => _mountGuard().mountGuardAcknowledgeFault(deviceId));
     return jsonOk({'status': 'acknowledged'});
   }
@@ -50,8 +52,10 @@ extension MountGuardHandlers on DeviceHandlers {
   /// POST `/api/mount/guard/confirm-home`.
   Future<Response> handleMountGuardConfirmHome(Request request) async {
     _logInfo('[API] POST /api/mount/guard/confirm-home');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     await _guardCall(() => _mountGuard().mountGuardConfirmRehomed(deviceId));
     return jsonOk({'status': 'position_restored'});
   }
@@ -59,11 +63,8 @@ extension MountGuardHandlers on DeviceHandlers {
   /// POST `/api/mount/guard/solve`: take a frame and plate solve it blind.
   Future<Response> handleMountGuardSolve(Request request) async {
     _logInfo('[API] POST /api/mount/guard/solve');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final cameraId = optionalString(payload, 'cameraId');
-    final exposure =
-        optionalDouble(payload, 'exposureSecs', min: 0.5, max: 60) ?? 5;
+    final MountGuardSolveRequest(:deviceId, :cameraId, exposureSecs: exposure) =
+        await readBody(request, MountGuardSolveRequest.fromBody);
     final solve = await _guardCall(
       () => _mountGuard().mountGuardSolve(
         deviceId,
@@ -78,10 +79,14 @@ extension MountGuardHandlers on DeviceHandlers {
   /// accepted and trust the mount's position again.
   Future<Response> handleMountGuardRecoverySync(Request request) async {
     _logInfo('[API] POST /api/mount/guard/recovery-sync');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final ra = requireDouble(payload, 'raHours', min: 0, max: 24);
-    final dec = requireDouble(payload, 'decDegrees', min: -90, max: 90);
+    final MountGuardRecoverySyncRequest(
+      :deviceId,
+      raHours: ra,
+      decDegrees: dec,
+    ) = await readBody(
+      request,
+      MountGuardRecoverySyncRequest.fromBody,
+    );
     await _guardCall(
       () => _mountGuard().mountGuardRecoverySync(deviceId, ra, dec),
     );

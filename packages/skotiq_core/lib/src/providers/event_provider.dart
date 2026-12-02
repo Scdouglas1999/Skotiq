@@ -10,7 +10,6 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         GuidingEvent_Calibrating,
         GuidingEvent_CalibrationComplete,
         GuidingEvent_Connected,
-        SystemEvent_Notification,
         GuidingEvent_Disconnected,
         GuidingEvent_GuidingStarted,
         GuidingEvent_GuidingStopped,
@@ -242,7 +241,7 @@ final errorNotificationBridgeProvider = Provider<void>((ref) {
         return;
       }
 
-      final title = _eventTitle(event);
+      final title = eventTitle(event);
 
       final now = DateTime.now();
       final dedupeKey = '${event.severity.name}|$title|$message';
@@ -295,49 +294,4 @@ String? _eventMessage(core.SkotiqEvent event) {
     if (value is String && value.trim().isNotEmpty) return value;
   }
   return null;
-}
-
-/// Build a title string from the event's category and device type.
-String _eventTitle(core.SkotiqEvent event) {
-  // A system notification names itself ("Database needs repair").
-  if (systemEventOf(event) case SystemEvent_Notification(
-    :final title,
-  ) when title.trim().isNotEmpty) {
-    return title;
-  }
-  final deviceType = event.data['device_type'] as String?;
-  final categoryLabel = switch (event.category) {
-    core.EventCategory.equipment => 'Device',
-    core.EventCategory.imaging => 'Imaging',
-    core.EventCategory.guiding => 'Guiding',
-    core.EventCategory.sequencer => 'Sequence',
-    core.EventCategory.safety => 'Safety',
-    core.EventCategory.system => 'System',
-    core.EventCategory.polarAlignment => 'Polar Alignment',
-    core.EventCategory.job => 'Job',
-    core.EventCategory.session => 'Session',
-    core.EventCategory.catalog => 'Catalog',
-  };
-
-  if (deviceType != null && deviceType.isNotEmpty) {
-    return '$deviceType ${event.severity == core.EventSeverity.warning ? "Warning" : "Error"}';
-  }
-  // The sequencer's error payload says what it means for the run.
-  final sequencerError = sequencerErrorOf(event);
-  if (sequencerError != null) {
-    switch (sequencerError.kind) {
-      case SequencerErrorKind.runHeld:
-        return 'Sequence paused';
-      case SequencerErrorKind.standalone:
-        return event.severity == core.EventSeverity.warning
-            ? 'Warning'
-            : 'Operation failed';
-      case SequencerErrorKind.advisory:
-      case SequencerErrorKind.stepProblem:
-      case SequencerErrorKind.stepFailed:
-      case SequencerErrorKind.cancelled:
-        break;
-    }
-  }
-  return '$categoryLabel ${event.severity == core.EventSeverity.warning ? "Warning" : "Error"}';
 }

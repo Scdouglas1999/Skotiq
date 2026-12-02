@@ -38,15 +38,15 @@ class HostNotes extends _HostDomain {
     // Avoid duplicating it after an ambiguous timeout.
     final response = await _post(
       DbReadApi.createJournalNote,
-      body: {
-        'targetId': targetId,
-        if (sequenceRunId != null) 'sequenceRunId': sequenceRunId,
-        'body': body,
-        if (title != null) 'title': title,
-        'tags': tags,
-        'attachments': attachments,
-        if (sentiment != null) 'sentiment': sentiment,
-      },
+      body: JournalNoteCreate(
+        targetId: targetId,
+        sequenceRunId: sequenceRunId,
+        body: body,
+        title: title,
+        tags: tags,
+        attachments: attachments,
+        sentiment: sentiment,
+      ).toJson(),
       maxAttempts: 1,
     );
     return _journalNoteFromMutationResponse(response);

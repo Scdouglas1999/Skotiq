@@ -1,9 +1,10 @@
-/// Bodies of the switch and cover routes (`AuxiliaryApi`). The host reads request bodies
-/// with its own request validation (a 400 per field); clients encode them
-/// here, and read the host's answers with the `fromJson` readers.
+/// Bodies of the switch and cover routes (`AuxiliaryApi`): clients encode
+/// requests here and the host reads them with `fromBody` (a 400 per field);
+/// the host's answers are read with the `fromJson` readers.
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// One channel of a switch device as `GET /api/switch/status` reports it.
 class SwitchChannelReading {
@@ -141,6 +142,61 @@ class SwitchSetRequest {
     'switchId': switchId,
     'value': value,
   };
+
+  factory SwitchSetRequest.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId');
+    final switchId = body.requireInt('switchId');
+    final value = body.json['value'];
+    if (value == null) {
+      throw BadRequestError(field: 'value', expected: 'boolean or number');
+    }
+    return SwitchSetRequest(
+      deviceId: deviceId,
+      switchId: switchId,
+      value: value,
+    );
+  }
+}
+
+/// `POST /api/cover/brightness`.
+class CoverBrightnessRequest {
+  const CoverBrightnessRequest({
+    required this.deviceId,
+    required this.brightness,
+  });
+
+  final String deviceId;
+  final int brightness;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'brightness': brightness,
+  };
+
+  factory CoverBrightnessRequest.fromBody(RequestBody body) =>
+      CoverBrightnessRequest(
+        deviceId: body.requireString('deviceId'),
+        brightness: body.requireInt('brightness', min: 0),
+      );
+}
+
+/// `POST /api/cover/calibrator-on`. A body without [brightness] lights the
+/// panel at 128.
+class CalibratorOnRequest {
+  const CalibratorOnRequest({required this.deviceId, this.brightness = 128});
+
+  final String deviceId;
+  final int brightness;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'brightness': brightness,
+  };
+
+  factory CalibratorOnRequest.fromBody(RequestBody body) => CalibratorOnRequest(
+    deviceId: body.requireString('deviceId'),
+    brightness: body.optionalInt('brightness', min: 0) ?? 128,
+  );
 }
 
 /// The device reports brightness as a 32-bit integer; the reader takes the

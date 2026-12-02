@@ -1,18 +1,11 @@
-// Auth tokens must be printed to stdout transiently (NOT logged to file —
-// see the security rationale around _logWarning below). These two prints
-// are the only legitimate stdout writes in this file.
-// ignore_for_file: avoid_print
-
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
+import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
@@ -20,18 +13,10 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:uuid/uuid.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 
-import 'headless_api/auth/auth_cookie.dart';
 import 'headless_api/auth/cors_policy.dart';
-import 'headless_api/auth/pairing_attempt_tracker.dart';
 import 'headless_api/auth/pairing_service.dart';
-import 'headless_api/auth/timing.dart';
-import 'headless_api/auth/token_resolver.dart';
-import 'headless_api/auth/ws_ticket_manager.dart';
 import 'headless_api/auth_policy.dart';
-import 'headless_api/event_replay_buffer.dart';
-import 'headless_api/night_event_log.dart';
 import 'headless_api/handler_timeout.dart';
 import 'headless_api/handlers.dart';
 import 'headless_api/push/database_push_token_store.dart';
@@ -39,42 +24,22 @@ import 'headless_api/route_table.dart';
 import 'headless_api/job_manager.dart';
 import 'headless_api/request_context.dart' as ctx;
 import 'headless_api/response_helpers.dart';
-import 'headless_api/bounded_window.dart';
 import 'headless_api/rate_limiting.dart';
 import 'headless_api/session_ownership.dart';
+import 'headless_api_server/event_fan_out.dart';
+import 'headless_api_server/host_auth.dart';
 import 'headless_api_server/http_middleware.dart';
-import 'launch_arguments.dart' show LaunchVariable;
-import 'package:skotiq_core/utils.dart';
+import 'headless_api_server/socket_hub.dart';
 
-part 'headless_api_server/auth_middleware.dart';
 part 'headless_api_server/rate_limit_middleware.dart';
-part 'headless_api_server/websocket_sessions.dart';
 part 'headless_api_server/handler_initialization.dart';
 part 'headless_api_server/server_lifecycle.dart';
-part 'headless_api_server/event_forwarding.dart';
 
-/// Headless API server using Shelf router with modular handlers
+/// The host's REST and socket server. Auth ([HostAuth]), the event sockets
+/// ([EventSocketHub]), the event fan-out ([EventFanOut]) and the HTTP
+/// middleware ([HostHttpMiddleware]) are objects of their own; this class
+/// wires them to the handlers and runs the start and stop.
 class HeadlessApiServer {
-  // Re-exported from `headless_api/request_context.dart` so handler classes
-  // and route modules outside this file can share the same context keys
-  // without depending on `HeadlessApiServer` directly.
-  static const _requestIdContextKey = ctx.requestIdContextKey;
-  static const _requestIdHeader = ctx.requestIdHeader;
-
-  /// Shelf request-context key holding the SHA-256 digest of
-  /// the authenticated bearer token. Set by [_authMiddleware] once a token
-  /// resolves to a valid scope; consumed by the rate limiter and the
-  /// WebSocket upgrade path. We never propagate the raw token through the
-  /// request context — only the digest — so a misbehaving handler that
-  /// dumps `request.context` for diagnostics cannot accidentally leak the
-  /// secret to a log file.
-  static const _authIdentityContextKey = ctx.authIdentityContextKey;
-
-  /// shelf request-context key holding the bound [
-  /// TokenRouteClass] for this request. Memoized in the auth middleware so
-  /// the rate-limit middleware doesn't have to re-classify the path.
-  static const _authRouteClassContextKey = ctx.authRouteClassContextKey;
-
   final int port;
   final ProviderContainer container;
   final bool bindLocalOnly;
@@ -188,140 +153,24 @@ class HeadlessApiServer {
   final int eventReplayBufferSize;
 
   HttpServer? _server;
-  final List<WebSocketChannel> _sockets = [];
-  final Map<WebSocketChannel, String> _socketViewerIds = {};
 
-  /// SHA-256 digest of the bearer token that authenticated each
-  /// connected socket. Populated at upgrade time from the request context
-  /// that `_authMiddleware` stashed. Used as the canonical `viewerId` for
-  /// `collaboration.join` messages — any client-supplied value is ignored.
-  /// Null entries are tolerated for sockets that connect when auth is
-  /// disabled (no token configured); those still get a viewerId, but it
-  /// falls back to whatever the client provides.
-  final Map<WebSocketChannel, String?> _socketAuthIdentities = {};
-
-  final Map<WebSocketChannel, DateTime> _socketLastSeenAt = {};
-
-  /// The listener of each socket, canceled when the server stops so no
-  /// socket callback runs after the server and its container are gone.
-  final Map<WebSocketChannel, StreamSubscription<dynamic>>
-  _socketSubscriptions = {};
-
-  /// Broadcasts [_sockets].length on every attach/drop. Broadcast (not single
-  /// subscription) because both the GUI status bar and tests observe it, and it
-  /// outlives individual `start()`/`stop()` cycles of the same server object.
-  final StreamController<int> _connectedClientCountController =
-      StreamController<int>.broadcast();
-  Timer? _webSocketHeartbeatTimer;
-  StreamSubscription? _eventSubscription;
-  StreamSubscription? _collaborationSubscription;
-  StreamSubscription? _catalogUpdateSubscription;
-  // Push-notification forwarder. Why optional: headless mode has no on-device
-  // notifications to forward (the operator is remote); GUI mode wires the
-  // PushNotificationService stream here so paired phones receive sequence
-  // failures, weather aborts, etc. as separate WebSocket messages distinct
-  // from regular event broadcasts.
-  StreamSubscription? _pushNotificationSubscription;
   final LiveCollaborationSessionManager _collaborationManager =
       LiveCollaborationSessionManager();
   final EndpointRateLimiter _rateLimiter = EndpointRateLimiter();
 
-  /// per-token / route-class bucket. Independent of the legacy
-  /// endpoint window so a single token can hit dozens of different
-  /// endpoints without exhausting one shared counter, while still being
-  /// throttled if it floods one route class. Keys are derived from the
-  /// auth-identity digest computed by [_authMiddleware]; unauthenticated
-  /// requests bypass this limiter (they never reach it — auth rejects
-  /// them first) so we can rely on a non-null token id at this point.
+  /// Per-token, per-route-class bucket, independent of the endpoint window so
+  /// one token can hit many endpoints without exhausting one shared counter
+  /// while a flood of one route class is still throttled. Keyed by the auth
+  /// identity digest; unauthenticated requests never reach it.
   final TokenBucketRateLimiter _tokenBucketLimiter = TokenBucketRateLimiter();
 
-  /// The effective auth token (either provided or generated)
-  late final String? _effectiveAuthToken;
-  late final Map<String, HeadlessAuthGrant> _effectiveAuthTokensByValue;
-  late final TokenResolver _tokenResolver;
+  late final HostAuth _auth;
+  late final EventSocketHub _sockets;
+  late final EventFanOut _fanOut;
   late final CorsAllowList _corsAllowList;
-  late final WsTicketManager _wsTicketManager;
-  late final AuthCookieManager _authCookieManager;
-  late final PairingAttemptTracker _pairingAttempts;
-  PairingService? _pairingService;
-
-  /// Test seam for the lazy-construction path in [_ensurePairingService]:
-  /// when set and no [pairingService] was injected, the factory supplies
-  /// the lazily-created service (e.g. one backed by an in-memory
-  /// [PairingDatabase]) instead of `PairingService()` — whose default
-  /// database would resolve the real on-disk store.
-  final PairingService Function()? _pairingServiceFactory;
-  // Tokens minted by completed pairing flows and their scopes. Separate from
-  // the configured token table because pairing tokens live in PairingDatabase
-  // (Drift) and must not mutate the immutable configured-token map.
-  //
-  // Hydrated from `PairedDevices` at [start()] so a restart does not evict
-  // paired clients. Entries are evicted synchronously by
-  // [_evictPairedSessionToken] when the TokenManager surfaces a revoke or
-  // expiry event.
-  //
-  // Bounded with LRU-on-write eviction so a pairing flood, or a very
-  // long-lived appliance, cannot grow it without bound — every authenticated
-  // request linearly scans this map in [_scopeForToken]. The mint routes are
-  // rate-limited (the per-client endpoint window in `_rateLimitMiddleware`); the cap is the backstop,
-  // and its ceiling is far above any realistic paired-device count.
-  final RecencyBoundedMap<String, HeadlessAuthGrant> _pairedSessionTokens =
-      RecencyBoundedMap(maxEntries: 1024);
-
-  /// Pending while `start()` is still loading [_pairedSessionTokens] from the
-  /// pairing database, null once it has finished. Requests wait on it (see
-  /// `_pairedTokenHydrationGate`) instead of being judged against a map that
-  /// is still empty.
-  Future<void>? _pairedTokenHydration;
-
-  /// Whether the last hydration could not read the pairing database, which
-  /// leaves every paired device refused until it pairs again. The self-test
-  /// reports it.
-  bool _pairedTokenHydrationFailed = false;
-
-  /// The longest a request waits on [_pairedTokenHydration]. Reading the
-  /// pairing database takes milliseconds; one that never answers (a stuck
-  /// disk) must not hold every request, the public connect and pairing
-  /// endpoints included, for as long as the process lives. Past this a
-  /// request is judged on the tokens loaded so far, as it was before the gate.
-  static const Duration _pairedTokenHydrationWaitLimit = Duration(seconds: 10);
-
-  /// When each paired session token last had its device row stamped as seen.
-  ///
-  /// The middleware authenticates against the in-memory [_pairedSessionTokens]
-  /// map, so `TokenManager.verifySessionToken` — the only other writer of
-  /// `paired_devices.last_connected_at` — never runs. This map carries the
-  /// stamp instead, throttled to at most one write per token per
-  /// [_lastConnectedThrottle] so an actively polling client does not issue an
-  /// UPDATE per request.
-  final Map<String, DateTime> _pairedDeviceSeenStamps = <String, DateTime>{};
-  static const Duration _lastConnectedThrottle = Duration(minutes: 1);
-
-  /// periodic sweep that walks `PairedDevices` and drops expired
-  /// rows + evicts revoked entries from [_pairedSessionTokens]. Interval is
-  /// configurable mainly for tests; production runs at 60s.
-  Timer? _tokenSweepTimer;
-  Future<void>? _tokenSweepFuture;
-  Duration get tokenSweepInterval => const Duration(seconds: 60);
 
   /// SHA-256 host fingerprint surfaced in `/api/info` and desktop QR codes.
   late final String _serverFingerprint;
-
-  /// random UUID generated once at server construction time. Mirrored
-  /// onto every outbound event and returned by /api/info. Clients use a
-  /// mismatch to detect a server restart and abandon their seq cursor.
-  late final String _serverInstanceId;
-
-  /// monotonically increasing event sequence number, starts at 1
-  /// for the first broadcast event of this server instance. Wraps would
-  /// require ~9.2 quintillion events which is well past practical for
-  /// the buffer's lifetime.
-  int _eventSeq = 0;
-
-  /// ring buffer of recently broadcast events for WS replay on
-  /// reconnect.
-  late final EventReplayBuffer _eventReplayBuffer;
-  final NightEventLog _nightEventLog = NightEventLog();
 
   /// long-running operation manager. Autofocus, plate-solve,
   /// center-on-target, polar alignment, and similar multi-minute ops
@@ -347,8 +196,7 @@ class HeadlessApiServer {
 
   LoggingService get _logger => container.read(loggingServiceProvider);
 
-  String _requestIdFrom(Request request) =>
-      request.context[_requestIdContextKey] as String? ?? 'unknown';
+  String _requestIdFrom(Request request) => ctx.requestIdFrom(request);
 
   void _logInfo(String message, {Map<String, Object?>? fields}) =>
       _logger.info(message, source: 'HeadlessApiServer', fields: fields);
@@ -363,28 +211,12 @@ class HeadlessApiServer {
   // The handler classes the server itself calls into, beyond routing.
   late final EquipmentHandlers _equipmentHandlers;
   late final StackingHandlers _stackingHandlers;
-  StreamController<SkotiqEvent>? _runWatchEventBroadcast;
   late final LiveViewStreamHandlers _liveViewStreamHandlers;
   late final LiveViewStreamHub _liveViewStreamHub;
   late final WebRtcLiveViewHandlers _webRtcLiveViewHandlers;
-  StreamSubscription<CatalogEvent>? _catalogEventSubscription;
 
   UpdateHandlers? _updateHandlers;
   StreamSubscription<UpdateEvent>? _updateEventSubscription;
-
-  /// LAN UDP broadcaster wired in main_headless.dart /
-  /// desktop_app_bootstrap.dart. When supplied, every critical push that
-  /// flows through [setPushNotificationStream] is also fanned out as a
-  /// UDP datagram so backgrounded phones (Android WS-dropped, foreground-
-  /// service iOS) receive the alert even when the WS is broken. Null when
-  /// the server is bound loopback-only (no LAN to broadcast on).
-  LanPushBroadcaster? _lanPushBroadcaster;
-
-  /// optional cellular delivery (FCM/APNs). The base
-  /// implementations throw [UnimplementedError] until an operator wires
-  /// the cloud-side configuration; see
-  /// `docs/remote-control.md#critical-push-notifications-fcm-apns`.
-  RemotePushDelivery? _remotePushDelivery;
 
   HeadlessApiServer({
     required this.port,
@@ -411,51 +243,33 @@ class HeadlessApiServer {
     String? serverInstanceId,
     LanPushBroadcaster? lanPushBroadcaster,
     RemotePushDelivery? remotePushDelivery,
-  }) : _pairingServiceFactory = pairingServiceFactory {
-    _lanPushBroadcaster = lanPushBroadcaster;
-    _remotePushDelivery = remotePushDelivery;
-    _pairingService = pairingService;
-    _serverInstanceId = serverInstanceId ?? const Uuid().v4();
-    _eventReplayBuffer = EventReplayBuffer(capacity: eventReplayBufferSize);
-    final tokensByValue = <String, HeadlessAuthGrant>{};
-
-    if (authToken != null) {
-      _effectiveAuthToken = authToken;
-      tokensByValue[authToken!] = HeadlessAuthGrant.admin();
-    } else if (requireAuth) {
-      _effectiveAuthToken = _generateRandomToken();
-      tokensByValue[_effectiveAuthToken!] = HeadlessAuthGrant.admin();
-      // Why: the auto-generated token must be visible to the operator once
-      // so they can configure a client, but persisting it in the log file
-      // is a security defect — anyone with read access to logs would have
-      // permanent admin auth. Print full to stdout (transient), redact in
-      // the structured log.
-      print('[AUTH] Generated authentication token: $_effectiveAuthToken');
-      print(
-        '[AUTH] Use this token in the Authorization header: Bearer $_effectiveAuthToken',
-      );
-      _logWarning(
-        '[AUTH] Auto-generated token (first run): ${_redactBearer(_effectiveAuthToken)}',
-      );
-    } else {
-      _effectiveAuthToken = null;
-    }
-
-    for (final entry in scopedAuthTokens.entries) {
-      final token = entry.key.trim();
-      if (token.isNotEmpty) {
-        tokensByValue[token] = HeadlessAuthGrant.fromCoarse(entry.value);
-      }
-    }
-    // Fine-grained tokens last so an explicit per-resource grant wins over a
-    // coarse entry sharing the same value.
-    for (final entry in fineGrainedAuthTokens.entries) {
-      final token = entry.key.trim();
-      if (token.isNotEmpty) {
-        tokensByValue[token] = entry.value;
-      }
-    }
-    _effectiveAuthTokensByValue = Map.unmodifiable(tokensByValue);
+  }) {
+    _sockets = EventSocketHub(
+      container: container,
+      collaborationManager: _collaborationManager,
+      heartbeatInterval: webSocketHeartbeatInterval,
+      heartbeatTimeout: webSocketHeartbeatTimeout,
+    );
+    _fanOut = EventFanOut(
+      container: container,
+      hub: _sockets,
+      collaborationManager: _collaborationManager,
+      serverInstanceId: serverInstanceId ?? const Uuid().v4(),
+      replayCapacity: eventReplayBufferSize,
+      serverFingerprint: () => _serverFingerprint,
+      lanPushBroadcaster: lanPushBroadcaster,
+      remotePushDelivery: remotePushDelivery,
+    );
+    _auth = HostAuth(
+      container: container,
+      authToken: authToken,
+      requireAuth: requireAuth,
+      allowUnauthenticated: allowUnauthenticated,
+      scopedAuthTokens: scopedAuthTokens,
+      fineGrainedAuthTokens: fineGrainedAuthTokens,
+      pairingService: pairingService,
+      pairingServiceFactory: pairingServiceFactory,
+    );
 
     // With TLS the certificate's SubjectPublicKeyInfo SHA-256 is the identity
     // a client pins (raw hex of the DER, 64 chars). Over plain HTTP it is
@@ -465,22 +279,12 @@ class HeadlessApiServer {
     _serverFingerprint = tlsPin != null && tlsPin.isNotEmpty
         ? tlsPin
         : computeServerFingerprint(
-            secret != null && secret.isNotEmpty
-                ? secret
-                : _generateRandomToken(),
+            secret != null && secret.isNotEmpty ? secret : randomHostToken(),
           );
 
-    // Why: the resolver iterates the entire token map every lookup with
-    // constant-time comparison. The map captured here is the union of the
-    // configured static tokens; paired-session tokens are checked alongside
-    // via [_pairedSessionTokens] (also constant-time) when present.
-    _tokenResolver = TokenResolver(tokensByValue: _effectiveAuthTokensByValue);
     _corsAllowList = CorsAllowList.fromConfig(
       additionalOrigins: corsAllowedOrigins,
     );
-    _wsTicketManager = WsTicketManager();
-    _authCookieManager = AuthCookieManager();
-    _pairingAttempts = PairingAttemptTracker();
 
     _routeTable = RouteTable(_initializeHandlers());
     _http = HostHttpMiddleware(
@@ -490,102 +294,32 @@ class HeadlessApiServer {
     );
   }
 
-  /// Sorted, deduplicated list of scope names present in the configured
-  /// + paired token tables. Captured into [SystemServerView] so the
-  /// extracted [SystemHandlers] can surface it on /api/info and
-  /// /api/self-test without re-reading server state.
-  List<String> _availableAuthScopes() {
-    final scopes = _effectiveAuthTokensByValue.values
-        .map((grant) => grant.coarseScope.name)
-        .toSet()
-        .toList();
-    scopes.sort();
-    return scopes;
-  }
-
-  // Pairing flow — first-run dashboard onboarding.
-  //
-  // The desktop console prints the 6-digit code; the dashboard user retypes it
-  // into the Pair sheet. Verifying the code mints a long-lived bearer token
-  // that the dashboard then uses for all authenticated calls. The code itself
-  // is never returned in the HTTP response body so a network observer (or a
-  // logging proxy) cannot harvest it without console access.
-
-  /// Returns the [PairingService], lazily constructing one on first use.
-  /// Why lazy: the constructor cannot await a [PairingDatabase] open, but the
-  /// service must outlive a single request. We create it on demand and reuse
-  /// the same instance for the rest of the server lifetime.
-  PairingService _ensurePairingService() {
-    final existing = _pairingService;
-    if (existing != null) return existing;
-    final created = (_pairingServiceFactory ?? PairingService.new)();
-    _pairingService = created;
-    // ensure the revocation listener is wired even when the service
-    // was lazy-constructed (i.e. the headless operator never explicitly
-    // injected one but a verify call just created it). The startup
-    // [_installRevocationListener] no-ops when no service exists; this is
-    // the symmetric hook for the late-binding case.
-    created.tokenManager.setRevocationListener(_evictPairedSessionToken);
-    return created;
-  }
-
-  /// Whether [method] mutates state and therefore requires CSRF when the
-  /// caller is using a cookie. Why uppercase compare: shelf passes the
-  /// raw method but middleware may have lowercased it elsewhere — be
-  /// defensive. Stays inline because the auth middleware (which lives
-  /// here) is the only consumer.
-  static bool _methodNeedsCsrf(String method) {
-    final upper = method.toUpperCase();
-    return upper == 'POST' ||
-        upper == 'PUT' ||
-        upper == 'DELETE' ||
-        upper == 'PATCH';
-  }
-
-  static String _generateRandomToken({int length = 32}) {
-    const chars =
-        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    final random = Random.secure();
-    return List.generate(
-      length,
-      (_) => chars[random.nextInt(chars.length)],
-    ).join();
-  }
-
-  /// Redact a bearer/auth token for structured-log output. Shows the first
-  /// 4 + last 4 chars and masks the middle, so log readers can correlate
-  /// a token across log lines without exposing the secret in plaintext.
-  /// Delegates to [ctx.redactBearer] so the same redaction rule applies
-  /// across the server, every extracted handler class, and the audit
-  /// surfaces.
-  static String _redactBearer(String token) => ctx.redactBearer(token);
-
   Future<void> start() => _startServer();
 
   Future<void> stop() => _stopServer();
 
   /// Stamp and fan an event out to the WebSocket clients and replay buffer,
   /// returning the stamped event so a caller can also hand the SAME stamped
-  /// copy to the run-watch SSE fan-out (see [_broadcastEventImpl]). Callers
-  /// that only broadcast may ignore the result.
-  SkotiqEvent? broadcastEvent(dynamic event) => _broadcastEventImpl(event);
+  /// copy to the run-watch SSE fan-out. Callers that only broadcast may
+  /// ignore the result.
+  SkotiqEvent? broadcastEvent(dynamic event) => _fanOut.broadcastEvent(event);
 
   void setPushNotificationStream(
     Stream<Map<String, dynamic>> notificationStream,
-  ) => _setPushNotificationStream(notificationStream);
+  ) => _fanOut.setPushNotificationStream(notificationStream);
 
   void setLanPushBroadcaster(LanPushBroadcaster? broadcaster) =>
-      _setLanPushBroadcaster(broadcaster);
+      _fanOut.setLanPushBroadcaster(broadcaster);
 
   void setRemotePushDelivery(RemotePushDelivery? delivery) =>
-      _setRemotePushDelivery(delivery);
+      _fanOut.setRemotePushDelivery(delivery);
 
   /// A [PushTokenStore] over this server's pairing DB — the recipient list the
   /// FCM/APNs/mock deliveries enumerate. Lazily constructs the
   /// [PairingService] (and thus opens the Drift DB) on first call, so only
   /// deployments that actually wire cellular push pay the DB-open cost.
   PushTokenStore get pushTokenStore =>
-      DatabasePushTokenStore(_ensurePairingService().database);
+      DatabasePushTokenStore(_auth.ensurePairingService().database);
 
   /// Load [PushConfig] from [appSupportDir] (or the
   /// `SKOTIQ_PUSH_CONFIG` env override) and wire the resulting delivery:
@@ -616,17 +350,53 @@ class HeadlessApiServer {
         ? MockRemotePushDelivery(store: store, log: log)
         : buildRemotePushDelivery(config, store);
     if (delivery != null) {
-      _setRemotePushDelivery(delivery);
+      _fanOut.setRemotePushDelivery(delivery);
     }
     return delivery;
   }
 
-  void setUpdateController(UpdateController? controller) =>
-      _setUpdateController(controller);
+  /// Binds an [UpdateController]: its events are broadcast as system events,
+  /// and its routes are served from the next [start()]. Null detaches it, as
+  /// at shutdown.
+  void setUpdateController(UpdateController? controller) {
+    _updateEventSubscription?.cancel();
+    _updateEventSubscription = null;
+    if (controller == null) {
+      _updateHandlers = null;
+      return;
+    }
+    _updateHandlers = UpdateHandlers(
+      controller: controller,
+      jobManager: _jobManager,
+    );
+    _updateEventSubscription = controller.events.listen(
+      (event) {
+        final severity =
+            event is UpdateFailedEvent || event is UpdateVerificationFailedEvent
+            ? EventSeverity.error
+            : EventSeverity.info;
+        broadcastEvent(
+          SkotiqEvent(
+            timestamp: DateTime.now().millisecondsSinceEpoch,
+            severity: severity,
+            category: EventCategory.system,
+            eventType: event.type,
+            data: event.data,
+          ),
+        );
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _logError('UpdateController event stream error: $error');
+      },
+    );
+  }
 
   /// Get the current authentication token (for logging/debugging).
   /// Returns null if authentication is disabled.
-  String? get effectiveAuthToken => _effectiveAuthToken;
+  String? get effectiveAuthToken => _auth.effectiveAuthToken;
+
+  /// How often the paired-token sweep runs.
+  Duration get tokenSweepInterval => _auth.tokenSweepInterval;
 
   /// The bound HTTP port. Useful when the server was started with port 0.
   int get actualPort => _server?.port ?? port;
@@ -648,20 +418,19 @@ class HeadlessApiServer {
   /// public pairing and discovery surface. Only an operator's
   /// `--allow-unauthenticated` on a server with no configured token opens it;
   /// a server with no token and no opt-in is closed until a device pairs.
-  bool get isAuthRequired =>
-      !allowUnauthenticated || _effectiveAuthTokensByValue.isNotEmpty;
+  bool get isAuthRequired => _auth.isAuthRequired;
 
   /// random UUID identifying this server instance. Returned by
   /// /api/info and stamped on every outbound event.
-  String get serverInstanceId => _serverInstanceId;
+  String get serverInstanceId => _fanOut.serverInstanceId;
 
   /// current monotonic event sequence counter. 0 before any event
   /// has been broadcast.
-  int get currentEventSeq => _eventSeq;
+  int get currentEventSeq => _fanOut.eventSeq;
 
   /// oldest event seq retained in the replay buffer, or null when
   /// no events have been emitted yet.
-  int? get eventReplayBufferOldestSeq => _eventReplayBuffer.oldestSeq;
+  int? get eventReplayBufferOldestSeq => _fanOut.eventReplayBuffer.oldestSeq;
 
   /// in-memory job manager. Exposed so the GUI / tests can
   /// drive it directly without going through HTTP, and so handlers in
@@ -674,30 +443,15 @@ class HeadlessApiServer {
   /// tests can introspect the slot without going through HTTP.
   SessionOwnershipManager get sessionOwnership => _sessionOwnership;
 
-  /// Expose the internal collaboration manager so GUI hosts can track
-  /// viewer-count changes (drives the desktop status-bar viewer badge).
-  /// Why expose rather than emit yet another callback: the manager already
-  /// publishes a `LiveCollaborationState` stream consumers can subscribe to,
-  /// and exposing it avoids duplicating that wiring for one more listener.
+  /// The collaboration manager, whose state stream drives the desktop
+  /// status-bar viewer badge.
   LiveCollaborationSessionManager get collaborationManager =>
       _collaborationManager;
 
   /// Number of remote clients currently holding an event socket open.
-  ///
-  /// The collaboration manager's viewer list only counts co-imaging
-  /// participants, so a paired phone that just streams `/events` all night was
-  /// invisible to every "is anyone connected?" indicator in the GUI. This is
-  /// the socket registry itself.
-  int get connectedClientCount => _sockets.length;
+  int get connectedClientCount => _sockets.connectedClientCount;
 
   /// Emits [connectedClientCount] whenever a client attaches or drops.
   Stream<int> get connectedClientCountStream =>
-      _connectedClientCountController.stream;
-
-  /// Publish the current socket count. Called from the two places that mutate
-  /// [_sockets] plus shutdown, so the GUI never has to poll.
-  void _publishConnectedClientCount() {
-    if (_connectedClientCountController.isClosed) return;
-    _connectedClientCountController.add(_sockets.length);
-  }
+      _sockets.connectedClientCountStream;
 }

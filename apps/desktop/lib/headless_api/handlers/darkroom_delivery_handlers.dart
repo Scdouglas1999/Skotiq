@@ -252,10 +252,8 @@ class DarkroomDeliveryHandlers implements RouteSource {
     String jobId,
   ) async {
     final id = requirePathInt(jobId, 'jobId', positive: true);
-    final body = await readJsonObject(request);
-    final peerId = requireString(body, 'peerId');
-    final artifactId = requireString(body, 'artifactId');
-    final checksum = requireString(body, 'checksum');
+    final DeliveryAcknowledgement(:peerId, :artifactId, :checksum) =
+        await readBody(request, DeliveryAcknowledgement.fromBody);
     _logger.info(
       '[API] POST /api/darkroom/delivery/ack/$id peer=$peerId',
       source: 'DarkroomDeliveryHandlers',

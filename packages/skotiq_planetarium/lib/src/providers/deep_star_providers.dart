@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'planetarium_providers.dart';
+import 'catalog_providers.dart' show skyCatalogManagerProvider;
 
 final _deepStarProvidersLog = Logger('skotiq.DeepStarProviders');
 
@@ -34,8 +35,9 @@ final showDeepStarsProvider = StateProvider<bool>((ref) => false);
 /// Process-wide store over the installed tileset directory. A [Provider] (not
 /// recreated per query) so the decoded-tile LRU survives panning.
 final deepStarStoreProvider = Provider<DeepStarTileStore>((ref) {
-  final dir = CatalogManager.instance.isInitialized
-      ? '${CatalogManager.instance.catalogDirectory}/deep_stars'
+  final manager = ref.watch(skyCatalogManagerProvider);
+  final dir = manager.isInitialized
+      ? '${manager.catalogDirectory}/deep_stars'
       : 'deep_stars';
   return DeepStarTileStore(directory: dir);
 });

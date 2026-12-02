@@ -140,7 +140,7 @@ async fn focuser() {
     })
     .await;
 
-    assert!(focuser.is_absolute().await);
+    assert!(focuser.is_absolute().await.expect("absolute"));
     assert!(focuser.can_halt().await);
     let start = FocuserDriver::get_position(&focuser)
         .await

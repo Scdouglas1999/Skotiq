@@ -16,6 +16,7 @@ import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_remote_protocol/client.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import 'foreground_service.dart';
+import 'device_alert_switches.dart';
 import 'lan_push_notification_receiver.dart';
 import 'mobile_event_notifier.dart';
 import 'notification_service.dart';
@@ -27,17 +28,30 @@ import 'package:skotiq_core/utils.dart';
 /// Whether the host's Settings → Notifications let [category] reach this
 /// phone. [pushConfig] and [settings] count only while [readsHostStore]: until
 /// then they are the phone's own store, which no screen edits. A store that
-/// has not loaded lets it through.
+/// has not loaded lets it through. [device] is the host's alert row for this
+/// phone, which mutes it the same way it mutes the host's pushes to it; none
+/// read yet mutes nothing.
 @visibleForTesting
 bool phoneAlertAllowed(
   NotificationCategory category, {
   required bool readsHostStore,
   PushNotificationConfig? pushConfig,
   AppSettingsState? settings,
-}) => NotificationPresentation.of(category).reachesPhone(
-  pushConfig: readsHostStore ? pushConfig : null,
-  settings: readsHostStore ? settings : null,
-);
+  DevicePushPreferences? device,
+}) =>
+    NotificationPresentation.of(category).reachesPhone(
+      pushConfig: readsHostStore ? pushConfig : null,
+      settings: readsHostStore ? settings : null,
+    ) &&
+    (device?.allows(category.storageKey) ?? true);
+
+/// Whether a host push of [eventType] reaches this phone. The host sends its
+/// socket and LAN copies to every linked phone, so each phone applies its own
+/// row ([device]) as the host does for cellular pushes; none read yet lets
+/// every push through.
+@visibleForTesting
+bool phonePushAllowed(String? eventType, DevicePushPreferences? device) =>
+    device?.allows(eventType) ?? true;
 
 /// The completion notice of a finished run: the target it was imaging, not
 /// the plan's name, with the frames it took.
@@ -66,6 +80,9 @@ class MobileSequenceHooks {
   // Held so the host's notification switches stay loaded for [_allows].
   ProviderSubscription<AsyncValue<PushNotificationConfig>>? _pushConfig;
   ProviderSubscription<AsyncValue<AppSettingsState>>? _settings;
+  // The host's alert row for this phone, read on each link.
+  ProviderSubscription<AsyncValue<DevicePushPreferences>?>? _deviceRow;
+  DevicePushPreferences? get _deviceSwitches => _deviceRow?.read()?.valueOrNull;
 
   // LAN UDP push notification receiver. Lifecycle is tied to the
   // backend — created when the mobile pairs (NetworkBackend with a saved
@@ -151,6 +168,7 @@ class MobileSequenceHooks {
     // by `connect`) needs a fresh subscription.
     _pushConfig = _ref.listen(pushNotificationConfigProvider, (_, _) {});
     _settings = _ref.listen(appSettingsProvider, (_, _) {});
+    _deviceRow = _ref.listen(deviceAlertRowProvider, (_, _) {});
     await _setupEventNotifier();
     _backendSubscription = _ref.listen<SkotiqBackend>(backendProvider, (
       previous,
@@ -217,6 +235,7 @@ class MobileSequenceHooks {
     readsHostStore: _ref.read(hostSettingsStoreProvider) != null,
     pushConfig: _pushConfig?.read().valueOrNull,
     settings: _settings?.read().valueOrNull,
+    device: _deviceSwitches,
   );
 
   /// Subscribe to push notifications from the desktop server.
@@ -246,6 +265,12 @@ class MobileSequenceHooks {
               final id = data['id'] as String?;
               if (id != null && id.isNotEmpty) {
                 _lanPushReceiver?.recordSeenFrameId(id);
+              }
+              if (!phonePushAllowed(
+                data['eventType'] as String?,
+                _deviceSwitches,
+              )) {
+                return;
               }
               _notificationService.notifyPush(data);
             },
@@ -326,6 +351,7 @@ class MobileSequenceHooks {
         };
         final sourceEvent = frame.data['sourceEvent'] as String?;
         _eventNotifier?.recordPushReceived(sourceEvent, eventType: eventType);
+        if (!phonePushAllowed(eventType, _deviceSwitches)) return;
         _notificationService.notifyPush(<String, dynamic>{
           'title': frame.title,
           'body': frame.body,
@@ -568,6 +594,8 @@ class MobileSequenceHooks {
     _pushConfig = null;
     _settings?.close();
     _settings = null;
+    _deviceRow?.close();
+    _deviceRow = null;
     await _eventNotifier?.stop();
     _eventNotifier = null;
     // tear down the LAN UDP receiver. dispose() closes the

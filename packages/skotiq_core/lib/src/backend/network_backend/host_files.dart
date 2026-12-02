@@ -32,13 +32,13 @@ class HostFiles extends _HostDomain {
       return HostDirectoryVerdict.fromJson(
         await _post(
           FileSystemApi.validateDirectory,
-          body: {
-            'path': path,
-            'mustExist': mustExist,
-            'mustBeWritable': mustBeWritable,
-            // Makes the folder first, inside the host's allowed folders.
-            if (create) 'create': true,
-          },
+          // [create] makes the folder first, inside the host's allowed folders.
+          body: DirectoryCheckRequest(
+            path: path,
+            mustExist: mustExist,
+            mustBeWritable: mustBeWritable,
+            create: create,
+          ).toJson(),
         ),
       );
     } on ServerError catch (refusal) {

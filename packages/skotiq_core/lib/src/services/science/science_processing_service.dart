@@ -5,20 +5,15 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' as drift;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart';
 
 import '../../database/database.dart' as db;
 import '../../database/daos/science_dao.dart';
+import '../../database/daos/settings_dao.dart';
+import '../../settings/app_settings_state.g.dart';
+import 'photometric_transform_service.dart';
 import '../../models/imaging/frame_files.dart';
-import '../../providers/app_version_provider.dart';
-import '../../providers/backend_provider.dart';
-import '../../providers/database_provider.dart';
-import '../local_imaging_records.dart';
-import '../../providers/science_provider.dart';
 import 'science_settings.dart';
-import '../../providers/science_status_provider.dart';
-import '../../providers/settings_provider.dart';
 import '../../utils/logging_service.dart';
 import '../../models/science/science_models.dart';
 import '../../models/imaging/gnomonic_projection.dart';
@@ -35,10 +30,6 @@ import 'science_status.dart';
 import 'sub_exposure_noise.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_remote_protocol/codec.dart';
-import '../../providers/logging_service_provider.dart';
-import '../../providers/science/default_science_backend_provider.dart';
-import '../../providers/science/photometric_catalog_service_provider.dart';
-import '../../providers/science/photometric_transform_service_provider.dart';
 import '../../backend/roles/host_data/imaging_records.dart';
 import '../../backend/roles/host_local_backend.dart';
 
@@ -65,8 +56,51 @@ class ScienceFrameOutcome {
 
 enum ScienceFrameOutcomeKind { processed, skipped, failed }
 
+/// What the science pipeline reads, each asked for when a frame needs it so
+/// a frame follows the database, settings and backend in use at that step.
+class ScienceProcessingDeps {
+  const ScienceProcessingDeps({
+    required this.scienceDao,
+    required this.imagingRecords,
+    required this.scienceBackend,
+    required this.logger,
+    required this.status,
+    required this.settingsDao,
+    required this.scienceSettings,
+    required this.sessionConfig,
+    required this.photometrySelection,
+    required this.visualizationPrefs,
+    required this.photometricTransforms,
+    required this.photometricCatalog,
+    required this.appSettings,
+    required this.appVersionLabel,
+    required this.hostLocal,
+  });
+
+  final ScienceDao Function() scienceDao;
+  final ImagingRecords Function() imagingRecords;
+  final ScienceBackend Function() scienceBackend;
+  final LoggingService Function() logger;
+  final ScienceProcessingStatusTracker Function() status;
+  final SettingsDao Function() settingsDao;
+  final Future<ScienceSettings> Function() scienceSettings;
+  final Future<ScienceSessionConfig?> Function(int sessionId) sessionConfig;
+  final Future<SciencePhotometrySelection> Function() photometrySelection;
+  final Future<ScienceVisualizationPrefs> Function() visualizationPrefs;
+  final PhotometricTransformService Function() photometricTransforms;
+  final PhotometricCatalogService Function() photometricCatalog;
+
+  /// The app settings, or null before they are loaded.
+  final AppSettingsState? Function() appSettings;
+  final String Function() appVersionLabel;
+
+  /// This process's host-local operations, or null where the rig is not
+  /// this process.
+  final HostLocalBackend? Function() hostLocal;
+}
+
 class ScienceProcessingService {
-  final Ref _ref;
+  final ScienceProcessingDeps _deps;
   int _adaptiveLiveGridRows = 12;
   int _adaptiveLiveGridCols = 16;
   int _liveBudgetBreachCount = 0;
@@ -80,14 +114,13 @@ class ScienceProcessingService {
   /// "one frame at a time" contract true regardless of capture cadence.
   Future<void> _processingTail = Future<void>.value();
 
-  ScienceProcessingService(this._ref);
+  ScienceProcessingService(this._deps);
 
-  ScienceDao get _scienceDao => _ref.read(scienceDaoProvider);
-  ImagingRecords get _imagesRepo => _ref.read(imagingRecordsProvider);
-  ScienceBackend get _scienceBackend => _ref.read(scienceBackendProvider);
-  LoggingService get _logger => _ref.read(loggingServiceProvider);
-  ScienceProcessingStatusTracker get _status =>
-      _ref.read(scienceProcessingStatusTrackerProvider);
+  ScienceDao get _scienceDao => _deps.scienceDao();
+  ImagingRecords get _imagesRepo => _deps.imagingRecords();
+  ScienceBackend get _scienceBackend => _deps.scienceBackend();
+  LoggingService get _logger => _deps.logger();
+  ScienceProcessingStatusTracker get _status => _deps.status();
 
   Future<void> processCapturedFrame({
     required String imagePath,

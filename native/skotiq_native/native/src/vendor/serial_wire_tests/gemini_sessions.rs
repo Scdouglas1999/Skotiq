@@ -70,7 +70,7 @@ async fn gemini_focuser_session() {
         "  max={} step_size={} absolute={} can_halt={}",
         focuser.get_max_position().await,
         focuser.get_step_size().await,
-        focuser.is_absolute().await,
+        focuser.is_absolute().await.expect("absolute"),
         focuser.can_halt().await,
     ));
     let _ = step!(fake, "get_position", focuser.get_position().await);

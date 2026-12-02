@@ -95,21 +95,13 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
 
   Future<Response> handleUpdateDarkSettings(Request request) async {
     _logInfo('[API] POST /api/calibration/darks/settings');
-    final payload = await readJsonObject(request);
-    final autoCalibrate = optionalBool(payload, 'autoCalibrate');
-    final temperature = optionalDouble(
-      payload,
-      'temperatureTolerance',
-      min: 0,
-      max: 20,
+    final DarkLibrarySettingsUpdate(
+      :autoCalibrate,
+      temperatureTolerance: temperature,
+    ) = await readBody(
+      request,
+      DarkLibrarySettingsUpdate.fromBody,
     );
-    if (autoCalibrate == null && temperature == null) {
-      throw BadRequestError(
-        field: 'body',
-        expected: 'autoCalibrate_or_temperatureTolerance',
-        message: 'At least one dark-library setting is required',
-      );
-    }
     await container.read(settingsDaoProvider).writeAll([
       if (autoCalibrate != null)
         StoreSettings.calibrationAutoCalibrate.to(autoCalibrate),
@@ -248,8 +240,10 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
 
   Future<Response> handleClearDarkLibrary(Request request) async {
     _logInfo('[API] POST /api/calibration/darks/clear');
-    final payload = await readJsonObject(request);
-    final deleteFiles = optionalBool(payload, 'deleteFiles') ?? false;
+    final DarkLibraryClearRequest(:deleteFiles) = await readBody(
+      request,
+      DarkLibraryClearRequest.fromBody,
+    );
     final service = container.read(darkLibraryServiceProvider);
     final removed = (await service.getAllEntries()).length;
     await service.clearLibrary(deleteFiles: deleteFiles);
@@ -309,20 +303,23 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
   /// POST /api/calibration/darks  — register an existing file by path.
   Future<Response> handleRegisterDark(Request request) async {
     _logInfo('[API] POST /api/calibration/darks');
-    final payload = await readJsonObject(request);
-
-    final filePath = requireString(payload, 'filePath');
-    final exposureDuration = requireDouble(payload, 'exposureDuration', min: 0);
-    final gain = optionalInt(payload, 'gain');
-    final offset = optionalInt(payload, 'offset');
-    final binX = optionalInt(payload, 'binX', min: 1) ?? 1;
-    final binY = optionalInt(payload, 'binY', min: 1) ?? 1;
-    final sensorTempC = optionalDouble(payload, 'sensorTempC');
-    final frameType = optionalString(payload, 'frameType') ?? 'dark';
-    final frameCount = optionalInt(payload, 'frameCount');
-    final masterPath = optionalString(payload, 'masterPath');
-    final width = optionalInt(payload, 'width');
-    final height = optionalInt(payload, 'height');
+    final DarkRegisterRequest(
+      :filePath,
+      :exposureDuration,
+      :gain,
+      :offset,
+      :binX,
+      :binY,
+      :sensorTempC,
+      :frameType,
+      :frameCount,
+      :masterPath,
+      :width,
+      :height,
+    ) = await readBody(
+      request,
+      DarkRegisterRequest.fromBody,
+    );
 
     if (frameType != 'dark' && frameType != 'bias') {
       throw BadRequestError(
@@ -675,14 +672,17 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
   /// local client agree on what counts as a matching dark.
   Future<Response> handleMatchDark(Request request) async {
     _logInfo('[API] POST /api/calibration/match-dark');
-    final payload = await readJsonObject(request);
-
-    final exposureTime = requireDouble(payload, 'exposureTime', min: 0);
-    final gain = optionalInt(payload, 'gain');
-    final offset = optionalInt(payload, 'offset');
-    final binX = optionalInt(payload, 'binX', min: 1) ?? 1;
-    final binY = optionalInt(payload, 'binY', min: 1) ?? 1;
-    final temperature = optionalDouble(payload, 'temperature');
+    final DarkMatchRequest(
+      :exposureTime,
+      :gain,
+      :offset,
+      :binX,
+      :binY,
+      :temperature,
+    ) = await readBody(
+      request,
+      DarkMatchRequest.fromBody,
+    );
 
     final darkLibrary = container.read(darkLibraryServiceProvider);
     final tolerances = container.read(darkLibraryMatchTolerancesProvider);
@@ -716,16 +716,16 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
   /// on the host's library). Always 200 with `{matched: <hostPath>|null}`.
   Future<Response> handleMatchFlat(Request request) async {
     _logInfo('[API] POST /api/calibration/match-flat');
-    final payload = await readJsonObject(request);
+    final body = await readBody(request, FlatMatchRequest.fromBody);
     final match = await container
         .read(flatLibraryServiceProvider)
         .findLiveFlat(
-          filter: optionalString(payload, 'filter'),
-          gain: optionalInt(payload, 'gain'),
-          offset: optionalInt(payload, 'offset'),
-          binX: optionalInt(payload, 'binX', min: 1) ?? 1,
-          binY: optionalInt(payload, 'binY', min: 1) ?? 1,
-          temperature: optionalDouble(payload, 'temperature'),
+          filter: body.filter,
+          gain: body.gain,
+          offset: body.offset,
+          binX: body.binX,
+          binY: body.binY,
+          temperature: body.temperature,
         );
     return jsonOk({'matched': match?.filePath});
   }

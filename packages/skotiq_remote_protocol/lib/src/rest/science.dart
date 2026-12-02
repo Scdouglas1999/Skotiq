@@ -4,6 +4,7 @@
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// `POST /api/science/session/{sessionId}/generate-line-ratios`: the Hα,
 /// OIII and SII frames the ratio maps were made from, or null when the
@@ -58,4 +59,49 @@ class ScienceDefaultSession {
       ScienceDefaultSession(
         optionalInt(json, 'sessionId', 'science default session', min: 1),
       );
+}
+
+/// `POST /api/science/session/{sessionId}/reprocess`. An empty body
+/// reprocesses the light frames that have no science yet.
+class ScienceReprocessRequest {
+  const ScienceReprocessRequest({this.force = false, this.lightOnly = true});
+
+  /// Recompute frames that already have science.
+  final bool force;
+  final bool lightOnly;
+
+  Map<String, Object?> toJson() => {'force': force, 'lightOnly': lightOnly};
+
+  factory ScienceReprocessRequest.fromBody(RequestBody body) =>
+      ScienceReprocessRequest(
+        force: body.optionalBool('force') ?? false,
+        lightOnly: body.optionalBool('lightOnly') ?? true,
+      );
+}
+
+/// `POST /api/science/session/{sessionId}/export/aavso`. An empty band or
+/// chart is left out.
+class AavsoExportRequest {
+  const AavsoExportRequest({
+    required this.targetStarName,
+    this.filterBand,
+    this.chartId,
+  });
+
+  final String targetStarName;
+  final String? filterBand;
+  final String? chartId;
+
+  Map<String, Object?> toJson() => {
+    'targetStarName': targetStarName,
+    if (filterBand case final band? when band.isNotEmpty) 'filterBand': band,
+    if (chartId case final chart? when chart.isNotEmpty) 'chartId': chart,
+  };
+
+  factory AavsoExportRequest.fromBody(RequestBody body) => AavsoExportRequest(
+    targetStarName:
+        body.optionalString('targetStarName', allowEmpty: true) ?? '',
+    filterBand: body.optionalString('filterBand'),
+    chartId: body.optionalString('chartId'),
+  );
 }

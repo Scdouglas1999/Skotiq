@@ -5,6 +5,7 @@
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// `POST /api/sequencer/skip-to-node`.
 class SkipToNodeRequest {
@@ -13,6 +14,9 @@ class SkipToNodeRequest {
   final String nodeId;
 
   Map<String, Object?> toJson() => {'nodeId': nodeId};
+
+  factory SkipToNodeRequest.fromBody(RequestBody body) =>
+      SkipToNodeRequest(nodeId: body.requireString('nodeId'));
 }
 
 /// `POST /api/sequencer/plugin-node-finished`: a plugin node's outcome.
@@ -38,6 +42,15 @@ class PluginNodeFinishedRequest {
     'message': ?message,
     'structuredDetailJson': ?structuredDetailJson,
   };
+
+  factory PluginNodeFinishedRequest.fromBody(RequestBody body) =>
+      PluginNodeFinishedRequest(
+        nodeId: body.requireString('nodeId'),
+        requestId: body.requireString('requestId'),
+        success: body.requireBool('success'),
+        message: body.optionalString('message'),
+        structuredDetailJson: body.optionalString('structuredDetailJson'),
+      );
 }
 
 /// `POST /api/sequencer/load`: the sequence as executor JSON.
@@ -47,6 +60,9 @@ class SequenceLoadRequest {
   final String json;
 
   Map<String, Object?> toJson() => {'json': json};
+
+  factory SequenceLoadRequest.fromBody(RequestBody body) =>
+      SequenceLoadRequest(json: body.requireString('json'));
 }
 
 /// `POST /api/sequencer/devices`: the devices a run drives. A null id
@@ -76,6 +92,16 @@ class SequencerDevicesRequest {
     'rotatorId': rotatorId,
     'filterNames': filterNames,
   };
+
+  factory SequencerDevicesRequest.fromBody(RequestBody body) =>
+      SequencerDevicesRequest(
+        cameraId: body.optionalString('cameraId'),
+        mountId: body.optionalString('mountId'),
+        focuserId: body.optionalString('focuserId'),
+        filterwheelId: body.optionalString('filterwheelId'),
+        rotatorId: body.optionalString('rotatorId'),
+        filterNames: body.optionalList<String>('filterNames'),
+      );
 }
 
 /// A host folder: `POST /api/sequencer/save-path` (null clears it) and
@@ -86,6 +112,14 @@ class SequencerPathRequest {
   final String? path;
 
   Map<String, Object?> toJson() => {'path': path};
+
+  /// The path as sent, trimmed; null when absent or blank.
+  factory SequencerPathRequest.fromBody(RequestBody body) {
+    final path = body.optionalString('path')?.trim();
+    return SequencerPathRequest(
+      path: path == null || path.isEmpty ? null : path,
+    );
+  }
 }
 
 /// `POST /api/sequencer/active-sequence-run-id`.
@@ -99,6 +133,12 @@ class ActiveSequenceRunRequest {
     'sequenceRunId': sequenceRunId,
     'imagingSessionId': imagingSessionId,
   };
+
+  factory ActiveSequenceRunRequest.fromBody(RequestBody body) =>
+      ActiveSequenceRunRequest(
+        sequenceRunId: body.optionalInt('sequenceRunId'),
+        imagingSessionId: body.optionalInt('imagingSessionId'),
+      );
 }
 
 /// `POST /api/sequencer/update-pending-integration-carry-over`: seconds
@@ -109,6 +149,11 @@ class IntegrationCarryOverRequest {
   final Map<String, Map<String, double>> carryOver;
 
   Map<String, Object?> toJson() => {'carryOver': carryOver};
+
+  factory IntegrationCarryOverRequest.fromBody(RequestBody body) =>
+      IntegrationCarryOverRequest(
+        carryOver: body.optionalNestedDoubleMap('carryOver'),
+      );
 }
 
 /// `POST /api/sequencer/update-cloud-motion`: the cloud-motion analyzer's
@@ -138,6 +183,17 @@ class CloudMotionUpdate {
     'predictedClearSkyAlt': predictedClearSkyAlt,
     'predictedClearSkyAz': predictedClearSkyAz,
   };
+
+  factory CloudMotionUpdate.fromBody(RequestBody body) => CloudMotionUpdate(
+    currentCoverPercent: body.optionalDouble('currentCoverPercent'),
+    predictedArrivalMinutes: body.optionalDouble('predictedArrivalMinutes'),
+    predictedOpeningMinutes: body.optionalDouble('predictedOpeningMinutes'),
+    predictedOpeningDurationSecs: body.optionalDouble(
+      'predictedOpeningDurationSecs',
+    ),
+    predictedClearSkyAlt: body.optionalDouble('predictedClearSkyAlt'),
+    predictedClearSkyAz: body.optionalDouble('predictedClearSkyAz'),
+  );
 }
 
 /// `GET /api/sequencer/cloud-motion`: the analyzer's reading as the
@@ -172,6 +228,12 @@ class WeatherVerdictUpdate {
     'unsafeOverride': unsafeOverride,
     'advisory': advisory,
   };
+
+  factory WeatherVerdictUpdate.fromBody(RequestBody body) =>
+      WeatherVerdictUpdate(
+        unsafeOverride: body.optionalBool('unsafeOverride'),
+        advisory: body.optionalBool('advisory') ?? false,
+      );
 }
 
 /// `POST /api/sequencer/weather-operator-clear`: the operator vouches for
@@ -189,6 +251,23 @@ class WeatherOperatorClearRequest {
     'durationSecs': durationSecs,
     'reason': reason,
   };
+
+  /// [durationSecs] 0 ends the operator's clear; a missing reason reads as
+  /// the default one.
+  factory WeatherOperatorClearRequest.fromBody(RequestBody body) {
+    final seconds = body.optionalInt('durationSecs', min: 0, max: 24 * 3600);
+    if (seconds == null) {
+      throw BadRequestError(
+        field: 'durationSecs',
+        expected: 'integer',
+        message: 'durationSecs is required',
+      );
+    }
+    return WeatherOperatorClearRequest(
+      durationSecs: seconds,
+      reason: body.optionalString('reason') ?? 'Operator says the sky is clear',
+    );
+  }
 }
 
 /// `POST /api/sequencer/update-sky-brightness`: magnitudes per square
@@ -199,6 +278,9 @@ class SkyBrightnessUpdate {
   final double? mag;
 
   Map<String, Object?> toJson() => {'mag': mag};
+
+  factory SkyBrightnessUpdate.fromBody(RequestBody body) =>
+      SkyBrightnessUpdate(mag: body.optionalDouble('mag'));
 }
 
 /// `GET /api/sequencer/recovery/current`: the recovery in progress as the
@@ -301,4 +383,65 @@ class MeridianFlipRequest {
     'resumeGuiding': resumeGuiding,
     'settleTimeSecs': settleTimeSecs,
   };
+}
+
+/// `SequencerApi.loadAndStart`: the saved sequence [sequenceId] to load and
+/// run.
+class SequenceLoadAndStartRequest {
+  const SequenceLoadAndStartRequest({required this.sequenceId});
+
+  final int sequenceId;
+
+  Map<String, Object?> toJson() => {'sequenceId': sequenceId};
+
+  factory SequenceLoadAndStartRequest.fromBody(RequestBody body) =>
+      SequenceLoadAndStartRequest(sequenceId: body.requireInt('sequenceId'));
+}
+
+/// `SequencerApi.resumeFromCheckpoint`: restore the checkpoint, and run it when
+/// [start] is true.
+class CheckpointResumeRequest {
+  const CheckpointResumeRequest({this.start});
+
+  final bool? start;
+
+  Map<String, Object?> toJson() => {'start': ?start};
+
+  factory CheckpointResumeRequest.fromBody(RequestBody body) =>
+      CheckpointResumeRequest(start: body.optionalBool('start'));
+}
+
+/// `BackupApi.createBackup`; [autoSave] reads false when absent.
+class BackupCreateRequest {
+  const BackupCreateRequest({this.customPath, this.autoSave = false});
+
+  final String? customPath;
+  final bool autoSave;
+
+  Map<String, Object?> toJson() => {
+    'customPath': ?customPath,
+    'autoSave': autoSave,
+  };
+
+  factory BackupCreateRequest.fromBody(RequestBody body) => BackupCreateRequest(
+    customPath: body.optionalString('customPath'),
+    autoSave: body.optionalBool('autoSave') ?? false,
+  );
+}
+
+/// `BackupApi.restoreBackup`: restore backup [id], in the `RestoreMode` wire
+/// [mode].
+class BackupRestoreRequest {
+  const BackupRestoreRequest({required this.id, this.mode});
+
+  final String id;
+  final String? mode;
+
+  Map<String, Object?> toJson() => {'id': id, 'mode': ?mode};
+
+  factory BackupRestoreRequest.fromBody(RequestBody body) =>
+      BackupRestoreRequest(
+        id: body.requireString('id'),
+        mode: body.optionalString('mode'),
+      );
 }

@@ -138,10 +138,10 @@ class FramingHandlers implements RouteSource {
 
   Future<Response> handleSyncMount(Request request) async {
     _logInfo('[API] POST /api/framing/sync');
-    final payload = await readJsonObject(request);
-
-    final ra = requireDouble(payload, 'ra', min: 0, max: 24);
-    final dec = requireDouble(payload, 'dec', min: -90, max: 90);
+    final SkySyncRequest(:ra, :dec) = await readBody(
+      request,
+      SkySyncRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
 
@@ -177,9 +177,10 @@ class FramingHandlers implements RouteSource {
 
   Future<Response> handleRotateTo(Request request) async {
     _logInfo('[API] POST /api/framing/rotate-to');
-    final payload = await readJsonObject(request);
-
-    final angle = requireDouble(payload, 'angle');
+    final RotateToRequest(:angle) = await readBody(
+      request,
+      RotateToRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
 
@@ -266,10 +267,10 @@ class FramingHandlers implements RouteSource {
   /// from Plan Tonight / planetarium so the desktop framing screen matches.
   Future<Response> handleSetTarget(Request request) async {
     _logInfo('[API] POST /api/framing/set-target');
-    final payload = await readJsonObject(request);
-    final ra = requireDouble(payload, 'ra', min: 0, max: 24);
-    final dec = requireDouble(payload, 'dec', min: -90, max: 90);
-    final name = requireString(payload, 'name');
+    final FramingTargetRequest(:ra, :dec, :name) = await readBody(
+      request,
+      FramingTargetRequest.fromBody,
+    );
 
     // Linked clients get the target from the framingTarget runtime channel,
     // as they do one picked on the host's own screen.
@@ -286,17 +287,8 @@ class FramingHandlers implements RouteSource {
   /// catalog row when [targetId] is omitted.
   Future<Response> handleSaveFraming(Request request) async {
     _logInfo('[API] POST /api/framing/save');
-    final payload = await readJsonObject(request);
-    final ra = requireDouble(payload, 'ra', min: 0, max: 24);
-    final dec = requireDouble(payload, 'dec', min: -90, max: 90);
-    final positionAngle = requireDouble(
-      payload,
-      'positionAngle',
-      min: 0,
-      max: 360,
-    );
-    final name = requireString(payload, 'name');
-    final targetId = optionalInt(payload, 'targetId', min: 1);
+    final SaveFramingRequest(:ra, :dec, :positionAngle, :name, :targetId) =
+        await readBody(request, SaveFramingRequest.fromBody);
 
     final database = container.read(databaseProvider);
 

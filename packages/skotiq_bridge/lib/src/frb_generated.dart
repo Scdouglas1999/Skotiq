@@ -11911,6 +11911,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ErrorKind dco_decode_box_autoadd_error_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_error_kind(raw);
+  }
+
+  @protected
   double dco_decode_box_autoadd_f_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -12635,6 +12641,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           deviceType: dco_decode_String(raw[1]),
           deviceId: dco_decode_String(raw[2]),
           message: dco_decode_String(raw[3]),
+          kind: dco_decode_opt_box_autoadd_error_kind(raw[4]),
         );
       case 5:
         return EquipmentEvent_MountSlewStarted(
@@ -14205,6 +14212,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EquipmentProfile? dco_decode_opt_box_autoadd_equipment_profile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_equipment_profile(raw);
+  }
+
+  @protected
+  ErrorKind? dco_decode_opt_box_autoadd_error_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_error_kind(raw);
   }
 
   @protected
@@ -16743,6 +16756,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ErrorKind sse_decode_box_autoadd_error_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_error_kind(deserializer));
+  }
+
+  @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_f_32(deserializer));
@@ -17676,10 +17695,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_deviceType = sse_decode_String(deserializer);
         var var_deviceId = sse_decode_String(deserializer);
         var var_message = sse_decode_String(deserializer);
+        var var_kind = sse_decode_opt_box_autoadd_error_kind(deserializer);
         return EquipmentEvent_Error(
           deviceType: var_deviceType,
           deviceId: var_deviceId,
           message: var_message,
+          kind: var_kind,
         );
       case 5:
         var var_deviceId = sse_decode_String(deserializer);
@@ -19902,6 +19923,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_equipment_profile(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ErrorKind? sse_decode_opt_box_autoadd_error_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_error_kind(deserializer));
     } else {
       return null;
     }
@@ -22901,6 +22935,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_error_kind(
+    ErrorKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_error_kind(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self, serializer);
@@ -23722,11 +23765,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         deviceType: final deviceType,
         deviceId: final deviceId,
         message: final message,
+        kind: final kind,
       ):
         sse_encode_i_32(4, serializer);
         sse_encode_String(deviceType, serializer);
         sse_encode_String(deviceId, serializer);
         sse_encode_String(message, serializer);
+        sse_encode_opt_box_autoadd_error_kind(kind, serializer);
       case EquipmentEvent_MountSlewStarted(
         deviceId: final deviceId,
         ra: final ra,
@@ -25606,6 +25651,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_equipment_profile(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_error_kind(
+    ErrorKind? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_error_kind(self, serializer);
     }
   }
 

@@ -183,10 +183,14 @@ class DepthLockHandlers implements RouteSource {
   /// `{expectedRevision, enabled, automaticCompletion}`.
   Future<Response> handleSetPreferences(Request request, String goalId) async {
     _logInfo('[API] POST /api/depthlock/goals/$goalId/preferences');
-    final payload = await readJsonObject(request);
-    final expectedRevision = requireInt(payload, 'expectedRevision', min: 0);
-    final enabled = requireBool(payload, 'enabled');
-    final automaticCompletion = requireBool(payload, 'automaticCompletion');
+    final DepthLockPreferencesRequest(
+      :expectedRevision,
+      :enabled,
+      :automaticCompletion,
+    ) = await readBody(
+      request,
+      DepthLockPreferencesRequest.fromBody,
+    );
     final goal = await _translating(
       () => _backend.setDepthLockGoalPreferences(
         goalId: goalId,
@@ -236,8 +240,10 @@ class DepthLockHandlers implements RouteSource {
   /// errors.
   Future<Response> handleIngestFrame(Request request, String goalId) async {
     _logInfo('[API] POST /api/depthlock/goals/$goalId/ingest');
-    final payload = await readJsonObject(request);
-    final path = requireString(payload, 'path', maxLength: 4096);
+    final DepthLockPathRequest(:path) = await readBody(
+      request,
+      DepthLockPathRequest.fromBody,
+    );
     final outcome = await _translating(
       () => _backend.ingestDepthLockFrame(goalId: goalId, path: path),
     );
@@ -280,8 +286,10 @@ class DepthLockHandlers implements RouteSource {
   /// `POST /api/depthlock/reference/inspect` — `{path}`.
   Future<Response> handleInspectReference(Request request) async {
     _logInfo('[API] POST /api/depthlock/reference/inspect');
-    final payload = await readJsonObject(request);
-    final path = requireString(payload, 'path', maxLength: 4096);
+    final DepthLockPathRequest(:path) = await readBody(
+      request,
+      DepthLockPathRequest.fromBody,
+    );
     final reference = await _translating(
       () => _backend.inspectDepthLockReference(path),
     );
@@ -359,14 +367,14 @@ class DepthLockHandlers implements RouteSource {
   /// solution then refuses, naming that.
   Future<Response> handleSuggestFloor(Request request) async {
     _logInfo('[API] POST /api/depthlock/measurement/suggest-floor');
-    final payload = await readJsonObject(request);
+    final floor = await readBody(request, DepthLockFloorRequest.fromBody);
     final suggestion = await _translating(
       () => _backend.suggestDepthLockFloor(
-        referencePath: requireString(payload, 'referencePath', maxLength: 4096),
-        darkPath: requireString(payload, 'darkPath', maxLength: 4096),
-        flatPath: requireString(payload, 'flatPath', maxLength: 4096),
-        scaleArcsec: requireDouble(payload, 'scaleArcsec', min: 0),
-        pixelScaleArcsec: optionalDouble(payload, 'pixelScaleArcsec', min: 0),
+        referencePath: floor.referencePath,
+        darkPath: floor.darkPath,
+        flatPath: floor.flatPath,
+        scaleArcsec: floor.scaleArcsec,
+        pixelScaleArcsec: floor.pixelScaleArcsec,
       ),
     );
     return jsonOk({'suggestion': suggestion.toJson()});

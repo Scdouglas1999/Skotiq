@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -10,6 +11,7 @@ import 'package:skotiq_core/src/models/rig_activity.dart';
 import 'package:skotiq_core/src/providers/rig_activity.dart';
 
 import '../harness/in_memory_database.dart';
+import '../harness/sequencer_wire.dart';
 import '../mocks/mock_backend.dart';
 
 class _Backend extends BackendNotifier {
@@ -47,8 +49,12 @@ void main() {
     container.listen(meridianFlipTelemetryProvider, (_, __) {});
 
     events.add(
-      _progress(
-        '{"Starting":{"target_name":"M42","from_pier_side":"East","hour_angle":0.2}}',
+      flipStepEvent(
+        const bridge.FlipReport.starting(
+          targetName: 'M42',
+          fromPierSide: bridge.PierSide.east,
+          hourAngle: 0.2,
+        ),
       ),
     );
     await Future<void>.delayed(Duration.zero);
@@ -58,8 +64,12 @@ void main() {
     );
 
     events.add(
-      _progress(
-        '{"StepStarted":{"step":"EnablingTracking","step_index":1,"total_steps":4}}',
+      flipStepEvent(
+        const bridge.FlipReport.stepStarted(
+          step: 'EnablingTracking',
+          stepIndex: 1,
+          totalSteps: 4,
+        ),
       ),
     );
     await Future<void>.delayed(Duration.zero);
@@ -96,9 +106,9 @@ void main() {
       await events.close();
     });
 
-    Future<void> send(List<String> details) async {
-      for (final detail in details) {
-        events.add(_progress(detail));
+    Future<void> send(List<bridge.FlipReport> reports) async {
+      for (final report in reports) {
+        events.add(flipStepEvent(report));
       }
       await Future<void>.delayed(Duration.zero);
     }
@@ -112,17 +122,31 @@ void main() {
     );
 
     const completedFlip = [
-      '{"Starting":{"target_name":"M31","from_pier_side":"East","hour_angle":0.25}}',
-      '{"StepStarted":{"step":"SlewingToTarget","step_index":2,"total_steps":9}}',
-      '{"Progress":{"percent":40}}',
-      '{"Completed":{"new_pier_side":"West","duration_secs":185.0}}',
+      bridge.FlipReport.starting(
+        targetName: 'M31',
+        fromPierSide: bridge.PierSide.east,
+        hourAngle: 0.25,
+      ),
+      bridge.FlipReport.stepStarted(
+        step: 'SlewingToTarget',
+        stepIndex: 2,
+        totalSteps: 9,
+      ),
+      bridge.FlipReport.progress(percent: 40),
+      bridge.FlipReport.completed(
+        newPierSide: bridge.PierSide.west,
+        durationSecs: 185.0,
+      ),
     ];
 
     test('before it started shows no step or progress of the flip before '
         'it', () async {
       await send(completedFlip);
       await send([
-        '{"Failed":{"error":"retry delays missing","action_taken":"parked"}}',
+        const bridge.FlipReport.failed(
+          error: 'retry delays missing',
+          actionTaken: 'parked',
+        ),
       ]);
 
       expect(shown().toJson(), {
@@ -136,7 +160,9 @@ void main() {
 
     test('aborted before it started shows none either', () async {
       await send(completedFlip);
-      await send(['{"Aborted":{"reason":"a sequence owns the mount"}}']);
+      await send([
+        const bridge.FlipReport.aborted(reason: 'a sequence owns the mount'),
+      ]);
 
       expect(shown().toJson(), {
         'state': 'aborted',
@@ -152,8 +178,14 @@ void main() {
         completedFlip[0],
         completedFlip[1],
         completedFlip[2],
-        '{"StepFailed":{"step":"SlewingToTarget","error":"slew timed out"}}',
-        '{"Failed":{"error":"pier side did not change","action_taken":"parked"}}',
+        const bridge.FlipReport.stepFailed(
+          step: 'SlewingToTarget',
+          error: 'slew timed out',
+        ),
+        const bridge.FlipReport.failed(
+          error: 'pier side did not change',
+          actionTaken: 'parked',
+        ),
       ]);
 
       expect(shown().toJson(), {
@@ -218,7 +250,9 @@ void main() {
           lifecycle(SequenceExecutionState.running);
           await send(completedFlip.sublist(0, 3));
           lifecycle(SequenceExecutionState.finalizing);
-          await send(['{"Aborted":{"reason":"User requested abort"}}']);
+          await send([
+            const bridge.FlipReport.aborted(reason: 'User requested abort'),
+          ]);
 
           expect(shown().toJson(), {
             'state': 'aborted',
@@ -234,8 +268,12 @@ void main() {
         lifecycle(SequenceExecutionState.running);
         await send(completedFlip.sublist(0, 3));
         lifecycle(SequenceExecutionState.idle);
-        await send(['{"Aborted":{"reason":"User requested abort"}}']);
-        await send(['{"Aborted":{"reason":"a sequence owns the mount"}}']);
+        await send([
+          const bridge.FlipReport.aborted(reason: 'User requested abort'),
+        ]);
+        await send([
+          const bridge.FlipReport.aborted(reason: 'a sequence owns the mount'),
+        ]);
 
         expect(shown().toJson(), {
           'state': 'aborted',
@@ -257,13 +295,3 @@ void main() {
     });
   });
 }
-
-SkotiqEvent _progress(String detailJson) => SkotiqEvent(
-  timestamp: 0,
-  severity: EventSeverity.info,
-  category: EventCategory.sequencer,
-  eventType: 'InstructionProgress',
-  data: {
-    'report': {'kind': 'MeridianFlip', 'event_json': detailJson},
-  },
-);

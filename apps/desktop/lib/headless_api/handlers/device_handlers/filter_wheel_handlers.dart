@@ -3,9 +3,10 @@ part of '../device_handlers.dart';
 extension FilterWheelDeviceHandlers on DeviceHandlers {
   Future<Response> handleFilterWheelSetPosition(Request request) async {
     _logInfo('[API] POST /api/filter-wheel/position');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final position = requireInt(payload, 'position', min: 0);
+    final DevicePositionRequest(:deviceId, :position) = await readBody(
+      request,
+      DevicePositionRequest.fromBody,
+    );
 
     // Why: only the lower bound was checked, so an out-of-range slot reached the
     // driver and came back as a 500. Observed on a real ZWO EFW (8 slots):
@@ -63,9 +64,10 @@ extension FilterWheelDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleFilterWheelSetNames(Request request) async {
     _logInfo('[API] POST /api/filter-wheel/names');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final names = requireList<String>(payload, 'names');
+    final FilterWheelNames(deviceId: deviceId!, :names) = await readBody(
+      request,
+      FilterWheelNames.fromBody,
+    );
 
     await runDeviceCommand(
       deviceId,
@@ -117,9 +119,10 @@ extension FilterWheelDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleFilterWheelSetByName(Request request) async {
     _logInfo('[API] POST /api/filter-wheel/set-by-name');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final name = requireString(payload, 'name');
+    final FilterWheelByNameRequest(:deviceId, :name) = await readBody(
+      request,
+      FilterWheelByNameRequest.fromBody,
+    );
 
     // Why: an unknown filter name raised a bare Dart `ArgumentError` deeper in
     // the stack, which the top-level guard rendered as a 500. Observed on a real

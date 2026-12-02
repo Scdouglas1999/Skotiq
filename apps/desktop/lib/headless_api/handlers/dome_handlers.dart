@@ -62,8 +62,10 @@ class DomeHandlers implements RouteSource {
 
   /// POST /api/dome/open
   Future<Response> handleDomeOpen(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     if (!await _isConnectedDome(deviceId)) {
       return jsonNotFound({
         'error': 'Dome not connected',
@@ -83,8 +85,10 @@ class DomeHandlers implements RouteSource {
 
   /// POST /api/dome/close
   Future<Response> handleDomeClose(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     if (!await _isConnectedDome(deviceId)) {
       return jsonNotFound({
         'error': 'Dome not connected',
@@ -104,12 +108,10 @@ class DomeHandlers implements RouteSource {
 
   /// POST /api/dome/slew
   Future<Response> handleDomeSlew(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    // Why: azimuth must be in [0, 360); the helper raises BadRequestError if
-    // the field is missing/wrong-type or out of range, which the middleware
-    // translates to a structured 400.
-    final azimuth = requireDouble(payload, 'azimuth', min: 0, max: 359.999999);
+    final DomeSlewRequest(:deviceId, :azimuth) = await readBody(
+      request,
+      DomeSlewRequest.fromBody,
+    );
     if (!await _isConnectedDome(deviceId)) {
       return jsonNotFound({
         'error': 'Dome not connected',
@@ -135,9 +137,10 @@ class DomeHandlers implements RouteSource {
   ///
   /// Body: `{ "deviceId": "...", "enable": true }` — enables/disables mount slaving.
   Future<Response> handleDomeSync(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final enable = optionalBool(payload, 'enable') ?? true;
+    final DomeSyncRequest(:deviceId, :enable) = await readBody(
+      request,
+      DomeSyncRequest.fromBody,
+    );
     if (!await _isConnectedDome(deviceId)) {
       return jsonNotFound({
         'error': 'Dome not connected',
@@ -163,8 +166,10 @@ class DomeHandlers implements RouteSource {
 
   /// POST /api/dome/park
   Future<Response> handleDomePark(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     if (!await _isConnectedDome(deviceId)) {
       return jsonNotFound({
         'error': 'Dome not connected',
@@ -184,8 +189,10 @@ class DomeHandlers implements RouteSource {
 
   /// POST /api/dome/home
   Future<Response> handleDomeHome(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     if (!await _isConnectedDome(deviceId)) {
       return jsonNotFound({
         'error': 'Dome not connected',
@@ -207,8 +214,10 @@ class DomeHandlers implements RouteSource {
 
   /// POST /api/dome/halt
   Future<Response> handleDomeHalt(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     if (!await _isConnectedDome(deviceId)) {
       return jsonNotFound({
         'error': 'Dome not connected',

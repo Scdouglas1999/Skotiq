@@ -8,7 +8,10 @@ class HostCatalogs extends _HostDomain {
   /// download runs in the background and progress is broadcast as
   /// `catalog`-category events on the WS stream.
   Future<RemoteJob> downloadCatalog(String name) async {
-    final response = await _post(CatalogApi.download, body: {'name': name});
+    final response = await _post(
+      CatalogApi.download,
+      body: CatalogDownloadRequest(name: name).toJson(),
+    );
     return RemoteJob.fromJson(
       response,
       fallbackOperation: JobOperation.catalogDownload.wire,

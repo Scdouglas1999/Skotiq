@@ -173,20 +173,20 @@ mixin _NetworkBackendRemoteCalibrationCatalogOperations
     int? frameCount,
     String? masterPath,
   }) async {
-    final body = <String, dynamic>{
-      'filePath': filePath,
-      'exposureDuration': exposureDuration,
-      if (sensorTempC != null) 'sensorTempC': sensorTempC,
-      'gain': gain,
-      'offset': offset,
-      'binX': binX,
-      'binY': binY,
-      'frameType': frameType,
-      if (width != null) 'width': width,
-      if (height != null) 'height': height,
-      if (frameCount != null) 'frameCount': frameCount,
-      if (masterPath != null) 'masterPath': masterPath,
-    };
+    final body = DarkRegisterRequest(
+      filePath: filePath,
+      exposureDuration: exposureDuration,
+      sensorTempC: sensorTempC,
+      gain: gain,
+      offset: offset,
+      binX: binX,
+      binY: binY,
+      frameType: frameType,
+      width: width,
+      height: height,
+      frameCount: frameCount,
+      masterPath: masterPath,
+    ).toJson();
     final response = await _post(CalibrationApi.registerDark, body: body);
     return RemoteDarkLibraryEntry.fromJson(
       (response['dark'] as Map).cast<String, dynamic>(),
@@ -340,15 +340,15 @@ mixin _NetworkBackendRemoteCalibrationCatalogOperations
     required int defectCount,
     String? sourceFilePath,
   }) async {
-    final body = <String, dynamic>{
-      'cameraId': cameraId,
-      'width': width,
-      'height': height,
-      'temperatureBucketDecicelsius': temperatureBucketDecicelsius,
-      'bitmap': base64Encode(bitmap),
-      'defectCount': defectCount,
-      if (sourceFilePath != null) 'sourceFilePath': sourceFilePath,
-    };
+    final body = DefectMapRegisterRequest(
+      cameraId: cameraId,
+      width: width,
+      height: height,
+      temperatureBucketDecicelsius: temperatureBucketDecicelsius,
+      bitmap: base64Encode(bitmap),
+      defectCount: defectCount,
+      sourceFilePath: sourceFilePath,
+    ).toJson();
     final response = await _post(CalibrationApi.registerDefectMap, body: body);
     return RemoteDefectMap.fromJson(
       (response['defectMap'] as Map).cast<String, dynamic>(),

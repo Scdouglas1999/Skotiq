@@ -89,8 +89,11 @@ extension CalibrationEndOfNightHandlers on CalibrationHandlers {
 
   Future<Response> handleStartEndOfNight(Request request) async {
     _logInfo('[API] POST /api/calibration/end-of-night/start');
-    final retake =
-        optionalBool(await readJsonObjectOrEmpty(request), 'retake') ?? false;
+    final body = await readBodyOrEmpty(
+      request,
+      EndOfNightStartRequest.fromBody,
+    );
+    final retake = body.retake ?? false;
     final service = container.read(endOfNightCalibrationProvider.notifier);
     if (service.isRunning) {
       return jsonConflict({
@@ -117,8 +120,10 @@ extension CalibrationEndOfNightHandlers on CalibrationHandlers {
 
   Future<Response> handleEndOfNightImagingEnded(Request request) async {
     _logInfo('[API] POST /api/calibration/end-of-night/imaging-ended');
-    final payload = await readJsonObjectOrEmpty(request);
-    final raw = optionalString(payload, 'reason') ?? 'obstruction';
+    final EndOfNightImagingEnded(reason: raw) = await readBodyOrEmpty(
+      request,
+      EndOfNightImagingEnded.fromBody,
+    );
     final reason = EonEndReason.values.where((r) => r.name == raw).firstOrNull;
     if (reason == null) {
       throw BadRequestError(

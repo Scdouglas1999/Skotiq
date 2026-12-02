@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -34,10 +35,14 @@ sealed class EquipmentEvent with _$EquipmentEvent {
     required String property,
     required String value,
   }) = EquipmentEvent_PropertyChanged;
+
+  /// `kind` is what failed, as an FFI call failing the same way would
+  /// answer; `None` for a notice that is no failure.
   const factory EquipmentEvent.error({
     required String deviceType,
     required String deviceId,
     required String message,
+    ErrorKind? kind,
   }) = EquipmentEvent_Error;
   const factory EquipmentEvent.mountSlewStarted({
     required String deviceId,

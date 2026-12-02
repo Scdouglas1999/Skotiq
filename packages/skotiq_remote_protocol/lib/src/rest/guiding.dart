@@ -5,6 +5,7 @@
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// A guide-camera pixel: `POST /api/guider/find-star` and
 /// `GET /api/guider/lock-position` answer one.
@@ -39,46 +40,105 @@ class GuideLockRequest {
   final bool exact;
 
   Map<String, Object?> toJson() => {'x': x, 'y': y, 'exact': exact};
+
+  factory GuideLockRequest.fromBody(RequestBody body) => GuideLockRequest(
+    x: body.requireDouble('x'),
+    y: body.requireDouble('y'),
+    exact: body.optionalBool('exact') ?? false,
+  );
 }
 
 /// When guiding counts as settled after a start or a dither: within
-/// [pixels] for [time] seconds, giving up after [timeout] seconds.
+/// [pixels] for [time] seconds, giving up after [timeout] seconds. A value
+/// left out is the host's saved one.
 class GuideSettleRequest {
-  const GuideSettleRequest({
-    required this.pixels,
-    required this.time,
-    required this.timeout,
-  });
+  const GuideSettleRequest({this.pixels, this.time, this.timeout});
 
-  final double pixels;
-  final double time;
-  final double timeout;
+  final double? pixels;
+  final double? time;
+  final double? timeout;
 
   /// `POST /api/guider/start-guiding`, and the settle half of a dither.
   Map<String, Object?> toJson() => {
-    'settlePixels': pixels,
-    'settleTime': time,
-    'settleTimeout': timeout,
+    'settlePixels': ?pixels,
+    'settleTime': ?time,
+    'settleTimeout': ?timeout,
   };
+
+  factory GuideSettleRequest.fromBody(RequestBody body) {
+    final pixels = body.optionalDouble('settlePixels');
+    final time = body.optionalDouble('settleTime');
+    final timeout = body.optionalDouble('settleTimeout');
+    if (pixels != null) checkPixels(pixels);
+    if (time != null) checkTime(time);
+    if (timeout != null) checkTimeout(timeout);
+    return GuideSettleRequest(pixels: pixels, time: time, timeout: timeout);
+  }
+
+  static void checkPixels(double pixels) {
+    if (!pixels.isFinite || pixels < 0.05 || pixels > 20) {
+      throw BadRequestError(
+        field: 'settlePixels',
+        expected: 'finite number from 0.05 to 20',
+      );
+    }
+  }
+
+  static void checkTime(double time) {
+    if (!time.isFinite || time < 0 || time > 120) {
+      throw BadRequestError(
+        field: 'settleTime',
+        expected: 'finite number from 0 to 120',
+      );
+    }
+  }
+
+  static void checkTimeout(double timeout) {
+    if (!timeout.isFinite || timeout < 1 || timeout > 600) {
+      throw BadRequestError(
+        field: 'settleTimeout',
+        expected: 'finite number from 1 to 600',
+      );
+    }
+  }
 }
 
 /// `POST /api/guider/dither`.
 class GuideDitherRequest {
-  const GuideDitherRequest({
-    required this.amount,
-    required this.raOnly,
-    required this.settle,
-  });
+  const GuideDitherRequest({this.amount, this.raOnly, required this.settle});
 
-  final double amount;
-  final bool raOnly;
+  /// Pixels; the host's saved amount when null.
+  final double? amount;
+
+  /// The host's saved choice when null.
+  final bool? raOnly;
   final GuideSettleRequest settle;
 
   Map<String, Object?> toJson() => {
-    'amount': amount,
-    'raOnly': raOnly,
+    'amount': ?amount,
+    'raOnly': ?raOnly,
     ...settle.toJson(),
   };
+
+  factory GuideDitherRequest.fromBody(RequestBody body) {
+    final amount = body.optionalDouble('amount');
+    if (amount != null) checkAmount(amount);
+    final settle = GuideSettleRequest.fromBody(body);
+    return GuideDitherRequest(
+      amount: amount,
+      settle: settle,
+      raOnly: body.optionalBool('raOnly'),
+    );
+  }
+
+  static void checkAmount(double amount) {
+    if (!amount.isFinite || amount < 0.1 || amount > 100) {
+      throw BadRequestError(
+        field: 'amount',
+        expected: 'finite number from 0.1 to 100',
+      );
+    }
+  }
 }
 
 /// `POST /api/guider/pause`.
@@ -88,6 +148,9 @@ class GuidePauseRequest {
   final bool paused;
 
   Map<String, Object?> toJson() => {'paused': paused};
+
+  factory GuidePauseRequest.fromBody(RequestBody body) =>
+      GuidePauseRequest(paused: body.requireBool('paused'));
 }
 
 /// Where PHD2's event server listens: the `POST /api/phd2/connect` body and
@@ -99,6 +162,12 @@ class Phd2Endpoint {
   final int port;
 
   Map<String, Object?> toJson() => {'host': host, 'port': port};
+
+  /// The connect body; PHD2's default endpoint when left out.
+  factory Phd2Endpoint.fromBody(RequestBody body) => Phd2Endpoint(
+    host: body.optionalString('host', maxLength: 253) ?? 'localhost',
+    port: body.optionalInt('port', min: 1, max: 65535) ?? 4400,
+  );
 }
 
 /// `GET /api/phd2/running`.
@@ -120,6 +189,11 @@ class Phd2ClearCalibrationRequest {
   final String which;
 
   Map<String, Object?> toJson() => {'which': which};
+
+  factory Phd2ClearCalibrationRequest.fromBody(RequestBody body) =>
+      Phd2ClearCalibrationRequest(
+        which: body.optionalString('which') ?? 'both',
+      );
 }
 
 /// `GET /api/phd2/algo-params?axis=`.
@@ -161,6 +235,19 @@ class Phd2AlgoParamValue {
       axis: requiredString(json, 'axis', row),
       name: requiredString(json, 'name', row),
       value: requiredDouble(json, 'value', row),
+    );
+  }
+
+  /// The `POST /api/phd2/algo-param` body.
+  factory Phd2AlgoParamValue.fromBody(RequestBody body) {
+    final axis = body.requireString('axis');
+    if (axis != 'ra' && axis != 'dec') {
+      throw BadRequestError(field: 'axis', expected: "'ra' or 'dec'");
+    }
+    return Phd2AlgoParamValue(
+      axis: axis,
+      name: body.requireString('name'),
+      value: body.requireDouble('value'),
     );
   }
 }

@@ -17,7 +17,8 @@ import 'remote_snapshot_stream.dart';
 import 'sky_atlas_provider.dart'
     show isAtlasChangingEvent, remoteAtlasRefetchMinInterval;
 import 'package:skotiq_astro/skotiq_astro.dart';
-import 'linked_host.dart';
+import 'host_role.dart';
+import '../backend/network_backend.dart' show HostTransients;
 import 'logging_service_provider.dart';
 import 'science/photometric_catalog_service_provider.dart';
 import 'transients/difference_image_seam_provider.dart';
@@ -134,24 +135,148 @@ TransientDetectionRow transientDetectionFromWireJson(
   );
 }
 
-/// Backend-aware First Light candidate feed. Local: the DB-watched
-/// across-sessions stream, updating the instant the difference pipeline
-/// persists. Remote (companion) mode: a REST snapshot from the appliance,
-/// refreshed when backend events arrive (a new capture is exactly what produces
-/// a new scan), so the discovery surface works on desktop and mobile alike.
+/// Where the imaging host keeps its First Light detections: this process's
+/// database, or the linked host's REST routes.
+abstract interface class FirstLightStore {
+  /// The newest detections, newest first, kept current.
+  Stream<List<TransientDetectionRow>> candidates();
+
+  /// The PNG stamp of one detection's [FirstLightCropQuery.stage], or null
+  /// when none was captured.
+  Future<Uint8List?> crop(FirstLightCropQuery query);
+
+  /// Every detection near the position, in any order; the caller refines it
+  /// to the cone.
+  Future<List<TransientDetectionRow>> near(FirstLightHistoryQuery query);
+
+  /// How a candidate is marked reviewed or dismissed. A store whose feed
+  /// does not follow its own writes calls [refreshFeed] after each.
+  FirstLightTriage triage({required void Function() refreshFeed});
+}
+
+/// The First Light detections in this process's database.
+class LocalFirstLightStore implements FirstLightStore {
+  LocalFirstLightStore({
+    required TransientDetectionsDao dao,
+    required FirstLightService Function() service,
+  }) : _dao = dao,
+       _service = service;
+
+  final TransientDetectionsDao _dao;
+  final FirstLightService Function() _service;
+
+  @override
+  Stream<List<TransientDetectionRow>> candidates() => _liveDetectionsFeed(_dao);
+
+  @override
+  Future<Uint8List?> crop(FirstLightCropQuery query) async {
+    final atlasRoot = await defaultAtlasRoot();
+    final name = firstLightCropName(
+      tileId: query.tileId,
+      raDeg: query.raDeg,
+      decDeg: query.decDeg,
+      stage: query.stage,
+    );
+    final file = File('${firstLightCropDir(atlasRoot)}/$name');
+    if (!await file.exists()) return null;
+    return file.readAsBytes();
+  }
+
+  @override
+  Future<List<TransientDetectionRow>> near(FirstLightHistoryQuery query) => _dao
+      .detectionsNear(query.raDeg, query.decDeg, radiusDeg: query.radiusDeg);
+
+  @override
+  FirstLightTriage triage({required void Function() refreshFeed}) {
+    final service = _service();
+    return FirstLightTriage(
+      review: (id) => service.markReviewed(id, dismissed: false),
+      dismiss: (id) => service.markReviewed(id, dismissed: true),
+    );
+  }
+}
+
+/// The linked host's First Light detections. The feed is a REST snapshot
+/// fetched again on the events that follow a new scan, so a triage asks for
+/// it again once the host applied the flag.
+class LinkedFirstLightStore implements FirstLightStore {
+  LinkedFirstLightStore({
+    required HostTransients host,
+    required SkotiqBackend backend,
+  }) : _host = host,
+       _backend = backend;
+
+  final HostTransients _host;
+  final SkotiqBackend _backend;
+
+  @override
+  Stream<List<TransientDetectionRow>> candidates() =>
+      remoteSnapshotStream<TransientDetectionRow>(
+        backend: _backend,
+        fetch: () => _host.getFirstLightCandidates(),
+        decode: transientDetectionFromWireJson,
+        shouldRefetch: isAtlasChangingEvent,
+        minInterval: remoteAtlasRefetchMinInterval,
+      );
+
+  @override
+  Future<Uint8List?> crop(FirstLightCropQuery query) async {
+    try {
+      final bytes = await _host.getFirstLightCrop(
+        query.detectionId,
+        query.stage,
+      );
+      return bytes.isEmpty ? null : bytes;
+    } catch (_) {
+      // 404 (no crop captured) or a transient reach failure → schematic.
+      return null;
+    }
+  }
+
+  @override
+  Future<List<TransientDetectionRow>> near(FirstLightHistoryQuery query) async {
+    final raw = await _host.getFirstLightHistory(
+      raDeg: query.raDeg,
+      decDeg: query.decDeg,
+      radiusDeg: query.radiusDeg,
+    );
+    return raw.map(transientDetectionFromWireJson).toList(growable: false);
+  }
+
+  @override
+  FirstLightTriage triage({required void Function() refreshFeed}) =>
+      FirstLightTriage(
+        // Await the host before refreshing, so a failed triage keeps the feed.
+        review: (id) async {
+          await _host.reviewFirstLightCandidate(id);
+          refreshFeed();
+        },
+        dismiss: (id) async {
+          await _host.dismissFirstLightCandidate(id);
+          refreshFeed();
+        },
+      );
+}
+
+/// The First Light store of the imaging host.
+final firstLightStoreProvider = hostRoleProvider<FirstLightStore>(
+  here: (ref) => LocalFirstLightStore(
+    dao: ref.watch(transientDetectionsDaoProvider),
+    service: () => ref.read(firstLightServiceProvider),
+  ),
+  linked: (ref, host) => LinkedFirstLightStore(
+    host: host.transients,
+    backend: ref.watch(backendProvider),
+  ),
+);
+
+/// The First Light candidate feed of the imaging host. Here it is the
+/// database watch, updating the instant the difference pipeline persists;
+/// on a linked client it is the host's snapshot.
 final firstLightCandidatesProvider =
-    StreamProvider<List<TransientDetectionRow>>((ref) {
-      final backend = ref.watch(backendProvider);
-      final remote = ref.watch(linkedHostTransientsProvider);
-      if (remote != null) {
-        return _remoteFirstLightStream(
-          ref,
-          backend,
-          () => remote.getFirstLightCandidates(),
-        );
-      }
-      return _liveDetectionsFeed(ref.watch(transientDetectionsDaoProvider));
-    });
+    StreamProvider<List<TransientDetectionRow>>(
+      (ref) => ref.watch(firstLightStoreProvider).candidates(),
+    );
 
 /// Uses Drift's watch stream as an invalidation signal and publishes a fresh
 /// one-shot read for every signal. Subscribing before the initial read avoids a
@@ -203,24 +328,6 @@ Stream<List<TransientDetectionRow>> _liveDetectionsFeed(
   return controller.stream;
 }
 
-/// REST snapshot stream for the remote First Light feed. Detections come from
-/// the host's difference scan of a newly solved frame, so the feed is
-/// re-fetched only on the events that follow one ([isAtlasChangingEvent]), at
-/// most once every [remoteAtlasRefetchMinInterval].
-Stream<List<TransientDetectionRow>> _remoteFirstLightStream(
-  Ref ref,
-  SkotiqBackend backend,
-  Future<List<Map<String, dynamic>>> Function() fetch,
-) {
-  return remoteSnapshotStream<TransientDetectionRow>(
-    backend: backend,
-    fetch: fetch,
-    decode: transientDetectionFromWireJson,
-    shouldRefetch: isAtlasChangingEvent,
-    minInterval: remoteAtlasRefetchMinInterval,
-  );
-}
-
 /// Key for a real-pixel per-detection crop request: the detection id (for the
 /// remote endpoint) plus the deterministic name inputs (tile id + sky position,
 /// for the local file) and the [stage]. A value-record so two reads of the same
@@ -240,31 +347,9 @@ typedef FirstLightCropQuery = ({
 /// null when the stamp is absent (an older detection from before crops were
 /// captured, or a scan that produced none) so the UI falls back to the schematic.
 final firstLightCropProvider = FutureProvider.autoDispose
-    .family<Uint8List?, FirstLightCropQuery>((ref, query) async {
-      final remote = ref.watch(linkedHostTransientsProvider);
-      if (remote != null) {
-        try {
-          final bytes = await remote.getFirstLightCrop(
-            query.detectionId,
-            query.stage,
-          );
-          return bytes.isEmpty ? null : bytes;
-        } catch (_) {
-          // 404 (no crop captured) or a transient reach failure → schematic.
-          return null;
-        }
-      }
-      final atlasRoot = await defaultAtlasRoot();
-      final name = firstLightCropName(
-        tileId: query.tileId,
-        raDeg: query.raDeg,
-        decDeg: query.decDeg,
-        stage: query.stage,
-      );
-      final file = File('${firstLightCropDir(atlasRoot)}/$name');
-      if (!await file.exists()) return null;
-      return file.readAsBytes();
-    });
+    .family<Uint8List?, FirstLightCropQuery>(
+      (ref, query) => ref.watch(firstLightStoreProvider).crop(query),
+    );
 
 /// A sky position to group a transient's cross-night history around. Carries
 /// the match radius so the provider key is value-equal (a record) and two
@@ -286,24 +371,7 @@ final firstLightHistoryProvider = FutureProvider.autoDispose
       ref,
       query,
     ) async {
-      final remote = ref.watch(linkedHostTransientsProvider);
-      final List<TransientDetectionRow> rows;
-      if (remote != null) {
-        final raw = await remote.getFirstLightHistory(
-          raDeg: query.raDeg,
-          decDeg: query.decDeg,
-          radiusDeg: query.radiusDeg,
-        );
-        rows = raw.map(transientDetectionFromWireJson).toList(growable: false);
-      } else {
-        rows = await ref
-            .watch(transientDetectionsDaoProvider)
-            .detectionsNear(
-              query.raDeg,
-              query.decDeg,
-              radiusDeg: query.radiusDeg,
-            );
-      }
+      final rows = await ref.watch(firstLightStoreProvider).near(query);
       // Refine the coarse bounding box to a true angular separation so a
       // detection in the box corner but outside the cone does not group in.
       final kept = rows
@@ -326,33 +394,11 @@ final firstLightHistoryProvider = FutureProvider.autoDispose
 /// artifact). Routes to the host over REST in companion mode, else writes the
 /// local DB directly. Exposed as a callback the discovery surface invokes from
 /// a card action so both desktop and mobile share one triage path.
-final firstLightTriageProvider = Provider<FirstLightTriage>((ref) {
-  final remote = ref.watch(linkedHostTransientsProvider);
-  if (remote != null) {
-    // Remote (slave) triage: the host applies the reviewed/dismissed flag, but
-    // the remote feed is a debounced REST snapshot that otherwise only re-fetches
-    // on an unrelated backend event — so the card's badge would stay stale until
-    // a capture tick arrived. Await the host POST THEN invalidate the feed to
-    // force an immediate re-fetch of /api/firstlight/candidates reflecting the
-    // host's just-applied flags (badge updates within one round-trip). Await
-    // before invalidating so a FAILED triage doesn't wipe the current state.
-    return FirstLightTriage(
-      review: (id) async {
-        await remote.reviewFirstLightCandidate(id);
-        ref.invalidate(firstLightCandidatesProvider);
-      },
-      dismiss: (id) async {
-        await remote.dismissFirstLightCandidate(id);
-        ref.invalidate(firstLightCandidatesProvider);
-      },
-    );
-  }
-  final service = ref.watch(firstLightServiceProvider);
-  return FirstLightTriage(
-    review: (id) => service.markReviewed(id, dismissed: false),
-    dismiss: (id) => service.markReviewed(id, dismissed: true),
-  );
-});
+final firstLightTriageProvider = Provider<FirstLightTriage>(
+  (ref) => ref
+      .watch(firstLightStoreProvider)
+      .triage(refreshFeed: () => ref.invalidate(firstLightCandidatesProvider)),
+);
 
 /// Backend-agnostic triage callbacks for a First Light candidate.
 class FirstLightTriage {

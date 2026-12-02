@@ -584,8 +584,10 @@ extension _SequencerLifecycle on SequencerHandlers {
   /// tree-walk lands on `nodeId`. Empty/missing `nodeId` is a structured 400.
   Future<Response> _handleSequencerSkipToNode(Request request) async {
     _logInfo('[API] POST /api/sequencer/skip-to-node');
-    final payload = await readJsonObject(request);
-    final nodeId = requireString(payload, 'nodeId');
+    final SkipToNodeRequest(:nodeId) = await readBody(
+      request,
+      SkipToNodeRequest.fromBody,
+    );
 
     final backend = container.read(sequencerBackendProvider);
     await _unlessHeld('skip', () => backend.sequencerSkipToNode(nodeId));
@@ -594,14 +596,17 @@ extension _SequencerLifecycle on SequencerHandlers {
 
   Future<Response> _handleSequencerPluginNodeFinished(Request request) async {
     _logInfo('[API] POST /api/sequencer/plugin-node-finished');
-    final payload = await readJsonObject(request);
+    final finished = await readBody(
+      request,
+      PluginNodeFinishedRequest.fromBody,
+    );
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerPluginNodeFinished(
-      nodeId: requireString(payload, 'nodeId'),
-      requestId: requireString(payload, 'requestId'),
-      success: requireBool(payload, 'success'),
-      message: optionalString(payload, 'message'),
-      structuredDetailJson: optionalString(payload, 'structuredDetailJson'),
+      nodeId: finished.nodeId,
+      requestId: finished.requestId,
+      success: finished.success,
+      message: finished.message,
+      structuredDetailJson: finished.structuredDetailJson,
     );
     return jsonOk({'status': 'ok'});
   }
@@ -669,8 +674,10 @@ extension _SequencerLifecycle on SequencerHandlers {
   /// must reject unset target coordinates before the tree is loaded.
   Future<Response> _handleSequencerLoad(Request request) async {
     _logInfo('[API] POST /api/sequencer/load');
-    final payload = await readJsonObject(request);
-    final json = requireString(payload, 'json');
+    final SequenceLoadRequest(:json) = await readBody(
+      request,
+      SequenceLoadRequest.fromBody,
+    );
 
     // Drop the previous load's summary FIRST. A load that is then rejected —
     // by the wire validator or by the native deserializer — must not leave the
@@ -786,8 +793,10 @@ extension _SequencerLifecycle on SequencerHandlers {
   /// lifecycle path as a desktop-initiated run.
   Future<Response> _handleSequencerLoadAndStart(Request request) async {
     _logInfo('[API] POST /api/sequencer/load-and-start');
-    final payload = await readJsonObject(request);
-    final sequenceId = requireInt(payload, 'sequenceId');
+    final SequenceLoadAndStartRequest(:sequenceId) = await readBody(
+      request,
+      SequenceLoadAndStartRequest.fromBody,
+    );
     if (sequenceId < 1) {
       throw BadRequestError(
         field: 'sequenceId',

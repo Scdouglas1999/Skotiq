@@ -186,7 +186,7 @@ class DawnDraft {
 /// numbers.
 class _DraftStage {
   /// The step list after the decision.
-  final List<Map<String, dynamic>> steps;
+  final List<DarkroomStep> steps;
 
   /// Whether the pixels the stretch is measured over changed.
   final bool movedThePrefix;
@@ -381,9 +381,10 @@ class DawnDraftBuilder {
     final notes = <RecipeDraftNote>[];
     _adoptRegistryNotes(draft, notes);
 
-    var steps = <Map<String, dynamic>>[
-      for (final step in rawSteps)
-        if (step is Map<String, dynamic>) Map<String, dynamic>.from(step),
+    var steps = <DarkroomStep>[
+      for (final (index, step)
+          in rawSteps.whereType<Map<String, dynamic>>().indexed)
+        DarkroomStep.fromJson(step, index: index),
     ];
     steps = _dropIdentitySteps(steps, notes, master);
     final background = await _retryBackgroundExtract(
@@ -427,16 +428,12 @@ class DawnDraftBuilder {
     }
 
     final account = draftAccountWithIncluded([
-      for (final step in steps)
-        if (step['opId'] case final String opId) opId,
+      for (final step in steps) step.opId,
     ], notes);
 
     return DawnDraft(
       baseMasterRef: master.path,
-      steps: List.unmodifiable([
-        for (final (index, step) in steps.indexed)
-          DarkroomStep.fromJson(step, index: index),
-      ]),
+      steps: List.unmodifiable(steps),
       notes: List.unmodifiable(account),
     );
   }
@@ -460,17 +457,15 @@ class DawnDraftBuilder {
   /// whose measured rectangle is the whole frame. Both leave a note, because a
   /// draft that silently carries four steps where the registry decided about
   /// five is a draft that hides one of its own decisions.
-  static List<Map<String, dynamic>> _dropIdentitySteps(
-    List<Map<String, dynamic>> steps,
+  static List<DarkroomStep> _dropIdentitySteps(
+    List<DarkroomStep> steps,
     List<RecipeDraftNote> notes,
     _DraftBase master,
   ) {
-    final kept = <Map<String, dynamic>>[];
+    final kept = <DarkroomStep>[];
     for (final step in steps) {
-      final opId = step['opId'];
-      final params = step['params'];
-      final atDefaults = params == null || (params is Map && params.isEmpty);
-      if (opId is String && kIdentityAtDefaults.contains(opId) && atDefaults) {
+      final opId = step.opId;
+      if (kIdentityAtDefaults.contains(opId) && step.params.isEmpty) {
         notes.add(
           RecipeDraftNote(
             opId: opId,
@@ -485,7 +480,7 @@ class DawnDraftBuilder {
       }
       if (opId == DarkroomOpIds.crop &&
           darkroomCropIsIdentity(
-            step['params'],
+            step.params,
             width: master.width,
             height: master.height,
           )) {
@@ -520,16 +515,15 @@ class DawnDraftBuilder {
   Future<_DraftStage> _retryBackgroundExtract({
     required _DraftBase master,
     required String recipeId,
-    required List<Map<String, dynamic>> steps,
+    required List<DarkroomStep> steps,
     required List<String> stepOrder,
     required List<RecipeDraftNote> notes,
     required String renderId,
   }) async {
     const opId = DarkroomOpIds.backgroundExtract;
     final unchanged = _DraftStage(steps: steps, movedThePrefix: false);
-    if (steps.any((step) => step['opId'] == opId)) return unchanged;
-    if (steps.isNotEmpty &&
-        steps.first['opId'] == DarkroomOpIds.channelCombine) {
+    if (steps.any((step) => step.opId == opId)) return unchanged;
+    if (steps.isNotEmpty && steps.first.opId == DarkroomOpIds.channelCombine) {
       return unchanged;
     }
     final omission = notes
@@ -542,9 +536,9 @@ class DawnDraftBuilder {
       opVersion: kDarkroomOpVersion,
       params: const {'sampleSpacing': kBackgroundRetrySampleSpacing},
       enabled: true,
-    ).toJson();
+    );
     final probed = _insertInDraftOrder(steps, candidate, stepOrder);
-    final index = probed.indexWhere((step) => step['opId'] == opId);
+    final index = probed.indexWhere((step) => step.opId == opId);
 
     final String? failure;
     try {
@@ -553,7 +547,7 @@ class DawnDraftBuilder {
           id: recipeId,
           baseMasterRef: master.path,
           author: RecipeAuthor.autopilot,
-          steps: probed,
+          steps: _wire(probed),
         ),
         context: {
           'masterPath': master.path,
@@ -629,13 +623,13 @@ class DawnDraftBuilder {
   Future<_DraftStage> _proveColorCalibrate({
     required _DraftBase master,
     required String recipeId,
-    required List<Map<String, dynamic>> steps,
+    required List<DarkroomStep> steps,
     required List<RecipeDraftNote> notes,
     required DawnPhotometry photometry,
     required String renderId,
   }) async {
     const opId = DarkroomOpIds.colorCalibrate;
-    final index = steps.indexWhere((step) => step['opId'] == opId);
+    final index = steps.indexWhere((step) => step.opId == opId);
     if (index < 0) return _DraftStage(steps: steps, movedThePrefix: false);
 
     if (!master.isColor) {
@@ -654,9 +648,8 @@ class DawnDraftBuilder {
     // raw filter throughput, which is not a color anyone wants. The registry
     // already drafts the field's own stars for a master with no plate solve,
     // where catalog stars cannot be placed, and that choice is kept.
-    final params = steps[index]['params'];
     final registryChoseStars =
-        params is Map && params['whiteReference'] == 'averageStar';
+        steps[index].params['whiteReference'] == 'averageStar';
     final byCatalog = photometry.hasStars && !registryChoseStars;
     var proved = steps;
     if (!byCatalog) {
@@ -677,7 +670,7 @@ class DawnDraftBuilder {
           id: recipeId,
           baseMasterRef: master.path,
           author: RecipeAuthor.autopilot,
-          steps: proved,
+          steps: _wire(proved),
         ),
         context: {
           'masterPath': master.path,
@@ -735,33 +728,31 @@ class DawnDraftBuilder {
 
   /// The same steps with [extra] merged into the parameters of the step at
   /// [index].
-  static List<Map<String, dynamic>> _withParams(
-    List<Map<String, dynamic>> steps,
+  static List<DarkroomStep> _withParams(
+    List<DarkroomStep> steps,
     int index,
     Map<String, dynamic> extra,
   ) {
-    final out = List<Map<String, dynamic>>.from(steps);
-    final step = Map<String, dynamic>.from(out[index]);
-    final params = step['params'];
-    final merged = params is Map<String, dynamic>
-        ? Map<String, dynamic>.from(params)
-        : <String, dynamic>{};
-    merged.addAll(extra);
-    step['params'] = merged;
-    out[index] = step;
+    final out = List<DarkroomStep>.from(steps);
+    out[index] = out[index].copyWith(params: {...out[index].params, ...extra});
     return out;
   }
 
+  /// The steps as the recipe engine reads them.
+  static List<Map<String, dynamic>> _wire(List<DarkroomStep> steps) => [
+    for (final step in steps) step.toJson(),
+  ];
+
   /// Remove the step at [index], recording why.
   static _DraftStage _dropAt(
-    List<Map<String, dynamic>> steps,
+    List<DarkroomStep> steps,
     int index,
     List<RecipeDraftNote> notes,
     String opId,
     String reason,
   ) {
     notes.add(RecipeDraftNote(opId: opId, outcome: 'omitted', reason: reason));
-    final kept = List<Map<String, dynamic>>.from(steps)..removeAt(index);
+    final kept = List<DarkroomStep>.from(steps)..removeAt(index);
     // Dropping the color step leaves the pixels the stretch was measured over
     // exactly as they were: the registry measured with no catalog attached, so
     // the step was recorded as skipped there and changed nothing.
@@ -782,17 +773,17 @@ class DawnDraftBuilder {
   /// A measurement that cannot be read leaves the registry's parameters in
   /// place and says so: a starting point measured over the wrong prefix is
   /// still a starting point, while a fabricated one is not.
-  Future<List<Map<String, dynamic>>> _remeasureStretch({
+  Future<List<DarkroomStep>> _remeasureStretch({
     required _DraftBase master,
     required String recipeId,
-    required List<Map<String, dynamic>> steps,
+    required List<DarkroomStep> steps,
     required List<RecipeDraftNote> notes,
     required DawnPhotometry photometry,
     required String renderId,
     required List<String> causes,
   }) async {
     const opId = DarkroomOpIds.stretch;
-    final index = steps.indexWhere((step) => step['opId'] == opId);
+    final index = steps.indexWhere((step) => step.opId == opId);
     if (index <= 0) {
       // No stretch, or nothing under it: there is no prefix to measure over.
       return steps;
@@ -802,7 +793,7 @@ class DawnDraftBuilder {
     // placed a few noise sigmas under the sky, and the denoised sigma would
     // place it so close that the sky's large-scale mottle is lifted into view.
     final denoise = steps.indexWhere(
-      (step) => step['opId'] == DarkroomOpIds.denoise,
+      (step) => step.opId == DarkroomOpIds.denoise,
     );
     final stopAfter = denoise > 0 && denoise < index ? denoise - 1 : index - 1;
 
@@ -813,7 +804,7 @@ class DawnDraftBuilder {
           id: recipeId,
           baseMasterRef: master.path,
           author: RecipeAuthor.autopilot,
-          steps: steps,
+          steps: _wire(steps),
         ),
         context: {
           'masterPath': master.path,
@@ -913,16 +904,15 @@ class DawnDraftBuilder {
   }
 
   /// Insert [candidate] into [steps] at its place in the draft's [order].
-  static List<Map<String, dynamic>> _insertInDraftOrder(
-    List<Map<String, dynamic>> steps,
-    Map<String, dynamic> candidate,
+  static List<DarkroomStep> _insertInDraftOrder(
+    List<DarkroomStep> steps,
+    DarkroomStep candidate,
     List<String> order,
   ) {
-    final rank = order.indexOf(candidate['opId'] as String);
-    final out = List<Map<String, dynamic>>.from(steps);
+    final rank = order.indexOf(candidate.opId);
+    final out = List<DarkroomStep>.from(steps);
     for (var i = 0; i < out.length; i++) {
-      final other = out[i]['opId'];
-      final otherRank = other is String ? order.indexOf(other) : -1;
+      final otherRank = order.indexOf(out[i].opId);
       if (otherRank > rank) {
         out.insert(i, candidate);
         return out;

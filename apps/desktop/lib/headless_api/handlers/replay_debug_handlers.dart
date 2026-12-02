@@ -125,8 +125,10 @@ class ReplayDebugHandlers implements RouteSource {
   /// configuration follows it to the executor.
   Future<Response> handleSetEnabled(Request request) async {
     _logInfo('[API] POST /api/sequencer/replay-debug/settings/enabled');
-    final payload = await readJsonObject(request);
-    final enabled = requireBool(payload, 'enabled');
+    final EnabledUpdate(:enabled) = await readBody(
+      request,
+      EnabledUpdate.fromBody,
+    );
     await container
         .read(settingsDaoProvider)
         .write(StoreSettings.replayDebugEnabled, enabled);

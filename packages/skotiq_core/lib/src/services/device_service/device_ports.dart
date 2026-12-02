@@ -248,8 +248,16 @@ abstract interface class CameraWarmupPorts {
   set coolingSettings(CoolingSettings settings);
 }
 
+/// Where the guider's state is written.
+abstract interface class GuiderStateSink {
+  void setGuiding(bool guiding);
+}
+
 /// Where the switch's channels are written.
 abstract interface class SwitchStateSink {
+  /// Show the switch as connected.
+  void setConnected();
+
   void setChannels({
     required int count,
     List<String>? names,
@@ -287,4 +295,6 @@ abstract interface class DeviceControlPorts
         HeartbeatPorts,
         CameraTemperaturePorts,
         CameraWarmupPorts,
-        SwitchChannelPorts {}
+        SwitchChannelPorts {
+  GuiderStateSink get guiderSink;
+}

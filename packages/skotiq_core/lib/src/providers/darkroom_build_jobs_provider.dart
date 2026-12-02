@@ -120,6 +120,15 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?>
   @override
   Future<void> restore() => _restored ??= _restore();
 
+  /// Read the saved builds again after a backup merge wrote to the store:
+  /// the merged builds fill what this process holds none of, so its next
+  /// save keeps them.
+  Future<void> reloadSaved() async {
+    await _restored;
+    _restored = null;
+    await restore();
+  }
+
   Future<void> _restore() async {
     List<SavedDarkroomBuild> saved;
     try {

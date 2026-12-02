@@ -3,9 +3,10 @@ part of '../device_handlers.dart';
 extension RotatorDeviceHandlers on DeviceHandlers {
   Future<Response> handleRotatorMoveTo(Request request) async {
     _logInfo('[API] POST /api/rotator/move-to');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final angle = requireDouble(payload, 'angle');
+    final RotatorMoveToRequest(:deviceId, :angle) = await readBody(
+      request,
+      RotatorMoveToRequest.fromBody,
+    );
 
     await runDeviceCommand(
       deviceId,
@@ -17,9 +18,10 @@ extension RotatorDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleRotatorMoveRelative(Request request) async {
     _logInfo('[API] POST /api/rotator/move-relative');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final delta = requireDouble(payload, 'delta');
+    final RotatorMoveRelativeRequest(:deviceId, :delta) = await readBody(
+      request,
+      RotatorMoveRelativeRequest.fromBody,
+    );
 
     await runDeviceCommand(
       deviceId,
@@ -47,8 +49,10 @@ extension RotatorDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleRotatorHalt(Request request) async {
     _logInfo('[API] POST /api/rotator/halt');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
 
     await runDeviceCommand(
       deviceId,
@@ -63,9 +67,10 @@ extension RotatorDeviceHandlers on DeviceHandlers {
   /// `canReverse`; unsupported drivers surface the backend error.
   Future<Response> handleRotatorSetReverse(Request request) async {
     _logInfo('[API] POST /api/rotator/set-reverse');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final reverse = requireBool(payload, 'reverse');
+    final RotatorReverseRequest(:deviceId, :reverse) = await readBody(
+      request,
+      RotatorReverseRequest.fromBody,
+    );
 
     await runDeviceCommand(
       deviceId,
@@ -89,21 +94,10 @@ extension RotatorDeviceHandlers on DeviceHandlers {
   /// clients that mirrored the move-to body shape.
   Future<Response> handleRotatorSync(Request request) async {
     _logInfo('[API] POST /api/rotator/sync');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    // Why accept both `positionAngle` and `angle`: the canonical field name
-    // is `positionAngle` (matches plate-solve terminology), but the move-to
-    // endpoint uses `angle` and earlier dashboard builds reused that key.
-    final pa =
-        optionalDouble(payload, 'positionAngle') ??
-        optionalDouble(payload, 'angle');
-    if (pa == null) {
-      throw BadRequestError(
-        field: 'positionAngle',
-        expected: 'number',
-        message: "Body must include 'positionAngle' (degrees)",
-      );
-    }
+    final RotatorSyncRequest(:deviceId, positionAngle: pa) = await readBody(
+      request,
+      RotatorSyncRequest.fromBody,
+    );
 
     await runDeviceCommand(
       deviceId,

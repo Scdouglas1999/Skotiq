@@ -10,13 +10,10 @@ apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	_gradingBySession
 apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	handleGetSessionStats	literal_null_coalesce	1	V0036	filterCounts[img.filter!] = (filterCounts[img.filter!] ?? 0) + 1;
 apps/desktop/lib/headless_api/handlers/auxiliary_handlers.dart	handleCoverStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/auxiliary_handlers.dart	handleSwitchStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
-apps/desktop/lib/headless_api/handlers/backup_handlers.dart	handleCreateBackup	literal_null_coalesce	1	V0036	final autoSave = optionalBool(payload, 'autoSave') ?? false;
 apps/desktop/lib/headless_api/handlers/backup_handlers.dart	handleUploadRestoreBackup	literal_null_coalesce	1	V0036	request.headers['content-length'] ?? '',
-apps/desktop/lib/headless_api/handlers/calibration_handlers/dark_library_handlers.dart	handleClearDarkLibrary	literal_null_coalesce	1	V0121	final deleteFiles = optionalBool(payload, 'deleteFiles') ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_handlers/dark_library_handlers.dart	handleDeleteDarkGroup	literal_null_coalesce	1	V0121	final deleteFiles = optionalBool(payload, 'deleteFiles') ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_handlers/dark_library_handlers.dart	handleUploadDark	literal_null_coalesce	1	V0121	final contentLength = int.tryParse(request.headers['content-length'] ?? '');
-apps/desktop/lib/headless_api/handlers/calibration_handlers/end_of_night_handlers.dart	handleStartEndOfNight	literal_null_coalesce	1	O10-03	optionalBool(await readJsonObjectOrEmpty(request), 'retake') ?? false;
-apps/desktop/lib/headless_api/handlers/calibration_handlers/flat_history_handlers.dart	handleRecordFlat	literal_null_coalesce	1	V0121	final gain = optionalInt(payload, 'gain') ?? 0;
+apps/desktop/lib/headless_api/handlers/calibration_handlers/end_of_night_handlers.dart	handleStartEndOfNight	literal_null_coalesce	1	O10-03	final retake = body.retake ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_library_handlers.dart	handleDelete	literal_null_coalesce	1	V0121	optionalQueryBool(request.url.queryParameters, 'deleteFile') ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_library_handlers.dart	handleList	literal_null_coalesce	1	V0121	optionalQueryDouble(q, 'exposureTolSecs', min: 0) ?? 0.5,
 apps/desktop/lib/headless_api/handlers/calibration_library_handlers.dart	handlePublish	literal_null_coalesce	1	V0121	shareRawSubframes: optionalBool(body, 'shareRawSubframes') ?? false,
@@ -35,13 +32,9 @@ apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	hand
 apps/desktop/lib/headless_api/handlers/device_handlers/filter_wheel_handlers.dart	handleFilterWheelGetNames	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/device_handlers/mount_handlers.dart	_requireQueryDeviceId	literal_null_coalesce	1	V0121	final deviceId = (request.url.queryParameters['deviceId'] ?? '').trim();
 apps/desktop/lib/headless_api/handlers/device_handlers/mount_handlers.dart	handleMountGetStatus	literal_null_coalesce	1	V0121	var deviceId = request.url.queryParameters['deviceId'] ?? '';
-apps/desktop/lib/headless_api/handlers/device_handlers/mount_handlers.dart	handleMountPark	literal_null_coalesce	1	V0036	forSafety: optionalBool(payload, 'forSafety') ?? false,
 apps/desktop/lib/headless_api/handlers/device_handlers/rotator_handlers.dart	handleRotatorGetStatus	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/dome_handlers.dart	handleDomeCapabilities	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/dome_handlers.dart	handleDomeStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
-apps/desktop/lib/headless_api/handlers/filesystem_handlers.dart	handleValidateDirectory	literal_null_coalesce	1	V0036	final mustBeWritable = optionalBool(payload, 'mustBeWritable') ?? false;
-apps/desktop/lib/headless_api/handlers/filesystem_handlers.dart	handleValidateDirectory	literal_null_coalesce	1	V0036	final mustExist = optionalBool(payload, 'mustExist') ?? false;
-apps/desktop/lib/headless_api/handlers/filesystem_handlers.dart	handleValidateDirectory	literal_null_coalesce	1	V0036	final path = optionalString(payload, 'path', allowEmpty: true) ?? '';
 apps/desktop/lib/headless_api/handlers/flat_wizard_handlers.dart	handleGenerateSequence	literal_null_coalesce	1	V0036	final onlySuccessful = optionalBool(payload, 'onlySuccessful') ?? false;
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleAddFocusPoint	literal_null_coalesce	1	V0036	"dataPointCount": profileData?.dataPoints.length ?? 0,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleAddFocusPoint	literal_null_coalesce	1	V0036	"modelIsReliable": profileData?.temperatureModel?.isReliable ?? false,
@@ -50,7 +43,6 @@ apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleGetFocusM
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleImportFocusData	literal_null_coalesce	1	V0036	"dataPointCount": profileData?.dataPoints.length ?? 0,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleImportFocusData	literal_null_coalesce	1	V0036	"modelIsReliable": profileData?.temperatureModel?.isReliable ?? false,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handlePredictFocus	literal_null_coalesce	1	V0036	final confidence = decision.confidence ?? 0.0;
-apps/desktop/lib/headless_api/handlers/guiding_handlers.dart	handleGuiderSetLockPosition	literal_null_coalesce	1	V0037	exact: optionalBool(payload, 'exact') ?? false,
 apps/desktop/lib/headless_api/handlers/imaging_handlers.dart	_showSavedCaptureInPreview	literal_null_coalesce	1	V0036	gain: header.gain ?? 0,
 apps/desktop/lib/headless_api/handlers/imaging_handlers.dart	_showSavedCaptureInPreview	literal_null_coalesce	1	V0036	offset: header.offset ?? 0,
 apps/desktop/lib/headless_api/handlers/imaging_handlers.dart	handleGetFitsDimensions	literal_null_coalesce	1	V0036	final filePath = request.url.queryParameters['path'] ?? '';
@@ -73,15 +65,12 @@ apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSaveProfile	l
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSetLocation	literal_null_coalesce	1	V0139	elevation: location?.elevation ?? 0.0,
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSetLocation	literal_null_coalesce	1	V0139	latitude: location?.latitude ?? 0.0,
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSetLocation	literal_null_coalesce	1	V0139	longitude: location?.longitude ?? 0.0,
-apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleExportAavso	literal_null_coalesce	1	V0036	optionalString(payload, 'targetStarName', allowEmpty: true) ?? '';
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleMatchPhotometricCalibrationStars	literal_null_coalesce	1	V0036	rotationDegrees: image.solvedRotation ?? 0.0,
-apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionReprocess	literal_null_coalesce	1	V0036	final force = optionalBool(payload, 'force') ?? false;
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionReprocess	literal_null_coalesce	1	V0036	final wasRunning = service.progress(sid)?.isRunning ?? false;
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	narrowbandEnabled: optionalBool(configJson, 'narrowbandEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	optionalBool(configJson, 'movingObjectsEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleSaveFullSequence	literal_null_coalesce	1	V0036	final isTemplate = optionalBool(payload, 'isTemplate') ?? false;
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_checkpoint_handlers.dart	_handlePerformMeridianFlip	literal_null_coalesce	1	V0282	refocusAfter: optionalBool(payload, 'refocusAfter') ?? false,
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_conditions_handlers.dart	_handleSequencerUpdateWeatherVerdict	literal_null_coalesce	1	V0428	advisory: optionalBool(payload, 'advisory') ?? false,
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerPutEditorSequence	literal_null_coalesce	1	V0287	final isDirty = optionalBool(payload, 'isDirty') ?? false;
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerStart	literal_null_coalesce	1	R91-02	optionalBool(payload, 'ignoreUnavailableHistory') ?? false;
 apps/desktop/lib/headless_api/handlers/static_file_handlers.dart	handleRoot	literal_null_coalesce	1	V0226	final accept = request.headers['accept'] ?? '';
@@ -90,12 +79,6 @@ apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggest
 apps/desktop/lib/headless_api/handlers/system_handlers.dart	_checkWritableDirectory	comment_best_effort	1	V0121	// Best-effort cleanup of a half-written probe file. We capture
 apps/desktop/lib/headless_api/handlers/system_handlers.dart	_checkWritableDirectory	literal_null_coalesce	1	V0121	'message': 'Directory is not writable.${cleanupNote ?? ''}',
 apps/desktop/lib/headless_api/handlers/system_handlers.dart	handleDiskSpace	literal_null_coalesce	1	V0121	final path = settings?.imageOutputPath ?? '';
-apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleCreateTarget	literal_null_coalesce	1	V0036	capturedSubs: Value(optionalInt(payload, 'capturedSubs', min: 0) ?? 0),
-apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleCreateTarget	literal_null_coalesce	1	V0036	isFavorite: Value(optionalBool(payload, 'isFavorite') ?? false),
-apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleCreateTarget	literal_null_coalesce	1	V0036	optionalDouble(payload, 'goalIntegrationSecs', min: 0) ?? 0.0,
-apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleCreateTarget	literal_null_coalesce	1	V0036	optionalDouble(payload, 'totalIntegrationSecs', min: 0) ?? 0.0,
-apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleCreateTarget	literal_null_coalesce	1	V0036	optionalInt(payload, 'totalPlannedSubs', min: 0) ?? 0,
-apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleCreateTarget	literal_null_coalesce	1	V0036	priority: Value(optionalInt(payload, 'priority', min: 0) ?? 0),
 apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleGetTargetsByType	literal_null_coalesce	1	V0036	final objectType = request.url.queryParameters['type'] ?? '';
 apps/desktop/lib/headless_api/handlers/target_handlers.dart	handleSearchTargets	literal_null_coalesce	1	V0036	final query = request.url.queryParameters['query'] ?? '';
 apps/desktop/lib/headless_api/handlers/update_handlers.dart	_readOptionalChannel	literal_null_coalesce	1	V0121	final contentLength = request.contentLength ?? 0;
@@ -107,7 +90,6 @@ apps/desktop/lib/headless_api/job_manager.dart	Job	comment_best_effort	1	V0121	/
 apps/desktop/lib/headless_api/mount_move.dart	guiderSilentOk	literal_null_coalesce	1	V0036	optionalBool(payload, GuiderForMove.silentOkKey) ?? false;
 apps/desktop/lib/headless_api_server/http_middleware.dart	errorTranslationMiddleware	literal_null_coalesce	1	V0068	if (shouldBypass?.call(request) ?? false) {
 apps/desktop/lib/headless_api_server/server_lifecycle.dart	_startServer	comment_best_effort	1	V0121	// Best-effort: learn our own tailnet address so /api/info can hand it to a
-apps/desktop/lib/headless_api_server/server_lifecycle.dart	_stopServer	comment_best_effort	1	V0121	// Best-effort: if the underlying LazyDatabase never opened (e.g. startup
 apps/desktop/lib/host/host_checkpoint_directory.dart	configured	literal_null_coalesce	1	R9-003	bool configured(String name) => (environment[name]?.trim() ?? '').isNotEmpty;
 apps/desktop/lib/host/host_server.dart	startHostServer	empty_catch	1	U2-03	} catch (_) {
 apps/desktop/lib/host/host_session_record.dart	tryParse	literal_null_coalesce	1	V0279	final at = DateTime.tryParse(decoded['at'] as String? ?? '');
@@ -377,6 +359,8 @@ native/skotiq_native/bridge/src/sequence_run.rs	start_long_wait	simulated_runtim
 native/skotiq_native/bridge/src/simulator/capture.rs	guard_tests	simulated_runtime_path	1	V0627	/// `NullDeviceOps` fabricates HFR and star positions, but it is a test
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	gain: crate::simulator::camera::sim_render_gain(device_id, sim.gain.unwrap_or(0)),
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	offset: sim.offset.unwrap_or(0),
+native/skotiq_native/bridge/src/simulator/driver/focuser.rs	get_max_position	unwrap_or_literal	1	R9-043	.unwrap_or(0)
+native/skotiq_native/bridge/src/simulator/driver/focuser.rs	get_step_size	unwrap_or_literal	1	R9-043	.unwrap_or(0.0)
 native/skotiq_native/bridge/src/simulator/driver/mod.rs	-	simulated_runtime_path	1	R9-030	//! The simulated devices behind their handles.
 native/skotiq_native/bridge/src/simulator/mod.rs	-	simulated_runtime_path	1	R9-031	//! The simulator backend: the simulated devices' state, their handles, the
 native/skotiq_native/bridge/src/simulator/sky.rs	astap_dir	unwrap_or_default	1	V0708	let home = std::env::var("HOME").unwrap_or_default();
@@ -484,8 +468,6 @@ native/skotiq_native/frame_codec/src/xisf/property.rs	display_text	unwrap_or_def
 native/skotiq_native/frame_codec/src/xisf/tests.rs	malformed_files_give_errors_never_panics	rust_let_underscore	1	U2-24	let _ = read_frame(&target);
 native/skotiq_native/frame_codec/src/xisf/tests.rs	malformed_files_give_errors_never_panics	rust_let_underscore	1	U2-24	let _ = read_frame_header(&target);
 native/skotiq_native/frame_codec/src/xisf/write.rs	emit_property	unwrap_or_default	1	U2-24	e.push_attribute(("value", scalar.scalar_text().unwrap_or_default().as_str()));
-native/skotiq_native/imaging/src/background_extraction.rs	-	comment_best_effort	1	V0121	/// best-effort plane through contaminated data.
-native/skotiq_native/imaging/src/background_extraction.rs	subtract_background	unwrap_or_literal	1	V0121	model.mean_level.get(ch).copied().unwrap_or(0.0)
 native/skotiq_native/imaging/src/calibration_master_stream.rs	beside	rust_let_underscore	1	O7-01	let _ = std::fs::remove_dir_all(entry.path());
 native/skotiq_native/imaging/src/calibration_master_stream.rs	drop	rust_let_underscore	1	V0779	let _ = std::fs::remove_dir_all(&self.0);
 native/skotiq_native/imaging/src/calibration_master_stream.rs	drop	rust_let_underscore	1	O7-01	let _ = std::fs::remove_dir_all(&self.path);
@@ -2557,7 +2539,8 @@ packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_feed.dar
 packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_settings.dart	_parseSources	empty_catch	1	V0413	} catch (_) {
 packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_settings.dart	_parseTypes	empty_catch	1	V0414	} catch (_) {
 packages/skotiq_core/lib/src/providers/transient_alerts/transient_alert_settings.dart	_queueSettingsUpdate	empty_catch	1	V0415	} catch (_) {
-packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	-	empty_catch	2	V0171	} catch (_) {
+packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	-	empty_catch	1	V0171	} catch (_) {
+packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	crop	empty_catch	1	V0171	} catch (_) {
 packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	transientDetectionFromWireJson	literal_null_coalesce	1	V0171	dismissed: (json['dismissed'] as bool?) ?? false,
 packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	transientDetectionFromWireJson	literal_null_coalesce	1	V0171	positionAngleDeg: (json['positionAngleDeg'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/providers/transient_detections_provider.dart	transientDetectionFromWireJson	literal_null_coalesce	1	V0171	reviewed: (json['reviewed'] as bool?) ?? false,
@@ -3084,8 +3067,6 @@ packages/skotiq_core/lib/src/services/smart_project_service.dart	growthCurve	lit
 packages/skotiq_core/lib/src/services/smart_project_service.dart	pushDeficitToScheduler	literal_null_coalesce	1	V0121	(perFilterSeconds[s.filter] ?? 0) + s.exposureSeconds;
 packages/skotiq_core/lib/src/services/snippet_file_service.dart	_bodyToSnippet	guessed_now_timestamp	1	V0111	final createdAt = DateTime.tryParse(createdAtRaw) ?? DateTime.now();
 packages/skotiq_core/lib/src/services/snippet_file_service.dart	_bodyToSnippet	literal_null_coalesce	1	V0111	description: json['description'] as String? ?? '',
-packages/skotiq_core/lib/src/services/stack_and_share_service.dart	run	literal_null_coalesce	1	V0121	(rejectionReasons['not accepted by the stacker'] ?? 0) + 1;
-packages/skotiq_core/lib/src/services/stack_and_share_service.dart	run	literal_null_coalesce	1	V0121	rejectionReasons[reason] = (rejectionReasons[reason] ?? 0) + 1;
 packages/skotiq_core/lib/src/services/stack_light_selector.dart	_select	literal_null_coalesce	1	V0121	perFilterCounts[filterBucket] = (perFilterCounts[filterBucket] ?? 0) + 1;
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	pushNow	comment_best_effort	1	V0121	// Best-effort: a stale bundle the server refuses to delete must
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	pushNow	empty_catch	1	V0121	} catch (_) {
@@ -3194,6 +3175,26 @@ packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	dispose	e
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	_ensureAccessToken	guessed_now_timestamp	1	V0121	final clock = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	buildFcmAssertionJwt	guessed_now_timestamp	1	V0121	final issued = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	providerToken	guessed_now_timestamp	1	V0121	final clock = (now ?? DateTime.now()).toUtc();
+packages/skotiq_remote_protocol/lib/src/rest/calibration.dart	DarkLibraryClearRequest.fromBody	literal_null_coalesce	1	V0121	deleteFiles: body.optionalBool('deleteFiles') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountParkRequest.fromBody	literal_null_coalesce	1	V0036	forSafety: body.optionalBool('forSafety') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewAltAzRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/guiding.dart	GuideLockRequest.fromBody	literal_null_coalesce	1	V0037	exact: body.optionalBool('exact') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	create: body.optionalBool('create') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	mustBeWritable: body.optionalBool('mustBeWritable') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	mustExist: body.optionalBool('mustExist') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	path: body.optionalString('path', allowEmpty: true) ?? '',
+packages/skotiq_remote_protocol/lib/src/rest/records.dart	FlatHistoryRecord.fromBody	literal_null_coalesce	1	V0121	gain: body.optionalInt('gain') ?? 0,
+packages/skotiq_remote_protocol/lib/src/rest/science.dart	AavsoExportRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalString('targetStarName', allowEmpty: true) ?? '',
+packages/skotiq_remote_protocol/lib/src/rest/science.dart	ScienceReprocessRequest.fromBody	literal_null_coalesce	1	V0036	force: body.optionalBool('force') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	BackupCreateRequest.fromBody	literal_null_coalesce	1	V0036	autoSave: body.optionalBool('autoSave') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	WeatherVerdictUpdate.fromBody	literal_null_coalesce	1	V0428	advisory: body.optionalBool('advisory') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalDouble('goalIntegrationSecs', min: 0) ?? 0.0,
+packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalDouble('totalIntegrationSecs', min: 0) ?? 0.0,
+packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	capturedSubs: body.optionalInt('capturedSubs', min: 0) ?? 0,
+packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	isFavorite: body.optionalBool('isFavorite') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	priority: body.optionalInt('priority', min: 0) ?? 0,
+packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	totalPlannedSubs: body.optionalInt('totalPlannedSubs', min: 0) ?? 0,
 packages/skotiq_remote_protocol/lib/src/socket/live_view_frames.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final h = (json['h'] as num?)?.toInt() ?? 0;
 packages/skotiq_remote_protocol/lib/src/socket/live_view_frames.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final w = (json['w'] as num?)?.toInt() ?? 0;
 packages/skotiq_remote_protocol/lib/src/socket/live_view_frames.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final x = (json['x'] as num?)?.toInt() ?? 0;

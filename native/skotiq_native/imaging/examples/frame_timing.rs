@@ -227,9 +227,9 @@ fn main() {
         best_of(3, || rgb_stacker.add_frame(&rgb, 0.0).unwrap()),
     );
     line(
-        "extract_and_subtract (background)",
+        "extract_background_in_frame (background)",
         best_of(3, || {
-            extract_and_subtract(&frame, &BackgroundConfig::default()).unwrap()
+            recipe::ops::background_extract::extract_background_in_frame(&frame, 4, true).unwrap()
         }),
     );
     let a = frame.samples_f64();

@@ -45,11 +45,10 @@ class HostCalibrationFrames extends _HostDomain {
   }) async {
     return _post(
       CalibrationApi.updateDarkSettings,
-      body: {
-        if (autoCalibrate != null) 'autoCalibrate': autoCalibrate,
-        if (temperatureTolerance != null)
-          'temperatureTolerance': temperatureTolerance,
-      },
+      body: DarkLibrarySettingsUpdate(
+        autoCalibrate: autoCalibrate,
+        temperatureTolerance: temperatureTolerance,
+      ).toJson(),
     );
   }
 
@@ -121,7 +120,7 @@ class HostCalibrationFrames extends _HostDomain {
   Future<int> clearDarkLibrary({bool deleteFiles = false}) async {
     final response = await _post(
       CalibrationApi.clearDarkLibrary,
-      body: {'deleteFiles': deleteFiles},
+      body: DarkLibraryClearRequest(deleteFiles: deleteFiles).toJson(),
     );
     return (response['removed'] as num?)?.toInt() ?? 0;
   }
@@ -162,18 +161,18 @@ class HostCalibrationFrames extends _HostDomain {
     String? twilightPhase,
     int? equipmentProfileId,
   }) async {
-    final body = <String, dynamic>{
-      'filter': filter,
-      'exposureDuration': exposureDuration,
-      'adu': adu,
-      'histogramTarget': histogramTarget,
-      'gain': gain,
-      'binning': binning,
-      if (panelBrightness != null) 'panelBrightness': panelBrightness,
-      if (skyAduRate != null) 'skyAduRate': skyAduRate,
-      if (twilightPhase != null) 'twilightPhase': twilightPhase,
-      if (equipmentProfileId != null) 'equipmentProfileId': equipmentProfileId,
-    };
+    final body = FlatHistoryRecord(
+      filter: filter,
+      exposureDuration: exposureDuration,
+      adu: adu,
+      histogramTarget: histogramTarget,
+      gain: gain,
+      binning: binning,
+      panelBrightness: panelBrightness,
+      skyAduRate: skyAduRate,
+      twilightPhase: twilightPhase,
+      equipmentProfileId: equipmentProfileId,
+    ).toJson();
     final response = await _post(CalibrationApi.recordFlat, body: body);
     return RemoteFlatHistoryEntry.fromJson(
       (response['flat'] as Map).cast<String, dynamic>(),

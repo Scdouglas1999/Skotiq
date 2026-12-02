@@ -39,7 +39,8 @@ typedef CatalogCsvImporter = Future<void> Function(
 
 /// Installs a picked CSV as [catalog]; throws with the reason when it cannot.
 final catalogCsvImporterProvider = Provider<CatalogCsvImporter>((ref) {
-  return (sourcePath, catalog) => CatalogManager.instance.installFromFile(
+  final manager = ref.watch(catalogManagerProvider);
+  return (sourcePath, catalog) => manager.installFromFile(
         catalog,
         File(sourcePath),
         tier: AnnotationPackage.standard,
@@ -48,7 +49,7 @@ final catalogCsvImporterProvider = Provider<CatalogCsvImporter>((ref) {
 
 final catalogUninstallProvider =
     Provider<Future<void> Function(SkyCatalog catalog)>(
-  (ref) => CatalogManager.instance.uninstall,
+  (ref) => ref.watch(catalogManagerProvider).uninstall,
 );
 
 /// Screen for managing astronomical catalog downloads and settings
@@ -68,6 +69,8 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   bool _isLoading = true;
 
   bool get _narrow => SettingsFormScope.narrowOf(context);
+
+  CatalogManager get _manager => ref.read(catalogManagerProvider);
 
   /// UI flag the card builders read to disable controls. Derived from both a
   /// locally-running download/import method and the manager's in-flight
@@ -98,10 +101,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   StreamSubscription<DownloadProgress>? _progressSub;
 
   /// Captured once so a failure that lands after this screen is disposed still
-  /// reaches the log. Every catalog outcome the user sees has to leave a
-  /// record: a session that failed five downloads reported "1 error all night"
-  /// in Settings > Logs and in the exported log file, because this screen
-  /// snackbarred its exceptions and logged nothing.
+  /// reaches the log: every catalog outcome the user sees leaves a record.
   late final LoggingService _logger;
 
   @override
@@ -110,7 +110,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
     _logger = ref.read(loggingServiceProvider);
     // Restore the live progress bar if a download is already running (e.g. the
     // user navigated away and came back) and follow it for the rest of its run.
-    final active = CatalogManager.instance.activeDownloads;
+    final active = _manager.activeDownloads;
     if (active.isNotEmpty) {
       final p = active.values.first;
       _currentDownload = p.catalogName;
@@ -118,8 +118,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
       _downloadStatus = p.status;
     }
     _recomputeDownloading();
-    _progressSub =
-        CatalogManager.instance.downloadProgress.listen(_onDownloadProgress);
+    _progressSub = _manager.downloadProgress.listen(_onDownloadProgress);
     _loadCatalogStatus();
   }
 
@@ -134,8 +133,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   /// alive: a method running on this screen, or any download in the manager's
   /// registry (which outlives this widget).
   void _recomputeDownloading() {
-    _isDownloading =
-        _methodRunning || CatalogManager.instance.activeDownloads.isNotEmpty;
+    _isDownloading = _methodRunning || _manager.activeDownloads.isNotEmpty;
   }
 
   void _onDownloadProgress(DownloadProgress p) {
@@ -168,9 +166,9 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
 
     try {
       final statuses = await Future.wait<CatalogStatus>([
-        CatalogManager.instance.status(SkyCatalog.stars),
-        CatalogManager.instance.status(SkyCatalog.dso),
-        CatalogManager.instance.status(SkyCatalog.annotation),
+        _manager.status(SkyCatalog.stars),
+        _manager.status(SkyCatalog.dso),
+        _manager.status(SkyCatalog.annotation),
       ]);
 
       if (mounted && generation == _statusGeneration) {
@@ -193,9 +191,6 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
 
   Future<void> _downloadCatalogs() async {
     if (_isDownloading) return;
-    // The live progress bar is driven by the manager's progress stream
-    // (see [_onDownloadProgress]); here we only orchestrate the sequence and
-    // surface the final outcome.
     setState(() {
       _methodRunning = true;
       _cancelRequested = false;
@@ -407,9 +402,8 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
     }
   }
 
-  /// Record a catalog outcome the user saw succeed. Success needs a line too —
-  /// a 15 MB GLADE+ download that worked left no trace at all, so the log could
-  /// not even establish that the catalog on disk arrived tonight.
+  /// Record a catalog outcome the user saw succeed, so the log shows when the
+  /// catalog on disk arrived.
   void _logOutcome(String message, {Map<String, Object?>? fields}) {
     _logger.info(message, source: _logSource, fields: fields);
   }
@@ -457,7 +451,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
       fields: {'package': _selectedAnnotationPackage.name},
     );
     try {
-      await CatalogManager.instance.install(
+      await _manager.install(
         SkyCatalog.annotation,
         tier: _selectedAnnotationPackage,
         isCancelled: () async => _cancelRequested,

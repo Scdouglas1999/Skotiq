@@ -52,6 +52,14 @@ const int darkroomSpoolMemoryBudgetMb = 1024;
 /// of the system.
 const int darkroomSpoolHeadroomBytes = 512 << 20;
 
+/// The smallest share of the reference's frame a sub must cover to be
+/// built, unless the operator sets another.
+const double darkroomMinOverlap = .95;
+
+/// The most elongated stars a sub may have to be built, unless the operator
+/// sets another.
+const double darkroomMaxEccentricity = .65;
+
 /// Weighting the build asks the native side for. Star signal over noise,
 /// squared, is the closest native measure to PixInsight's default PSF Signal
 /// Weight.
@@ -449,8 +457,8 @@ class DarkroomBuildService {
     required List<DarkroomBuildGroup> groups,
     required String referencePath,
     DarkroomProcessingOptions processing = const DarkroomProcessingOptions(),
-    double minOverlap = .95,
-    double maxEccentricity = .65,
+    double minOverlap = darkroomMinOverlap,
+    double maxEccentricity = darkroomMaxEccentricity,
     double minRetainedArea = defaultMinRetainedArea,
     List<Map<String, dynamic>> excluded = const [],
   }) {
@@ -477,6 +485,47 @@ class DarkroomBuildService {
       'noFlatFilters': flatCoverage(groups).withoutFlats,
     });
   }
+
+  /// The request of one native master: [groups] calibrated, registered onto
+  /// [gridReference], normalized to [normalizationReference] and integrated
+  /// by PixInsight's defaults (rejection chosen by the number of subs,
+  /// weights from star signal over noise), with [processing]'s normalization
+  /// and drizzle.
+  static Map<String, dynamic> masterBuildRequest({
+    required String runId,
+    required String target,
+    required String? filter,
+    required Map<String, dynamic> gridReference,
+    required Map<String, dynamic> normalizationReference,
+    required List<Map<String, dynamic>> groups,
+    required double minOverlap,
+    required double maxEccentricity,
+    required DarkroomProcessingOptions processing,
+    required String masterFitsPath,
+    String? previewPngPath,
+    String? coverageFitsPath,
+  }) => {
+    'runId': runId,
+    'target': target,
+    'filter': filter,
+    'gridReference': gridReference,
+    'normalizationReference': normalizationReference,
+    'groups': groups,
+    'minOverlap': minOverlap,
+    'maxEccentricity': maxEccentricity,
+    'validateFlats': true,
+    'settings': {
+      'align': _align(),
+      'weighting': {'enabled': true, 'formula': darkroomWeightFormula},
+      'normalization': processing.nativeNormalization,
+    },
+    'rejection': 'auto',
+    if (processing.nativeDrizzle != null) 'drizzle': processing.nativeDrizzle,
+    'memoryBudgetMb': darkroomSpoolMemoryBudgetMb,
+    'masterFitsPath': masterFitsPath,
+    if (previewPngPath != null) 'previewPngPath': previewPngPath,
+    if (coverageFitsPath != null) 'coverageFitsPath': coverageFitsPath,
+  };
 
   static Map<String, dynamic> _align() => {
     'model': 'affine',
@@ -697,7 +746,7 @@ class DarkroomBuildService {
       final filters = buildPlan.filters;
       final referencePath = buildPlan.referencePath;
       final referenceGroup = buildPlan.referenceGroup;
-      await _checkWorkingSpace(
+      await checkWorkingSpace(
         directory,
         referencePath: referencePath,
         processing: buildPlan.processing,
@@ -754,37 +803,29 @@ class DarkroomBuildService {
         );
         _runId = 'darkroom-${DateTime.now().microsecondsSinceEpoch}';
         try {
-          final result = await operation(DarkroomNativeOp.build, {
-            'runId': _runId,
-            'target': buildPlan.target,
-            'filter': filter,
-            'gridReference': {
-              'path': referencePath,
-              'calibration': referenceGroup.calibration,
-            },
-            'normalizationReference': {
-              'path': selected.first.lights.first.path,
-              'calibration': selected.first.calibration,
-            },
-            'groups': [for (final g in selected) g.toJson()],
-            'minOverlap': buildPlan.minOverlap,
-            'maxEccentricity': buildPlan.maxEccentricity,
-            'validateFlats': true,
-            'settings': {
-              'align': _align(),
-              'weighting': {'enabled': true, 'formula': darkroomWeightFormula},
-              'normalization': buildPlan.processing.nativeNormalization,
-            },
-            // PixInsight's default: the rejection algorithm is chosen by the
-            // number of frames.
-            'rejection': 'auto',
-            if (buildPlan.processing.nativeDrizzle != null)
-              'drizzle': buildPlan.processing.nativeDrizzle,
-            'memoryBudgetMb': darkroomSpoolMemoryBudgetMb,
-            'masterFitsPath': p.join(directory.path, 'full-$key.fits'),
-            'previewPngPath': p.join(directory.path, 'full-$key.png'),
-            'coverageFitsPath': p.join(directory.path, 'coverage-$key.fits'),
-          });
+          final result = await operation(
+            DarkroomNativeOp.build,
+            masterBuildRequest(
+              runId: _runId!,
+              target: buildPlan.target,
+              filter: filter,
+              gridReference: {
+                'path': referencePath,
+                'calibration': referenceGroup.calibration,
+              },
+              normalizationReference: {
+                'path': selected.first.lights.first.path,
+                'calibration': selected.first.calibration,
+              },
+              groups: [for (final g in selected) g.toJson()],
+              minOverlap: buildPlan.minOverlap,
+              maxEccentricity: buildPlan.maxEccentricity,
+              processing: buildPlan.processing,
+              masterFitsPath: p.join(directory.path, 'full-$key.fits'),
+              previewPngPath: p.join(directory.path, 'full-$key.png'),
+              coverageFitsPath: p.join(directory.path, 'coverage-$key.fits'),
+            ),
+          );
           await _write(receipt, result);
           results.add(result);
         } catch (e) {
@@ -1325,7 +1366,7 @@ class DarkroomBuildService {
   /// folder; a larger one writes every sub beside the master. Filters are
   /// built one at a time and each folder is removed after its filter, so the
   /// largest one is what has to fit.
-  Future<void> _checkWorkingSpace(
+  Future<void> checkWorkingSpace(
     Directory directory, {
     required String referencePath,
     required Map<String, int> lightsPerFilter,

@@ -144,12 +144,16 @@ class CoImagingHandlers implements RouteSource {
   /// owner + anchor participant.
   Future<Response> handleCreateSession(Request request) async {
     _logInfo('[API] POST /api/coimaging/sessions');
-    final payload = await readJsonObject(request);
-    final targetName = requireString(payload, 'targetName');
-    final raDeg = requireDouble(payload, 'raDeg');
-    final decDeg = requireDouble(payload, 'decDeg');
-    final radiusDeg = optionalDouble(payload, 'radiusDeg') ?? 1.5;
-    final rigId = optionalString(payload, 'rigId');
+    final CoImagingSessionCreateRequest(
+      :targetName,
+      :raDeg,
+      :decDeg,
+      :radiusDeg,
+      :rigId,
+    ) = await readBody(
+      request,
+      CoImagingSessionCreateRequest.fromBody,
+    );
     try {
       final session = await _service.createSession(
         targetName: targetName,
@@ -380,10 +384,14 @@ class CoImagingHandlers implements RouteSource {
   /// `{latitudeDeg, longitudeDeg, altitudeFloorDeg?}`.
   Future<Response> handleAutoBaton(Request request, String sessionId) async {
     _logInfo('[API] POST /api/coimaging/sessions/$sessionId/baton/auto');
-    final payload = await readJsonObject(request);
-    final latitudeDeg = requireDouble(payload, 'latitudeDeg');
-    final longitudeDeg = requireDouble(payload, 'longitudeDeg');
-    final floor = optionalDouble(payload, 'altitudeFloorDeg');
+    final AutoBatonRequest(
+      :latitudeDeg,
+      :longitudeDeg,
+      altitudeFloorDeg: floor,
+    ) = await readBody(
+      request,
+      AutoBatonRequest.fromBody,
+    );
     try {
       final decision = await _service.evaluateBaton(
         sessionId,

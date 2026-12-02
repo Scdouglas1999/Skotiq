@@ -665,6 +665,96 @@ journal row from awaiting-pull into delivered — the rig served bytes, and only
 the puller knows they landed intact. `409 checksum_mismatch` when the
 acknowledged digest is not the one the rig's own copy hashes to.
 
+## Live Stacking
+
+### GET /api/stacking/status
+
+Whether a live stack runs, its frame count, whether it is armed for the next
+frame (`armed`) or has its reference (`started`), and `config`: the settings the
+host stacks with. A linked client shows these settings, not its own. The same
+`config` object rides on the host's live-stack summary in the runtime channel.
+
+```json
+{
+  "active": true,
+  "frameCount": 12,
+  "armed": true,
+  "started": true,
+  "config": {
+    "sigmaClipEnabled": true,
+    "sigmaClipThreshold": 2.5,
+    "maxMatchStars": 100,
+    "matchRadiusPx": 50.0,
+    "matchFluxTolerance": 0.7,
+    "minMatchedPairs": 5,
+    "maxAlignmentResidualPx": 2.0,
+    "starDetectionSigma": 4.0,
+    "starDetectionMinSnr": 8.0,
+    "sensorMode": "mono",
+    "demosaicQuality": "bilinear",
+    "separateByFilter": true,
+    "autoFeedEnabled": true,
+    "maxHfrPx": null,
+    "minStarCount": null
+  }
+}
+```
+
+`sensorMode` is `mono`, `osc` or `auto`; `demosaicQuality` is `bilinear`, `vng`
+or `superpixel`; `bayerPattern` appears only when one is set. `POST
+/api/stacking/config` takes the same keys under `config`: a key left out keeps
+the host's value, and `null` turns the HFR or star-count gate off.
+
+## Host Settings From a Linked Client
+
+These routes let a phone or a linked desktop change settings that live on the
+host. All take an admin token.
+
+### Alert transports
+
+- `GET /api/settings/notification-transports` answers
+  `{"transports": {"<kind>": {"config": {...}, "secrets": {"<field>": true}}}}`
+  for `email`, `webhookGeneric`, `telegram`, `pushover`, `discord` and `mqtt`.
+  Secrets are never sent back: `config` has them blank and `secrets` names the
+  ones that hold a value. A transport the host cannot read answers
+  `{"error": "..."}` in its place.
+- `POST /api/settings/notification-transports/{kind}` takes `config` (the
+  transport's settings without secrets) and `secrets` (only the secrets that
+  change; `""` clears one, a secret left out keeps its value). It answers the
+  transport as the GET shows it.
+- `POST /api/settings/notification-transports/{kind}/test` sends a test through
+  that transport and answers `{"success": true, "skipped": false}`, or
+  `success: false` with an `error` (and the service's `statusCode` when it
+  answered one).
+- `POST /api/push/test` sends a test alert to the paired phones, answered the
+  same way.
+
+### Plugins
+
+`GET /api/plugins` lists the host's plugins; `POST /api/plugins/{id}/enable`
+and `POST /api/plugins/{id}/disable` switch one on or off and run its enable or
+disable steps on the host.
+
+### Backup schedule
+
+The schedule is the host's settings rows `autosave.backup_enabled`,
+`autosave.backup_interval_hours`, `autosave.max_backups`,
+`autosave.sequence_enabled` and `autosave.sequence_interval_minutes`, written
+through `POST /api/settings/store`. The running host follows a changed row at
+once: a new interval re-arms its timer, no restart needed.
+
+### Session report
+
+- `GET /api/post-session/night-report/{sessionId}` answers the report the
+  session's Report tab shows: the stored one while no sub is newer than it, else
+  a fresh one, computed and stored. `?recompute=true` always computes. An
+  unknown session is a 404. The body carries no file paths.
+- `GET /api/post-session/night-report/{sessionId}/review` answers the master the
+  report reviews (`masterId`, `hasPreview`), its depth curve, the project's
+  growth and its best night. A part the host cannot read is left out.
+- `GET /api/post-session/masters/{masterId}/preview` answers that master's
+  preview as PNG bytes.
+
 ## WebSocket Support
 
 ### WebSocket Connection
@@ -765,7 +855,7 @@ older clients consuming `RADistanceRaw` / `DECDistanceRaw` continue to work.
 | `ExposureCompleted` | `{ "frame": int, "total": int, "duration_secs": number }` |
 | `Error` | `{ "message": string }` |
 | `TriggerFired` | `{ "trigger_id": string, "trigger_name": string, "action": string }` |
-| `InstructionProgress` | `{ "node_id": string, "instruction": string, "progress_percent": number, "detail": string, "report": object }`: one per step update; `detail` is the step's words and `report` what the step reports: its `kind` (`Exposure`, `Autofocus`, `Center`, `Generic`, ...) beside that kind's fields in snake_case. A `MeridianFlip` report carries the flip step as JSON text in `event_json` |
+| `InstructionProgress` | `{ "node_id": string, "instruction": string, "progress_percent": number, "detail": string, "report": object }`: one per step update; `detail` is the step's words and `report` what the step reports: its `kind` (`Exposure`, `Autofocus`, `Center`, `Generic`, ...) beside that kind's fields in snake_case. A `MeridianFlip` report carries the flip step in `report`, an object with its own `kind` (`Starting`, `StepStarted`, `Progress`, `Completed`, `Failed`, `Aborted`, ...) beside its fields |
 | `DitherPerformed` | `{ "node_id": string? }`: `null` when the Dither Interval trigger dithered |
 | `FrameWatchReport` | `{ "kind": "FrameAssessed"\|"HorizonObstruction", "payload_json": string }` |
 
@@ -821,7 +911,7 @@ the grading result for sequencer-captured frames.
 | `Connecting` | `{ "device_type": string, "device_id": string }` |
 | `Connected` | `{ "device_type": string, "device_id": string }` |
 | `Disconnected` | `{ "device_type": string, "device_id": string }` |
-| `Error` | `{ "device_type": string, "device_id": string, "message": string }` |
+| `Error` | `{ "device_type": string, "device_id": string, "message": string, "kind": string \| null }`: `kind` is the failure as an FFI error kind in snake_case (`connection_failed`, `disconnected`, `operation_failed`, `internal`, ...); null for a notice that is no failure |
 | `MountSlewStarted` | `{ "device_id": string, "ra": number, "dec": number }` |
 | `MountSlewCompleted` | `{ "device_id": string, "ra": number, "dec": number }` |
 | `MountTrackingStarted` / `MountTrackingStopped` | `{ "device_id": string }` |

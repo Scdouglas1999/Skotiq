@@ -217,8 +217,10 @@ class CatalogHandlers implements RouteSource {
         statusCode: 503,
       );
     }
-    final payload = await readJsonObject(request);
-    final name = requireString(payload, 'name');
+    final CatalogDownloadRequest(:name) = await readBody(
+      request,
+      CatalogDownloadRequest.fromBody,
+    );
     final catalog = _requireCatalog(name);
 
     final job = jobManager.start(

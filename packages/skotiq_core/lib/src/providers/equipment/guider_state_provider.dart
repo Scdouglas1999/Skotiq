@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
+import '../../services/device_service/device_ports.dart';
 import 'device_connection_notifier.dart';
 
 // Note: All async callbacks and stream listeners check `mounted`
@@ -11,7 +12,8 @@ final guiderStateProvider =
       return GuiderStateNotifier(ref);
     });
 
-class GuiderStateNotifier extends DeviceSlotNotifier<GuiderState> {
+class GuiderStateNotifier extends DeviceSlotNotifier<GuiderState>
+    implements GuiderStateSink {
   GuiderStateNotifier(Ref ref)
     : super(ref, DeviceType.guider, const GuiderState());
 
@@ -27,6 +29,7 @@ class GuiderStateNotifier extends DeviceSlotNotifier<GuiderState> {
     );
   }
 
+  @override
   void setGuiding(bool guiding) {
     state = state.copyWith(isGuiding: guiding);
   }

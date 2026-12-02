@@ -81,38 +81,28 @@ class TargetHandlers implements RouteSource {
 
   Future<Response> handleCreateTarget(Request request) async {
     _logInfo('[API] POST /api/targets');
-    final payload = await readJsonObject(request);
+    final body = await readBody(request, TargetCreateRequest.fromBody);
     final database = container.read(databaseProvider);
 
     final companion = TargetsCompanion(
-      name: Value(requireString(payload, 'name')),
-      catalogId: Value(optionalString(payload, 'catalogId')),
-      ra: Value(requireDouble(payload, 'ra', min: 0, max: 24)),
-      dec: Value(requireDouble(payload, 'dec', min: -90, max: 90)),
-      objectType: Value(optionalString(payload, 'objectType')),
-      constellation: Value(optionalString(payload, 'constellation')),
-      magnitude: Value(optionalDouble(payload, 'magnitude')),
-      sizeArcmin: Value(optionalDouble(payload, 'sizeArcmin', min: 0)),
-      positionAngle: Value(
-        optionalDouble(payload, 'positionAngle', min: 0, max: 360),
-      ),
-      minAltitude: Value(
-        optionalDouble(payload, 'minAltitude', min: 0, max: 90) ?? 30.0,
-      ),
-      notes: Value(optionalString(payload, 'notes')),
-      isFavorite: Value(optionalBool(payload, 'isFavorite') ?? false),
-      priority: Value(optionalInt(payload, 'priority', min: 0) ?? 0),
-      totalPlannedSubs: Value(
-        optionalInt(payload, 'totalPlannedSubs', min: 0) ?? 0,
-      ),
-      capturedSubs: Value(optionalInt(payload, 'capturedSubs', min: 0) ?? 0),
-      totalIntegrationSecs: Value(
-        optionalDouble(payload, 'totalIntegrationSecs', min: 0) ?? 0.0,
-      ),
-      goalIntegrationSecs: Value(
-        optionalDouble(payload, 'goalIntegrationSecs', min: 0) ?? 0.0,
-      ),
-      filterProgress: Value(optionalString(payload, 'filterProgress')),
+      name: Value(body.name),
+      catalogId: Value(body.catalogId),
+      ra: Value(body.ra),
+      dec: Value(body.dec),
+      objectType: Value(body.objectType),
+      constellation: Value(body.constellation),
+      magnitude: Value(body.magnitude),
+      sizeArcmin: Value(body.sizeArcmin),
+      positionAngle: Value(body.positionAngle),
+      minAltitude: Value(body.minAltitude),
+      notes: Value(body.notes),
+      isFavorite: Value(body.isFavorite),
+      priority: Value(body.priority),
+      totalPlannedSubs: Value(body.totalPlannedSubs),
+      capturedSubs: Value(body.capturedSubs),
+      totalIntegrationSecs: Value(body.totalIntegrationSecs),
+      goalIntegrationSecs: Value(body.goalIntegrationSecs),
+      filterProgress: Value(body.filterProgress),
     );
 
     final id = await database.targetsDao.createTarget(companion);
@@ -122,7 +112,7 @@ class TargetHandlers implements RouteSource {
       entityType: HostMutationEntity.target,
       action: HostMutationAction.created,
       entityId: id.toString(),
-      extra: {'name': requireString(payload, 'name')},
+      extra: {'name': body.name},
     );
     return jsonOk({'status': 'created', 'id': id});
   }

@@ -40,8 +40,8 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
         // the per-path cap before its token is checked.
         .addMiddleware(_http.contentLengthLimit())
         .addMiddleware(_http.linkVersion())
-        .addMiddleware(_pairedTokenHydrationGate())
-        .addMiddleware(_authMiddleware())
+        .addMiddleware(_auth.pairedTokenHydrationGate())
+        .addMiddleware(_auth.authMiddleware())
         .addMiddleware(_http.linkedWindow())
         .addMiddleware(_http.chunkedBodyLimit())
         .addMiddleware(_rateLimitMiddleware())
@@ -49,7 +49,7 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
         // ownership gate runs AFTER auth so we only check ownership
         // for requests that already presented a valid token. Placed
         // before the router so the 409 short-circuits the handler.
-        .addMiddleware(_sessionOwnershipMiddleware())
+        .addMiddleware(HostAuth.sessionOwnershipMiddleware(_sessionOwnership))
         .addMiddleware(_http.statusShare())
         .addHandler(_routeTable.dispatch);
 
@@ -60,8 +60,7 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     // client takes that answer as final and asks its operator to re-pair.
     // Hydration catches its own errors, so a broken database still lets the
     // server come up and print its connect URL; the self-test reports it.
-    final hydration = _hydratePairedSessionTokens();
-    _pairedTokenHydration = hydration;
+    final hydration = _auth.beginHydration();
 
     final bindAddress = bindLocalOnly
         ? InternetAddress.loopbackIPv4
@@ -88,7 +87,7 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
         '[TLS] Transport encryption is ENABLED. Bearer tokens and pairing codes are protected on the wire.',
       );
     }
-    if (_effectiveAuthTokensByValue.isNotEmpty) {
+    if (_auth.hasConfiguredTokens) {
       _logInfo(
         '[AUTH] Authentication is ENABLED. All requests require Bearer token.',
       );
@@ -120,17 +119,16 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
       );
     }
 
-    // Finish hydrating `_pairedSessionTokens` (started before the bind) and
+    // Finish loading the paired session tokens (started before the bind) and
     // register a revocation listener so revokeDevice() / token expiry / the
     // periodic sweep all evict the in-memory entry synchronously without a
     // server restart.
-    await hydration;
-    _pairedTokenHydration = null;
+    await _auth.finishHydration(hydration);
     // Best-effort: learn our own tailnet address so /api/info can hand it to a
     // remote client (no more reading the MagicDNS name off the appliance log).
     await _discoverTailscaleHostBestEffort();
-    _installRevocationListener();
-    _scheduleTokenSweep();
+    _auth.installRevocationListener();
+    _auth.scheduleTokenSweep();
 
     // purge terminated jobs older than the manager's
     // retention window. 5-minute cadence keeps the worst-case age at
@@ -172,18 +170,14 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     // every mode that owns the journal — including this daemon, which runs that
     // seam too — and `start()` is idempotent, so there is one timer either way.
 
-    _subscribeToBackendEvents();
-    _subscribeToSequenceCatalogUpdates();
-    _subscribeToHostMutationEvents();
-    _subscribeToCatalogManagerEvents();
-    _collaborationSubscription = _collaborationManager.stream.listen(
-      _broadcastCollaborationState,
+    _fanOut.subscribeSources(
+      onEquipmentEvent: _equipmentHandlers.forgetSharedStatus,
     );
 
     // start the LAN UDP push broadcaster (when wired). We start it
     // only when the server is non-loopback — loopback-only deployments
     // have no LAN to fan out on, so the bind would just waste sockets.
-    final broadcaster = _lanPushBroadcaster;
+    final broadcaster = _fanOut.lanPushBroadcaster;
     if (broadcaster != null && !bindLocalOnly && !broadcaster.isStarted) {
       try {
         await broadcaster.start();
@@ -208,198 +202,6 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     }
   }
 
-  /// Load all active, unexpired pairing tokens from Drift into the in-memory
-  /// `_pairedSessionTokens` map. Without this, every server restart evicts
-  /// every HTTP-paired client. The
-  /// paired-device row stores the canonical grant spec, so an admin or
-  /// fine-grained pairing keeps exactly the same authority after a restart.
-  /// Legacy v3 rows are migrated to the historical `control` default.
-  Future<void> _hydratePairedSessionTokens() async {
-    // The service is either injected via the constructor (tests / GUI
-    // in-memory pairing DB) or lazily constructed here via
-    // [_ensurePairingService]. Lazy construction is safe inside `start()`:
-    // `PairingDatabase()` wraps a `LazyDatabase`, so no file is opened until
-    // the first query below — and that query runs inside the try/catch, so
-    // a widget-test binding without path_provider just logs the hydration
-    // failure instead of crashing startup.
-    //
-    // Why not skip when no service exists: a host restart that skips
-    // hydration leaves every previously paired client permanently rejected
-    // as "invalid token" until some pairing endpoint happens to run — which
-    // a thin client never calls. The restart then looks like the clients
-    // broke. Always hydrating on start makes persisted pairings survive.
-    final service = _ensurePairingService();
-    _pairedTokenHydrationFailed = false;
-    try {
-      final rows = await service.tokenManager.getActiveUnexpiredPairedDevices();
-      var restored = 0;
-      var rejected = 0;
-      for (final row in rows) {
-        final grant = HeadlessAuthGrant.parseSpec(row.authGrantSpec);
-        if (grant == null) {
-          // Never guess when a persisted authorization record is corrupt. A
-          // skipped bearer forces re-pairing and cannot accidentally escalate
-          // to admin or broad control authority.
-          rejected++;
-          _logWarning(
-            '[AUTH] Refusing paired session for device=${row.deviceId}: '
-            'stored grant spec is malformed',
-          );
-          continue;
-        }
-        _pairedSessionTokens[row.sessionToken] = grant;
-        restored++;
-      }
-      _logInfo(
-        '[AUTH] Restored $restored paired session '
-        'token${restored == 1 ? '' : 's'} from disk',
-        fields: {'restored': restored, 'rejectedMalformed': rejected},
-      );
-    } catch (e, st) {
-      // Never fall back silently to an empty map. A restart that quietly
-      // loses every paired client looks like the phones broke; logging the
-      // hydration failure tells the operator they may need to re-pair.
-      _pairedTokenHydrationFailed = true;
-      _logError(
-        '[AUTH] Failed to hydrate paired session tokens from disk: $e\n$st',
-      );
-    }
-  }
-
-  /// Register the [TokenManager] revocation listener so revocations from any
-  /// code path (`TokenManager.revokeDevice`, the periodic sweep, the expiry
-  /// path in `verifySessionToken`) propagate to the in-memory map.
-  ///
-  /// Skipped when no PairingService has been injected; [_ensurePairingService]
-  /// installs the listener once it constructs one. See
-  /// [_hydratePairedSessionTokens] for the symmetric reasoning.
-  void _installRevocationListener() {
-    final service = _pairingService;
-    if (service == null) return;
-    service.tokenManager.setRevocationListener(_evictPairedSessionToken);
-  }
-
-  /// Remove a paired-session token from the in-memory map. Idempotent: if
-  /// the token is unknown (already evicted, or never present) the call is a
-  /// no-op so concurrent sweep + verify paths cannot fight.
-  void _evictPairedSessionToken(String sessionToken) {
-    final grant = _pairedSessionTokens.remove(sessionToken);
-    if (grant != null) {
-      _logInfo(
-        '[AUTH] Evicted paired session token (${HeadlessApiServer._redactBearer(sessionToken)}) '
-        'from in-memory map (scope=${grant.toSpec()})',
-      );
-    }
-  }
-
-  /// Periodic sweep that calls into `TokenManager.purgeExpiredAndRevokedSessions`.
-  /// Why 60 s: revocation propagation is bounded by this interval. The
-  /// `_evictPairedSessionToken` callback runs synchronously on direct revoke
-  /// paths, but the sweep also catches tokens that hit `expires_at` between
-  /// requests — no client attempts to use them, so the verify path never runs
-  /// the listener for them.
-  void _scheduleTokenSweep() {
-    _tokenSweepTimer?.cancel();
-    _tokenSweepTimer = Timer.periodic(tokenSweepInterval, (_) {
-      if (_tokenSweepFuture != null) return;
-      final sweep = _runTokenSweep();
-      _tokenSweepFuture = sweep;
-      unawaited(
-        sweep.whenComplete(() {
-          if (identical(_tokenSweepFuture, sweep)) {
-            _tokenSweepFuture = null;
-          }
-        }),
-      );
-    });
-  }
-
-  Future<void> _runTokenSweep() async {
-    final service = _pairingService;
-    if (service == null) return;
-    try {
-      final result = await service.tokenManager
-          .purgeExpiredAndRevokedSessions();
-      if (!result.isEmpty) {
-        _logInfo(
-          '[AUTH] Token sweep purged ${result.expiredTokens.length} expired '
-          'and ${result.revokedTokens.length} revoked session '
-          'token${result.revokedTokens.length == 1 ? '' : 's'}',
-        );
-      }
-    } catch (e, st) {
-      _logWarning('[AUTH] Token sweep failed: $e\n$st');
-    }
-  }
-
-  void _subscribeToSequenceCatalogUpdates() {
-    _catalogUpdateSubscription?.cancel();
-    _catalogUpdateSubscription = container
-        .read(sequenceCatalogUpdateBusProvider)
-        .stream
-        .listen((update) {
-          broadcastEvent(update.toSkotiqEvent());
-        });
-  }
-
-  void _subscribeToHostMutationEvents() {
-    final hub = container.read(hostMutationEventHubProvider);
-    hub.wsBroadcast = (event) {
-      final stamped = broadcastEvent(event);
-      final ctrl = _runWatchEventBroadcast;
-      if (ctrl != null && !ctrl.isClosed) {
-        try {
-          // The STAMPED copy, so the run-watch feed carries the same server
-          // `seq` and instance id the WebSocket path does — the pair its feed
-          // de-dup keys on. Raw only when stamping declined (a non-event
-          // payload), which carries no seq to key on regardless.
-          ctrl.add(stamped ?? event);
-        } catch (e) {
-          _logWarning('[run-watch] host-mutation SSE fan-out failed: $e');
-        }
-      }
-    };
-  }
-
-  void _unsubscribeFromHostMutationEvents() {
-    container.read(hostMutationEventHubProvider).wsBroadcast = null;
-  }
-
-  /// bridge [CatalogManager.events] onto the WS event stream so
-  /// clients see structured catalog lifecycle messages
-  /// (`CatalogDownloadStarted`, `CatalogDownloadProgress`,
-  /// `CatalogVerified`, ...) in the `catalog` category. The fan-out
-  /// happens inside the manager's stream listener so this works even
-  /// when the catalog op was initiated from the local GUI rather than
-  /// the REST API.
-  void _subscribeToCatalogManagerEvents() {
-    _catalogEventSubscription?.cancel();
-    _catalogEventSubscription = CatalogManager.instance.events.listen(
-      (event) {
-        final severity = switch (event.eventType) {
-          'CatalogDownloadFailed' => EventSeverity.error,
-          'CatalogVerified' =>
-            (event.data['ok'] == true)
-                ? EventSeverity.info
-                : EventSeverity.warning,
-          _ => EventSeverity.info,
-        };
-        broadcastEvent(
-          SkotiqEvent(
-            timestamp: DateTime.now().millisecondsSinceEpoch,
-            severity: severity,
-            category: EventCategory.catalog,
-            eventType: event.eventType,
-            data: Map<String, dynamic>.from(event.data),
-          ),
-        );
-      },
-      onError: (Object e, _) {
-        _logWarning('[catalog] event stream error: $e');
-      },
-    );
-  }
-
   /// Scan local interfaces for a Tailscale CGNAT address (100.64.0.0/10 IPv4 or
   /// fd7a:115c::/32 IPv6) and cache it as the rig's tailnet host. Best-effort:
   /// any failure leaves the hint null and `/api/info` simply omits it.
@@ -419,152 +221,38 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     }
   }
 
-  void _subscribeToBackendEvents() {
-    try {
-      final backend = container.read(backendProvider);
-      _eventSubscription = backend.eventStream.listen((event) {
-        // A device changed: a status read from before it is stale.
-        if (event.category == EventCategory.equipment) {
-          _equipmentHandlers.forgetSharedStatus();
-        }
-        final stamped = broadcastEvent(event);
-        // re-broadcast onto the SSE fan-out controller. Two
-        // separate sinks (WS clients + SSE clients) read from the same
-        // upstream so a phone subscribing via SSE sees the same events
-        // as the desktop dashboard's WebSocket.
-        final ctrl = _runWatchEventBroadcast;
-        if (ctrl != null && !ctrl.isClosed) {
-          try {
-            // The STAMPED copy: the run-watch SSE/snapshot feed then carries
-            // the same server `seq` and instance id as the WebSocket path, so
-            // its de-dup can key on the pair that actually distinguishes a
-            // burst of same-millisecond siblings. Raw only when stamping
-            // declined, which has no seq to key on regardless.
-            ctrl.add(stamped ?? event);
-          } catch (e) {
-            // A failure inside the SSE fan-out must never crash the
-            // upstream event subscription that the WS path depends on.
-            _logWarning('[run-watch] SSE fan-out add failed: $e');
-          }
-        }
-      });
-    } catch (e) {
-      _logError('[API] Failed to subscribe to backend events: $e');
-    }
-  }
-
   Future<void> _stopServer() async {
-    _webSocketHeartbeatTimer?.cancel();
-    _webSocketHeartbeatTimer = null;
-    _unsubscribeFromHostMutationEvents();
-    await _eventSubscription?.cancel();
-    _eventSubscription = null;
-    await _catalogUpdateSubscription?.cancel();
-    _catalogUpdateSubscription = null;
-    // drop the bridge from CatalogManager.events to the WS
-    // broadcaster so the manager's controller can finish flushing on
-    // disposal without us still listening.
-    await _catalogEventSubscription?.cancel();
-    _catalogEventSubscription = null;
-    await _collaborationSubscription?.cancel();
-    _collaborationSubscription = null;
-    await _pushNotificationSubscription?.cancel();
-    _pushNotificationSubscription = null;
-    // tear down the LAN UDP broadcaster + remote delivery hooks.
-    // Ownership note: the broadcaster's lifecycle is shared with the
-    // server it was passed to. Calling stop() here is the right thing
-    // because we constructed/owned its sockets via [start]; the caller
-    // that supplied it expects this teardown when the server stops.
-    final lanBroadcaster = _lanPushBroadcaster;
-    _lanPushBroadcaster = null;
-    if (lanBroadcaster != null) {
-      await lanBroadcaster.stop();
-    }
-    final remote = _remotePushDelivery;
-    _remotePushDelivery = null;
-    if (remote != null) {
-      await remote.dispose();
-    }
-    // stop the periodic token sweep before tearing down the DB, and
-    // clear the revocation listener so it does not retain a reference to
-    // `this` past disposal.
-    _tokenSweepTimer?.cancel();
-    _tokenSweepTimer = null;
-    // A slow Drift purge must finish before the caller tears down the pairing
-    // database. The single-flight gate also prevents minute ticks from piling
-    // up concurrent writes when storage is degraded.
-    final tokenSweep = _tokenSweepFuture;
-    if (tokenSweep != null) await tokenSweep;
-    _tokenSweepFuture = null;
-    _eventReplayBuffer.clear();
-    // stop job sweep + drain the manager. Any in-flight
-    // work observes the cancellation flag and exits its next poll.
+    _sockets.stopHeartbeat();
+    await _fanOut.stopSources();
+    // The token sweep stops before the pairing database is torn down.
+    await _auth.stopTokenSweep();
+    _fanOut.eventReplayBuffer.clear();
+    // Any in-flight job observes the cancellation flag and exits its next poll.
     _jobSweepTimer?.cancel();
     _jobSweepTimer = null;
-    // stop the unattended collaborative-mosaic driver. In-flight stitches own
-    // their own cleanup; only the scheduling stops.
+    // In-flight stitches own their own cleanup; only the scheduling stops.
     _collabMosaicPoller?.stop();
     _collabMosaicPoller = null;
-    // The Darkroom delivery retry sweep is deliberately NOT stopped here. It is
-    // armed by `resumeDarkroomWork`, not by this start, and switching remote
-    // access off is not a decision to stop delivering the night's files. It is
-    // closed with the provider container when the process ends.
+    // The Darkroom delivery retry sweep is not stopped here. It is armed by
+    // `resumeDarkroomWork`, not by this start, and switching remote access off
+    // is not a decision to stop delivering the night's files. It is closed
+    // with the provider container when the process ends.
     await _jobManager.dispose();
     await _sessionOwnership.dispose();
-    final pairingForListener = _pairingService;
-    if (pairingForListener != null) {
-      pairingForListener.tokenManager.setRevocationListener(null);
-    }
-    // closing the broadcast controller signals all attached
-    // SSE clients to disconnect cleanly. The handler's onCancel cleans
-    // up its own per-client timer + subscription.
-    final ctrl = _runWatchEventBroadcast;
-    _runWatchEventBroadcast = null;
-    if (ctrl != null && !ctrl.isClosed) {
-      await ctrl.close();
-    }
-    // tear down WebRTC sessions BEFORE the hub so any pending
-    // datachannel send during the hub's final detach iteration does
-    // not race with libwebrtc's close path.
+    _auth.clearRevocationListener();
+    await _fanOut.closeRunWatch();
+    // WebRTC sessions go before the hub, so a datachannel send during the
+    // hub's final detach does not race libwebrtc's close.
     await _webRtcLiveViewHandlers.dispose();
-    // tear down the live-view hub before the HTTP server so any
-    // in-flight producer tick observes the disposal flag and stops
-    // touching the backend.
+    // The live-view hub goes before the HTTP server, so an in-flight producer
+    // tick sees the disposal flag and stops touching the backend.
     await _liveViewStreamHub.dispose();
     await _server?.close(force: true);
     _server = null;
-    final subscriptions = _socketSubscriptions.values.toList();
-    _socketSubscriptions.clear();
-    for (final subscription in subscriptions) {
-      await subscription.cancel();
-    }
-    for (final socket in List.of(_sockets)) {
-      await socket.sink.close();
-    }
-    _socketViewerIds.clear();
-    _socketAuthIdentities.clear();
-    _socketLastSeenAt.clear();
-    _sockets.clear();
-    _publishConnectedClientCount();
-    // The collaboration manager is created once with the server. Closing its
-    // stream here made stop()/start() accept new sockets but drop every later
-    // collaboration update, because nothing reconstructs the controller.
-    // The subscription above is already canceled; start() listens again.
-    // Why close the pairing DB: PairingService owns a Drift connection.
-    // Leaving it open across server restarts leaks file handles in tests.
-    // Best-effort: if the underlying LazyDatabase never opened (e.g. startup
-    // hydration failed before the file could be resolved), close() rethrows
-    // the open error — nothing is actually open to close, so swallow it.
-    final pairing = _pairingService;
-    if (pairing != null) {
-      try {
-        await pairing.close();
-      } catch (e, st) {
-        _logWarning(
-          '[AUTH] Pairing database close failed during stop: $e\n$st',
-        );
-      }
-      _pairingService = null;
-    }
+    await _sockets.closeAll();
+    // The collaboration manager lives as long as the server object: start
+    // listens to it again. The pairing database is closed so a restart does
+    // not leak its file handles.
+    await _auth.closePairing();
   }
 }

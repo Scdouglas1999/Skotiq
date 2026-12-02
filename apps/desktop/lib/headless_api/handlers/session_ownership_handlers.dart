@@ -39,9 +39,10 @@ class SessionOwnershipHandlers implements RouteSource {
   /// Slot taken by another client: 409 `{owner, claimed: false,
   /// retryWithTakeOver: true, message}`.
   Future<Response> handleClaim(Request request) async {
-    final payload = await readJsonObject(request);
-    final clientName = optionalString(payload, 'clientName', maxLength: 120);
-    final clientId = optionalString(payload, 'clientId', maxLength: 120);
+    final SessionClaimRequest(:clientName, :clientId) = await readBody(
+      request,
+      SessionClaimRequest.fromBody,
+    );
     final identity = identityOf(request);
 
     final claimed = manager.claim(
@@ -71,10 +72,8 @@ class SessionOwnershipHandlers implements RouteSource {
   /// Always succeeds for any control-scope caller. The previous owner
   /// observes an `OwnershipTakenOver` event so its UI can show a toast.
   Future<Response> handleTakeOver(Request request) async {
-    final payload = await readJsonObject(request);
-    final reason = requireString(payload, 'reason', maxLength: 240);
-    final clientName = optionalString(payload, 'clientName', maxLength: 120);
-    final clientId = optionalString(payload, 'clientId', maxLength: 120);
+    final SessionTakeOverRequest(:reason, :clientName, :clientId) =
+        await readBody(request, SessionTakeOverRequest.fromBody);
     final identity = identityOf(request);
 
     final owner = manager.takeOver(

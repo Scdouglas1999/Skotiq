@@ -101,7 +101,12 @@ void main() {
 
   /// The host's channel describes [slots] (or no stack), and the client
   /// re-reads it.
-  void describe(FakeAsync async, Map<String, int>? slots, {bool armed = true}) {
+  void describe(
+    FakeAsync async,
+    Map<String, int>? slots, {
+    bool armed = true,
+    LiveStackingConfig config = const LiveStackingConfig(),
+  }) {
     if (slots != null) {
       host.revisions
         ..clear()
@@ -114,6 +119,7 @@ void main() {
         value: slots == null
             ? null
             : LiveStackSummary(
+                config: config,
                 armed: armed,
                 slots: [
                   for (final MapEntry(:key, :value) in slots.entries)
@@ -280,5 +286,41 @@ void main() {
         'a refused arm, a stack described before the refusal: error | armed |  | - | - | 0 | host refused | fetched []',
       ],
     );
+  });
+
+  test('the client stacks with the settings the host stacks with', () {
+    const hostConfig = LiveStackingConfig(
+      sigmaClipThreshold: 2.25,
+      maxMatchStars: 40,
+    );
+    final configs = <String, Map<String, Object?>>{};
+    void record(String name) => configs[name] = client.container
+        .read(liveStackingProvider)
+        .config
+        .toWireJson();
+    run([
+      (
+        'host started the stack',
+        (a) {
+          describe(a, {'L': 1}, armed: false, config: hostConfig);
+          record('host started');
+        },
+      ),
+      ('host stack ends', (a) => describe(a, null)),
+      (
+        'client armed the stack',
+        (a) {
+          notifier().updateConfig(const LiveStackingConfig());
+          unawaited(notifier().arm());
+          a.flushMicrotasks();
+          describe(a, {'L': 1}, config: hostConfig);
+        },
+      ),
+      ('client armed, settled', (_) => record('client armed')),
+    ]);
+    expect(configs, {
+      'host started': hostConfig.toWireJson(),
+      'client armed': hostConfig.toWireJson(),
+    });
   });
 }

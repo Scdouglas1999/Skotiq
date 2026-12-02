@@ -35,7 +35,7 @@ import '../harness/event_wire.dart';
 import '../harness/imaging_event_rows.dart';
 
 class _NoOpScienceProcessingService extends ScienceProcessingService {
-  _NoOpScienceProcessingService(super.ref);
+  _NoOpScienceProcessingService(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   @override
   Future<void> processCapturedFrame({

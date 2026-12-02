@@ -306,14 +306,18 @@ class StackingHandlers implements RouteSource {
     };
   }
 
-  /// GET /api/stacking/status -> liveness + counters (cheap, no pixels).
+  /// GET /api/stacking/status -> liveness, counters and the settings this
+  /// host stacks with (cheap, no pixels).
   Future<Response> handleStatus(Request request) async {
-    return jsonOk({
-      'active': _service.isActive,
-      'frameCount': _service.frameCount,
-      'armed': _armed,
-      'started': _started,
-    });
+    return jsonOk(
+      LiveStackStatusBody(
+        active: _service.isActive,
+        frameCount: _service.frameCount,
+        armed: _armed,
+        started: _started,
+        config: _stackState.config.toWire(),
+      ).toJson(),
+    );
   }
 
   /// GET /api/stacking/stats -> current accumulation stats.
