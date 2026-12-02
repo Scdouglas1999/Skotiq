@@ -137,9 +137,10 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handlePhd2Connect(Request request) async {
     _logInfo('[API] POST /api/phd2/connect');
-    final payload = await readJsonObject(request);
-    final host = optionalString(payload, 'host', maxLength: 253) ?? 'localhost';
-    final port = optionalInt(payload, 'port', min: 1, max: 65535) ?? 4400;
+    final Phd2Endpoint(:host, :port) = await readBody(
+      request,
+      Phd2Endpoint.fromBody,
+    );
     // Route through DeviceService so the host auto-launches PHD2 when
     // configured, matching the desktop Equipment → Guider connect path.
     // Raw backend.phd2Connect skips _ensurePhd2Running on the desktop.
@@ -197,8 +198,10 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handlePhd2ClearCalibration(Request request) async {
     _logInfo('[API] POST /api/phd2/clear-calibration');
-    final payload = await readJsonObject(request);
-    final which = optionalString(payload, 'which') ?? 'both';
+    final Phd2ClearCalibrationRequest(:which) = await readBody(
+      request,
+      Phd2ClearCalibrationRequest.fromBody,
+    );
 
     final backend = container.read(guidingBackendProvider);
     await backend.phd2ClearCalibration(which: which);
@@ -260,13 +263,10 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handlePhd2SetAlgoParam(Request request) async {
     _logInfo('[API] POST /api/phd2/algo-param');
-    final payload = await readJsonObject(request);
-    final axis = requireString(payload, 'axis');
-    if (axis != 'ra' && axis != 'dec') {
-      throw BadRequestError(field: 'axis', expected: "'ra' or 'dec'");
-    }
-    final name = requireString(payload, 'name');
-    final value = requireDouble(payload, 'value');
+    final Phd2AlgoParamValue(:axis, :name, :value) = await readBody(
+      request,
+      Phd2AlgoParamValue.fromBody,
+    );
 
     final backend = container.read(guidingBackendProvider);
     await backend.phd2SetAlgoParam(axis: axis, name: name, value: value);
@@ -276,8 +276,8 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handleGuiderStartGuiding(Request request) async {
     _logInfo('[API] POST /api/guider/start-guiding');
-    final payload = await readJsonObject(request);
-    final settle = _readSettle(payload, await _saved());
+    final ask = await readBody(request, GuideSettleRequest.fromBody);
+    final settle = _readSettle(ask, await _saved());
 
     final backend = container.read(guidingBackendProvider);
     await _runStart(
@@ -313,21 +313,16 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handleGuiderDither(Request request) async {
     _logInfo('[API] POST /api/guider/dither');
-    final payload = await readJsonObject(request);
+    final ask = await readBody(request, GuideDitherRequest.fromBody);
     final saved = await _saved();
-    final amount = optionalDouble(payload, 'amount') ?? saved.ditherPixels;
-    if (!amount.isFinite || amount < 0.1 || amount > 100) {
-      throw BadRequestError(
-        field: 'amount',
-        expected: 'finite number from 0.1 to 100',
-      );
-    }
-    final settle = _readSettle(payload, saved);
+    final amount = ask.amount ?? saved.ditherPixels;
+    GuideDitherRequest.checkAmount(amount);
+    final settle = _readSettle(ask.settle, saved);
 
     final backend = container.read(guidingBackendProvider);
     await backend.guiderDither(
       amount: amount,
-      raOnly: optionalBool(payload, 'raOnly') ?? saved.ditherRaOnly,
+      raOnly: ask.raOnly ?? saved.ditherRaOnly,
       settlePixels: settle.pixels,
       settleTime: settle.time,
       settleTimeout: settle.timeout,
@@ -346,8 +341,10 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handleGuiderSetPaused(Request request) async {
     _logInfo('[API] POST /api/guider/pause');
-    final payload = await readJsonObject(request);
-    final paused = requireBool(payload, 'paused');
+    final GuidePauseRequest(:paused) = await readBody(
+      request,
+      GuidePauseRequest.fromBody,
+    );
 
     final backend = container.read(guidingBackendProvider);
     await backend.guiderSetPaused(paused);
@@ -370,16 +367,13 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handleGuiderSetLockPosition(Request request) async {
     _logInfo('[API] POST /api/guider/set-lock-position');
-    final payload = await readJsonObject(request);
-    final x = requireDouble(payload, 'x');
-    final y = requireDouble(payload, 'y');
+    final GuideLockRequest(:x, :y, :exact) = await readBody(
+      request,
+      GuideLockRequest.fromBody,
+    );
 
     final backend = container.read(guidingBackendProvider);
-    await backend.guiderSetLockPosition(
-      x: x,
-      y: y,
-      exact: optionalBool(payload, 'exact') ?? false,
-    );
+    await backend.guiderSetLockPosition(x: x, y: y, exact: exact);
 
     return jsonOk({"status": "ok", "x": x, "y": y});
   }
@@ -453,33 +447,15 @@ class GuidingHandlers implements RouteSource {
 
   /// The settle a request asks for; a value it omits is the saved one.
   ({double pixels, double time, double timeout}) _readSettle(
-    Map<String, dynamic> payload,
+    GuideSettleRequest ask,
     GuideSettle saved,
   ) {
-    final pixels = optionalDouble(payload, 'settlePixels') ?? saved.pixels;
-    final time = optionalDouble(payload, 'settleTime') ?? saved.seconds;
-    final requestedTimeout =
-        optionalDouble(payload, 'settleTimeout') ?? saved.timeoutSeconds;
-    if (!pixels.isFinite || pixels < 0.05 || pixels > 20) {
-      throw BadRequestError(
-        field: 'settlePixels',
-        expected: 'finite number from 0.05 to 20',
-      );
-    }
-    if (!time.isFinite || time < 0 || time > 120) {
-      throw BadRequestError(
-        field: 'settleTime',
-        expected: 'finite number from 0 to 120',
-      );
-    }
-    if (!requestedTimeout.isFinite ||
-        requestedTimeout < 1 ||
-        requestedTimeout > 600) {
-      throw BadRequestError(
-        field: 'settleTimeout',
-        expected: 'finite number from 1 to 600',
-      );
-    }
+    final pixels = ask.pixels ?? saved.pixels;
+    final time = ask.time ?? saved.seconds;
+    final requestedTimeout = ask.timeout ?? saved.timeoutSeconds;
+    GuideSettleRequest.checkPixels(pixels);
+    GuideSettleRequest.checkTime(time);
+    GuideSettleRequest.checkTimeout(requestedTimeout);
     return (
       pixels: pixels,
       time: time,

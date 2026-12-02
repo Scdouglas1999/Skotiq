@@ -258,6 +258,58 @@ void main() {
     );
   });
 
+  test('guiding bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const GuideLockRequest(x: 1, y: 2, exact: true).toJson(),
+      GuideLockRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuideSettleRequest(pixels: 1.5, time: 10, timeout: 60).toJson(),
+      GuideSettleRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuideSettleRequest().toJson(),
+      GuideSettleRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuideDitherRequest(
+        amount: 3,
+        raOnly: true,
+        settle: GuideSettleRequest(pixels: 1, time: 5, timeout: 30),
+      ).toJson(),
+      GuideDitherRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const GuidePauseRequest(paused: true).toJson(),
+      GuidePauseRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const Phd2Endpoint(host: 'h', port: 4401).toJson(),
+      Phd2Endpoint.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const Phd2ClearCalibrationRequest(which: 'ra').toJson(),
+      Phd2ClearCalibrationRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const Phd2AlgoParamValue(axis: 'dec', name: 'Agg', value: 0.7).toJson(),
+      Phd2AlgoParamValue.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(
