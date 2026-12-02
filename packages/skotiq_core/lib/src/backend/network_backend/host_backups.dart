@@ -6,7 +6,7 @@ class HostBackups extends _HostDomain {
   Future<Map<String, dynamic>> createBackup({bool autoSave = false}) async {
     final response = await _post(
       BackupApi.createBackup,
-      body: {'autoSave': autoSave},
+      body: BackupCreateRequest(autoSave: autoSave).toJson(),
       timeout: _backupTimeout,
     );
     return response;
@@ -49,7 +49,7 @@ class HostBackups extends _HostDomain {
   }) async {
     final response = await _post(
       BackupApi.restoreBackup,
-      body: {'id': backupId, 'mode': mode.wireName},
+      body: BackupRestoreRequest(id: backupId, mode: mode.wireName).toJson(),
       timeout: _backupTimeout,
     );
     return response;

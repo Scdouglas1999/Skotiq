@@ -793,8 +793,10 @@ extension _SequencerLifecycle on SequencerHandlers {
   /// lifecycle path as a desktop-initiated run.
   Future<Response> _handleSequencerLoadAndStart(Request request) async {
     _logInfo('[API] POST /api/sequencer/load-and-start');
-    final payload = await readJsonObject(request);
-    final sequenceId = requireInt(payload, 'sequenceId');
+    final SequenceLoadAndStartRequest(:sequenceId) = await readBody(
+      request,
+      SequenceLoadAndStartRequest.fromBody,
+    );
     if (sequenceId < 1) {
       throw BadRequestError(
         field: 'sequenceId',

@@ -384,3 +384,64 @@ class MeridianFlipRequest {
     'settleTimeSecs': settleTimeSecs,
   };
 }
+
+/// `SequencerApi.loadAndStart`: the saved sequence [sequenceId] to load and
+/// run.
+class SequenceLoadAndStartRequest {
+  const SequenceLoadAndStartRequest({required this.sequenceId});
+
+  final int sequenceId;
+
+  Map<String, Object?> toJson() => {'sequenceId': sequenceId};
+
+  factory SequenceLoadAndStartRequest.fromBody(RequestBody body) =>
+      SequenceLoadAndStartRequest(sequenceId: body.requireInt('sequenceId'));
+}
+
+/// `SequencerApi.resumeFromCheckpoint`: restore the checkpoint, and run it when
+/// [start] is true.
+class CheckpointResumeRequest {
+  const CheckpointResumeRequest({this.start});
+
+  final bool? start;
+
+  Map<String, Object?> toJson() => {'start': ?start};
+
+  factory CheckpointResumeRequest.fromBody(RequestBody body) =>
+      CheckpointResumeRequest(start: body.optionalBool('start'));
+}
+
+/// `BackupApi.createBackup`; [autoSave] reads false when absent.
+class BackupCreateRequest {
+  const BackupCreateRequest({this.customPath, this.autoSave = false});
+
+  final String? customPath;
+  final bool autoSave;
+
+  Map<String, Object?> toJson() => {
+    'customPath': ?customPath,
+    'autoSave': autoSave,
+  };
+
+  factory BackupCreateRequest.fromBody(RequestBody body) => BackupCreateRequest(
+    customPath: body.optionalString('customPath'),
+    autoSave: body.optionalBool('autoSave') ?? false,
+  );
+}
+
+/// `BackupApi.restoreBackup`: restore backup [id], in the `RestoreMode` wire
+/// [mode].
+class BackupRestoreRequest {
+  const BackupRestoreRequest({required this.id, this.mode});
+
+  final String id;
+  final String? mode;
+
+  Map<String, Object?> toJson() => {'id': id, 'mode': ?mode};
+
+  factory BackupRestoreRequest.fromBody(RequestBody body) =>
+      BackupRestoreRequest(
+        id: body.requireString('id'),
+        mode: body.optionalString('mode'),
+      );
+}

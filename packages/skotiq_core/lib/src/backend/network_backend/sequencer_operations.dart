@@ -416,7 +416,10 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<void> resumeFromCheckpoint() async {
-    await _post(SequencerApi.resumeFromCheckpoint, body: {});
+    await _post(
+      SequencerApi.resumeFromCheckpoint,
+      body: const CheckpointResumeRequest().toJson(),
+    );
   }
 
   @override

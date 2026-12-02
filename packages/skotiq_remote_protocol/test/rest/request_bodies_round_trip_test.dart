@@ -997,6 +997,29 @@ void main() {
     );
   });
 
+  test('load-and-start, checkpoint-resume and backup bodies', () {
+    expectRoundTrip(
+      const SequenceLoadAndStartRequest(sequenceId: 3).toJson(),
+      SequenceLoadAndStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CheckpointResumeRequest(start: true).toJson(),
+      CheckpointResumeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const BackupCreateRequest(customPath: 'x', autoSave: true).toJson(),
+      BackupCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const BackupRestoreRequest(id: 'x', mode: 'x').toJson(),
+      BackupRestoreRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(
