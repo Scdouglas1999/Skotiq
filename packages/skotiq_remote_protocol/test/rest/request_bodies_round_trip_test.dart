@@ -389,6 +389,57 @@ void main() {
     );
   });
 
+  test('science, post-session and DepthLock bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const ScienceReprocessRequest(force: true, lightOnly: false).toJson(),
+      ScienceReprocessRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const AavsoExportRequest(
+        targetStarName: 'SS Cyg',
+        filterBand: 'V',
+        chartId: 'X1',
+      ).toJson(),
+      AavsoExportRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const PostSessionSettings(autoIntegrate: false).toJson(),
+      PostSessionSettings.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DepthLockPreferencesRequest(
+        expectedRevision: 3,
+        enabled: true,
+        automaticCompletion: false,
+      ).toJson(),
+      DepthLockPreferencesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DepthLockPathRequest(path: '/f.fits').toJson(),
+      DepthLockPathRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DepthLockFloorRequest(
+        referencePath: 'r',
+        darkPath: 'd',
+        flatPath: 'f',
+        scaleArcsec: 2,
+      ).toJson(),
+      DepthLockFloorRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

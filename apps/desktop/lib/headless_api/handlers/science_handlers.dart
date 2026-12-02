@@ -144,9 +144,10 @@ class ScienceHandlers implements RouteSource {
   ) async {
     _logInfo('[API] POST /api/science/session/$sessionId/reprocess');
     final sid = requirePathInt(sessionId, 'sessionId');
-    final payload = await readJsonObjectOrEmpty(request);
-    final force = optionalBool(payload, 'force') ?? false;
-    final lightOnly = optionalBool(payload, 'lightOnly') ?? true;
+    final ScienceReprocessRequest(:force, :lightOnly) = await readBodyOrEmpty(
+      request,
+      ScienceReprocessRequest.fromBody,
+    );
     final service = container.read(scienceReprocessServiceProvider);
     final wasRunning = service.progress(sid)?.isRunning ?? false;
     final progress = await service.start(
@@ -433,11 +434,8 @@ class ScienceHandlers implements RouteSource {
   Future<Response> handleExportAavso(Request request, String sessionId) async {
     _logInfo('[API] POST /api/science/session/$sessionId/export/aavso');
     final sid = requirePathInt(sessionId, 'sessionId');
-    final payload = await readJsonObject(request);
-    final targetStarName =
-        optionalString(payload, 'targetStarName', allowEmpty: true) ?? '';
-    final filterBand = optionalString(payload, 'filterBand');
-    final chartId = optionalString(payload, 'chartId');
+    final AavsoExportRequest(:targetStarName, :filterBand, :chartId) =
+        await readBody(request, AavsoExportRequest.fromBody);
 
     final service = container.read(aavsoExportServiceProvider);
 

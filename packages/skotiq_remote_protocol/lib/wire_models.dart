@@ -4,11 +4,13 @@
 library;
 
 export 'src/rest/auxiliary.dart';
+export 'src/rest/depthlock.dart';
 export 'src/rest/devices.dart';
 export 'src/rest/guiding.dart';
 export 'src/rest/imaging.dart';
 export 'src/rest/live_stacking.dart';
 export 'src/push/device_push_preferences.dart';
+export 'src/rest/post_session.dart';
 export 'src/rest/push.dart';
 export 'src/rest/records.dart';
 export 'src/rest/request_body.dart';
