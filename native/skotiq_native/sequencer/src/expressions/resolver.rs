@@ -730,7 +730,8 @@ mod render_case_tests {
     struct Case {
         template: String,
         expected: Option<String>,
-        sequencer: Option<String>,
+        #[serde(default)]
+        refused: bool,
     }
 
     /// A value arrives as text, as the app holds it; it is a number when it
@@ -762,22 +763,16 @@ mod render_case_tests {
                 },
                 |text| text,
             );
-            match (&case.expected, case.sequencer.as_deref()) {
-                (Some(expected), None) => assert_eq!(
+            match (&case.expected, case.refused) {
+                (Some(expected), false) => assert_eq!(
                     rendered.as_ref().ok(),
                     Some(expected),
                     "template {:?}",
                     case.template
                 ),
-                (None, Some("error")) => assert!(
+                (None, true) => assert!(
                     rendered.is_err(),
                     "template {:?} must be refused, rendered {rendered:?}",
-                    case.template
-                ),
-                (None, Some(expected)) => assert_eq!(
-                    rendered.as_deref().ok(),
-                    Some(expected),
-                    "template {:?}",
                     case.template
                 ),
                 _ => panic!("case {:?} names no sequencer outcome", case.template),

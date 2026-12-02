@@ -16,12 +16,20 @@ void main() {
   for (final c in (pinned['cases'] as List).cast<Map<String, dynamic>>()) {
     final template = c['template'] as String;
     test('renders $template', () {
+      String? valueOf(String name) => values[name];
       final rendered = renderInterpolation(
         template,
-        valueOf: (name) => values[name],
+        valueOf: valueOf,
         unformatted: (value, _) => value,
       );
-      expect(rendered, (c['expected'] ?? c['app']) as String);
+      final refusal = interpolationRefusal(template, valueOf: valueOf);
+      if (c['refused'] == true) {
+        expect(refusal, isNotNull);
+        expect(rendered, c['app'] as String);
+      } else {
+        expect(refusal, isNull);
+        expect(rendered, c['expected'] as String);
+      }
     });
   }
 }
