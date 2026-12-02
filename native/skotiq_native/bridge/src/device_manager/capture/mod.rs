@@ -6,7 +6,8 @@ pub(crate) mod exposure_wait;
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::DeviceManager;
 use crate::error::SkotiqError;
-use crate::event::equipment::EventSeverity;
+use crate::event::bus::{EventPayload, SkotiqEvent};
+use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;
 use exposure_wait::{
@@ -108,6 +109,7 @@ impl DeviceManager {
 
         let mut exposure = AnnouncedExposure::start(
             &self.app_state,
+            camera_id,
             ImagingEvent::ExposureStarted {
                 duration_secs,
                 frame_type: native_frame_type,
@@ -355,14 +357,34 @@ pub(crate) struct GuideExposure {
 /// How long after the end of a guide exposure its frame is given up on.
 const GUIDE_COMPLETION_MARGIN: Duration = Duration::from_secs(30);
 
+/// How long the abort of a late guide exposure may take before the guide
+/// loop goes on without it.
+const GUIDE_ABORT_BOUND: Duration = Duration::from_secs(10);
+
+/// Abort a late guide exposure on `camera_id`, giving up after `bound`, so a
+/// camera whose abort never answers does not hold the guide loop.
+async fn abort_late_guide_exposure<F>(camera_id: &str, abort: F, bound: Duration)
+where
+    F: std::future::Future<Output = Result<(), DeviceOpError>>,
+{
+    match tokio::time::timeout(bound, abort).await {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => tracing::warn!("Could not abort the late guide exposure on {camera_id}: {e}"),
+        Err(_) => tracing::warn!(
+            "The abort of the late guide exposure on {camera_id} did not answer within {:.0}s",
+            bound.as_secs_f64()
+        ),
+    }
+}
+
 impl DeviceManager {
     /// A built-in guider frame from `camera_id`, started, watched and
     /// downloaded as every frame is, without what [`Self::capture`] adds
     /// around it. Guide frames run back to back, so the USB guard is not
-    /// held: it would starve the auxiliary devices' heartbeats. The imaging
-    /// events carry no camera id, so the frame is not announced, and it is
-    /// neither validated nor stored as the camera's last frame. An exposure
-    /// that does not complete in time is aborted, so the sensor is left idle.
+    /// held: it would starve the auxiliary devices' heartbeats. The frame is
+    /// not announced on the event stream, and it is neither validated nor
+    /// stored as the camera's last frame. An exposure that does not complete
+    /// in time is aborted, so the sensor is left idle.
     pub(crate) async fn capture_guide_frame(
         &self,
         camera_id: &str,
@@ -393,9 +415,12 @@ impl DeviceManager {
             Ok(()) => {}
             Err(exposure_wait::WatchEnd::Poll(error)) => return Err(error.into()),
             Err(exposure_wait::WatchEnd::Deadline | exposure_wait::WatchEnd::PollStalled) => {
-                if let Err(e) = self.camera_abort_exposure(camera_id).await {
-                    tracing::warn!("Could not abort the late guide exposure on {camera_id}: {e}");
-                }
+                abort_late_guide_exposure(
+                    camera_id,
+                    self.camera_abort_exposure(camera_id),
+                    GUIDE_ABORT_BOUND,
+                )
+                .await;
                 return Err(SkotiqError::operation_failed(format!(
                     "Guide exposure on {} did not complete within {:.0}s",
                     camera_id,
@@ -408,28 +433,43 @@ impl DeviceManager {
     }
 }
 
-/// An exposure whose start was announced on the event stream. It announces
-/// the end exactly once: `end` on every path that finishes the frame, and on
-/// drop when the caller gave up on it mid-exposure (a stopped run drops the
-/// exposure future), so no screen is left showing a camera still exposing.
+/// An exposure whose start was announced on the event stream, under its
+/// camera's id. It announces the end exactly once: `end` on every path that
+/// finishes the frame, and on drop when the caller gave up on it
+/// mid-exposure (a stopped run drops the exposure future), so no screen is
+/// left showing a camera still exposing.
 struct AnnouncedExposure<'a> {
     app_state: &'a SharedAppState,
+    camera_id: &'a str,
     ended: bool,
 }
 
 impl<'a> AnnouncedExposure<'a> {
-    fn start(app_state: &'a SharedAppState, started: ImagingEvent) -> Self {
-        app_state.publish_imaging_event(started, EventSeverity::Info);
-        Self {
+    fn start(app_state: &'a SharedAppState, camera_id: &'a str, started: ImagingEvent) -> Self {
+        let exposure = Self {
             app_state,
+            camera_id,
             ended: false,
-        }
+        };
+        exposure.announce(started, EventSeverity::Info);
+        exposure
+    }
+
+    fn announce(&self, event: ImagingEvent, severity: EventSeverity) {
+        self.app_state.publish_event(
+            SkotiqEvent::new(
+                severity,
+                EventCategory::Imaging,
+                EventPayload::Imaging(event),
+            )
+            .for_device(self.camera_id),
+        );
     }
 
     /// The frame is downloaded and stored.
     fn complete(&mut self) {
         self.ended = true;
-        self.app_state.publish_imaging_event(
+        self.announce(
             ImagingEvent::ExposureComplete { success: true },
             EventSeverity::Info,
         );
@@ -438,7 +478,7 @@ impl<'a> AnnouncedExposure<'a> {
     /// The exposure failed for the reason [`DeviceError`] gives.
     fn fail(&mut self, error: &DeviceError) {
         self.ended = true;
-        self.app_state.publish_imaging_event(
+        self.announce(
             ImagingEvent::ExposureFailed {
                 error: error.to_string(),
             },
@@ -449,16 +489,59 @@ impl<'a> AnnouncedExposure<'a> {
     /// The operator aborted the exposure.
     fn cancel(&mut self) {
         self.ended = true;
-        self.app_state
-            .publish_imaging_event(ImagingEvent::ExposureCancelled, EventSeverity::Info);
+        self.announce(ImagingEvent::ExposureCancelled, EventSeverity::Info);
     }
 }
 
 impl Drop for AnnouncedExposure<'_> {
     fn drop(&mut self) {
         if !self.ended {
-            self.app_state
-                .publish_imaging_event(ImagingEvent::ExposureCancelled, EventSeverity::Info);
+            self.announce(ImagingEvent::ExposureCancelled, EventSeverity::Info);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn each_cameras_exposure_events_name_that_camera() {
+        let state = crate::state::AppState::new();
+        let mut events = state.event_bus.subscribe();
+        let started = || ImagingEvent::ExposureStarted {
+            duration_secs: 1.0,
+            frame_type: crate::device::FrameType::Light,
+        };
+
+        let mut main = AnnouncedExposure::start(&state, "main-camera", started());
+        let guide = AnnouncedExposure::start(&state, "guide-camera", started());
+        main.complete();
+        drop(guide);
+
+        let mut seen = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            seen.push(event.device_id.clone());
+        }
+        assert_eq!(
+            seen,
+            ["main-camera", "guide-camera", "main-camera", "guide-camera"]
+                .map(|id| Some(id.to_string()))
+        );
+    }
+
+    #[tokio::test]
+    async fn a_hung_guide_camera_abort_releases_the_loop_within_its_bound() {
+        let bound = Duration::from_millis(50);
+        let released = tokio::time::timeout(
+            Duration::from_secs(5),
+            abort_late_guide_exposure(
+                "guide-camera",
+                std::future::pending::<Result<(), DeviceOpError>>(),
+                bound,
+            ),
+        )
+        .await;
+        assert!(released.is_ok(), "the guide loop waited on the hung abort");
     }
 }
