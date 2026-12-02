@@ -339,9 +339,10 @@ class CalibrationLibraryHandlers implements RouteSource {
       '[API] POST /api/calibration-library/retract',
       source: 'CalibrationLibraryHandlers',
     );
-    final body = await readJsonObject(request);
-    final type = _requireType(requireString(body, 'type'));
-    final id = requireInt(body, 'id', min: 1);
+    final CalibrationMasterRetractRequest(:type, :id) = await readBody(
+      request,
+      CalibrationMasterRetractRequest.fromBody,
+    );
     final record = await _service.getRecord(type, id);
     if (record == null) {
       throw HandlerFailure(

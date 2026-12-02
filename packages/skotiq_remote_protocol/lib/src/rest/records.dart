@@ -83,6 +83,68 @@ class ProfileReorderRequest {
   }
 }
 
+/// `AnalyticsApi.createSession`: an imaging session named by [name] or by
+/// its imaging context. Only these four fields are taken, and at least one
+/// must be sent; a sent name must not be blank.
+class SessionCreateRequest {
+  const SessionCreateRequest({
+    this.name,
+    this.profileId,
+    this.targetId,
+    this.sequenceId,
+  });
+
+  static const fields = {'name', 'profileId', 'targetId', 'sequenceId'};
+
+  final String? name;
+  final int? profileId;
+  final int? targetId;
+  final int? sequenceId;
+
+  Map<String, Object?> toJson() => {
+    'name': ?name,
+    'profileId': ?profileId,
+    'targetId': ?targetId,
+    'sequenceId': ?sequenceId,
+  };
+
+  factory SessionCreateRequest.fromBody(RequestBody body) {
+    final unknownFields = body.json.keys
+        .where((key) => !fields.contains(key))
+        .toList(growable: false);
+    if (unknownFields.isNotEmpty) {
+      throw BadRequestError(
+        field: unknownFields.join(','),
+        expected: 'one of: ${fields.join(', ')}',
+        message: 'Unknown session field${unknownFields.length == 1 ? '' : 's'}',
+      );
+    }
+    if (!body.json.keys.any(fields.contains)) {
+      throw BadRequestError(
+        field: 'body',
+        expected: 'at least one of: ${fields.join(', ')}',
+        message: 'A session must identify its name or imaging context',
+      );
+    }
+    final name = body.optionalString('name')?.trim();
+    if (body.has('name') && (name == null || name.isEmpty)) {
+      throw BadRequestError(
+        field: 'name',
+        expected: 'non-blank string',
+        message: 'Session name must not be blank',
+      );
+    }
+    final profileId = body.optionalInt('profileId', min: 1);
+    final targetId = body.optionalInt('targetId', min: 1);
+    return SessionCreateRequest(
+      name: name,
+      profileId: profileId,
+      targetId: targetId,
+      sequenceId: body.optionalInt('sequenceId', min: 1),
+    );
+  }
+}
+
 /// The answer of `POST /api/profiles`: the id of the saved profile, written
 /// as a decimal string.
 class ProfileSaved {

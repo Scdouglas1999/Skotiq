@@ -1418,4 +1418,17 @@ void main() {
       (v) => v.toJson(),
     );
   });
+
+  test('session create body', () {
+    for (final body in [
+      const SessionCreateRequest(name: 'Night'),
+      const SessionCreateRequest(profileId: 1, targetId: 2, sequenceId: 3),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        SessionCreateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+  });
 }
