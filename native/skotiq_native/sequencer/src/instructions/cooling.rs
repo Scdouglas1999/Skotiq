@@ -384,12 +384,15 @@ pub async fn execute_warm_camera(
     ctx: &InstructionContext,
     progress_callback: ThermalProgressSink<'_>,
 ) -> InstructionResult {
-    warm_camera(config, ctx, progress_callback)
-        .await
-        .moved(CursorMove::SetPoint {
-            set_temp_c: config.target_temp,
-            settle_by: None,
-        })
+    let result = warm_camera(config, ctx, progress_callback).await;
+    // A deferred warm-up leaves the camera at its set-point for the darks.
+    if config.defer_to_calibration {
+        return result;
+    }
+    result.moved(CursorMove::SetPoint {
+        set_temp_c: config.target_temp,
+        settle_by: None,
+    })
 }
 
 async fn warm_camera(

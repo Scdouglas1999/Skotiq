@@ -392,3 +392,53 @@ async fn secondary_blocks_while_dither_pending_then_resumes() {
 
     let _ = rig.stop().await;
 }
+
+/// A run that ends by itself stops the secondary loop exposing beside it, as
+/// a Stop does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_normally_ended_run_stops_the_secondary_loop() {
+    let tmp = temp_dir();
+    let mut sequence = skotiq_sequencer::SequenceDefinition::new("Short run".to_string());
+    sequence.nodes.push(skotiq_sequencer::NodeDefinition {
+        id: "wait".to_string(),
+        name: "Wait".to_string(),
+        node_type: skotiq_sequencer::NodeType::Delay(skotiq_sequencer::DelayConfig {
+            seconds: 0.2,
+        }),
+        enabled: true,
+        children: vec![],
+    });
+    sequence.root_node_id = Some("wait".to_string());
+    let mut executor = skotiq_sequencer::SequenceExecutor::new();
+    executor.set_device_ops(Arc::new(NullDeviceOps));
+    executor.load_sequence(sequence).expect("sequence loads");
+
+    let barrier = Arc::new(DitherBarrier::new(
+        30.0,
+        InFlightDitherPolicy::CompleteIfShort,
+    ));
+    executor.handle().dither_barrier().replace(barrier.clone());
+    let ops: Arc<dyn skotiq_sequencer::DeviceOps> =
+        Arc::new(RecordingOps::new(Duration::from_millis(10)));
+    let rig = SecondaryRig::start(
+        SecondaryRigConfig::new("cam-secondary", 0.01),
+        ops,
+        barrier,
+        meta(&tmp),
+    );
+
+    executor.start().await.expect("run starts");
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while executor.get_state().await != skotiq_sequencer::ExecutorState::Completed {
+        assert!(std::time::Instant::now() < deadline, "the run never ended");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while rig.status().running {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the secondary loop kept exposing after the run ended"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}

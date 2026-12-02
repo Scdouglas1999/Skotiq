@@ -67,7 +67,7 @@ const TRIGGER_STATE_FIELDS: [&str; 45] = [
 const FIELDS_ADDED_SINCE: [&str; 2] = ["current_azimuth", "compensation_baseline_temperature"];
 
 /// Read and ignored: no checkpoint may turn off dawn or weather parking, and
-/// a restored run reads the host's site, not the one its checkpoint holds.
+/// a restored run takes its site from the checkpoint's own site fields.
 const IGNORED_FIELDS: [&str; 3] = [
     "triggers_enabled",
     "observer_latitude",
@@ -139,6 +139,7 @@ fn a_base_checkpoint_loads_with_its_run_position() {
     assert_eq!(loaded.focuser_id.as_deref(), Some("sim:focuser"));
     assert_eq!(loaded.filterwheel_id.as_deref(), Some("sim:wheel"));
     assert_eq!(loaded.rotator_id.as_deref(), Some("sim:rotator"));
+    assert_eq!(loaded.site(), Some((45.5, -122.625)));
     assert_eq!(loaded.completed_exposures, 42);
     assert_eq!(loaded.completed_integration_secs, 7560.0);
     assert_eq!(loaded.loop_iterations.get("loop-1"), Some(&3));

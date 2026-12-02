@@ -23,6 +23,16 @@ pub enum AdmissionClass {
 
 impl AdmissionClass {
     const COUNT: usize = 3;
+    const ALL: [Self; Self::COUNT] = [Self::Focus, Self::Centering, Self::Polar];
+
+    /// The operation in the operator's words.
+    pub fn describe(self) -> &'static str {
+        match self {
+            Self::Focus => "an autofocus or backlash calibration",
+            Self::Centering => "a centering",
+            Self::Polar => "a polar alignment",
+        }
+    }
 
     fn index(self) -> usize {
         match self {
@@ -65,6 +75,14 @@ impl AdmissionRecord {
     /// Whether something holds `class`.
     pub fn is_held(&self, class: AdmissionClass) -> bool {
         self.held.lock()[class.index()]
+    }
+
+    /// A class something holds, if any.
+    pub fn any_held(&self) -> Option<AdmissionClass> {
+        let held = self.held.lock();
+        AdmissionClass::ALL
+            .into_iter()
+            .find(|class| held[class.index()])
     }
 }
 

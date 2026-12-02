@@ -496,6 +496,9 @@ impl Run {
         // steps that put the rig away next are cleanup: a Park that succeeds
         // there does not mean the run carried on past its fault.
         let failure = failure_collector.finish(unreachable_reason).await;
+        if let Some(barrier) = self.shared.dither_barrier.get() {
+            barrier.primary_run_ended();
+        }
         self.put_rig_away(result, &side_context).await;
         let guider_left_running = self.end_the_runs_guiding(result).await;
         self.finalize(result, failure, started, guider_left_running)

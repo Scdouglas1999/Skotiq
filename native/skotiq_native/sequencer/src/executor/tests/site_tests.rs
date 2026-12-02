@@ -1,7 +1,8 @@
 //! The run's observing site comes from the host's one store (the device
 //! layer's `get_observer_location`), read again at each step and monitor
 //! tick: an edit applies from the next one, a clear keeps the last site the
-//! run had, and a restored run uses the current site, not its checkpoint's.
+//! run had, and a restored run takes its checkpoint's site until the store's
+//! site is edited.
 
 use super::*;
 use crate::executor::scenario_sim_tests::ScriptedDeviceOps;
@@ -171,10 +172,9 @@ fn old_checkpoint_at(sequence: &SequenceDefinition, site: (f64, f64)) -> serde_j
     json
 }
 
-/// A restored run takes the host's current site, not the one its checkpoint
-/// recorded.
-#[tokio::test]
-async fn a_restored_run_uses_the_current_site() {
+async fn restored_executor(
+    store: Option<(f64, f64)>,
+) -> (SequenceExecutor, Arc<ScriptedDeviceOps>, std::path::PathBuf) {
     let sequence = pole_target();
     let dir = std::env::temp_dir().join(format!("sk-site-restore-{}", uuid::Uuid::new_v4()));
     let checkpoint_dir = dir.join("checkpoint");
@@ -186,25 +186,69 @@ async fn a_restored_run_uses_the_current_site() {
     .unwrap();
 
     let ops = Arc::new(ScriptedDeviceOps::new());
-    *ops.observer_location.lock().unwrap() = Some(SYDNEY);
-    let mut executor = executor_at(ops).await;
+    *ops.observer_location.lock().unwrap() = store;
+    let mut executor = executor_at(ops.clone()).await;
     executor.set_checkpoint_dir(&checkpoint_dir);
     executor
         .resume_from_checkpoint()
         .await
-        .expect("an old checkpoint still loads");
+        .expect("the checkpoint loads");
     executor.start().await.expect("run starts");
+    (executor, ops, dir)
+}
 
-    let restored = wait_for(&executor, "a site on the restored run", |s| {
-        site_of(s).is_some() && s.target.current_altitude.is_some()
-    })
-    .await;
+/// A restored run takes the site its checkpoint recorded, whatever the host's
+/// store holds or lacks, with the sky worked out for it.
+#[tokio::test]
+async fn a_restored_run_takes_its_checkpoints_site() {
+    for store in [Some(SYDNEY), None] {
+        let (mut executor, _ops, dir) = restored_executor(store).await;
+        let restored = wait_for(&executor, "a site on the restored run", |s| {
+            site_of(s).is_some() && s.target.current_altitude.is_some()
+        })
+        .await;
+        executor.stop().await.ok();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert!(
+            at(&restored, NEW_YORK),
+            "store {store:?}: the restored run reads its checkpoint's site, got {:?}",
+            site_of(&restored)
+        );
+    }
+}
+
+/// An edit of the host's site after the restore applies from the next tick,
+/// as it does on any run.
+#[tokio::test]
+async fn a_site_edited_after_a_restore_applies() {
+    let (mut executor, ops, dir) = restored_executor(Some(SYDNEY)).await;
+    wait_for(&executor, "the checkpoint's site", |s| at(s, NEW_YORK)).await;
+
+    *ops.observer_location.lock().unwrap() = Some((46.0, 7.0));
+    wait_for(&executor, "the edited site", |s| at(s, (46.0, 7.0))).await;
     executor.stop().await.ok();
     let _ = std::fs::remove_dir_all(&dir);
+}
 
-    assert!(
-        at(&restored, SYDNEY),
-        "the restored run reads the current site, got {:?}",
-        site_of(&restored)
+/// A checkpoint records the site the run has, for a restore to take.
+#[tokio::test]
+async fn a_checkpoint_records_the_runs_site() {
+    let (mut executor, ops, dir) = restored_executor(Some(SYDNEY)).await;
+    *ops.observer_location.lock().unwrap() = Some((46.0, 7.0));
+    wait_for(&executor, "the edited site", |s| at(s, (46.0, 7.0))).await;
+    executor
+        .save_checkpoint()
+        .await
+        .expect("checkpoint written");
+    let written: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("checkpoint").join("skotiq_session.checkpoint")).unwrap(),
+    )
+    .unwrap();
+    executor.stop().await.ok();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(
+        (written["latitude"].as_f64(), written["longitude"].as_f64()),
+        (Some(46.0), Some(7.0))
     );
 }

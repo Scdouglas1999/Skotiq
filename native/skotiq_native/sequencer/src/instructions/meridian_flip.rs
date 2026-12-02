@@ -8,17 +8,6 @@ pub async fn execute_meridian_flip(
     ctx: &InstructionContext,
     progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
 ) -> InstructionResult {
-    execute_meridian_flip_with_autofocus(config, None, ctx, progress_callback).await
-}
-
-/// Execute a meridian flip step with the operator's autofocus profile for the
-/// post-flip refocus.
-pub async fn execute_meridian_flip_with_autofocus(
-    config: &MeridianFlipConfig,
-    autofocus_config: Option<&AutofocusConfig>,
-    ctx: &InstructionContext,
-    progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
-) -> InstructionResult {
     // The step reports a 0%/100% bracket through its own progress callback;
     // the flip's per-step detail goes to the log and its verdict and retries
     // to the run's event feed.
@@ -98,13 +87,7 @@ pub async fn execute_meridian_flip_with_autofocus(
     let Some(flip) = crate::meridian_flip_executor::Flip::of(ctx) else {
         return InstructionResult::failure("No target coordinates available for meridian flip");
     };
-    let mut flip_executor =
-        crate::meridian_flip_executor::MeridianFlipExecutor::new(config.clone());
-    if let Some(autofocus) = autofocus_config {
-        flip_executor = flip_executor.with_refocus(autofocus.clone());
-    }
-
-    match flip_executor.execute(&flip).await {
+    match step_flip_executor(config, ctx).execute(&flip).await {
         crate::meridian_flip_executor::FlipResult::Success {
             new_pier_side,
             duration_secs,
@@ -175,4 +158,48 @@ async fn flip_not_for_this_mount(
         return Some("the mount is already on the post-flip side (pier East)".to_string());
     }
     None
+}
+
+/// The flip a Meridian Flip step runs: its post-flip refocus sweeps with the
+/// run's autofocus tuning, the one a trigger-fired flip refocuses with.
+fn step_flip_executor(
+    config: &MeridianFlipConfig,
+    ctx: &InstructionContext,
+) -> crate::meridian_flip_executor::MeridianFlipExecutor {
+    let flip_executor = crate::meridian_flip_executor::MeridianFlipExecutor::new(config.clone());
+    match ctx
+        .run
+        .settings
+        .as_ref()
+        .and_then(crate::executor::RunConfigStore::trigger_autofocus)
+    {
+        Some(autofocus) => flip_executor.with_refocus(autofocus),
+        None => flip_executor,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A Meridian Flip step refocuses with the run's autofocus tuning, not
+    /// the default sweep with no filter wheel.
+    #[tokio::test]
+    async fn a_flip_step_refocuses_with_the_runs_autofocus_tuning() {
+        let mut ec = crate::node::context::ExecutionContext::new_for_test("flip".to_string());
+        ec.run.settings = Some(crate::executor::RunConfigStore::new(
+            crate::executor::RunConfig {
+                autofocus: Some(AutofocusConfig {
+                    step_size: 55,
+                    ..AutofocusConfig::default()
+                }),
+                ..crate::executor::RunConfig::default()
+            },
+        ));
+        let ctx = ec.to_instruction_context("flip").await;
+
+        let flip = step_flip_executor(&MeridianFlipConfig::default(), &ctx);
+
+        assert_eq!(flip.refocus().map(|af| af.step_size), Some(55));
+    }
 }

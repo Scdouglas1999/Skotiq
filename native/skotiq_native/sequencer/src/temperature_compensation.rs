@@ -839,6 +839,32 @@ mod tests {
         (position, moves)
     }
 
+    /// A failed autofocus sweep that put the focuser back where it started
+    /// leaves the between-frames reference where the last good focus set it:
+    /// the correction owed for the cooling so far is still made.
+    #[test]
+    fn a_failed_autofocus_that_restores_focus_keeps_the_reference() {
+        let mut state = crate::triggers::TriggerState::new();
+        state.focus.between_frames = Some(rig_compensation());
+        let compensation = state.focus.between_frames.as_mut().unwrap();
+        assert_eq!(
+            compensation.step(10.0, 25_000),
+            CompensationStep::TakeReference { moved_from: None }
+        );
+
+        state.update_temperature(8.0);
+        state.mark_autofocus_attempted();
+
+        let compensation = state.focus.between_frames.as_mut().unwrap();
+        assert!(
+            matches!(
+                compensation.step(8.0, 25_000),
+                CompensationStep::Move { target: 25_025, .. }
+            ),
+            "the reference moved with the failed sweep"
+        );
+    }
+
     #[test]
     fn the_first_reading_is_the_reference() {
         let mut compensation = rig_compensation();

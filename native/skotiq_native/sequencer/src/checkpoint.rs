@@ -97,6 +97,12 @@ pub struct SessionCheckpoint {
     pub rotator_id: Option<String>,
     /// Save path for images
     pub save_path: Option<PathBuf>,
+    /// The run's observing site when the checkpoint was written; a restored
+    /// run starts from it.
+    #[serde(default)]
+    pub latitude: Option<f64>,
+    #[serde(default)]
+    pub longitude: Option<f64>,
     /// The site's altitude floor the run was held to.
     #[serde(default)]
     pub altitude_floor: Option<crate::scheduling::AltitudeFloor>,
@@ -257,6 +263,8 @@ impl SessionCheckpoint {
             filterwheel_id: None,
             rotator_id: None,
             save_path: None,
+            latitude: None,
+            longitude: None,
             altitude_floor: None,
             completed_exposures: 0,
             completed_integration_secs: 0.0,
@@ -359,6 +367,11 @@ impl SessionCheckpoint {
             rotator_id: self.rotator_id.clone(),
             ..current
         }
+    }
+
+    /// The site the run had, as latitude and longitude in degrees.
+    pub fn site(&self) -> Option<(f64, f64)> {
+        self.latitude.zip(self.longitude)
     }
 
     pub fn set_save_path(&mut self, path: Option<PathBuf>) {
@@ -997,7 +1010,7 @@ mod tests {
         let json = serde_json::to_string(&snapshot).expect("snapshot must serialize");
         assert!(
             !json.contains("observer_l"),
-            "the site is the host's, read again by a restored run: {json}"
+            "the site is the checkpoint's own field, not the trigger state's: {json}"
         );
         let restored_snapshot: TriggerStateSnapshot =
             serde_json::from_str(&json).expect("snapshot must deserialize");

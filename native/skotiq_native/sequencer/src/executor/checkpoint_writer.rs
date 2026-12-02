@@ -81,11 +81,16 @@ impl CheckpointWriter {
         checkpoint.altitude_floor = config.altitude_floor;
 
         let trigger_state = sources.trigger_manager.read().await.state();
-        checkpoint.set_trigger_state(TriggerStateSnapshot::from_state(
-            &*trigger_state.read().await,
-            config.safety_fail_mode,
-            config.filter_focus_offsets,
-        ));
+        {
+            let trigger_state = trigger_state.read().await;
+            checkpoint.latitude = trigger_state.settings.observer_latitude;
+            checkpoint.longitude = trigger_state.settings.observer_longitude;
+            checkpoint.set_trigger_state(TriggerStateSnapshot::from_state(
+                &trigger_state,
+                config.safety_fail_mode,
+                config.filter_focus_offsets,
+            ));
+        }
 
         checkpoint.loop_iterations = resume.loop_passes_finished;
         checkpoint.exposure_frames_taken = resume.frames.in_pass;

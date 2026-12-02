@@ -91,15 +91,6 @@ impl SequenceExecutor {
         self.shared.run_state.transition(ExecutorState::Running);
 
         self.prepare_run_triggers().await;
-        let site = RunSite::with_clock(device_ops.clone(), self.shared.clock());
-        {
-            let (latitude, longitude) = site.read().unzip();
-            let manager = self.shared.trigger_manager.read().await;
-            let state = manager.state();
-            let mut state = state.write().await;
-            state.set_observer_location(latitude, longitude);
-            state.set_clock(site.clock());
-        }
         // A checkpoint's node states belong to the resume that
         // `resume_from_checkpoint` prepared, and to no later start.
         let checkpoint_to_restore = if std::mem::take(&mut self.resume_prepared) {
@@ -108,6 +99,21 @@ impl SequenceExecutor {
             self.current_checkpoint = None;
             None
         };
+        let site = RunSite::restored(
+            device_ops.clone(),
+            self.shared.clock(),
+            checkpoint_to_restore
+                .as_ref()
+                .and_then(crate::checkpoint::SessionCheckpoint::site),
+        );
+        {
+            let (latitude, longitude) = site.read().unzip();
+            let manager = self.shared.trigger_manager.read().await;
+            let state = manager.state();
+            let mut state = state.write().await;
+            state.set_observer_location(latitude, longitude);
+            state.set_clock(site.clock());
+        }
         let root_node = self
             .root_node
             .take()

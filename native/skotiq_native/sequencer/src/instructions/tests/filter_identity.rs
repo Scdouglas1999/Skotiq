@@ -356,3 +356,31 @@ async fn burst_without_a_wheel_leaves_the_filter_unknown() {
         "with no wheel there is no filter to record"
     );
 }
+
+/// A Change Filter given only a name reports the slot the wheel moved to,
+/// not the slot the previous filter occupied.
+#[tokio::test(start_paused = true)]
+async fn a_change_filter_by_name_reports_the_slot_it_moved_to() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    // The double's wheel answers "G" with slot 3 and reads back there.
+    ops.filter_position.store(3, Ordering::SeqCst);
+    let mut ctx = ctx_with_ops(ops.clone()).await;
+    ctx.cursor.current_filter = Some("R".to_string());
+    ctx.cursor.current_filter_index = Some(1);
+    let config = FilterConfig {
+        filter_name: "G".to_string(),
+        filter_index: None,
+        timeout_secs: None,
+    };
+
+    let result = execute_filter_change(&config, &ctx, None).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert_eq!(
+        result.cursor.as_deref(),
+        Some(&crate::instructions::CursorMove::FilterChanged {
+            name: "G".to_string(),
+            index: Some(3),
+        })
+    );
+}

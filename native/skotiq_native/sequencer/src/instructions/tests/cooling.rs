@@ -290,3 +290,24 @@ async fn a_warm_up_deferred_to_calibration_leaves_the_cooler_on() {
     assert!(result.message.unwrap_or_default().contains("deferred"));
     assert!(ops.cooler_commands.lock().unwrap().is_empty());
 }
+
+/// A deferred warm-up sets nothing until calibration runs it: the run's
+/// set-point stays the one the darks are taken at.
+#[tokio::test(start_paused = true)]
+async fn a_deferred_warm_up_moves_no_set_point() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    let ctx = ctx_with_ops(ops.clone()).await;
+
+    let result = execute_warm_camera(
+        &WarmConfig {
+            defer_to_calibration: true,
+            ..WarmConfig::default()
+        },
+        &ctx,
+        None,
+    )
+    .await;
+
+    assert_eq!(result.status, NodeStatus::Success);
+    assert_eq!(result.cursor, None);
+}
