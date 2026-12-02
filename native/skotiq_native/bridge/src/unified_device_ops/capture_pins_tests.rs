@@ -659,3 +659,21 @@ async fn a_uniform_bias_passes_validation_at_any_length() {
     disconnect_fixed_camera(device_id).await;
     assert!(long_bias.is_ok(), "{long_bias:?}");
 }
+
+/// A frame a run's exposure delivered answers with the stars the store
+/// detected in it, which autofocus measures instead of detecting it again;
+/// a frame changed since it was stored answers with none.
+#[tokio::test]
+async fn a_delivered_frame_hands_its_stored_stars_to_the_run() {
+    let device_id = "native:pin_af_stars";
+    connect_fixed_camera(device_id, Arc::new(rig_crop()), None).await;
+    let mut image = sequence_capture(device_id).await;
+    let ops = create_unified_device_ops();
+
+    let stars = ops.detected_stars(&image).await.expect("stored stars");
+    assert!(stars.len() > 100, "{}", stars.len());
+
+    image.data[0] = image.data[0].wrapping_add(1);
+    assert!(ops.detected_stars(&image).await.is_none());
+    disconnect_fixed_camera(device_id).await;
+}
