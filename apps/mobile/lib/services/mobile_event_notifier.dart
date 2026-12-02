@@ -8,6 +8,7 @@ import 'package:skotiq_core/models.dart';
 import 'notification_service.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show SessionOwnershipEvent;
 import 'package:skotiq_remote_protocol/wire_models.dart' show JobOperation;
 
 /// Subscribes to the backend's `SkotiqEvent` stream and converts critical
@@ -376,8 +377,8 @@ class MobileEventNotifier {
     if (_firedRecently(key, _repeatWindow)) return;
     if (_told.containsKey(event.identity)) return;
 
-    switch (event.eventType) {
-      case 'OwnershipTakenOver':
+    switch (SessionOwnershipEvent.fromWire(event.eventType)) {
+      case SessionOwnershipEvent.takenOver:
         final clientName = event.data['clientName'] as String?;
         final reason = event.data['reason'] as String?;
         await _notifications.notifyOwnershipTakenOver(
@@ -386,23 +387,19 @@ class MobileEventNotifier {
         );
         _markFired(key);
         _markTold(event.identity);
-        break;
-      case 'OwnershipAutoReleased':
+      case SessionOwnershipEvent.autoReleased:
         final reason = event.data['reason'] as String? ?? 'heartbeat timeout';
         await _notifications.notifyOwnershipAutoReleased(reason);
         _markFired(key);
         _markTold(event.identity);
-        break;
-      case 'OwnershipClaimed':
-      case 'OwnershipReleased':
+      case SessionOwnershipEvent.claimed || SessionOwnershipEvent.released:
         // The local user almost certainly triggered these. No notification.
         break;
-      default:
+      case null:
         Log.warning(
           '[MobileEventNotifier] Unknown session event "${event.eventType}"',
           source: 'MobileEventNotifier',
         );
-        break;
     }
   }
 }
