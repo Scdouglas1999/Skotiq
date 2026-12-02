@@ -1,8 +1,12 @@
 // The planetarium reads the app's site through a provider override: no sync
 // listener has to run first, and the 0/0 sentinel reads as no site.
 
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show CatalogManager;
 import 'package:skotiq_app/startup/app_overrides.dart';
 import 'package:skotiq_app/startup/location_sync_service.dart';
 import 'package:skotiq_core/providers.dart';
@@ -33,6 +37,26 @@ Future<PlanetariumObserver> _observerFor(AppSettingsState settings) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // A process start's overrides reach stores that find their folder through
+  // path_provider; give them a scratch folder.
+  late Directory scratch;
+  setUpAll(() async {
+    scratch = await Directory.systemTemp.createTemp('planetarium_overrides_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => scratch.path,
+    );
+  });
+  tearDownAll(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      null,
+    );
+    await scratch.delete(recursive: true);
+  });
 
   test('a configured site is the planetarium observer', () async {
     final observer = await _observerFor(
@@ -73,4 +97,21 @@ void main() {
     );
     expect(container.read(planetariumNightScorerProvider), isNotNull);
   });
+
+  test('the planetarium reads the app\'s catalog manager', () {
+    final manager = _FakeCatalogManager();
+    final container = ProviderContainer(
+      overrides: [
+        ...appProviderOverrides(
+          const AppVersionInfo(version: '9.1.0', buildNumber: 0),
+        ),
+        catalogManagerProvider.overrideWithValue(manager),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(container.read(skyCatalogManagerProvider), same(manager));
+  });
 }
+
+class _FakeCatalogManager extends Fake implements CatalogManager {}
