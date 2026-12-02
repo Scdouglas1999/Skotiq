@@ -2580,6 +2580,7 @@ packages/skotiq_core/lib/src/providers/web_server_provider.dart	_resolveLocalIp	
 packages/skotiq_core/lib/src/providers/web_server_provider.dart	setRunning	literal_null_coalesce	1	V0020	lastError: lastError ?? '',
 packages/skotiq_core/lib/src/providers/web_server_provider.dart	setStopped	literal_null_coalesce	1	V0020	lastError: lastError ?? '',
 packages/skotiq_core/lib/src/services/adaptive_swap_service.dart	compose	guessed_now_timestamp	1	V0101	generatedAt: (now ?? DateTime.now().toUtc()).toUtc(),
+packages/skotiq_core/lib/src/services/adaptive_swap_service.dart	fromTelemetry	guessed_now_timestamp	1	V0914	(now ?? DateTime.now()).difference(transparencyMeasuredAt) >
 packages/skotiq_core/lib/src/services/annotation_export.dart	_csv	literal_null_coalesce	1	U2-13	object.catalogId ?? '',
 packages/skotiq_core/lib/src/services/annotation_export.dart	_csv	literal_null_coalesce	1	U2-13	object.commonName ?? '',
 packages/skotiq_core/lib/src/services/annotation_export.dart	_csv	literal_null_coalesce	1	U2-13	object.magnitude?.toStringAsFixed(2) ?? '',
