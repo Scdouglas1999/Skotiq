@@ -310,6 +310,85 @@ void main() {
     );
   });
 
+  test('sequencer bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const SkipToNodeRequest(nodeId: 'n').toJson(),
+      SkipToNodeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const PluginNodeFinishedRequest(
+        nodeId: 'n',
+        requestId: 'r',
+        success: false,
+        message: 'm',
+        structuredDetailJson: '{}',
+      ).toJson(),
+      PluginNodeFinishedRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SequenceLoadRequest(json: '{}').toJson(),
+      SequenceLoadRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SequencerDevicesRequest(cameraId: 'c', filterNames: ['L']).toJson(),
+      SequencerDevicesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SequencerPathRequest(path: '/x').toJson(),
+      SequencerPathRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const ActiveSequenceRunRequest(
+        sequenceRunId: 4,
+        imagingSessionId: 5,
+      ).toJson(),
+      ActiveSequenceRunRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const IntegrationCarryOverRequest(
+        carryOver: {
+          'M31': {'L': 60.0},
+        },
+      ).toJson(),
+      IntegrationCarryOverRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CloudMotionUpdate(currentCoverPercent: 30).toJson(),
+      CloudMotionUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const WeatherVerdictUpdate(unsafeOverride: true, advisory: true).toJson(),
+      WeatherVerdictUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const WeatherOperatorClearRequest(
+        durationSecs: 600,
+        reason: 'r',
+      ).toJson(),
+      WeatherOperatorClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const SkyBrightnessUpdate(mag: 20.5).toJson(),
+      SkyBrightnessUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

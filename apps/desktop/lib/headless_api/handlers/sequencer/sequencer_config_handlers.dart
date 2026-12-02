@@ -4,13 +4,17 @@ part of '../sequencer_handlers.dart';
 extension _SequencerConfig on SequencerHandlers {
   Future<Response> _handleSequencerSetDevices(Request request) async {
     _logInfo('[API] POST /api/sequencer/devices');
-    final payload = await readJsonObject(request);
-
-    final cameraId = optionalString(payload, 'cameraId');
-    final mountId = optionalString(payload, 'mountId');
-    final focuserId = optionalString(payload, 'focuserId');
-    final filterwheelId = optionalString(payload, 'filterwheelId');
-    final rotatorId = optionalString(payload, 'rotatorId');
+    final SequencerDevicesRequest(
+      :cameraId,
+      :mountId,
+      :focuserId,
+      :filterwheelId,
+      :rotatorId,
+      :filterNames,
+    ) = await readBody(
+      request,
+      SequencerDevicesRequest.fromBody,
+    );
 
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerSetDevices(
@@ -19,7 +23,7 @@ extension _SequencerConfig on SequencerHandlers {
       focuserId: focuserId,
       filterwheelId: filterwheelId,
       rotatorId: rotatorId,
-      filterNames: optionalList<String>(payload, 'filterNames'),
+      filterNames: filterNames,
     );
 
     // Remember the assignment. `POST /api/sequencer/start` rebuilds the
@@ -44,9 +48,11 @@ extension _SequencerConfig on SequencerHandlers {
   /// it can create the directory and write into it.
   Future<Response> _handleSequencerSetSavePath(Request request) async {
     _logInfo('[API] POST /api/sequencer/save-path');
-    final payload = await readJsonObject(request);
-    final requested = optionalString(payload, 'path')?.trim();
-    if (requested == null || requested.isEmpty) {
+    final SequencerPathRequest(path: requested) = await readBody(
+      request,
+      SequencerPathRequest.fromBody,
+    );
+    if (requested == null) {
       return jsonBadRequest({
         'error':
             'path is required and must name a directory this host can write '
@@ -109,11 +115,12 @@ extension _SequencerConfig on SequencerHandlers {
     Request request,
   ) async {
     _logInfo('[API] POST /api/sequencer/active-sequence-run-id');
-    final payload = await readJsonObject(request);
+    final ActiveSequenceRunRequest(:sequenceRunId, :imagingSessionId) =
+        await readBody(request, ActiveSequenceRunRequest.fromBody);
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerSetActiveSequenceRunId(
-      optionalInt(payload, 'sequenceRunId'),
-      imagingSessionId: optionalInt(payload, 'imagingSessionId'),
+      sequenceRunId,
+      imagingSessionId: imagingSessionId,
     );
     return jsonOk({'status': 'ok'});
   }
@@ -122,21 +129,23 @@ extension _SequencerConfig on SequencerHandlers {
     Request request,
   ) async {
     _logInfo('[API] POST /api/sequencer/update-pending-integration-carry-over');
-    final payload = await readJsonObject(request);
-    final backend = container.read(sequencerBackendProvider);
-    await backend.sequencerUpdatePendingIntegrationCarryOver(
-      optionalNestedDoubleMap(payload, 'carryOver'),
+    final IntegrationCarryOverRequest(:carryOver) = await readBody(
+      request,
+      IntegrationCarryOverRequest.fromBody,
     );
+    final backend = container.read(sequencerBackendProvider);
+    await backend.sequencerUpdatePendingIntegrationCarryOver(carryOver);
     return jsonOk({'status': 'ok'});
   }
 
   Future<Response> _handleSequencerUpdateSkyBrightness(Request request) async {
     _logInfo('[API] POST /api/sequencer/update-sky-brightness');
-    final payload = await readJsonObject(request);
-    final backend = container.read(sequencerBackendProvider);
-    await backend.sequencerUpdateSkyBrightness(
-      mag: optionalDouble(payload, 'mag'),
+    final SkyBrightnessUpdate(:mag) = await readBody(
+      request,
+      SkyBrightnessUpdate.fromBody,
     );
+    final backend = container.read(sequencerBackendProvider);
+    await backend.sequencerUpdateSkyBrightness(mag: mag);
     return jsonOk({'status': 'ok'});
   }
 }

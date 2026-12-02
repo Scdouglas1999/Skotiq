@@ -11,24 +11,15 @@ extension _SequencerConditions on SequencerHandlers {
   /// remote rig's cloud-aware triggers see fresh data.
   Future<Response> _handleSequencerUpdateCloudMotion(Request request) async {
     _logInfo('[API] POST /api/sequencer/update-cloud-motion');
-    final payload = await readJsonObject(request);
+    final update = await readBody(request, CloudMotionUpdate.fromBody);
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerUpdateCloudMotion(
-      currentCoverPercent: optionalDouble(payload, 'currentCoverPercent'),
-      predictedArrivalMinutes: optionalDouble(
-        payload,
-        'predictedArrivalMinutes',
-      ),
-      predictedOpeningMinutes: optionalDouble(
-        payload,
-        'predictedOpeningMinutes',
-      ),
-      predictedOpeningDurationSecs: optionalDouble(
-        payload,
-        'predictedOpeningDurationSecs',
-      ),
-      predictedClearSkyAlt: optionalDouble(payload, 'predictedClearSkyAlt'),
-      predictedClearSkyAz: optionalDouble(payload, 'predictedClearSkyAz'),
+      currentCoverPercent: update.currentCoverPercent,
+      predictedArrivalMinutes: update.predictedArrivalMinutes,
+      predictedOpeningMinutes: update.predictedOpeningMinutes,
+      predictedOpeningDurationSecs: update.predictedOpeningDurationSecs,
+      predictedClearSkyAlt: update.predictedClearSkyAlt,
+      predictedClearSkyAz: update.predictedClearSkyAz,
     );
     return jsonOk({'status': 'ok'});
   }
@@ -42,11 +33,14 @@ extension _SequencerConditions on SequencerHandlers {
   /// `WeatherUnsafe` trigger the same way the local controller does.
   Future<Response> _handleSequencerUpdateWeatherVerdict(Request request) async {
     _logInfo('[API] POST /api/sequencer/update-weather-verdict');
-    final payload = await readJsonObject(request);
+    final WeatherVerdictUpdate(:unsafeOverride, :advisory) = await readBody(
+      request,
+      WeatherVerdictUpdate.fromBody,
+    );
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerUpdateWeatherVerdict(
-      unsafeOverride: optionalBool(payload, 'unsafeOverride'),
-      advisory: optionalBool(payload, 'advisory') ?? false,
+      unsafeOverride: unsafeOverride,
+      advisory: advisory,
     );
     return jsonOk({'status': 'ok'});
   }
@@ -57,22 +51,8 @@ extension _SequencerConditions on SequencerHandlers {
   /// and the executor all agree.
   Future<Response> _handleSequencerWeatherOperatorClear(Request request) async {
     _logInfo('[API] POST /api/sequencer/weather-operator-clear');
-    final payload = await readJsonObject(request);
-    final seconds = optionalInt(
-      payload,
-      'durationSecs',
-      min: 0,
-      max: 24 * 3600,
-    );
-    if (seconds == null) {
-      throw BadRequestError(
-        field: 'durationSecs',
-        expected: 'integer',
-        message: 'durationSecs is required',
-      );
-    }
-    final reason =
-        optionalString(payload, 'reason') ?? 'Operator says the sky is clear';
+    final WeatherOperatorClearRequest(durationSecs: seconds, :reason) =
+        await readBody(request, WeatherOperatorClearRequest.fromBody);
     final safety = container.read(weatherSafetyProvider.notifier);
     if (seconds == 0) {
       safety.cancelSnooze();
