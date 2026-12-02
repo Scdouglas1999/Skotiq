@@ -4,6 +4,7 @@
 library;
 
 export 'src/rest/auxiliary.dart';
+export 'src/rest/calibration.dart';
 export 'src/rest/depthlock.dart';
 export 'src/rest/devices.dart';
 export 'src/rest/guiding.dart';

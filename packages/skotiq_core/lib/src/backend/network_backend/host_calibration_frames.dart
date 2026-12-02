@@ -45,11 +45,10 @@ class HostCalibrationFrames extends _HostDomain {
   }) async {
     return _post(
       CalibrationApi.updateDarkSettings,
-      body: {
-        if (autoCalibrate != null) 'autoCalibrate': autoCalibrate,
-        if (temperatureTolerance != null)
-          'temperatureTolerance': temperatureTolerance,
-      },
+      body: DarkLibrarySettingsUpdate(
+        autoCalibrate: autoCalibrate,
+        temperatureTolerance: temperatureTolerance,
+      ).toJson(),
     );
   }
 
@@ -121,7 +120,7 @@ class HostCalibrationFrames extends _HostDomain {
   Future<int> clearDarkLibrary({bool deleteFiles = false}) async {
     final response = await _post(
       CalibrationApi.clearDarkLibrary,
-      body: {'deleteFiles': deleteFiles},
+      body: DarkLibraryClearRequest(deleteFiles: deleteFiles).toJson(),
     );
     return (response['removed'] as num?)?.toInt() ?? 0;
   }

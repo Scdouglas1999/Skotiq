@@ -440,6 +440,33 @@ void main() {
     );
   });
 
+  test('push registration and dark-library bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const PushTokenRegistration(
+        deviceId: 'd',
+        platform: PushPlatform.fcm,
+        token: 't',
+      ).toJson(),
+      PushTokenRegistration.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DarkLibrarySettingsUpdate(temperatureTolerance: 2).toJson(),
+      DarkLibrarySettingsUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DarkLibraryClearRequest(deleteFiles: true).toJson(),
+      DarkLibraryClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(
