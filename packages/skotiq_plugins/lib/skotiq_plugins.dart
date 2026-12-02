@@ -59,6 +59,7 @@ export 'src/plugin_host.dart';
 export 'src/plugin_context.dart';
 
 export 'src/plugin_http.dart';
+export 'src/plugin_notifications.dart';
 
 // The bundled plugins, their registration and the persisted enabled-set
 // contract an application implements.
