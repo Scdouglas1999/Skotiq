@@ -1,6 +1,16 @@
 import 'package:equatable/equatable.dart';
-import 'package:skotiq_remote_protocol/codec.dart'
-    show wireMap, wireOptDouble, wireOptInt, wireOptString;
+import 'package:skotiq_bridge/events.dart'
+    show
+        FlipReport,
+        FlipReport_Aborted,
+        FlipReport_Completed,
+        FlipReport_Failed,
+        FlipReport_Progress,
+        FlipReport_RetryScheduled,
+        FlipReport_StepCompleted,
+        FlipReport_StepFailed,
+        FlipReport_StepStarted,
+        FlipReport_Starting;
 
 import 'flip_step.g.dart';
 
@@ -36,56 +46,50 @@ extension FlipStepExtension on FlipStep {
 }
 
 /// One step of a running meridian flip, as the native flip executor reports
-/// it (`MeridianFlipEvent` in `meridian_events.rs`, sent externally tagged:
-/// `{"StepStarted": {"step": "SlewingToTarget", ...}}`). The fields the app
-/// reads are pinned by `test_fixtures/meridian_flip_events.json`, which the
-/// native side's test writes from the same events.
+/// it (the bridge's `FlipReport`, a step named as `FlipStep` spells it).
 sealed class MeridianFlipEvent extends Equatable {
   const MeridianFlipEvent();
 
-  /// The event a flip progress report carries, or null when it is not one
-  /// this build reads.
-  static MeridianFlipEvent? fromWire(Object? json) {
-    final tagged = wireMap(json);
-    if (tagged.length != 1) return null;
-    final data = tagged.values.single;
-    if (data is! Map) return null;
-    final fields = wireMap(data);
-    final stepName = fields['step'];
-    final step = stepName is String ? flipStepFromNativeName(stepName) : null;
-    return switch (tagged.keys.single) {
-      'Starting' => MeridianFlipStarting(
-        targetName: wireOptString(fields, 'target_name'),
+  /// The event a flip progress report carries.
+  static MeridianFlipEvent fromReport(FlipReport report) => switch (report) {
+    FlipReport_Starting(:final targetName) => MeridianFlipStarting(
+      targetName: targetName,
+    ),
+    FlipReport_StepStarted(:final step, :final stepIndex, :final totalSteps) =>
+      MeridianFlipStepStarted(
+        step: flipStepFromNativeName(step),
+        stepIndex: stepIndex,
+        totalSteps: totalSteps,
       ),
-      'StepStarted' => MeridianFlipStepStarted(
-        step: step,
-        stepIndex: wireOptInt(fields, 'step_index'),
-        totalSteps: wireOptInt(fields, 'total_steps'),
+    FlipReport_StepCompleted(:final step) => MeridianFlipStepCompleted(
+      step: flipStepFromNativeName(step),
+    ),
+    FlipReport_StepFailed(:final step, :final error) => MeridianFlipStepFailed(
+      step: flipStepFromNativeName(step),
+      error: error,
+    ),
+    FlipReport_Progress(:final percent) => MeridianFlipProgress(
+      percent: percent,
+    ),
+    FlipReport_RetryScheduled(
+      :final attempt,
+      :final maxAttempts,
+      :final delaySecs,
+    ) =>
+      MeridianFlipRetryScheduled(
+        attempt: attempt,
+        maxAttempts: maxAttempts,
+        delaySecs: delaySecs,
       ),
-      'StepCompleted' => MeridianFlipStepCompleted(step: step),
-      'StepFailed' => MeridianFlipStepFailed(
-        step: step,
-        error: wireOptString(fields, 'error'),
-      ),
-      'Progress' => MeridianFlipProgress(
-        percent: wireOptInt(fields, 'percent'),
-      ),
-      'RetryScheduled' => MeridianFlipRetryScheduled(
-        attempt: wireOptInt(fields, 'attempt'),
-        maxAttempts: wireOptInt(fields, 'max_attempts'),
-        delaySecs: wireOptDouble(fields, 'delay_secs'),
-      ),
-      'Completed' => MeridianFlipCompleted(
-        durationSecs: wireOptDouble(fields, 'duration_secs'),
-      ),
-      'Failed' => MeridianFlipFailed(
-        error: wireOptString(fields, 'error'),
-        actionTaken: wireOptString(fields, 'action_taken'),
-      ),
-      'Aborted' => MeridianFlipAborted(reason: wireOptString(fields, 'reason')),
-      _ => null,
-    };
-  }
+    FlipReport_Completed(:final durationSecs) => MeridianFlipCompleted(
+      durationSecs: durationSecs,
+    ),
+    FlipReport_Failed(:final error, :final actionTaken) => MeridianFlipFailed(
+      error: error,
+      actionTaken: actionTaken,
+    ),
+    FlipReport_Aborted(:final reason) => MeridianFlipAborted(reason: reason),
+  };
 }
 
 class MeridianFlipStarting extends MeridianFlipEvent {

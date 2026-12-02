@@ -1,6 +1,7 @@
 pub mod autofocus;
 pub mod calibration;
 pub mod exposure;
+pub mod flat_search;
 pub mod focuser_backlash;
 pub mod frame_read;
 pub mod frame_save;

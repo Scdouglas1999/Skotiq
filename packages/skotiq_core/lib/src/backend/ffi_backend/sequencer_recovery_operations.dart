@@ -255,6 +255,10 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
   }
 
   @override
+  Future<void> sequencerUpdateTransparency(double? fraction) =>
+      bridge.apiSequencerUpdateTransparency(transparency: fraction);
+
+  @override
   Future<AdaptiveSwapSnapshot?> sequencerGetAdaptiveSwapSnapshot() async {
     final raw = await bridge.apiSequencerGetAdaptiveSwapJson();
     return AdaptiveSwapSnapshot.decodeSnapshotJson(raw);

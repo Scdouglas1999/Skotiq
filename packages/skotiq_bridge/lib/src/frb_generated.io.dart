@@ -33,6 +33,7 @@ import 'api/hotplug.dart';
 import 'api/imaging/autofocus.dart';
 import 'api/imaging/calibration.dart';
 import 'api/imaging/exposure.dart';
+import 'api/imaging/flat_search.dart';
 import 'api/imaging/focuser_backlash.dart';
 import 'api/imaging/frame_read.dart';
 import 'api/imaging/frame_save.dart';
@@ -345,6 +346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FitsWriteHeader dco_decode_box_autoadd_fits_write_header(dynamic raw);
 
   @protected
+  FlipReport dco_decode_box_autoadd_flip_report(dynamic raw);
+
+  @protected
   FocuserCapabilities dco_decode_box_autoadd_focuser_capabilities(dynamic raw);
 
   @protected
@@ -589,6 +593,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FlipOutcome dco_decode_flip_outcome(dynamic raw);
+
+  @protected
+  FlipReport dco_decode_flip_report(dynamic raw);
 
   @protected
   FocusDataPoint dco_decode_focus_data_point(dynamic raw);
@@ -1482,6 +1489,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FlipReport sse_decode_box_autoadd_flip_report(SseDeserializer deserializer);
+
+  @protected
   FocuserCapabilities sse_decode_box_autoadd_focuser_capabilities(
     SseDeserializer deserializer,
   );
@@ -1786,6 +1796,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FlipOutcome sse_decode_flip_outcome(SseDeserializer deserializer);
+
+  @protected
+  FlipReport sse_decode_flip_report(SseDeserializer deserializer);
 
   @protected
   FocusDataPoint sse_decode_focus_data_point(SseDeserializer deserializer);
@@ -2803,6 +2816,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     // Codec=Cst (C-struct based), see doc to use other codecs
     final ptr = wire.cst_new_box_autoadd_fits_write_header();
     cst_api_fill_to_wire_fits_write_header(raw, ptr.ref);
+    return ptr;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_flip_report> cst_encode_box_autoadd_flip_report(
+    FlipReport raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ptr = wire.cst_new_box_autoadd_flip_report();
+    cst_api_fill_to_wire_flip_report(raw, ptr.ref);
     return ptr;
   }
 
@@ -4816,6 +4839,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_box_autoadd_flip_report(
+    FlipReport apiObj,
+    ffi.Pointer<wire_cst_flip_report> wireObj,
+  ) {
+    cst_api_fill_to_wire_flip_report(apiObj, wireObj.ref);
+  }
+
+  @protected
   void cst_api_fill_to_wire_box_autoadd_focuser_capabilities(
     FocuserCapabilities apiObj,
     ffi.Pointer<wire_cst_focuser_capabilities> wireObj,
@@ -5961,8 +5992,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.exposure_time = cst_encode_f_64(apiObj.exposureTime);
     wireObj.frame_type = cst_encode_String(apiObj.frameType);
     wireObj.filter = cst_encode_opt_String(apiObj.filter);
-    wireObj.gain = cst_encode_opt_box_autoadd_i_32(apiObj.gain);
-    wireObj.offset = cst_encode_opt_box_autoadd_i_32(apiObj.offset);
     wireObj.bin_x = cst_encode_i_32(apiObj.binX);
     wireObj.bin_y = cst_encode_i_32(apiObj.binY);
     wireObj.telescope = cst_encode_opt_String(apiObj.telescope);
@@ -5983,6 +6012,89 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.focuser_id = cst_encode_opt_String(apiObj.focuserId);
     wireObj.filter_wheel_id = cst_encode_opt_String(apiObj.filterWheelId);
     wireObj.rotator_id = cst_encode_opt_String(apiObj.rotatorId);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_flip_report(
+    FlipReport apiObj,
+    wire_cst_flip_report wireObj,
+  ) {
+    if (apiObj is FlipReport_Starting) {
+      var pre_target_name = cst_encode_String(apiObj.targetName);
+      var pre_from_pier_side = cst_encode_pier_side(apiObj.fromPierSide);
+      var pre_hour_angle = cst_encode_f_64(apiObj.hourAngle);
+      wireObj.tag = 0;
+      wireObj.kind.Starting.target_name = pre_target_name;
+      wireObj.kind.Starting.from_pier_side = pre_from_pier_side;
+      wireObj.kind.Starting.hour_angle = pre_hour_angle;
+      return;
+    }
+    if (apiObj is FlipReport_StepStarted) {
+      var pre_step = cst_encode_String(apiObj.step);
+      var pre_step_index = cst_encode_u_8(apiObj.stepIndex);
+      var pre_total_steps = cst_encode_u_8(apiObj.totalSteps);
+      wireObj.tag = 1;
+      wireObj.kind.StepStarted.step = pre_step;
+      wireObj.kind.StepStarted.step_index = pre_step_index;
+      wireObj.kind.StepStarted.total_steps = pre_total_steps;
+      return;
+    }
+    if (apiObj is FlipReport_StepCompleted) {
+      var pre_step = cst_encode_String(apiObj.step);
+      var pre_duration_secs = cst_encode_opt_box_autoadd_f_64(
+        apiObj.durationSecs,
+      );
+      wireObj.tag = 2;
+      wireObj.kind.StepCompleted.step = pre_step;
+      wireObj.kind.StepCompleted.duration_secs = pre_duration_secs;
+      return;
+    }
+    if (apiObj is FlipReport_StepFailed) {
+      var pre_step = cst_encode_String(apiObj.step);
+      var pre_error = cst_encode_String(apiObj.error);
+      wireObj.tag = 3;
+      wireObj.kind.StepFailed.step = pre_step;
+      wireObj.kind.StepFailed.error = pre_error;
+      return;
+    }
+    if (apiObj is FlipReport_Progress) {
+      var pre_percent = cst_encode_u_8(apiObj.percent);
+      wireObj.tag = 4;
+      wireObj.kind.Progress.percent = pre_percent;
+      return;
+    }
+    if (apiObj is FlipReport_RetryScheduled) {
+      var pre_attempt = cst_encode_u_8(apiObj.attempt);
+      var pre_max_attempts = cst_encode_u_8(apiObj.maxAttempts);
+      var pre_delay_secs = cst_encode_f_64(apiObj.delaySecs);
+      wireObj.tag = 5;
+      wireObj.kind.RetryScheduled.attempt = pre_attempt;
+      wireObj.kind.RetryScheduled.max_attempts = pre_max_attempts;
+      wireObj.kind.RetryScheduled.delay_secs = pre_delay_secs;
+      return;
+    }
+    if (apiObj is FlipReport_Completed) {
+      var pre_new_pier_side = cst_encode_pier_side(apiObj.newPierSide);
+      var pre_duration_secs = cst_encode_f_64(apiObj.durationSecs);
+      wireObj.tag = 6;
+      wireObj.kind.Completed.new_pier_side = pre_new_pier_side;
+      wireObj.kind.Completed.duration_secs = pre_duration_secs;
+      return;
+    }
+    if (apiObj is FlipReport_Failed) {
+      var pre_error = cst_encode_String(apiObj.error);
+      var pre_action_taken = cst_encode_String(apiObj.actionTaken);
+      wireObj.tag = 7;
+      wireObj.kind.Failed.error = pre_error;
+      wireObj.kind.Failed.action_taken = pre_action_taken;
+      return;
+    }
+    if (apiObj is FlipReport_Aborted) {
+      var pre_reason = cst_encode_String(apiObj.reason);
+      wireObj.tag = 8;
+      wireObj.kind.Aborted.reason = pre_reason;
+      return;
+    }
   }
 
   @protected
@@ -6162,21 +6274,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.tag = 5;
       return;
     }
-    if (apiObj is GuiderActivity_Paused) {
+    if (apiObj is GuiderActivity_LoopingCameraLost) {
       wireObj.tag = 6;
       return;
     }
-    if (apiObj is GuiderActivity_Settling) {
+    if (apiObj is GuiderActivity_Paused) {
       wireObj.tag = 7;
       return;
     }
-    if (apiObj is GuiderActivity_LostLock) {
+    if (apiObj is GuiderActivity_Settling) {
       wireObj.tag = 8;
+      return;
+    }
+    if (apiObj is GuiderActivity_LostLock) {
+      wireObj.tag = 9;
       return;
     }
     if (apiObj is GuiderActivity_Unknown) {
       var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 9;
+      wireObj.tag = 10;
       wireObj.kind.Unknown.field0 = pre_field0;
       return;
     }
@@ -6636,41 +6752,59 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       return;
     }
     if (apiObj is InstructionProgressDetail_MeridianFlip) {
-      var pre_event_json = cst_encode_String(apiObj.eventJson);
+      var pre_report = cst_encode_box_autoadd_flip_report(apiObj.report);
       wireObj.tag = 11;
-      wireObj.kind.MeridianFlip.event_json = pre_event_json;
+      wireObj.kind.MeridianFlip.report = pre_report;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_PolarAlignment) {
+      var pre_activity = cst_encode_opt_box_autoadd_polar_align_activity(
+        apiObj.activity,
+      );
+      var pre_since_unix_ms = cst_encode_i_64(apiObj.sinceUnixMs);
+      var pre_duration_secs = cst_encode_opt_box_autoadd_f_64(
+        apiObj.durationSecs,
+      );
+      var pre_point = cst_encode_i_32(apiObj.point);
+      var pre_iteration = cst_encode_u_32(apiObj.iteration);
+      wireObj.tag = 12;
+      wireObj.kind.PolarAlignment.activity = pre_activity;
+      wireObj.kind.PolarAlignment.since_unix_ms = pre_since_unix_ms;
+      wireObj.kind.PolarAlignment.duration_secs = pre_duration_secs;
+      wireObj.kind.PolarAlignment.point = pre_point;
+      wireObj.kind.PolarAlignment.iteration = pre_iteration;
       return;
     }
     if (apiObj is InstructionProgressDetail_FrameAccepted) {
-      wireObj.tag = 12;
-      return;
-    }
-    if (apiObj is InstructionProgressDetail_FrameRejected) {
       wireObj.tag = 13;
       return;
     }
-    if (apiObj is InstructionProgressDetail_Scheduler) {
+    if (apiObj is InstructionProgressDetail_FrameRejected) {
       wireObj.tag = 14;
       return;
     }
-    if (apiObj is InstructionProgressDetail_IntegrationBudget) {
+    if (apiObj is InstructionProgressDetail_Scheduler) {
       wireObj.tag = 15;
       return;
     }
-    if (apiObj is InstructionProgressDetail_PluginNode) {
+    if (apiObj is InstructionProgressDetail_IntegrationBudget) {
       wireObj.tag = 16;
       return;
     }
-    if (apiObj is InstructionProgressDetail_PhotometryFrame) {
+    if (apiObj is InstructionProgressDetail_PluginNode) {
       wireObj.tag = 17;
       return;
     }
-    if (apiObj is InstructionProgressDetail_PhotometryCadenceBroken) {
+    if (apiObj is InstructionProgressDetail_PhotometryFrame) {
       wireObj.tag = 18;
       return;
     }
-    if (apiObj is InstructionProgressDetail_PhotometrySummary) {
+    if (apiObj is InstructionProgressDetail_PhotometryCadenceBroken) {
       wireObj.tag = 19;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_PhotometrySummary) {
+      wireObj.tag = 20;
       return;
     }
   }
@@ -7463,10 +7597,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     }
     if (apiObj is SequencerEvent_NodeStarted) {
       var pre_node_id = cst_encode_String(apiObj.nodeId);
-      var pre_node_type = cst_encode_String(apiObj.nodeType);
+      var pre_node_name = cst_encode_String(apiObj.nodeName);
+      var pre_node_type = cst_encode_opt_String(apiObj.nodeType);
       var pre_frame_type = cst_encode_opt_String(apiObj.frameType);
       wireObj.tag = 8;
       wireObj.kind.NodeStarted.node_id = pre_node_id;
+      wireObj.kind.NodeStarted.node_name = pre_node_name;
       wireObj.kind.NodeStarted.node_type = pre_node_type;
       wireObj.kind.NodeStarted.frame_type = pre_frame_type;
       return;
@@ -8736,6 +8872,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_flip_report(
+    FlipReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_focuser_capabilities(
     FocuserCapabilities self,
     SseSerializer serializer,
@@ -9130,6 +9272,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_flip_outcome(FlipOutcome self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_flip_report(FlipReport self, SseSerializer serializer);
 
   @protected
   void sse_encode_focus_data_point(
@@ -12597,6 +12742,95 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
 
+  WireSyncRust2DartDco
+  wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change(
+    double current_secs,
+    double next_secs,
+  ) {
+    return _wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change(
+      current_secs,
+      next_secs,
+    );
+  }
+
+  late final _wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_changePtr =
+      _lookup<
+        ffi.NativeFunction<
+          WireSyncRust2DartDco Function(ffi.Double, ffi.Double)
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change',
+      );
+  late final _wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change =
+      _wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_changePtr
+          .asFunction<WireSyncRust2DartDco Function(double, double)>();
+
+  WireSyncRust2DartDco
+  wire__crate__api__imaging__flat_search__api_flat_first_exposure(
+    double min_secs,
+    double max_secs,
+  ) {
+    return _wire__crate__api__imaging__flat_search__api_flat_first_exposure(
+      min_secs,
+      max_secs,
+    );
+  }
+
+  late final _wire__crate__api__imaging__flat_search__api_flat_first_exposurePtr =
+      _lookup<
+        ffi.NativeFunction<
+          WireSyncRust2DartDco Function(ffi.Double, ffi.Double)
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_first_exposure',
+      );
+  late final _wire__crate__api__imaging__flat_search__api_flat_first_exposure =
+      _wire__crate__api__imaging__flat_search__api_flat_first_exposurePtr
+          .asFunction<WireSyncRust2DartDco Function(double, double)>();
+
+  WireSyncRust2DartDco
+  wire__crate__api__imaging__flat_search__api_flat_next_exposure(
+    double current_secs,
+    double adu,
+    double target_adu,
+    double min_secs,
+    double max_secs,
+  ) {
+    return _wire__crate__api__imaging__flat_search__api_flat_next_exposure(
+      current_secs,
+      adu,
+      target_adu,
+      min_secs,
+      max_secs,
+    );
+  }
+
+  late final _wire__crate__api__imaging__flat_search__api_flat_next_exposurePtr =
+      _lookup<
+        ffi.NativeFunction<
+          WireSyncRust2DartDco Function(
+            ffi.Double,
+            ffi.Double,
+            ffi.Double,
+            ffi.Double,
+            ffi.Double,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__flat_search__api_flat_next_exposure',
+      );
+  late final _wire__crate__api__imaging__flat_search__api_flat_next_exposure =
+      _wire__crate__api__imaging__flat_search__api_flat_next_exposurePtr
+          .asFunction<
+            WireSyncRust2DartDco Function(
+              double,
+              double,
+              double,
+              double,
+              double,
+            )
+          >();
+
   void wire__crate__api__devices__focuser__api_focuser_halt(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
@@ -14533,6 +14767,23 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void
+  wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done(
+    int port_,
+  ) {
+    return _wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done(
+      port_,
+    );
+  }
+
+  late final _wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_donePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_skotiq_bridge_wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done',
+      );
+  late final _wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done =
+      _wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_donePtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__post_session__entrypoints__api_post_session_cancel(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> args_json,
@@ -16313,6 +16564,29 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__sequencer__runtime_config__api_sequencer_update_sky_brightness =
       _wire__crate__api__sequencer__runtime_config__api_sequencer_update_sky_brightnessPtr
+          .asFunction<void Function(int, ffi.Pointer<ffi.Double>)>();
+
+  void
+  wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency(
+    int port_,
+    ffi.Pointer<ffi.Double> transparency,
+  ) {
+    return _wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency(
+      port_,
+      transparency,
+    );
+  }
+
+  late final _wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparencyPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Int64, ffi.Pointer<ffi.Double>)
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency',
+      );
+  late final _wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency =
+      _wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparencyPtr
           .asFunction<void Function(int, ffi.Pointer<ffi.Double>)>();
 
   void
@@ -18305,6 +18579,18 @@ class RustLibWire implements BaseWire {
       _cst_new_box_autoadd_fits_write_headerPtr
           .asFunction<ffi.Pointer<wire_cst_fits_write_header> Function()>();
 
+  ffi.Pointer<wire_cst_flip_report> cst_new_box_autoadd_flip_report() {
+    return _cst_new_box_autoadd_flip_report();
+  }
+
+  late final _cst_new_box_autoadd_flip_reportPtr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<wire_cst_flip_report> Function()>>(
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_flip_report',
+      );
+  late final _cst_new_box_autoadd_flip_report =
+      _cst_new_box_autoadd_flip_reportPtr
+          .asFunction<ffi.Pointer<wire_cst_flip_report> Function()>();
+
   ffi.Pointer<wire_cst_focuser_capabilities>
   cst_new_box_autoadd_focuser_capabilities() {
     return _cst_new_box_autoadd_focuser_capabilities();
@@ -19930,10 +20216,6 @@ final class wire_cst_fits_write_header extends ffi.Struct {
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter;
 
-  external ffi.Pointer<ffi.Int32> gain;
-
-  external ffi.Pointer<ffi.Int32> offset;
-
   @ffi.Int32()
   external int bin_x;
 
@@ -20987,6 +21269,99 @@ final class wire_cst_filter_wheel_capabilities extends ffi.Struct {
   external bool can_set_focus_offsets;
 }
 
+final class wire_cst_FlipReport_Starting extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> target_name;
+
+  @ffi.Int32()
+  external int from_pier_side;
+
+  @ffi.Double()
+  external double hour_angle;
+}
+
+final class wire_cst_FlipReport_StepStarted extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> step;
+
+  @ffi.Uint8()
+  external int step_index;
+
+  @ffi.Uint8()
+  external int total_steps;
+}
+
+final class wire_cst_FlipReport_StepCompleted extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> step;
+
+  external ffi.Pointer<ffi.Double> duration_secs;
+}
+
+final class wire_cst_FlipReport_StepFailed extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> step;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> error;
+}
+
+final class wire_cst_FlipReport_Progress extends ffi.Struct {
+  @ffi.Uint8()
+  external int percent;
+}
+
+final class wire_cst_FlipReport_RetryScheduled extends ffi.Struct {
+  @ffi.Uint8()
+  external int attempt;
+
+  @ffi.Uint8()
+  external int max_attempts;
+
+  @ffi.Double()
+  external double delay_secs;
+}
+
+final class wire_cst_FlipReport_Completed extends ffi.Struct {
+  @ffi.Int32()
+  external int new_pier_side;
+
+  @ffi.Double()
+  external double duration_secs;
+}
+
+final class wire_cst_FlipReport_Failed extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> error;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> action_taken;
+}
+
+final class wire_cst_FlipReport_Aborted extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> reason;
+}
+
+final class FlipReportKind extends ffi.Union {
+  external wire_cst_FlipReport_Starting Starting;
+
+  external wire_cst_FlipReport_StepStarted StepStarted;
+
+  external wire_cst_FlipReport_StepCompleted StepCompleted;
+
+  external wire_cst_FlipReport_StepFailed StepFailed;
+
+  external wire_cst_FlipReport_Progress Progress;
+
+  external wire_cst_FlipReport_RetryScheduled RetryScheduled;
+
+  external wire_cst_FlipReport_Completed Completed;
+
+  external wire_cst_FlipReport_Failed Failed;
+
+  external wire_cst_FlipReport_Aborted Aborted;
+}
+
+final class wire_cst_flip_report extends ffi.Struct {
+  @ffi.Int32()
+  external int tag;
+
+  external FlipReportKind kind;
+}
+
 final class wire_cst_focuser_capabilities extends ffi.Struct {
   @ffi.Int32()
   external int max_position;
@@ -21393,7 +21768,23 @@ final class wire_cst_InstructionProgressDetail_ExposureAdjusted
 }
 
 final class wire_cst_InstructionProgressDetail_MeridianFlip extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> event_json;
+  external ffi.Pointer<wire_cst_flip_report> report;
+}
+
+final class wire_cst_InstructionProgressDetail_PolarAlignment
+    extends ffi.Struct {
+  external ffi.Pointer<ffi.Int32> activity;
+
+  @ffi.Int64()
+  external int since_unix_ms;
+
+  external ffi.Pointer<ffi.Double> duration_secs;
+
+  @ffi.Int32()
+  external int point;
+
+  @ffi.Uint32()
+  external int iteration;
 }
 
 final class InstructionProgressDetailKind extends ffi.Union {
@@ -21419,6 +21810,8 @@ final class InstructionProgressDetailKind extends ffi.Union {
   external wire_cst_InstructionProgressDetail_ExposureAdjusted ExposureAdjusted;
 
   external wire_cst_InstructionProgressDetail_MeridianFlip MeridianFlip;
+
+  external wire_cst_InstructionProgressDetail_PolarAlignment PolarAlignment;
 }
 
 final class wire_cst_instruction_progress_detail extends ffi.Struct {
@@ -21800,6 +22193,8 @@ final class wire_cst_SequencerEvent_Failed extends ffi.Struct {
 
 final class wire_cst_SequencerEvent_NodeStarted extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> node_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> node_name;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> node_type;
 

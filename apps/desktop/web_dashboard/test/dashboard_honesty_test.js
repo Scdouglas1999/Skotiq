@@ -2486,6 +2486,13 @@ test('a numeric string is not a number the panel will print', () => {
   assert.equal(read('ops-analytics-rms'), '--');
 });
 
+test('the session guide RMS reads in guide-camera pixels', () => {
+  const { read } = analyticsPanel({
+    id: 5, name: 'Guided', avgGuidingRms: 0.82,
+  });
+  assert.equal(read('ops-analytics-rms'), '0.82 px');
+});
+
 test('no active session paints every row absent', () => {
   const { read } = analyticsPanel(null);
   assert.equal(read('ops-analytics-session-name'), 'no active session');

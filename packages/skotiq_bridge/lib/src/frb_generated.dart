@@ -33,6 +33,7 @@ import 'api/hotplug.dart';
 import 'api/imaging/autofocus.dart';
 import 'api/imaging/calibration.dart';
 import 'api/imaging/exposure.dart';
+import 'api/imaging/flat_search.dart';
 import 'api/imaging/focuser_backlash.dart';
 import 'api/imaging/frame_read.dart';
 import 'api/imaging/frame_save.dart';
@@ -135,7 +136,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 305826378;
+  int get rustContentHash => -930469615;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -557,6 +558,24 @@ abstract class RustLibApi extends BaseApi {
     required int position,
   });
 
+  bool crateApiImagingFlatSearchApiFlatExposureCannotChange({
+    required double currentSecs,
+    required double nextSecs,
+  });
+
+  double crateApiImagingFlatSearchApiFlatFirstExposure({
+    required double minSecs,
+    required double maxSecs,
+  });
+
+  double crateApiImagingFlatSearchApiFlatNextExposure({
+    required double currentSecs,
+    required double adu,
+    required double targetAdu,
+    required double minSecs,
+    required double maxSecs,
+  });
+
   Future<void> crateApiDevicesFocuserApiFocuserHalt({required String deviceId});
 
   Future<void> crateApiDevicesFocuserApiFocuserMoveRelative({
@@ -861,6 +880,8 @@ abstract class RustLibApi extends BaseApi {
     required String executablePath,
   });
 
+  Future<void> crateApiPolarAlignmentEntrypointsApiPolarAlignmentRotationDone();
+
   Future<String> crateApiPostSessionEntrypointsApiPostSessionCancel({
     required String argsJson,
   });
@@ -1135,6 +1156,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiSequencerRuntimeConfigApiSequencerUpdateSkyBrightness({
     double? mag,
+  });
+
+  Future<void> crateApiSequencerRuntimeConfigApiSequencerUpdateTransparency({
+    double? transparency,
   });
 
   Future<void> crateApiSequencerRuntimeConfigApiSequencerUpdateWeatherVerdict({
@@ -4366,6 +4391,116 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  bool crateApiImagingFlatSearchApiFlatExposureCannotChange({
+    required double currentSecs,
+    required double nextSecs,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          var arg0 = cst_encode_f_64(currentSecs);
+          var arg1 = cst_encode_f_64(nextSecs);
+          return wire
+              .wire__crate__api__imaging__flat_search__api_flat_exposure_cannot_change(
+                arg0,
+                arg1,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApiImagingFlatSearchApiFlatExposureCannotChangeConstMeta,
+        argValues: [currentSecs, nextSecs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiImagingFlatSearchApiFlatExposureCannotChangeConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_flat_exposure_cannot_change",
+        argNames: ["currentSecs", "nextSecs"],
+      );
+
+  @override
+  double crateApiImagingFlatSearchApiFlatFirstExposure({
+    required double minSecs,
+    required double maxSecs,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          var arg0 = cst_encode_f_64(minSecs);
+          var arg1 = cst_encode_f_64(maxSecs);
+          return wire
+              .wire__crate__api__imaging__flat_search__api_flat_first_exposure(
+                arg0,
+                arg1,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiImagingFlatSearchApiFlatFirstExposureConstMeta,
+        argValues: [minSecs, maxSecs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiImagingFlatSearchApiFlatFirstExposureConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_flat_first_exposure",
+        argNames: ["minSecs", "maxSecs"],
+      );
+
+  @override
+  double crateApiImagingFlatSearchApiFlatNextExposure({
+    required double currentSecs,
+    required double adu,
+    required double targetAdu,
+    required double minSecs,
+    required double maxSecs,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          var arg0 = cst_encode_f_64(currentSecs);
+          var arg1 = cst_encode_f_64(adu);
+          var arg2 = cst_encode_f_64(targetAdu);
+          var arg3 = cst_encode_f_64(minSecs);
+          var arg4 = cst_encode_f_64(maxSecs);
+          return wire
+              .wire__crate__api__imaging__flat_search__api_flat_next_exposure(
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+                arg4,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiImagingFlatSearchApiFlatNextExposureConstMeta,
+        argValues: [currentSecs, adu, targetAdu, minSecs, maxSecs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiImagingFlatSearchApiFlatNextExposureConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_flat_next_exposure",
+        argNames: ["currentSecs", "adu", "targetAdu", "minSecs", "maxSecs"],
+      );
+
+  @override
   Future<void> crateApiDevicesFocuserApiFocuserHalt({
     required String deviceId,
   }) {
@@ -6794,6 +6929,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void>
+  crateApiPolarAlignmentEntrypointsApiPolarAlignmentRotationDone() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire
+              .wire__crate__api__polar_alignment__entrypoints__api_polar_alignment_rotation_done(
+                port_,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta:
+            kCrateApiPolarAlignmentEntrypointsApiPolarAlignmentRotationDoneConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiPolarAlignmentEntrypointsApiPolarAlignmentRotationDoneConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_polar_alignment_rotation_done",
+        argNames: [],
+      );
+
+  @override
   Future<String> crateApiPostSessionEntrypointsApiPostSessionCancel({
     required String argsJson,
   }) {
@@ -8977,6 +9142,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "api_sequencer_update_sky_brightness",
         argNames: ["mag"],
+      );
+
+  @override
+  Future<void> crateApiSequencerRuntimeConfigApiSequencerUpdateTransparency({
+    double? transparency,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_box_autoadd_f_64(transparency);
+          return wire
+              .wire__crate__api__sequencer__runtime_config__api_sequencer_update_transparency(
+                port_,
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta:
+            kCrateApiSequencerRuntimeConfigApiSequencerUpdateTransparencyConstMeta,
+        argValues: [transparency],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiSequencerRuntimeConfigApiSequencerUpdateTransparencyConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_sequencer_update_transparency",
+        argNames: ["transparency"],
       );
 
   @override
@@ -11739,6 +11937,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FlipReport dco_decode_box_autoadd_flip_report(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_flip_report(raw);
+  }
+
+  @protected
   FocuserCapabilities dco_decode_box_autoadd_focuser_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_focuser_capabilities(raw);
@@ -12775,29 +12979,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FitsWriteHeader dco_decode_fits_write_header(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 20)
-      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return FitsWriteHeader(
       objectName: dco_decode_opt_String(arr[0]),
       exposureTime: dco_decode_f_64(arr[1]),
       frameType: dco_decode_String(arr[2]),
       filter: dco_decode_opt_String(arr[3]),
-      gain: dco_decode_opt_box_autoadd_i_32(arr[4]),
-      offset: dco_decode_opt_box_autoadd_i_32(arr[5]),
-      binX: dco_decode_i_32(arr[6]),
-      binY: dco_decode_i_32(arr[7]),
-      telescope: dco_decode_opt_String(arr[8]),
-      instrument: dco_decode_opt_String(arr[9]),
-      observer: dco_decode_opt_String(arr[10]),
-      focalLength: dco_decode_opt_box_autoadd_f_64(arr[11]),
-      aperture: dco_decode_opt_box_autoadd_f_64(arr[12]),
-      siteLatitude: dco_decode_opt_box_autoadd_f_64(arr[13]),
-      siteLongitude: dco_decode_opt_box_autoadd_f_64(arr[14]),
-      siteElevation: dco_decode_opt_box_autoadd_f_64(arr[15]),
-      mountId: dco_decode_opt_String(arr[16]),
-      focuserId: dco_decode_opt_String(arr[17]),
-      filterWheelId: dco_decode_opt_String(arr[18]),
-      rotatorId: dco_decode_opt_String(arr[19]),
+      binX: dco_decode_i_32(arr[4]),
+      binY: dco_decode_i_32(arr[5]),
+      telescope: dco_decode_opt_String(arr[6]),
+      instrument: dco_decode_opt_String(arr[7]),
+      observer: dco_decode_opt_String(arr[8]),
+      focalLength: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      aperture: dco_decode_opt_box_autoadd_f_64(arr[10]),
+      siteLatitude: dco_decode_opt_box_autoadd_f_64(arr[11]),
+      siteLongitude: dco_decode_opt_box_autoadd_f_64(arr[12]),
+      siteElevation: dco_decode_opt_box_autoadd_f_64(arr[13]),
+      mountId: dco_decode_opt_String(arr[14]),
+      focuserId: dco_decode_opt_String(arr[15]),
+      filterWheelId: dco_decode_opt_String(arr[16]),
+      rotatorId: dco_decode_opt_String(arr[17]),
     );
   }
 
@@ -12805,6 +13007,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FlipOutcome dco_decode_flip_outcome(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return FlipOutcome.values[raw as int];
+  }
+
+  @protected
+  FlipReport dco_decode_flip_report(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return FlipReport_Starting(
+          targetName: dco_decode_String(raw[1]),
+          fromPierSide: dco_decode_pier_side(raw[2]),
+          hourAngle: dco_decode_f_64(raw[3]),
+        );
+      case 1:
+        return FlipReport_StepStarted(
+          step: dco_decode_String(raw[1]),
+          stepIndex: dco_decode_u_8(raw[2]),
+          totalSteps: dco_decode_u_8(raw[3]),
+        );
+      case 2:
+        return FlipReport_StepCompleted(
+          step: dco_decode_String(raw[1]),
+          durationSecs: dco_decode_opt_box_autoadd_f_64(raw[2]),
+        );
+      case 3:
+        return FlipReport_StepFailed(
+          step: dco_decode_String(raw[1]),
+          error: dco_decode_String(raw[2]),
+        );
+      case 4:
+        return FlipReport_Progress(percent: dco_decode_u_8(raw[1]));
+      case 5:
+        return FlipReport_RetryScheduled(
+          attempt: dco_decode_u_8(raw[1]),
+          maxAttempts: dco_decode_u_8(raw[2]),
+          delaySecs: dco_decode_f_64(raw[3]),
+        );
+      case 6:
+        return FlipReport_Completed(
+          newPierSide: dco_decode_pier_side(raw[1]),
+          durationSecs: dco_decode_f_64(raw[2]),
+        );
+      case 7:
+        return FlipReport_Failed(
+          error: dco_decode_String(raw[1]),
+          actionTaken: dco_decode_String(raw[2]),
+        );
+      case 8:
+        return FlipReport_Aborted(reason: dco_decode_String(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -12989,12 +13242,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 5:
         return GuiderActivity_Looping();
       case 6:
-        return GuiderActivity_Paused();
+        return GuiderActivity_LoopingCameraLost();
       case 7:
-        return GuiderActivity_Settling();
+        return GuiderActivity_Paused();
       case 8:
-        return GuiderActivity_LostLock();
+        return GuiderActivity_Settling();
       case 9:
+        return GuiderActivity_LostLock();
+      case 10:
         return GuiderActivity_Unknown(dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
@@ -13313,23 +13568,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         );
       case 11:
         return InstructionProgressDetail_MeridianFlip(
-          eventJson: dco_decode_String(raw[1]),
+          report: dco_decode_box_autoadd_flip_report(raw[1]),
         );
       case 12:
-        return InstructionProgressDetail_FrameAccepted();
+        return InstructionProgressDetail_PolarAlignment(
+          activity: dco_decode_opt_box_autoadd_polar_align_activity(raw[1]),
+          sinceUnixMs: dco_decode_i_64(raw[2]),
+          durationSecs: dco_decode_opt_box_autoadd_f_64(raw[3]),
+          point: dco_decode_i_32(raw[4]),
+          iteration: dco_decode_u_32(raw[5]),
+        );
       case 13:
-        return InstructionProgressDetail_FrameRejected();
+        return InstructionProgressDetail_FrameAccepted();
       case 14:
-        return InstructionProgressDetail_Scheduler();
+        return InstructionProgressDetail_FrameRejected();
       case 15:
-        return InstructionProgressDetail_IntegrationBudget();
+        return InstructionProgressDetail_Scheduler();
       case 16:
-        return InstructionProgressDetail_PluginNode();
+        return InstructionProgressDetail_IntegrationBudget();
       case 17:
-        return InstructionProgressDetail_PhotometryFrame();
+        return InstructionProgressDetail_PluginNode();
       case 18:
-        return InstructionProgressDetail_PhotometryCadenceBroken();
+        return InstructionProgressDetail_PhotometryFrame();
       case 19:
+        return InstructionProgressDetail_PhotometryCadenceBroken();
+      case 20:
         return InstructionProgressDetail_PhotometrySummary();
       default:
         throw Exception("unreachable");
@@ -14652,8 +14915,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 8:
         return SequencerEvent_NodeStarted(
           nodeId: dco_decode_String(raw[1]),
-          nodeType: dco_decode_String(raw[2]),
-          frameType: dco_decode_opt_String(raw[3]),
+          nodeName: dco_decode_String(raw[2]),
+          nodeType: dco_decode_opt_String(raw[3]),
+          frameType: dco_decode_opt_String(raw[4]),
         );
       case 9:
         return SequencerEvent_NodeCompleted(
@@ -16486,6 +16750,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FlipReport sse_decode_box_autoadd_flip_report(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_flip_report(deserializer));
+  }
+
+  @protected
   FocuserCapabilities sse_decode_box_autoadd_focuser_capabilities(
     SseDeserializer deserializer,
   ) {
@@ -17840,8 +18110,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_exposureTime = sse_decode_f_64(deserializer);
     var var_frameType = sse_decode_String(deserializer);
     var var_filter = sse_decode_opt_String(deserializer);
-    var var_gain = sse_decode_opt_box_autoadd_i_32(deserializer);
-    var var_offset = sse_decode_opt_box_autoadd_i_32(deserializer);
     var var_binX = sse_decode_i_32(deserializer);
     var var_binY = sse_decode_i_32(deserializer);
     var var_telescope = sse_decode_opt_String(deserializer);
@@ -17861,8 +18129,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       exposureTime: var_exposureTime,
       frameType: var_frameType,
       filter: var_filter,
-      gain: var_gain,
-      offset: var_offset,
       binX: var_binX,
       binY: var_binY,
       telescope: var_telescope,
@@ -17885,6 +18151,75 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FlipOutcome.values[inner];
+  }
+
+  @protected
+  FlipReport sse_decode_flip_report(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_targetName = sse_decode_String(deserializer);
+        var var_fromPierSide = sse_decode_pier_side(deserializer);
+        var var_hourAngle = sse_decode_f_64(deserializer);
+        return FlipReport_Starting(
+          targetName: var_targetName,
+          fromPierSide: var_fromPierSide,
+          hourAngle: var_hourAngle,
+        );
+      case 1:
+        var var_step = sse_decode_String(deserializer);
+        var var_stepIndex = sse_decode_u_8(deserializer);
+        var var_totalSteps = sse_decode_u_8(deserializer);
+        return FlipReport_StepStarted(
+          step: var_step,
+          stepIndex: var_stepIndex,
+          totalSteps: var_totalSteps,
+        );
+      case 2:
+        var var_step = sse_decode_String(deserializer);
+        var var_durationSecs = sse_decode_opt_box_autoadd_f_64(deserializer);
+        return FlipReport_StepCompleted(
+          step: var_step,
+          durationSecs: var_durationSecs,
+        );
+      case 3:
+        var var_step = sse_decode_String(deserializer);
+        var var_error = sse_decode_String(deserializer);
+        return FlipReport_StepFailed(step: var_step, error: var_error);
+      case 4:
+        var var_percent = sse_decode_u_8(deserializer);
+        return FlipReport_Progress(percent: var_percent);
+      case 5:
+        var var_attempt = sse_decode_u_8(deserializer);
+        var var_maxAttempts = sse_decode_u_8(deserializer);
+        var var_delaySecs = sse_decode_f_64(deserializer);
+        return FlipReport_RetryScheduled(
+          attempt: var_attempt,
+          maxAttempts: var_maxAttempts,
+          delaySecs: var_delaySecs,
+        );
+      case 6:
+        var var_newPierSide = sse_decode_pier_side(deserializer);
+        var var_durationSecs = sse_decode_f_64(deserializer);
+        return FlipReport_Completed(
+          newPierSide: var_newPierSide,
+          durationSecs: var_durationSecs,
+        );
+      case 7:
+        var var_error = sse_decode_String(deserializer);
+        var var_actionTaken = sse_decode_String(deserializer);
+        return FlipReport_Failed(
+          error: var_error,
+          actionTaken: var_actionTaken,
+        );
+      case 8:
+        var var_reason = sse_decode_String(deserializer);
+        return FlipReport_Aborted(reason: var_reason);
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -18111,12 +18446,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 5:
         return GuiderActivity_Looping();
       case 6:
-        return GuiderActivity_Paused();
+        return GuiderActivity_LoopingCameraLost();
       case 7:
-        return GuiderActivity_Settling();
+        return GuiderActivity_Paused();
       case 8:
-        return GuiderActivity_LostLock();
+        return GuiderActivity_Settling();
       case 9:
+        return GuiderActivity_LostLock();
+      case 10:
         var var_field0 = sse_decode_String(deserializer);
         return GuiderActivity_Unknown(var_field0);
       default:
@@ -18538,23 +18875,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           unchanged: var_unchanged,
         );
       case 11:
-        var var_eventJson = sse_decode_String(deserializer);
-        return InstructionProgressDetail_MeridianFlip(eventJson: var_eventJson);
+        var var_report = sse_decode_box_autoadd_flip_report(deserializer);
+        return InstructionProgressDetail_MeridianFlip(report: var_report);
       case 12:
-        return InstructionProgressDetail_FrameAccepted();
+        var var_activity = sse_decode_opt_box_autoadd_polar_align_activity(
+          deserializer,
+        );
+        var var_sinceUnixMs = sse_decode_i_64(deserializer);
+        var var_durationSecs = sse_decode_opt_box_autoadd_f_64(deserializer);
+        var var_point = sse_decode_i_32(deserializer);
+        var var_iteration = sse_decode_u_32(deserializer);
+        return InstructionProgressDetail_PolarAlignment(
+          activity: var_activity,
+          sinceUnixMs: var_sinceUnixMs,
+          durationSecs: var_durationSecs,
+          point: var_point,
+          iteration: var_iteration,
+        );
       case 13:
-        return InstructionProgressDetail_FrameRejected();
+        return InstructionProgressDetail_FrameAccepted();
       case 14:
-        return InstructionProgressDetail_Scheduler();
+        return InstructionProgressDetail_FrameRejected();
       case 15:
-        return InstructionProgressDetail_IntegrationBudget();
+        return InstructionProgressDetail_Scheduler();
       case 16:
-        return InstructionProgressDetail_PluginNode();
+        return InstructionProgressDetail_IntegrationBudget();
       case 17:
-        return InstructionProgressDetail_PhotometryFrame();
+        return InstructionProgressDetail_PluginNode();
       case 18:
-        return InstructionProgressDetail_PhotometryCadenceBroken();
+        return InstructionProgressDetail_PhotometryFrame();
       case 19:
+        return InstructionProgressDetail_PhotometryCadenceBroken();
+      case 20:
         return InstructionProgressDetail_PhotometrySummary();
       default:
         throw UnimplementedError('');
@@ -20495,10 +20847,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return SequencerEvent_Failed(error: var_error);
       case 8:
         var var_nodeId = sse_decode_String(deserializer);
-        var var_nodeType = sse_decode_String(deserializer);
+        var var_nodeName = sse_decode_String(deserializer);
+        var var_nodeType = sse_decode_opt_String(deserializer);
         var var_frameType = sse_decode_opt_String(deserializer);
         return SequencerEvent_NodeStarted(
           nodeId: var_nodeId,
+          nodeName: var_nodeName,
           nodeType: var_nodeType,
           frameType: var_frameType,
         );
@@ -22516,6 +22870,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_flip_report(
+    FlipReport self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_flip_report(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_focuser_capabilities(
     FocuserCapabilities self,
     SseSerializer serializer,
@@ -23687,8 +24050,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.exposureTime, serializer);
     sse_encode_String(self.frameType, serializer);
     sse_encode_opt_String(self.filter, serializer);
-    sse_encode_opt_box_autoadd_i_32(self.gain, serializer);
-    sse_encode_opt_box_autoadd_i_32(self.offset, serializer);
     sse_encode_i_32(self.binX, serializer);
     sse_encode_i_32(self.binY, serializer);
     sse_encode_opt_String(self.telescope, serializer);
@@ -23709,6 +24070,71 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_flip_outcome(FlipOutcome self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_flip_report(FlipReport self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case FlipReport_Starting(
+        targetName: final targetName,
+        fromPierSide: final fromPierSide,
+        hourAngle: final hourAngle,
+      ):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(targetName, serializer);
+        sse_encode_pier_side(fromPierSide, serializer);
+        sse_encode_f_64(hourAngle, serializer);
+      case FlipReport_StepStarted(
+        step: final step,
+        stepIndex: final stepIndex,
+        totalSteps: final totalSteps,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(step, serializer);
+        sse_encode_u_8(stepIndex, serializer);
+        sse_encode_u_8(totalSteps, serializer);
+      case FlipReport_StepCompleted(
+        step: final step,
+        durationSecs: final durationSecs,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(step, serializer);
+        sse_encode_opt_box_autoadd_f_64(durationSecs, serializer);
+      case FlipReport_StepFailed(step: final step, error: final error):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(step, serializer);
+        sse_encode_String(error, serializer);
+      case FlipReport_Progress(percent: final percent):
+        sse_encode_i_32(4, serializer);
+        sse_encode_u_8(percent, serializer);
+      case FlipReport_RetryScheduled(
+        attempt: final attempt,
+        maxAttempts: final maxAttempts,
+        delaySecs: final delaySecs,
+      ):
+        sse_encode_i_32(5, serializer);
+        sse_encode_u_8(attempt, serializer);
+        sse_encode_u_8(maxAttempts, serializer);
+        sse_encode_f_64(delaySecs, serializer);
+      case FlipReport_Completed(
+        newPierSide: final newPierSide,
+        durationSecs: final durationSecs,
+      ):
+        sse_encode_i_32(6, serializer);
+        sse_encode_pier_side(newPierSide, serializer);
+        sse_encode_f_64(durationSecs, serializer);
+      case FlipReport_Failed(
+        error: final error,
+        actionTaken: final actionTaken,
+      ):
+        sse_encode_i_32(7, serializer);
+        sse_encode_String(error, serializer);
+        sse_encode_String(actionTaken, serializer);
+      case FlipReport_Aborted(reason: final reason):
+        sse_encode_i_32(8, serializer);
+        sse_encode_String(reason, serializer);
+    }
   }
 
   @protected
@@ -23868,14 +24294,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(4, serializer);
       case GuiderActivity_Looping():
         sse_encode_i_32(5, serializer);
-      case GuiderActivity_Paused():
+      case GuiderActivity_LoopingCameraLost():
         sse_encode_i_32(6, serializer);
-      case GuiderActivity_Settling():
+      case GuiderActivity_Paused():
         sse_encode_i_32(7, serializer);
-      case GuiderActivity_LostLock():
+      case GuiderActivity_Settling():
         sse_encode_i_32(8, serializer);
-      case GuiderActivity_Unknown(field0: final field0):
+      case GuiderActivity_LostLock():
         sse_encode_i_32(9, serializer);
+      case GuiderActivity_Unknown(field0: final field0):
+        sse_encode_i_32(10, serializer);
         sse_encode_String(field0, serializer);
     }
   }
@@ -24245,25 +24673,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_opt_String(filter, serializer);
         sse_encode_String(reason, serializer);
         sse_encode_bool(unchanged, serializer);
-      case InstructionProgressDetail_MeridianFlip(eventJson: final eventJson):
+      case InstructionProgressDetail_MeridianFlip(report: final report):
         sse_encode_i_32(11, serializer);
-        sse_encode_String(eventJson, serializer);
-      case InstructionProgressDetail_FrameAccepted():
+        sse_encode_box_autoadd_flip_report(report, serializer);
+      case InstructionProgressDetail_PolarAlignment(
+        activity: final activity,
+        sinceUnixMs: final sinceUnixMs,
+        durationSecs: final durationSecs,
+        point: final point,
+        iteration: final iteration,
+      ):
         sse_encode_i_32(12, serializer);
-      case InstructionProgressDetail_FrameRejected():
+        sse_encode_opt_box_autoadd_polar_align_activity(activity, serializer);
+        sse_encode_i_64(sinceUnixMs, serializer);
+        sse_encode_opt_box_autoadd_f_64(durationSecs, serializer);
+        sse_encode_i_32(point, serializer);
+        sse_encode_u_32(iteration, serializer);
+      case InstructionProgressDetail_FrameAccepted():
         sse_encode_i_32(13, serializer);
-      case InstructionProgressDetail_Scheduler():
+      case InstructionProgressDetail_FrameRejected():
         sse_encode_i_32(14, serializer);
-      case InstructionProgressDetail_IntegrationBudget():
+      case InstructionProgressDetail_Scheduler():
         sse_encode_i_32(15, serializer);
-      case InstructionProgressDetail_PluginNode():
+      case InstructionProgressDetail_IntegrationBudget():
         sse_encode_i_32(16, serializer);
-      case InstructionProgressDetail_PhotometryFrame():
+      case InstructionProgressDetail_PluginNode():
         sse_encode_i_32(17, serializer);
-      case InstructionProgressDetail_PhotometryCadenceBroken():
+      case InstructionProgressDetail_PhotometryFrame():
         sse_encode_i_32(18, serializer);
-      case InstructionProgressDetail_PhotometrySummary():
+      case InstructionProgressDetail_PhotometryCadenceBroken():
         sse_encode_i_32(19, serializer);
+      case InstructionProgressDetail_PhotometrySummary():
+        sse_encode_i_32(20, serializer);
     }
   }
 
@@ -25888,12 +26329,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(error, serializer);
       case SequencerEvent_NodeStarted(
         nodeId: final nodeId,
+        nodeName: final nodeName,
         nodeType: final nodeType,
         frameType: final frameType,
       ):
         sse_encode_i_32(8, serializer);
         sse_encode_String(nodeId, serializer);
-        sse_encode_String(nodeType, serializer);
+        sse_encode_String(nodeName, serializer);
+        sse_encode_opt_String(nodeType, serializer);
         sse_encode_opt_String(frameType, serializer);
       case SequencerEvent_NodeCompleted(
         nodeId: final nodeId,

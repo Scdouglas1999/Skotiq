@@ -113,10 +113,11 @@ pub fn api_darkroom_render_export(
 /// `args_json` is a [`DarkroomRegistryArgs`]. With no `masterPath` the reply is
 /// the operation catalog alone: every registered `(id, version)` with its
 /// stage and the type, range and default of each parameter. With a `masterPath`
-/// the reply also carries a first-draft recipe and the measurements behind it —
-/// the auto crop rectangle, the auto stretch parameters, and the documented
-/// defaults for the operations that need no measurement — so the autopilot and
-/// the editor build a draft from the operations' own numbers.
+/// the reply also carries a first-draft recipe, the order a draft writes its
+/// operations in (`stepOrder`), and the measurements behind it — the auto crop
+/// rectangle, the auto stretch parameters, and the documented defaults for the
+/// operations that need no measurement — so the autopilot and the editor build
+/// a draft from the operations' own numbers.
 pub fn api_darkroom_registry(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::darkroom::entrypoints::darkroom_registry(args_json)
         .map_err(SkotiqError::from)

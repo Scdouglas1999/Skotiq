@@ -1,12 +1,11 @@
 //! The flat-exposure search: where the first test exposure goes and where
 //! each measured ADU sends the next one.
 //!
-//! The same search as the flat-wizard screen's
-//! (`FlatWizardService.calculateNextExposure` in skotiq_core); both sides are
-//! held to `test_fixtures/flat_exposure_search.json`.
+//! Held to `test_fixtures/flat_exposure_search.json`; the bridge exposes it
+//! to the flat-wizard screen (`api::imaging::flat_search`).
 
 /// The first test exposure: the geometric middle of the range.
-pub(crate) fn first_exposure(min: f64, max: f64) -> f64 {
+pub fn first_exposure(min: f64, max: f64) -> f64 {
     (min * max).sqrt().clamp(min, max)
 }
 
@@ -16,7 +15,7 @@ pub(crate) fn first_exposure(min: f64, max: f64) -> f64 {
 /// ratio past 2 or under 1/2 is damped by 30%, so a noisy or saturated frame
 /// cannot throw the search across the range. A frame with no signal goes to
 /// the middle of the range.
-pub(crate) fn next_exposure(current: f64, adu: f64, target: f64, min: f64, max: f64) -> f64 {
+pub fn next_exposure(current: f64, adu: f64, target: f64, min: f64, max: f64) -> f64 {
     if adu <= 0.0 {
         return (min + max) / 2.0;
     }
@@ -32,7 +31,7 @@ pub(crate) fn next_exposure(current: f64, adu: f64, target: f64, min: f64, max: 
 /// Whether the next exposure is the current one: the search is at a limit
 /// of the range. At millisecond exposures a sub-millisecond step is still a
 /// change.
-pub(crate) fn cannot_change(current: f64, next: f64) -> bool {
+pub fn cannot_change(current: f64, next: f64) -> bool {
     (next - current).abs() <= f64::max(1e-9, current * 1e-6)
 }
 

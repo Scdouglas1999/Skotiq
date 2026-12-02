@@ -1961,6 +1961,48 @@ async fn the_status_gives_the_mean_of_the_recent_frame_offsets() {
     assert!((distance - 0.5).abs() < 1e-9, "{distance}");
 }
 
+#[tokio::test]
+async fn looping_without_frames_says_so_in_its_state() {
+    let _serial = test_serial().lock().await;
+    state().write().await.last_status.state = GuiderActivity::Looping;
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let take = {
+        let stop = stop.clone();
+        let seen = seen.clone();
+        move || {
+            let attempt = attempts.fetch_add(1, Ordering::SeqCst);
+            let stop = stop.clone();
+            let seen = seen.clone();
+            async move {
+                let now = state().read().await.last_status.state.clone();
+                seen.lock().unwrap().push(now);
+                match attempt {
+                    0 => Err(SkotiqError::operation_failed("camera unplugged".into())),
+                    1 => Ok(()),
+                    _ => {
+                        stop.store(true, Ordering::SeqCst);
+                        Ok(())
+                    }
+                }
+            }
+        }
+    };
+
+    loop_frames(take, &stop, Duration::ZERO).await;
+
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [
+            GuiderActivity::Looping,
+            GuiderActivity::LoopingCameraLost,
+            GuiderActivity::Looping,
+        ]
+    );
+    state().write().await.last_status.state = GuiderActivity::Stopped;
+}
+
 /// Looping that loses its camera says so once, keeps trying, and says so
 /// again once its frames are back, rather than retrying in silence.
 #[tokio::test]

@@ -88,6 +88,7 @@ String guiderActivityWord(bridge.GuiderActivity activity) => switch (activity) {
   bridge.GuiderActivity_Calibrating() => 'Calibrating',
   bridge.GuiderActivity_Guiding() => 'Guiding',
   bridge.GuiderActivity_Looping() => 'Looping',
+  bridge.GuiderActivity_LoopingCameraLost() => 'LoopingCameraLost',
   bridge.GuiderActivity_Paused() => 'Paused',
   bridge.GuiderActivity_Settling() => 'Settling',
   bridge.GuiderActivity_LostLock() => 'LostLock',

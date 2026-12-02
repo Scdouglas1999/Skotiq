@@ -5634,7 +5634,7 @@
     const hfr = wireNumber(session.avgHfr);
     setText('ops-analytics-hfr', hfr != null ? hfr.toFixed(2) : '--');
     const rms = wireNumber(session.avgGuidingRms);
-    setText('ops-analytics-rms', rms != null ? rms.toFixed(2) + '"' : '--');
+    setText('ops-analytics-rms', rms != null ? rms.toFixed(2) + ' px' : '--');
 
     // Transparency values: prefer the `mag_zero_point` field as the magnitude
     // proxy for transparency trend. The science DAO stores per-sample rows,

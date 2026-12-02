@@ -62,6 +62,11 @@ sealed class GuiderActivity with _$GuiderActivity {
   const factory GuiderActivity.calibrating() = GuiderActivity_Calibrating;
   const factory GuiderActivity.guiding() = GuiderActivity_Guiding;
   const factory GuiderActivity.looping() = GuiderActivity_Looping;
+
+  /// Looping without frames: the built-in guider's camera stopped giving
+  /// them, and looping keeps trying until they are back.
+  const factory GuiderActivity.loopingCameraLost() =
+      GuiderActivity_LoopingCameraLost;
   const factory GuiderActivity.paused() = GuiderActivity_Paused;
   const factory GuiderActivity.settling() = GuiderActivity_Settling;
   const factory GuiderActivity.lostLock() = GuiderActivity_LostLock;

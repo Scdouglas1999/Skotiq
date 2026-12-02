@@ -3,7 +3,7 @@
 use super::*;
 use crate::polar_align::{PolarAlignReport, PolarAlignStatus, PolarAlignmentImageData};
 
-/// A run's status lines and previews handed to the node's callbacks.
+/// A run's statuses and previews handed to the node's callbacks.
 struct CallbackReport<S, I> {
     status: S,
     image: I,
@@ -11,11 +11,11 @@ struct CallbackReport<S, I> {
 
 impl<S, I> PolarAlignReport for CallbackReport<S, I>
 where
-    S: Fn(String, Option<f64>) + Send + Sync,
+    S: Fn(&PolarAlignStatus) + Send + Sync,
     I: Fn(PolarAlignmentImageData) + Send + Sync,
 {
     fn status(&self, status: PolarAlignStatus) {
-        (self.status)(status.text, None);
+        (self.status)(&status);
     }
 
     fn image(&self, image: PolarAlignmentImageData) {
@@ -28,7 +28,7 @@ where
 pub async fn execute_polar_alignment(
     config: &PolarAlignConfig,
     ctx: &InstructionContext,
-    status_callback: impl Fn(String, Option<f64>) + Send + Sync,
+    status_callback: impl Fn(&PolarAlignStatus) + Send + Sync,
     image_callback: impl Fn(PolarAlignmentImageData) + Send + Sync,
 ) -> InstructionResult {
     let report = CallbackReport {

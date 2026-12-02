@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignActivity;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -11,10 +12,18 @@ import '../polar_alignment_activity.dart';
 ///
 /// The timer ticks here, from the times the run stated, so it keeps counting
 /// between status events and survives the layout rebuilding the line.
+///
+/// While the operator turns the mount by hand the line offers [onRotationDone],
+/// so the run measures the next point as soon as the mount is turned.
 class PolarRunActivityLine extends StatefulWidget {
   final PolarAlignmentState state;
+  final VoidCallback? onRotationDone;
 
-  const PolarRunActivityLine({super.key, required this.state});
+  const PolarRunActivityLine({
+    super.key,
+    required this.state,
+    this.onRotationDone,
+  });
 
   @override
   State<PolarRunActivityLine> createState() => _PolarRunActivityLineState();
@@ -44,6 +53,10 @@ class _PolarRunActivityLineState extends State<PolarRunActivityLine> {
     final tone = view.failed ? colors.warning : colors.textPrimary;
     final detail = view.detail;
     final timer = view.timer;
+    final onRotationDone = widget.onRotationDone;
+    final turningByHand =
+        widget.state.activity == PolarAlignActivity.rotatingByHand &&
+            onRotationDone != null;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -103,6 +116,16 @@ class _PolarRunActivityLineState extends State<PolarRunActivityLine> {
             ],
           ),
         ),
+        if (turningByHand) ...[
+          const SizedBox(width: SkotiqTokens.spaceSm),
+          SkotiqButton(
+            key: const Key('polar-rotation-done'),
+            label: 'Turned',
+            icon: SkotiqIcons.check,
+            size: ButtonSize.small,
+            onPressed: onRotationDone,
+          ),
+        ],
       ],
     );
   }

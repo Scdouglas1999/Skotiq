@@ -6,6 +6,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' show ErrorKind, SkotiqError;
 import 'package:skotiq_core/services.dart';
 
 import '../harness/reply_fixture.dart';
@@ -219,11 +220,33 @@ void main() {
   test('a cancelled post-session run reads as a cancellation', () {
     final payload = replyFixtureObject('post_session_cancelled');
     final outcome = DarkroomCancelledOutcome.tryDecode(
-      'post-session failed: ${jsonEncode(payload)}',
+      SkotiqError(
+        kind: ErrorKind.cancelled,
+        message: jsonEncode(payload),
+        retryable: false,
+      ),
     )!;
     expect(outcome.id, payload['runId']);
     expect(outcome.phase, payload['stage']);
     expect(outcome.payload, payload);
+  });
+
+  test('a failure that quotes a cancellation is not one', () {
+    final text = jsonEncode(replyFixtureObject('post_session_cancelled'));
+    expect(
+      DarkroomCancelledOutcome.tryDecode('post-session failed: $text'),
+      isNull,
+    );
+    expect(
+      DarkroomCancelledOutcome.tryDecode(
+        SkotiqError(
+          kind: ErrorKind.operationFailed,
+          message: text,
+          retryable: false,
+        ),
+      ),
+      isNull,
+    );
   });
 
   test('a registration preview reads back to the native reply', () {

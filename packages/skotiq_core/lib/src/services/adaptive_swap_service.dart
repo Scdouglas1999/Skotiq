@@ -78,13 +78,26 @@ class AdaptiveSwapInputs {
 class AdaptiveSwapInputComposer {
   const AdaptiveSwapInputComposer._();
 
+  /// A transparency measured longer ago than this says nothing about the sky
+  /// now, so it is not passed on.
+  static const transparencyMaxAge = Duration(minutes: 30);
+
+  /// [transparencyMeasuredAt] is when [transparencyPercent] was measured; a
+  /// measurement older than [transparencyMaxAge] at [now] is dropped.
   static AdaptiveSwapInputs fromTelemetry({
     double? transparencyPercent,
+    DateTime? transparencyMeasuredAt,
+    DateTime? now,
     Iterable<double?> recentHfr = const [],
     double? hardwareCloudCoverPercent,
     double? apiCloudCoverPercent,
     double? windKph,
   }) {
+    if (transparencyMeasuredAt != null &&
+        (now ?? DateTime.now()).difference(transparencyMeasuredAt) >
+            transparencyMaxAge) {
+      transparencyPercent = null;
+    }
     final hfrValues = recentHfr
         .whereType<double>()
         .where((value) => value.isFinite && value > 0)
@@ -247,7 +260,8 @@ class AdaptiveSwapDriver {
 
   /// Compose + push. Returns the score that was sent (or `null` when
   /// no axis had data — backend receives `null` in that case so it can
-  /// distinguish "no data" from "stale data").
+  /// distinguish "no data" from "stale data"). The measured transparency
+  /// goes to the run's transparency trigger as it is, `null` when none.
   Future<ConditionsScore?> tick(
     AdaptiveSwapInputs inputs, {
     DateTime? now,
@@ -255,6 +269,7 @@ class AdaptiveSwapDriver {
     final score = composer.compose(inputs, now: now);
     lastPushed = score;
     await backend.sequencerUpdateConditionsScore(score);
+    await backend.sequencerUpdateTransparency(inputs.transparencyFraction);
     return score;
   }
 }

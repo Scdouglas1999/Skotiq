@@ -225,6 +225,7 @@ const SKOTIQ_ROUTES = Object.freeze({
   "SessionApi.startPolarAlignment": ["POST", "/api/polar-alignment/start"],
   "SessionApi.startAllSkyPolarAlignment": ["POST", "/api/polar-alignment/all-sky/start"],
   "SessionApi.stopPolarAlignment": ["POST", "/api/polar-alignment/stop"],
+  "SessionApi.polarAlignmentRotationDone": ["POST", "/api/polar-alignment/rotation-done"],
   "SessionApi.getSessionImages": ["GET", "/api/sessions/<sessionId>/images"],
   "SessionApi.getAllImages": ["GET", "/api/images"],
   "SessionApi.getRecentImages": ["GET", "/api/images/recent"],

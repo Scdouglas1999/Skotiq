@@ -204,13 +204,11 @@ List<_Input> _inputs() => [
       progressPercent: 0,
       detail: 'Meridian flip',
       report: bridge.InstructionProgressDetail.meridianFlip(
-        eventJson: jsonEncode({
-          'StepStarted': {
-            'step': 'SlewingToTarget',
-            'step_index': 3,
-            'total_steps': 9,
-          },
-        }),
+        report: bridge.FlipReport.stepStarted(
+          step: 'SlewingToTarget',
+          stepIndex: 3,
+          totalSteps: 9,
+        ),
       ),
     ),
     EventSeverity.info,

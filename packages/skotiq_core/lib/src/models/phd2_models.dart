@@ -34,7 +34,7 @@ Phd2State? phd2StateFromGuiderWord(String? word) => switch (word) {
   'Guiding' => Phd2State.guiding,
   'LostLock' => Phd2State.lostLock,
   'Paused' => Phd2State.paused,
-  'Looping' => Phd2State.looping,
+  'Looping' || 'LoopingCameraLost' => Phd2State.looping,
   'Settling' => Phd2State.settling,
   _ => null,
 };

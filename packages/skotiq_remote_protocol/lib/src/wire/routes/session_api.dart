@@ -22,6 +22,13 @@ enum SessionApi implements ApiEndpoint {
       sessionOwner: true,
     ),
   ),
+  polarAlignmentRotationDone(
+    ApiRoute.post(
+      '/api/polar-alignment/rotation-done',
+      resource: ApiResource.system,
+      sessionOwner: true,
+    ),
+  ),
   getSessionImages(
     ApiRoute.get(
       '/api/sessions/<sessionId>/images',

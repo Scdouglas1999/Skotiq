@@ -12,6 +12,822 @@ part of 'sequencer.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$FlipReport {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'FlipReport()';
+}
+
+
+}
+
+/// @nodoc
+class $FlipReportCopyWith<$Res>  {
+$FlipReportCopyWith(FlipReport _, $Res Function(FlipReport) __);
+}
+
+
+/// Adds pattern-matching-related methods to [FlipReport].
+extension FlipReportPatterns on FlipReport {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( FlipReport_Starting value)?  starting,TResult Function( FlipReport_StepStarted value)?  stepStarted,TResult Function( FlipReport_StepCompleted value)?  stepCompleted,TResult Function( FlipReport_StepFailed value)?  stepFailed,TResult Function( FlipReport_Progress value)?  progress,TResult Function( FlipReport_RetryScheduled value)?  retryScheduled,TResult Function( FlipReport_Completed value)?  completed,TResult Function( FlipReport_Failed value)?  failed,TResult Function( FlipReport_Aborted value)?  aborted,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case FlipReport_Starting() when starting != null:
+return starting(_that);case FlipReport_StepStarted() when stepStarted != null:
+return stepStarted(_that);case FlipReport_StepCompleted() when stepCompleted != null:
+return stepCompleted(_that);case FlipReport_StepFailed() when stepFailed != null:
+return stepFailed(_that);case FlipReport_Progress() when progress != null:
+return progress(_that);case FlipReport_RetryScheduled() when retryScheduled != null:
+return retryScheduled(_that);case FlipReport_Completed() when completed != null:
+return completed(_that);case FlipReport_Failed() when failed != null:
+return failed(_that);case FlipReport_Aborted() when aborted != null:
+return aborted(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( FlipReport_Starting value)  starting,required TResult Function( FlipReport_StepStarted value)  stepStarted,required TResult Function( FlipReport_StepCompleted value)  stepCompleted,required TResult Function( FlipReport_StepFailed value)  stepFailed,required TResult Function( FlipReport_Progress value)  progress,required TResult Function( FlipReport_RetryScheduled value)  retryScheduled,required TResult Function( FlipReport_Completed value)  completed,required TResult Function( FlipReport_Failed value)  failed,required TResult Function( FlipReport_Aborted value)  aborted,}){
+final _that = this;
+switch (_that) {
+case FlipReport_Starting():
+return starting(_that);case FlipReport_StepStarted():
+return stepStarted(_that);case FlipReport_StepCompleted():
+return stepCompleted(_that);case FlipReport_StepFailed():
+return stepFailed(_that);case FlipReport_Progress():
+return progress(_that);case FlipReport_RetryScheduled():
+return retryScheduled(_that);case FlipReport_Completed():
+return completed(_that);case FlipReport_Failed():
+return failed(_that);case FlipReport_Aborted():
+return aborted(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( FlipReport_Starting value)?  starting,TResult? Function( FlipReport_StepStarted value)?  stepStarted,TResult? Function( FlipReport_StepCompleted value)?  stepCompleted,TResult? Function( FlipReport_StepFailed value)?  stepFailed,TResult? Function( FlipReport_Progress value)?  progress,TResult? Function( FlipReport_RetryScheduled value)?  retryScheduled,TResult? Function( FlipReport_Completed value)?  completed,TResult? Function( FlipReport_Failed value)?  failed,TResult? Function( FlipReport_Aborted value)?  aborted,}){
+final _that = this;
+switch (_that) {
+case FlipReport_Starting() when starting != null:
+return starting(_that);case FlipReport_StepStarted() when stepStarted != null:
+return stepStarted(_that);case FlipReport_StepCompleted() when stepCompleted != null:
+return stepCompleted(_that);case FlipReport_StepFailed() when stepFailed != null:
+return stepFailed(_that);case FlipReport_Progress() when progress != null:
+return progress(_that);case FlipReport_RetryScheduled() when retryScheduled != null:
+return retryScheduled(_that);case FlipReport_Completed() when completed != null:
+return completed(_that);case FlipReport_Failed() when failed != null:
+return failed(_that);case FlipReport_Aborted() when aborted != null:
+return aborted(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String targetName,  PierSide fromPierSide,  double hourAngle)?  starting,TResult Function( String step,  int stepIndex,  int totalSteps)?  stepStarted,TResult Function( String step,  double? durationSecs)?  stepCompleted,TResult Function( String step,  String error)?  stepFailed,TResult Function( int percent)?  progress,TResult Function( int attempt,  int maxAttempts,  double delaySecs)?  retryScheduled,TResult Function( PierSide newPierSide,  double durationSecs)?  completed,TResult Function( String error,  String actionTaken)?  failed,TResult Function( String reason)?  aborted,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case FlipReport_Starting() when starting != null:
+return starting(_that.targetName,_that.fromPierSide,_that.hourAngle);case FlipReport_StepStarted() when stepStarted != null:
+return stepStarted(_that.step,_that.stepIndex,_that.totalSteps);case FlipReport_StepCompleted() when stepCompleted != null:
+return stepCompleted(_that.step,_that.durationSecs);case FlipReport_StepFailed() when stepFailed != null:
+return stepFailed(_that.step,_that.error);case FlipReport_Progress() when progress != null:
+return progress(_that.percent);case FlipReport_RetryScheduled() when retryScheduled != null:
+return retryScheduled(_that.attempt,_that.maxAttempts,_that.delaySecs);case FlipReport_Completed() when completed != null:
+return completed(_that.newPierSide,_that.durationSecs);case FlipReport_Failed() when failed != null:
+return failed(_that.error,_that.actionTaken);case FlipReport_Aborted() when aborted != null:
+return aborted(_that.reason);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String targetName,  PierSide fromPierSide,  double hourAngle)  starting,required TResult Function( String step,  int stepIndex,  int totalSteps)  stepStarted,required TResult Function( String step,  double? durationSecs)  stepCompleted,required TResult Function( String step,  String error)  stepFailed,required TResult Function( int percent)  progress,required TResult Function( int attempt,  int maxAttempts,  double delaySecs)  retryScheduled,required TResult Function( PierSide newPierSide,  double durationSecs)  completed,required TResult Function( String error,  String actionTaken)  failed,required TResult Function( String reason)  aborted,}) {final _that = this;
+switch (_that) {
+case FlipReport_Starting():
+return starting(_that.targetName,_that.fromPierSide,_that.hourAngle);case FlipReport_StepStarted():
+return stepStarted(_that.step,_that.stepIndex,_that.totalSteps);case FlipReport_StepCompleted():
+return stepCompleted(_that.step,_that.durationSecs);case FlipReport_StepFailed():
+return stepFailed(_that.step,_that.error);case FlipReport_Progress():
+return progress(_that.percent);case FlipReport_RetryScheduled():
+return retryScheduled(_that.attempt,_that.maxAttempts,_that.delaySecs);case FlipReport_Completed():
+return completed(_that.newPierSide,_that.durationSecs);case FlipReport_Failed():
+return failed(_that.error,_that.actionTaken);case FlipReport_Aborted():
+return aborted(_that.reason);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String targetName,  PierSide fromPierSide,  double hourAngle)?  starting,TResult? Function( String step,  int stepIndex,  int totalSteps)?  stepStarted,TResult? Function( String step,  double? durationSecs)?  stepCompleted,TResult? Function( String step,  String error)?  stepFailed,TResult? Function( int percent)?  progress,TResult? Function( int attempt,  int maxAttempts,  double delaySecs)?  retryScheduled,TResult? Function( PierSide newPierSide,  double durationSecs)?  completed,TResult? Function( String error,  String actionTaken)?  failed,TResult? Function( String reason)?  aborted,}) {final _that = this;
+switch (_that) {
+case FlipReport_Starting() when starting != null:
+return starting(_that.targetName,_that.fromPierSide,_that.hourAngle);case FlipReport_StepStarted() when stepStarted != null:
+return stepStarted(_that.step,_that.stepIndex,_that.totalSteps);case FlipReport_StepCompleted() when stepCompleted != null:
+return stepCompleted(_that.step,_that.durationSecs);case FlipReport_StepFailed() when stepFailed != null:
+return stepFailed(_that.step,_that.error);case FlipReport_Progress() when progress != null:
+return progress(_that.percent);case FlipReport_RetryScheduled() when retryScheduled != null:
+return retryScheduled(_that.attempt,_that.maxAttempts,_that.delaySecs);case FlipReport_Completed() when completed != null:
+return completed(_that.newPierSide,_that.durationSecs);case FlipReport_Failed() when failed != null:
+return failed(_that.error,_that.actionTaken);case FlipReport_Aborted() when aborted != null:
+return aborted(_that.reason);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class FlipReport_Starting extends FlipReport {
+  const FlipReport_Starting({required this.targetName, required this.fromPierSide, required this.hourAngle}): super._();
+  
+
+ final  String targetName;
+ final  PierSide fromPierSide;
+ final  double hourAngle;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_StartingCopyWith<FlipReport_Starting> get copyWith => _$FlipReport_StartingCopyWithImpl<FlipReport_Starting>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_Starting&&(identical(other.targetName, targetName) || other.targetName == targetName)&&(identical(other.fromPierSide, fromPierSide) || other.fromPierSide == fromPierSide)&&(identical(other.hourAngle, hourAngle) || other.hourAngle == hourAngle));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,targetName,fromPierSide,hourAngle);
+
+@override
+String toString() {
+  return 'FlipReport.starting(targetName: $targetName, fromPierSide: $fromPierSide, hourAngle: $hourAngle)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_StartingCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_StartingCopyWith(FlipReport_Starting value, $Res Function(FlipReport_Starting) _then) = _$FlipReport_StartingCopyWithImpl;
+@useResult
+$Res call({
+ String targetName, PierSide fromPierSide, double hourAngle
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_StartingCopyWithImpl<$Res>
+    implements $FlipReport_StartingCopyWith<$Res> {
+  _$FlipReport_StartingCopyWithImpl(this._self, this._then);
+
+  final FlipReport_Starting _self;
+  final $Res Function(FlipReport_Starting) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? targetName = null,Object? fromPierSide = null,Object? hourAngle = null,}) {
+  return _then(FlipReport_Starting(
+targetName: null == targetName ? _self.targetName : targetName // ignore: cast_nullable_to_non_nullable
+as String,fromPierSide: null == fromPierSide ? _self.fromPierSide : fromPierSide // ignore: cast_nullable_to_non_nullable
+as PierSide,hourAngle: null == hourAngle ? _self.hourAngle : hourAngle // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_StepStarted extends FlipReport {
+  const FlipReport_StepStarted({required this.step, required this.stepIndex, required this.totalSteps}): super._();
+  
+
+ final  String step;
+ final  int stepIndex;
+ final  int totalSteps;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_StepStartedCopyWith<FlipReport_StepStarted> get copyWith => _$FlipReport_StepStartedCopyWithImpl<FlipReport_StepStarted>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_StepStarted&&(identical(other.step, step) || other.step == step)&&(identical(other.stepIndex, stepIndex) || other.stepIndex == stepIndex)&&(identical(other.totalSteps, totalSteps) || other.totalSteps == totalSteps));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,step,stepIndex,totalSteps);
+
+@override
+String toString() {
+  return 'FlipReport.stepStarted(step: $step, stepIndex: $stepIndex, totalSteps: $totalSteps)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_StepStartedCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_StepStartedCopyWith(FlipReport_StepStarted value, $Res Function(FlipReport_StepStarted) _then) = _$FlipReport_StepStartedCopyWithImpl;
+@useResult
+$Res call({
+ String step, int stepIndex, int totalSteps
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_StepStartedCopyWithImpl<$Res>
+    implements $FlipReport_StepStartedCopyWith<$Res> {
+  _$FlipReport_StepStartedCopyWithImpl(this._self, this._then);
+
+  final FlipReport_StepStarted _self;
+  final $Res Function(FlipReport_StepStarted) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? step = null,Object? stepIndex = null,Object? totalSteps = null,}) {
+  return _then(FlipReport_StepStarted(
+step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
+as String,stepIndex: null == stepIndex ? _self.stepIndex : stepIndex // ignore: cast_nullable_to_non_nullable
+as int,totalSteps: null == totalSteps ? _self.totalSteps : totalSteps // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_StepCompleted extends FlipReport {
+  const FlipReport_StepCompleted({required this.step, this.durationSecs}): super._();
+  
+
+ final  String step;
+ final  double? durationSecs;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_StepCompletedCopyWith<FlipReport_StepCompleted> get copyWith => _$FlipReport_StepCompletedCopyWithImpl<FlipReport_StepCompleted>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_StepCompleted&&(identical(other.step, step) || other.step == step)&&(identical(other.durationSecs, durationSecs) || other.durationSecs == durationSecs));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,step,durationSecs);
+
+@override
+String toString() {
+  return 'FlipReport.stepCompleted(step: $step, durationSecs: $durationSecs)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_StepCompletedCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_StepCompletedCopyWith(FlipReport_StepCompleted value, $Res Function(FlipReport_StepCompleted) _then) = _$FlipReport_StepCompletedCopyWithImpl;
+@useResult
+$Res call({
+ String step, double? durationSecs
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_StepCompletedCopyWithImpl<$Res>
+    implements $FlipReport_StepCompletedCopyWith<$Res> {
+  _$FlipReport_StepCompletedCopyWithImpl(this._self, this._then);
+
+  final FlipReport_StepCompleted _self;
+  final $Res Function(FlipReport_StepCompleted) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? step = null,Object? durationSecs = freezed,}) {
+  return _then(FlipReport_StepCompleted(
+step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
+as String,durationSecs: freezed == durationSecs ? _self.durationSecs : durationSecs // ignore: cast_nullable_to_non_nullable
+as double?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_StepFailed extends FlipReport {
+  const FlipReport_StepFailed({required this.step, required this.error}): super._();
+  
+
+ final  String step;
+ final  String error;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_StepFailedCopyWith<FlipReport_StepFailed> get copyWith => _$FlipReport_StepFailedCopyWithImpl<FlipReport_StepFailed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_StepFailed&&(identical(other.step, step) || other.step == step)&&(identical(other.error, error) || other.error == error));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,step,error);
+
+@override
+String toString() {
+  return 'FlipReport.stepFailed(step: $step, error: $error)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_StepFailedCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_StepFailedCopyWith(FlipReport_StepFailed value, $Res Function(FlipReport_StepFailed) _then) = _$FlipReport_StepFailedCopyWithImpl;
+@useResult
+$Res call({
+ String step, String error
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_StepFailedCopyWithImpl<$Res>
+    implements $FlipReport_StepFailedCopyWith<$Res> {
+  _$FlipReport_StepFailedCopyWithImpl(this._self, this._then);
+
+  final FlipReport_StepFailed _self;
+  final $Res Function(FlipReport_StepFailed) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? step = null,Object? error = null,}) {
+  return _then(FlipReport_StepFailed(
+step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
+as String,error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_Progress extends FlipReport {
+  const FlipReport_Progress({required this.percent}): super._();
+  
+
+ final  int percent;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_ProgressCopyWith<FlipReport_Progress> get copyWith => _$FlipReport_ProgressCopyWithImpl<FlipReport_Progress>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_Progress&&(identical(other.percent, percent) || other.percent == percent));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,percent);
+
+@override
+String toString() {
+  return 'FlipReport.progress(percent: $percent)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_ProgressCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_ProgressCopyWith(FlipReport_Progress value, $Res Function(FlipReport_Progress) _then) = _$FlipReport_ProgressCopyWithImpl;
+@useResult
+$Res call({
+ int percent
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_ProgressCopyWithImpl<$Res>
+    implements $FlipReport_ProgressCopyWith<$Res> {
+  _$FlipReport_ProgressCopyWithImpl(this._self, this._then);
+
+  final FlipReport_Progress _self;
+  final $Res Function(FlipReport_Progress) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? percent = null,}) {
+  return _then(FlipReport_Progress(
+percent: null == percent ? _self.percent : percent // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_RetryScheduled extends FlipReport {
+  const FlipReport_RetryScheduled({required this.attempt, required this.maxAttempts, required this.delaySecs}): super._();
+  
+
+ final  int attempt;
+ final  int maxAttempts;
+ final  double delaySecs;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_RetryScheduledCopyWith<FlipReport_RetryScheduled> get copyWith => _$FlipReport_RetryScheduledCopyWithImpl<FlipReport_RetryScheduled>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_RetryScheduled&&(identical(other.attempt, attempt) || other.attempt == attempt)&&(identical(other.maxAttempts, maxAttempts) || other.maxAttempts == maxAttempts)&&(identical(other.delaySecs, delaySecs) || other.delaySecs == delaySecs));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,attempt,maxAttempts,delaySecs);
+
+@override
+String toString() {
+  return 'FlipReport.retryScheduled(attempt: $attempt, maxAttempts: $maxAttempts, delaySecs: $delaySecs)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_RetryScheduledCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_RetryScheduledCopyWith(FlipReport_RetryScheduled value, $Res Function(FlipReport_RetryScheduled) _then) = _$FlipReport_RetryScheduledCopyWithImpl;
+@useResult
+$Res call({
+ int attempt, int maxAttempts, double delaySecs
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_RetryScheduledCopyWithImpl<$Res>
+    implements $FlipReport_RetryScheduledCopyWith<$Res> {
+  _$FlipReport_RetryScheduledCopyWithImpl(this._self, this._then);
+
+  final FlipReport_RetryScheduled _self;
+  final $Res Function(FlipReport_RetryScheduled) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? attempt = null,Object? maxAttempts = null,Object? delaySecs = null,}) {
+  return _then(FlipReport_RetryScheduled(
+attempt: null == attempt ? _self.attempt : attempt // ignore: cast_nullable_to_non_nullable
+as int,maxAttempts: null == maxAttempts ? _self.maxAttempts : maxAttempts // ignore: cast_nullable_to_non_nullable
+as int,delaySecs: null == delaySecs ? _self.delaySecs : delaySecs // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_Completed extends FlipReport {
+  const FlipReport_Completed({required this.newPierSide, required this.durationSecs}): super._();
+  
+
+ final  PierSide newPierSide;
+ final  double durationSecs;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_CompletedCopyWith<FlipReport_Completed> get copyWith => _$FlipReport_CompletedCopyWithImpl<FlipReport_Completed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_Completed&&(identical(other.newPierSide, newPierSide) || other.newPierSide == newPierSide)&&(identical(other.durationSecs, durationSecs) || other.durationSecs == durationSecs));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,newPierSide,durationSecs);
+
+@override
+String toString() {
+  return 'FlipReport.completed(newPierSide: $newPierSide, durationSecs: $durationSecs)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_CompletedCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_CompletedCopyWith(FlipReport_Completed value, $Res Function(FlipReport_Completed) _then) = _$FlipReport_CompletedCopyWithImpl;
+@useResult
+$Res call({
+ PierSide newPierSide, double durationSecs
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_CompletedCopyWithImpl<$Res>
+    implements $FlipReport_CompletedCopyWith<$Res> {
+  _$FlipReport_CompletedCopyWithImpl(this._self, this._then);
+
+  final FlipReport_Completed _self;
+  final $Res Function(FlipReport_Completed) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? newPierSide = null,Object? durationSecs = null,}) {
+  return _then(FlipReport_Completed(
+newPierSide: null == newPierSide ? _self.newPierSide : newPierSide // ignore: cast_nullable_to_non_nullable
+as PierSide,durationSecs: null == durationSecs ? _self.durationSecs : durationSecs // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_Failed extends FlipReport {
+  const FlipReport_Failed({required this.error, required this.actionTaken}): super._();
+  
+
+ final  String error;
+ final  String actionTaken;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_FailedCopyWith<FlipReport_Failed> get copyWith => _$FlipReport_FailedCopyWithImpl<FlipReport_Failed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_Failed&&(identical(other.error, error) || other.error == error)&&(identical(other.actionTaken, actionTaken) || other.actionTaken == actionTaken));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,error,actionTaken);
+
+@override
+String toString() {
+  return 'FlipReport.failed(error: $error, actionTaken: $actionTaken)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_FailedCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_FailedCopyWith(FlipReport_Failed value, $Res Function(FlipReport_Failed) _then) = _$FlipReport_FailedCopyWithImpl;
+@useResult
+$Res call({
+ String error, String actionTaken
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_FailedCopyWithImpl<$Res>
+    implements $FlipReport_FailedCopyWith<$Res> {
+  _$FlipReport_FailedCopyWithImpl(this._self, this._then);
+
+  final FlipReport_Failed _self;
+  final $Res Function(FlipReport_Failed) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? error = null,Object? actionTaken = null,}) {
+  return _then(FlipReport_Failed(
+error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String,actionTaken: null == actionTaken ? _self.actionTaken : actionTaken // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class FlipReport_Aborted extends FlipReport {
+  const FlipReport_Aborted({required this.reason}): super._();
+  
+
+ final  String reason;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlipReport_AbortedCopyWith<FlipReport_Aborted> get copyWith => _$FlipReport_AbortedCopyWithImpl<FlipReport_Aborted>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlipReport_Aborted&&(identical(other.reason, reason) || other.reason == reason));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,reason);
+
+@override
+String toString() {
+  return 'FlipReport.aborted(reason: $reason)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlipReport_AbortedCopyWith<$Res> implements $FlipReportCopyWith<$Res> {
+  factory $FlipReport_AbortedCopyWith(FlipReport_Aborted value, $Res Function(FlipReport_Aborted) _then) = _$FlipReport_AbortedCopyWithImpl;
+@useResult
+$Res call({
+ String reason
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlipReport_AbortedCopyWithImpl<$Res>
+    implements $FlipReport_AbortedCopyWith<$Res> {
+  _$FlipReport_AbortedCopyWithImpl(this._self, this._then);
+
+  final FlipReport_Aborted _self;
+  final $Res Function(FlipReport_Aborted) _then;
+
+/// Create a copy of FlipReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? reason = null,}) {
+  return _then(FlipReport_Aborted(
+reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$InstructionProgressDetail {
 
 
@@ -55,7 +871,7 @@ extension InstructionProgressDetailPatterns on InstructionProgressDetail {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( InstructionProgressDetail_Generic value)?  generic,TResult Function( InstructionProgressDetail_Exposure value)?  exposure,TResult Function( InstructionProgressDetail_Filter value)?  filter,TResult Function( InstructionProgressDetail_TargetWaiting value)?  targetWaiting,TResult Function( InstructionProgressDetail_FlipHold value)?  flipHold,TResult Function( InstructionProgressDetail_Center value)?  center,TResult Function( InstructionProgressDetail_Autofocus value)?  autofocus,TResult Function( InstructionProgressDetail_Thermal value)?  thermal,TResult Function( InstructionProgressDetail_MeridianFlipRetry value)?  meridianFlipRetry,TResult Function( InstructionProgressDetail_SmartExposure value)?  smartExposure,TResult Function( InstructionProgressDetail_ExposureAdjusted value)?  exposureAdjusted,TResult Function( InstructionProgressDetail_MeridianFlip value)?  meridianFlip,TResult Function( InstructionProgressDetail_FrameAccepted value)?  frameAccepted,TResult Function( InstructionProgressDetail_FrameRejected value)?  frameRejected,TResult Function( InstructionProgressDetail_Scheduler value)?  scheduler,TResult Function( InstructionProgressDetail_IntegrationBudget value)?  integrationBudget,TResult Function( InstructionProgressDetail_PluginNode value)?  pluginNode,TResult Function( InstructionProgressDetail_PhotometryFrame value)?  photometryFrame,TResult Function( InstructionProgressDetail_PhotometryCadenceBroken value)?  photometryCadenceBroken,TResult Function( InstructionProgressDetail_PhotometrySummary value)?  photometrySummary,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( InstructionProgressDetail_Generic value)?  generic,TResult Function( InstructionProgressDetail_Exposure value)?  exposure,TResult Function( InstructionProgressDetail_Filter value)?  filter,TResult Function( InstructionProgressDetail_TargetWaiting value)?  targetWaiting,TResult Function( InstructionProgressDetail_FlipHold value)?  flipHold,TResult Function( InstructionProgressDetail_Center value)?  center,TResult Function( InstructionProgressDetail_Autofocus value)?  autofocus,TResult Function( InstructionProgressDetail_Thermal value)?  thermal,TResult Function( InstructionProgressDetail_MeridianFlipRetry value)?  meridianFlipRetry,TResult Function( InstructionProgressDetail_SmartExposure value)?  smartExposure,TResult Function( InstructionProgressDetail_ExposureAdjusted value)?  exposureAdjusted,TResult Function( InstructionProgressDetail_MeridianFlip value)?  meridianFlip,TResult Function( InstructionProgressDetail_PolarAlignment value)?  polarAlignment,TResult Function( InstructionProgressDetail_FrameAccepted value)?  frameAccepted,TResult Function( InstructionProgressDetail_FrameRejected value)?  frameRejected,TResult Function( InstructionProgressDetail_Scheduler value)?  scheduler,TResult Function( InstructionProgressDetail_IntegrationBudget value)?  integrationBudget,TResult Function( InstructionProgressDetail_PluginNode value)?  pluginNode,TResult Function( InstructionProgressDetail_PhotometryFrame value)?  photometryFrame,TResult Function( InstructionProgressDetail_PhotometryCadenceBroken value)?  photometryCadenceBroken,TResult Function( InstructionProgressDetail_PhotometrySummary value)?  photometrySummary,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case InstructionProgressDetail_Generic() when generic != null:
@@ -70,7 +886,8 @@ return thermal(_that);case InstructionProgressDetail_MeridianFlipRetry() when me
 return meridianFlipRetry(_that);case InstructionProgressDetail_SmartExposure() when smartExposure != null:
 return smartExposure(_that);case InstructionProgressDetail_ExposureAdjusted() when exposureAdjusted != null:
 return exposureAdjusted(_that);case InstructionProgressDetail_MeridianFlip() when meridianFlip != null:
-return meridianFlip(_that);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
+return meridianFlip(_that);case InstructionProgressDetail_PolarAlignment() when polarAlignment != null:
+return polarAlignment(_that);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
 return frameAccepted(_that);case InstructionProgressDetail_FrameRejected() when frameRejected != null:
 return frameRejected(_that);case InstructionProgressDetail_Scheduler() when scheduler != null:
 return scheduler(_that);case InstructionProgressDetail_IntegrationBudget() when integrationBudget != null:
@@ -96,7 +913,7 @@ return photometrySummary(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( InstructionProgressDetail_Generic value)  generic,required TResult Function( InstructionProgressDetail_Exposure value)  exposure,required TResult Function( InstructionProgressDetail_Filter value)  filter,required TResult Function( InstructionProgressDetail_TargetWaiting value)  targetWaiting,required TResult Function( InstructionProgressDetail_FlipHold value)  flipHold,required TResult Function( InstructionProgressDetail_Center value)  center,required TResult Function( InstructionProgressDetail_Autofocus value)  autofocus,required TResult Function( InstructionProgressDetail_Thermal value)  thermal,required TResult Function( InstructionProgressDetail_MeridianFlipRetry value)  meridianFlipRetry,required TResult Function( InstructionProgressDetail_SmartExposure value)  smartExposure,required TResult Function( InstructionProgressDetail_ExposureAdjusted value)  exposureAdjusted,required TResult Function( InstructionProgressDetail_MeridianFlip value)  meridianFlip,required TResult Function( InstructionProgressDetail_FrameAccepted value)  frameAccepted,required TResult Function( InstructionProgressDetail_FrameRejected value)  frameRejected,required TResult Function( InstructionProgressDetail_Scheduler value)  scheduler,required TResult Function( InstructionProgressDetail_IntegrationBudget value)  integrationBudget,required TResult Function( InstructionProgressDetail_PluginNode value)  pluginNode,required TResult Function( InstructionProgressDetail_PhotometryFrame value)  photometryFrame,required TResult Function( InstructionProgressDetail_PhotometryCadenceBroken value)  photometryCadenceBroken,required TResult Function( InstructionProgressDetail_PhotometrySummary value)  photometrySummary,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( InstructionProgressDetail_Generic value)  generic,required TResult Function( InstructionProgressDetail_Exposure value)  exposure,required TResult Function( InstructionProgressDetail_Filter value)  filter,required TResult Function( InstructionProgressDetail_TargetWaiting value)  targetWaiting,required TResult Function( InstructionProgressDetail_FlipHold value)  flipHold,required TResult Function( InstructionProgressDetail_Center value)  center,required TResult Function( InstructionProgressDetail_Autofocus value)  autofocus,required TResult Function( InstructionProgressDetail_Thermal value)  thermal,required TResult Function( InstructionProgressDetail_MeridianFlipRetry value)  meridianFlipRetry,required TResult Function( InstructionProgressDetail_SmartExposure value)  smartExposure,required TResult Function( InstructionProgressDetail_ExposureAdjusted value)  exposureAdjusted,required TResult Function( InstructionProgressDetail_MeridianFlip value)  meridianFlip,required TResult Function( InstructionProgressDetail_PolarAlignment value)  polarAlignment,required TResult Function( InstructionProgressDetail_FrameAccepted value)  frameAccepted,required TResult Function( InstructionProgressDetail_FrameRejected value)  frameRejected,required TResult Function( InstructionProgressDetail_Scheduler value)  scheduler,required TResult Function( InstructionProgressDetail_IntegrationBudget value)  integrationBudget,required TResult Function( InstructionProgressDetail_PluginNode value)  pluginNode,required TResult Function( InstructionProgressDetail_PhotometryFrame value)  photometryFrame,required TResult Function( InstructionProgressDetail_PhotometryCadenceBroken value)  photometryCadenceBroken,required TResult Function( InstructionProgressDetail_PhotometrySummary value)  photometrySummary,}){
 final _that = this;
 switch (_that) {
 case InstructionProgressDetail_Generic():
@@ -111,7 +928,8 @@ return thermal(_that);case InstructionProgressDetail_MeridianFlipRetry():
 return meridianFlipRetry(_that);case InstructionProgressDetail_SmartExposure():
 return smartExposure(_that);case InstructionProgressDetail_ExposureAdjusted():
 return exposureAdjusted(_that);case InstructionProgressDetail_MeridianFlip():
-return meridianFlip(_that);case InstructionProgressDetail_FrameAccepted():
+return meridianFlip(_that);case InstructionProgressDetail_PolarAlignment():
+return polarAlignment(_that);case InstructionProgressDetail_FrameAccepted():
 return frameAccepted(_that);case InstructionProgressDetail_FrameRejected():
 return frameRejected(_that);case InstructionProgressDetail_Scheduler():
 return scheduler(_that);case InstructionProgressDetail_IntegrationBudget():
@@ -133,7 +951,7 @@ return photometrySummary(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( InstructionProgressDetail_Generic value)?  generic,TResult? Function( InstructionProgressDetail_Exposure value)?  exposure,TResult? Function( InstructionProgressDetail_Filter value)?  filter,TResult? Function( InstructionProgressDetail_TargetWaiting value)?  targetWaiting,TResult? Function( InstructionProgressDetail_FlipHold value)?  flipHold,TResult? Function( InstructionProgressDetail_Center value)?  center,TResult? Function( InstructionProgressDetail_Autofocus value)?  autofocus,TResult? Function( InstructionProgressDetail_Thermal value)?  thermal,TResult? Function( InstructionProgressDetail_MeridianFlipRetry value)?  meridianFlipRetry,TResult? Function( InstructionProgressDetail_SmartExposure value)?  smartExposure,TResult? Function( InstructionProgressDetail_ExposureAdjusted value)?  exposureAdjusted,TResult? Function( InstructionProgressDetail_MeridianFlip value)?  meridianFlip,TResult? Function( InstructionProgressDetail_FrameAccepted value)?  frameAccepted,TResult? Function( InstructionProgressDetail_FrameRejected value)?  frameRejected,TResult? Function( InstructionProgressDetail_Scheduler value)?  scheduler,TResult? Function( InstructionProgressDetail_IntegrationBudget value)?  integrationBudget,TResult? Function( InstructionProgressDetail_PluginNode value)?  pluginNode,TResult? Function( InstructionProgressDetail_PhotometryFrame value)?  photometryFrame,TResult? Function( InstructionProgressDetail_PhotometryCadenceBroken value)?  photometryCadenceBroken,TResult? Function( InstructionProgressDetail_PhotometrySummary value)?  photometrySummary,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( InstructionProgressDetail_Generic value)?  generic,TResult? Function( InstructionProgressDetail_Exposure value)?  exposure,TResult? Function( InstructionProgressDetail_Filter value)?  filter,TResult? Function( InstructionProgressDetail_TargetWaiting value)?  targetWaiting,TResult? Function( InstructionProgressDetail_FlipHold value)?  flipHold,TResult? Function( InstructionProgressDetail_Center value)?  center,TResult? Function( InstructionProgressDetail_Autofocus value)?  autofocus,TResult? Function( InstructionProgressDetail_Thermal value)?  thermal,TResult? Function( InstructionProgressDetail_MeridianFlipRetry value)?  meridianFlipRetry,TResult? Function( InstructionProgressDetail_SmartExposure value)?  smartExposure,TResult? Function( InstructionProgressDetail_ExposureAdjusted value)?  exposureAdjusted,TResult? Function( InstructionProgressDetail_MeridianFlip value)?  meridianFlip,TResult? Function( InstructionProgressDetail_PolarAlignment value)?  polarAlignment,TResult? Function( InstructionProgressDetail_FrameAccepted value)?  frameAccepted,TResult? Function( InstructionProgressDetail_FrameRejected value)?  frameRejected,TResult? Function( InstructionProgressDetail_Scheduler value)?  scheduler,TResult? Function( InstructionProgressDetail_IntegrationBudget value)?  integrationBudget,TResult? Function( InstructionProgressDetail_PluginNode value)?  pluginNode,TResult? Function( InstructionProgressDetail_PhotometryFrame value)?  photometryFrame,TResult? Function( InstructionProgressDetail_PhotometryCadenceBroken value)?  photometryCadenceBroken,TResult? Function( InstructionProgressDetail_PhotometrySummary value)?  photometrySummary,}){
 final _that = this;
 switch (_that) {
 case InstructionProgressDetail_Generic() when generic != null:
@@ -148,7 +966,8 @@ return thermal(_that);case InstructionProgressDetail_MeridianFlipRetry() when me
 return meridianFlipRetry(_that);case InstructionProgressDetail_SmartExposure() when smartExposure != null:
 return smartExposure(_that);case InstructionProgressDetail_ExposureAdjusted() when exposureAdjusted != null:
 return exposureAdjusted(_that);case InstructionProgressDetail_MeridianFlip() when meridianFlip != null:
-return meridianFlip(_that);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
+return meridianFlip(_that);case InstructionProgressDetail_PolarAlignment() when polarAlignment != null:
+return polarAlignment(_that);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
 return frameAccepted(_that);case InstructionProgressDetail_FrameRejected() when frameRejected != null:
 return frameRejected(_that);case InstructionProgressDetail_Scheduler() when scheduler != null:
 return scheduler(_that);case InstructionProgressDetail_IntegrationBudget() when integrationBudget != null:
@@ -173,7 +992,7 @@ return photometrySummary(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  generic,TResult Function( int frame,  int total,  double durationSecs)?  exposure,TResult Function( String name,  int? position)?  filter,TResult Function( String target,  String condition,  double? altitudeDeg,  double? floorDeg)?  targetWaiting,TResult Function( double exposureSecs,  double firesInSecs,  double hourAngleHours,  double thresholdMin)?  flipHold,TResult Function( int attempt,  int maxAttempts,  double? lastSeparationArcsec,  double? solvedRaHours,  double? solvedDecDegrees)?  center,TResult Function( int step,  int totalSteps,  double? currentHfr,  int? starCount)?  autofocus,TResult Function( double? currentTempC,  double? targetTempC,  double? coolerPowerPercent)?  thermal,TResult Function( int failedAttempt,  int maxAttempts,  double retryInSecs)?  meridianFlipRetry,TResult Function( String currentFilter,  int planIndex,  int totalPlans,  int frameInPlan,  int totalFrames)?  smartExposure,TResult Function( double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult Function( String eventJson)?  meridianFlip,TResult Function()?  frameAccepted,TResult Function()?  frameRejected,TResult Function()?  scheduler,TResult Function()?  integrationBudget,TResult Function()?  pluginNode,TResult Function()?  photometryFrame,TResult Function()?  photometryCadenceBroken,TResult Function()?  photometrySummary,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  generic,TResult Function( int frame,  int total,  double durationSecs)?  exposure,TResult Function( String name,  int? position)?  filter,TResult Function( String target,  String condition,  double? altitudeDeg,  double? floorDeg)?  targetWaiting,TResult Function( double exposureSecs,  double firesInSecs,  double hourAngleHours,  double thresholdMin)?  flipHold,TResult Function( int attempt,  int maxAttempts,  double? lastSeparationArcsec,  double? solvedRaHours,  double? solvedDecDegrees)?  center,TResult Function( int step,  int totalSteps,  double? currentHfr,  int? starCount)?  autofocus,TResult Function( double? currentTempC,  double? targetTempC,  double? coolerPowerPercent)?  thermal,TResult Function( int failedAttempt,  int maxAttempts,  double retryInSecs)?  meridianFlipRetry,TResult Function( String currentFilter,  int planIndex,  int totalPlans,  int frameInPlan,  int totalFrames)?  smartExposure,TResult Function( double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult Function( FlipReport report)?  meridianFlip,TResult Function( PolarAlignActivity? activity,  PlatformInt64 sinceUnixMs,  double? durationSecs,  int point,  int iteration)?  polarAlignment,TResult Function()?  frameAccepted,TResult Function()?  frameRejected,TResult Function()?  scheduler,TResult Function()?  integrationBudget,TResult Function()?  pluginNode,TResult Function()?  photometryFrame,TResult Function()?  photometryCadenceBroken,TResult Function()?  photometrySummary,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case InstructionProgressDetail_Generic() when generic != null:
 return generic();case InstructionProgressDetail_Exposure() when exposure != null:
@@ -187,7 +1006,8 @@ return thermal(_that.currentTempC,_that.targetTempC,_that.coolerPowerPercent);ca
 return meridianFlipRetry(_that.failedAttempt,_that.maxAttempts,_that.retryInSecs);case InstructionProgressDetail_SmartExposure() when smartExposure != null:
 return smartExposure(_that.currentFilter,_that.planIndex,_that.totalPlans,_that.frameInPlan,_that.totalFrames);case InstructionProgressDetail_ExposureAdjusted() when exposureAdjusted != null:
 return exposureAdjusted(_that.adaptedSecs,_that.nominalSecs,_that.skyBrightnessMag,_that.filter,_that.reason,_that.unchanged);case InstructionProgressDetail_MeridianFlip() when meridianFlip != null:
-return meridianFlip(_that.eventJson);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
+return meridianFlip(_that.report);case InstructionProgressDetail_PolarAlignment() when polarAlignment != null:
+return polarAlignment(_that.activity,_that.sinceUnixMs,_that.durationSecs,_that.point,_that.iteration);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
 return frameAccepted();case InstructionProgressDetail_FrameRejected() when frameRejected != null:
 return frameRejected();case InstructionProgressDetail_Scheduler() when scheduler != null:
 return scheduler();case InstructionProgressDetail_IntegrationBudget() when integrationBudget != null:
@@ -213,7 +1033,7 @@ return photometrySummary();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  generic,required TResult Function( int frame,  int total,  double durationSecs)  exposure,required TResult Function( String name,  int? position)  filter,required TResult Function( String target,  String condition,  double? altitudeDeg,  double? floorDeg)  targetWaiting,required TResult Function( double exposureSecs,  double firesInSecs,  double hourAngleHours,  double thresholdMin)  flipHold,required TResult Function( int attempt,  int maxAttempts,  double? lastSeparationArcsec,  double? solvedRaHours,  double? solvedDecDegrees)  center,required TResult Function( int step,  int totalSteps,  double? currentHfr,  int? starCount)  autofocus,required TResult Function( double? currentTempC,  double? targetTempC,  double? coolerPowerPercent)  thermal,required TResult Function( int failedAttempt,  int maxAttempts,  double retryInSecs)  meridianFlipRetry,required TResult Function( String currentFilter,  int planIndex,  int totalPlans,  int frameInPlan,  int totalFrames)  smartExposure,required TResult Function( double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)  exposureAdjusted,required TResult Function( String eventJson)  meridianFlip,required TResult Function()  frameAccepted,required TResult Function()  frameRejected,required TResult Function()  scheduler,required TResult Function()  integrationBudget,required TResult Function()  pluginNode,required TResult Function()  photometryFrame,required TResult Function()  photometryCadenceBroken,required TResult Function()  photometrySummary,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  generic,required TResult Function( int frame,  int total,  double durationSecs)  exposure,required TResult Function( String name,  int? position)  filter,required TResult Function( String target,  String condition,  double? altitudeDeg,  double? floorDeg)  targetWaiting,required TResult Function( double exposureSecs,  double firesInSecs,  double hourAngleHours,  double thresholdMin)  flipHold,required TResult Function( int attempt,  int maxAttempts,  double? lastSeparationArcsec,  double? solvedRaHours,  double? solvedDecDegrees)  center,required TResult Function( int step,  int totalSteps,  double? currentHfr,  int? starCount)  autofocus,required TResult Function( double? currentTempC,  double? targetTempC,  double? coolerPowerPercent)  thermal,required TResult Function( int failedAttempt,  int maxAttempts,  double retryInSecs)  meridianFlipRetry,required TResult Function( String currentFilter,  int planIndex,  int totalPlans,  int frameInPlan,  int totalFrames)  smartExposure,required TResult Function( double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)  exposureAdjusted,required TResult Function( FlipReport report)  meridianFlip,required TResult Function( PolarAlignActivity? activity,  PlatformInt64 sinceUnixMs,  double? durationSecs,  int point,  int iteration)  polarAlignment,required TResult Function()  frameAccepted,required TResult Function()  frameRejected,required TResult Function()  scheduler,required TResult Function()  integrationBudget,required TResult Function()  pluginNode,required TResult Function()  photometryFrame,required TResult Function()  photometryCadenceBroken,required TResult Function()  photometrySummary,}) {final _that = this;
 switch (_that) {
 case InstructionProgressDetail_Generic():
 return generic();case InstructionProgressDetail_Exposure():
@@ -227,7 +1047,8 @@ return thermal(_that.currentTempC,_that.targetTempC,_that.coolerPowerPercent);ca
 return meridianFlipRetry(_that.failedAttempt,_that.maxAttempts,_that.retryInSecs);case InstructionProgressDetail_SmartExposure():
 return smartExposure(_that.currentFilter,_that.planIndex,_that.totalPlans,_that.frameInPlan,_that.totalFrames);case InstructionProgressDetail_ExposureAdjusted():
 return exposureAdjusted(_that.adaptedSecs,_that.nominalSecs,_that.skyBrightnessMag,_that.filter,_that.reason,_that.unchanged);case InstructionProgressDetail_MeridianFlip():
-return meridianFlip(_that.eventJson);case InstructionProgressDetail_FrameAccepted():
+return meridianFlip(_that.report);case InstructionProgressDetail_PolarAlignment():
+return polarAlignment(_that.activity,_that.sinceUnixMs,_that.durationSecs,_that.point,_that.iteration);case InstructionProgressDetail_FrameAccepted():
 return frameAccepted();case InstructionProgressDetail_FrameRejected():
 return frameRejected();case InstructionProgressDetail_Scheduler():
 return scheduler();case InstructionProgressDetail_IntegrationBudget():
@@ -249,7 +1070,7 @@ return photometrySummary();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  generic,TResult? Function( int frame,  int total,  double durationSecs)?  exposure,TResult? Function( String name,  int? position)?  filter,TResult? Function( String target,  String condition,  double? altitudeDeg,  double? floorDeg)?  targetWaiting,TResult? Function( double exposureSecs,  double firesInSecs,  double hourAngleHours,  double thresholdMin)?  flipHold,TResult? Function( int attempt,  int maxAttempts,  double? lastSeparationArcsec,  double? solvedRaHours,  double? solvedDecDegrees)?  center,TResult? Function( int step,  int totalSteps,  double? currentHfr,  int? starCount)?  autofocus,TResult? Function( double? currentTempC,  double? targetTempC,  double? coolerPowerPercent)?  thermal,TResult? Function( int failedAttempt,  int maxAttempts,  double retryInSecs)?  meridianFlipRetry,TResult? Function( String currentFilter,  int planIndex,  int totalPlans,  int frameInPlan,  int totalFrames)?  smartExposure,TResult? Function( double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult? Function( String eventJson)?  meridianFlip,TResult? Function()?  frameAccepted,TResult? Function()?  frameRejected,TResult? Function()?  scheduler,TResult? Function()?  integrationBudget,TResult? Function()?  pluginNode,TResult? Function()?  photometryFrame,TResult? Function()?  photometryCadenceBroken,TResult? Function()?  photometrySummary,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  generic,TResult? Function( int frame,  int total,  double durationSecs)?  exposure,TResult? Function( String name,  int? position)?  filter,TResult? Function( String target,  String condition,  double? altitudeDeg,  double? floorDeg)?  targetWaiting,TResult? Function( double exposureSecs,  double firesInSecs,  double hourAngleHours,  double thresholdMin)?  flipHold,TResult? Function( int attempt,  int maxAttempts,  double? lastSeparationArcsec,  double? solvedRaHours,  double? solvedDecDegrees)?  center,TResult? Function( int step,  int totalSteps,  double? currentHfr,  int? starCount)?  autofocus,TResult? Function( double? currentTempC,  double? targetTempC,  double? coolerPowerPercent)?  thermal,TResult? Function( int failedAttempt,  int maxAttempts,  double retryInSecs)?  meridianFlipRetry,TResult? Function( String currentFilter,  int planIndex,  int totalPlans,  int frameInPlan,  int totalFrames)?  smartExposure,TResult? Function( double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult? Function( FlipReport report)?  meridianFlip,TResult? Function( PolarAlignActivity? activity,  PlatformInt64 sinceUnixMs,  double? durationSecs,  int point,  int iteration)?  polarAlignment,TResult? Function()?  frameAccepted,TResult? Function()?  frameRejected,TResult? Function()?  scheduler,TResult? Function()?  integrationBudget,TResult? Function()?  pluginNode,TResult? Function()?  photometryFrame,TResult? Function()?  photometryCadenceBroken,TResult? Function()?  photometrySummary,}) {final _that = this;
 switch (_that) {
 case InstructionProgressDetail_Generic() when generic != null:
 return generic();case InstructionProgressDetail_Exposure() when exposure != null:
@@ -263,7 +1084,8 @@ return thermal(_that.currentTempC,_that.targetTempC,_that.coolerPowerPercent);ca
 return meridianFlipRetry(_that.failedAttempt,_that.maxAttempts,_that.retryInSecs);case InstructionProgressDetail_SmartExposure() when smartExposure != null:
 return smartExposure(_that.currentFilter,_that.planIndex,_that.totalPlans,_that.frameInPlan,_that.totalFrames);case InstructionProgressDetail_ExposureAdjusted() when exposureAdjusted != null:
 return exposureAdjusted(_that.adaptedSecs,_that.nominalSecs,_that.skyBrightnessMag,_that.filter,_that.reason,_that.unchanged);case InstructionProgressDetail_MeridianFlip() when meridianFlip != null:
-return meridianFlip(_that.eventJson);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
+return meridianFlip(_that.report);case InstructionProgressDetail_PolarAlignment() when polarAlignment != null:
+return polarAlignment(_that.activity,_that.sinceUnixMs,_that.durationSecs,_that.point,_that.iteration);case InstructionProgressDetail_FrameAccepted() when frameAccepted != null:
 return frameAccepted();case InstructionProgressDetail_FrameRejected() when frameRejected != null:
 return frameRejected();case InstructionProgressDetail_Scheduler() when scheduler != null:
 return scheduler();case InstructionProgressDetail_IntegrationBudget() when integrationBudget != null:
@@ -1035,10 +1857,10 @@ as bool,
 
 
 class InstructionProgressDetail_MeridianFlip extends InstructionProgressDetail {
-  const InstructionProgressDetail_MeridianFlip({required this.eventJson}): super._();
+  const InstructionProgressDetail_MeridianFlip({required this.report}): super._();
   
 
- final  String eventJson;
+ final  FlipReport report;
 
 /// Create a copy of InstructionProgressDetail
 /// with the given fields replaced by the non-null parameter values.
@@ -1050,16 +1872,16 @@ $InstructionProgressDetail_MeridianFlipCopyWith<InstructionProgressDetail_Meridi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstructionProgressDetail_MeridianFlip&&(identical(other.eventJson, eventJson) || other.eventJson == eventJson));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstructionProgressDetail_MeridianFlip&&(identical(other.report, report) || other.report == report));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,eventJson);
+int get hashCode => Object.hash(runtimeType,report);
 
 @override
 String toString() {
-  return 'InstructionProgressDetail.meridianFlip(eventJson: $eventJson)';
+  return 'InstructionProgressDetail.meridianFlip(report: $report)';
 }
 
 
@@ -1070,11 +1892,11 @@ abstract mixin class $InstructionProgressDetail_MeridianFlipCopyWith<$Res> imple
   factory $InstructionProgressDetail_MeridianFlipCopyWith(InstructionProgressDetail_MeridianFlip value, $Res Function(InstructionProgressDetail_MeridianFlip) _then) = _$InstructionProgressDetail_MeridianFlipCopyWithImpl;
 @useResult
 $Res call({
- String eventJson
+ FlipReport report
 });
 
 
-
+$FlipReportCopyWith<$Res> get report;
 
 }
 /// @nodoc
@@ -1087,10 +1909,96 @@ class _$InstructionProgressDetail_MeridianFlipCopyWithImpl<$Res>
 
 /// Create a copy of InstructionProgressDetail
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? eventJson = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? report = null,}) {
   return _then(InstructionProgressDetail_MeridianFlip(
-eventJson: null == eventJson ? _self.eventJson : eventJson // ignore: cast_nullable_to_non_nullable
-as String,
+report: null == report ? _self.report : report // ignore: cast_nullable_to_non_nullable
+as FlipReport,
+  ));
+}
+
+/// Create a copy of InstructionProgressDetail
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$FlipReportCopyWith<$Res> get report {
+  
+  return $FlipReportCopyWith<$Res>(_self.report, (value) {
+    return _then(_self.copyWith(report: value));
+  });
+}
+}
+
+/// @nodoc
+
+
+class InstructionProgressDetail_PolarAlignment extends InstructionProgressDetail {
+  const InstructionProgressDetail_PolarAlignment({this.activity, required this.sinceUnixMs, this.durationSecs, required this.point, required this.iteration}): super._();
+  
+
+ final  PolarAlignActivity? activity;
+ final  PlatformInt64 sinceUnixMs;
+ final  double? durationSecs;
+/// The measurement point (1-3), 0 before the first and while
+/// adjusting.
+ final  int point;
+/// The adjustment frame, from 1; 0 while measuring.
+ final  int iteration;
+
+/// Create a copy of InstructionProgressDetail
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$InstructionProgressDetail_PolarAlignmentCopyWith<InstructionProgressDetail_PolarAlignment> get copyWith => _$InstructionProgressDetail_PolarAlignmentCopyWithImpl<InstructionProgressDetail_PolarAlignment>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstructionProgressDetail_PolarAlignment&&(identical(other.activity, activity) || other.activity == activity)&&(identical(other.sinceUnixMs, sinceUnixMs) || other.sinceUnixMs == sinceUnixMs)&&(identical(other.durationSecs, durationSecs) || other.durationSecs == durationSecs)&&(identical(other.point, point) || other.point == point)&&(identical(other.iteration, iteration) || other.iteration == iteration));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,activity,sinceUnixMs,durationSecs,point,iteration);
+
+@override
+String toString() {
+  return 'InstructionProgressDetail.polarAlignment(activity: $activity, sinceUnixMs: $sinceUnixMs, durationSecs: $durationSecs, point: $point, iteration: $iteration)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $InstructionProgressDetail_PolarAlignmentCopyWith<$Res> implements $InstructionProgressDetailCopyWith<$Res> {
+  factory $InstructionProgressDetail_PolarAlignmentCopyWith(InstructionProgressDetail_PolarAlignment value, $Res Function(InstructionProgressDetail_PolarAlignment) _then) = _$InstructionProgressDetail_PolarAlignmentCopyWithImpl;
+@useResult
+$Res call({
+ PolarAlignActivity? activity, PlatformInt64 sinceUnixMs, double? durationSecs, int point, int iteration
+});
+
+
+
+
+}
+/// @nodoc
+class _$InstructionProgressDetail_PolarAlignmentCopyWithImpl<$Res>
+    implements $InstructionProgressDetail_PolarAlignmentCopyWith<$Res> {
+  _$InstructionProgressDetail_PolarAlignmentCopyWithImpl(this._self, this._then);
+
+  final InstructionProgressDetail_PolarAlignment _self;
+  final $Res Function(InstructionProgressDetail_PolarAlignment) _then;
+
+/// Create a copy of InstructionProgressDetail
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? activity = freezed,Object? sinceUnixMs = null,Object? durationSecs = freezed,Object? point = null,Object? iteration = null,}) {
+  return _then(InstructionProgressDetail_PolarAlignment(
+activity: freezed == activity ? _self.activity : activity // ignore: cast_nullable_to_non_nullable
+as PolarAlignActivity?,sinceUnixMs: null == sinceUnixMs ? _self.sinceUnixMs : sinceUnixMs // ignore: cast_nullable_to_non_nullable
+as PlatformInt64,durationSecs: freezed == durationSecs ? _self.durationSecs : durationSecs // ignore: cast_nullable_to_non_nullable
+as double?,point: null == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
+as int,iteration: null == iteration ? _self.iteration : iteration // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -1891,7 +2799,7 @@ return decisionLogged(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String sequenceName,  bool calibrationOnly)?  started,TResult Function( SequencerPauseCause? pauseCause,  String? pauseDetail)?  paused,TResult Function()?  resumed,TResult Function( String note)?  runEnding,TResult Function( bool held)?  actionHold,TResult Function( PlatformInt64? sequenceRunId)?  stopped,TResult Function()?  completed,TResult Function( String error)?  failed,TResult Function( String nodeId,  String nodeType,  String? frameType)?  nodeStarted,TResult Function( String nodeId,  String status)?  nodeCompleted,TResult Function( int current,  int total)?  progress,TResult Function( String targetName,  double? ra,  double? dec)?  targetChanged,TResult Function( String targetName)?  targetCompleted,TResult Function( int frame,  int total,  String? filter,  double durationSecs)?  exposureStarted,TResult Function( int frame,  int total,  double durationSecs)?  exposureCompleted,TResult Function( String message,  SequencerErrorKind kind,  SequencerNotice? notice)?  error,TResult Function( FlipOutcome outcome,  String targetName,  String newPierSide,  double durationSecs,  int attempts,  List<String> failedSteps,  String? error,  String? actionTaken)?  meridianFlipOutcome,TResult Function( String triggerId,  String triggerName,  SequencerTriggerAction action,  SequencerNightEnd? nightEnd)?  triggerFired,TResult Function( String nodeId,  String instruction,  double progressPercent,  String detail,  InstructionProgressDetail report)?  instructionProgress,TResult Function( String? nodeId)?  ditherPerformed,TResult Function( String kind,  String payloadJson)?  frameWatchReport,TResult Function( String nodeId,  String filterName,  String goalId,  BigInt revision,  int evidenceFrames,  int confirmationFrames,  double score,  double threshold)?  depthGoalCompleted,TResult Function( String nodeId,  int frame,  int total,  double? hfr,  double? eccentricity,  int? starCount,  int acceptedTotal,  int rejectedTotal,  String? savePath,  FrameCaptureMetadata capture)?  frameAccepted,TResult Function( String nodeId,  int frame,  int total,  String reason,  double? hfr,  double? eccentricity,  int? starCount,  String rejectPath,  int consecutiveRejects,  int acceptedTotal,  int rejectedTotal,  String? likelyCauseLabel,  List<String> evidence,  double? skyBrightnessAtCapture,  double? cloudCoverAtCapture,  double? windAtCapture,  double? guideRmsAtCapture,  double? sensorTempAtCapture,  FrameCaptureMetadata capture)?  frameRejected,TResult Function( String nodeId,  int decisionCounter,  String? pickedTargetId,  String? pickedTargetName,  double? pickedScore,  List<SchedulerScoreEntry> scores)?  schedulerDecision,TResult Function( String targetId,  String filter,  double completedSecs,  double budgetSecs,  double fraction,  bool budgetMet)?  integrationBudget,TResult Function( String nodeId,  double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult Function( String nodeId,  String targetDesignation,  List<String> referenceStars,  int frame,  int total,  String filter,  double exposureSecs,  double? airmass,  double? fwhmArcsec,  double? snr,  double mjdObs,  double frameStartUnix,  bool accepted,  String? rejectReason,  bool reduceLive,  bool applyDifferential)?  photometryFrame,TResult Function( String nodeId,  int frame,  int total,  double gapSecs,  double maxGapSecs,  int cadenceBreaks)?  photometryCadenceBroken,TResult Function( String nodeId,  String targetDesignation,  String filter,  int framesCaptured,  int cadenceBreaks,  String? lastRejectReason)?  photometrySummary,TResult Function( RecoveryStage stage,  RecoverySnapshot snapshot)?  recovery,TResult Function( String nodeId,  String requestId,  String pluginId,  String nodeTypeId,  String configJson,  String? displayName,  int timeoutSecs)?  pluginNodeRequested,TResult Function( String nodeId,  String pluginId,  String nodeTypeId,  String detailJson)?  pluginNodeProgress,TResult Function( String timestampIso,  String category,  String summary,  String detailsJson,  String? nodeId,  PlatformInt64? sequenceRunId,  SequencerNotice? notice,  SequencerStop? stop)?  decisionLogged,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String sequenceName,  bool calibrationOnly)?  started,TResult Function( SequencerPauseCause? pauseCause,  String? pauseDetail)?  paused,TResult Function()?  resumed,TResult Function( String note)?  runEnding,TResult Function( bool held)?  actionHold,TResult Function( PlatformInt64? sequenceRunId)?  stopped,TResult Function()?  completed,TResult Function( String error)?  failed,TResult Function( String nodeId,  String nodeName,  String? nodeType,  String? frameType)?  nodeStarted,TResult Function( String nodeId,  String status)?  nodeCompleted,TResult Function( int current,  int total)?  progress,TResult Function( String targetName,  double? ra,  double? dec)?  targetChanged,TResult Function( String targetName)?  targetCompleted,TResult Function( int frame,  int total,  String? filter,  double durationSecs)?  exposureStarted,TResult Function( int frame,  int total,  double durationSecs)?  exposureCompleted,TResult Function( String message,  SequencerErrorKind kind,  SequencerNotice? notice)?  error,TResult Function( FlipOutcome outcome,  String targetName,  String newPierSide,  double durationSecs,  int attempts,  List<String> failedSteps,  String? error,  String? actionTaken)?  meridianFlipOutcome,TResult Function( String triggerId,  String triggerName,  SequencerTriggerAction action,  SequencerNightEnd? nightEnd)?  triggerFired,TResult Function( String nodeId,  String instruction,  double progressPercent,  String detail,  InstructionProgressDetail report)?  instructionProgress,TResult Function( String? nodeId)?  ditherPerformed,TResult Function( String kind,  String payloadJson)?  frameWatchReport,TResult Function( String nodeId,  String filterName,  String goalId,  BigInt revision,  int evidenceFrames,  int confirmationFrames,  double score,  double threshold)?  depthGoalCompleted,TResult Function( String nodeId,  int frame,  int total,  double? hfr,  double? eccentricity,  int? starCount,  int acceptedTotal,  int rejectedTotal,  String? savePath,  FrameCaptureMetadata capture)?  frameAccepted,TResult Function( String nodeId,  int frame,  int total,  String reason,  double? hfr,  double? eccentricity,  int? starCount,  String rejectPath,  int consecutiveRejects,  int acceptedTotal,  int rejectedTotal,  String? likelyCauseLabel,  List<String> evidence,  double? skyBrightnessAtCapture,  double? cloudCoverAtCapture,  double? windAtCapture,  double? guideRmsAtCapture,  double? sensorTempAtCapture,  FrameCaptureMetadata capture)?  frameRejected,TResult Function( String nodeId,  int decisionCounter,  String? pickedTargetId,  String? pickedTargetName,  double? pickedScore,  List<SchedulerScoreEntry> scores)?  schedulerDecision,TResult Function( String targetId,  String filter,  double completedSecs,  double budgetSecs,  double fraction,  bool budgetMet)?  integrationBudget,TResult Function( String nodeId,  double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult Function( String nodeId,  String targetDesignation,  List<String> referenceStars,  int frame,  int total,  String filter,  double exposureSecs,  double? airmass,  double? fwhmArcsec,  double? snr,  double mjdObs,  double frameStartUnix,  bool accepted,  String? rejectReason,  bool reduceLive,  bool applyDifferential)?  photometryFrame,TResult Function( String nodeId,  int frame,  int total,  double gapSecs,  double maxGapSecs,  int cadenceBreaks)?  photometryCadenceBroken,TResult Function( String nodeId,  String targetDesignation,  String filter,  int framesCaptured,  int cadenceBreaks,  String? lastRejectReason)?  photometrySummary,TResult Function( RecoveryStage stage,  RecoverySnapshot snapshot)?  recovery,TResult Function( String nodeId,  String requestId,  String pluginId,  String nodeTypeId,  String configJson,  String? displayName,  int timeoutSecs)?  pluginNodeRequested,TResult Function( String nodeId,  String pluginId,  String nodeTypeId,  String detailJson)?  pluginNodeProgress,TResult Function( String timestampIso,  String category,  String summary,  String detailsJson,  String? nodeId,  PlatformInt64? sequenceRunId,  SequencerNotice? notice,  SequencerStop? stop)?  decisionLogged,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SequencerEvent_Started() when started != null:
 return started(_that.sequenceName,_that.calibrationOnly);case SequencerEvent_Paused() when paused != null:
@@ -1902,7 +2810,7 @@ return actionHold(_that.held);case SequencerEvent_Stopped() when stopped != null
 return stopped(_that.sequenceRunId);case SequencerEvent_Completed() when completed != null:
 return completed();case SequencerEvent_Failed() when failed != null:
 return failed(_that.error);case SequencerEvent_NodeStarted() when nodeStarted != null:
-return nodeStarted(_that.nodeId,_that.nodeType,_that.frameType);case SequencerEvent_NodeCompleted() when nodeCompleted != null:
+return nodeStarted(_that.nodeId,_that.nodeName,_that.nodeType,_that.frameType);case SequencerEvent_NodeCompleted() when nodeCompleted != null:
 return nodeCompleted(_that.nodeId,_that.status);case SequencerEvent_Progress() when progress != null:
 return progress(_that.current,_that.total);case SequencerEvent_TargetChanged() when targetChanged != null:
 return targetChanged(_that.targetName,_that.ra,_that.dec);case SequencerEvent_TargetCompleted() when targetCompleted != null:
@@ -1945,7 +2853,7 @@ return decisionLogged(_that.timestampIso,_that.category,_that.summary,_that.deta
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String sequenceName,  bool calibrationOnly)  started,required TResult Function( SequencerPauseCause? pauseCause,  String? pauseDetail)  paused,required TResult Function()  resumed,required TResult Function( String note)  runEnding,required TResult Function( bool held)  actionHold,required TResult Function( PlatformInt64? sequenceRunId)  stopped,required TResult Function()  completed,required TResult Function( String error)  failed,required TResult Function( String nodeId,  String nodeType,  String? frameType)  nodeStarted,required TResult Function( String nodeId,  String status)  nodeCompleted,required TResult Function( int current,  int total)  progress,required TResult Function( String targetName,  double? ra,  double? dec)  targetChanged,required TResult Function( String targetName)  targetCompleted,required TResult Function( int frame,  int total,  String? filter,  double durationSecs)  exposureStarted,required TResult Function( int frame,  int total,  double durationSecs)  exposureCompleted,required TResult Function( String message,  SequencerErrorKind kind,  SequencerNotice? notice)  error,required TResult Function( FlipOutcome outcome,  String targetName,  String newPierSide,  double durationSecs,  int attempts,  List<String> failedSteps,  String? error,  String? actionTaken)  meridianFlipOutcome,required TResult Function( String triggerId,  String triggerName,  SequencerTriggerAction action,  SequencerNightEnd? nightEnd)  triggerFired,required TResult Function( String nodeId,  String instruction,  double progressPercent,  String detail,  InstructionProgressDetail report)  instructionProgress,required TResult Function( String? nodeId)  ditherPerformed,required TResult Function( String kind,  String payloadJson)  frameWatchReport,required TResult Function( String nodeId,  String filterName,  String goalId,  BigInt revision,  int evidenceFrames,  int confirmationFrames,  double score,  double threshold)  depthGoalCompleted,required TResult Function( String nodeId,  int frame,  int total,  double? hfr,  double? eccentricity,  int? starCount,  int acceptedTotal,  int rejectedTotal,  String? savePath,  FrameCaptureMetadata capture)  frameAccepted,required TResult Function( String nodeId,  int frame,  int total,  String reason,  double? hfr,  double? eccentricity,  int? starCount,  String rejectPath,  int consecutiveRejects,  int acceptedTotal,  int rejectedTotal,  String? likelyCauseLabel,  List<String> evidence,  double? skyBrightnessAtCapture,  double? cloudCoverAtCapture,  double? windAtCapture,  double? guideRmsAtCapture,  double? sensorTempAtCapture,  FrameCaptureMetadata capture)  frameRejected,required TResult Function( String nodeId,  int decisionCounter,  String? pickedTargetId,  String? pickedTargetName,  double? pickedScore,  List<SchedulerScoreEntry> scores)  schedulerDecision,required TResult Function( String targetId,  String filter,  double completedSecs,  double budgetSecs,  double fraction,  bool budgetMet)  integrationBudget,required TResult Function( String nodeId,  double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)  exposureAdjusted,required TResult Function( String nodeId,  String targetDesignation,  List<String> referenceStars,  int frame,  int total,  String filter,  double exposureSecs,  double? airmass,  double? fwhmArcsec,  double? snr,  double mjdObs,  double frameStartUnix,  bool accepted,  String? rejectReason,  bool reduceLive,  bool applyDifferential)  photometryFrame,required TResult Function( String nodeId,  int frame,  int total,  double gapSecs,  double maxGapSecs,  int cadenceBreaks)  photometryCadenceBroken,required TResult Function( String nodeId,  String targetDesignation,  String filter,  int framesCaptured,  int cadenceBreaks,  String? lastRejectReason)  photometrySummary,required TResult Function( RecoveryStage stage,  RecoverySnapshot snapshot)  recovery,required TResult Function( String nodeId,  String requestId,  String pluginId,  String nodeTypeId,  String configJson,  String? displayName,  int timeoutSecs)  pluginNodeRequested,required TResult Function( String nodeId,  String pluginId,  String nodeTypeId,  String detailJson)  pluginNodeProgress,required TResult Function( String timestampIso,  String category,  String summary,  String detailsJson,  String? nodeId,  PlatformInt64? sequenceRunId,  SequencerNotice? notice,  SequencerStop? stop)  decisionLogged,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String sequenceName,  bool calibrationOnly)  started,required TResult Function( SequencerPauseCause? pauseCause,  String? pauseDetail)  paused,required TResult Function()  resumed,required TResult Function( String note)  runEnding,required TResult Function( bool held)  actionHold,required TResult Function( PlatformInt64? sequenceRunId)  stopped,required TResult Function()  completed,required TResult Function( String error)  failed,required TResult Function( String nodeId,  String nodeName,  String? nodeType,  String? frameType)  nodeStarted,required TResult Function( String nodeId,  String status)  nodeCompleted,required TResult Function( int current,  int total)  progress,required TResult Function( String targetName,  double? ra,  double? dec)  targetChanged,required TResult Function( String targetName)  targetCompleted,required TResult Function( int frame,  int total,  String? filter,  double durationSecs)  exposureStarted,required TResult Function( int frame,  int total,  double durationSecs)  exposureCompleted,required TResult Function( String message,  SequencerErrorKind kind,  SequencerNotice? notice)  error,required TResult Function( FlipOutcome outcome,  String targetName,  String newPierSide,  double durationSecs,  int attempts,  List<String> failedSteps,  String? error,  String? actionTaken)  meridianFlipOutcome,required TResult Function( String triggerId,  String triggerName,  SequencerTriggerAction action,  SequencerNightEnd? nightEnd)  triggerFired,required TResult Function( String nodeId,  String instruction,  double progressPercent,  String detail,  InstructionProgressDetail report)  instructionProgress,required TResult Function( String? nodeId)  ditherPerformed,required TResult Function( String kind,  String payloadJson)  frameWatchReport,required TResult Function( String nodeId,  String filterName,  String goalId,  BigInt revision,  int evidenceFrames,  int confirmationFrames,  double score,  double threshold)  depthGoalCompleted,required TResult Function( String nodeId,  int frame,  int total,  double? hfr,  double? eccentricity,  int? starCount,  int acceptedTotal,  int rejectedTotal,  String? savePath,  FrameCaptureMetadata capture)  frameAccepted,required TResult Function( String nodeId,  int frame,  int total,  String reason,  double? hfr,  double? eccentricity,  int? starCount,  String rejectPath,  int consecutiveRejects,  int acceptedTotal,  int rejectedTotal,  String? likelyCauseLabel,  List<String> evidence,  double? skyBrightnessAtCapture,  double? cloudCoverAtCapture,  double? windAtCapture,  double? guideRmsAtCapture,  double? sensorTempAtCapture,  FrameCaptureMetadata capture)  frameRejected,required TResult Function( String nodeId,  int decisionCounter,  String? pickedTargetId,  String? pickedTargetName,  double? pickedScore,  List<SchedulerScoreEntry> scores)  schedulerDecision,required TResult Function( String targetId,  String filter,  double completedSecs,  double budgetSecs,  double fraction,  bool budgetMet)  integrationBudget,required TResult Function( String nodeId,  double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)  exposureAdjusted,required TResult Function( String nodeId,  String targetDesignation,  List<String> referenceStars,  int frame,  int total,  String filter,  double exposureSecs,  double? airmass,  double? fwhmArcsec,  double? snr,  double mjdObs,  double frameStartUnix,  bool accepted,  String? rejectReason,  bool reduceLive,  bool applyDifferential)  photometryFrame,required TResult Function( String nodeId,  int frame,  int total,  double gapSecs,  double maxGapSecs,  int cadenceBreaks)  photometryCadenceBroken,required TResult Function( String nodeId,  String targetDesignation,  String filter,  int framesCaptured,  int cadenceBreaks,  String? lastRejectReason)  photometrySummary,required TResult Function( RecoveryStage stage,  RecoverySnapshot snapshot)  recovery,required TResult Function( String nodeId,  String requestId,  String pluginId,  String nodeTypeId,  String configJson,  String? displayName,  int timeoutSecs)  pluginNodeRequested,required TResult Function( String nodeId,  String pluginId,  String nodeTypeId,  String detailJson)  pluginNodeProgress,required TResult Function( String timestampIso,  String category,  String summary,  String detailsJson,  String? nodeId,  PlatformInt64? sequenceRunId,  SequencerNotice? notice,  SequencerStop? stop)  decisionLogged,}) {final _that = this;
 switch (_that) {
 case SequencerEvent_Started():
 return started(_that.sequenceName,_that.calibrationOnly);case SequencerEvent_Paused():
@@ -1956,7 +2864,7 @@ return actionHold(_that.held);case SequencerEvent_Stopped():
 return stopped(_that.sequenceRunId);case SequencerEvent_Completed():
 return completed();case SequencerEvent_Failed():
 return failed(_that.error);case SequencerEvent_NodeStarted():
-return nodeStarted(_that.nodeId,_that.nodeType,_that.frameType);case SequencerEvent_NodeCompleted():
+return nodeStarted(_that.nodeId,_that.nodeName,_that.nodeType,_that.frameType);case SequencerEvent_NodeCompleted():
 return nodeCompleted(_that.nodeId,_that.status);case SequencerEvent_Progress():
 return progress(_that.current,_that.total);case SequencerEvent_TargetChanged():
 return targetChanged(_that.targetName,_that.ra,_that.dec);case SequencerEvent_TargetCompleted():
@@ -1995,7 +2903,7 @@ return decisionLogged(_that.timestampIso,_that.category,_that.summary,_that.deta
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String sequenceName,  bool calibrationOnly)?  started,TResult? Function( SequencerPauseCause? pauseCause,  String? pauseDetail)?  paused,TResult? Function()?  resumed,TResult? Function( String note)?  runEnding,TResult? Function( bool held)?  actionHold,TResult? Function( PlatformInt64? sequenceRunId)?  stopped,TResult? Function()?  completed,TResult? Function( String error)?  failed,TResult? Function( String nodeId,  String nodeType,  String? frameType)?  nodeStarted,TResult? Function( String nodeId,  String status)?  nodeCompleted,TResult? Function( int current,  int total)?  progress,TResult? Function( String targetName,  double? ra,  double? dec)?  targetChanged,TResult? Function( String targetName)?  targetCompleted,TResult? Function( int frame,  int total,  String? filter,  double durationSecs)?  exposureStarted,TResult? Function( int frame,  int total,  double durationSecs)?  exposureCompleted,TResult? Function( String message,  SequencerErrorKind kind,  SequencerNotice? notice)?  error,TResult? Function( FlipOutcome outcome,  String targetName,  String newPierSide,  double durationSecs,  int attempts,  List<String> failedSteps,  String? error,  String? actionTaken)?  meridianFlipOutcome,TResult? Function( String triggerId,  String triggerName,  SequencerTriggerAction action,  SequencerNightEnd? nightEnd)?  triggerFired,TResult? Function( String nodeId,  String instruction,  double progressPercent,  String detail,  InstructionProgressDetail report)?  instructionProgress,TResult? Function( String? nodeId)?  ditherPerformed,TResult? Function( String kind,  String payloadJson)?  frameWatchReport,TResult? Function( String nodeId,  String filterName,  String goalId,  BigInt revision,  int evidenceFrames,  int confirmationFrames,  double score,  double threshold)?  depthGoalCompleted,TResult? Function( String nodeId,  int frame,  int total,  double? hfr,  double? eccentricity,  int? starCount,  int acceptedTotal,  int rejectedTotal,  String? savePath,  FrameCaptureMetadata capture)?  frameAccepted,TResult? Function( String nodeId,  int frame,  int total,  String reason,  double? hfr,  double? eccentricity,  int? starCount,  String rejectPath,  int consecutiveRejects,  int acceptedTotal,  int rejectedTotal,  String? likelyCauseLabel,  List<String> evidence,  double? skyBrightnessAtCapture,  double? cloudCoverAtCapture,  double? windAtCapture,  double? guideRmsAtCapture,  double? sensorTempAtCapture,  FrameCaptureMetadata capture)?  frameRejected,TResult? Function( String nodeId,  int decisionCounter,  String? pickedTargetId,  String? pickedTargetName,  double? pickedScore,  List<SchedulerScoreEntry> scores)?  schedulerDecision,TResult? Function( String targetId,  String filter,  double completedSecs,  double budgetSecs,  double fraction,  bool budgetMet)?  integrationBudget,TResult? Function( String nodeId,  double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult? Function( String nodeId,  String targetDesignation,  List<String> referenceStars,  int frame,  int total,  String filter,  double exposureSecs,  double? airmass,  double? fwhmArcsec,  double? snr,  double mjdObs,  double frameStartUnix,  bool accepted,  String? rejectReason,  bool reduceLive,  bool applyDifferential)?  photometryFrame,TResult? Function( String nodeId,  int frame,  int total,  double gapSecs,  double maxGapSecs,  int cadenceBreaks)?  photometryCadenceBroken,TResult? Function( String nodeId,  String targetDesignation,  String filter,  int framesCaptured,  int cadenceBreaks,  String? lastRejectReason)?  photometrySummary,TResult? Function( RecoveryStage stage,  RecoverySnapshot snapshot)?  recovery,TResult? Function( String nodeId,  String requestId,  String pluginId,  String nodeTypeId,  String configJson,  String? displayName,  int timeoutSecs)?  pluginNodeRequested,TResult? Function( String nodeId,  String pluginId,  String nodeTypeId,  String detailJson)?  pluginNodeProgress,TResult? Function( String timestampIso,  String category,  String summary,  String detailsJson,  String? nodeId,  PlatformInt64? sequenceRunId,  SequencerNotice? notice,  SequencerStop? stop)?  decisionLogged,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String sequenceName,  bool calibrationOnly)?  started,TResult? Function( SequencerPauseCause? pauseCause,  String? pauseDetail)?  paused,TResult? Function()?  resumed,TResult? Function( String note)?  runEnding,TResult? Function( bool held)?  actionHold,TResult? Function( PlatformInt64? sequenceRunId)?  stopped,TResult? Function()?  completed,TResult? Function( String error)?  failed,TResult? Function( String nodeId,  String nodeName,  String? nodeType,  String? frameType)?  nodeStarted,TResult? Function( String nodeId,  String status)?  nodeCompleted,TResult? Function( int current,  int total)?  progress,TResult? Function( String targetName,  double? ra,  double? dec)?  targetChanged,TResult? Function( String targetName)?  targetCompleted,TResult? Function( int frame,  int total,  String? filter,  double durationSecs)?  exposureStarted,TResult? Function( int frame,  int total,  double durationSecs)?  exposureCompleted,TResult? Function( String message,  SequencerErrorKind kind,  SequencerNotice? notice)?  error,TResult? Function( FlipOutcome outcome,  String targetName,  String newPierSide,  double durationSecs,  int attempts,  List<String> failedSteps,  String? error,  String? actionTaken)?  meridianFlipOutcome,TResult? Function( String triggerId,  String triggerName,  SequencerTriggerAction action,  SequencerNightEnd? nightEnd)?  triggerFired,TResult? Function( String nodeId,  String instruction,  double progressPercent,  String detail,  InstructionProgressDetail report)?  instructionProgress,TResult? Function( String? nodeId)?  ditherPerformed,TResult? Function( String kind,  String payloadJson)?  frameWatchReport,TResult? Function( String nodeId,  String filterName,  String goalId,  BigInt revision,  int evidenceFrames,  int confirmationFrames,  double score,  double threshold)?  depthGoalCompleted,TResult? Function( String nodeId,  int frame,  int total,  double? hfr,  double? eccentricity,  int? starCount,  int acceptedTotal,  int rejectedTotal,  String? savePath,  FrameCaptureMetadata capture)?  frameAccepted,TResult? Function( String nodeId,  int frame,  int total,  String reason,  double? hfr,  double? eccentricity,  int? starCount,  String rejectPath,  int consecutiveRejects,  int acceptedTotal,  int rejectedTotal,  String? likelyCauseLabel,  List<String> evidence,  double? skyBrightnessAtCapture,  double? cloudCoverAtCapture,  double? windAtCapture,  double? guideRmsAtCapture,  double? sensorTempAtCapture,  FrameCaptureMetadata capture)?  frameRejected,TResult? Function( String nodeId,  int decisionCounter,  String? pickedTargetId,  String? pickedTargetName,  double? pickedScore,  List<SchedulerScoreEntry> scores)?  schedulerDecision,TResult? Function( String targetId,  String filter,  double completedSecs,  double budgetSecs,  double fraction,  bool budgetMet)?  integrationBudget,TResult? Function( String nodeId,  double adaptedSecs,  double nominalSecs,  double? skyBrightnessMag,  String? filter,  String reason,  bool unchanged)?  exposureAdjusted,TResult? Function( String nodeId,  String targetDesignation,  List<String> referenceStars,  int frame,  int total,  String filter,  double exposureSecs,  double? airmass,  double? fwhmArcsec,  double? snr,  double mjdObs,  double frameStartUnix,  bool accepted,  String? rejectReason,  bool reduceLive,  bool applyDifferential)?  photometryFrame,TResult? Function( String nodeId,  int frame,  int total,  double gapSecs,  double maxGapSecs,  int cadenceBreaks)?  photometryCadenceBroken,TResult? Function( String nodeId,  String targetDesignation,  String filter,  int framesCaptured,  int cadenceBreaks,  String? lastRejectReason)?  photometrySummary,TResult? Function( RecoveryStage stage,  RecoverySnapshot snapshot)?  recovery,TResult? Function( String nodeId,  String requestId,  String pluginId,  String nodeTypeId,  String configJson,  String? displayName,  int timeoutSecs)?  pluginNodeRequested,TResult? Function( String nodeId,  String pluginId,  String nodeTypeId,  String detailJson)?  pluginNodeProgress,TResult? Function( String timestampIso,  String category,  String summary,  String detailsJson,  String? nodeId,  PlatformInt64? sequenceRunId,  SequencerNotice? notice,  SequencerStop? stop)?  decisionLogged,}) {final _that = this;
 switch (_that) {
 case SequencerEvent_Started() when started != null:
 return started(_that.sequenceName,_that.calibrationOnly);case SequencerEvent_Paused() when paused != null:
@@ -2006,7 +2914,7 @@ return actionHold(_that.held);case SequencerEvent_Stopped() when stopped != null
 return stopped(_that.sequenceRunId);case SequencerEvent_Completed() when completed != null:
 return completed();case SequencerEvent_Failed() when failed != null:
 return failed(_that.error);case SequencerEvent_NodeStarted() when nodeStarted != null:
-return nodeStarted(_that.nodeId,_that.nodeType,_that.frameType);case SequencerEvent_NodeCompleted() when nodeCompleted != null:
+return nodeStarted(_that.nodeId,_that.nodeName,_that.nodeType,_that.frameType);case SequencerEvent_NodeCompleted() when nodeCompleted != null:
 return nodeCompleted(_that.nodeId,_that.status);case SequencerEvent_Progress() when progress != null:
 return progress(_that.current,_that.total);case SequencerEvent_TargetChanged() when targetChanged != null:
 return targetChanged(_that.targetName,_that.ra,_that.dec);case SequencerEvent_TargetCompleted() when targetCompleted != null:
@@ -2515,11 +3423,16 @@ as String,
 
 
 class SequencerEvent_NodeStarted extends SequencerEvent {
-  const SequencerEvent_NodeStarted({required this.nodeId, required this.nodeType, this.frameType}): super._();
+  const SequencerEvent_NodeStarted({required this.nodeId, required this.nodeName, this.nodeType, this.frameType}): super._();
   
 
  final  String nodeId;
- final  String nodeType;
+/// The node's name: the one the operator gave it, else its id.
+ final  String nodeName;
+/// The node's type as a saved sequence spells it (`TakeExposure`,
+/// `CenterTarget`, ...); `None` for a node the run's plan does not
+/// hold.
+ final  String? nodeType;
 /// What an exposure node's frames are (`Light`, `Dark`, ... as the
 /// FITS `IMAGETYP` spells it); `None` for any other node.
  final  String? frameType;
@@ -2534,16 +3447,16 @@ $SequencerEvent_NodeStartedCopyWith<SequencerEvent_NodeStarted> get copyWith => 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SequencerEvent_NodeStarted&&(identical(other.nodeId, nodeId) || other.nodeId == nodeId)&&(identical(other.nodeType, nodeType) || other.nodeType == nodeType)&&(identical(other.frameType, frameType) || other.frameType == frameType));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SequencerEvent_NodeStarted&&(identical(other.nodeId, nodeId) || other.nodeId == nodeId)&&(identical(other.nodeName, nodeName) || other.nodeName == nodeName)&&(identical(other.nodeType, nodeType) || other.nodeType == nodeType)&&(identical(other.frameType, frameType) || other.frameType == frameType));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,nodeId,nodeType,frameType);
+int get hashCode => Object.hash(runtimeType,nodeId,nodeName,nodeType,frameType);
 
 @override
 String toString() {
-  return 'SequencerEvent.nodeStarted(nodeId: $nodeId, nodeType: $nodeType, frameType: $frameType)';
+  return 'SequencerEvent.nodeStarted(nodeId: $nodeId, nodeName: $nodeName, nodeType: $nodeType, frameType: $frameType)';
 }
 
 
@@ -2554,7 +3467,7 @@ abstract mixin class $SequencerEvent_NodeStartedCopyWith<$Res> implements $Seque
   factory $SequencerEvent_NodeStartedCopyWith(SequencerEvent_NodeStarted value, $Res Function(SequencerEvent_NodeStarted) _then) = _$SequencerEvent_NodeStartedCopyWithImpl;
 @useResult
 $Res call({
- String nodeId, String nodeType, String? frameType
+ String nodeId, String nodeName, String? nodeType, String? frameType
 });
 
 
@@ -2571,11 +3484,12 @@ class _$SequencerEvent_NodeStartedCopyWithImpl<$Res>
 
 /// Create a copy of SequencerEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? nodeId = null,Object? nodeType = null,Object? frameType = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? nodeId = null,Object? nodeName = null,Object? nodeType = freezed,Object? frameType = freezed,}) {
   return _then(SequencerEvent_NodeStarted(
 nodeId: null == nodeId ? _self.nodeId : nodeId // ignore: cast_nullable_to_non_nullable
-as String,nodeType: null == nodeType ? _self.nodeType : nodeType // ignore: cast_nullable_to_non_nullable
-as String,frameType: freezed == frameType ? _self.frameType : frameType // ignore: cast_nullable_to_non_nullable
+as String,nodeName: null == nodeName ? _self.nodeName : nodeName // ignore: cast_nullable_to_non_nullable
+as String,nodeType: freezed == nodeType ? _self.nodeType : nodeType // ignore: cast_nullable_to_non_nullable
+as String?,frameType: freezed == frameType ? _self.frameType : frameType // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

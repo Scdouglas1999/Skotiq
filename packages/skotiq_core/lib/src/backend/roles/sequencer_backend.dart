@@ -18,6 +18,12 @@ abstract class AdaptiveSwapBackend {
   /// `ExecutorCommand::UpdateConditionsScore` handler.
   Future<void> sequencerUpdateConditionsScore(ConditionsScore? score);
 
+  /// Push the measured sky transparency, as a fraction of a clear sky
+  /// (0 to 1.5), that the run's transparency trigger reads; `null` clears
+  /// it. The host measures it from its own frames, so a remote client
+  /// sends nothing.
+  Future<void> sequencerUpdateTransparency(double? fraction);
+
   /// Pull the executor's current adaptive-swap snapshot for the Run
   /// Dashboard panel. Returns `null` when no telemetry has been pushed
   /// since startup.
@@ -240,6 +246,9 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
   /// knows telemetry is missing instead of receiving a fabricated score.
   @override
   Future<void> sequencerUpdateConditionsScore(ConditionsScore? score);
+
+  @override
+  Future<void> sequencerUpdateTransparency(double? fraction);
 
   /// Snapshot of the adaptive target-swap state for the Run
   /// Dashboard. Returns `null` until the first conditions score has been

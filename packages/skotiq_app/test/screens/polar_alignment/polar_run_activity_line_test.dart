@@ -229,4 +229,51 @@ void main() {
     expect(find.byType(SkotiqSpinner), findsNothing);
     expect(find.text('Frame 7 did not solve: No solution.'), findsOneWidget);
   });
+
+  testWidgets('a hand rotation offers to go on once the mount is turned',
+      (tester) async {
+    var said = 0;
+    Future<void> pump(PolarAlignActivity activity) => tester.pumpWidget(
+          MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: Scaffold(
+              body: PolarRunActivityLine(
+                state: _measuring(PolarAlignStep.rotateByHand, activity,
+                    duration: 15),
+                onRotationDone: () => said++,
+              ),
+            ),
+          ),
+        );
+
+    await pump(PolarAlignActivity.rotatingByHand);
+    await tester.tap(find.byKey(const Key('polar-rotation-done')));
+    expect(said, 1);
+
+    await pump(PolarAlignActivity.exposing);
+    expect(find.byKey(const Key('polar-rotation-done')), findsNothing);
+  });
+
+  testWidgets('the rotation prompt fits a phone-width run strip',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SkotiqTheme.dark,
+        home: Scaffold(
+          body: PolarRunActivityLine(
+            state: _measuring(
+              PolarAlignStep.rotateByHand,
+              PolarAlignActivity.rotatingByHand,
+              duration: 15,
+            ),
+            onRotationDone: () {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('polar-rotation-done')), findsOneWidget);
+  });
 }

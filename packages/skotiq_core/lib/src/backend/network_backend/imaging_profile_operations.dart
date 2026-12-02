@@ -73,6 +73,11 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   }
 
   @override
+  Future<void> polarAlignmentRotationDone() async {
+    await _post(SessionApi.polarAlignmentRotationDone, body: {});
+  }
+
+  @override
   Future<void> startAllSkyPolarAlignment({
     required double exposureTime,
     required double solveTimeout,

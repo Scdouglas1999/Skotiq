@@ -32,6 +32,11 @@
     },
     {
       "mayMoveMount": false,
+      "variant": "LoopingCameraLost",
+      "word": "LoopingCameraLost"
+    },
+    {
+      "mayMoveMount": false,
       "variant": "Paused",
       "word": "Paused"
     },

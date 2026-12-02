@@ -115,6 +115,16 @@ extension _CenterPanel on _PolarAlignmentScreenState {
     );
   }
 
+  /// The operator has turned the mount by hand: the run measures the next
+  /// point now.
+  Future<void> _rotationDone() async {
+    try {
+      await ref.read(imagingBackendProvider).polarAlignmentRotationDone();
+    } catch (e) {
+      if (mounted) context.showErrorSnackBar('Could not reach the run: $e');
+    }
+  }
+
   /// The strip over the live frame: the four steps of the run as a compact
   /// rail, and what the rig is doing now beside it (under it on a narrow
   /// column).
@@ -160,7 +170,10 @@ extension _CenterPanel on _PolarAlignmentScreenState {
         ),
       ],
     );
-    final activity = PolarRunActivityLine(state: state);
+    final activity = PolarRunActivityLine(
+      state: state,
+      onRotationDone: _rotationDone,
+    );
 
     return Container(
       key: TourTarget.polarProgress.key,

@@ -7,8 +7,6 @@ extension _FfiBackendTypeMappers on _FfiBackendBase {
       exposureTime: h.exposureTime,
       frameType: h.frameType,
       filter: h.filter,
-      gain: h.gain,
-      offset: h.offset,
       binX: h.binX ?? 1,
       binY: h.binY ?? 1,
       telescope: h.telescope,

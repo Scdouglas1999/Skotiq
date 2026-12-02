@@ -2,8 +2,6 @@
 /// `InstructionProgressDetail` (one kind per native `ProgressDetail` kind).
 library;
 
-import 'dart:convert';
-
 import 'package:skotiq_bridge/events.dart'
     show
         InstructionProgressDetail,
@@ -28,15 +26,8 @@ extension InstructionProgressReading on InstructionProgressDetail {
 }
 
 extension MeridianFlipStepReport on InstructionProgressDetail_MeridianFlip {
-  /// The flip step this report carries, or null when it is not one this
-  /// build reads.
-  MeridianFlipEvent? get flipEvent {
-    try {
-      return MeridianFlipEvent.fromWire(jsonDecode(eventJson));
-    } on FormatException {
-      return null;
-    }
-  }
+  /// The flip step this report carries.
+  MeridianFlipEvent get flipEvent => MeridianFlipEvent.fromReport(report);
 }
 
 extension ExposureAdjustedReport on InstructionProgressDetail_ExposureAdjusted {

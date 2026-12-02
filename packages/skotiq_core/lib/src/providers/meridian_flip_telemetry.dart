@@ -29,7 +29,7 @@ final meridianFlipTelemetryProvider = Provider<void>((ref) {
       if (sequencerEventOf(event)
           case final SequencerEvent_InstructionProgress progress) {
         if (progress.report case InstructionProgressDetail_MeridianFlip(
-          flipEvent: final step?,
+          flipEvent: final step,
         )) {
           endedAtRunEnd = _applyFlipStep(
             ref,

@@ -73,8 +73,9 @@ pub struct ApiLiveStackingConfig {
     /// Minimum star SNR for alignment detection (default 8.0).
     pub star_detection_min_snr: f64,
     pub sensor_mode: SensorMode,
-    /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`,
-    /// case-insensitive).
+    /// Explicit color filter array override: a Bayer pattern
+    /// (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`, case-insensitive) or a 36-letter
+    /// X-Trans cell.
     pub bayer_pattern: Option<String>,
     pub demosaic_quality: DebayerAlgorithm,
 }

@@ -3,7 +3,9 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../device.dart';
 import '../frb_generated.dart';
+import 'imaging.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'sequencer.freezed.dart';
@@ -16,6 +18,54 @@ enum FlipOutcome {
   success,
   failed,
   aborted,
+}
+
+@freezed
+sealed class FlipReport with _$FlipReport {
+  const FlipReport._();
+
+  const factory FlipReport.starting({
+    required String targetName,
+    required PierSide fromPierSide,
+    required double hourAngle,
+  }) = FlipReport_Starting;
+  const factory FlipReport.stepStarted({
+    required String step,
+    required int stepIndex,
+    required int totalSteps,
+  }) = FlipReport_StepStarted;
+  const factory FlipReport.stepCompleted({
+    required String step,
+    double? durationSecs,
+  }) = FlipReport_StepCompleted;
+  const factory FlipReport.stepFailed({
+    required String step,
+    required String error,
+  }) = FlipReport_StepFailed;
+
+  /// The whole flip, 0-100.
+  const factory FlipReport.progress({required int percent}) =
+      FlipReport_Progress;
+
+  /// An attempt failed and the next is scheduled; `attempt` is the one that
+  /// failed, from 1.
+  const factory FlipReport.retryScheduled({
+    required int attempt,
+    required int maxAttempts,
+    required double delaySecs,
+  }) = FlipReport_RetryScheduled;
+  const factory FlipReport.completed({
+    required PierSide newPierSide,
+    required double durationSecs,
+  }) = FlipReport_Completed;
+
+  /// The flip failed after all retries.
+  const factory FlipReport.failed({
+    required String error,
+    required String actionTaken,
+  }) = FlipReport_Failed;
+  const factory FlipReport.aborted({required String reason}) =
+      FlipReport_Aborted;
 }
 
 /// Per-frame capture truth carried across FRB on the frame events. Mirrors
@@ -221,12 +271,26 @@ sealed class InstructionProgressDetail with _$InstructionProgressDetail {
     required bool unchanged,
   }) = InstructionProgressDetail_ExposureAdjusted;
 
-  /// A step of a running meridian flip: the flip executor's
-  /// `MeridianFlipEvent` as JSON, externally tagged, as
-  /// `test_fixtures/meridian_flip_events.json` pins it.
+  /// A step of a running meridian flip.
   const factory InstructionProgressDetail.meridianFlip({
-    required String eventJson,
+    required FlipReport report,
   }) = InstructionProgressDetail_MeridianFlip;
+
+  /// A polar alignment step's status: what the rig is doing, since when
+  /// (milliseconds since the Unix epoch) and how long that is meant to
+  /// take, so the step's timers tick.
+  const factory InstructionProgressDetail.polarAlignment({
+    PolarAlignActivity? activity,
+    required PlatformInt64 sinceUnixMs,
+    double? durationSecs,
+
+    /// The measurement point (1-3), 0 before the first and while
+    /// adjusting.
+    required int point,
+
+    /// The adjustment frame, from 1; 0 while measuring.
+    required int iteration,
+  }) = InstructionProgressDetail_PolarAlignment;
 
   /// See [`SequencerEvent::FrameAccepted`].
   const factory InstructionProgressDetail.frameAccepted() =
@@ -466,7 +530,14 @@ sealed class SequencerEvent with _$SequencerEvent {
       SequencerEvent_Failed;
   const factory SequencerEvent.nodeStarted({
     required String nodeId,
-    required String nodeType,
+
+    /// The node's name: the one the operator gave it, else its id.
+    required String nodeName,
+
+    /// The node's type as a saved sequence spells it (`TakeExposure`,
+    /// `CenterTarget`, ...); `None` for a node the run's plan does not
+    /// hold.
+    String? nodeType,
 
     /// What an exposure node's frames are (`Light`, `Dark`, ... as the
     /// FITS `IMAGETYP` spells it); `None` for any other node.

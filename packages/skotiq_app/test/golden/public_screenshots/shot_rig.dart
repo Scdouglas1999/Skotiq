@@ -641,7 +641,11 @@ class _NightEvents extends EventHistoryNotifier {
     ];
     final timeline = <(DateTime, sk.SequencerEvent)>[
       for (final (id, start, end) in steps) ...[
-        (start, sk.SequencerEvent.nodeStarted(nodeId: id, nodeType: 'step')),
+        (
+          start,
+          sk.SequencerEvent.nodeStarted(
+              nodeId: id, nodeName: id, nodeType: 'step')
+        ),
         if (end != null)
           (
             end,

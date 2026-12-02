@@ -16,9 +16,6 @@ pub struct FitsWriteHeader {
     /// The filter the capture was set to; `None` records the one the wheel
     /// reports.
     pub filter: Option<String>,
-    /// Commanded, for a camera that does not report its own.
-    pub gain: Option<i32>,
-    pub offset: Option<i32>,
     pub bin_x: i32,
     pub bin_y: i32,
     pub telescope: Option<String>,

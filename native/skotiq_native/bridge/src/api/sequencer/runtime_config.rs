@@ -383,6 +383,18 @@ pub async fn api_sequencer_update_conditions_score(
     Ok(())
 }
 
+/// Push the latest sky transparency, as a fraction of the clear sky
+/// (1.0 = clear), to the executor: what the Transparency Dropped trigger
+/// judges. `None` when there is no reading.
+pub async fn api_sequencer_update_transparency(
+    transparency: Option<f64>,
+) -> Result<(), SkotiqError> {
+    skotiq_sequencer::executor_handle()
+        .update_transparency(transparency)
+        .await;
+    Ok(())
+}
+
 /// JSON-serialized snapshot of the live conditions score + adaptive
 /// swap accounting (last swap timestamp, current tier, hysteresis
 /// countdown info) for the Run Dashboard "Adaptive Conditions" panel.
@@ -419,6 +431,22 @@ mod tests {
         .expect("the settings push does not wait on the executor")
         .expect("the settings apply");
         drop(held);
+    }
+
+    #[tokio::test]
+    async fn a_pushed_transparency_is_what_the_transparency_trigger_reads() {
+        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+        let read = || async {
+            let manager = skotiq_sequencer::executor_handle().trigger_manager();
+            let state = manager.read().await.state();
+            let transparency = state.read().await.telemetry.current_transparency;
+            transparency
+        };
+
+        api_sequencer_update_transparency(Some(0.3)).await.unwrap();
+        assert_eq!(read().await, Some(0.3));
+        api_sequencer_update_transparency(None).await.unwrap();
+        assert_eq!(read().await, None);
     }
 
     #[tokio::test]

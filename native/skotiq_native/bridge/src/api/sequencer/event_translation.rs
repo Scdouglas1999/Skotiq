@@ -364,6 +364,20 @@ impl From<&skotiq_sequencer::ProgressDetail> for InstructionProgressDetail {
             PD::PhotometryFrame { .. } => Self::PhotometryFrame,
             PD::PhotometryCadenceBroken { .. } => Self::PhotometryCadenceBroken,
             PD::PhotometrySummary { .. } => Self::PhotometrySummary,
+            PD::PolarAlignment {
+                activity,
+                since_unix_ms,
+                duration_secs,
+                point,
+                iteration,
+                ..
+            } => Self::PolarAlignment {
+                activity: *activity,
+                since_unix_ms: *since_unix_ms,
+                duration_secs: *duration_secs,
+                point: *point,
+                iteration: *iteration,
+            },
         }
     }
 }

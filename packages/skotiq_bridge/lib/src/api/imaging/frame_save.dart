@@ -49,10 +49,6 @@ class FitsWriteHeader {
   /// The filter the capture was set to; `None` records the one the wheel
   /// reports.
   final String? filter;
-
-  /// Commanded, for a camera that does not report its own.
-  final int? gain;
-  final int? offset;
   final int binX;
   final int binY;
   final String? telescope;
@@ -76,8 +72,6 @@ class FitsWriteHeader {
     required this.exposureTime,
     required this.frameType,
     this.filter,
-    this.gain,
-    this.offset,
     required this.binX,
     required this.binY,
     this.telescope,
@@ -100,8 +94,6 @@ class FitsWriteHeader {
       exposureTime.hashCode ^
       frameType.hashCode ^
       filter.hashCode ^
-      gain.hashCode ^
-      offset.hashCode ^
       binX.hashCode ^
       binY.hashCode ^
       telescope.hashCode ^
@@ -126,8 +118,6 @@ class FitsWriteHeader {
           exposureTime == other.exposureTime &&
           frameType == other.frameType &&
           filter == other.filter &&
-          gain == other.gain &&
-          offset == other.offset &&
           binX == other.binX &&
           binY == other.binY &&
           telescope == other.telescope &&

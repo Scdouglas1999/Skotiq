@@ -32,8 +32,29 @@ use std::time::Duration;
 /// above the 15° step.
 const MAX_TRUSTWORTHY_AXIS_SENSITIVITY: f64 = 0.6;
 
-/// How long the operator gets to turn the mount by hand between points.
+/// How long the operator gets to turn the mount by hand between points,
+/// unless they say sooner that the rotation is done.
 const MANUAL_ROTATION_WAIT: Duration = Duration::from_secs(15);
+
+/// The operator's word that the hand rotation is done.
+static MANUAL_ROTATION_DONE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// The operator has turned the mount by hand: a run waiting for the
+/// rotation goes on to the next point now. A word given while no run waits
+/// is not kept for a later rotation.
+pub fn manual_rotation_done() {
+    MANUAL_ROTATION_DONE.notify_waiters();
+}
+
+/// Wait out a hand rotation: `bound`, or until the operator says it is done.
+async fn wait_for_manual_rotation(bound: Duration) {
+    let done = MANUAL_ROTATION_DONE.notified();
+    tokio::pin!(done);
+    tokio::select! {
+        _ = tokio::time::sleep(bound) => {}
+        _ = &mut done => {}
+    }
+}
 
 /// Pause after a failed adjustment frame before the next one.
 const FAILURE_RETRY_PAUSE: Duration = Duration::from_secs(2);
@@ -433,7 +454,7 @@ impl ThreePointRun<'_> {
                 Some(MANUAL_ROTATION_WAIT.as_secs_f64()),
                 format!("Rotate mount {}° and wait...", self.config.step_size as i32),
             );
-            tokio::time::sleep(MANUAL_ROTATION_WAIT).await;
+            wait_for_manual_rotation(MANUAL_ROTATION_WAIT).await;
             return Ok(StageEnd::Next);
         }
         self.doing(
@@ -846,4 +867,30 @@ pub async fn perform_polar_alignment(
     static SINK: NullCheckpointSink = NullCheckpointSink;
     let (result, _status) = WizardExecutor::new(&progress, &SINK).run(run, ctx).await;
     result
+}
+
+#[cfg(test)]
+mod manual_rotation_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn the_operators_word_ends_a_hand_rotation_wait() {
+        let waiting = tokio::spawn(wait_for_manual_rotation(Duration::from_secs(60)));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        manual_rotation_done();
+        tokio::time::timeout(Duration::from_secs(2), waiting)
+            .await
+            .expect("the wait ended at the operator's word")
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_hand_rotation_wait_ends_at_its_bound_without_a_word() {
+        tokio::time::timeout(
+            Duration::from_secs(2),
+            wait_for_manual_rotation(Duration::from_millis(20)),
+        )
+        .await
+        .expect("the wait ended at its bound");
+    }
 }

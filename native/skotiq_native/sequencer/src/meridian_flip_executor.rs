@@ -2167,14 +2167,9 @@ impl MeridianFlipExecutor {
             .as_ref()
             .or(ctx.run.event_tx.as_ref())
         {
-            match serde_json::to_string(&event) {
-                Ok(detail_json) => {
-                    let _ = tx.send(ExecutorEvent::MeridianFlipProgress { detail_json });
-                }
-                Err(error) => {
-                    tracing::error!("Could not encode meridian flip progress: {error}");
-                }
-            }
+            let _ = tx.send(ExecutorEvent::MeridianFlipProgress {
+                event: event.clone(),
+            });
         }
 
         // A flip in its retry ladder is the run standing still: a retry
@@ -3896,13 +3891,13 @@ mod tests {
         let mount = state.clone();
         let came_to_rest = tokio::spawn(async move {
             while let Ok(event) = rx.recv().await {
-                let ExecutorEvent::MeridianFlipProgress { detail_json } = event else {
+                let ExecutorEvent::MeridianFlipProgress { event } = event else {
                     continue;
                 };
-                if let Ok(MeridianFlipEvent::StepStarted {
+                if let MeridianFlipEvent::StepStarted {
                     step: FlipStep::Settling,
                     ..
-                }) = serde_json::from_str(&detail_json)
+                } = event
                 {
                     mount.is_slewing.store(true, Ordering::Relaxed);
                     tokio::time::sleep(std::time::Duration::from_secs(20)).await;
@@ -4522,7 +4517,7 @@ mod tests {
             let mut outcomes = 0;
             while let Ok(event) = rx.try_recv() {
                 match event {
-                    ExecutorEvent::MeridianFlipProgress { detail_json } => events.push(detail_json),
+                    ExecutorEvent::MeridianFlipProgress { event } => events.push(event),
                     ExecutorEvent::MeridianFlipOutcome { outcome, .. }
                         if outcome != FlipOutcome::PierChanged =>
                     {
@@ -4532,10 +4527,6 @@ mod tests {
                 }
             }
             assert_eq!(outcomes, if standalone { 0 } else { 1 });
-            let events: Vec<MeridianFlipEvent> = events
-                .iter()
-                .map(|json| serde_json::from_str(json).expect("a flip event"))
-                .collect();
             let step_started = |wanted: FlipStep| {
                 events.iter().any(
                     |e| matches!(e, MeridianFlipEvent::StepStarted { step, .. } if *step == wanted),

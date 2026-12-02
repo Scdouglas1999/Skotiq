@@ -10,8 +10,8 @@ use crate::error::SkotiqError;
 /// `args_json` is an [`ExtractBackgroundArgs`]; the result is an
 /// [`ExtractBackgroundResult`] carrying the fitted polynomial degree, channel
 /// count, and per-channel mean level (the pedestal preserved when
-/// `preserveMean` is set). Wraps
-/// [`background_extraction::extract_and_subtract`]. Every failure — unreadable
+/// `preserveMean` is set). Runs the Darkroom's background extraction
+/// (`skotiq_imaging::recipe::ops::background_extract`). Every failure — unreadable
 /// input, an empty frame, an unsupported polynomial degree, too few clean
 /// background samples, a singular fit, or a write error — surfaces as
 /// an error.

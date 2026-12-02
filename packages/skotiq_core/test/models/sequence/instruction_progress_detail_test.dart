@@ -60,7 +60,9 @@ void main() {
         reason: 'adapted',
         unchanged: false,
       ),
-      InstructionProgressDetail.meridianFlip(eventJson: '{"Progress":{}}'),
+      InstructionProgressDetail.meridianFlip(
+        report: FlipReport.progress(percent: 40),
+      ),
       InstructionProgressDetail.frameAccepted(),
       InstructionProgressDetail.frameRejected(),
       InstructionProgressDetail.scheduler(),
@@ -102,14 +104,12 @@ void main() {
     });
 
     test('a flip step report reads as the flip event it carries', () {
-      final report = InstructionProgressDetail_MeridianFlip(
-        eventJson: jsonEncode({
-          'StepStarted': {
-            'step': 'SlewingToTarget',
-            'step_index': 2,
-            'total_steps': 9,
-          },
-        }),
+      const report = InstructionProgressDetail_MeridianFlip(
+        report: FlipReport.stepStarted(
+          step: 'SlewingToTarget',
+          stepIndex: 2,
+          totalSteps: 9,
+        ),
       );
       expect(
         report.flipEvent,
@@ -118,12 +118,6 @@ void main() {
           stepIndex: 2,
           totalSteps: 9,
         ),
-      );
-      expect(
-        const InstructionProgressDetail_MeridianFlip(
-          eventJson: 'not json',
-        ).flipEvent,
-        isNull,
       );
     });
 

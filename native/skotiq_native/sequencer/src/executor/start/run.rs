@@ -127,6 +127,8 @@ pub(crate) struct RunPlan {
     /// Authored display name per node. A node the operator never named has
     /// no entry: publishing "" prints a blank where a client shows the name.
     pub node_display_names: HashMap<NodeId, String>,
+    /// Every node's type, as [`NodeType::wire_name`] spells it.
+    pub node_types: Arc<HashMap<NodeId, &'static str>>,
     /// What every exposure node takes.
     pub exposure_nodes: Arc<HashMap<NodeId, super::progress_callback::ExposureNodePlan>>,
     /// Name and coordinates of every target node. An unnamed target has no
@@ -150,6 +152,10 @@ impl RunPlan {
             .iter()
             .filter(|node| !node.name.trim().is_empty())
             .map(|node| (node.id.clone(), node.name.clone()))
+            .collect();
+        let node_types = nodes
+            .iter()
+            .map(|node| (node.id.clone(), node.node_type.wire_name()))
             .collect();
         let exposure_nodes = nodes
             .iter()
@@ -189,6 +195,7 @@ impl RunPlan {
             root_display_name,
             unreachable_instruction_names,
             node_display_names,
+            node_types: Arc::new(node_types),
             exposure_nodes: Arc::new(exposure_nodes),
             target_nodes: Arc::new(target_nodes),
         }
@@ -413,6 +420,7 @@ impl Run {
             node_frame_progress: Arc::new(StdRwLock::new(self.resume.snapshot().frames.in_pass)),
             node_integration_credited: Arc::default(),
             node_names: Arc::new(StdRwLock::new(self.plan.node_display_names.clone())),
+            node_types: self.plan.node_types.clone(),
             run_state: self.control.state.clone(),
             start_time: started,
             started_nodes: Arc::default(),

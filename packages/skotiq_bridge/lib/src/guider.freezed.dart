@@ -55,7 +55,7 @@ extension GuiderActivityPatterns on GuiderActivity {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( GuiderActivity_Disconnected value)?  disconnected,TResult Function( GuiderActivity_Connected value)?  connected,TResult Function( GuiderActivity_Stopped value)?  stopped,TResult Function( GuiderActivity_Calibrating value)?  calibrating,TResult Function( GuiderActivity_Guiding value)?  guiding,TResult Function( GuiderActivity_Looping value)?  looping,TResult Function( GuiderActivity_Paused value)?  paused,TResult Function( GuiderActivity_Settling value)?  settling,TResult Function( GuiderActivity_LostLock value)?  lostLock,TResult Function( GuiderActivity_Unknown value)?  unknown,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( GuiderActivity_Disconnected value)?  disconnected,TResult Function( GuiderActivity_Connected value)?  connected,TResult Function( GuiderActivity_Stopped value)?  stopped,TResult Function( GuiderActivity_Calibrating value)?  calibrating,TResult Function( GuiderActivity_Guiding value)?  guiding,TResult Function( GuiderActivity_Looping value)?  looping,TResult Function( GuiderActivity_LoopingCameraLost value)?  loopingCameraLost,TResult Function( GuiderActivity_Paused value)?  paused,TResult Function( GuiderActivity_Settling value)?  settling,TResult Function( GuiderActivity_LostLock value)?  lostLock,TResult Function( GuiderActivity_Unknown value)?  unknown,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case GuiderActivity_Disconnected() when disconnected != null:
@@ -64,7 +64,8 @@ return connected(_that);case GuiderActivity_Stopped() when stopped != null:
 return stopped(_that);case GuiderActivity_Calibrating() when calibrating != null:
 return calibrating(_that);case GuiderActivity_Guiding() when guiding != null:
 return guiding(_that);case GuiderActivity_Looping() when looping != null:
-return looping(_that);case GuiderActivity_Paused() when paused != null:
+return looping(_that);case GuiderActivity_LoopingCameraLost() when loopingCameraLost != null:
+return loopingCameraLost(_that);case GuiderActivity_Paused() when paused != null:
 return paused(_that);case GuiderActivity_Settling() when settling != null:
 return settling(_that);case GuiderActivity_LostLock() when lostLock != null:
 return lostLock(_that);case GuiderActivity_Unknown() when unknown != null:
@@ -86,7 +87,7 @@ return unknown(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( GuiderActivity_Disconnected value)  disconnected,required TResult Function( GuiderActivity_Connected value)  connected,required TResult Function( GuiderActivity_Stopped value)  stopped,required TResult Function( GuiderActivity_Calibrating value)  calibrating,required TResult Function( GuiderActivity_Guiding value)  guiding,required TResult Function( GuiderActivity_Looping value)  looping,required TResult Function( GuiderActivity_Paused value)  paused,required TResult Function( GuiderActivity_Settling value)  settling,required TResult Function( GuiderActivity_LostLock value)  lostLock,required TResult Function( GuiderActivity_Unknown value)  unknown,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( GuiderActivity_Disconnected value)  disconnected,required TResult Function( GuiderActivity_Connected value)  connected,required TResult Function( GuiderActivity_Stopped value)  stopped,required TResult Function( GuiderActivity_Calibrating value)  calibrating,required TResult Function( GuiderActivity_Guiding value)  guiding,required TResult Function( GuiderActivity_Looping value)  looping,required TResult Function( GuiderActivity_LoopingCameraLost value)  loopingCameraLost,required TResult Function( GuiderActivity_Paused value)  paused,required TResult Function( GuiderActivity_Settling value)  settling,required TResult Function( GuiderActivity_LostLock value)  lostLock,required TResult Function( GuiderActivity_Unknown value)  unknown,}){
 final _that = this;
 switch (_that) {
 case GuiderActivity_Disconnected():
@@ -95,7 +96,8 @@ return connected(_that);case GuiderActivity_Stopped():
 return stopped(_that);case GuiderActivity_Calibrating():
 return calibrating(_that);case GuiderActivity_Guiding():
 return guiding(_that);case GuiderActivity_Looping():
-return looping(_that);case GuiderActivity_Paused():
+return looping(_that);case GuiderActivity_LoopingCameraLost():
+return loopingCameraLost(_that);case GuiderActivity_Paused():
 return paused(_that);case GuiderActivity_Settling():
 return settling(_that);case GuiderActivity_LostLock():
 return lostLock(_that);case GuiderActivity_Unknown():
@@ -113,7 +115,7 @@ return unknown(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( GuiderActivity_Disconnected value)?  disconnected,TResult? Function( GuiderActivity_Connected value)?  connected,TResult? Function( GuiderActivity_Stopped value)?  stopped,TResult? Function( GuiderActivity_Calibrating value)?  calibrating,TResult? Function( GuiderActivity_Guiding value)?  guiding,TResult? Function( GuiderActivity_Looping value)?  looping,TResult? Function( GuiderActivity_Paused value)?  paused,TResult? Function( GuiderActivity_Settling value)?  settling,TResult? Function( GuiderActivity_LostLock value)?  lostLock,TResult? Function( GuiderActivity_Unknown value)?  unknown,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( GuiderActivity_Disconnected value)?  disconnected,TResult? Function( GuiderActivity_Connected value)?  connected,TResult? Function( GuiderActivity_Stopped value)?  stopped,TResult? Function( GuiderActivity_Calibrating value)?  calibrating,TResult? Function( GuiderActivity_Guiding value)?  guiding,TResult? Function( GuiderActivity_Looping value)?  looping,TResult? Function( GuiderActivity_LoopingCameraLost value)?  loopingCameraLost,TResult? Function( GuiderActivity_Paused value)?  paused,TResult? Function( GuiderActivity_Settling value)?  settling,TResult? Function( GuiderActivity_LostLock value)?  lostLock,TResult? Function( GuiderActivity_Unknown value)?  unknown,}){
 final _that = this;
 switch (_that) {
 case GuiderActivity_Disconnected() when disconnected != null:
@@ -122,7 +124,8 @@ return connected(_that);case GuiderActivity_Stopped() when stopped != null:
 return stopped(_that);case GuiderActivity_Calibrating() when calibrating != null:
 return calibrating(_that);case GuiderActivity_Guiding() when guiding != null:
 return guiding(_that);case GuiderActivity_Looping() when looping != null:
-return looping(_that);case GuiderActivity_Paused() when paused != null:
+return looping(_that);case GuiderActivity_LoopingCameraLost() when loopingCameraLost != null:
+return loopingCameraLost(_that);case GuiderActivity_Paused() when paused != null:
 return paused(_that);case GuiderActivity_Settling() when settling != null:
 return settling(_that);case GuiderActivity_LostLock() when lostLock != null:
 return lostLock(_that);case GuiderActivity_Unknown() when unknown != null:
@@ -143,7 +146,7 @@ return unknown(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  disconnected,TResult Function()?  connected,TResult Function()?  stopped,TResult Function()?  calibrating,TResult Function()?  guiding,TResult Function()?  looping,TResult Function()?  paused,TResult Function()?  settling,TResult Function()?  lostLock,TResult Function( String field0)?  unknown,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  disconnected,TResult Function()?  connected,TResult Function()?  stopped,TResult Function()?  calibrating,TResult Function()?  guiding,TResult Function()?  looping,TResult Function()?  loopingCameraLost,TResult Function()?  paused,TResult Function()?  settling,TResult Function()?  lostLock,TResult Function( String field0)?  unknown,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case GuiderActivity_Disconnected() when disconnected != null:
 return disconnected();case GuiderActivity_Connected() when connected != null:
@@ -151,7 +154,8 @@ return connected();case GuiderActivity_Stopped() when stopped != null:
 return stopped();case GuiderActivity_Calibrating() when calibrating != null:
 return calibrating();case GuiderActivity_Guiding() when guiding != null:
 return guiding();case GuiderActivity_Looping() when looping != null:
-return looping();case GuiderActivity_Paused() when paused != null:
+return looping();case GuiderActivity_LoopingCameraLost() when loopingCameraLost != null:
+return loopingCameraLost();case GuiderActivity_Paused() when paused != null:
 return paused();case GuiderActivity_Settling() when settling != null:
 return settling();case GuiderActivity_LostLock() when lostLock != null:
 return lostLock();case GuiderActivity_Unknown() when unknown != null:
@@ -173,7 +177,7 @@ return unknown(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  disconnected,required TResult Function()  connected,required TResult Function()  stopped,required TResult Function()  calibrating,required TResult Function()  guiding,required TResult Function()  looping,required TResult Function()  paused,required TResult Function()  settling,required TResult Function()  lostLock,required TResult Function( String field0)  unknown,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  disconnected,required TResult Function()  connected,required TResult Function()  stopped,required TResult Function()  calibrating,required TResult Function()  guiding,required TResult Function()  looping,required TResult Function()  loopingCameraLost,required TResult Function()  paused,required TResult Function()  settling,required TResult Function()  lostLock,required TResult Function( String field0)  unknown,}) {final _that = this;
 switch (_that) {
 case GuiderActivity_Disconnected():
 return disconnected();case GuiderActivity_Connected():
@@ -181,7 +185,8 @@ return connected();case GuiderActivity_Stopped():
 return stopped();case GuiderActivity_Calibrating():
 return calibrating();case GuiderActivity_Guiding():
 return guiding();case GuiderActivity_Looping():
-return looping();case GuiderActivity_Paused():
+return looping();case GuiderActivity_LoopingCameraLost():
+return loopingCameraLost();case GuiderActivity_Paused():
 return paused();case GuiderActivity_Settling():
 return settling();case GuiderActivity_LostLock():
 return lostLock();case GuiderActivity_Unknown():
@@ -199,7 +204,7 @@ return unknown(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  disconnected,TResult? Function()?  connected,TResult? Function()?  stopped,TResult? Function()?  calibrating,TResult? Function()?  guiding,TResult? Function()?  looping,TResult? Function()?  paused,TResult? Function()?  settling,TResult? Function()?  lostLock,TResult? Function( String field0)?  unknown,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  disconnected,TResult? Function()?  connected,TResult? Function()?  stopped,TResult? Function()?  calibrating,TResult? Function()?  guiding,TResult? Function()?  looping,TResult? Function()?  loopingCameraLost,TResult? Function()?  paused,TResult? Function()?  settling,TResult? Function()?  lostLock,TResult? Function( String field0)?  unknown,}) {final _that = this;
 switch (_that) {
 case GuiderActivity_Disconnected() when disconnected != null:
 return disconnected();case GuiderActivity_Connected() when connected != null:
@@ -207,7 +212,8 @@ return connected();case GuiderActivity_Stopped() when stopped != null:
 return stopped();case GuiderActivity_Calibrating() when calibrating != null:
 return calibrating();case GuiderActivity_Guiding() when guiding != null:
 return guiding();case GuiderActivity_Looping() when looping != null:
-return looping();case GuiderActivity_Paused() when paused != null:
+return looping();case GuiderActivity_LoopingCameraLost() when loopingCameraLost != null:
+return loopingCameraLost();case GuiderActivity_Paused() when paused != null:
 return paused();case GuiderActivity_Settling() when settling != null:
 return settling();case GuiderActivity_LostLock() when lostLock != null:
 return lostLock();case GuiderActivity_Unknown() when unknown != null:
@@ -403,6 +409,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
   return 'GuiderActivity.looping()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class GuiderActivity_LoopingCameraLost extends GuiderActivity {
+  const GuiderActivity_LoopingCameraLost(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuiderActivity_LoopingCameraLost);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'GuiderActivity.loopingCameraLost()';
 }
 
 

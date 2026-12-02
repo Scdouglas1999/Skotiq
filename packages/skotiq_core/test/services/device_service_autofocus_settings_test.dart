@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/imaging/autofocus_request.dart';
@@ -14,6 +15,9 @@ import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 import 'package:skotiq_core/src/providers/device_service_providers.dart';
+import 'package:skotiq_core/src/database/database.dart' as db;
+import 'package:skotiq_core/src/providers/predictive_af_service_providers.dart';
+import 'package:skotiq_core/src/services/predictive_af_service.dart';
 
 void main() {
   test(
@@ -49,6 +53,53 @@ void main() {
       expect(backend.gain, 110);
       expect(backend.offset, 25);
       expect(container.read(filterWheelStateProvider).currentFilterName, 'R');
+    },
+  );
+
+  test(
+    'a manual autofocus trains the model of the filter it measured through',
+    () async {
+      final database = db.SkotiqDatabase.forTesting(NativeDatabase.memory());
+      final service = PredictiveAfService(database);
+      addTearDown(() async {
+        await service.dispose();
+        await database.close();
+      });
+      final backend = _AutofocusCaptureBackend();
+      final container = ProviderContainer(
+        overrides: [
+          backendProvider.overrideWith(
+            (ref) => _TestBackendNotifier(ref, backend),
+          ),
+          appSettingsProvider.overrideWith(
+            () => _FixedSettingsNotifier(
+              const AppSettingsState(
+                useFilterFocusOffsets: false,
+                afAutofocusFilterName: 'L',
+              ),
+            ),
+          ),
+          activeEquipmentProfileProvider.overrideWithValue(null),
+          predictiveAfServiceProvider.overrideWithValue(service),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(appSettingsProvider.future);
+      _seedConnectedEquipment(container);
+      container.read(focuserStateProvider.notifier).updateTemperature(8.5);
+
+      await container.read(deviceServiceProvider).runAutofocus();
+
+      final measured = await service.getModel(
+        equipmentProfileId: null,
+        filterName: 'L',
+      );
+      final imaging = await service.getModel(
+        equipmentProfileId: null,
+        filterName: 'R',
+      );
+      expect(measured?.samples.single.focusPosition, 12345);
+      expect(imaging, isNull);
     },
   );
 

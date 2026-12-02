@@ -292,6 +292,7 @@ extension _WeatherSafetyExecutorPush on WeatherSafetyNotifier {
       final hfrValues = _currentHfrValues();
       final inputs = AdaptiveSwapInputComposer.fromTelemetry(
         transparencyPercent: transparency?.transparencyPercent,
+        transparencyMeasuredAt: transparency?.timestamp,
         recentHfr: hfrValues,
         hardwareCloudCoverPercent: weather.cloudCover,
         apiCloudCoverPercent: cloudCover,

@@ -23,6 +23,14 @@ pub async fn api_stop_polar_alignment() -> Result<(), SkotiqError> {
     Ok(())
 }
 
+/// The operator has turned the mount by hand for a three-point run with
+/// manual rotation: the run goes on to the next point without waiting out
+/// the rest of the rotation's time.
+pub async fn api_polar_alignment_rotation_done() -> Result<(), SkotiqError> {
+    skotiq_sequencer::manual_rotation_done();
+    Ok(())
+}
+
 // All-sky polar alignment (SharpCap-style)
 
 /// Start all-sky polar alignment.

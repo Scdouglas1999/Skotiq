@@ -24,7 +24,7 @@
 //! FITS files and metadata match ordinary calibration captures.
 
 mod panel;
-mod search;
+pub mod search;
 
 use crate::device_ops::DeviceError;
 use crate::frame_naming::{frame_namer, BurstNaming};
