@@ -642,7 +642,13 @@ void main() {
         throwsA(
           isA<StackAndShareAllFramesRejectedException>()
               .having((e) => e.framesTotal, 'framesTotal', 3)
-              .having((e) => e.dominantReason, 'reason', 'too few stars'),
+              .having((e) => e.dominantReason, 'reason', 'too few stars')
+              .having(
+                (e) => e.message,
+                'message',
+                'All 3 selected frames were rejected, so nothing was stacked. '
+                    'Most common reason: too few stars.',
+              ),
         ),
       );
     });
@@ -662,6 +668,11 @@ void main() {
         throwsA(
           isA<StackAndShareAllFramesRejectedException>()
               .having((e) => e.framesRejected, 'framesRejected', 2)
+              .having(
+                (e) => e.message,
+                'message',
+                startsWith('Every one of the 2 follower frames was rejected'),
+              )
               .having((e) => e.dominantReason, 'reason', 'stars too elongated'),
         ),
       );
