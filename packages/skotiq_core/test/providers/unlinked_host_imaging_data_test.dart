@@ -65,6 +65,20 @@ void main() {
         );
       });
 
+      test('reads no First Light detections of its own', () async {
+        final c = _unlinked(role);
+        await expectLater(
+          c.read(
+            firstLightHistoryProvider((
+              raDeg: 10,
+              decDeg: 20,
+              radiusDeg: 0.1,
+            )).future,
+          ),
+          throwsA(isA<HostNotLinkedException>()),
+        );
+      });
+
       test('reads no defect map of its own', () async {
         final c = _unlinked(role);
         await expectLater(
