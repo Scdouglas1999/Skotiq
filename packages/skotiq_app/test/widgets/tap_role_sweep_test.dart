@@ -18,6 +18,8 @@ const _pointerOnly = <String>[
   'lib/widgets/catalog_overlay_widget.dart',
   // Picks the guide star under the pointer.
   'lib/widgets/guide_star_view.dart',
+  // Pans the frame with a drag; it has no tap.
+  'lib/widgets/image_preview/preview_viewport.dart',
 ];
 
 void main() {
