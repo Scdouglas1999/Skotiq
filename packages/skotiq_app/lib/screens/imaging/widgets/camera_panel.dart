@@ -112,7 +112,7 @@ class _CameraPanelState extends ConsumerState<CameraPanel> {
             margin: const EdgeInsets.only(bottom: 16),
             decoration: SkotiqDecorations.emphasisSurface(
               widget.colors.warning,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             ),
             child: Row(
               children: [

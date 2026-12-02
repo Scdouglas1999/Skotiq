@@ -394,7 +394,7 @@ class _DecisionRowState extends State<_DecisionRow> {
     final colors = SkotiqColors.of(context);
     final decision = widget.decision;
     final narrow =
-        MediaQuery.sizeOf(context).width < BreakpointTokens.breakpointPhone;
+        MediaQuery.sizeOf(context).width < SkotiqTokens.breakpointPhone;
     final time = Text(
       ClockFormat.hms(decision.timestamp.toLocal()),
       style: SkotiqTypography.monoSm.copyWith(color: colors.textMuted),

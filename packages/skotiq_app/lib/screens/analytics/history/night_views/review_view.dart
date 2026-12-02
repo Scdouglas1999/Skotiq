@@ -153,7 +153,7 @@ class _NightReviewViewState extends ConsumerState<NightReviewView> {
               : Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: MediaQuery.sizeOf(context).width <
-                            BreakpointTokens.breakpointPhone
+                            SkotiqTokens.breakpointPhone
                         ? 0
                         : SkotiqTokens.screenPadding.left -
                             SkotiqTokens.spaceLg,

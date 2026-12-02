@@ -170,7 +170,7 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
               margin: const EdgeInsets.only(bottom: 16),
               decoration: SkotiqDecorations.emphasisSurface(
                 widget.colors.warning,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               ),
               child: Row(
                 children: [
@@ -489,7 +489,7 @@ class _StepSizeSegments extends StatelessWidget {
 
   Widget _segment(int step) {
     final isSelected = step == selected;
-    final radius = BorderRadius.circular(SkotiqTokens.radiusInline4);
+    final radius = BorderRadius.circular(SkotiqTokens.radiusXs);
     return Semantics(
       button: true,
       selected: isSelected,
