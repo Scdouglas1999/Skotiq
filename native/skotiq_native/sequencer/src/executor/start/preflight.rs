@@ -71,6 +71,15 @@ impl SequenceExecutor {
             return Err(StartError::NotIdle(state));
         }
 
+        // With no run under way, a held class is the operator's one-shot
+        // operation: the run would drive the same devices under it.
+        if let Some(class) = self.shared.admissions.any_held() {
+            return Err(StartError::Refused(format!(
+                "Cannot start: {} is under way. Wait for it to end or stop it, then start the run.",
+                class.describe()
+            )));
+        }
+
         if self.sequence.is_none() || self.root_node.is_none() {
             return Err(StartError::NoSequence);
         }
