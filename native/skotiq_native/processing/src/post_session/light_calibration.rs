@@ -329,3 +329,50 @@ impl MasterCache {
         })
     }
 }
+
+#[cfg(test)]
+mod mosaic_flat_tests {
+    use super::*;
+    use skotiq_imaging::write_fits;
+
+    /// A one-shot-color light is divided by its mosaic flat scaled per filter
+    /// color, from the light's own BAYERPAT, as PixInsight's ImageCalibration
+    /// does with separate CFA flat scaling factors.
+    #[test]
+    fn a_color_light_takes_its_flat_per_filter_color() {
+        let dir = tempfile::tempdir().unwrap();
+        let size = 4usize;
+        // RGGB: red at even x and y, blue at odd x and y.
+        let level = |i: usize| match (i % size % 2, i / size % 2) {
+            (0, 0) => 20_000.0,
+            (1, 1) => 30_000.0,
+            _ => 40_000.0,
+        };
+        let flat: Vec<f32> = (0..size * size).map(level).collect();
+        let mut flat_header = FitsHeader::new();
+        flat_header.set_string("IMAGETYP", "MASTER_FLAT");
+        let flat_path = dir.path().join("flat.fits");
+        write_fits(
+            &flat_path,
+            &ImageData::from_f32(size as u32, size as u32, 1, &flat),
+            &flat_header,
+        )
+        .unwrap();
+        let calibration = LightCalibration::for_lights(&CalibrationArgs {
+            flat: Some(flat_path.to_string_lossy().to_string()),
+            ..CalibrationArgs::default()
+        })
+        .unwrap();
+
+        let light = ImageData::from_u16(size as u32, size as u32, 1, &vec![10_000; size * size]);
+        let mut header = FitsHeader::new();
+        header.set_string("BAYERPAT", "RGGB");
+        let calibrated = calibration.apply(&light, &header, None).unwrap();
+
+        let samples = calibrated.image.samples_f64();
+        assert!(
+            samples.iter().all(|v| (v - samples[0]).abs() < 1e-3),
+            "{samples:?}"
+        );
+    }
+}
