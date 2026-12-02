@@ -227,6 +227,7 @@ class GuiderStatusChannel extends RuntimeMirrorChannel<HostGuiderStatus?> {
     return {
       'deviceId': value.deviceId,
       'state': (value.state ?? phd2StateFromGuiderWord(status.state))?.name,
+      'loopingCameraLost': status.state == kGuiderLoopingCameraLost,
       'stopReason': status.stopReason,
       'rmsRa': finiteOrNull(status.rmsRa),
       'rmsDec': finiteOrNull(status.rmsDec),
@@ -272,6 +273,8 @@ class GuiderStatusChannel extends RuntimeMirrorChannel<HostGuiderStatus?> {
     if (state != null) {
       context.read(phd2StateProvider.notifier).state = state;
       guider.setGuiding(state == Phd2State.guiding);
+      context.read(guiderLoopingCameraLostProvider.notifier).state =
+          value['loopingCameraLost'] == true;
     }
     final stopReason = jsonString(value['stopReason']);
     context.read(guidingStopReasonProvider.notifier).state =

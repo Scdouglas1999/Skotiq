@@ -36,6 +36,13 @@ Phd2State? phd2StateAfterEvent(GuidingEvent event) => switch (event) {
   GuidingEvent_GuideStats() => null,
 };
 
+/// Whether the guider state [event] leaves is looping without frames.
+bool guiderLosesFramesAfter(GuidingEvent event) =>
+    event is GuidingEvent_AppState && event.state == kGuiderLoopingCameraLost;
+
+/// The guider word for looping without frames.
+const String kGuiderLoopingCameraLost = 'LoopingCameraLost';
+
 /// Serializes guiding commands issued through [Phd2Controller] so a double-tap
 /// — or a UI command racing a programmatic one — cannot fire the same native
 /// call twice or leave a late Start active after the user pressed Stop. Stop is
@@ -319,6 +326,8 @@ class Phd2Controller {
         final stateAfter = phd2StateAfterEvent(guiding);
         if (stateAfter != null) {
           ref.read(phd2StateProvider.notifier).state = stateAfter;
+          ref.read(guiderLoopingCameraLostProvider.notifier).state =
+              guiderLosesFramesAfter(guiding);
         }
 
         switch (guiding) {

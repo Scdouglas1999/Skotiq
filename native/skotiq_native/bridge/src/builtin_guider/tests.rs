@@ -2003,6 +2003,47 @@ async fn looping_without_frames_says_so_in_its_state() {
     state().write().await.last_status.state = GuiderActivity::Stopped;
 }
 
+/// Each change between looping with and without frames reaches the app as a
+/// guiding state event carrying the state's word.
+#[tokio::test]
+async fn looping_camera_changes_are_guiding_state_events() {
+    let _serial = test_serial().lock().await;
+    state().write().await.last_status.state = GuiderActivity::Looping;
+    let mut events = get_state().event_bus.subscribe();
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let take = {
+        let stop = stop.clone();
+        move || {
+            let attempt = attempts.fetch_add(1, Ordering::SeqCst);
+            let stop = stop.clone();
+            async move {
+                match attempt {
+                    0 => Err(SkotiqError::operation_failed("camera unplugged".into())),
+                    1 => Ok(()),
+                    _ => {
+                        stop.store(true, Ordering::SeqCst);
+                        Ok(())
+                    }
+                }
+            }
+        }
+    };
+
+    loop_frames(take, &stop, Duration::ZERO).await;
+
+    let mut words = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        if let crate::event::bus::EventPayload::Guiding(GuidingEvent::AppState { state }) =
+            event.payload
+        {
+            words.push(state);
+        }
+    }
+    assert_eq!(words, ["LoopingCameraLost", "Looping"]);
+    state().write().await.last_status.state = GuiderActivity::Stopped;
+}
+
 /// Looping that loses its camera says so once, keeps trying, and says so
 /// again once its frames are back, rather than retrying in silence.
 #[tokio::test]

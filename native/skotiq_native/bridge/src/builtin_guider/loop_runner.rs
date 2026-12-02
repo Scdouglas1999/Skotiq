@@ -351,11 +351,27 @@ pub(crate) async fn loop_frames<F, Fut>(
 
 /// Move the guider's state from `from` to `to`; a guider that has left
 /// looping meanwhile keeps its state.
+/// Move the guider's state from `from` to `to`, and tell the app with a
+/// guiding state event: the change comes from no PHD2 event and no status
+/// read, so without it no screen hears that looping lost its frames.
 async fn mark_looping_camera(from: GuiderActivity, to: GuiderActivity) {
-    let mut guard = state().write().await;
-    if guard.last_status.state == from {
+    let word = match to {
+        GuiderActivity::LoopingCameraLost => "LoopingCameraLost",
+        _ => "Looping",
+    };
+    {
+        let mut guard = state().write().await;
+        if guard.last_status.state != from {
+            return;
+        }
         guard.last_status.state = to;
     }
+    get_state().publish_guiding_event(
+        GuidingEvent::AppState {
+            state: word.to_string(),
+        },
+        EventSeverity::Info,
+    );
 }
 
 fn notify_looping(severity: EventSeverity, message: String) {

@@ -328,7 +328,9 @@ final nightEquipmentProvider = Provider<List<EquipmentRowVm>>((ref) {
     if (held != null)
       nightGuideStopReason(held)
     else
-      NightText(guiderStateLabel(phd2).$1),
+      NightText(guiderStateLabel(phd2,
+              cameraLost: ref.watch(guiderLoopingCameraLostProvider))
+          .$1),
     if (mass != null)
       NightText(
         'nightSessionGuiderMass',

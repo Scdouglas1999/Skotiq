@@ -26,4 +26,18 @@ void main() {
     expect(phd2StateFromGuiderWord('Connected'), Phd2State.stopped);
     expect(phd2StateFromGuiderWord('Stopped'), Phd2State.stopped);
   });
+
+  test('looping without frames says so; the state stays looping', () {
+    final l10n = SkotiqLocalizations(const Locale('en'));
+    expect(
+      l10n.text(guiderStateLabel(Phd2State.looping, cameraLost: true).$1),
+      'Looping, no frames from the camera',
+    );
+    expect(l10n.text(guiderStateLabel(Phd2State.looping).$1), 'Looping');
+    // Only looping has a no-frames reading.
+    expect(
+      l10n.text(guiderStateLabel(Phd2State.guiding, cameraLost: true).$1),
+      'Guiding',
+    );
+  });
 }

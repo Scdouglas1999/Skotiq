@@ -20,7 +20,11 @@ extension _GuiderCard on _ConnectedDeviceCardState {
         label: 'RMS RA',
       ),
       _DeviceMetric(
-        value: context.l10n.text(guiderStateLabel(activity).$1),
+        value: context.l10n.text(
+          guiderStateLabel(activity,
+                  cameraLost: ref.watch(guiderLoopingCameraLostProvider))
+              .$1,
+        ),
         label: 'State',
       ),
     ];

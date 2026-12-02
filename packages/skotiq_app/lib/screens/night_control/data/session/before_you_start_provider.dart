@@ -291,7 +291,11 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
               ChecklistItemId.guider,
               ChecklistItemState.ok,
               'nightSessionCheckGuider',
-              detail: NightText(guiderStateLabel(phd2).$1),
+              detail: NightText(
+                guiderStateLabel(phd2,
+                        cameraLost: ref.watch(guiderLoopingCameraLostProvider))
+                    .$1,
+              ),
             )
           : _row(
               ChecklistItemId.guider,
