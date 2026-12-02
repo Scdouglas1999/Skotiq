@@ -32,7 +32,6 @@ apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	hand
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraGetLastImageJpeg	literal_null_coalesce	1	V0121	final deviceId = (query['deviceId'] ?? '').trim();
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraGetLastImageJpeg	literal_null_coalesce	1	V0121	optionalQueryInt(query, 'maxWidth', min: 1, max: 16384) ?? 0;
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraGetRecommendedSettings	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId'] ?? '';
-apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraLiveViewFrame	literal_null_coalesce	1	G96-02	'Live view is not supported for ${e.deviceId ?? ''} (${e.message})',
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraLiveViewFrame	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/device_handlers/filter_wheel_handlers.dart	handleFilterWheelGetNames	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/device_handlers/mount_handlers.dart	_requireQueryDeviceId	literal_null_coalesce	1	V0121	final deviceId = (request.url.queryParameters['deviceId'] ?? '').trim();
@@ -2001,7 +2000,6 @@ packages/skotiq_core/lib/src/database/rows/equipment_profile_rows.dart	_profileF
 packages/skotiq_core/lib/src/database/rows/equipment_profile_rows.dart	_profileFromRow	literal_null_coalesce	1	V0014	focalLength: db.focalLength > 0 ? db.focalLength : (_positiveOrNull(db.telescopeFocalLength) ?? 0.0),
 packages/skotiq_core/lib/src/database/rows/integration_by_filter.dart	IntegrationByFilter.of	literal_null_coalesce	1	R9-102	accepted[filter] = (accepted[filter] ?? 0.0) + frame.exposureDuration;
 packages/skotiq_core/lib/src/database/rows/integration_by_filter.dart	IntegrationByFilter.of	literal_null_coalesce	1	R9-102	total[filter] = (total[filter] ?? 0.0) + frame.exposureDuration;
-packages/skotiq_core/lib/src/errors/bridge_error_message.dart	_bridgeErrorTexts	literal_null_coalesce	1	G96-02	final deviceId = error.deviceId ?? '';
 packages/skotiq_core/lib/src/errors/error_text.dart	describeError	literal_null_coalesce	1	U2-07	final known = _knownFailure(error?.toString() ?? '', domain);
 packages/skotiq_core/lib/src/models/alerts/transient_alert.g.dart	_$TransientAlertSettingsFromJson	literal_null_coalesce	1	V0014	autoQueueBright: json['autoQueueBright'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/annotation_settings.g.dart	_$AnnotationMarkerStyleFromJson	literal_null_coalesce	1	V0014	(json['planetaryNebulaColor'] as num?)?.toInt() ?? 0xFF9400D3,
@@ -2446,7 +2444,6 @@ packages/skotiq_core/lib/src/providers/push_notification_provider.dart	build	lit
 packages/skotiq_core/lib/src/providers/readiness_provider.dart	-	literal_null_coalesce	1	V0246	final locationSet = settings?.isLocationSet ?? false;
 packages/skotiq_core/lib/src/providers/recovery_provider.dart	-	literal_null_coalesce	1	V0098	final prevLen = previous?.length ?? 0;
 packages/skotiq_core/lib/src/providers/recovery_provider.dart	_applyRecoveryEvent	literal_null_coalesce	1	V0098	abortedByUser: envelope.abortedByUser ?? false,
-packages/skotiq_core/lib/src/providers/remote_launch_provider.dart	classifyRemoteLaunchFailure	literal_null_coalesce	1	V0386	final text = error?.toString().toLowerCase() ?? '';
 packages/skotiq_core/lib/src/providers/remote_sync/host_mutation.dart	_applyEquipmentMutationFromHost	literal_null_coalesce	1	V0389	final deviceId = data['deviceId'] as String? ?? '';
 packages/skotiq_core/lib/src/providers/remote_sync/imaging_mirror.dart	_publishRemoteCurrentFrame	empty_catch	1	V0391	} catch (_) {
 packages/skotiq_core/lib/src/providers/remote_sync/imaging_mirror.dart	_publishRemoteCurrentFrame	empty_catch	1	V0392	} catch (_) {
