@@ -548,6 +548,46 @@ void main() {
     }
   });
 
+  test('a flat master of the flats\' camera, or naming none, covers them; '
+      'one of another camera does not', () async {
+    await addFrames(
+      'flat',
+      3,
+      start: night,
+      exposure: 2,
+      filter: 'L',
+      camera: 'ZWO ASI2600MM Pro',
+    );
+    final group = (await service.pending()).single;
+    CalibrationMasterRecord master(String? camera) => CalibrationMasterRecord(
+      type: CalibrationMasterType.flat,
+      id: 1,
+      filePath: '/flat.fits',
+      isMaster: true,
+      exposureSeconds: 2,
+      gain: 76,
+      offset: 15,
+      filter: 'L',
+      cameraId: camera,
+      createdAt: night.add(const Duration(days: 1)),
+    );
+
+    expect(group.camera, 'ZWO ASI2600MM Pro');
+    for (final camera in ['ZWO ASI2600MM Pro', null]) {
+      expect(
+        CalibrationBacklogService.isCovered(group, [master(camera)], 2),
+        isTrue,
+        reason: 'master camera $camera',
+      );
+    }
+    expect(
+      CalibrationBacklogService.isCovered(group, [
+        master('ZWO ASI533MC Pro'),
+      ], 2),
+      isFalse,
+    );
+  });
+
   test(
     'a master built after the frames covers them; an older one does not',
     () async {
