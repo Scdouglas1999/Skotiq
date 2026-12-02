@@ -23,7 +23,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 /// A stretch seam that returns a constant RGBA buffer without the native STF.
-class _StubSeam implements StackingEngineSeam {
+class _StubSeam extends Fake implements StackingEngineSeam {
   @override
   Uint8List autoStretch({
     required int width,
@@ -34,26 +34,6 @@ class _StubSeam implements StackingEngineSeam {
       Uint8List(width * height * 4);
 
   @override
-  bool isActive() => false;
-
-  @override
-  Future<LiveStackingStats> startFromFile({
-    required String referenceImagePath,
-    required LiveStackingConfig config,
-  }) async =>
-      const LiveStackingStats();
-
-  @override
-  Future<LiveStackingStats> startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required LiveStackingConfig config,
-  }) async =>
-      const LiveStackingStats();
-
-  @override
   Future<LinearFrameData> readLinearFrame(String filePath) async =>
       const LinearFrameData(
         width: 0,
@@ -61,9 +41,6 @@ class _StubSeam implements StackingEngineSeam {
         linearData: <double>[],
         bayerPattern: null,
       );
-
-  @override
-  Future<void> stop() async {}
 }
 
 class _FakeStackAndShare extends StackAndShareNotifier {

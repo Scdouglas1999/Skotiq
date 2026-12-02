@@ -20,9 +20,6 @@ class _StackAndShareEntry extends StatelessWidget {
   /// is imaging (its session is the one stacked).
   final List<ImagingSession> pickable;
 
-  /// Whether live stacking is currently running (singleton-exclusivity gate).
-  final bool liveStackingActive;
-
   /// Whether the selection preview is currently being computed.
   final bool isBusy;
 
@@ -38,7 +35,6 @@ class _StackAndShareEntry extends StatelessWidget {
   const _StackAndShareEntry({
     required this.sessionId,
     required this.pickable,
-    required this.liveStackingActive,
     required this.isBusy,
     required this.isRemoteMode,
     required this.onSessionPicked,
@@ -47,16 +43,12 @@ class _StackAndShareEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Live stacking takes precedence in the disabled reason: even with a valid
-    // session, the singleton engine is busy.
-    final disabledReason = liveStackingActive
-        ? 'Stop live stacking to run Stack & Share'
-        : sessionId == null
-            ? 'No session has taken frames yet'
-            : null;
+    final disabledReason =
+        sessionId == null ? 'No session has taken frames yet' : null;
 
-    // Only enable when there is a session, live stacking is idle, and we are not
-    // mid-preview. The reason text is mutually exclusive with an active handler.
+    // Enabled when there is a session and no preview is being computed; the
+    // build runs beside live stacking. The reason text is mutually exclusive
+    // with an active handler.
     final enabled = disabledReason == null && !isBusy && onPressed != null;
 
     final button = SkotiqButton(

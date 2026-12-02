@@ -649,7 +649,6 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
               _StackAndShareEntry(
                 sessionId: stackSessionId,
                 pickable: _pickableStackSessions(),
-                liveStackingActive: isRunning,
                 isBusy: _isOpeningStackAndShare,
                 isRemoteMode: stacksOnHost,
                 onSessionPicked: (id) =>

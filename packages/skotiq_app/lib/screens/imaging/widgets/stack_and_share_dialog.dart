@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_remote_protocol/wire_models.dart'
@@ -13,7 +12,6 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../widgets/osc_stacking_controls.dart';
 import '../../../router/app_routes.dart';
 import '../../../utils/failure_advice.dart';
-import '../../../utils/snackbar_helper.dart';
 
 /// Launcher dialog for the **Stack-and-Share Loop**.
 ///
@@ -281,22 +279,6 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
     String raw,
     StackAndShareFailureKind? kind,
   ) {
-    if (kind == StackAndShareFailureKind.liveStackActive) {
-      return SkotiqBanner(
-        tone: BannerTone.error,
-        title: 'Live stacking is active',
-        message: 'The stacking engine is busy with a live session. Stop live '
-            'stacking before running Stack & Share.',
-        action: SkotiqButton(
-          label: 'Stop live stacking',
-          variant: ButtonVariant.secondary,
-          size: ButtonSize.small,
-          icon: SkotiqIcons.stopCircle,
-          onPressed: _stopLiveStacking,
-        ),
-      );
-    }
-
     final colors = SkotiqColors.of(context);
     final failure = describeFailure(raw);
     final nextStep = stackFailureAdvice(kind);
@@ -348,21 +330,6 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
         ],
       ],
     );
-  }
-
-  Future<void> _stopLiveStacking() async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    try {
-      await ref.read(liveStackingProvider.notifier).stop();
-      if (!mounted) return;
-      // Clear the prior error so the user can immediately retry.
-      ref.read(stackAndShareProvider.notifier).reset();
-    } catch (e) {
-      if (!mounted) return;
-      messenger?.showErrorSnackBar(
-        'Could not stop live stacking: ${userFacingError(e)}',
-      );
-    }
   }
 
   Widget _buildOptions(bool running) {
