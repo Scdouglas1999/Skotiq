@@ -885,11 +885,8 @@ class SequenceSerializer {
   Map<String, dynamic> _buildMeridianFlipConfig(MeridianFlipNode node) {
     final global = _ref.read(effectiveMeridianFlipSettingsProvider);
     final useGlobal = node.useGlobalDefaults;
-    // The post-flip guide re-lock settles using the user's global guiding
-    // settle settings (the same knobs a Start Guiding node uses), so a tuned
-    // settle is honored after a flip. Null (settings not loaded) leaves these
-    // keys off the JSON so the Rust MeridianFlipConfig serde defaults apply.
-    final appSettings = _ref.read(appSettingsProvider).valueOrNull;
+    // The post-flip guide re-lock settles like every other start of guiding.
+    final settle = _ref.read(guideSettleProvider);
 
     final triggerMethod = useGlobal ? global.triggerMethod : node.triggerMethod;
     final minutesPastMeridian = useGlobal
@@ -941,14 +938,9 @@ class SequenceSerializer {
       'max_retries': maxRetries,
       'retry_delays_secs': global.retryDelaysSeconds,
       'failure_action': _flipFailureActionToString(failureAction),
-      // Post-flip guider re-lock settle, sourced from the user's guiding settle
-      // settings so it matches a normal Start Guiding. Omitted when settings
-      // aren't loaded yet (Rust serde defaults 1.5px/10s/60s then apply).
-      if (appSettings != null) ...{
-        'guider_settle_pixels': appSettings.settleThreshold,
-        'guider_settle_time': appSettings.settleTime.toDouble(),
-        'guider_settle_timeout': appSettings.settleTimeout.toDouble(),
-      },
+      'guider_settle_pixels': settle.pixels,
+      'guider_settle_time': settle.seconds,
+      'guider_settle_timeout': settle.timeoutSeconds,
     };
   }
 
