@@ -116,7 +116,7 @@ extension _StackRunHelpers on StackAndShareService {
     final reasons = <String, int>{};
     for (final skipped in payload['skipped'] as List? ?? const []) {
       if (skipped case {'reason': final String reason}) {
-        reasons[reason] = (reasons[reason] ?? 0) + 1;
+        reasons.update(reason, (n) => n + 1, ifAbsent: () => 1);
       }
     }
     return StackAndShareAllFramesRejectedException(
@@ -174,7 +174,7 @@ class _BuiltMaster {
     final reasons = <String, int>{};
     for (final sub in reply['skipped'] as List? ?? const []) {
       if (sub case {'reason': final String reason}) {
-        reasons[reason] = (reasons[reason] ?? 0) + 1;
+        reasons.update(reason, (n) => n + 1, ifAbsent: () => 1);
       }
     }
     double mean(String key) {
@@ -188,7 +188,7 @@ class _BuiltMaster {
     }
 
     return _BuiltMaster(
-      framesStacked: (reply['frameCount'] as num?)?.toInt() ?? folded.length,
+      framesStacked: (reply['frameCount'] as num).toInt(),
       integratedImageIds: {
         for (final sub in folded)
           if (idByPath[sub['path']] case final int id) id,
@@ -196,8 +196,8 @@ class _BuiltMaster {
       rejectionReasons: reasons,
       avgResidual: mean('rmsPx'),
       avgStarsMatched: mean('starsMatched'),
-      rejectedSamples: (reply['rejected'] as num?)?.toInt() ?? 0,
-      rejection: reply['rejection'] as String? ?? 'auto',
+      rejectedSamples: (reply['rejected'] as num).toInt(),
+      rejection: reply['rejection'] as String,
     );
   }
 
