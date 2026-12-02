@@ -15,18 +15,22 @@ import '../utils/logging_service.dart';
 ///
 /// Scores targets over the night with the app's [TargetScorer] (altitude,
 /// moon distance, transit timing, usable hours and airmass).
-/// Also factors in data collection progress to prioritize incomplete targets.
+/// Also factors in data collection progress to prioritize incomplete targets:
+/// a target with integration goals reports its goal progress.
 class TargetSuggestionService {
   final LoggingService _logging;
   final TargetScorer _scorer;
+  final GoalProgressReader? _goalProgress;
 
   static const String _source = 'TargetSuggestionService';
 
   TargetSuggestionService({
     required LoggingService loggingService,
     required TargetScorer scorer,
+    GoalProgressReader? goalProgress,
   }) : _logging = loggingService,
-       _scorer = scorer;
+       _scorer = scorer,
+       _goalProgress = goalProgress;
 
   /// Generate target suggestions for tonight based on the full night window.
   ///
@@ -61,6 +65,7 @@ class TargetSuggestionService {
       source: _source,
     );
     final tonight = _TonightSuggestionScorer();
+    final goalProgress = await _goalProgress?.call(targets) ?? const {};
     final suggestions = await tonight.score(
       scorer: _scorer,
       config: config,
@@ -68,6 +73,7 @@ class TargetSuggestionService {
       longitude: longitude,
       targets: targets,
       sessions: sessions,
+      goalProgress: goalProgress,
       observationTime: observationTime ?? DateTime.now(),
       opticalConfig: opticalConfig,
       floor: floor,
@@ -113,6 +119,11 @@ class TargetSuggestionService {
   }
 }
 
+/// The goal progress (0 to 1) of each of the given targets that has
+/// integration goals, by target id.
+typedef GoalProgressReader =
+    Future<Map<int, double>> Function(List<DbTarget> targets);
+
 /// Tonight's window with the Moon at its middle, in the catalog's J2000
 /// frame like the targets it is measured from.
 typedef _NightSky = ({
@@ -126,6 +137,7 @@ typedef _SuggestionBuild = ({
   List<({DbTarget target, TargetScore score})> scored,
   TargetSuggestionConfig config,
   List<ImagingSession> sessions,
+  Map<int, double> goalProgress,
   _NightWindow night,
   DateTime center,
   double latitude,
@@ -143,6 +155,7 @@ typedef _SuggestionBuild = ({
     scored: request.scored,
     config: request.config,
     sessions: request.sessions,
+    goalProgress: request.goalProgress,
     nightWindow: request.night,
     nightMid: request.center,
     latitude: request.latitude,
@@ -164,6 +177,7 @@ class _TonightSuggestionScorer {
     required double longitude,
     required List<DbTarget> targets,
     required List<ImagingSession> sessions,
+    required Map<int, double> goalProgress,
     required DateTime observationTime,
     OpticalConfig? opticalConfig,
     required AltitudeFloor floor,
@@ -207,6 +221,7 @@ class _TonightSuggestionScorer {
       ],
       config: config,
       sessions: sessions,
+      goalProgress: goalProgress,
       night: nightWindow,
       center: nightMid,
       latitude: latitude,
@@ -379,6 +394,7 @@ class _TonightSuggestionScorer {
     required List<({DbTarget target, TargetScore score})> scored,
     required TargetSuggestionConfig config,
     required List<ImagingSession> sessions,
+    Map<int, double> goalProgress = const {},
     required _NightWindow nightWindow,
     required DateTime nightMid,
     required double latitude,
@@ -426,7 +442,9 @@ class _TonightSuggestionScorer {
         }
       }
 
-      final dataProgress = _calculateDataProgress(target.id, target, sessions);
+      final dataProgress =
+          goalProgress[target.id] ??
+          _calculateDataProgress(target.id, target, sessions);
       final shown = _withRiseSetAndWarnings(
         score,
         nightWindow,

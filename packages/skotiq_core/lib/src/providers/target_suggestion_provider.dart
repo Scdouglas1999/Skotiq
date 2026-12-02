@@ -18,6 +18,7 @@ import 'profiles_provider.dart';
 import 'scheduler_provider.dart' show altitudeFloorProvider;
 import 'settings_provider.dart';
 import 'logging_service_provider.dart';
+import 'target_progress_provider.dart';
 import 'target_scorer_provider.dart';
 
 final targetSuggestionServiceProvider = Provider<TargetSuggestionService>((
@@ -26,6 +27,7 @@ final targetSuggestionServiceProvider = Provider<TargetSuggestionService>((
   return TargetSuggestionService(
     loggingService: ref.watch(loggingServiceProvider),
     scorer: ref.watch(targetScorerProvider),
+    goalProgress: (targets) => goalProgressOf(ref, targets),
   );
 });
 
