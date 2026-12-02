@@ -39,6 +39,14 @@ class DeviceConnectRequest {
     'deviceType': deviceType,
     'deviceId': deviceId,
   };
+
+  factory DeviceConnectRequest.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId');
+    return DeviceConnectRequest(
+      deviceType: body.requireString('deviceType'),
+      deviceId: deviceId,
+    );
+  }
 }
 
 /// `POST /api/camera/expose`. [frameType] is the frame type's record word;
@@ -83,6 +91,52 @@ class CameraExposeRequest {
     'width': ?width,
     'height': ?height,
   };
+
+  /// The fields a subframe needs together; none of them is a full frame.
+  static const subframeFields = ['x', 'y', 'width', 'height'];
+
+  /// [checkFrameType] refuses a frame type word the host does not know, read
+  /// in its place among the fields.
+  factory CameraExposeRequest.fromBody(
+    RequestBody body, {
+    void Function(String frameType)? checkFrameType,
+  }) {
+    final deviceId = body.requireString('deviceId');
+    final exposureTime = body.requireDouble(
+      'exposureTime',
+      min: 0.001,
+      max: 86400,
+    );
+    final frameType = body.optionalString('frameType') ?? 'light';
+    checkFrameType?.call(frameType);
+    final binX = body.optionalInt('binX', min: 1, max: 16) ?? 1;
+    final binY = body.optionalInt('binY', min: 1, max: 16) ?? 1;
+    // A partial subframe is refused, never read as a full frame.
+    final supplied = subframeFields
+        .where((field) => body.json[field] != null)
+        .length;
+    if (supplied != 0 && supplied != subframeFields.length) {
+      throw BadRequestError(
+        field: 'subframe',
+        expected: 'x, y, width, and height together',
+        message:
+            'Subframe requires x, y, width, and height; omit all four for full frame',
+      );
+    }
+    return CameraExposeRequest(
+      deviceId: deviceId,
+      exposureTime: exposureTime,
+      frameType: frameType,
+      binX: binX,
+      binY: binY,
+      x: body.optionalInt('x', min: 0),
+      y: body.optionalInt('y', min: 0),
+      width: body.optionalInt('width', min: 1),
+      height: body.optionalInt('height', min: 1),
+      gain: body.optionalInt('gain', min: 0),
+      offset: body.optionalInt('offset', min: 0),
+    );
+  }
 }
 
 /// `POST /api/camera/cooling`. A null [targetTemp] keeps the set-point.
@@ -102,6 +156,13 @@ class CameraCoolingRequest {
     'enabled': enabled,
     'targetTemp': ?targetTemp,
   };
+
+  factory CameraCoolingRequest.fromBody(RequestBody body) =>
+      CameraCoolingRequest(
+        deviceId: body.requireString('deviceId'),
+        enabled: body.requireBool('enabled'),
+        targetTemp: body.optionalDouble('targetTemp'),
+      );
 }
 
 /// `POST /api/camera/gain`.
@@ -112,6 +173,11 @@ class CameraGainRequest {
   final int gain;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'gain': gain};
+
+  factory CameraGainRequest.fromBody(RequestBody body) => CameraGainRequest(
+    deviceId: body.requireString('deviceId'),
+    gain: body.requireInt('gain', min: 0),
+  );
 }
 
 /// `POST /api/camera/offset`.
@@ -122,6 +188,11 @@ class CameraOffsetRequest {
   final int offset;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'offset': offset};
+
+  factory CameraOffsetRequest.fromBody(RequestBody body) => CameraOffsetRequest(
+    deviceId: body.requireString('deviceId'),
+    offset: body.requireInt('offset', min: 0),
+  );
 }
 
 /// `POST /api/camera/retained-captures/retrieve`: [location] names the
@@ -136,6 +207,12 @@ class RetainedCaptureRequest {
   final String location;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'location': location};
+
+  factory RetainedCaptureRequest.fromBody(RequestBody body) =>
+      RetainedCaptureRequest(
+        deviceId: body.requireString('deviceId'),
+        location: body.requireString('location'),
+      );
 }
 
 /// The answer to [RetainedCaptureRequest]: where the host saved the file.
@@ -159,6 +236,18 @@ class CameraWarmUpRequest {
   final double ratePerMin;
 
   Map<String, Object?> toJson() => {'ratePerMin': ratePerMin};
+
+  /// An empty body warms at 2 degrees a minute.
+  factory CameraWarmUpRequest.fromBody(RequestBody body) {
+    final rate = body.optionalDouble('ratePerMin') ?? 2.0;
+    if (rate <= 0) {
+      throw BadRequestError(
+        field: 'ratePerMin',
+        expected: 'finite positive number',
+      );
+    }
+    return CameraWarmUpRequest(ratePerMin: rate);
+  }
 }
 
 /// `POST /api/camera/warm-up/cancel`. [restorePriorSetting] puts the cooler
@@ -169,6 +258,12 @@ class CameraWarmUpCancelRequest {
   final bool restorePriorSetting;
 
   Map<String, Object?> toJson() => {'restorePriorSetting': restorePriorSetting};
+
+  /// An empty body puts the prior cooler setting back.
+  factory CameraWarmUpCancelRequest.fromBody(RequestBody body) =>
+      CameraWarmUpCancelRequest(
+        restorePriorSetting: body.optionalBool('restorePriorSetting') ?? true,
+      );
 }
 
 /// Whether the host is warming the camera: the `GET /api/camera/warm-up`
@@ -468,6 +563,14 @@ class MountGuardSolveRequest {
     'cameraId': ?cameraId,
     'exposureSecs': exposureSecs,
   };
+
+  factory MountGuardSolveRequest.fromBody(RequestBody body) =>
+      MountGuardSolveRequest(
+        deviceId: body.requireString('deviceId'),
+        cameraId: body.optionalString('cameraId'),
+        exposureSecs:
+            body.optionalDouble('exposureSecs', min: 0.5, max: 60) ?? 5,
+      );
 }
 
 /// `POST /api/mount/guard/recovery-sync`: J2000 coordinates.
@@ -487,6 +590,13 @@ class MountGuardRecoverySyncRequest {
     'raHours': raHours,
     'decDegrees': decDegrees,
   };
+
+  factory MountGuardRecoverySyncRequest.fromBody(RequestBody body) =>
+      MountGuardRecoverySyncRequest(
+        deviceId: body.requireString('deviceId'),
+        raHours: body.requireDouble('raHours', min: 0, max: 24),
+        decDegrees: body.requireDouble('decDegrees', min: -90, max: 90),
+      );
 }
 
 /// An absolute position: `POST /api/focuser/move-to` (steps) and

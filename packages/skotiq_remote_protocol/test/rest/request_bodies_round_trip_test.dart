@@ -176,6 +176,88 @@ void main() {
     );
   });
 
+  test('camera, mount guard and connect bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const CameraExposeRequest(
+        deviceId: 'c',
+        exposureTime: 2,
+        frameType: 'dark',
+        gain: 100,
+        offset: 10,
+        binX: 2,
+        binY: 2,
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 50,
+      ).toJson(),
+      CameraExposeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraCoolingRequest(
+        deviceId: 'c',
+        enabled: true,
+        targetTemp: -10,
+      ).toJson(),
+      CameraCoolingRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraGainRequest(deviceId: 'c', gain: 120).toJson(),
+      CameraGainRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraOffsetRequest(deviceId: 'c', offset: 30).toJson(),
+      CameraOffsetRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RetainedCaptureRequest(deviceId: 'c', location: 'x').toJson(),
+      RetainedCaptureRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraWarmUpRequest(ratePerMin: 3).toJson(),
+      CameraWarmUpRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const CameraWarmUpCancelRequest(restorePriorSetting: false).toJson(),
+      CameraWarmUpCancelRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const MountGuardSolveRequest(
+        deviceId: 'm',
+        cameraId: 'c',
+        exposureSecs: 4,
+      ).toJson(),
+      MountGuardSolveRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const MountGuardRecoverySyncRequest(
+        deviceId: 'm',
+        raHours: 5,
+        decDegrees: 20,
+      ).toJson(),
+      MountGuardRecoverySyncRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DeviceConnectRequest(deviceType: 'mount', deviceId: 'm').toJson(),
+      DeviceConnectRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(
