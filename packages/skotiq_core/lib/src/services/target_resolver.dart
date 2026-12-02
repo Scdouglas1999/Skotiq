@@ -108,8 +108,13 @@ class TargetMatch {
     exact: true,
   );
 
+  /// The target-name rule, read without spaces: a star id is filed as
+  /// `HIP91262` and typed as `HIP 91262`.
   static bool _names(String query, String? name) =>
-      name != null && normalizeTargetName(name) == normalizeTargetName(query);
+      name != null && _spaceless(name) == _spaceless(query);
+
+  static String _spaceless(String name) =>
+      normalizeTargetName(name).replaceAll(' ', '');
 }
 
 /// The matches of one source, or why that source could not be read.
