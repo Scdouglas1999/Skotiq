@@ -35,7 +35,7 @@ import 'package:skotiq_core/src/services/notification_service.dart';
 import '../harness/event_wire.dart';
 
 class _NoOpScienceProcessingService extends ScienceProcessingService {
-  _NoOpScienceProcessingService(super.ref);
+  _NoOpScienceProcessingService(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   @override
   Future<void> processCapturedFrame({

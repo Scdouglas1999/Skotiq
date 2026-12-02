@@ -25,7 +25,7 @@ import 'package:skotiq_core/src/services/science/science_processing_service.dart
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 class _NoOpScienceProcessingService extends ScienceProcessingService {
-  _NoOpScienceProcessingService(super.ref);
+  _NoOpScienceProcessingService(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   @override
   Future<void> processCapturedFrame({

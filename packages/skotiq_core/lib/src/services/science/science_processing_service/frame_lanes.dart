@@ -33,12 +33,10 @@ extension _ScienceProcessingFrameLanes on ScienceProcessingService {
       );
       frameBegun = true;
 
-      final globalSettings = await _ref.read(scienceSettingsProvider.future);
+      final globalSettings = await _deps.scienceSettings();
       final sessionConfig = sessionId == null
           ? const ScienceSessionConfig()
-          : await _ref
-                    .read(scienceSessionConfigProvider(sessionId).future)
-                    .catchError((_) => null) ??
+          : await _deps.sessionConfig(sessionId).catchError((_) => null) ??
                 const ScienceSessionConfig();
       final frameTimestamp = await _resolveFrameTimestamp(
         imagePath: imagePath,
@@ -528,8 +526,8 @@ extension _ScienceProcessingFrameLanes on ScienceProcessingService {
       if (globalSettings.photometryEnabled && sessionConfig.photometryEnabled) {
         final sw = _status.beginStage(ScienceStage.photometry);
         try {
-          final photometrySelection = await _ref
-              .read(sciencePhotometrySelectionProvider.future)
+          final photometrySelection = await _deps
+              .photometrySelection()
               .catchError((_) => const SciencePhotometrySelection());
           final photometryResult = await _computeAndStorePhotometry(
             imagePath: imagePath,

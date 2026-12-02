@@ -44,7 +44,7 @@ import '../harness/linked_host.dart';
 /// science processing, so we stub the processor to a no-op to keep them
 /// hermetic. Science processing has its own dedicated test coverage.
 class _NoOpScienceProcessingService extends ScienceProcessingService {
-  _NoOpScienceProcessingService(super.ref);
+  _NoOpScienceProcessingService(Ref ref) : super(scienceProcessingDepsOf(ref));
 
   @override
   Future<void> processCapturedFrame({
@@ -58,7 +58,8 @@ class _NoOpScienceProcessingService extends ScienceProcessingService {
 }
 
 class _RecordingScienceProcessingService extends ScienceProcessingService {
-  _RecordingScienceProcessingService(super.ref);
+  _RecordingScienceProcessingService(Ref ref)
+    : super(scienceProcessingDepsOf(ref));
 
   final List<String> processed = [];
 

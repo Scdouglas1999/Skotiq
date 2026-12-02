@@ -39,7 +39,8 @@ typedef _Call = ({
 /// Records each frame handed to the pipeline, and what the frame's row held
 /// at that moment.
 class _RecordingScience extends ScienceProcessingService {
-  _RecordingScience(super.ref, this.db, {this.fail = false});
+  _RecordingScience(Ref ref, this.db, {this.fail = false})
+    : super(scienceProcessingDepsOf(ref));
 
   final SkotiqDatabase db;
   final bool fail;
