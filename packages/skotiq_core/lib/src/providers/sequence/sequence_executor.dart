@@ -26,6 +26,7 @@ import '../frame_watch_settings_provider.dart' show frameWatchSettingsProvider;
 import '../live_stacking_provider.dart';
 import '../../services/live_stacking_broadcast_service.dart';
 import '../../services/sequence_repository.dart' show SequenceFirstSave;
+import '../../services/session_service.dart' show SessionRecoveryInfo;
 import '../meridian_flip_provider.dart';
 import '../rig_activity.dart';
 import '../imaging_service_providers.dart' show imagingServiceProvider;
@@ -2334,6 +2335,28 @@ class SequenceExecutor {
     );
   }
 
+  /// The interrupted session the checkpoint's run filed its frames in, when
+  /// it is one tonight's night can continue; null otherwise.
+  Future<SessionRecoveryInfo?> _interruptedSessionOf(
+    CheckpointInfo info,
+  ) async {
+    final id = info.imagingSessionId;
+    if (id == null) return null;
+    try {
+      final open = await _ref
+          .read(sessionServiceProvider)
+          .findIncompleteSessionsForRecovery();
+      return open.where((s) => s.sessionId == id).firstOrNull;
+    } catch (e) {
+      _logger.warning(
+        'Could not read the session the checkpoint names ($id); the resumed '
+        'run opens a new one: $e',
+        source: 'SequenceExecutor',
+      );
+      return null;
+    }
+  }
+
   /// Start the run [restoreFromCheckpoint] prepared, continuing from its
   /// checkpoint. Called by [start] under its latch.
   Future<void> _continueRestoredRun(_RestoredCheckpoint restored) async {
@@ -2389,10 +2412,23 @@ class SequenceExecutor {
       // The interrupted night's session may already be open again (the
       // operator recovered it from the incomplete-sessions prompt); the
       // continued run belongs to it rather than to a second session.
+      final checkpointSession = _ref.read(sessionStateProvider).isActive
+          ? null
+          : await _interruptedSessionOf(info);
       if (_ref.read(sessionStateProvider).isActive) {
         _logger.info(
           'Continuing "${info.sequenceName}" in the session that is already '
           'open',
+          source: 'SequenceExecutor',
+        );
+      } else if (checkpointSession != null) {
+        await _ref
+            .read(sessionStateProvider.notifier)
+            .recoverSession(checkpointSession);
+        _logger.info(
+          'Continuing "${info.sequenceName}" in session '
+          '${checkpointSession.sessionId}, where its checkpoint filed its '
+          'frames',
           source: 'SequenceExecutor',
         );
       } else {
