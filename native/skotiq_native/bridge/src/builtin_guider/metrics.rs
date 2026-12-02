@@ -164,6 +164,9 @@ pub(crate) fn record_guide_offset(
     }
     if !guard.dither_pending {
         push_offset_sample(&mut guard.rms_samples_px, offset);
+        if !guard.settling {
+            guard.graph_rms.guide_step(offset.x, offset.y);
+        }
     }
     let (rms_ra, rms_dec, rms_total) = axis_rms(&guard.rms_samples_px);
     guard.last_status.rms_ra = rms_ra;

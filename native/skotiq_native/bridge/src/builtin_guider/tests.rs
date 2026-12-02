@@ -184,6 +184,34 @@ fn the_reported_guide_rms_is_in_guide_camera_pixels() {
     assert!(record_guide_offset(&mut guard, Vec2 { x: 1.0, y: 1.0 }, 0.0).is_err());
 }
 
+/// The RMS a frame record shows for the built-in guider follows PHD2's graph:
+/// each axis about its mean, and frames while it settles left out.
+#[tokio::test]
+async fn the_shown_guide_rms_is_phd2s_graph_rms() {
+    let _serial = test_serial().lock().await;
+    {
+        let mut guard = state().write().await;
+        guard.graph_rms.clear();
+        guard.settling = true;
+        record_guide_offset(&mut guard, Vec2 { x: 40.0, y: 0.0 }, 2.0).expect("scale");
+        guard.settling = false;
+        for x in [1.0, 3.0, 1.0, 3.0] {
+            record_guide_offset(&mut guard, Vec2 { x, y: 2.0 }, 2.0).expect("scale");
+        }
+    }
+    let shown = crate::guider::Guider::Builtin
+        .shown_rms()
+        .await
+        .expect("counted steps");
+    // About zero the RA axis would read sqrt(5); about its mean of 2 it is 1.
+    assert!((shown.ra - 1.0).abs() < 1e-9, "{shown:?}");
+    assert!(shown.dec.abs() < 1e-9, "{shown:?}");
+    assert!((shown.total - 1.0).abs() < 1e-9, "{shown:?}");
+    let mut guard = state().write().await;
+    guard.graph_rms.clear();
+    guard.rms_samples_px.clear();
+}
+
 #[test]
 fn measure_offset_uses_matched_star_delta() {
     let refs = vec![
