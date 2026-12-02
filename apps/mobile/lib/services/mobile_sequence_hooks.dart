@@ -39,6 +39,13 @@ bool phoneAlertAllowed(
   settings: readsHostStore ? settings : null,
 );
 
+/// The completion notice of a finished run: the target it was imaging, not
+/// the plan's name, with the frames it took.
+({String target, int frames}) sequenceCompleteNotice(PhoneRunSnapshot run) => (
+  target: run.currentTarget ?? run.planName ?? 'Unknown',
+  frames: run.framesCompleted,
+);
+
 /// Mobile-specific hooks for sequence execution
 /// This class listens to sequence state changes and manages foreground service,
 /// notifications, and power management for mobile devices
@@ -383,14 +390,10 @@ class MobileSequenceHooks {
         );
       case ImagingSessionChange.finish:
         _sessionHeld = false;
-        await _stopImagingSession(
-          sequenceCompleted: true,
-          completedExposures: run.framesCompleted,
-          targetName: run.currentTarget ?? run.planName ?? 'Unknown',
-        );
+        await _stopImagingSession(completed: sequenceCompleteNotice(run));
       case ImagingSessionChange.end:
         _sessionHeld = false;
-        await _stopImagingSession(sequenceCompleted: false);
+        await _stopImagingSession();
       case ImagingSessionChange.keep:
         break;
     }
@@ -492,28 +495,22 @@ class MobileSequenceHooks {
 
   /// A failed run is told by [MobileEventNotifier] from the run's `Failed`
   /// event, with its reason; only a finished run is told here.
+  /// Ends the phone's imaging session; [completed] is the notice of a run
+  /// that finished, null for one that ended otherwise.
   Future<void> _stopImagingSession({
-    required bool sequenceCompleted,
-    String? targetName,
-    int? completedExposures,
+    ({String target, int frames})? completed,
   }) async {
     Log.info(
-      'Stopping imaging session (completed: $sequenceCompleted)',
+      'Stopping imaging session (completed: ${completed != null})',
       source: 'MobileSequenceHooks',
     );
 
     await _powerService.stopImagingSession();
-
-    // Stop foreground service and show completion notification
-    if (Platform.isAndroid) {
-      await _foregroundService.stopService(
-        sequenceCompleted: sequenceCompleted,
-      );
-    } else if (sequenceCompleted) {
-      // On iOS, manually send notification since we don't have foreground service
+    if (Platform.isAndroid) await _foregroundService.stopService();
+    if (completed != null) {
       await _notificationService.notifySequenceComplete(
-        targetName ?? 'Unknown',
-        completedExposures ?? 0,
+        completed.target,
+        completed.frames,
       );
     }
   }
