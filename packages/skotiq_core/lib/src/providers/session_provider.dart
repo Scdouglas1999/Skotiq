@@ -443,6 +443,7 @@ class SessionStateNotifier extends StateNotifier<SessionState>
     state = state.copyWith(isCapturing: isCapturing);
   }
 
+  @override
   void setAutofocusing(bool isAutofocusing) {
     state = state.copyWith(isAutofocusing: isAutofocusing);
   }

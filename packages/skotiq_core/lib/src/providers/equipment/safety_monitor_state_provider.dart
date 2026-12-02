@@ -19,6 +19,7 @@ class SafetyMonitorStateNotifier extends DeviceSlotNotifier<SafetyMonitorState>
   SafetyMonitorStateNotifier(Ref ref)
     : super(ref, DeviceType.safetyMonitor, const SafetyMonitorState());
 
+  @override
   void updateSafetyStatus(bool isSafe, {DateTime? checkedAt}) {
     state = state.copyWith(
       isSafe: isSafe,

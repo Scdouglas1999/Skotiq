@@ -15,8 +15,6 @@ import '../services/predictive_af_service.dart';
 import '../services/profile_service.dart';
 import '../services/mount_site/mount_site_reconciler.dart';
 import '../database/daos/settings_dao.dart';
-import '../models/backend/autofocus_result.dart';
-import '../models/backend/device_info.dart';
 import '../models/focuser_backlash_calibration.dart';
 import '../backend/bridge_events.dart' as ev;
 import 'app_version_provider.dart';

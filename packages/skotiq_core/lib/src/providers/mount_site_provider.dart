@@ -37,6 +37,7 @@ class PendingMountSiteReconciliation
     implements MountSitePrompt {
   PendingMountSiteReconciliation() : super(null);
 
+  @override
   void raise(MountSiteReconciliation comparison) => state = comparison;
 
   /// Clear the prompt. Called after the operator chooses, dismisses, or the
@@ -45,6 +46,7 @@ class PendingMountSiteReconciliation
 
   /// Drop the prompt if it belongs to [deviceId] — used when that mount goes
   /// away, so a card cannot outlive the device it is asking about.
+  @override
   void clearFor(String deviceId) {
     if (state?.deviceId == deviceId) state = null;
   }

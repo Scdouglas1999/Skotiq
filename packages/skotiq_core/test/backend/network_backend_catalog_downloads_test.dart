@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/remote_host.dart';
-import 'package:skotiq_remote_protocol/wire_models.dart';
 
 import '../fakes/fakes.dart';
 

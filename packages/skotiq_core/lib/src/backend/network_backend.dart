@@ -64,7 +64,6 @@ import 'roles/host_data/host_link.dart';
 import 'frame_review.dart';
 import 'target_scoring.dart';
 import 'skotiq_backend.dart';
-import 'roles/guiding_backend.dart' show guideCalibrationAllowance;
 import 'bridge_event_codec.dart';
 import 'bridge_events.dart' as bridge show EquipmentEvent_PropertyChanged;
 // TailnetDetector is the single source of truth for host reachability

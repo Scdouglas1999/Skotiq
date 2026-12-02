@@ -6,7 +6,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart' show Fake;
 import 'package:skotiq_app/screens/analytics/widgets/image_grader_dialog.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart'
     show ApiReviewLimits, ApiReviewedFrame;

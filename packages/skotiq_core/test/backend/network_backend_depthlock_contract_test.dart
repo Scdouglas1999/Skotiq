@@ -5,7 +5,6 @@ import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/models/depthlock/depthlock_anchor.dart';
 import 'package:skotiq_core/src/models/depthlock/depthlock_models.dart';
 import 'package:skotiq_core/src/models/depthlock/depthlock_requests.dart';
-import 'package:skotiq_remote_protocol/wire_models.dart' show RequestBody;
 import 'package:skotiq_core/src/errors/server_error.dart';
 
 import '../fakes/fakes.dart';

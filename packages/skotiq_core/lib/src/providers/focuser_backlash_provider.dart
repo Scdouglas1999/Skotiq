@@ -170,6 +170,7 @@ class FocuserBacklashOfferNotifier
   ///
   /// [failureMessage] is null for a run that landed cleanly, which clears the
   /// count: the drive train is behaving, whatever it did last time.
+  @override
   void noteAutofocusOutcome({
     required String focuserId,
     String? failureMessage,

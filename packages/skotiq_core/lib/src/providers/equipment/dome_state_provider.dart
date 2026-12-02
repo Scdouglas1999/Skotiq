@@ -36,6 +36,7 @@ class DomeStateNotifier extends DeviceSlotNotifier<DomeState>
   /// act on. A null argument means "this read carried no value for that field",
   /// which leaves the previous reading in place. Position telemetry alone never
   /// flips the connection state.
+  @override
   void applyStatus({
     double? azimuth,
     ShutterStatus? shutterStatus,

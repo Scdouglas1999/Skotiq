@@ -35,6 +35,7 @@ class DeviceConnectionProgressNotifier
 
   /// Begin a new sweep. Clears the prior snapshot so stale chips from a
   /// previous "Connect All" don't bleed into this run.
+  @override
   void startSweep({String source = 'Connect All'}) {
     state = DeviceConnectionProgressState(
       isSweeping: true,
@@ -46,6 +47,7 @@ class DeviceConnectionProgressNotifier
   /// Record a single progress event. The latest event per device-type
   /// overwrites the prior one so transitions (`connecting → connected`)
   /// update the same UI slot in place.
+  @override
   void record(DeviceConnectProgress event) {
     final next = Map<String, DeviceConnectProgress>.from(state.byDeviceType);
     next[event.deviceType] = event;
@@ -56,6 +58,7 @@ class DeviceConnectionProgressNotifier
   /// the UI can still display the final outcome until the user clears it,
   /// stamped with the time it finished so it reads as a record and not as the
   /// devices' current state.
+  @override
   void endSweep({DateTime? at}) {
     state = state.copyWith(isSweeping: false, finishedAt: at ?? DateTime.now());
   }

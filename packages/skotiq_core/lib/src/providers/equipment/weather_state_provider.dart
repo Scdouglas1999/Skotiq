@@ -17,6 +17,7 @@ class WeatherStateNotifier extends DeviceSlotNotifier<WeatherState>
   WeatherStateNotifier(Ref ref)
     : super(ref, DeviceType.weather, const WeatherState());
 
+  @override
   void updateConditions({
     double? temperature,
     double? humidity,

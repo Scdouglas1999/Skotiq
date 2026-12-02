@@ -1,7 +1,6 @@
 import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
 import '../../backend/skotiq_backend.dart';
-import '../../models/backend/autofocus_result.dart';
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../models/equipment_profile_model.dart';
@@ -276,6 +275,7 @@ abstract interface class FocuserPorts implements DevicePorts {
 /// Where the filter wheel's state is written.
 abstract interface class FilterWheelStateSink
     implements DeviceConnectionNotifier {
+  @override
   void setConnected({List<String>? filterNames});
   void setDeviceName(String deviceName);
   void updatePosition(int position);
@@ -386,6 +386,7 @@ abstract interface class GuiderStateSink implements DeviceConnectionNotifier {
 /// Where the switch's channels are written.
 abstract interface class SwitchStateSink implements DeviceConnectionNotifier {
   /// Show the switch as connected.
+  @override
   void setConnected();
 
   void setChannels({
