@@ -1,21 +1,5 @@
 part of '../headless_api_server.dart';
 
-/// Whether the rate limiter / pairing lockout should believe the
-/// `x-forwarded-for` / `x-real-ip` forwarding headers (and only when the
-/// socket peer is loopback).
-///
-/// OFF by default. In the direct-bind deployment those headers are
-/// attacker-controlled, so the lockout/limiter key is derived from the real TCP
-/// socket peer instead. Set `SKOTIQ_TRUST_PROXY=true` (or `1`/`yes`) ONLY
-/// when the appliance runs behind the loopback nginx reverse proxy documented
-/// in `docs/remote-control.md` (the "TLS with nginx" section), which binds
-/// loopback and injects the forwarding headers itself; in that topology the
-/// flag MUST be set or every proxied client collapses into one rate-limit /
-/// lockout bucket. Even then the headers are believed only when the socket peer
-/// is loopback (see [headlessRateLimitClientKey]). Evaluated once per process.
-final bool _rateLimitTrustProxyHeaders = LaunchVariable.trustProxy
-    .environmentFlag();
-
 /// Rate limiting and the high-risk audit trail.
 extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
   Middleware _rateLimitMiddleware() {
@@ -25,8 +9,8 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
         // An authenticated request is limited per token and route class
         // (keyed by the principal, so clients behind one NAT do not share a
         // budget). The endpoint window below then applies to every request.
-        final identity = _authIdentityFrom(request);
-        final routeClass = _authRouteClassFrom(request);
+        final identity = ctx.authIdentityFrom(request);
+        final routeClass = authRouteClassFrom(request);
         if (identity != null && routeClass != null) {
           final tokenDecision = _tokenBucketLimiter.tryConsume(
             tokenId: identity,
@@ -45,7 +29,7 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
 
         // Per client and endpoint.
         final decision = _rateLimiter.check(
-          clientKey: _rateLimitClientKey(request),
+          clientKey: hostClientKey(request),
           method: request.method,
           path: path,
           tier: RouteTable.of(request).policy.rate,
@@ -119,7 +103,7 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
         }
 
         final requestId = _requestIdFrom(request);
-        final clientKey = _rateLimitClientKey(request);
+        final clientKey = hostClientKey(request);
         _logger.info(
           '[AUDIT][$requestId] $auditAction requested '
           'method=${request.method} path=$path client=$clientKey',
@@ -152,21 +136,5 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
         return response;
       };
     };
-  }
-
-  /// Stable key for the rate limiter and the pairing brute-force lockout.
-  ///
-  /// This MUST derive from the real TCP socket peer rather than the
-  /// client-supplied `x-forwarded-for` / `x-real-ip` headers. In the default
-  /// direct-bind deployment those headers are attacker-controlled, so keying
-  /// off them lets a client rotate the header to evade both the pairing
-  /// lockout and the bearer-token failure limiter. Forwarding headers are
-  /// honored only when the appliance is explicitly configured to sit behind
-  /// the documented loopback reverse proxy (see [_rateLimitTrustProxyHeaders]).
-  String _rateLimitClientKey(Request request) {
-    return headlessRateLimitClientKey(
-      request,
-      trustForwardedHeaders: _rateLimitTrustProxyHeaders,
-    );
   }
 }

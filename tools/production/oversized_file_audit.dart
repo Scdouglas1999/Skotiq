@@ -33,8 +33,6 @@ const _excludedFileHeaderFragments = [
 ];
 
 const _prioritySplitReasons = {
-  'apps/desktop/lib/headless_api_server.dart':
-      'Auth, socket sessions, handler wiring, lifecycle and event fan-out are part files of one class sharing its private state; only the HTTP middleware is its own object.',
   'packages/skotiq_remote_protocol/lib/src/web_server.dart':
       'WebRTC server routing, API helpers, and dashboard docs are concentrated in one backend file.',
 };
