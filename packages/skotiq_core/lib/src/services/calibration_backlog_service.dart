@@ -94,8 +94,7 @@ class CalibrationBacklogGroup {
   final double? setPointC;
   final String? readMode;
 
-  /// The camera the dark or bias frames name (`INSTRUME`); null for flats
-  /// and when the frames name none or more than one.
+  /// The camera the frames name (`INSTRUME`); null when they name none.
   final String? camera;
 
   /// Frames of this setting whose sensor read further than the dark
@@ -123,6 +122,7 @@ class CalibrationBacklogGroup {
     offset ?? '',
     '${binX}x$binY',
     if (readMode != null) readMode!,
+    if (camera != null) camera!,
     if (setPointC != null)
       'sp${(setPointC! * 10).round()}'
     else if (temperature != null)
@@ -448,18 +448,18 @@ class CalibrationBacklogService {
     }
     await _loadFacts([
       for (final f in frames)
-        if (present[f.filePath] == true &&
-            CalibrationFrameKind.ofRecord(f.frameType) !=
-                CalibrationFrameKind.flat)
-          f.filePath,
+        if (present[f.filePath] == true) f.filePath,
     ]);
     for (final f in frames) {
       final kind = CalibrationFrameKind.ofRecord(f.frameType);
       if (kind == null) continue;
       final night = observingNight(f.capturedAt);
       if (kind == CalibrationFrameKind.flat) {
+        final camera = calibrationCameraOf(
+          _facts[f.filePath] ?? const CalibrationFrameFacts(),
+        );
         final key =
-            '$night|${flatSetupKey(_filterOf(f), f.gain, f.offset, f.binX, f.binY)}';
+            '$night|${flatSetupKey(_filterOf(f), f.gain, f.offset, f.binX, f.binY)}|${camera ?? ''}';
         (flats[key] ??= []).add(f);
       } else {
         (darksByNight[night] ??= []).add((
@@ -521,6 +521,9 @@ class CalibrationBacklogService {
           binY: first.binY,
           filter: _filterOf(first),
           temperature: temps.isEmpty ? null : temps[temps.length ~/ 2],
+          camera: calibrationCameraOf(
+            _facts[first.filePath] ?? const CalibrationFrameFacts(),
+          ),
           missingFiles: missingOf(cluster),
         ),
       );
@@ -528,7 +531,7 @@ class CalibrationBacklogService {
     return result;
   }
 
-  /// Read the set-point and read mode the headers of [paths] state into
+  /// Read the set-point, read mode and camera the headers of [paths] state into
   /// [_facts], several at a time: the first look at a long-used library reads
   /// thousands. A header that cannot be read states neither (and is logged);
   /// the native builder says why when its frame is built.

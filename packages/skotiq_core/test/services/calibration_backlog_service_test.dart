@@ -440,6 +440,41 @@ void main() {
     },
   );
 
+  test('frames of two cameras are never one group', () async {
+    for (final camera in ['ZWO ASI2600MM Pro', 'ZWO ASI533MC Pro']) {
+      await addFrames(
+        'dark',
+        4,
+        start: night,
+        setPoint: -10,
+        camera: camera,
+        dir: camera,
+      );
+      await addFrames(
+        'flat',
+        3,
+        start: night,
+        exposure: 1,
+        filter: 'L',
+        camera: camera,
+        dir: camera,
+      );
+    }
+
+    final groups = await service.pending();
+
+    expect(
+      groups.map((g) => '${g.title}|${g.camera}|${g.frames.length}').toSet(),
+      {
+        'Dark 90 s|ZWO ASI2600MM Pro|4',
+        'Dark 90 s|ZWO ASI533MC Pro|4',
+        'Flat L|ZWO ASI2600MM Pro|3',
+        'Flat L|ZWO ASI533MC Pro|3',
+      },
+    );
+    expect(groups.map((g) => g.key).toSet(), hasLength(4));
+  });
+
   test('a master of another camera does not cover the frames; one of their '
       'camera, or naming none, does', () async {
     await addFrames(
