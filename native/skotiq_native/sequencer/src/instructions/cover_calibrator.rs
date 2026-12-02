@@ -49,7 +49,7 @@ pub async fn execute_open_cover(
             }
             InstructionResult::success_with_message("Cover opened")
         }
-        Err(e) => InstructionResult::failure(e),
+        Err(e) => InstructionResult::failure(e.to_string()).caused_by(&e),
     }
 }
 
@@ -96,7 +96,7 @@ pub async fn execute_close_cover(
             }
             InstructionResult::success_with_message("Cover closed")
         }
-        Err(e) => InstructionResult::failure(e),
+        Err(e) => InstructionResult::failure(e.to_string()).caused_by(&e),
     }
 }
 
@@ -169,7 +169,7 @@ pub async fn execute_calibrator_on(
                 actual_brightness
             ))
         }
-        Err(e) => InstructionResult::failure(e),
+        Err(e) => InstructionResult::failure(e.to_string()).caused_by(&e),
     }
 }
 
@@ -218,7 +218,7 @@ pub async fn execute_calibrator_off(
             }
             InstructionResult::success_with_message("Calibrator off")
         }
-        Err(e) => InstructionResult::failure(e),
+        Err(e) => InstructionResult::failure(e.to_string()).caused_by(&e),
     }
 }
 
@@ -230,7 +230,7 @@ pub(crate) async fn wait_for_cover_state(
     target_state: i32,
     ctx: &InstructionContext,
     timeout: Duration,
-) -> Result<(), String> {
+) -> Result<(), DeviceError> {
     let start = std::time::Instant::now();
     let state_name = match target_state {
         0 => "NotPresent",
@@ -259,7 +259,7 @@ pub(crate) async fn wait_for_cover_state(
                     error
                 );
             }
-            return Err("Operation cancelled".to_string());
+            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
         }
 
         match ctx
@@ -273,7 +273,11 @@ pub(crate) async fn wait_for_cover_state(
                     tracing::debug!("Cover reached {} state (reported {})", state_name, state);
                     return Ok(());
                 }
-                Settle::Failed => return Err("Cover reported error state".to_string()),
+                Settle::Failed => {
+                    return Err(DeviceError::Failed(
+                        "Cover reported error state".to_string(),
+                    ))
+                }
                 Settle::Waiting => {
                     tracing::trace!("Cover state: {}, waiting for {}", state, state_name);
                 }
@@ -285,11 +289,11 @@ pub(crate) async fn wait_for_cover_state(
         }
 
         if start.elapsed() > timeout {
-            return Err(format!(
+            return Err(DeviceError::Timeout(format!(
                 "Cover did not reach {} state within {} seconds",
                 state_name,
                 timeout.as_secs()
-            ));
+            )));
         }
 
         // Poll every 500ms
@@ -305,7 +309,7 @@ pub(crate) async fn wait_for_calibrator_state(
     target_state: i32,
     ctx: &InstructionContext,
     timeout: Duration,
-) -> Result<(), String> {
+) -> Result<(), DeviceError> {
     let start = std::time::Instant::now();
     let state_name = match target_state {
         0 => "NotPresent",
@@ -347,7 +351,7 @@ pub(crate) async fn wait_for_calibrator_state(
                     error
                 );
             }
-            return Err("Operation cancelled".to_string());
+            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
         }
 
         match ctx
@@ -365,7 +369,11 @@ pub(crate) async fn wait_for_calibrator_state(
                     );
                     return Ok(());
                 }
-                Settle::Failed => return Err("Calibrator reported error state".to_string()),
+                Settle::Failed => {
+                    return Err(DeviceError::Failed(
+                        "Calibrator reported error state".to_string(),
+                    ))
+                }
                 Settle::Waiting => {
                     tracing::trace!("Calibrator state: {}, waiting for {}", state, state_name);
                 }
@@ -391,11 +399,11 @@ pub(crate) async fn wait_for_calibrator_state(
                     error
                 );
             }
-            return Err(format!(
+            return Err(DeviceError::Timeout(format!(
                 "Calibrator did not reach {} state within {} seconds",
                 state_name,
                 timeout.as_secs()
-            ));
+            )));
         }
 
         // Poll every 200ms (calibrator state can change quickly)

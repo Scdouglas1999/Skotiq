@@ -139,6 +139,22 @@ async fn autofocus_cleanup_restores_and_verifies_original_position() {
     assert_eq!(*ops.focuser_moves.lock().unwrap(), vec![12_345]);
 }
 
+/// A focuser wait stopped by the run is a cancellation, so the autofocus step
+/// that waited reports itself stopped rather than failed.
+#[tokio::test]
+async fn a_focuser_wait_the_run_stops_is_a_cancellation() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    let ctx = ctx_with_ops(ops.clone()).await;
+    ctx.cancellation_token.store(true, Ordering::Relaxed);
+
+    let error = wait_for_focuser_idle("focuser-1", &ctx, std::time::Duration::from_secs(5))
+        .await
+        .expect_err("a stopped wait does not succeed");
+    let result = InstructionResult::failure(error.to_string()).caused_by(&error);
+
+    assert_eq!(result.setback(), Some(Setback::Cancelled), "{error}");
+}
+
 #[tokio::test]
 async fn autofocus_restores_the_filter_but_leaves_guiding_stopped_when_the_run_stops() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guiding(true));

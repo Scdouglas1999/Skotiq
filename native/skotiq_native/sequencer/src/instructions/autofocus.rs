@@ -1258,7 +1258,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
                 if let Err(e) =
                     wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await
                 {
-                    return InstructionResult::failure(e);
+                    return InstructionResult::failure(e.to_string()).caused_by(&e);
                 }
             }
 
@@ -1285,7 +1285,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
         }
 
         if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(300)).await {
-            return InstructionResult::failure(e);
+            return InstructionResult::failure(e.to_string()).caused_by(&e);
         }
         if let Some(result) = wait_for_autofocus_settle(config, ctx).await {
             return result;
@@ -1382,7 +1382,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
 
             if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await
             {
-                return InstructionResult::failure(e);
+                return InstructionResult::failure(e.to_string()).caused_by(&e);
             }
             if let Some(result) = wait_for_autofocus_settle(config, ctx).await {
                 return result;
@@ -1716,7 +1716,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
             .caused_by(&e);
         }
         if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await {
-            return InstructionResult::failure(e);
+            return InstructionResult::failure(e.to_string()).caused_by(&e);
         }
 
         if let Err(e) = ctx
@@ -1730,7 +1730,8 @@ pub(crate) async fn execute_autofocus_sweep_around(
         }
 
         if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await {
-            return InstructionResult::failure(format!("Failed to settle at best focus: {}", e));
+            return InstructionResult::failure(format!("Failed to settle at best focus: {}", e))
+                .caused_by(&e);
         }
         if let Some(result) = wait_for_autofocus_settle(config, ctx).await {
             return result;

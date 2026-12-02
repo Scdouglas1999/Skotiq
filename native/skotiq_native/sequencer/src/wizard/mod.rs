@@ -240,7 +240,8 @@ pub async fn wait_for_slew_complete(
     mount_id: &str,
     timeout_secs: u64,
     timeout_label: &'static str,
-) -> Result<(), String> {
+) -> crate::device_ops::DeviceResult<()> {
+    use crate::device_ops::DeviceError;
     use crate::instructions::{wait_for_slew, SlewWait, SlewWaitBounds};
 
     let bounds =
@@ -261,23 +262,27 @@ pub async fn wait_for_slew_complete(
         SlewWait::Done => Ok(()),
         SlewWait::Stopped { abort, .. } => {
             abort_failed(&abort);
-            Err("Operation cancelled during slew".to_string())
+            Err(DeviceError::Cancelled(
+                "Operation cancelled during slew".to_string(),
+            ))
         }
         SlewWait::Overran { abort } => {
             abort_failed(&abort);
-            Err(format!(
+            Err(DeviceError::Timeout(format!(
                 "{} timed out after {} seconds",
                 timeout_label, timeout_secs
-            ))
+            )))
         }
         SlewWait::NeverStarted { abort } => {
             abort_failed(&abort);
-            Err(format!(
+            Err(DeviceError::Failed(format!(
                 "{timeout_label}: {}",
                 crate::slew_arrival::SlewWaitError::DidNotMove
-            ))
+            )))
         }
-        SlewWait::ReadFailed(error) => Err(format!("{timeout_label}: {error}")),
+        SlewWait::ReadFailed(error) => {
+            Err(DeviceError::Failed(format!("{timeout_label}: {error}")))
+        }
     }
 }
 

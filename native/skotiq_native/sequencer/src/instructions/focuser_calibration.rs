@@ -645,7 +645,9 @@ async fn scan_one_direction(
                 .focuser_move_to(focuser_id, leg)
                 .await
                 .map_err(|error| format!("Focuser move to {} failed: {}", leg, error))?;
-            wait_for_focuser_idle(focuser_id, ctx, Duration::from_secs(120)).await?;
+            wait_for_focuser_idle(focuser_id, ctx, Duration::from_secs(120))
+                .await
+                .map_err(|error| error.to_string())?;
         }
         settle_after_move(config, ctx).await?;
 

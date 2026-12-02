@@ -75,7 +75,7 @@ pub(crate) async fn wait_for_focuser_idle(
     focuser_id: &str,
     ctx: &InstructionContext,
     timeout: Duration,
-) -> Result<(), String> {
+) -> Result<(), DeviceError> {
     let start = std::time::Instant::now();
     loop {
         if ctx.cancellation_token.load(Ordering::Relaxed) {
@@ -92,7 +92,7 @@ pub(crate) async fn wait_for_focuser_idle(
                 Duration::from_secs(10),
             )
             .await;
-            return Err("Operation cancelled".to_string());
+            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
         }
 
         match ctx.run.device_ops.focuser_is_moving(focuser_id).await {
@@ -113,10 +113,10 @@ pub(crate) async fn wait_for_focuser_idle(
         }
 
         if start.elapsed() > timeout {
-            return Err(format!(
+            return Err(DeviceError::Timeout(format!(
                 "Focuser move timed out after {} seconds",
                 timeout.as_secs()
-            ));
+            )));
         }
 
         // 100 ms (vs 500 ms for mount) — focusers complete moves in seconds,
