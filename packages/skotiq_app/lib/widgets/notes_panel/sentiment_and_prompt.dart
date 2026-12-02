@@ -31,28 +31,34 @@ class _SentimentPicker extends StatelessWidget {
             padding: const EdgeInsets.only(left: SkotiqTokens.spaceXs),
             child: SkotiqTooltip(
               message: tooltip,
-              child: InkWell(
-                onTap: () => onChanged(value == opt ? null : opt),
-                borderRadius: SkotiqTokens.borderRadiusMd,
-                child: Container(
-                  padding: const EdgeInsets.all(SkotiqTokens.spaceXs + 2),
-                  decoration: BoxDecoration(
-                    color: value == opt
-                        ? SkotiqDecorations.selectedSurface(
-                            colors.primary,
-                            borderRadius: SkotiqTokens.borderRadiusMd,
-                            fillAlpha: SkotiqTokens.opacityStatusFill,
-                          ).color
-                        : Colors.transparent,
-                    borderRadius: SkotiqTokens.borderRadiusMd,
-                    border: Border.all(
-                      color: value == opt ? colors.primary : colors.border,
+              child: Semantics(
+                button: true,
+                enabled: true,
+                selected: value == opt,
+                child: InkWell(
+                  onTap: () => onChanged(value == opt ? null : opt),
+                  borderRadius: SkotiqTokens.borderRadiusMd,
+                  child: Container(
+                    padding: const EdgeInsets.all(SkotiqTokens.spaceXs + 2),
+                    decoration: BoxDecoration(
+                      color: value == opt
+                          ? SkotiqDecorations.selectedSurface(
+                              colors.primary,
+                              borderRadius: SkotiqTokens.borderRadiusMd,
+                              fillAlpha: SkotiqTokens.opacityStatusFill,
+                            ).color
+                          : Colors.transparent,
+                      borderRadius: SkotiqTokens.borderRadiusMd,
+                      border: Border.all(
+                        color: value == opt ? colors.primary : colors.border,
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: SkotiqTokens.iconSm,
-                    color: value == opt ? colors.primary : colors.textSecondary,
+                    child: Icon(
+                      icon,
+                      size: SkotiqTokens.iconSm,
+                      color:
+                          value == opt ? colors.primary : colors.textSecondary,
+                    ),
                   ),
                 ),
               ),

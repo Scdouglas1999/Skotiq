@@ -215,6 +215,8 @@ void main() {
     // Overview tiles.
     expect(find.text('Wall clock'), findsOneWidget);
     expect(find.text('Integration'), findsAtLeastNWidgets(1));
+    // Frames record their guiding RMS in guide-camera pixels.
+    expect(find.text('RMS (px)'), findsOneWidget);
     expect(find.text('Effective imaging'), findsOneWidget);
     expect(find.text('Downtime'), findsOneWidget);
     expect(find.text('Frames accepted'), findsOneWidget);

@@ -42,7 +42,17 @@ ImagingSession _session(int id, String name, DateTime start, int frames) =>
       status: 'completed',
     );
 
-Future<_RecordingSelector> _pumpPanel(WidgetTester tester) async {
+class _FixedLiveStackingNotifier extends LiveStackingNotifier {
+  _FixedLiveStackingNotifier(super.ref, LiveStackingState initial) {
+    // ignore: invalid_use_of_protected_member
+    state = initial;
+  }
+}
+
+Future<_RecordingSelector> _pumpPanel(
+  WidgetTester tester, {
+  bool liveStacking = false,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(900, 1400);
   addTearDown(() {
@@ -56,6 +66,13 @@ Future<_RecordingSelector> _pumpPanel(WidgetTester tester) async {
       isRemoteModeProvider.overrideWithValue(false),
       connectedCameraIdProvider.overrideWithValue(null),
       stackLightSelectorProvider.overrideWithValue(selector),
+      if (liveStacking)
+        liveStackingProvider.overrideWith(
+          (ref) => _FixedLiveStackingNotifier(
+            ref,
+            const LiveStackingState(status: LiveStackingStatus.running),
+          ),
+        ),
       allSessionsProvider.overrideWith(
         (ref) => Stream.value([
           // Newest first, as the provider sorts them. The newest run failed
@@ -110,5 +127,15 @@ void main() {
 
     await _pressStackAndShare(tester);
     expect(selector.asked, [1]);
+  });
+
+  // The build runs beside the live stacker, so the button stays live.
+  testWidgets('Stack & Share runs while live stacking is running',
+      (tester) async {
+    final selector = await _pumpPanel(tester, liveStacking: true);
+
+    expect(find.text('Stop live stacking to run Stack & Share'), findsNothing);
+    await _pressStackAndShare(tester);
+    expect(selector.asked, [2]);
   });
 }

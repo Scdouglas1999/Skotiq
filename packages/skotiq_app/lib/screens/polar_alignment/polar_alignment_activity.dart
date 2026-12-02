@@ -3,6 +3,7 @@ import 'package:skotiq_core/bridge_events.dart'
 import 'package:skotiq_core/models.dart';
 
 import 'polar_alignment_error_format.dart';
+import '../../widgets/activity_line.dart' show formatActivityDuration;
 
 /// Which measurement point the published status is talking about.
 ///
@@ -120,14 +121,6 @@ PolarRunActivityView polarRunActivityView(
 }
 
 Duration _nonNegative(Duration d) => d.isNegative ? Duration.zero : d;
-
-/// "7 s", "1 min 05 s".
-String formatActivityDuration(Duration d) {
-  final seconds = d.inSeconds;
-  if (seconds < 60) return '$seconds s';
-  final rest = (seconds % 60).toString().padLeft(2, '0');
-  return '${seconds ~/ 60} min $rest s';
-}
 
 /// Whether a polar alignment run is in progress: measuring or adjusting.
 bool polarRunIsLive(PolarAlignmentState state) =>

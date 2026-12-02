@@ -19,6 +19,9 @@ import 'package:skotiq_core/providers.dart'
         slewCoordinatesProvider;
 import 'package:skotiq_core/utils.dart' show CoordinateParser;
 import '../../../services/mount_command_service.dart';
+import '../../../services/night_actions/manual_action_gating.dart';
+import '../../../services/night_actions/night_action_controller.dart'
+    show nightActionInputsProvider;
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/slew_dropdown_button.dart';
 import '../widgets/panel_widgets.dart';
@@ -211,6 +214,8 @@ class _MountTabState extends ConsumerState<MountTab> {
     );
     final trackingLabel =
         mountState.isTracking ? 'Stop tracking' : 'Start tracking';
+    final runOwns = mountCommandRunRefusal(ref.watch(nightActionInputsProvider))
+        ?.resolve(context.l10n);
 
     return SingleChildScrollView(
       // Both hosts of this section — the SidePanel's content area and the
@@ -248,7 +253,10 @@ class _MountTabState extends ConsumerState<MountTab> {
                     variant: mountState.isTracking
                         ? ButtonVariant.secondary
                         : ButtonVariant.primary,
+                    tooltip: runOwns,
+                    semanticsHint: runOwns,
                     onPressed: isConnected &&
+                            runOwns == null &&
                             canSetTracking &&
                             !mountState.isParked &&
                             !mountMoving
@@ -323,10 +331,11 @@ class _MountTabState extends ConsumerState<MountTab> {
                     icon: LucideIcons.home,
                     variant: ButtonVariant.secondary,
                     tooltip: homeBlockedReason ??
+                        runOwns ??
                         'Send the mount to its home position. It stays '
                             'unparked.',
-                    semanticsHint: homeBlockedReason,
-                    onPressed: homeBlockedReason == null
+                    semanticsHint: homeBlockedReason ?? runOwns,
+                    onPressed: homeBlockedReason == null && runOwns == null
                         ? () => ref
                                 .read(mountCommandServiceProvider)
                                 .findHome()

@@ -153,11 +153,15 @@ class HipsAttributionBadge extends StatelessWidget {
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => _openAttributionUrl(url),
-        child: Tooltip(
-          message: url,
-          child: line,
+      child: Semantics(
+        link: true,
+        enabled: true,
+        child: GestureDetector(
+          onTap: () => _openAttributionUrl(url),
+          child: Tooltip(
+            message: url,
+            child: line,
+          ),
         ),
       ),
     );

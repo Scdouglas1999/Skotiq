@@ -303,22 +303,26 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
               ),
             ),
             const Spacer(),
-            GestureDetector(
-              onTap: () => setState(() => _showAirmass = !_showAirmass),
-              child: Row(
-                children: [
-                  Icon(
-                    _showAirmass ? LucideIcons.checkSquare : SkotiqIcons.stop,
-                    size: 12,
-                    color: colors.textMuted,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Airmass',
-                    style: SkotiqTypography.caption
-                        .copyWith(color: colors.textMuted),
-                  ),
-                ],
+            Semantics(
+              checked: _showAirmass,
+              enabled: true,
+              child: GestureDetector(
+                onTap: () => setState(() => _showAirmass = !_showAirmass),
+                child: Row(
+                  children: [
+                    Icon(
+                      _showAirmass ? LucideIcons.checkSquare : SkotiqIcons.stop,
+                      size: 12,
+                      color: colors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Airmass',
+                      style: SkotiqTypography.caption
+                          .copyWith(color: colors.textMuted),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

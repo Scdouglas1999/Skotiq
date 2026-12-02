@@ -114,8 +114,8 @@ class TargetSchedulerProperties extends ConsumerWidget {
             child: NodeNumberInput(
               colors: colors,
               value: node.minScoreToRun,
-              min: 0,
-              max: 100,
+              min: NodeFieldLimits.schedulerScore.min,
+              max: NodeFieldLimits.schedulerScore.max,
               decimals: 1,
               onChanged: (v) => _update(ref, node.copyWith(minScoreToRun: v)),
             ),
@@ -126,8 +126,8 @@ class TargetSchedulerProperties extends ConsumerWidget {
             child: NodeNumberInput(
               colors: colors,
               value: node.recomputeEveryNExposures.toDouble(),
-              min: 0,
-              max: 9999,
+              min: NodeFieldLimits.schedulerRecomputeEveryExposures.min,
+              max: NodeFieldLimits.schedulerRecomputeEveryExposures.max,
               onChanged: (v) => _update(
                   ref, node.copyWith(recomputeEveryNExposures: v.toInt())),
             ),
@@ -217,8 +217,8 @@ class TargetSchedulerProperties extends ConsumerWidget {
               child: NodeNumberInput(
                 colors: colors,
                 value: node.minMoonSeparationDeg ?? 30.0,
-                min: 0,
-                max: 180,
+                min: NodeFieldLimits.moonSeparationDeg.min,
+                max: NodeFieldLimits.moonSeparationDeg.max,
                 onChanged: (v) =>
                     _update(ref, node.copyWith(minMoonSeparationDeg: v)),
               ),
@@ -320,8 +320,8 @@ class _WeightSliderState extends State<_WeightSlider> {
           ),
           Expanded(
             child: Slider(
-              min: 0,
-              max: 1,
+              min: NodeFieldLimits.schedulerWeight.min,
+              max: NodeFieldLimits.schedulerWeight.max,
               divisions: 100,
               value: shown,
               label: shown.toStringAsFixed(2),
@@ -559,8 +559,8 @@ class _AdaptiveSwapSection extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: node.swapOnConditionsBelow ?? _defaultSwapThreshold,
-              min: 0,
-              max: 100,
+              min: NodeFieldLimits.schedulerScore.min,
+              max: NodeFieldLimits.schedulerScore.max,
               decimals: 1,
               onChanged: (v) =>
                   onUpdate(node.copyWith(swapOnConditionsBelow: v)),
@@ -572,11 +572,11 @@ class _AdaptiveSwapSection extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: node.swapHysteresisSecs,
-              min: 0,
+              min: NodeFieldLimits.swapHysteresisSecs.min,
               // 24 h cap — stops a fat-fingered keypress from disabling
               // the feature in practice. Real-world values sit in the
               // 60–600 s band.
-              max: 86400,
+              max: NodeFieldLimits.swapHysteresisSecs.max,
               decimals: 0,
               suffix: 's',
               onChanged: (v) => onUpdate(node.copyWith(swapHysteresisSecs: v)),
@@ -588,10 +588,10 @@ class _AdaptiveSwapSection extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: node.maxConditionsScoreAgeSecs.toDouble(),
-              min: 0,
+              min: NodeFieldLimits.conditionsScoreMaxAgeSecs.min,
               // Same 24 h ceiling as hysteresis — anything older than a
               // night is functionally "no telemetry" anyway.
-              max: 86400,
+              max: NodeFieldLimits.conditionsScoreMaxAgeSecs.max,
               decimals: 0,
               suffix: 's',
               onChanged: (v) =>
@@ -624,8 +624,8 @@ class _AdaptiveSwapSection extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: prefs.faintMinScore,
-              min: 0,
-              max: 100,
+              min: NodeFieldLimits.schedulerScore.min,
+              max: NodeFieldLimits.schedulerScore.max,
               decimals: 1,
               onChanged: (v) => onUpdate(node.copyWith(
                 brightnessTierPreferences: prefs.copyWith(faintMinScore: v),
@@ -638,8 +638,8 @@ class _AdaptiveSwapSection extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: prefs.mediumMinScore,
-              min: 0,
-              max: 100,
+              min: NodeFieldLimits.schedulerScore.min,
+              max: NodeFieldLimits.schedulerScore.max,
               decimals: 1,
               onChanged: (v) => onUpdate(node.copyWith(
                 brightnessTierPreferences: prefs.copyWith(mediumMinScore: v),
@@ -652,8 +652,8 @@ class _AdaptiveSwapSection extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: prefs.brightMinScore,
-              min: 0,
-              max: 100,
+              min: NodeFieldLimits.schedulerScore.min,
+              max: NodeFieldLimits.schedulerScore.max,
               decimals: 1,
               onChanged: (v) => onUpdate(node.copyWith(
                 brightnessTierPreferences: prefs.copyWith(brightMinScore: v),

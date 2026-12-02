@@ -235,7 +235,8 @@ class _GuiderSectionState extends ConsumerState<_GuiderSection> {
     final inputs = ref.watch(nightActionInputsProvider);
     final isPhd2 = ref.watch(connectedGuiderIsPhd2Provider);
 
-    final (stateKey, tone) = guiderStateLabel(state);
+    final (stateKey, tone) = guiderStateLabel(state,
+        cameraLost: ref.watch(guiderLoopingCameraLostProvider));
     // SNR and mass are reported once a star is measured; zero means none.
     final measured = stats.frameCount > 0 || stats.loopFrameCount > 0;
     final snr = measured && stats.snr > 0 ? stats.snr : null;

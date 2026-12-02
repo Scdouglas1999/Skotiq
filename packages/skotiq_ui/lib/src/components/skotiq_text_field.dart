@@ -127,6 +127,26 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
     _focusNode.addListener(_handleFocusChange);
   }
 
+  /// A field given a new controller or focus node uses it from then on; one
+  /// it made for itself is disposed when it is replaced.
+  @override
+  void didUpdateWidget(SkotiqTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      if (oldWidget.controller == null) _controller.dispose();
+      _controller =
+          widget.controller ??
+          TextEditingController(text: oldWidget.controller?.text);
+    }
+    if (widget.focusNode != oldWidget.focusNode) {
+      _focusNode.removeListener(_handleFocusChange);
+      if (oldWidget.focusNode == null) _focusNode.dispose();
+      _focusNode = widget.focusNode ?? FocusNode();
+      _focusNode.addListener(_handleFocusChange);
+      _isFocused = _focusNode.hasFocus;
+    }
+  }
+
   @override
   void dispose() {
     _focusNode.removeListener(_handleFocusChange);

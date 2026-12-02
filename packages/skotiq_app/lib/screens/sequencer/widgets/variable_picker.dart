@@ -132,6 +132,12 @@ class _VariablePickerDialogState extends State<_VariablePickerDialog> {
       grouped.putIfAbsent(v.group, () => []).add(v);
     }
 
+    // Only the sequencer refuses templates; other vocabularies (the watermark)
+    // pass an unknown token through.
+    final refusal = identical(widget.variables, interpolationCatalog)
+        ? previewInterpolationRefusal(widget.currentText)
+        : null;
+
     final dialogSize = AdaptiveDialogConstraints.dialogSize(
       context,
       designWidth: 480,
@@ -200,6 +206,15 @@ class _VariablePickerDialogState extends State<_VariablePickerDialog> {
                       ),
                     ],
                   ),
+                ),
+              ),
+            if (refusal != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'The run refuses this: $refusal',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.error),
                 ),
               ),
             Expanded(

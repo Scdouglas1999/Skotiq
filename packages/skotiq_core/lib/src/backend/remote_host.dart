@@ -89,6 +89,10 @@ final class RemoteHost {
   late final CalibrationLibrary calibrationLibrary =
       RemoteHostCalibrationLibrary(_backend);
 
+  /// The host's captured calibration frames that wait for a master.
+  Future<List<RemoteCalibrationBacklogGroup>> calibrationBacklog() =>
+      _backend.getCalibrationBacklog();
+
   late final ObservationLog observationLog = (() {
     final role = RemoteObservationLog(_backend);
     return _trackDisposable(role, role.dispose);

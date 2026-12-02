@@ -96,8 +96,8 @@ class TargetGroupProperties extends ConsumerWidget {
               colors: colors,
               value: node.raHours,
               suffix: 'h',
-              min: 0,
-              max: 24,
+              min: NodeFieldLimits.raHours.min,
+              max: NodeFieldLimits.raHours.max,
               decimals: 4,
               parse: CoordinateParser.parseRa,
               onChanged: (value) {
@@ -114,8 +114,8 @@ class TargetGroupProperties extends ConsumerWidget {
               colors: colors,
               value: node.decDegrees,
               suffix: '\u00B0',
-              min: -90,
-              max: 90,
+              min: NodeFieldLimits.decDeg.min,
+              max: NodeFieldLimits.decDeg.max,
               decimals: 4,
               parse: CoordinateParser.parseDec,
               onChanged: (value) {
@@ -141,8 +141,8 @@ class TargetGroupProperties extends ConsumerWidget {
               colors: colors,
               value: node.rotation ?? 0,
               suffix: '\u00B0',
-              min: 0,
-              max: 360,
+              min: NodeFieldLimits.targetRotationDeg.min,
+              max: NodeFieldLimits.targetRotationDeg.max,
               decimals: 1,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -190,8 +190,8 @@ class TargetGroupProperties extends ConsumerWidget {
             child: NodeNumberInput(
               colors: colors,
               value: node.priority.toDouble(),
-              min: 0,
-              max: 100,
+              min: NodeFieldLimits.targetPriority.min,
+              max: NodeFieldLimits.targetPriority.max,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
                       node.copyWith(priority: value.toInt()),
@@ -222,8 +222,8 @@ class TargetGroupProperties extends ConsumerWidget {
               // floor, which the run holds every target to.
               value: node.minAltitude ?? 0,
               suffix: '\u00B0',
-              min: 0,
-              max: 90,
+              min: NodeFieldLimits.altitudeDeg.min,
+              max: NodeFieldLimits.altitudeDeg.max,
               decimals: 0,
               helperText: 'Added to the site floor '
                   '(${altitudeFloorRuleLabel(ref.watch(altitudeFloorProvider)).toLowerCase()}). '
@@ -242,8 +242,8 @@ class TargetGroupProperties extends ConsumerWidget {
               colors: colors,
               value: node.maxAltitude ?? 90,
               suffix: '\u00B0',
-              min: 0,
-              max: 90,
+              min: NodeFieldLimits.altitudeDeg.min,
+              max: NodeFieldLimits.altitudeDeg.max,
               decimals: 0,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -401,8 +401,8 @@ class TargetGroupProperties extends ConsumerWidget {
                 colors: colors,
                 value: node.triggerPollIntervalSecs.toDouble(),
                 suffix: 's',
-                min: 5,
-                max: 600,
+                min: NodeFieldLimits.triggerPollIntervalSecs.min,
+                max: NodeFieldLimits.triggerPollIntervalSecs.max,
                 onChanged: (value) {
                   ref.read(currentSequenceProvider.notifier).updateNode(
                         node.copyWith(

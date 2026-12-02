@@ -14,8 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_region_layer.dart';
 import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_selection.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack_canvas.dart';
-import 'package:skotiq_app/screens/imaging/widgets/preview_viewport.dart';
-import 'package:skotiq_app/screens/imaging/widgets/stacking_panel.dart'
+import 'package:skotiq_app/widgets/image_preview/preview_viewport.dart';
+import 'package:skotiq_app/widgets/live_stack/stacked_image_source.dart'
     show stackedPreviewStretchProvider;
 import 'package:skotiq_app/utils/preview_transform.dart';
 import 'package:skotiq_core/models.dart';

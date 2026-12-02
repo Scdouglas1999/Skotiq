@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../utils/exported_file_reveal.dart';
 import 'node_appearance.dart';
+import 'save_selection_template_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 
 part 'snippet_palette/rendering.dart';
@@ -79,23 +80,6 @@ class _SnippetPaletteState extends ConsumerState<SnippetPalette> {
 
   IconData _getIcon(String iconName) =>
       nodeIcon(iconName, fallback: LucideIcons.puzzle);
-
-  String _getCategoryDisplayName(SnippetCategory category) {
-    switch (category) {
-      case SnippetCategory.autofocus:
-        return 'Autofocus';
-      case SnippetCategory.dithering:
-        return 'Dithering';
-      case SnippetCategory.filterSequence:
-        return 'Filter Sequences';
-      case SnippetCategory.calibration:
-        return 'Calibration';
-      case SnippetCategory.safety:
-        return 'Safety';
-      case SnippetCategory.custom:
-        return 'Custom';
-    }
-  }
 
   IconData _getCategoryIcon(SnippetCategory category) {
     switch (category) {

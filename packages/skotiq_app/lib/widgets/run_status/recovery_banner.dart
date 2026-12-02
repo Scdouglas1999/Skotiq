@@ -30,9 +30,8 @@ import '../../utils/snackbar_helper.dart';
 /// Persistent banner that renders the in-flight recovery context. Returns
 /// an empty widget when [currentRecoveryProvider] is `null`.
 ///
-/// Auto-rebuilds every 500ms while the recovery is in the `Waiting`
-/// phase so the countdown stays smooth without the executor needing to
-/// emit ProgressUpdated events for the timer alone.
+/// Rebuilds every 500ms while the recovery is waiting or attempting, so the
+/// time since the loss and the countdown stay live between executor events.
 class RunDashboardRecoveryBanner extends ConsumerStatefulWidget {
   const RunDashboardRecoveryBanner({super.key});
 
@@ -88,7 +87,8 @@ class _RunDashboardRecoveryBannerState
   @override
   Widget build(BuildContext context) {
     final ctx = ref.watch(currentRecoveryProvider);
-    _syncTicker(needsCountdown: ctx != null && ctx.isWaiting);
+    _syncTicker(
+        needsCountdown: ctx != null && (ctx.isWaiting || ctx.isAttempting));
     if (ctx == null) return const SizedBox.shrink();
 
     final colors = SkotiqColors.of(context);
@@ -187,8 +187,8 @@ class _RunDashboardRecoveryBannerState
                                       style: DurationStyle.short)
                                 },
                               )
-                            : _statusLine(
-                                ctx, nextAttemptSecs, remainingBudgetSecs),
+                            : _statusLine(ctx, heldSecs, nextAttemptSecs,
+                                remainingBudgetSecs),
                         style: SkotiqTypography.withTabular(
                           SkotiqTypography.labelSm.copyWith(
                             color: colors.textSecondary,
@@ -249,18 +249,13 @@ class _RunDashboardRecoveryBannerState
   /// Below this width the action buttons sit under the banner text.
   static const double _stackButtonsBelowWidth = 900;
 
-  String _statusLine(
-      RecoveryStatus ctx, double nextAttemptSecs, double remainingBudgetSecs) {
+  String _statusLine(RecoveryStatus ctx, double heldSecs,
+      double nextAttemptSecs, double remainingBudgetSecs) {
     final attempts = 'Attempt ${ctx.attemptCount} of ${ctx.maxAttempts}';
-    if (ctx.isAttempting) {
-      return '$attempts · attempting now…';
-    }
-    if (ctx.isWaiting) {
-      if (nextAttemptSecs <= 1.0) {
-        return '$attempts · next attempt firing now';
-      }
-      return '$attempts · next retry in ${DurationFormat.seconds(nextAttemptSecs, style: DurationStyle.short)}'
-          ' · budget left ${DurationFormat.seconds(remainingBudgetSecs, style: DurationStyle.short)}';
+    if (ctx.isAttempting || ctx.isWaiting) {
+      return '$attempts · for '
+          '${DurationFormat.seconds(heldSecs, style: DurationStyle.short)} · '
+          '${_nextStep(ctx, nextAttemptSecs, remainingBudgetSecs)}';
     }
     if (ctx.isRecovered) {
       return '$attempts · recovered: resuming sequence';
@@ -269,6 +264,14 @@ class _RunDashboardRecoveryBannerState
       return '$attempts · loop ended';
     }
     return attempts;
+  }
+
+  String _nextStep(
+      RecoveryStatus ctx, double nextAttemptSecs, double remainingBudgetSecs) {
+    if (ctx.isAttempting) return 'attempting now…';
+    if (nextAttemptSecs <= 1.0) return 'next attempt firing now';
+    return 'next retry in ${DurationFormat.seconds(nextAttemptSecs, style: DurationStyle.short)}'
+        ' · budget left ${DurationFormat.seconds(remainingBudgetSecs, style: DurationStyle.short)}';
   }
 }
 

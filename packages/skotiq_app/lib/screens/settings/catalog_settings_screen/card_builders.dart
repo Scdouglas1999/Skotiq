@@ -45,10 +45,13 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          title,
-                          style: SkotiqTypography.sectionTitle
-                              .copyWith(color: colors.textPrimary),
+                        SettingsSearchTarget(
+                          title: title,
+                          child: Text(
+                            title,
+                            style: SkotiqTypography.sectionTitle
+                                .copyWith(color: colors.textPrimary),
+                          ),
                         ),
                         if (isInstalled)
                           _buildBadge(

@@ -29,9 +29,6 @@ dependencies:
   # State management
   flutter_riverpod: ^2.5.1
 
-  # Utilities
-  path: ^1.8.3
-
   # Icons
   lucide_icons: ^0.257.0
 
@@ -60,11 +57,6 @@ dependencies:
   # The desktop AppSettings model is mobile-irrelevant for these UI choices.
   shared_preferences: ^2.2.2
 
-  # WebRTC datachannel transport for the live-view fan-out.
-  # The mobile companion holds the offerer-side RTCPeerConnection and
-  # decodes binary JPEG frames straight out of the datachannel. The
-  # WebSocket path remains the fallback when the SDP/ICE exchange fails.
-  flutter_webrtc: ^1.4.1
   http: ^1.2.0
 
 dev_dependencies:
@@ -77,6 +69,7 @@ dev_dependencies:
   freezed: ^3.2.0
   json_serializable: ^6.9.0
   mocktail: ^1.0.4
+  path: ^1.8.3
   skotiq_bridge:
     path: ../../packages/skotiq_bridge
   # NOTE: the desktop→mobile e2e seam test lives in apps/mobile_e2e, NOT

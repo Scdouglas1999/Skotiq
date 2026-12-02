@@ -666,7 +666,7 @@ class SessionReportService {
         buf.writeln('### ${target.targetName}');
         buf.writeln();
         buf.writeln(
-          '| Filter | Attempted | Accepted | Rejected | Integration | Mean HFR | Mean FWHM | Stars | SNR | Guide RMS |',
+          '| Filter | Attempted | Accepted | Rejected | Integration | Mean HFR | Mean FWHM | Stars | SNR | Guide RMS (px) |',
         );
         buf.writeln(
           '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -822,7 +822,7 @@ class SessionReportService {
             'FWHM ${formatDouble(f.meanFwhm, 2) ?? '-'}, '
             'stars ${formatDouble(f.meanStarCount, 0) ?? '-'}, '
             'SNR ${formatDouble(f.meanSnr, 1) ?? '-'}, '
-            'guide ${formatDouble(f.meanGuidingRmsTotal, 2) ?? '-'}',
+            'guide RMS ${f.meanGuidingRmsTotal == null ? '-' : '${formatDouble(f.meanGuidingRmsTotal, 2)} px'}',
           );
           if (f.rejectionReasons.isNotEmpty) {
             final reasons = f.rejectionReasons.entries

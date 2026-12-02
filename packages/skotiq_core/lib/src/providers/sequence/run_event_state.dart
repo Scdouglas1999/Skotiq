@@ -92,6 +92,10 @@ class _GradingNotifier extends _RunEventNotifier<FrameGradeRunSummary> {
       lastReject: grade.isReject ? grade : state.lastReject,
     );
   }
+
+  /// The host's verdicts so far, for a linked client that joined mid-run;
+  /// the run's next frame event carries on from them.
+  void applyHost(FrameGradeRunSummary summary) => state = summary;
 }
 
 /// The run grader's verdicts so far in this run.

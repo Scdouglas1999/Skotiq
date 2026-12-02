@@ -10,6 +10,7 @@ import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_core/settings.dart' show NotificationsRows;
 
 import '../push_delivery_targets_provider.dart';
+import '../../../services/phone_alert_settings_slot.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../tours/tour_target.dart';
 import 'admin_only.dart';
@@ -154,6 +155,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     // Real delivery state, so the critical-alert row can stop asserting a
     // capability the system may not have.
     final pushTargetsAsync = ref.watch(pushDeliveryTargetsProvider);
+    // On the phone: the switches the host keeps for this phone.
+    final phoneAlerts = ref.watch(phoneAlertSettingsSectionProvider);
 
     return settingsAsync.when(
       loading: () => const SettingsLoadingState(),
@@ -175,6 +178,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
           title: NotificationsRows.notifications.title,
           description: 'What Skotiq tells you about, and where it sends it.',
           children: [
+            if (phoneAlerts != null) phoneAlerts,
             SettingsSection(
               title: NotificationsRows.skotiqSOwnAlerts.title,
               children: [

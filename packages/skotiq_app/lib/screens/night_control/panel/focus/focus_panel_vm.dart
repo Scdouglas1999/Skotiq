@@ -59,6 +59,7 @@ class NightFocusPanelVm {
     required this.focuserHeld,
     required this.status,
     required this.focuserConnected,
+    this.stage,
     this.point,
     this.totalPoints,
     this.points = const <VCurvePoint>[],
@@ -82,6 +83,10 @@ class NightFocusPanelVm {
   /// The run refuses a manual focuser move now.
   final bool focuserHeld;
   final NightAutofocusStatus status;
+
+  /// What a running autofocus is doing now, as the run names it ("Moving
+  /// to 45559", "Exposing"); null when it names nothing.
+  final String? stage;
 
   /// "point 6 of 9" while running.
   final int? point;
@@ -165,6 +170,9 @@ final nightFocusPanelProvider = Provider<NightFocusPanelVm>((ref) {
         ref.watch(manualCommandRefusalProvider(RigActivity.focuserMove)) !=
             null,
     status: status,
+    stage: overlay.isRunning && overlay.status.trim().isNotEmpty
+        ? overlay.status.trim()
+        : null,
     point: overlay.isRunning && overlay.currentPoint > 0
         ? overlay.currentPoint
         : null,

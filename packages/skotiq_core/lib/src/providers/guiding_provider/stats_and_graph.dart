@@ -69,6 +69,17 @@ final phd2StateProvider = StateProvider<Phd2State>((ref) {
   return Phd2State.stopped;
 });
 
+/// The guider is looping without frames: the built-in guider's camera stopped
+/// giving them and looping keeps trying. [phd2StateProvider] reads looping
+/// either way, so every control rule is that of looping; only the label
+/// differs.
+final guiderLoopingCameraLostProvider = StateProvider<bool>((ref) {
+  ref.watch(
+    backendProvider.select((backend) => backend.hostPlace == HostPlace.none),
+  );
+  return false;
+});
+
 /// Provider for star lost events (timestamp of last star lost event)
 final starLostEventProvider = StateProvider<DateTime?>((ref) => null);
 

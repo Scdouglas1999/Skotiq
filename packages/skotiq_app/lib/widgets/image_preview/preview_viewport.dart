@@ -4,9 +4,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../../utils/preview_transform.dart';
-import '../../../widgets/red_night_filter.dart';
-import '../../../widgets/image_preview/preview_display_scale.dart';
+import '../../utils/preview_transform.dart';
+import '../red_night_filter.dart';
+import 'preview_display_scale.dart';
 
 /// Where a preview's image actually is on screen.
 ///

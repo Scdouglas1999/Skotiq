@@ -9,6 +9,7 @@ import 'package:skotiq_core/settings.dart' show UpdatesRows;
 import '../../../services/app_update.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'about_settings.dart';
+import 'settings_widgets.dart';
 
 /// Manual "is there a newer Skotiq?" check for this copy, and the way in to
 /// installing one.
@@ -143,10 +144,13 @@ class _ThisMachineUpdateCardState extends ConsumerState<ThisMachineUpdateCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            UpdatesRows.softwareUpdate.title,
-            style:
-                SkotiqTypography.bodyStrong.copyWith(color: colors.textPrimary),
+          SettingsSearchTarget(
+            title: UpdatesRows.softwareUpdate.title,
+            child: Text(
+              UpdatesRows.softwareUpdate.title,
+              style: SkotiqTypography.bodyStrong
+                  .copyWith(color: colors.textPrimary),
+            ),
           ),
           const SizedBox(height: 12),
           Text(

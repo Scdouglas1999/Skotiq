@@ -3,7 +3,6 @@ import 'dart:isolate';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:skotiq_core/utils.dart';
 
-import 'notification_service.dart';
 import 'phone_run_snapshot.dart';
 
 class ImagingForegroundService {
@@ -14,7 +13,6 @@ class ImagingForegroundService {
 
   bool _isRunning = false;
   String _currentTarget = '';
-  int _completedExposures = 0;
   String? _shownText;
 
   bool get isRunning => _isRunning;
@@ -102,7 +100,6 @@ class ImagingForegroundService {
     required int totalExposures,
   }) async {
     _currentTarget = targetName;
-    _completedExposures = 0;
     _shownText = null;
 
     if (await FlutterForegroundTask.isRunningService) {
@@ -130,7 +127,6 @@ class ImagingForegroundService {
   void updateProgress(PhoneRunSnapshot run) {
     if (!_isRunning) return;
 
-    _completedExposures = run.framesCompleted;
     final text = run.ongoingText;
     if (text == _shownText) return;
     _shownText = text;
@@ -140,20 +136,14 @@ class ImagingForegroundService {
     );
   }
 
-  Future<void> stopService({bool sequenceCompleted = false}) async {
+  /// Stops the ongoing notification's service. The completion notice is
+  /// the caller's, on every platform.
+  Future<void> stopService() async {
     if (!_isRunning) return;
-
-    if (sequenceCompleted) {
-      await MobileNotificationService().notifySequenceComplete(
-        _currentTarget,
-        _completedExposures,
-      );
-    }
 
     await FlutterForegroundTask.stopService();
     _isRunning = false;
     _currentTarget = '';
-    _completedExposures = 0;
     _shownText = null;
   }
 

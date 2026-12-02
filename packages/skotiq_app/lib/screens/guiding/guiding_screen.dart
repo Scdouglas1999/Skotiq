@@ -198,6 +198,7 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
     bool narrow,
   ) {
     final guiderState = ref.watch(guiderStateProvider);
+    final cameraLost = ref.watch(guiderLoopingCameraLostProvider);
     final guiderId = _selectedGuiderId();
     final isPhd2Guider = _selectedGuiderKind() == GuiderKind.phd2;
     final connecting =
@@ -212,8 +213,10 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
       // still shows.
       if (!(narrow && phd2State == Phd2State.stopped))
         SkotiqChip(
-          label: context.l10n.text(guiderStateLabel(phd2State).$1),
-          tone: guiderStateChipTone(phd2State),
+          label: context.l10n.text(
+            guiderStateLabel(phd2State, cameraLost: cameraLost).$1,
+          ),
+          tone: guiderStateChipTone(phd2State, cameraLost: cameraLost),
           dot: true,
         ),
       if (narrow)

@@ -105,8 +105,8 @@ class _BudgetEditor extends ConsumerWidget {
             colors: colors,
             value: budget.totalSecs / 3600.0,
             suffix: 'h',
-            min: 0,
-            max: 24,
+            min: NodeFieldLimits.budgetHours.min,
+            max: NodeFieldLimits.budgetHours.max,
             decimals: 2,
             onChanged: (value) {
               _updateBudget(ref, budget.copyWith(totalSecs: value * 3600.0));

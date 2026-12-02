@@ -11,6 +11,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../services/path_picker_port.dart';
+import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'calibration_panel.dart';
 
@@ -48,6 +50,16 @@ class CalibrationLibraryPanelState
   bool _loading = true;
   Object? _error;
   List<CalibrationMasterRecord> _records = const [];
+
+  /// Downloads of the host's master files to this computer under way, by
+  /// [_key], with the fraction received.
+  final Map<String, double> _downloading = {};
+
+  /// Why a download of a master failed, by [_key].
+  final Map<String, String> _downloadFailed = {};
+
+  static String _key(CalibrationMasterRecord record) =>
+      '${record.type.name}/${record.id}';
 
   /// Every load and edit belongs to the library it started on, which changes
   /// with the imaging host.
@@ -240,6 +252,7 @@ class CalibrationLibraryPanelState
         ),
       ];
     }
+    final library = ref.watch(calibrationLibraryProvider);
     final out = <Widget>[];
     for (final type in CalibrationMasterType.values) {
       final ofType = shown.where((r) => r.type == type).toList();
@@ -247,9 +260,16 @@ class CalibrationLibraryPanelState
       out.add(CalibrationOverline('${_plural(type)} · ${ofType.length}'));
       for (var i = 0; i < ofType.length; i++) {
         final record = ofType[i];
+        final download = library.masterFileDownload(record);
         out.add(
           CalibrationMasterRow(
             record: record,
+            onDownload:
+                download == null || _downloading.containsKey(_key(record))
+                    ? null
+                    : () => _download(record, download),
+            downloadProgress: _downloading[_key(record)],
+            downloadFailed: _downloadFailed[_key(record)],
             sensitivity: _sensitivityOf(record),
             last: i == ofType.length - 1,
             onEditTags: () => _editTags(record),
@@ -268,6 +288,45 @@ class CalibrationLibraryPanelState
       }
     }
     return out;
+  }
+
+  /// Saves the host's file of [record] where the operator chooses.
+  Future<void> _download(
+    CalibrationMasterRecord record,
+    HostFileDownload download,
+  ) async {
+    final key = _key(record);
+    final name = record.filePath == null
+        ? '${calibrationTypeLabel(record.type).toLowerCase()}_${record.id}.fits'
+        : p.basename(record.filePath!.replaceAll('\\', '/'));
+    final target = await ref.read(pathPickerProvider).chooseExportTarget(
+          suggestedName: name,
+          confirmButtonText: 'Download',
+        );
+    if (target == null || !mounted) return;
+    setState(() {
+      _downloading[key] = 0;
+      _downloadFailed.remove(key);
+    });
+    try {
+      await download(
+        target.path,
+        onProgress: (fraction) {
+          if (mounted && _downloading.containsKey(key)) {
+            setState(() => _downloading[key] = fraction);
+          }
+        },
+      );
+      if (!mounted) return;
+      setState(() => _downloading.remove(key));
+      await revealExportedFile(context, target.path, subject: name);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _downloading.remove(key);
+        _downloadFailed[key] = 'Download failed: ${userFacingError(e)}';
+      });
+    }
   }
 
   Future<void> _cleanOrphans() async {
@@ -581,6 +640,9 @@ class CalibrationMasterRow extends StatelessWidget {
     required this.onDelete,
     this.onPublish,
     this.onRetract,
+    this.onDownload,
+    this.downloadProgress,
+    this.downloadFailed,
     this.last = false,
     this.sensitivity = const GainSensitivity(),
   });
@@ -593,6 +655,16 @@ class CalibrationMasterRow extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback? onPublish;
   final VoidCallback? onRetract;
+
+  /// Saves the host's file to this computer; null when the file is already
+  /// on this computer or a download is under way.
+  final VoidCallback? onDownload;
+
+  /// The fraction of the file received, while a download is under way.
+  final double? downloadProgress;
+
+  /// Why the last download failed, or null.
+  final String? downloadFailed;
   final bool last;
 
   @override
@@ -685,6 +757,26 @@ class CalibrationMasterRow extends StatelessWidget {
                   size: IconButtonSize.sm,
                   onPressed: onRetract,
                 ),
+              if (downloadProgress != null)
+                SizedBox(
+                  width: 44,
+                  child: Text(
+                    '${(downloadProgress! * 100).round()}%',
+                    textAlign: TextAlign.right,
+                    semanticsLabel:
+                        'Downloading, ${(downloadProgress! * 100).round()}%',
+                    style: SkotiqTypography.monoSm.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                )
+              else if (onDownload != null)
+                SkotiqIconButton(
+                  icon: LucideIcons.download,
+                  tooltip: 'Download to this computer',
+                  size: IconButtonSize.sm,
+                  onPressed: onDownload,
+                ),
               SkotiqIconButton(
                 icon: LucideIcons.tag,
                 tooltip: 'Tags and notes',
@@ -700,6 +792,17 @@ class CalibrationMasterRow extends StatelessWidget {
               ),
             ],
           ),
+          if (downloadFailed != null)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 84 + SkotiqTokens.spaceMd,
+                top: 2,
+              ),
+              child: Text(
+                downloadFailed!,
+                style: SkotiqTypography.caption.copyWith(color: colors.error),
+              ),
+            ),
           if (record.offSetPoint != null)
             Padding(
               padding: const EdgeInsets.only(

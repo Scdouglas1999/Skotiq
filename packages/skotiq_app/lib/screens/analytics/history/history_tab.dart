@@ -276,8 +276,8 @@ class _TotalsStrip extends ConsumerWidget {
             Readout(
               size: ReadoutSize.sm,
               label: 'Avg guiding RMS',
-              // ASCII, not U+2033: the bundled fonts have no prime glyph.
-              unit: '"',
+              // Frames record their guiding RMS in guide-camera pixels.
+              unit: 'px',
               value: fixed(totals?.meanGuidingRms, 2),
             ),
             Readout(

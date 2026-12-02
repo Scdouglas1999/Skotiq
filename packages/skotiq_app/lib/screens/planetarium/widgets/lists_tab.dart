@@ -272,7 +272,7 @@ class _CreateListButton extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: colors.primary.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
         ),
         child: Row(
@@ -446,7 +446,7 @@ class _ObservingListCard extends ConsumerWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.border),
         ),
         child: Row(
@@ -455,7 +455,7 @@ class _ObservingListCard extends ConsumerWidget {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: colors.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               ),
               child: Icon(SkotiqIcons.list, size: 16, color: colors.primary),
             ),
@@ -525,7 +525,7 @@ class _ObservingListItemCardState extends State<_ObservingListItemCard> {
             color: _isHovered
                 ? widget.colors.surfaceAlt
                 : widget.colors.background,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: _isHovered
                   ? widget.colors.primary.withValues(alpha: 0.5)

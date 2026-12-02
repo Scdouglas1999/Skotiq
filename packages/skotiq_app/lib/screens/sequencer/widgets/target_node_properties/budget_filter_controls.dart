@@ -36,7 +36,9 @@ class _FilterRow extends StatelessWidget {
               value: isRatio ? entry.value : entry.value / 3600.0,
               suffix: isRatio ? '' : 'h',
               min: 0,
-              max: isRatio ? 100 : 24,
+              max: isRatio
+                  ? NodeFieldLimits.budgetRatio.max
+                  : NodeFieldLimits.budgetHours.max,
               decimals: 2,
               onChanged: (v) {
                 if (isRatio) {

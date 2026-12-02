@@ -186,6 +186,41 @@ class EquipmentConnectionRule implements RefAwareSequenceValidator {
   }
 }
 
+/// Refuses, per Autofocus step, a designated autofocus filter with no filter
+/// wheel connected: the run sends every Autofocus the filter from Settings >
+/// Autofocus, and its start check refuses a filtered autofocus with no wheel.
+class AutofocusFilterWithoutWheelRule implements RefAwareSequenceValidator {
+  @override
+  String get name => 'AutofocusFilterWithoutWheel';
+
+  @override
+  List<ValidationIssue> validate(Sequence sequence, ValidationContext ctx) {
+    final filter = ctx.ref.read(autofocusSettingsProvider).autofocusFilterName;
+    if (filter.trim().isEmpty) return const [];
+    final wheel = ctx.ref.read(filterWheelStateProvider);
+    if (wheel.connectionState == DeviceConnectionState.connected) {
+      return const [];
+    }
+    return [
+      for (final node in sequence.enabledNodes)
+        if (node is AutofocusNode)
+          ValidationIssue(
+            severity: ValidationSeverity.error,
+            category: ValidationCategory.equipment,
+            title: 'Autofocus filter needs a filter wheel',
+            description:
+                '${node.name} focuses through the ${filter.trim()} '
+                'filter set in Settings > Autofocus, but no filter wheel is '
+                'connected, so the run will not start.',
+            affectedNodeId: node.id,
+            resolutionHint:
+                'Connect the filter wheel, or clear the '
+                'autofocus filter in Settings > Autofocus.',
+          ),
+    ];
+  }
+}
+
 /// Warns, per step, when light frames are set to dither and no guider is
 /// connected: the run takes them undithered. Dither nodes are
 /// [EquipmentConnectionRule]'s; this covers a burst's "dither every".

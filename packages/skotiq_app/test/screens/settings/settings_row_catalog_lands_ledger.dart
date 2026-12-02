@@ -7,15 +7,6 @@ const Map<String, Set<String>> kKnownCatalogMisses = {
     'Last error',
     'Kept by the imaging computer',
   },
-  // A card heading, not a row.
-  'updates': {
-    'Software update',
-  },
-  // Card headings, not rows.
-  'about': {
-    'System information',
-    'License',
-  },
   // Rows of a linked client with a reachable imaging computer.
   'connection': {
     'Server address',
@@ -50,10 +41,6 @@ const Map<String, Set<String>> kKnownCatalogMisses = {
     'Designated autofocus filter',
   },
 
-  // A redirect card heading.
-  'calibration': {
-    'Calibration is in the Darkroom',
-  },
   // Shown only when the archive format is XISF.
   'imaging': {
     'XISF compression',
@@ -74,17 +61,10 @@ const Map<String, Set<String>> kKnownCatalogMisses = {
   'image-grading': {
     'When an obstruction is confirmed',
   },
-  // Catalog card headings and confirmation dialogs, not rows.
+  // Confirmation dialogs, and the mirror field shown with a mirror set.
   'catalogs': {
     'Delete catalogs',
     'Delete annotation catalog',
-    'HYG star database',
-    'OpenNGC',
-    'Advanced',
-    'Actions',
-    'GLADE+ galaxy catalog',
-    'Deep-Star Tier (Tycho-2 / Gaia)',
-    'Minor Planets & Comets (MPC)',
     'Mirror address',
   },
   // Rows of the other meridian flip trigger methods.
@@ -93,10 +73,6 @@ const Map<String, Set<String>> kKnownCatalogMisses = {
     'Flip before mount reaches tracking limit',
     'Hour angle threshold',
     'Wait before flip',
-  },
-  // A redirect card heading.
-  'darkroom': {
-    'Night-end automation is in the Darkroom',
   },
   // The destination editor fields, and pulls by a paired desktop.
   'delivery': {
@@ -194,14 +170,6 @@ const Map<String, Set<String>> kKnownCatalogMisses = {
   'logs': {
     'Entries on screen',
     'Full history',
-  },
-  // Card headings, not rows.
-  'backup': {
-    'Auto-save status',
-    'Quick actions',
-    'Recent backups',
-    'Backup & sync',
-    'Backup & Sync (imaging host)',
   },
   // The demo rig, a hidden test feature shown on the phone.
   'replay-debug': {

@@ -5,6 +5,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/settings.dart' show CalibrationRows;
 
 import '../../../utils/darkroom_navigation.dart';
+import 'settings_widgets.dart';
 
 /// The Settings Calibration entry: opening it goes to the Darkroom's
 /// Calibration tab. The pointer stays visible in case navigation is not
@@ -38,10 +39,13 @@ class _CalibrationSettingsRedirectState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              CalibrationRows.calibrationDarkroom.title,
-              style: SkotiqTypography.sectionTitle.copyWith(
-                color: colors.textPrimary,
+            SettingsSearchTarget(
+              title: CalibrationRows.calibrationDarkroom.title,
+              child: Text(
+                CalibrationRows.calibrationDarkroom.title,
+                style: SkotiqTypography.sectionTitle.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
             ),
             const SizedBox(height: SkotiqTokens.spaceSm),

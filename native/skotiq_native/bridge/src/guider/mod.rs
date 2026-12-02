@@ -402,9 +402,9 @@ impl Guider {
     }
 
     /// The guide RMS as the guider shows it, in pixels, for frame records:
-    /// PHD2's graph RMS, or the built-in guider's own RMS. `None` before the
-    /// first counted step.
-    pub(crate) async fn shown_rms(self, status: &GuiderStatus) -> Option<GuideRmsPx> {
+    /// PHD2's graph RMS, or the built-in guider's offsets by PHD2's graph
+    /// rule. `None` before the first counted step.
+    pub(crate) async fn shown_rms(self) -> Option<GuideRmsPx> {
         let shown = match self {
             Self::Phd2 => {
                 let graph = phd2::graph_rms().await?;
@@ -414,11 +414,18 @@ impl Guider {
                     total: graph.total_px,
                 }
             }
-            Self::Builtin => GuideRmsPx {
-                ra: status.rms_ra,
-                dec: status.rms_dec,
-                total: status.rms_total,
-            },
+            Self::Builtin => {
+                let graph = crate::builtin_guider::state::state()
+                    .read()
+                    .await
+                    .graph_rms
+                    .rms();
+                GuideRmsPx {
+                    ra: graph.ra_px,
+                    dec: graph.dec_px,
+                    total: graph.total_px,
+                }
+            }
         };
         (shown.total.is_finite() && shown.total > 0.0).then_some(shown)
     }

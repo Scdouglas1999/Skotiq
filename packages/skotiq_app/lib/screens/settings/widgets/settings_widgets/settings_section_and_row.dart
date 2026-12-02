@@ -169,20 +169,50 @@ class _HighlightedRowState extends State<_HighlightedRow> {
     if (widget.active && !oldWidget.active) _reveal();
   }
 
+  static const double _alignment = 0.15;
+
+  /// How long the row is held in view while the page above it settles.
+  static const Duration _settleWindow = Duration(seconds: 2);
+
   /// After the frame that placed this row: the enclosing scroll view does not
   /// exist yet during build, and a settings page mounted by a search result is
-  /// laid out in the same frame the target is chosen in.
+  /// laid out in the same frame the target is chosen in. Content above the row
+  /// can still load after that (a card waiting on its provider), so for
+  /// [_settleWindow] every later frame puts the row back where it was revealed,
+  /// until the operator scrolls.
   void _reveal() {
+    final started = Stopwatch()..start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (Scrollable.maybeOf(context) == null) return;
       Scrollable.ensureVisible(
         context,
-        alignment: 0.15,
+        alignment: _alignment,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
-      );
+      ).then((_) => _holdInView(started));
     });
+  }
+
+  /// [heldAt] is where the last pass left the scroll offset; any other offset
+  /// means the operator scrolled, and the row is theirs again.
+  void _holdInView(Stopwatch started, [double? heldAt]) {
+    if (!mounted || started.elapsed > _settleWindow) return;
+    final position = Scrollable.maybeOf(context)?.position;
+    final row = context.findRenderObject();
+    if (position == null || row == null || !row.attached) return;
+    if (heldAt != null && position.pixels != heldAt) return;
+    final viewport = RenderAbstractViewport.maybeOf(row);
+    if (viewport == null) return;
+    final wanted = viewport
+        .getOffsetToReveal(row, _alignment)
+        .offset
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((wanted - position.pixels).abs() > 1) position.jumpTo(wanted);
+    final held = position.pixels;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _holdInView(started, held),
+    );
   }
 
   @override

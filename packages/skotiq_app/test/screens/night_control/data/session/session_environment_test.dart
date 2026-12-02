@@ -466,6 +466,33 @@ void main() {
           '/settings?section=weather-safety');
     });
 
+    test('an unsafe weather reading opens Weather settings', () async {
+      final h = await sessionHarness(
+        overrides: <Override>[
+          ..._readyRig(),
+          weatherStateProvider.overrideWith(
+            (ref) => FixedWeather(
+              ref,
+              const WeatherState(
+                connectionState: DeviceConnectionState.connected,
+                humidity: 71,
+              ),
+            ),
+          ),
+          nightSafetyReadingProvider.overrideWithValue(
+            const NightSafetyReading(monitoring: true, safe: false),
+          ),
+        ],
+      );
+      final items = await _checklist(h);
+      final weather = _item(items, ChecklistItemId.weather);
+      expect(weather.state, ChecklistItemState.attention);
+      expect(weather.detail!.key, 'nightSessionCheckWeatherUnsafe');
+      expect(weather.actionLabel!.key, 'nightSessionActionSettings');
+      expect(AppRoutes.locationOf(weather.destination!),
+          '/settings?section=weather-safety');
+    });
+
     // The mount is polled every 2 s and its coordinates move between polls.
     // Neither Overview block shows them, and each recompute costs a frame.
     test('a mount position poll leaves the checklist and equipment rows alone',

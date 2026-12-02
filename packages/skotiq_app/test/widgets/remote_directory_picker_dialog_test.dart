@@ -282,6 +282,13 @@ void main() {
     expect(find.textContaining('Could not browse host directories'),
         findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
+    // Retry beside an error is secondary.
+    expect(
+      tester
+          .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, 'Retry'))
+          .variant,
+      ButtonVariant.secondary,
+    );
 
     await tester.tap(find.text('Retry'));
     await tester.pump();
@@ -469,6 +476,13 @@ void main() {
     await tester.tap(find.text('New folder'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+
+    // The dialog's confirm is primary, its dismissal ghost.
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Create'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
 
     // A path is not a name.
     await tester.enterText(find.byType(TextField), '../etc');

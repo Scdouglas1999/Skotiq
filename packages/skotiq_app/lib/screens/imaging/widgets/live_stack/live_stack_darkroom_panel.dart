@@ -11,7 +11,7 @@ import '../../../../utils/darkroom_navigation.dart';
 import '../../../../utils/host_only.dart';
 import '../../../../utils/snackbar_helper.dart';
 import '../panel_widgets.dart';
-import '../../../darkroom/live_stack_promotion.dart';
+import '../../../../services/live_stack_promotion.dart';
 import '../../../../services/live_stack_darkroom_provider.dart';
 import '../../../../widgets/live_stack/live_stack_formatters.dart';
 

@@ -16,6 +16,7 @@ import 'package:skotiq_app/utils/snackbar_helper.dart';
 import '../widgets/quick_start_wizard_dialog.dart';
 import '../../../utils/count_label.dart';
 import '../sequence_counts.dart';
+import '../widgets/template_details_fields.dart';
 
 // File split: the rest of this library lives in `templates_tab_parts/`,
 // grouped by purpose. The built-in templates are bundled sequence files in

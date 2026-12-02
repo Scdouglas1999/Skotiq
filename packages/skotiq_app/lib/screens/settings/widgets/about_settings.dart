@@ -266,10 +266,13 @@ class _SystemInformationCard extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  AboutRows.systemInformation.title,
-                  style: SkotiqTypography.bodyStrong
-                      .copyWith(color: colors.textPrimary),
+                child: SettingsSearchTarget(
+                  title: AboutRows.systemInformation.title,
+                  child: Text(
+                    AboutRows.systemInformation.title,
+                    style: SkotiqTypography.bodyStrong
+                        .copyWith(color: colors.textPrimary),
+                  ),
                 ),
               ),
               SkotiqButton(
@@ -320,10 +323,13 @@ class _LicenseCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            AboutRows.license.title,
-            style:
-                SkotiqTypography.bodyStrong.copyWith(color: colors.textPrimary),
+          SettingsSearchTarget(
+            title: AboutRows.license.title,
+            child: Text(
+              AboutRows.license.title,
+              style: SkotiqTypography.bodyStrong
+                  .copyWith(color: colors.textPrimary),
+            ),
           ),
           const SizedBox(height: 12),
           Text(

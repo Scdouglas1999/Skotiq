@@ -140,6 +140,15 @@ bool isCriticalEvent(SkotiqEvent event) {
   };
 }
 
+/// The device kind a title starts with, in sentence case ("Camera",
+/// "Filter wheel" from the wire's "Filter Wheel"), or "Device" when the event
+/// names none.
+String _deviceKind(String type) {
+  final kind = type.trim();
+  if (kind.isEmpty) return 'Device';
+  return kind[0].toUpperCase() + kind.substring(1).toLowerCase();
+}
+
 String _equipmentTitle(EquipmentEvent v, EventSeverity severity) {
   return switch (v) {
     EquipmentEvent_Connecting() => 'Connecting',
@@ -149,10 +158,9 @@ String _equipmentTitle(EquipmentEvent v, EventSeverity severity) {
     // The payload also carries what the bridge only tells the operator about
     // (a camera that does not report its pixel size, a setpoint that was not
     // restored after a reconnect); those are published below error severity.
-    EquipmentEvent_Error() =>
-      severity == EventSeverity.error || severity == EventSeverity.critical
-          ? 'Device error'
-          : 'Device notice',
+    EquipmentEvent_Error(deviceType: final type) =>
+      '${_deviceKind(type)} '
+          '${severity == EventSeverity.error || severity == EventSeverity.critical ? 'error' : 'notice'}',
     EquipmentEvent_MountSlewStarted() => 'Mount slew started',
     EquipmentEvent_MountSlewCompleted() => 'Mount slew complete',
     EquipmentEvent_MountTrackingStarted() => 'Tracking started',

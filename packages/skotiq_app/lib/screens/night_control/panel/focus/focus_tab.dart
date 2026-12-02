@@ -24,6 +24,7 @@ import '../stale_readings_note.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
 import '../../night_format.dart';
+import '../../../../widgets/activity_line.dart';
 
 /// Where "Settings…" goes.
 final String kNightAutofocusSettingsRoute =
@@ -133,11 +134,18 @@ class NightAutofocusSection extends ConsumerWidget {
 
     return NightPanelSection(
       title: title ?? l10n.text('nightPanelAutofocus'),
-      trailing: note,
+      // A running autofocus says its state on the activity line below.
+      trailing: running ? null : note,
       trailingTone: tone,
       children: <Widget>[
         if (contextNote != null && contextNote!.isNotEmpty)
           NightPanelNote(contextNote!),
+        if (running && note != null)
+          StageTimerLine(
+            keyPrefix: 'af-activity',
+            label: vm.stage ?? note,
+            detail: vm.stage == null ? null : note,
+          ),
         if (points.isEmpty)
           NightPanelNote(
             l10n.text(running ? 'nightPanelAfWaiting' : 'nightPanelAfNone'),

@@ -199,65 +199,10 @@ class _SaveTemplateDialogState extends ConsumerState<_SaveTemplateDialog>
                   ],
                 ),
                 const SizedBox(height: 24),
-                Text(
-                  'Template name',
-                  style: SkotiqTypography.h6
-                      .copyWith(color: widget.colors.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: widget.colors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                    border: Border.all(color: widget.colors.border),
-                  ),
-                  child: TextField(
-                    controller: _nameController,
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize14,
-                      color: widget.colors.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Enter template name',
-                      hintStyle: TextStyle(
-                        color: widget.colors.textMuted,
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Description',
-                  style: SkotiqTypography.h6
-                      .copyWith(color: widget.colors.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: widget.colors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                    border: Border.all(color: widget.colors.border),
-                  ),
-                  child: TextField(
-                    controller: _descriptionController,
-                    maxLines: 3,
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize14,
-                      color: widget.colors.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Describe what this template is for...',
-                      hintStyle: TextStyle(
-                        color: widget.colors.textMuted,
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
+                TemplateDetailsFields(
+                  name: _nameController,
+                  description: _descriptionController,
+                  enabled: !_isSaving,
                 ),
                 const SizedBox(height: 24),
                 Container(

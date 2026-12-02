@@ -81,6 +81,37 @@ void main() {
       expect(find.textContaining('Hello M42!'), findsOneWidget);
     });
 
+    testWidgets('names what the run refuses under the preview', (tester) async {
+      final controller = TextEditingController(text: r'${target.naem}');
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: VariablePickerButton(controller: controller)),
+      ));
+      await tester.tap(find.byIcon(Icons.code));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'The run refuses this: There is no variable named "target.naem".',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says nothing of refusal on a vocabulary the run does not read',
+        (tester) async {
+      final controller = TextEditingController(text: r'${unknown.token}');
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: VariablePickerButton(
+            controller: controller,
+            variables: watermarkVariableCatalog,
+          ),
+        ),
+      ));
+      await tester.tap(find.byIcon(Icons.code));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The run refuses this'), findsNothing);
+    });
+
     testWidgets('hides the preview when the template has no placeholders',
         (tester) async {
       final controller = TextEditingController(text: 'plain literal');

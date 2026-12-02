@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/flat_wizard/widgets/flat_preview_panel.dart';
 import 'package:skotiq_core/models.dart';
@@ -27,6 +28,17 @@ class _SeededWizard extends FlatWizardNotifier {
   }
 }
 
+class _Finding extends FlatWizardNotifier {
+  _Finding(super.ref) {
+    // ignore: invalid_use_of_protected_member
+    state = state.copyWith(
+      isCapturing: true,
+      isExposing: false,
+      statusMessage: 'Finding the exposure for Ha',
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -47,5 +59,21 @@ void main() {
     expect(find.textContaining('0.00'), findsNothing);
     expect(find.textContaining('12.34 s', skipOffstage: false), findsOneWidget);
     expect(find.textContaining('12.3400', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('between exposures the run names its stage, with a timer',
+      (tester) async {
+    await pumpAppScreen(
+      tester,
+      const FlatPreviewPanel(),
+      settle: false,
+      extraOverrides: [
+        flatWizardProvider.overrideWith((ref) => _Finding(ref)),
+      ],
+    );
+    await tester.pump();
+
+    expect(find.text('Finding the exposure for Ha'), findsOneWidget);
+    expect(find.byKey(const Key('flat-activity-timer')), findsOneWidget);
   });
 }

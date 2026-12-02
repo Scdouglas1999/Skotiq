@@ -65,10 +65,9 @@ extension _MountCard on _ConnectedDeviceCardState {
           (caps.canSlew || caps.canSlewAsync),
     );
     final flipInProgress = ref.watch(isFlipInProgressProvider);
-    final flipRefusal = manualActionDisabledReason(
-      ref.watch(nightActionInputsProvider),
-      ManualActionId.flip,
-    );
+    final inputs = ref.watch(nightActionInputsProvider);
+    final flipRefusal = manualActionDisabledReason(inputs, ManualActionId.flip);
+    final runOwns = mountCommandRunRefusal(inputs)?.resolve(context.l10n);
     final homeBlockedReason = MountCommandService.homeUnavailableReason(
       mountState: state,
       isConnected: connected,
@@ -94,8 +93,10 @@ extension _MountCard on _ConnectedDeviceCardState {
       _ActionButton(
         label: 'Home',
         tooltip: homeBlockedReason ??
+            runOwns ??
             'Send the mount to its home position. It stays unparked.',
         onTap: homeBlockedReason == null &&
+                runOwns == null &&
                 !flipInProgress &&
                 !_mountCommandInFlight
             ? _handleFindHome
@@ -105,7 +106,9 @@ extension _MountCard on _ConnectedDeviceCardState {
       const SizedBox(width: 8),
       _ActionButton(
         label: state.isTracking ? 'Stop Tracking' : 'Track',
+        tooltip: runOwns,
         onTap: connected &&
+                runOwns == null &&
                 canSetTracking &&
                 !state.isSlewing &&
                 !state.isHoming &&

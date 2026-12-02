@@ -147,4 +147,71 @@ abstract final class NodeFieldLimits {
     min: 0,
     max: 7200,
   );
+
+  /// A target's own fields: its coordinates are [raHours] and [decDeg], its
+  /// altitude window [altitudeDeg].
+  static const ({double min, double max}) targetRotationDeg = (
+    min: 0,
+    max: 360,
+  );
+  static const ({double min, double max}) targetPriority = (min: 0, max: 100);
+  static const ({double min, double max}) triggerPollIntervalSecs = (
+    min: 5,
+    max: 600,
+  );
+
+  /// The hour angle and altitude a target's start and stop triggers test.
+  static const ({double min, double max}) triggerHourAngleHours = (
+    min: -12,
+    max: 12,
+  );
+  static const ({double min, double max}) triggerAltitudeDeg = (
+    min: -90,
+    max: 90,
+  );
+
+  /// A target's integration budget: its total, and each filter's share as
+  /// hours or as a ratio.
+  static const ({double min, double max}) budgetHours = (min: 0, max: 24);
+  static const ({double min, double max}) budgetRatio = (min: 0, max: 100);
+
+  static const ({double min, double max}) smartBatchSize = (min: 1, max: 999);
+
+  /// A scheduler score, 0 to 100: the score to run, the conditions score
+  /// that swaps targets, and each brightness tier's minimum.
+  static const ({double min, double max}) schedulerScore = (min: 0, max: 100);
+
+  /// A scheduler weight, 0 to 1.
+  static const ({double min, double max}) schedulerWeight = (min: 0, max: 1);
+  static const ({double min, double max}) schedulerRecomputeEveryExposures = (
+    min: 0,
+    max: 9999,
+  );
+  static const ({double min, double max}) moonSeparationDeg = (
+    min: 0,
+    max: 180,
+  );
+  static const ({double min, double max}) swapHysteresisSecs = (
+    min: 0,
+    max: 86400,
+  );
+  static const ({double min, double max}) conditionsScoreMaxAgeSecs = (
+    min: 0,
+    max: 86400,
+  );
+
+  /// The sky position angle of a framed or mosaic field.
+  static const ({double min, double max}) framePositionAngleDeg = (
+    min: -180,
+    max: 180,
+  );
+}
+
+/// The values the mosaic wizard's fields take. Its center is
+/// [NodeFieldLimits.raHours] and [NodeFieldLimits.decDeg], its rotation
+/// [NodeFieldLimits.framePositionAngleDeg].
+abstract final class MosaicFieldLimits {
+  static const ({int min, int max}) gridSize = (min: 1, max: 10);
+  static const ({double min, double max}) overlapPercent = (min: 0, max: 50);
+  static const ({double min, double max}) panelSizeArcmin = (min: 1, max: 360);
 }

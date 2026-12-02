@@ -6,6 +6,7 @@
 // mount's live position solves. The button has to hint from where the
 // telescope IS, read at click time.
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -46,6 +47,9 @@ class _RecordingPlateSolveService extends PlateSolveService {
 
   final hints = <({double? raHours, double? decDegrees, double? radius})>[];
 
+  /// When set, a solve waits for it.
+  Completer<void>? gate;
+
   @override
   Future<PlateSolveResult> solveWithFallback({
     required String imagePath,
@@ -59,6 +63,7 @@ class _RecordingPlateSolveService extends PlateSolveService {
       decDegrees: hintDecDegrees,
       radius: searchRadiusDegrees,
     ));
+    await gate?.future;
     return _solved();
   }
 }
@@ -224,5 +229,19 @@ void main() {
     await _tapSolve(tester);
     expect(service.hints.first.raHours, _target.raHours);
     expect(service.hints.first.decDegrees, _target.decDegrees);
+  });
+
+  testWidgets('a solve in flight names its stage with a timer', (tester) async {
+    final (service, _) = await _pumpRail(tester, mount: _mountAt(1.25, 10.0));
+    service.gate = Completer<void>();
+
+    await _tapSolve(tester);
+    expect(find.text('Solving the latest camera frame'), findsOneWidget);
+    expect(find.byKey(const Key('framing-solve-timer')), findsOneWidget);
+
+    service.gate!.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Solving the latest camera frame'), findsNothing);
   });
 }

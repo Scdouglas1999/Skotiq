@@ -86,7 +86,11 @@ Future<RestoredOpenPlan?> _keptPlan(
     await dao.setSetting(kOpenPlanKey, '');
     return null;
   }
-  if (unsaved || databaseId == null) return (sequence: kept, unsaved: true);
+  // A plan never saved comes back as it was kept: a new plan nobody has
+  // touched has nothing unsaved.
+  if (unsaved || databaseId == null) {
+    return (sequence: kept, unsaved: unsaved);
+  }
 
   final Sequence? saved;
   try {

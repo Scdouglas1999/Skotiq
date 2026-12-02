@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
-import '../../services/live_stack_darkroom_provider.dart';
-import 'edit/darkroom_image_library.dart';
+import 'live_stack_darkroom_provider.dart';
+
+/// Counts live stacks promoted to Darkroom masters; the Darkroom image
+/// library reloads on each.
+final liveStackPromotionRevisionProvider = StateProvider<int>((ref) => 0);
 
 /// Open in Darkroom: persist the active live stack for [filterKey] as a
 /// Darkroom master, keeping the operator's live Darkroom edit as a recipe, and
@@ -27,6 +30,6 @@ Future<LiveStackDarkroomPromotion> promoteLiveStackToDarkroom({
                 settings.toRecipeSteps(isColor: isColor, catalog: catalog)
             : null,
       );
-  container.invalidate(darkroomImageLibraryProvider);
+  container.read(liveStackPromotionRevisionProvider.notifier).state++;
   return promoted;
 }

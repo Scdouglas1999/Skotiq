@@ -466,6 +466,8 @@ class _NotificationPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = previewInterpolation(node.title);
     final body = previewInterpolation(node.message);
+    final refusal = previewInterpolationRefusal(node.title) ??
+        previewInterpolationRefusal(node.message);
     return Container(
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.all(10),
@@ -501,6 +503,16 @@ class _NotificationPreview extends StatelessWidget {
               fontStyle: FontStyle.italic,
             ),
           ),
+          if (refusal != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'The run refuses this: $refusal',
+              style: TextStyle(
+                fontSize: SkotiqTypography.fontSize12,
+                color: colors.error,
+              ),
+            ),
+          ],
         ],
       ),
     );

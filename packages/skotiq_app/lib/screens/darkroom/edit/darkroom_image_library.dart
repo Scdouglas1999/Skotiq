@@ -15,6 +15,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart' show darkroomMasterTargetName;
 import 'package:skotiq_ui/skotiq_ui.dart' show SkotiqTypography;
 
+import '../../../services/live_stack_promotion.dart'
+    show liveStackPromotionRevisionProvider;
 import '../darkroom_previews.dart' show darkroomDraftPreviewRevisionProvider;
 
 /// One registered image and the recipes written over it.
@@ -118,6 +120,7 @@ List<DarkroomLibraryTarget> groupDarkroomLibrary(
 final darkroomImageLibraryProvider =
     FutureProvider.autoDispose<List<DarkroomLibraryTarget>>((ref) async {
   ref.watch(darkroomDraftPreviewRevisionProvider);
+  ref.watch(liveStackPromotionRevisionProvider);
   final masters = await ref.watch(integratedMastersDaoProvider).getAll();
   final recipesDao = ref.watch(recipesDaoProvider);
   final targetNames = {

@@ -69,6 +69,7 @@ final List<RefAwareSequenceValidator> defaultRefAwareSequenceValidators =
       // Something else may already own the mount.
       AutopilotArmedRule(),
       EquipmentConnectionRule(),
+      AutofocusFilterWithoutWheelRule(),
       DitherWithoutGuiderRule(),
       // The executor refuses a centering sequence with no solver; say so first.
       PlateSolverForCenteringRule(),

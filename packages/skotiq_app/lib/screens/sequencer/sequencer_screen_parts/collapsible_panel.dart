@@ -140,28 +140,44 @@ class _CollapsiblePanelState extends State<_CollapsiblePanel>
           );
         }
 
+        // While it slides the pane is narrower than its content may be laid
+        // out: the content keeps its narrowest usable width and the slide
+        // shows the part that fits, the resize edge first.
+        final layoutWidth =
+            width < widget.minExpandedWidth ? widget.minExpandedWidth : width;
         return SizedBox(
           width: width,
-          child: ResizablePanel(
-            initialWidth: width,
-            minWidth: widget.minExpandedWidth,
-            maxWidth: widget.maxExpandedWidth,
-            side: widget.side,
-            onWidthChanged: (newWidth) {
-              setState(() {
-                _currentExpandedWidth = newWidth;
-                _updateAnimation();
-              });
-              // Bubble the dragged width up so the parent can persist it;
-              // otherwise it snaps back on the next rebuild.
-              widget.onWidthChanged?.call(newWidth);
-            },
-            child: widget.child,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: widget.side == ResizeSide.left
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              minWidth: layoutWidth,
+              maxWidth: layoutWidth,
+              child: _resizable(layoutWidth),
+            ),
           ),
         );
       },
     );
   }
+
+  Widget _resizable(double width) => ResizablePanel(
+        initialWidth: width,
+        minWidth: widget.minExpandedWidth,
+        maxWidth: widget.maxExpandedWidth,
+        side: widget.side,
+        onWidthChanged: (newWidth) {
+          setState(() {
+            _currentExpandedWidth = newWidth;
+            _updateAnimation();
+          });
+          // Bubble the dragged width up so the parent can persist it;
+          // otherwise it snaps back on the next rebuild.
+          widget.onWidthChanged?.call(newWidth);
+        },
+        child: widget.child,
+      );
 }
 
 /// Layout for very narrow desktop/tablet screens.

@@ -27,7 +27,7 @@ import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
 /// A stretch-engine seam that records the channel count it was asked to
 /// auto-stretch and returns a constant RGBA buffer, so the colour vs mono branch
 /// is observable without touching native code.
-class _RecordingStretchSeam implements StackingEngineSeam {
+class _RecordingStretchSeam extends Fake implements StackingEngineSeam {
   int? lastChannels;
 
   @override
@@ -46,26 +46,6 @@ class _RecordingStretchSeam implements StackingEngineSeam {
   }
 
   @override
-  bool isActive() => false;
-
-  @override
-  Future<LiveStackingStats> startFromFile({
-    required String referenceImagePath,
-    required LiveStackingConfig config,
-  }) async =>
-      const LiveStackingStats();
-
-  @override
-  Future<LiveStackingStats> startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required LiveStackingConfig config,
-  }) async =>
-      const LiveStackingStats();
-
-  @override
   Future<LinearFrameData> readLinearFrame(String filePath) async =>
       const LinearFrameData(
         width: 0,
@@ -73,9 +53,6 @@ class _RecordingStretchSeam implements StackingEngineSeam {
         linearData: <double>[],
         bayerPattern: null,
       );
-
-  @override
-  Future<void> stop() async {}
 }
 
 /// A fake orchestrator notifier that starts in a caller-supplied state and
@@ -606,32 +583,6 @@ void main() {
 
       expect(find.text('Canceled. Nothing was saved.'), findsOneWidget);
       expect(find.widgetWithText(SkotiqButton, 'Close'), findsOneWidget);
-    });
-
-    testWidgets('surfaces a LiveStackBusy error as an alert', (tester) async {
-      const busyState = StackAndShareState(
-        progress: StackAndShareProgress(phase: StackAndSharePhase.error),
-        errorMessage: 'Stop live stacking before running Stack-and-Share',
-        failureKind: StackAndShareFailureKind.liveStackActive,
-      );
-      await _pumpDialog(
-        tester,
-        selection: buildSelection(),
-        liveState: busyState,
-      );
-
-      // The banner sets title + message in one RichText, so match the widget
-      // and its title span rather than a bare Text.
-      expect(find.byType(SkotiqBanner), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-            (w) => w is SkotiqBanner && w.title == 'Live stacking is active'),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(SkotiqButton, 'Stop live stacking'),
-        findsOneWidget,
-      );
     });
   });
 }

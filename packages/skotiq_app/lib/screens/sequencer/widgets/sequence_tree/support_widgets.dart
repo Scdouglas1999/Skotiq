@@ -365,7 +365,7 @@ class _NodeOverflowMenu extends ConsumerWidget {
           case _NodeMenuAction.moveDown:
             onMoveDown?.call();
           case _NodeMenuAction.saveSnippet:
-            showSaveAsSnippetDialog(context, ref, node, colors);
+            showSaveSelectionAsTemplateDialog(context, ref, node);
         }
       },
     );

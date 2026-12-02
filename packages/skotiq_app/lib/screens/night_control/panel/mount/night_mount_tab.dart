@@ -89,8 +89,9 @@ class NightMountFacts {
     if (handSlew) {
       final refused = slewRefusal;
       if (refused != null) return refused;
-    } else if (!allowDuringRun && runActive) {
-      return l10n.text('nightActWhyRunOwns');
+    } else if (!allowDuringRun) {
+      final runOwns = mountCommandRunRefusal(inputs);
+      if (runOwns != null) return runOwns.resolve(l10n);
     }
     final action = inputs.action;
     if (action.isBusy) {

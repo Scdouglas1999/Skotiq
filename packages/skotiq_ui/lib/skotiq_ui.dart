@@ -8,7 +8,6 @@ library;
 
 export 'src/theme/skotiq_theme_system.dart';
 export 'src/theme/skotiq_icons.dart';
-export 'src/tokens/breakpoint_tokens.dart';
 export 'src/tokens/shell_chrome_metrics.dart';
 export 'src/layout/adaptive_layout.dart';
 export 'src/layout/adaptive_panel_layout.dart';

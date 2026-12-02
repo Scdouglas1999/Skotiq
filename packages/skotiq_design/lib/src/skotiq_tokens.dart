@@ -114,11 +114,6 @@ abstract final class SkotiqTokens {
   /// Fully rounded (for circular elements)
   static const double radiusFull = 999.0;
 
-  /// The old names of [radiusXs] and [radiusLg], kept until the last callers
-  /// move to the scale.
-  static const double radiusInline4 = radiusXs;
-  static const double radiusInline8 = radiusLg;
-
   static final BorderRadius borderRadiusXs = BorderRadius.circular(radiusXs);
   static final BorderRadius borderRadiusSm = BorderRadius.circular(radiusSm);
   static final BorderRadius borderRadiusMd = BorderRadius.circular(radiusMd);

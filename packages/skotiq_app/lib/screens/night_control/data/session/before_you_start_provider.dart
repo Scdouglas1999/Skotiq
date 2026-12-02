@@ -291,7 +291,11 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
               ChecklistItemId.guider,
               ChecklistItemState.ok,
               'nightSessionCheckGuider',
-              detail: NightText(guiderStateLabel(phd2).$1),
+              detail: NightText(
+                guiderStateLabel(phd2,
+                        cameraLost: ref.watch(guiderLoopingCameraLostProvider))
+                    .$1,
+              ),
             )
           : _row(
               ChecklistItemId.guider,
@@ -417,6 +421,8 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
                           ? 'nightSessionCheckWeatherSafe'
                           : 'nightSessionCheckWeatherUnsafe',
                 ),
+                actionKey: safe == false ? 'nightSessionActionSettings' : null,
+                destination: safe == false ? _weather : null,
               ),
       );
     case ConditionsSource.internet:

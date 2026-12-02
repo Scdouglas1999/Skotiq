@@ -343,7 +343,10 @@ class _GuiderIdleCard extends ConsumerWidget {
     final (String status, Color statusColor) = !guider.connected
         ? (l10n.text('nightCtrGuideNotConnected'), colors.textMuted)
         : (
-            l10n.text(guiderStateLabel(state ?? Phd2State.unknown).$1),
+            l10n.text(guiderStateLabel(
+              state ?? Phd2State.unknown,
+              cameraLost: ref.watch(guiderLoopingCameraLostProvider),
+            ).$1),
             switch (state) {
               Phd2State.guiding || Phd2State.looping => colors.success,
               Phd2State.calibrating ||

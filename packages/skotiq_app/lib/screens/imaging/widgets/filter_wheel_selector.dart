@@ -6,26 +6,14 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../utils/snackbar_helper.dart';
 
-enum FilterSelectorStyle {
-  buttons,
-
-  dropdown
-}
-
-/// Reusable widget for filter wheel selection.
-///
-/// This eliminates duplicate filter selection implementations across screens.
-/// Supports both button-based and dropdown-based selection styles.
+/// The filter wheel's filters as a row of buttons; the mounted one is marked.
 class FilterWheelSelector extends ConsumerStatefulWidget {
-  final FilterSelectorStyle style;
-
   final void Function(int position, String name)? onFilterSelected;
 
   final bool compact;
 
   const FilterWheelSelector({
     super.key,
-    this.style = FilterSelectorStyle.buttons,
     this.onFilterSelected,
     this.compact = false,
   });
@@ -91,49 +79,6 @@ class _FilterWheelSelectorState extends ConsumerState<FilterWheelSelector> {
         : Tooltip(message: runRefusal, child: selector);
 
     if (filterNames.isEmpty) return const SizedBox.shrink();
-
-    if (widget.style == FilterSelectorStyle.dropdown) {
-      final validPosition = currentPosition != null &&
-          currentPosition >= 0 &&
-          currentPosition < filterNames.length;
-      return explained(DropdownButton<int>(
-        value: validPosition ? currentPosition : null,
-        items: filterNames
-            .asMap()
-            .entries
-            .map((e) => DropdownMenuItem(
-                  value: e.key,
-                  // Material's menu entries declare the button role but never
-                  // the enabled state, and AT-SPI reads an absent enabled flag
-                  // as disabled — so every filter in a live wheel announced
-                  // itself as unavailable, with no mark on the mounted one.
-                  child: Semantics(
-                    enabled: controlsEnabled,
-                    selected: e.key == currentPosition,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: FilterWheelSelector.getFilterColor(e.value,
-                                colors: context.skotiqColors),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(e.value),
-                      ],
-                    ),
-                  ),
-                ))
-            .toList(),
-        onChanged: controlsEnabled
-            ? (pos) => pos != null ? _selectFilter(pos) : null
-            : null,
-      ));
-    }
 
     return explained(Wrap(
       spacing: widget.compact ? 4 : 8,

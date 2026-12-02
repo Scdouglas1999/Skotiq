@@ -519,12 +519,13 @@ class _DevicePickerState extends State<_DevicePicker> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final selectedName = _selectedName;
+    final choice =
+        _scanning ? 'scanning for devices' : selectedName ?? 'choose a device';
     // One button that opens the list, named with the choice it holds.
     return Semantics(
       button: true,
       enabled: true,
-      label: '${widget.label}: '
-          '${_scanning ? 'scanning for devices' : selectedName ?? 'choose a device'}',
+      label: '${widget.label}: $choice',
       onTap: _open,
       excludeSemantics: true,
       child: Tooltip(

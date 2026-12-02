@@ -420,7 +420,7 @@ void main() {
     await pumpEventQueue();
 
     final shown = container.read(uiNotificationProvider).single;
-    expect(shown.title, 'Device notice');
+    expect(shown.title, 'Mount notice');
     expect(shown.title, sk.skotiqEventDisplayTitle(typedEventFromWire(event)!));
   });
 }

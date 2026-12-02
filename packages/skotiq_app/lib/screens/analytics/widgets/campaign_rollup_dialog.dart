@@ -519,7 +519,7 @@ class _SessionRow extends StatelessWidget {
                   if (session.avgGuidingRms != null)
                     _Chip(
                       label: 'RMS',
-                      value: session.avgGuidingRms!.toStringAsFixed(2),
+                      value: '${session.avgGuidingRms!.toStringAsFixed(2)} px',
                       colors: colors,
                     ),
                   const SizedBox(width: 6),

@@ -37,10 +37,9 @@ await service.startService(
 // Show the run's step and frame count ("Exposing Ha · 50/100 exposures (50%)")
 service.updateProgress(execState, progress);
 
-// Stop service when sequence ends
-await service.stopService(
-  sequenceCompleted: true,
-);
+// Stop service when the run ends (the completion notice is sent by
+// MobileSequenceHooks on every platform)
+await service.stopService();
 ```
 
 **Platform Support:** Android only (iOS uses different background modes)

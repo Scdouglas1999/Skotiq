@@ -96,9 +96,17 @@ class CapturePanel extends ConsumerWidget {
       cameraBinningOptionsProvider(cameraState.deviceId ?? ''),
     );
 
-    final currentBinning = binningOptions.contains(exposureSettings.binning)
-        ? exposureSettings.binning
-        : binningOptions.first;
+    // The field shows the binning a capture asks for, as Tonight does; one
+    // this camera does not offer is listed and said so, not hidden behind
+    // the camera's first option.
+    final currentBinning = exposureSettings.binning;
+    final binningOffered = binningOptions.contains(currentBinning);
+    // Only a connected camera whose own list has loaded can be said not to
+    // offer it; until then the list is the default one.
+    final cameraId = cameraState.deviceId;
+    final cameraOffersKnown = cameraId != null &&
+        cameraState.connectionState == DeviceConnectionState.connected &&
+        ref.watch(cameraCapabilitiesProvider(cameraId)).hasValue;
 
     // "252 GiB": the shared size format Tonight uses, split for the readout.
     // Selected as text: the free bytes change on every 10 s sample.
@@ -177,7 +185,9 @@ class CapturePanel extends ConsumerWidget {
               helpId: FieldHelpId.captureBinning,
               child: SkotiqDropdown(
                 value: currentBinning,
-                items: binningOptions,
+                items: binningOffered
+                    ? binningOptions
+                    : [...binningOptions, currentBinning],
                 onChanged: (value) {
                   if (value == null) return;
                   final parts = value.split('x');
@@ -191,6 +201,17 @@ class CapturePanel extends ConsumerWidget {
               ),
             ),
           ),
+          if (!binningOffered && cameraOffersKnown)
+            Padding(
+              padding: const EdgeInsets.only(top: SkotiqTokens.spaceXs),
+              child: Text(
+                'This camera does not offer $currentBinning. Choose a '
+                'binning it offers.',
+                style: SkotiqTypography.caption.copyWith(
+                  color: colors.warning,
+                ),
+              ),
+            ),
           // A control the camera does not have is left out (some CCDs have
           // no gain, a DSLR no offset).
           if (sensitivity.hasGain || sensitivity.hasOffset) ...[

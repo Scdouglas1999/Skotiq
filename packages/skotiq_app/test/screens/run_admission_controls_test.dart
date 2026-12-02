@@ -212,4 +212,38 @@ void main() {
       );
     });
   }
+
+  // Home and tracking belong to a loaded run, as on Tonight's Mount tab.
+  const runOwns = 'The run controls this while it is loaded';
+  for (final (run, refused) in [
+    (SequenceExecutionState.paused, true),
+    (SequenceExecutionState.idle, false),
+  ]) {
+    final when = refused ? 'a loaded run' : 'no run';
+
+    testWidgets('$when and the Equipment Home and Track', (tester) async {
+      await _pump(
+          tester, const ConnectedDeviceCard(type: DeviceType.mount), run);
+      await expectDeviceAction(tester, 'Home', enabled: !refused);
+      await expectDeviceAction(tester, 'Stop Tracking', enabled: !refused);
+      // The inline one says why; one behind the menu is only disabled.
+      expect(skotiqTooltip(runOwns), refused ? findsWidgets : findsNothing);
+    });
+
+    testWidgets('$when and the Imaging Home and tracking', (tester) async {
+      await _pump(tester, const MountTab(), run);
+      for (final label in ['Home', 'Stop tracking']) {
+        final button = tester.widget<SkotiqButton>(
+          find.widgetWithText(SkotiqButton, label),
+        );
+        expect(button.onPressed == null, refused, reason: label);
+      }
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is SkotiqButton && w.semanticsHint == runOwns,
+        ),
+        refused ? findsNWidgets(2) : findsNothing,
+      );
+    });
+  }
 }

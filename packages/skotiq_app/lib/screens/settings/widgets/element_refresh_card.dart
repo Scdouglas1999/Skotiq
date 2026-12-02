@@ -8,6 +8,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/settings.dart' show CatalogsRows;
 
 import '../../../utils/snackbar_helper.dart';
+import 'settings_widgets.dart' show SettingsSearchTarget;
 
 /// Settings card for **live MPC orbital-element refresh** — fetching fresh
 /// minor-planet (MPCORB) and comet (CometEls) elements on a schedule.
@@ -65,10 +66,13 @@ class _ElementRefreshCardState extends ConsumerState<ElementRefreshCard> {
               Icon(SkotiqIcons.refresh, color: colors.primary, size: 22),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  CatalogsRows.minorPlanetsCometsMpc.title,
-                  style: SkotiqTypography.sectionTitle
-                      .copyWith(color: colors.textPrimary),
+                child: SettingsSearchTarget(
+                  title: CatalogsRows.minorPlanetsCometsMpc.title,
+                  child: Text(
+                    CatalogsRows.minorPlanetsCometsMpc.title,
+                    style: SkotiqTypography.sectionTitle
+                        .copyWith(color: colors.textPrimary),
+                  ),
                 ),
               ),
             ],

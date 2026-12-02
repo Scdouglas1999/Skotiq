@@ -237,7 +237,7 @@ void main() {
     expect(_readout(tester, 'Avg HFR').value, '2.00');
     final rms = _readout(tester, 'Avg guiding RMS');
     expect(rms.value, '0.80');
-    expect(rms.unit, '"');
+    expect(rms.unit, 'px');
     final temperature = _readout(tester, 'Avg sensor temp');
     expect(temperature.value, '-5.0');
     expect(temperature.unit, '°C');
