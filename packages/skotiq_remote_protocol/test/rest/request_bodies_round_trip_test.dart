@@ -868,6 +868,45 @@ void main() {
     );
   });
 
+  test('polar-alignment and mosaic-join bodies', () {
+    expectRoundTrip(
+      const PolarAlignmentStartRequest(
+        exposureTime: 1.5,
+        stepSize: 1.5,
+        binning: 3,
+        isNorth: true,
+        manualRotation: true,
+        rotateEast: true,
+        gain: 3,
+        offset: 3,
+        solveTimeout: 1.5,
+        startFromCurrent: true,
+        autoCompleteThreshold: 1.5,
+      ).toJson(),
+      PolarAlignmentStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const AllSkyPolarAlignmentStartRequest(
+        exposureTime: 1.5,
+        solveTimeout: 1.5,
+        binning: 3,
+        isNorth: true,
+        acceptanceThresholdArcsec: 1.5,
+        iterationCadenceSecs: 1.5,
+        gain: 3,
+        offset: 3,
+      ).toJson(),
+      AllSkyPolarAlignmentStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MosaicJoinRequest(hubMosaicId: 'x').toJson(),
+      MosaicJoinRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(
