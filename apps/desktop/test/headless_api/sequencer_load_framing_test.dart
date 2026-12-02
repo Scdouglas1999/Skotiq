@@ -112,7 +112,7 @@ void main() {
   });
 
   test('a plan already framed for the tile is not offset twice', () async {
-    final tileRaHours = (_centerRaDeg + 0.05) / 15.0;
+    const tileRaHours = (_centerRaDeg + 0.05) / 15.0;
     const tileDec = _centerDecDeg + 0.01;
     final target = await loadAndReadTarget(
       plan(raHours: tileRaHours, decDeg: tileDec),

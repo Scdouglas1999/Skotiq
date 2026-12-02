@@ -10,7 +10,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_desktop/host/host_pairing.dart';
 import 'package:skotiq_desktop/host/host_server.dart';
-import 'package:skotiq_desktop/host/host_server_config.dart';
 import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 
