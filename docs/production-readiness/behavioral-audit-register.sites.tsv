@@ -110,7 +110,6 @@ apps/mobile/lib/services/mobile_event_notifier.dart	_notifyCategory	literal_null
 apps/mobile/lib/services/mobile_event_notifier.dart	_notifyCategory	literal_null_coalesce	1	V0042	values['flip.target'] ?? '',
 apps/mobile/lib/services/mobile_preferences.dart	androidImmersiveSticky	literal_null_coalesce	1	V0040	_prefs.getBool(_kAndroidImmersiveSticky) ?? false;
 apps/mobile/lib/services/mobile_preferences.dart	firstRunCompleted	literal_null_coalesce	1	V0040	bool get firstRunCompleted => _prefs.getBool(_kFirstRunCompleted) ?? false;
-apps/mobile/lib/services/mobile_sequence_hooks.dart	_stopImagingSession	literal_null_coalesce	1	V0041	completedExposures ?? 0,
 apps/mobile/lib/services/notification_service.dart	initialize	literal_null_coalesce	1	V0042	_criticalAlertsAuthorized = status?.isCriticalEnabled ?? false;
 apps/mobile/lib/services/notification_service.dart	notifyPush	literal_null_coalesce	1	V0042	final body = data['body'] as String? ?? '';
 apps/mobile/lib/services/notification_service.dart	refreshAndroidNotificationsAuthorization	literal_null_coalesce	1	V0042	_androidNotificationsAuthorized = enabled ?? false;
