@@ -5,7 +5,7 @@
 //! file adds what is the same for every driver: the sentences an operator
 //! reads and the status and capability shapes the application uses.
 
-use super::{no_preview, Camera, ExposureAborts};
+use super::{no_preview, Camera};
 use crate::device::DriverType;
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
@@ -86,7 +86,6 @@ const ASCOM: Protocol = Protocol {
 pub(crate) struct DriverCamera {
     device_id: String,
     driver: Arc<Slot<Driver>>,
-    aborts: ExposureAborts,
     /// The driver's way to give up a frame read in flight, when it has one.
     give_up: Option<Arc<dyn ExposureAbort>>,
     protocol: &'static Protocol,
@@ -100,7 +99,6 @@ impl DriverCamera {
             device_id: device_id.to_string(),
             give_up: driver.exposure_abort(),
             driver: Arc::new(Slot::held(driver)),
-            aborts: ExposureAborts::new(),
             protocol: &VENDOR,
         }
     }
@@ -112,7 +110,6 @@ impl DriverCamera {
             driver: Arc::new(Slot::per_call(move || {
                 Box::new(camera.clone()) as Box<Driver>
             })),
-            aborts: ExposureAborts::new(),
             protocol: &ALPACA,
         }
     }
@@ -129,7 +126,6 @@ impl DriverCamera {
             driver: Arc::new(Slot::per_call(move || {
                 Box::new(skotiq_indi::IndiCamera::new(client.clone(), &device_name)) as Box<Driver>
             })),
-            aborts: ExposureAborts::new(),
             protocol: &INDI,
         }
     }
@@ -144,7 +140,6 @@ impl DriverCamera {
             driver: Arc::new(Slot::per_call(move || {
                 Box::new(crate::simulator::driver::camera::SimCameraDriver::new(&id)) as Box<Driver>
             })),
-            aborts: ExposureAborts::new(),
             protocol: &SIMULATOR,
         }
     }
@@ -163,7 +158,6 @@ impl DriverCamera {
             driver: Arc::new(Slot::per_call(move || {
                 Box::new(camera.clone()) as Box<Driver>
             })),
-            aborts: ExposureAborts::new(),
             protocol: &ASCOM,
         }
     }
@@ -254,10 +248,6 @@ impl Camera for DriverCamera {
             .retrieve_capture(location)
             .await
             .map_err(DeviceOpError::from)
-    }
-
-    fn aborts(&self) -> &ExposureAborts {
-        &self.aborts
     }
 
     async fn start_exposure(

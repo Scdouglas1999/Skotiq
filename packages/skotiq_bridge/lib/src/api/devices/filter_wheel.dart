@@ -14,7 +14,7 @@ Future<FilterWheelStatus> apiGetFilterwheelStatus({required String deviceId}) =>
       deviceId: deviceId,
     );
 
-/// Set filter wheel position
+/// Set filter wheel position. Refused while a run drives the rig.
 Future<void> apiFilterwheelSetPosition({
   required String deviceId,
   required int position,

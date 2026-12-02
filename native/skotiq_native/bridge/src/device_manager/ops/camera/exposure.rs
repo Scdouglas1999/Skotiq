@@ -86,17 +86,21 @@ impl DeviceManager {
     }
 
     /// Stop the exposure `device_id` is taking, whoever asks: the run, the
-    /// app or the built-in guider. The abort generation moves first: it is
-    /// what stops a frame's wait in [`Self::capture`], and some SDKs report
-    /// a finished exposure right after the stop, which must not be
-    /// downloaded as a frame.
+    /// app or the built-in guider. The abort is counted before the camera is
+    /// told to stop, and also when the camera is away: the count is what
+    /// stops a frame's wait in [`Self::capture`], and some SDKs report a
+    /// finished exposure right after the stop, which must not be downloaded
+    /// as a frame.
     pub async fn camera_abort_exposure(&self, device_id: &str) -> Result<(), DeviceOpError> {
         tracing::info!("DeviceManager: camera_abort_exposure for {}", device_id);
-        crate::device_manager::capture::exposure_wait::mark_camera_exposure_aborted(device_id)
-            .await;
-
-        let camera = self.camera(device_id).await?;
-
-        rig::camera::abort(camera.as_ref()).await
+        let aborts = self.exposure_aborts.of(device_id);
+        let camera = match self.camera(device_id).await {
+            Ok(camera) => camera,
+            Err(error) => {
+                aborts.announce();
+                return Err(error);
+            }
+        };
+        rig::camera::abort(camera.as_ref(), &aborts).await
     }
 }

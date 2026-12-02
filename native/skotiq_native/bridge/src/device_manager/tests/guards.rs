@@ -140,7 +140,6 @@ fn escalate_to_disconnect_is_a_per_device_type_property() {
 
 /// A camera whose first liveness probe waits until the test says so, then fails.
 struct GatedProbe {
-    aborts: crate::device_manager::rig::camera::ExposureAborts,
     entered: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     release: std::sync::Mutex<Option<tokio::sync::oneshot::Receiver<()>>>,
     probes: std::sync::atomic::AtomicU32,
@@ -171,10 +170,6 @@ impl crate::device_manager::rig::RigDriver for GatedProbe {
 
 #[async_trait::async_trait]
 impl crate::device_manager::rig::camera::Camera for GatedProbe {
-    fn aborts(&self) -> &crate::device_manager::rig::camera::ExposureAborts {
-        &self.aborts
-    }
-
     async fn start_exposure(
         &self,
         _duration: f64,
@@ -341,7 +336,6 @@ async fn overlapped_health_check_does_not_count_until_the_download_ends() {
     let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
     let (release_tx, release_rx) = tokio::sync::oneshot::channel();
     let camera = Arc::new(GatedProbe {
-        aborts: crate::device_manager::rig::camera::ExposureAborts::new(),
         entered: std::sync::Mutex::new(Some(entered_tx)),
         release: std::sync::Mutex::new(Some(release_rx)),
         probes: std::sync::atomic::AtomicU32::new(0),
@@ -492,7 +486,6 @@ async fn alpaca_imagearray_holds_the_operation_guard() {
 async fn a_heartbeat_checks_the_manager_that_started_it() {
     let (entered_tx, _entered_rx) = tokio::sync::oneshot::channel();
     let camera = Arc::new(GatedProbe {
-        aborts: crate::device_manager::rig::camera::ExposureAborts::new(),
         entered: std::sync::Mutex::new(Some(entered_tx)),
         release: std::sync::Mutex::new(None),
         probes: std::sync::atomic::AtomicU32::new(0),

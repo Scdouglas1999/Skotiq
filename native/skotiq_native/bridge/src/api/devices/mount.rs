@@ -1,6 +1,8 @@
 use crate::device::{MountSite, MountSiteCapabilities, MountStatus, MountTimeInfo};
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
+use crate::util::operator_command;
+use skotiq_sequencer::OperatorCommand;
 
 /// Get mount status
 pub async fn api_get_mount_status(device_id: String) -> Result<MountStatus, SkotiqError> {
@@ -74,13 +76,14 @@ fn silent_guider(guider_silent_ok: bool) -> SilentGuider {
 
 /// Slew the mount to coordinates, stopping the guider first. With the guider
 /// not answering the slew is refused, unless `guider_silent_ok` says the
-/// operator chose to move anyway.
+/// operator chose to move anyway. Refused while a run drives the rig.
 pub async fn api_mount_slew_to_coordinates(
     device_id: String,
     ra: f64,
     dec: f64,
     guider_silent_ok: bool,
 ) -> Result<MountMoveGuider, SkotiqError> {
+    let _admitted = operator_command::admit(OperatorCommand::Slew).await?;
     let guider = clear_guider_for("GoTo", silent_guider(guider_silent_ok)).await;
     if matches!(guider, MountMoveGuider::Refused { .. }) {
         return Ok(guider);
@@ -206,36 +209,49 @@ pub async fn api_mount_pulse_guide(
 /// rate_index: one of the mount's fixed move rates (`MoveRate::index`); the
 /// mount then takes only the sign of `rate`
 ///
-/// A nudge stops a guider that is guiding first, as every other move this
-/// API starts does: PHD2 would otherwise pull against it. A guider that does
-/// not answer never holds the nudge back, and stopping the axis (rate 0)
-/// does not ask the guider.
+/// A nudge is refused while a run drives the rig, before anything else is
+/// touched. One let in stops a guider that is guiding first, as every other
+/// move this API starts does: PHD2 would otherwise pull against it. A guider
+/// that does not answer never holds the nudge back. Stopping the axis
+/// (rate 0) is never refused and does not ask the guider.
 pub async fn mount_move_axis(
     device_id: String,
     axis: i32,
     rate: f64,
     rate_index: Option<u32>,
 ) -> Result<(), SkotiqError> {
-    move_axis(&device_id, axis, rate, rate_index, || {
-        clear_guider_for("MoveAxis", SilentGuider::Moves)
-    })
+    move_axis(
+        &device_id,
+        axis,
+        rate,
+        rate_index,
+        || operator_command::admit(OperatorCommand::Jog),
+        || clear_guider_for("MoveAxis", SilentGuider::Moves),
+    )
     .await
 }
 
-async fn move_axis<F, Fut>(
+async fn move_axis<A, AFut, H, F, Fut>(
     device_id: &str,
     axis: i32,
     rate: f64,
     rate_index: Option<u32>,
+    admit: A,
     clear_guider: F,
 ) -> Result<(), SkotiqError>
 where
+    A: FnOnce() -> AFut,
+    AFut: std::future::Future<Output = Result<H, SkotiqError>>,
     F: FnOnce() -> Fut,
     Fut: std::future::Future<Output = MountMoveGuider>,
 {
-    if rate != 0.0 {
+    let _admitted = if rate != 0.0 {
+        let admitted = admit().await?;
         clear_guider().await;
-    }
+        Some(admitted)
+    } else {
+        None
+    };
     get_device_manager()
         .mount_move_axis_at(device_id, axis, rate, rate_index)
         .await
@@ -243,13 +259,14 @@ where
 }
 
 /// Slew mount to alt/az coordinates (altitude in degrees, azimuth in
-/// degrees), under the same guider rule as [`api_mount_slew_to_coordinates`].
+/// degrees), under the same rules as [`api_mount_slew_to_coordinates`].
 pub async fn mount_slew_alt_az(
     device_id: String,
     altitude: f64,
     azimuth: f64,
     guider_silent_ok: bool,
 ) -> Result<MountMoveGuider, SkotiqError> {
+    let _admitted = operator_command::admit(OperatorCommand::Slew).await?;
     let guider = clear_guider_for("GoTo", silent_guider(guider_silent_ok)).await;
     if matches!(guider, MountMoveGuider::Refused { .. }) {
         return Ok(guider);
@@ -262,8 +279,10 @@ pub async fn mount_slew_alt_az(
 }
 
 /// Send the mount to its home position, stopping the guider first. A guider
-/// that does not answer never keeps the mount from homing.
+/// that does not answer never keeps the mount from homing. Refused while a
+/// run drives the rig.
 pub async fn mount_find_home(device_id: String) -> Result<MountMoveGuider, SkotiqError> {
+    let _admitted = operator_command::admit(OperatorCommand::Home).await?;
     let guider = clear_guider_for("home", SilentGuider::Moves).await;
     let mgr = get_device_manager();
     mgr.mount_find_home(&device_id)
@@ -350,10 +369,11 @@ pub async fn mount_set_time(
 
 #[cfg(test)]
 mod tests {
-    use super::api_mount_set_tracking;
+    use super::{api_mount_set_tracking, api_mount_slew_to_coordinates, mount_move_axis};
     use crate::api::sequencer::lifecycle::{api_sequencer_start, api_sequencer_stop};
     use crate::device::{DeviceInfo, DeviceKind, DriverType};
     use crate::device_manager::get_device_manager;
+    use crate::error::SkotiqError;
     use crate::simulator::guiding::{reset_sim_guide_offset, sim_guide_offset};
     use crate::simulator::mount::get_sim_mount;
     use crate::simulator::sim_singleton_test_lock;
@@ -387,16 +407,9 @@ mod tests {
         mount.status.tracking = true;
     }
 
-    /// Tracking switched off from Skotiq's mount controls (the app and the
-    /// headless host both call this function) during a run is the operator's
-    /// stop. The run has to hear of it before the mount stops; otherwise a
-    /// stop on the west side near transit reads as the mount's tracking limit
-    /// and the run flips the mount.
-    #[tokio::test]
-    async fn a_tracking_stop_from_the_app_during_a_run_is_the_operators() {
-        let _serialized = sim_singleton_test_lock().lock().await;
-        connect_tracking_sim_mount().await;
-
+    /// Start a run of one long wait on the process-wide executor, with no
+    /// devices, and wait until it runs.
+    async fn start_long_wait_run() {
         let mut sequence = SequenceDefinition::new("Long wait".to_string());
         sequence.nodes.push(NodeDefinition {
             id: "wait".to_string(),
@@ -429,6 +442,19 @@ mod tests {
             );
             tokio::time::sleep(std::time::Duration::from_millis(20)).await;
         }
+    }
+
+    /// Tracking switched off from Skotiq's mount controls (the app and the
+    /// headless host both call this function) during a run is the operator's
+    /// stop. The run has to hear of it before the mount stops; otherwise a
+    /// stop on the west side near transit reads as the mount's tracking limit
+    /// and the run flips the mount.
+    #[tokio::test]
+    async fn a_tracking_stop_from_the_app_during_a_run_is_the_operators() {
+        let _serialized = sim_singleton_test_lock().lock().await;
+        connect_tracking_sim_mount().await;
+
+        start_long_wait_run().await;
 
         api_mount_set_tracking(MOUNT.to_string(), 0)
             .await
@@ -515,17 +541,89 @@ mod tests {
             asked.fetch_add(1, Ordering::SeqCst);
             super::MountMoveGuider::Stopped
         };
-        assert!(super::move_axis("no_such_mount", 0, 0.5, None, clear)
-            .await
-            .is_err());
+        let admit = || async { Ok(()) };
+        assert!(
+            super::move_axis("no_such_mount", 0, 0.5, None, admit, clear)
+                .await
+                .is_err()
+        );
         assert_eq!(asked.load(Ordering::SeqCst), 1, "a nudge stops the guider");
-        assert!(super::move_axis("no_such_mount", 0, 0.0, None, clear)
-            .await
-            .is_err());
+        assert!(
+            super::move_axis("no_such_mount", 0, 0.0, None, admit, clear)
+                .await
+                .is_err()
+        );
         assert_eq!(
             asked.load(Ordering::SeqCst),
             1,
             "stopping the axis leaves the guider alone"
+        );
+    }
+
+    /// A nudge the run refuses touches nothing: the guider is not asked to
+    /// stop and the mount is not sent the move. Stopping the axis is never
+    /// asked about.
+    #[tokio::test]
+    async fn a_refused_nudge_leaves_the_guider_and_the_mount_alone() {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        let admitted = AtomicU32::new(0);
+        let cleared = AtomicU32::new(0);
+        let refuse = || async {
+            admitted.fetch_add(1, Ordering::SeqCst);
+            Err::<(), _>(SkotiqError::refused(
+                crate::error::ErrorKind::ExecutorNotIdle,
+                "A sequence is running.",
+            ))
+        };
+        let clear = || async {
+            cleared.fetch_add(1, Ordering::SeqCst);
+            super::MountMoveGuider::Stopped
+        };
+        let refused = super::move_axis("no_such_mount", 0, 0.5, None, refuse, clear)
+            .await
+            .expect_err("refused");
+        assert_eq!(refused.kind, crate::error::ErrorKind::ExecutorNotIdle);
+        assert_eq!(cleared.load(Ordering::SeqCst), 0);
+        assert!(
+            super::move_axis("no_such_mount", 0, 0.0, None, refuse, clear)
+                .await
+                .is_err_and(|error| error.kind != crate::error::ErrorKind::ExecutorNotIdle)
+        );
+        assert_eq!(
+            admitted.load(Ordering::SeqCst),
+            1,
+            "a stop is never refused"
+        );
+    }
+
+    /// While a run drives the rig, a nudge from the app is refused and the
+    /// mount never moves; stopping the axis still goes through.
+    #[tokio::test]
+    async fn a_nudge_during_a_running_run_is_refused_and_the_mount_never_moves() {
+        let _serialized = sim_singleton_test_lock().lock().await;
+        connect_tracking_sim_mount().await;
+        start_long_wait_run().await;
+
+        let refused = mount_move_axis(MOUNT.to_string(), 0, 1.0, None).await;
+        let moving = get_sim_mount().read().await.status.slewing;
+        let stop = mount_move_axis(MOUNT.to_string(), 0, 0.0, None).await;
+        let slew = api_mount_slew_to_coordinates(MOUNT.to_string(), 5.0, 20.0, true).await;
+        api_sequencer_stop(None).await.expect("run stops");
+
+        let refused = refused.expect_err("a nudge during a running run");
+        assert_eq!(refused.kind, crate::error::ErrorKind::ExecutorNotIdle);
+        assert!(
+            refused
+                .message
+                .contains("Pause it to jog the mount by hand"),
+            "{}",
+            refused.message
+        );
+        assert!(!moving, "the refused nudge moved the mount");
+        stop.expect("stopping the axis is never refused");
+        assert_eq!(
+            slew.expect_err("a GoTo during a running run").kind,
+            crate::error::ErrorKind::ExecutorNotIdle
         );
     }
 }

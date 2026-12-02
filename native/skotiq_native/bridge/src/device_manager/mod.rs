@@ -247,6 +247,8 @@ pub struct DeviceManager {
 
     /// The connected devices' handles.
     pub(crate) handles: handle::Handles,
+    /// Each camera's exposure aborts, kept across its reopens.
+    pub(crate) exposure_aborts: rig::camera::ExposureAbortRecords,
 
     /// Active INDI clients (key: "host:port")
     pub(crate) indi_clients: RwLock<HashMap<String, Arc<RwLock<skotiq_indi::IndiClient>>>>,
@@ -486,6 +488,7 @@ impl DeviceManager {
             expected_models: Default::default(),
             reconnect_config: ReconnectConfig::default(),
             handles: Default::default(),
+            exposure_aborts: Default::default(),
             indi_clients: RwLock::new(HashMap::new()),
             heartbeat_tasks: RwLock::new(HashMap::new()),
             reconnect_cancel_tokens: RwLock::new(HashMap::new()),

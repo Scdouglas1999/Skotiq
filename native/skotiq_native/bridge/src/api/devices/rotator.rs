@@ -4,6 +4,8 @@ use crate::api::diagnostics::api_get_rotator_capabilities;
 use crate::device::RotatorStatus;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
+use crate::util::operator_command;
+use skotiq_sequencer::OperatorCommand;
 
 /// Get rotator status
 pub async fn api_get_rotator_status(device_id: String) -> Result<RotatorStatus, SkotiqError> {
@@ -50,16 +52,18 @@ pub async fn api_get_rotator_status(device_id: String) -> Result<RotatorStatus, 
     })
 }
 
-/// Move rotator to angle
+/// Move rotator to angle. Refused while a run drives the rig.
 pub async fn api_rotator_move_to(device_id: String, angle: f64) -> Result<(), SkotiqError> {
+    let _admitted = operator_command::admit(OperatorCommand::RotatorMove).await?;
     let mgr = get_device_manager();
     mgr.rotator_move_absolute(&device_id, angle)
         .await
         .map_err(SkotiqError::from)
 }
 
-/// Move rotator relative
+/// Move rotator relative. Refused while a run drives the rig.
 pub async fn api_rotator_move_relative(device_id: String, delta: f64) -> Result<(), SkotiqError> {
+    let _admitted = operator_command::admit(OperatorCommand::RotatorMove).await?;
     get_device_manager()
         .rotator_move_relative(&device_id, delta)
         .await

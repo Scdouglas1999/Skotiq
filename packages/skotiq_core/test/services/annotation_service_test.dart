@@ -565,6 +565,68 @@ void main() {
   );
 
   test(
+    'a failed solve is described by why it failed, not by its words',
+    () async {
+      final mockCatalogManager = MockCatalogManager();
+      when(() => mockCatalogManager.isInitialized).thenReturn(true);
+      when(
+        () => mockCatalogManager.status(SkyCatalog.dso),
+      ).thenAnswer((_) async => const CatalogStatus.missing(SkyCatalog.dso));
+      when(
+        () => mockCatalogManager.status(SkyCatalog.stars),
+      ).thenAnswer((_) async => const CatalogStatus.missing(SkyCatalog.dso));
+      when(
+        () => mockCatalogManager.status(SkyCatalog.annotation),
+      ).thenAnswer((_) async => _installed('/tmp/annotation.csv'));
+      when(mockCatalogManager.annotationCatalog).thenAnswer(
+        (_) async => AnnotationCatalog(
+          gladeLoader: GladePlusCatalogLoader('/tmp/annotation.csv'),
+        ),
+      );
+
+      final backend = MockSkotiqBackend();
+      stubSolverDetection(backend);
+      when(
+        () => backend.plateSolve(
+          imagePath: any(named: 'imagePath'),
+          ra: any(named: 'ra'),
+          dec: any(named: 'dec'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
+          timeoutSeconds: any(named: 'timeoutSeconds'),
+        ),
+      ).thenAnswer(
+        (_) async => _failedSolve(
+          'ASTAP could not solve: PLTSOLVD=F',
+          failure: PlateSolveFailure.tooFewStars,
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          backendProvider.overrideWith(
+            (ref) => TestBackendNotifier(ref, backend),
+          ),
+          annotationSettingsProvider.overrideWith(
+            TestAnnotationSettingsNotifier.new,
+          ),
+          annotationServiceProvider.overrideWith(
+            (ref) => AnnotationService(ref, catalogs: () => mockCatalogManager),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(annotationServiceProvider)
+          .processNewImage(_image('/tmp/few_stars.fits'));
+      final state = container.read(annotationStateProvider);
+      expect(state.status, AnnotationStatus.plateSolveFailed);
+      expect(state.errorDetails, startsWith('Too few stars found'));
+    },
+  );
+
+  test(
     'a late solve cannot overwrite the newer image annotation state',
     () async {
       final mockCatalogManager = MockCatalogManager();
@@ -798,29 +860,31 @@ CapturedImageData _image(String filePath) => CapturedImageData(
   filePath: filePath,
 );
 
-PlateSolveResult _failedSolve(String error) => PlateSolveResult(
-  success: false,
-  ra: 0,
-  dec: 0,
-  pixelScale: 0,
-  rotation: 0,
-  fieldWidth: 0,
-  fieldHeight: 0,
-  solveTimeSecs: 0,
-  error: error,
-  cd11: 0,
-  cd12: 0,
-  cd21: 0,
-  cd22: 0,
-  sipAOrder: 0,
-  sipBOrder: 0,
-  sipACoeffs: Float64List(0),
-  sipBCoeffs: Float64List(0),
-  sipApOrder: 0,
-  sipBpOrder: 0,
-  sipApCoeffs: Float64List(0),
-  sipBpCoeffs: Float64List(0),
-);
+PlateSolveResult _failedSolve(String error, {PlateSolveFailure? failure}) =>
+    PlateSolveResult(
+      success: false,
+      failure: failure,
+      ra: 0,
+      dec: 0,
+      pixelScale: 0,
+      rotation: 0,
+      fieldWidth: 0,
+      fieldHeight: 0,
+      solveTimeSecs: 0,
+      error: error,
+      cd11: 0,
+      cd12: 0,
+      cd21: 0,
+      cd22: 0,
+      sipAOrder: 0,
+      sipBOrder: 0,
+      sipACoeffs: Float64List(0),
+      sipBCoeffs: Float64List(0),
+      sipApOrder: 0,
+      sipBpOrder: 0,
+      sipApCoeffs: Float64List(0),
+      sipBpCoeffs: Float64List(0),
+    );
 
 PlateSolveResult _successfulSolve() => PlateSolveResult(
   success: true,

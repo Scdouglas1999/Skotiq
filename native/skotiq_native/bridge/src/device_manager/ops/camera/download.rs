@@ -10,7 +10,12 @@ impl DeviceManager {
         let _download = self.busy(device_id, crate::device_manager::busy::Busy::Download);
         let camera = self.camera(device_id).await?;
 
-        let frame = rig::camera::download(camera.as_ref(), device_id).await;
+        let frame = rig::camera::download(
+            camera.as_ref(),
+            device_id,
+            &self.exposure_aborts.of(device_id),
+        )
+        .await;
         self.relay_camera_reports(device_id, camera.as_ref()).await;
         frame
     }

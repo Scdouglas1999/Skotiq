@@ -4,6 +4,19 @@
 
 use crate::error::SkotiqError;
 use crate::solver::preference::PlateSolverPreference;
+pub use skotiq_imaging::PlateSolveFailure;
+
+/// Why a solve produced no solution (`skotiq_imaging::PlateSolveFailure`).
+#[flutter_rust_bridge::frb(mirror(PlateSolveFailure))]
+pub enum _PlateSolveFailure {
+    SolverNotInstalled,
+    TimedOut,
+    LaunchFailed,
+    TooFewStars,
+    NoMatch,
+    NoSolutionFile,
+    Other,
+}
 
 /// Plate solve result
 #[derive(Debug, Clone)]
@@ -17,6 +30,8 @@ pub struct PlateSolveResult {
     pub field_height: f64, // degrees
     pub solve_time_secs: f64,
     pub error: Option<String>,
+    /// Why the solve failed; `None` for a solution.
+    pub failure: Option<PlateSolveFailure>,
     pub cd1_1: f64, // raw CD matrix, deg/pixel
     pub cd1_2: f64,
     pub cd2_1: f64,
@@ -43,6 +58,7 @@ impl From<skotiq_imaging::PlateSolveResult> for PlateSolveResult {
             field_height: r.field_height,
             solve_time_secs: r.solve_time_secs,
             error: r.error,
+            failure: r.failure,
             cd1_1: r.cd1_1,
             cd1_2: r.cd1_2,
             cd2_1: r.cd2_1,

@@ -62,9 +62,6 @@ pub(crate) trait Camera: RigDriver {
         ))
     }
 
-    /// Where an abort of this camera's exposure is announced.
-    fn aborts(&self) -> &ExposureAborts;
-
     /// `gain` and `offset` of `None` leave the camera's current value alone.
     #[allow(clippy::too_many_arguments)]
     async fn start_exposure(
@@ -205,25 +202,68 @@ pub(crate) async fn use_readout_mode<D: skotiq_device::CameraDriver + ?Sized>(
     Ok(ReadModeUse::Switched)
 }
 
-/// Announces an abort to the downloads of one camera that are in flight.
-pub(crate) struct ExposureAborts(tokio::sync::watch::Sender<u64>);
+/// The record of one camera's exposure aborts: how many there have been,
+/// and the announcement of each to the waits and downloads in flight. One
+/// per camera id, kept across a reopen of the camera, so a reopen never
+/// reads as an abort and an abort while the camera is reopened still counts.
+#[derive(Clone)]
+pub(crate) struct ExposureAborts(std::sync::Arc<tokio::sync::watch::Sender<u64>>);
 
 impl ExposureAborts {
     pub(crate) fn new() -> Self {
-        Self(tokio::sync::watch::channel(0).0)
+        Self(std::sync::Arc::new(tokio::sync::watch::channel(0).0))
     }
 
-    fn announce(&self) {
+    /// Count an abort and tell everyone waiting on this camera.
+    pub(crate) fn announce(&self) {
         self.0.send_modify(|count| *count = count.wrapping_add(1));
+    }
+
+    /// The aborts so far, to tell later whether one came.
+    pub(crate) fn watch(&self) -> AbortWatch {
+        AbortWatch {
+            aborts: self.clone(),
+            at: *self.0.borrow(),
+        }
     }
 
     /// Resolves at the next abort announced after this call.
     fn next(&self) -> impl std::future::Future<Output = ()> {
         let mut seen = self.0.subscribe();
         async move {
-            // The sender lives in the handle this future's caller holds.
+            // The sender lives in this record, which the caller holds.
             let _ = seen.changed().await;
         }
+    }
+}
+
+/// Whether a camera's exposure was aborted since [`ExposureAborts::watch`].
+pub(crate) struct AbortWatch {
+    aborts: ExposureAborts,
+    at: u64,
+}
+
+impl AbortWatch {
+    pub(crate) fn aborted(&self) -> bool {
+        *self.aborts.0.borrow() != self.at
+    }
+}
+
+/// The exposure-abort records of every camera, by device id.
+#[derive(Default)]
+pub(crate) struct ExposureAbortRecords(
+    std::sync::Mutex<std::collections::HashMap<String, ExposureAborts>>,
+);
+
+impl ExposureAbortRecords {
+    /// The record of `device_id`, made on first use.
+    pub(crate) fn of(&self, device_id: &str) -> ExposureAborts {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .entry(device_id.to_string())
+            .or_insert_with(ExposureAborts::new)
+            .clone()
     }
 }
 
@@ -232,8 +272,9 @@ impl ExposureAborts {
 pub(crate) async fn download(
     camera: &dyn Camera,
     device_id: &str,
+    aborts: &ExposureAborts,
 ) -> Result<ImageData, DeviceOpError> {
-    let aborted = camera.aborts().next();
+    let aborted = aborts.next();
     tokio::select! {
         biased;
         () = aborted => Err(DeviceOpError::invalid_state(
@@ -246,8 +287,11 @@ pub(crate) async fn download(
 
 /// Aborts the exposure: a download in flight is released first, then the
 /// camera is sent its stop command.
-pub(crate) async fn abort(camera: &dyn Camera) -> Result<(), DeviceOpError> {
-    camera.aborts().announce();
+pub(crate) async fn abort(
+    camera: &dyn Camera,
+    aborts: &ExposureAborts,
+) -> Result<(), DeviceOpError> {
+    aborts.announce();
     camera.stop_exposure().await
 }
 

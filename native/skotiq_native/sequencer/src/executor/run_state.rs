@@ -46,6 +46,10 @@ struct ActionHold {
     /// safety or device pause, a trigger, the operator. That pause outlives
     /// the hold.
     paused_over: Option<String>,
+    /// The holder the hold passes to when `holder` releases it, so the run
+    /// is not let go between them (a device move still under way after the
+    /// command that sent it returned).
+    next: Option<String>,
 }
 
 /// What a hold's release leaves behind.
@@ -358,6 +362,7 @@ impl RunCell {
                         holder: holder.to_string(),
                         paused_by_hold: false,
                         paused_over: None,
+                        next: None,
                     })
                 }
             }
@@ -366,15 +371,52 @@ impl RunCell {
         Ok(())
     }
 
+    /// Queue `holder` to take the hold over when its current holder
+    /// releases it. False when nothing holds the run, `holder` holds it, or
+    /// another holder is already queued.
+    pub(crate) fn queue_action_hold(&self, holder: &str) -> bool {
+        match self.inner.action_hold.lock().as_mut() {
+            Some(current) if current.holder != holder && current.next.is_none() => {
+                current.next = Some(holder.to_string());
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// `holder` no longer waits to take the hold over.
+    pub(crate) fn unqueue_action_hold(&self, holder: &str) {
+        if let Some(current) = self.inner.action_hold.lock().as_mut() {
+            if current.next.as_deref() == Some(holder) {
+                current.next = None;
+            }
+        }
+    }
+
     /// End `holder`'s hold. The run is left as it is: still paused until
-    /// someone resumes it. None when `holder` did not hold it.
+    /// someone resumes it. None when `holder` did not hold it. A holder
+    /// queued behind it takes the hold over, and the release then reads as a
+    /// hold that did not pause the run, so it is owed no resume.
     pub(crate) fn release_action_hold(&self, holder: &str) -> Option<HoldReleased> {
         let released = {
             let mut hold = self.inner.action_hold.lock();
             if hold.as_ref().map(|h| h.holder.as_str()) != Some(holder) {
                 return None;
             }
-            hold.take()?
+            let released = hold.take()?;
+            if let Some(next) = released.next.clone() {
+                *hold = Some(ActionHold {
+                    holder: next,
+                    paused_by_hold: released.paused_by_hold,
+                    paused_over: released.paused_over.clone(),
+                    next: None,
+                });
+                return Some(HoldReleased {
+                    paused_by_hold: false,
+                    still_paused: released.paused_over,
+                });
+            }
+            released
         };
         self.emit(ExecutorEvent::ActionHoldChanged { held: false });
         Some(HoldReleased {

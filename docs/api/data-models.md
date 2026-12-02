@@ -329,6 +329,9 @@ class PlateSolveResult {
   final double fieldHeight;     // Field height (degrees)
   final double solveTimeSecs;   // Time taken to solve
   final String? error;          // Error message if failed
+  final String? failure;        // Why it failed: solverNotInstalled, timedOut,
+                                // launchFailed, tooFewStars, noMatch,
+                                // noSolutionFile or other; absent on success
 }
 ```
 

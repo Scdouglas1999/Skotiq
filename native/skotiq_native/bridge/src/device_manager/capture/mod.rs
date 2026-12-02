@@ -11,8 +11,8 @@ use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;
 use exposure_wait::{
-    claim_camera_acquisition, exposure_abort_generation, exposure_completion_timeout,
-    wait_for_camera_exposure_complete, watch_exposure, Watch,
+    claim_camera_acquisition, exposure_completion_timeout, wait_for_camera_exposure_complete,
+    watch_exposure, Watch,
 };
 use skotiq_sequencer::{DeviceError, DeviceResult, ExposureRequest, ImageData};
 use std::time::Duration;
@@ -79,7 +79,7 @@ impl DeviceManager {
             readout_mode,
         } = request;
         let _acquisition = claim_camera_acquisition(camera_id).await?;
-        let acquisition_generation = exposure_abort_generation(camera_id).await;
+        let acquisition = self.exposure_aborts.of(camera_id).watch();
         let native_frame_type = frame_type.taken_as();
         let mgr = self;
 
@@ -150,7 +150,7 @@ impl DeviceManager {
             camera_id,
             duration_secs,
             exposure_completion_timeout(duration_secs),
-            acquisition_generation,
+            &acquisition,
             &self.app_state,
             || async {
                 mgr.camera_is_exposure_complete(camera_id)
@@ -170,7 +170,7 @@ impl DeviceManager {
             return Err(e);
         }
 
-        if exposure_abort_generation(camera_id).await != acquisition_generation {
+        if acquisition.aborted() {
             exposure.cancel();
             return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
         }
@@ -188,7 +188,7 @@ impl DeviceManager {
             Ok(Ok(image)) => image,
             // An abort releases the download at once; that is a canceled
             // exposure, not a failed one.
-            Ok(Err(_)) if exposure_abort_generation(camera_id).await != acquisition_generation => {
+            Ok(Err(_)) if acquisition.aborted() => {
                 exposure.cancel();
                 return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
             }
@@ -213,7 +213,7 @@ impl DeviceManager {
             }
         };
 
-        if exposure_abort_generation(camera_id).await != acquisition_generation {
+        if acquisition.aborted() {
             exposure.cancel();
             return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
         }
@@ -239,6 +239,16 @@ impl DeviceManager {
             }
         };
 
+        // Saturation is meaningless without a ceiling, and no constant can
+        // supply one: a driver that right-justifies a 12-bit sensor clips
+        // at 4095 and an 8-bit container (the SVBony RAW8 connect fallback)
+        // at 255, both far under any 16-bit threshold, so without this
+        // every clipped frame off those cameras passes in silence.
+        let sensor_max_adu = camera_status
+            .as_ref()
+            .map(|status| status.max_adu)
+            .filter(|&max_adu| max_adu > 0);
+
         // Validate downloaded image data to catch corrupted/bad frames early
         // This prevents cascading failures in autofocus, plate solving, etc.
         {
@@ -250,16 +260,6 @@ impl DeviceManager {
             );
 
             tracing::debug!("[EXPOSURE] Starting image validation...");
-
-            // Saturation is meaningless without a ceiling, and no constant can
-            // supply one: a driver that right-justifies a 12-bit sensor clips
-            // at 4095 and an 8-bit container (the SVBony RAW8 connect fallback)
-            // at 255, both far under any 16-bit threshold, so without this
-            // every clipped frame off those cameras passes in silence.
-            let sensor_max_adu = camera_status
-                .as_ref()
-                .map(|status| status.max_adu)
-                .filter(|&max_adu| max_adu > 0);
 
             // A bias may be uniform, and so may any frame under 0.1 s (what a
             // bias usually is).
@@ -307,6 +307,7 @@ impl DeviceManager {
         // database row and the last-frame store alike.
         let mut frame = native_image;
         frame.metadata.timestamp = started_at;
+        frame.metadata.max_adu = sensor_max_adu;
         if frame.metadata.exposure_time <= 0.0 {
             frame.metadata.exposure_time = duration_secs;
         }
@@ -403,13 +404,9 @@ impl DeviceManager {
 
         let timeout_after =
             Duration::from_secs_f64(exposure.secs.max(0.0)) + GUIDE_COMPLETION_MARGIN;
-        let watched = watch_exposure(
-            camera_id,
-            exposure.secs,
-            timeout_after,
-            Watch::Guiding,
-            || self.camera_is_exposure_complete(camera_id),
-        )
+        let watched = watch_exposure(exposure.secs, timeout_after, Watch::Guiding, || {
+            self.camera_is_exposure_complete(camera_id)
+        })
         .await;
         match watched {
             Ok(()) => {}

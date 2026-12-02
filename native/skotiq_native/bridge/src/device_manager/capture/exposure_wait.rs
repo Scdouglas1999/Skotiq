@@ -1,4 +1,5 @@
 use crate::adaptive_polling::AdaptivePoller;
+use crate::device_manager::rig::camera::AbortWatch;
 use crate::event::equipment::EventSeverity;
 use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;
@@ -10,32 +11,6 @@ use tokio::sync::Mutex;
 pub(crate) const EXPOSURE_COMPLETION_MARGIN: std::time::Duration =
     std::time::Duration::from_secs(60);
 
-pub(crate) static EXPOSURE_ABORT_GENERATIONS: OnceLock<Mutex<HashMap<String, u64>>> =
-    OnceLock::new();
-
-pub(crate) fn exposure_abort_generations() -> &'static Mutex<HashMap<String, u64>> {
-    EXPOSURE_ABORT_GENERATIONS.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-pub(crate) async fn exposure_abort_generation(camera_id: &str) -> u64 {
-    *exposure_abort_generations()
-        .lock()
-        .await
-        .get(camera_id)
-        .unwrap_or(&0)
-}
-
-/// Invalidate the in-flight acquisition before issuing a hardware abort.
-///
-/// Some camera SDKs report a terminal Success immediately after StopExposure.
-/// Without a generation check the original task then downloads and publishes
-/// that aborted buffer as a valid image.
-pub(crate) async fn mark_camera_exposure_aborted(camera_id: &str) {
-    let mut generations = exposure_abort_generations().lock().await;
-    let entry = generations.entry(camera_id.to_string()).or_default();
-    *entry = entry.wrapping_add(1);
-}
-
 pub(crate) fn exposure_completion_timeout(duration_secs: f64) -> std::time::Duration {
     std::time::Duration::from_secs_f64(duration_secs.max(0.0)) + EXPOSURE_COMPLETION_MARGIN
 }
@@ -43,15 +18,14 @@ pub(crate) fn exposure_completion_timeout(duration_secs: f64) -> std::time::Dura
 /// How [`watch_exposure`] follows an exposure.
 pub(crate) enum Watch<'a> {
     /// A frame for the run, a preview, autofocus or a solve. Polls back off
-    /// to the end of the exposure and progress is published. Once the abort
-    /// generation moves away from `acquisition_generation` (read when the
-    /// acquisition started) the operator has aborted and the watch ends at
-    /// once: a driver that answers "not complete" for an exposure it was
+    /// to the end of the exposure and progress is published. Once
+    /// `acquisition` reads an abort since the acquisition started, the
+    /// operator has aborted and the watch ends at once: a driver that answers "not complete" for an exposure it was
     /// told to stop would otherwise keep the preview counting down a frame
     /// that never arrives.
     Imaging {
         app_state: &'a SharedAppState,
-        acquisition_generation: u64,
+        acquisition: &'a AbortWatch,
     },
     /// A built-in guider frame: polled every 100 ms, nothing published.
     Guiding,
@@ -70,10 +44,9 @@ pub(crate) enum WatchEnd<E> {
     Poll(E),
 }
 
-/// Poll `is_complete` until the exposure of `duration_secs` on `camera_id`
+/// Poll `is_complete` until the exposure of `duration_secs`
 /// is done, it was aborted (imaging), or `timeout_after` passes.
 pub(crate) async fn watch_exposure<F, Fut, E>(
-    camera_id: &str,
     duration_secs: f64,
     timeout_after: std::time::Duration,
     watch: Watch<'_>,
@@ -89,12 +62,8 @@ where
     let mut poller: AdaptivePoller<bool> = AdaptivePoller::exposure();
 
     loop {
-        if let Watch::Imaging {
-            acquisition_generation,
-            ..
-        } = watch
-        {
-            if exposure_abort_generation(camera_id).await != acquisition_generation {
+        if let Watch::Imaging { acquisition, .. } = watch {
+            if acquisition.aborted() {
                 return Ok(());
             }
         }
@@ -160,7 +129,7 @@ pub(crate) async fn wait_for_camera_exposure_complete<F, Fut>(
     camera_id: &str,
     duration_secs: f64,
     timeout_after: std::time::Duration,
-    acquisition_generation: u64,
+    acquisition: &AbortWatch,
     app_state: &SharedAppState,
     is_complete: F,
 ) -> DeviceResult<()>
@@ -170,9 +139,9 @@ where
 {
     let watch = Watch::Imaging {
         app_state,
-        acquisition_generation,
+        acquisition,
     };
-    watch_exposure(camera_id, duration_secs, timeout_after, watch, is_complete)
+    watch_exposure(duration_secs, timeout_after, watch, is_complete)
         .await
         .map_err(|end| match end {
             WatchEnd::Deadline => DeviceError::Timeout(format!(
@@ -241,7 +210,7 @@ mod wait_tests {
             "wait-test-camera",
             duration,
             exposure_completion_timeout(duration),
-            exposure_abort_generation("wait-test-camera").await,
+            &crate::device_manager::rig::camera::ExposureAborts::new().watch(),
             crate::state::get_state(),
             || async move { Ok(started.elapsed().as_secs_f64() >= duration) },
         )
@@ -267,7 +236,6 @@ mod guide_watch_tests {
         let watched = tokio::time::timeout(
             std::time::Duration::from_secs(5),
             watch_exposure(
-                "hung-guide-camera",
                 0.0,
                 std::time::Duration::from_millis(300),
                 Watch::Guiding,
@@ -295,7 +263,7 @@ mod readout_tests {
             "readout-test-camera",
             duration,
             exposure_completion_timeout(duration),
-            exposure_abort_generation("readout-test-camera").await,
+            &crate::device_manager::rig::camera::ExposureAborts::new().watch(),
             crate::state::get_state(),
             || async move { Ok(started.elapsed().as_secs_f64() >= duration + readout) },
         )

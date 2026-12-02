@@ -185,7 +185,10 @@ extension AnnotationPipeline on AnnotationService {
       if (!isCurrent() || result == null) return;
 
       if (!result.success) {
-        final detailedReason = _describePlateSolveFailure(result.error);
+        final detailedReason = _describePlateSolveFailure(
+          result.error,
+          failure: result.failure,
+        );
         _logger.warning(
           'Plate solve failed: $detailedReason (raw: ${result.error})',
           source: 'Annotation',

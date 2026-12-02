@@ -691,3 +691,30 @@ async fn a_frame_records_the_guide_rms_the_guider_shows_in_arcseconds() {
         })
     );
 }
+
+/// Where the camera said its sensor clips reaches the frame's context, for
+/// the `DATAMAX` card.
+#[tokio::test]
+async fn the_frame_context_carries_where_the_sensor_clips() {
+    let mut image = ImageData::default();
+    image.metadata.max_adu = Some(4095);
+    let rig = crate::RunRig::default();
+    let identity = crate::FrameIdentity::default();
+    let ctx = crate::instructions::sample_frame_context(
+        &crate::device_ops::NullDeviceOps,
+        &crate::instructions::CaptureFacts {
+            rig: &rig,
+            identity: &identity,
+            commanded_secs: 1.0,
+            binning: (1, 1),
+            frame_type: "Light",
+            exposure_started_at: chrono::Utc::now(),
+            filter: (None, None),
+            target_name: None,
+            set_temp_c: None,
+        },
+        &image,
+    )
+    .await;
+    assert_eq!(ctx.sensor_max_adu, Some(4095));
+}

@@ -94,6 +94,8 @@ async fn focuser_answering(manager: &DeviceManager, id: &str, answer: &'static s
 
 #[tokio::test]
 async fn a_focuser_that_says_it_is_moving_answers_the_app_busy() {
+    // The app's moves ask the process-wide executor, which other tests run.
+    let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
     let manager = crate::device_manager::get_device_manager();
     for (n, answer) in [
         "Move Failure",
@@ -151,6 +153,8 @@ async fn the_runs_move_keeps_the_drivers_failure() {
 
 #[tokio::test]
 async fn any_other_focuser_failure_stays_a_hardware_fault() {
+    // The app's moves ask the process-wide executor, which other tests run.
+    let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
     let manager = crate::device_manager::get_device_manager();
     let id = "native:test:focuser_fault";
     focuser_answering(manager, id, "motor stalled").await;

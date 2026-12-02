@@ -22,7 +22,7 @@ Future<MountStatus> apiGetMountStatus({required String deviceId}) => RustLib
 
 /// Slew the mount to coordinates, stopping the guider first. With the guider
 /// not answering the slew is refused, unless `guider_silent_ok` says the
-/// operator chose to move anyway.
+/// operator chose to move anyway. Refused while a run drives the rig.
 Future<MountMoveGuider> apiMountSlewToCoordinates({
   required String deviceId,
   required double ra,
@@ -105,10 +105,11 @@ Future<void> apiMountPulseGuide({
 /// rate_index: one of the mount's fixed move rates (`MoveRate::index`); the
 /// mount then takes only the sign of `rate`
 ///
-/// A nudge stops a guider that is guiding first, as every other move this
-/// API starts does: PHD2 would otherwise pull against it. A guider that does
-/// not answer never holds the nudge back, and stopping the axis (rate 0)
-/// does not ask the guider.
+/// A nudge is refused while a run drives the rig, before anything else is
+/// touched. One let in stops a guider that is guiding first, as every other
+/// move this API starts does: PHD2 would otherwise pull against it. A guider
+/// that does not answer never holds the nudge back. Stopping the axis
+/// (rate 0) is never refused and does not ask the guider.
 Future<void> mountMoveAxis({
   required String deviceId,
   required int axis,
@@ -122,7 +123,7 @@ Future<void> mountMoveAxis({
 );
 
 /// Slew mount to alt/az coordinates (altitude in degrees, azimuth in
-/// degrees), under the same guider rule as [`api_mount_slew_to_coordinates`].
+/// degrees), under the same rules as [`api_mount_slew_to_coordinates`].
 Future<MountMoveGuider> mountSlewAltAz({
   required String deviceId,
   required double altitude,
@@ -136,7 +137,8 @@ Future<MountMoveGuider> mountSlewAltAz({
 );
 
 /// Send the mount to its home position, stopping the guider first. A guider
-/// that does not answer never keeps the mount from homing.
+/// that does not answer never keeps the mount from homing. Refused while a
+/// run drives the rig.
 Future<MountMoveGuider> mountFindHome({required String deviceId}) =>
     RustLib.instance.api.crateApiDevicesMountMountFindHome(deviceId: deviceId);
 

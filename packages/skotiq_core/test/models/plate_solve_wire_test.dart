@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
+import 'package:skotiq_bridge/skotiq_bridge.dart'
+    show PlateSolveFailure, PlateSolveResult;
 import 'package:skotiq_core/src/models/imaging/plate_solve_wire.dart';
 
 PlateSolveResult _solve({double pixelScale = 1.2, Float64List? sipA}) =>
@@ -33,7 +34,8 @@ void main() {
   test('the published REST keys are the wire keys', () {
     expect(plateSolveResultToJson(_solve()).keys.toSet(), {
       'success', 'ra', 'dec', 'pixelScale', 'rotation', 'fieldWidth', //
-      'fieldHeight', 'solveTimeSecs', 'error', 'cd11', 'cd12', 'cd21',
+      'fieldHeight', 'solveTimeSecs', 'error', 'failure', 'cd11', 'cd12',
+      'cd21',
       'cd22', 'sipAOrder', 'sipBOrder', 'sipApOrder', 'sipBpOrder',
       'sipACoeffs', 'sipBCoeffs', 'sipApCoeffs', 'sipBpCoeffs',
     });
@@ -54,6 +56,49 @@ void main() {
     expect(
       (back.ra, back.dec, back.cd12, back.sipAOrder),
       (10.68, 41.27, 8.0e-5, 2),
+    );
+  });
+
+  test('why a solve failed survives JSON, and a producer without it reads as '
+      'not saying', () {
+    final failed = PlateSolveResult(
+      success: false,
+      ra: 0,
+      dec: 0,
+      pixelScale: 0,
+      rotation: 0,
+      fieldWidth: 0,
+      fieldHeight: 0,
+      solveTimeSecs: 1,
+      error: 'ASTAP could not solve: PLTSOLVD=F',
+      failure: PlateSolveFailure.tooFewStars,
+      cd11: 0,
+      cd12: 0,
+      cd21: 0,
+      cd22: 0,
+      sipAOrder: 0,
+      sipBOrder: 0,
+      sipApOrder: 0,
+      sipBpOrder: 0,
+      sipACoeffs: Float64List(0),
+      sipBCoeffs: Float64List(0),
+      sipApCoeffs: Float64List(0),
+      sipBpCoeffs: Float64List(0),
+    );
+    final json = plateSolveResultToJson(failed);
+    expect(json['failure'], 'tooFewStars');
+    expect(
+      plateSolveResultFromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, dynamic>,
+      ).failure,
+      PlateSolveFailure.tooFewStars,
+    );
+    expect(
+      plateSolveResultFromJson(
+        (jsonDecode(jsonEncode(json)) as Map<String, dynamic>)
+          ..remove('failure'),
+      ).failure,
+      isNull,
     );
   });
 

@@ -67,6 +67,17 @@ void apiPlatesolveSetConfig({required PlateSolverPreference config}) => RustLib
     .api
     .crateApiPlateSolveApiPlatesolveSetConfig(config: config);
 
+/// Why a solve produced no solution (`skotiq_imaging::PlateSolveFailure`).
+enum PlateSolveFailure {
+  solverNotInstalled,
+  timedOut,
+  launchFailed,
+  tooFewStars,
+  noMatch,
+  noSolutionFile,
+  other,
+}
+
 /// Plate solve result
 class PlateSolveResult {
   final bool success;
@@ -78,6 +89,9 @@ class PlateSolveResult {
   final double fieldHeight;
   final double solveTimeSecs;
   final String? error;
+
+  /// Why the solve failed; `None` for a solution.
+  final PlateSolveFailure? failure;
   final double cd11;
   final double cd12;
   final double cd21;
@@ -101,6 +115,7 @@ class PlateSolveResult {
     required this.fieldHeight,
     required this.solveTimeSecs,
     this.error,
+    this.failure,
     required this.cd11,
     required this.cd12,
     required this.cd21,
@@ -126,6 +141,7 @@ class PlateSolveResult {
       fieldHeight.hashCode ^
       solveTimeSecs.hashCode ^
       error.hashCode ^
+      failure.hashCode ^
       cd11.hashCode ^
       cd12.hashCode ^
       cd21.hashCode ^
@@ -153,6 +169,7 @@ class PlateSolveResult {
           fieldHeight == other.fieldHeight &&
           solveTimeSecs == other.solveTimeSecs &&
           error == other.error &&
+          failure == other.failure &&
           cd11 == other.cd11 &&
           cd12 == other.cd12 &&
           cd21 == other.cd21 &&

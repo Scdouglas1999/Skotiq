@@ -8,7 +8,7 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `refused_while_moving`, `travel_reading`
+// These functions are ignored because they are not marked as `pub`: `hold_until_stopped`, `refused_while_moving`, `travel_reading`
 
 /// Get focuser status
 Future<FocuserStatus> apiGetFocuserStatus({required String deviceId}) => RustLib
@@ -16,7 +16,8 @@ Future<FocuserStatus> apiGetFocuserStatus({required String deviceId}) => RustLib
     .api
     .crateApiDevicesFocuserApiGetFocuserStatus(deviceId: deviceId);
 
-/// Move focuser to position
+/// Move focuser to position. Refused while a run drives the rig; a paused
+/// run stays held until the focuser stops moving.
 Future<void> apiFocuserMoveTo({
   required String deviceId,
   required int position,
@@ -25,7 +26,8 @@ Future<void> apiFocuserMoveTo({
   position: position,
 );
 
-/// Move focuser by relative amount
+/// Move focuser by relative amount, under the rules of
+/// [`api_focuser_move_to`].
 Future<void> apiFocuserMoveRelative({
   required String deviceId,
   required int delta,

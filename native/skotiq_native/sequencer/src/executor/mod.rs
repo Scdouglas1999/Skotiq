@@ -105,8 +105,8 @@ use crate::instructions::RunRig;
 use checkpoint_writer::{CheckpointSources, CheckpointWriter};
 pub use device_loss::DeviceLossOutcome;
 pub use lifecycle::{
-    HoldEnd, ManualAction, ManualAdmission, ManualHold, ManualRefusal, RunCommandError,
-    RunStopping, StopOrigin,
+    HoldEnd, ManualAction, ManualAdmission, ManualHold, ManualRefusal, OperatorCommand,
+    RunCommandError, RunStopping, StopOrigin,
 };
 pub use monitoring::*;
 pub(crate) use preflight::*;

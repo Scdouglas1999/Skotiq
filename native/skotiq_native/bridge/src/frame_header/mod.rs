@@ -37,6 +37,8 @@ pub(crate) struct FrameHeader {
     pub readout_mode: Option<String>,
     pub ccd_temp: Option<f64>,
     pub set_temp: Option<f64>,
+    /// Where the sensor clips, written as `DATAMAX`.
+    pub sensor_max_adu: Option<u32>,
     /// Hours.
     pub ra: Option<f64>,
     pub dec: Option<f64>,
@@ -138,6 +140,7 @@ impl FrameHeader {
             readout_mode: None,
             ccd_temp: ctx.sensor_temp_c,
             set_temp: ctx.set_temp_c,
+            sensor_max_adu: ctx.sensor_max_adu,
             ra,
             dec,
             // The sequencer records the mount's pointing in J2000.
@@ -234,6 +237,9 @@ impl FrameHeader {
         }
         if let Some(set_temp) = self.set_temp {
             header.set_float("SET-TEMP", set_temp);
+        }
+        if let Some(max_adu) = self.sensor_max_adu {
+            header.set_int("DATAMAX", i64::from(max_adu));
         }
 
         header.set_int("XBINNING", self.bin_x as i64);

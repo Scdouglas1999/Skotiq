@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
+import 'package:skotiq_bridge/skotiq_bridge.dart'
+    show PlateSolveFailure, PlateSolveResult;
 
 /// The JSON form of a plate solve, used by the headless REST result
 /// (`POST /api/plate-solve` jobs, documented in `docs/api/data-models.md`) and
@@ -21,6 +22,7 @@ Map<String, Object?> plateSolveResultToJson(PlateSolveResult solve) => {
   'fieldHeight': _finite(solve.fieldHeight),
   'solveTimeSecs': _finite(solve.solveTimeSecs),
   'error': solve.error,
+  'failure': solve.failure?.name,
   'cd11': _finite(solve.cd11),
   'cd12': _finite(solve.cd12),
   'cd21': _finite(solve.cd21),
@@ -77,6 +79,7 @@ PlateSolveResult plateSolveResultFromJson(Map<String, dynamic> json) {
   }
 
   final error = json['error'];
+  final failure = json['failure'];
   return PlateSolveResult(
     success: json['success'] == true,
     ra: required('ra'),
@@ -87,6 +90,7 @@ PlateSolveResult plateSolveResultFromJson(Map<String, dynamic> json) {
     fieldHeight: measurement('fieldHeight'),
     solveTimeSecs: measurement('solveTimeSecs'),
     error: error is String ? error : null,
+    failure: PlateSolveFailure.values.asNameMap()[failure],
     cd11: term('cd11'),
     cd12: term('cd12'),
     cd21: term('cd21'),
