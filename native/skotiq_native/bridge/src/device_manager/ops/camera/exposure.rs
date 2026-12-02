@@ -1,5 +1,5 @@
 use crate::device_manager::error::DeviceOpError;
-use crate::device_manager::DeviceManager;
+use crate::device_manager::{rig, DeviceManager};
 use skotiq_device::SubFrame;
 
 impl DeviceManager {
@@ -93,10 +93,13 @@ impl DeviceManager {
     pub async fn camera_abort_exposure(&self, device_id: &str) -> Result<(), DeviceOpError> {
         tracing::info!("DeviceManager: camera_abort_exposure for {}", device_id);
         let aborts = self.exposure_aborts.of(device_id);
-        aborts.announce();
-
-        let camera = self.camera(device_id).await?;
-
-        camera.stop_exposure().await
+        let camera = match self.camera(device_id).await {
+            Ok(camera) => camera,
+            Err(error) => {
+                aborts.announce();
+                return Err(error);
+            }
+        };
+        rig::camera::abort(camera.as_ref(), &aborts).await
     }
 }
