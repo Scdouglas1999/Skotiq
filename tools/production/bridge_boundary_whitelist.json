@@ -7,7 +7,7 @@
     },
     {
       "id": "depthlock_handlers",
-      "reason": "Headless appliance layer: catches bridge_error.SkotiqError to shape HTTP error responses for the DepthLock goal endpoints on the local hardware owner. The import is used for that typed catch alone \u2014 no bridge function is called, the goal work itself goes through the skotiq_core DepthLock backend role. Same reviewed exception already granted to device_handlers.dart, guiding_handlers.dart, run_watch_handlers.dart and validation.dart; the typed match is what keeps these handlers off string-sniffing the error text, which the fail-closed handlers_e_tostring rule forbids."
+      "reason": "Headless appliance layer: catches bridge_error.SkotiqError to shape HTTP error responses for the DepthLock goal endpoints on the local hardware owner. The import is used for that typed catch alone \u2014 no bridge function is called, the goal work itself goes through the skotiq_core DepthLock backend role. Same reviewed exception already granted to device_handlers.dart, run_watch_handlers.dart and validation.dart; the typed match is what keeps these handlers off string-sniffing the error text, which the fail-closed handlers_e_tostring rule forbids."
     },
     {
       "id": "device_handlers",
@@ -15,7 +15,7 @@
     },
     {
       "id": "run_watch_handlers",
-      "reason": "Headless appliance layer: catches bridge_error.SkotiqError to distinguish an empty capture buffer from a real camera fault when shaping the live-preview HTTP response. Same reviewed exception already granted to device_handlers.dart, guiding_handlers.dart and validation.dart; the typed match replaced string-sniffing the error text, which the fail-closed handlers_e_tostring rule forbids."
+      "reason": "Headless appliance layer: catches bridge_error.SkotiqError to distinguish an empty capture buffer from a real camera fault when shaping the live-preview HTTP response. Same reviewed exception already granted to device_handlers.dart and validation.dart; the typed match replaced string-sniffing the error text, which the fail-closed handlers_e_tostring rule forbids."
     },
     {
       "id": "sequencer_handlers",
