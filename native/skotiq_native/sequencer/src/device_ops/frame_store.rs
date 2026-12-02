@@ -2,6 +2,7 @@
 
 use super::{DeviceResult, ImageData};
 use async_trait::async_trait;
+pub use skotiq_imaging::DetectedStar;
 
 /// A light frame's star shape: the median eccentricity, and the mean
 /// direction of the stars' long axes with how well they agree on it.
@@ -145,6 +146,16 @@ pub trait FrameStoreOps: Send + Sync {
         &self,
         image_data: &ImageData,
     ) -> DeviceResult<LightFrameMeasurement>;
+
+    /// The stars the device layer detected in `image_data`, with the default
+    /// [`skotiq_imaging::StarDetectionConfig`], when it delivered this frame
+    /// and holds it unchanged; `None` otherwise.
+    async fn detected_stars(
+        &self,
+        _image_data: &ImageData,
+    ) -> Option<std::sync::Arc<Vec<DetectedStar>>> {
+        None
+    }
 }
 
 /// What a light frame's stars say. Each field is `None` when it could not be

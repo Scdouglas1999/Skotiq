@@ -19,6 +19,8 @@ import 'package:skotiq_core/services.dart';
 
 import '../mocks/mock_database.dart';
 import '../harness/event_wire.dart';
+import '../harness/flat_exposure_steps.dart';
+import 'package:skotiq_core/src/backend/flat_exposure_steps.dart';
 
 const String _cam = 'native:cam:0';
 
@@ -245,6 +247,9 @@ void main() {
         ),
         flatPanelAvailableProvider.overrideWithValue(panel != null),
         flatPanelProvider.overrideWithValue(panel),
+        flatExposureStepsProvider.overrideWithValue(
+          const PinnedFlatExposureSteps(),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -621,8 +626,11 @@ void main() {
     );
 
     test('the added steps light the panel for each filter', () {
-      final nodes = FlatWizardService(_PanelCamera(_Panel()))
-          .generateFlatSequence(
+      final nodes =
+          FlatWizardService(
+            _PanelCamera(_Panel()),
+            exposureSteps: const PinnedFlatExposureSteps(),
+          ).generateFlatSequence(
             calibrations: const [
               FlatResult(
                 filter: 'L',
@@ -656,7 +664,10 @@ void main() {
         180,
       ]);
       expect(
-        FlatWizardService(_PanelCamera(_Panel()))
+        FlatWizardService(
+              _PanelCamera(_Panel()),
+              exposureSteps: const PinnedFlatExposureSteps(),
+            )
             .generateFlatSequence(
               calibrations: const [
                 FlatResult(

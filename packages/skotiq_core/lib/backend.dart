@@ -13,6 +13,7 @@ export 'src/backend/remote_host.dart';
 export 'src/backend/frame_review.dart';
 export 'src/backend/sequence_wire_check.dart';
 export 'src/backend/target_scoring.dart';
+export 'src/backend/flat_exposure_steps.dart';
 export 'src/backend/roles/host_data/calibration_library.dart';
 export 'src/backend/roles/host_data/depthlock_anchor.dart';
 export 'src/backend/roles/host_data/notes_journal.dart';

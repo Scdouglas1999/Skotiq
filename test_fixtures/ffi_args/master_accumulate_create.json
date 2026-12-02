@@ -1,4 +1,12 @@
 {
+  "calibration": {
+    "bias": "string",
+    "cosmeticCorrection": "bool",
+    "dark": "string",
+    "darkTemperatureToleranceC": "number",
+    "flat": "string",
+    "scaleDark": "bool"
+  },
   "filter": "string",
   "referencePath": "string",
   "settings": {

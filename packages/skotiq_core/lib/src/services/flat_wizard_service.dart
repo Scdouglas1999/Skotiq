@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:skotiq_astro/format.dart';
 import 'package:uuid/uuid.dart';
+import '../backend/flat_exposure_steps.dart';
 import '../backend/skotiq_backend.dart';
 import '../backend/bridge_event_codec.dart'
     show eventMayBeFromCamera, imagingEventOf;
@@ -46,8 +47,12 @@ class FlatWizardService {
   /// so they point at the control that raises the limit.
   static const String attemptsSettingName = 'Exposure calibration attempts';
 
+  /// The exposure search every calibration path steps by.
+  final FlatExposureSteps exposureSteps;
+
   FlatWizardService(
     this.backend, {
+    this.exposureSteps = const NativeFlatExposureSteps(),
     this.imageDownloadTimeout = const Duration(seconds: 60),
     this.defaultMaxIterations = 20,
     this.quickMinExposure = 0.001,
@@ -60,9 +65,11 @@ class FlatWizardService {
     SkotiqBackend backend,
     FlatWizardGlobalSettings settings, {
     int calibrationAttempts = 20,
+    FlatExposureSteps exposureSteps = const NativeFlatExposureSteps(),
   }) {
     return FlatWizardService(
       backend,
+      exposureSteps: exposureSteps,
       imageDownloadTimeout: Duration(
         seconds: settings.imageDownloadTimeoutSeconds,
       ),
@@ -216,32 +223,6 @@ class FlatWizardService {
       capabilitiesKnown: caps != null,
       rangeKnown: rangeKnown,
     );
-  }
-
-  /// The next test exposure after [currentExposure] measured [currentAdu]:
-  /// proportional, held to 1/3..3 per step and damped past 2 or under 1/2.
-  /// The sequencer's Flat Wizard node runs the same search
-  /// (`sequencer/src/flat_wizard/search.rs`); both are held to
-  /// `test_fixtures/flat_exposure_search.json`.
-  double calculateNextExposure({
-    required double currentExposure,
-    required double currentAdu,
-    required double targetAdu,
-    required double minExposure,
-    required double maxExposure,
-  }) {
-    if (currentAdu <= 0) {
-      return (minExposure + maxExposure) / 2;
-    }
-
-    final clampedRatio = (targetAdu / currentAdu).clamp(0.33, 3.0);
-    final adjustedRatio = clampedRatio > 2.0 || clampedRatio < 0.5
-        ? 1.0 + (clampedRatio - 1.0) * 0.7
-        : clampedRatio;
-
-    final nextExposure = currentExposure * adjustedRatio;
-
-    return nextExposure.clamp(minExposure, maxExposure);
   }
 
   /// Authoritative single-frame capture used by BOTH the calibration solver and
@@ -529,8 +510,9 @@ class FlatWizardService {
     final attempts = (maxIterations ?? defaultMaxIterations).clamp(1, 100);
     // Start where the caller expects the answer, else at the range's
     // geometric middle.
-    double exposure = (startExposure ?? math.sqrt(minExposure * maxExposure))
-        .clamp(minExposure, maxExposure);
+    double exposure =
+        startExposure?.clamp(minExposure, maxExposure) ??
+        exposureSteps.firstExposure(minSecs: minExposure, maxSecs: maxExposure);
     double? lastAdu;
     int iteration = 0;
 
@@ -656,17 +638,18 @@ class FlatWizardService {
         );
       }
 
-      final nextExposure = calculateNextExposure(
-        currentExposure: exposure,
-        currentAdu: adu,
+      final nextExposure = exposureSteps.nextExposure(
+        currentSecs: exposure,
+        adu: adu,
         targetAdu: targetAdu,
-        minExposure: minExposure,
-        maxExposure: maxExposure,
+        minSecs: minExposure,
+        maxSecs: maxExposure,
       );
 
-      // At millisecond exposures a sub-millisecond correction is a real
-      // change. Stop only when the next exposure cannot change.
-      if ((nextExposure - exposure).abs() <= math.max(1e-9, exposure * 1e-6)) {
+      if (exposureSteps.cannotChange(
+        currentSecs: exposure,
+        nextSecs: nextExposure,
+      )) {
         Log.info(
           'FlatWizardService: Converged at exposure: ${QuantityFormat.exposure(exposure, space: false)} '
           '(ADU: ${adu.toStringAsFixed(0)})',

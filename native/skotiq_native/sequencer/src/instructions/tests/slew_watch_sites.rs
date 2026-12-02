@@ -197,7 +197,7 @@ async fn run(site: Site, script: Script, stop_at: Option<Duration>) -> String {
         Site::Wizard => {
             match crate::wizard::wait_for_slew_complete(&ctx, "mount-1", 300, "Slew").await {
                 Ok(()) => "done".to_string(),
-                Err(error) => error,
+                Err(error) => error.to_string(),
             }
         }
         Site::BridgeWatch => {

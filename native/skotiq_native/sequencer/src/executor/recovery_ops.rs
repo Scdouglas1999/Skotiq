@@ -235,20 +235,25 @@ async fn reacquire_guide_star(
 
     // Issue a real re-acquisition on a star picked from a fresh frame: PHD2's
     // guide RPC keeps the lock position it had, which after a move is empty
-    // sky. The start can return Ok before the lock is truly settled, so we
-    // verify below.
-    if let Err(e) = crate::instructions::restart_guiding(device_ops, Some(floor), settle).await {
-        return AttemptOutcome::Failed {
-            message: match e {
-                crate::instructions::GuidingStartError::NoStar(e) => {
-                    format!("Guide-star re-acquisition found no star: {}", e)
-                }
-                crate::instructions::GuidingStartError::Start(e) => {
-                    format!("Guide-star re-acquisition (guider_start) failed: {}", e)
-                }
-            },
-        };
-    }
+    // sky. A guider that answers settled is guiding; one that held its star
+    // without settling is polled below at the restart's bar.
+    let started = match crate::instructions::restart_guiding(device_ops, Some(floor), settle).await
+    {
+        Ok(started) => started,
+        Err(e) => {
+            return AttemptOutcome::Failed {
+                message: match e {
+                    crate::instructions::GuidingStartError::NoStar(e) => {
+                        format!("Guide-star re-acquisition found no star: {}", e)
+                    }
+                    crate::instructions::GuidingStartError::Start(e) => {
+                        format!("Guide-star re-acquisition (guider_start) failed: {}", e)
+                    }
+                },
+            }
+        }
+    };
+    let settled_on_start = matches!(started, crate::instructions::GuidingStarted::Settled);
 
     let deadline =
         tokio::time::Instant::now() + std::time::Duration::from_secs_f64(settle.timeout_secs);
@@ -267,8 +272,8 @@ async fn reacquire_guide_star(
         }
         match device_ops.guider_get_status().await {
             // Settled, not merely stepping. `rms_total` is in guide-camera
-            // pixels, the unit of `REACQUIRE_SETTLE_PIXELS`.
-            Ok(status) if guiding_is_settled(&status) => {
+            // pixels, the unit of the settle bar.
+            Ok(status) if settled_on_start || guiding_settled_for_restart(&status, settle) => {
                 if let Ok(Some(star)) = device_ops.guider_star_quality().await {
                     if !floor.accepts(&star) {
                         if let Err(e) = device_ops.guider_stop().await {
@@ -306,7 +311,8 @@ async fn reacquire_guide_star(
     AttemptOutcome::Failed {
         message: format!(
             "Guiding did not settle within {:.1} px in the {:.0}s after re-acquisition",
-            REACQUIRE_SETTLE_PIXELS, settle.timeout_secs
+            settle.pixels.max(REACQUIRE_SETTLE_PIXELS),
+            settle.timeout_secs
         ),
     }
 }

@@ -896,20 +896,18 @@ pub(crate) async fn move_autofocus_filter(
     }
 }
 
-/// How long the autofocus cleanup watches a restarted guider, once the start
-/// has returned, for it to hold the star at the recovery bar.
+/// How long the autofocus cleanup watches a restarted guider that held its
+/// star without settling, for it to settle at the restart's bar.
 const GUIDING_RESUME_DEADLINE: Duration = Duration::from_secs(120);
 const GUIDING_RESUME_POLL_INTERVAL: Duration = Duration::from_secs(2);
 
 /// Restart the guider autofocus stopped, and prove it is guiding again.
 ///
-/// Proven means settled, by the bar the recovery ladder holds a re-acquired
-/// star to ([`crate::executor::guiding_is_settled`]), polled until a deadline.
-/// One status read straight after the resume was wrong both ways. PHD2's
-/// `guide` RPC answers before PHD2 is guiding, so a guider still selecting its
-/// star was called dead, which now holds the run. And PHD2 reports Guiding
-/// while it chases a star it has lost at tens of pixels, which was called
-/// restored and trailed every frame after it.
+/// A guider that answers the restart settled is guiding again. One that held
+/// its star without settling is polled until a deadline and must settle at the
+/// restart's bar, never stricter than the recovery ladder's
+/// ([`crate::executor::guiding_settled_for_restart`]): PHD2 reports Guiding
+/// while it chases a star it has lost at tens of pixels.
 pub(crate) async fn resume_guiding_after_autofocus(
     ctx: &InstructionContext,
     result: InstructionResult,
@@ -934,7 +932,12 @@ pub(crate) async fn resume_guiding_after_autofocus(
     )
     .await
     {
-        Ok(GuidingStarted::Settled) => {}
+        Ok(GuidingStarted::Settled) => {
+            if let Some(trigger_state) = &ctx.run.trigger_state {
+                trigger_state.write().await.set_guiding_enabled(true);
+            }
+            return result;
+        }
         Ok(GuidingStarted::HeldWithoutSettling { note }) => {
             if let Some(event_tx) = &ctx.run.event_tx {
                 let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message: note });
@@ -968,7 +971,7 @@ pub(crate) async fn resume_guiding_after_autofocus(
     loop {
         last_seen = ctx.run.device_ops.guider_get_status().await;
         if let Ok(status) = &last_seen {
-            if crate::executor::guiding_is_settled(status) {
+            if crate::executor::guiding_settled_for_restart(status, settle) {
                 if let Some(trigger_state) = &ctx.run.trigger_state {
                     trigger_state.write().await.set_guiding_enabled(true);
                 }
@@ -998,7 +1001,7 @@ pub(crate) async fn resume_guiding_after_autofocus(
             "guider reported guiding after the resume but never settled: RMS {:.1} px \
              against a {:.1} px limit after {} s",
             status.rms_total,
-            crate::executor::REACQUIRE_SETTLE_PIXELS,
+            settle.pixels.max(crate::executor::REACQUIRE_SETTLE_PIXELS),
             GUIDING_RESUME_DEADLINE.as_secs()
         ),
         Ok(_) => "guider accepted resume but did not report guiding".to_string(),
@@ -1258,7 +1261,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
                 if let Err(e) =
                     wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await
                 {
-                    return InstructionResult::failure(e);
+                    return InstructionResult::failure(e.to_string()).caused_by(&e);
                 }
             }
 
@@ -1285,7 +1288,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
         }
 
         if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(300)).await {
-            return InstructionResult::failure(e);
+            return InstructionResult::failure(e.to_string()).caused_by(&e);
         }
         if let Some(result) = wait_for_autofocus_settle(config, ctx).await {
             return result;
@@ -1382,7 +1385,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
 
             if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await
             {
-                return InstructionResult::failure(e);
+                return InstructionResult::failure(e.to_string()).caused_by(&e);
             }
             if let Some(result) = wait_for_autofocus_settle(config, ctx).await {
                 return result;
@@ -1430,11 +1433,13 @@ pub(crate) async fn execute_autofocus_sweep_around(
                             .unwrap_or_else(|| InstructionResult::cancelled("Operation cancelled"))
                     }
                 };
+                let detected = ctx.run.device_ops.detected_stars(&image_data).await;
                 measurements.push(calculate_hfr_with_crops(
                     &image_data,
                     config.outer_crop_ratio,
                     config.inner_crop_ratio,
                     config.use_brightest_n_stars,
+                    detected.as_deref().map(Vec::as_slice),
                 ));
             }
             measurements.sort_by(|a, b| {
@@ -1716,7 +1721,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
             .caused_by(&e);
         }
         if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await {
-            return InstructionResult::failure(e);
+            return InstructionResult::failure(e.to_string()).caused_by(&e);
         }
 
         if let Err(e) = ctx
@@ -1730,7 +1735,8 @@ pub(crate) async fn execute_autofocus_sweep_around(
         }
 
         if let Err(e) = wait_for_focuser_idle(&focuser_id, ctx, Duration::from_secs(120)).await {
-            return InstructionResult::failure(format!("Failed to settle at best focus: {}", e));
+            return InstructionResult::failure(format!("Failed to settle at best focus: {}", e))
+                .caused_by(&e);
         }
         if let Some(result) = wait_for_autofocus_settle(config, ctx).await {
             return result;
@@ -1757,11 +1763,13 @@ pub(crate) async fn execute_autofocus_sweep_around(
             .await;
             match exposure_result {
                 Ok(image_data) => {
+                    let detected = ctx.run.device_ops.detected_stars(&image_data).await;
                     let measurement = calculate_hfr_with_crops(
                         &image_data,
                         config.outer_crop_ratio,
                         config.inner_crop_ratio,
                         config.use_brightest_n_stars,
+                        detected.as_deref().map(Vec::as_slice),
                     );
                     // A frame with too few stars to measure (cloud, a satellite
                     // trail swamping detection) returns the no-focus sentinel,
@@ -2065,11 +2073,18 @@ pub(crate) struct HfrMeasurementWithCrops {
 
 /// Calculate HFR from image data, honoring the configured central crop and
 /// brightest-star cap rather than merely transporting those settings.
+///
+/// `detected` is the device layer's detection of this frame with the default
+/// configuration ([`crate::device_ops::FrameStoreOps::detected_stars`]). The
+/// autofocus configuration differs from it only in its eccentricity ceiling,
+/// which is applied after detection, so those stars are taken instead of
+/// detecting the frame a second time.
 pub(crate) fn calculate_hfr_with_crops(
     image: &ImageData,
     outer_crop_ratio: f64,
     inner_crop_ratio: f64,
     use_brightest_n_stars: u32,
+    detected: Option<&[skotiq_imaging::DetectedStar]>,
 ) -> HfrMeasurementWithCrops {
     use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
     use skotiq_imaging::{detect_stars_with_stats, extract_top_star_crops, StarDetectionConfig};
@@ -2087,7 +2102,14 @@ pub(crate) fn calculate_hfr_with_crops(
         max_eccentricity: AF_MAX_ECCENTRICITY,
         ..StarDetectionConfig::default()
     };
-    let result = detect_stars_with_stats(&imaging_data, &config);
+    let sources = match detected {
+        Some(stars) => stars
+            .iter()
+            .filter(|star| star.eccentricity <= config.max_eccentricity)
+            .cloned()
+            .collect(),
+        None => detect_stars_with_stats(&imaging_data, &config).sources,
+    };
 
     let center_x = image.width as f64 / 2.0;
     let center_y = image.height as f64 / 2.0;
@@ -2097,8 +2119,7 @@ pub(crate) fn calculate_hfr_with_crops(
     let inner_half_height = image.height as f64 * inner_crop_ratio / 2.0;
 
     // `sources` preserves brightness order at the caller's eccentricity ceiling.
-    let mut eligible_stars: Vec<_> = result
-        .sources
+    let mut eligible_stars: Vec<_> = sources
         .into_iter()
         .filter(|star| {
             let dx = (star.x - center_x).abs();

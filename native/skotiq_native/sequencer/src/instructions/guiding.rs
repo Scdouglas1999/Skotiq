@@ -522,6 +522,7 @@ pub(crate) async fn resume_guiding_after_motion(
         }
         Some(Err(error)) => error.message().to_string(),
         Some(Ok(started)) => {
+            let settled_on_start = matches!(started, GuidingStarted::Settled);
             if let GuidingStarted::HeldWithoutSettling { note } = started {
                 if let Some(event_tx) = &ctx.run.event_tx {
                     if event_tx
@@ -534,19 +535,22 @@ pub(crate) async fn resume_guiding_after_motion(
             }
             let deadline = tokio::time::Instant::now() + GUIDING_AFTER_MOTION_DEADLINE;
             loop {
-                if let Ok(status) = ctx.run.device_ops.guider_get_status().await {
-                    if crate::executor::guiding_settled_for_restart(&status, settle) {
-                        {
-                            let mut state = trigger_state.write().await;
-                            state.guiding.set_unguided(false);
-                            state.set_guiding_enabled(true);
-                        }
-                        record_settled_guiding(ctx, false).await;
-                        if restart == GuidingRestart::WhileUnguided {
-                            ctx.notify_guiding_resumed();
-                        }
-                        return None;
+                let settled = settled_on_start
+                    || matches!(
+                        ctx.run.device_ops.guider_get_status().await,
+                        Ok(status) if crate::executor::guiding_settled_for_restart(&status, settle)
+                    );
+                if settled {
+                    {
+                        let mut state = trigger_state.write().await;
+                        state.guiding.set_unguided(false);
+                        state.set_guiding_enabled(true);
                     }
+                    record_settled_guiding(ctx, false).await;
+                    if restart == GuidingRestart::WhileUnguided {
+                        ctx.notify_guiding_resumed();
+                    }
+                    return None;
                 }
                 if let Some(cancelled) = ctx.check_cancelled() {
                     return Some(cancelled);

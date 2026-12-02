@@ -1,4 +1,4 @@
-use crate::output::{ensure_parent_dir, to_u16_for_preview, write_preview_png};
+use crate::output::{ensure_parent_dir, write_preview_png};
 use crate::output::{replace_unsynced, ReplaceFailed};
 use crate::post_session::args::{CalibrationArgs, IntegrationSettingsArgs};
 use crate::post_session::calibration_report::{
@@ -12,13 +12,14 @@ use crate::post_session::helpers::{
     pedestal_free_quality, write_channel,
 };
 use crate::post_session::light_calibration::{
-    LightCalibration, FLOAT_CALIBRATION_HISTORY, LIGHT_DEMOSAIC,
+    sixteen_bit_copy, LightCalibration, FLOAT_CALIBRATION_HISTORY, LIGHT_DEMOSAIC,
 };
 use crate::post_session::multi_night::{
     calibrate_for_fold, channel_dispersions, scale_source, OnGrid,
 };
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
+use skotiq_imaging::calibration::automatic_pedestal;
 use skotiq_imaging::calibration_masters::{build_master_flat, MasterFlatConfig};
 use skotiq_imaging::calibration_masters::{CombineMethod, MasterOutputType};
 use skotiq_imaging::frame_weighting::{accumulation_weights, FrameQuality, FrameQualityConfig};
@@ -105,6 +106,9 @@ pub(crate) struct MasterCreateArgs {
     pub(crate) settings: MasterSettingsArgs,
     pub(crate) filter: Option<String>,
     pub(crate) target: Option<String>,
+    /// The reference sub's own calibration masters, matched to it as a
+    /// fold's are to its subs.
+    pub(crate) calibration: CalibrationArgs,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -190,7 +194,7 @@ pub(crate) fn master_create(args_json: &str) -> Result<MasterAccumulateResult, S
             debayer_cfa_to_rgb(&read.image, *cfa, LIGHT_DEMOSAIC)
                 .map_err(|e| format!("reference '{}': {e}", args.reference_path))?
         }
-        _ => read.image,
+        _ => read.image.clone(),
     };
 
     let clip = match (
@@ -207,6 +211,17 @@ pub(crate) fn master_create(args_json: &str) -> Result<MasterAccumulateResult, S
     };
     let master = IntegratedMaster::create(&reference, &cfg)
         .map_err(|e| format!("master create failed: {e}"))?;
+    // Every `add` registers and normalizes its subs onto this one frame, so
+    // the geometry and photometric scale stay the same whatever the fold
+    // order. It is calibrated with its own masters, as the build's grid
+    // reference is and as every sub is before it is registered.
+    let masters = LightCalibration::for_lights(&args.calibration)?;
+    let calibrated = calibrate_for_fold(
+        &args.reference_path,
+        None,
+        &masters,
+        master.geometry.channels,
+    )?;
 
     let sidecar = Path::new(&args.sidecar_path);
     ensure_parent_dir(sidecar)?;
@@ -215,18 +230,14 @@ pub(crate) fn master_create(args_json: &str) -> Result<MasterAccumulateResult, S
     std::fs::write(sidecar, master.serialize())
         .map_err(|e| format!("failed to write sidecar: {e}"))?;
 
-    // Persist the U16 registration reference next to the sidecar. The committed
-    // accumulation state freezes the *geometry* + photometric baseline but not a
-    // reference *image*, and the running mean is empty until the first fold — so
-    // every `add` aligns its subs against this frozen companion frame, keeping
-    // cross-night geometry consistent regardless of fold order.
-    let ref_companion = reference_companion_path(sidecar);
-    let ref_u16 = ensure_u16(&reference);
-    write_fits(&ref_companion, &ref_u16, &{
-        let mut h = FitsHeader::new();
-        ProductCards::image_type("MASTER_REF").write_to(&mut h);
-        h
-    })
+    let mut header = FitsHeader::new();
+    ProductCards::image_type("MASTER_REF").write_to(&mut header);
+    header.set_string(COMPANION_STATE_KEYWORD, COMPANION_CALIBRATED);
+    write_fits(
+        &reference_companion_path(sidecar),
+        &calibrated.image,
+        &header,
+    )
     .map_err(|e| format!("failed to write reference companion: {e:?}"))?;
 
     Ok(MasterAccumulateResult {
@@ -319,27 +330,44 @@ impl OpenMaster {
         Ok(())
     }
 
+    /// Read the reference companion once: the reference sub calibrated at
+    /// `create`, or the 16-bit copy a master created before that holds.
     fn prepare_reference(&mut self, reg_cfg: &RegistrationConfig) -> Result<(), String> {
-        if self.reference.is_none() {
-            let companion = reference_companion_path(&self.sidecar);
-            let image = read_image(&companion)
-                .map(|r| r.image)
-                .map_err(|e| {
-                    format!(
-                        "failed to read reference companion '{}': {e} (was the master created with this build?)",
-                        companion.display()
-                    )
-                })?;
-            let stars = skotiq_imaging::registration::ReferenceStars::detect(&image, reg_cfg)
-                .map_err(|e| format!("reference companion: {e}"))?;
-            let locations = (image.width as usize) * (image.height as usize);
-            let chan = image.channels as usize;
-            let pixels = image_to_f64(&image);
-            let planes = (0..chan)
-                .map(|ch| extract_channel(&pixels, locations, chan, ch))
-                .collect();
-            self.reference = Some(FoldReference { stars, planes });
+        if self.reference.is_some() {
+            return Ok(());
         }
+        let companion = reference_companion_path(&self.sidecar);
+        let unreadable = |e: String| {
+            format!(
+                "failed to read reference companion '{}': {e} (was the master created with this build?)",
+                companion.display()
+            )
+        };
+        let read = read_image(&companion).map_err(unreadable)?;
+        let state = read
+            .header
+            .get(COMPANION_STATE_KEYWORD)
+            .map(|v| v.to_header_string().trim().trim_matches('\'').to_string());
+        let (image, detection) = match state.as_deref() {
+            Some(COMPANION_CALIBRATED) => {
+                let pedestal = automatic_pedestal(&read.image.samples_f64()) as f32;
+                let detection = sixteen_bit_copy(&read.image, pedestal);
+                (read.image, detection)
+            }
+            // A companion written before companions were calibrated holds the
+            // reference as 16-bit samples, and its master's folds were
+            // normalized onto exactly those.
+            _ => (read.image.clone(), read.image),
+        };
+        let stars = skotiq_imaging::registration::ReferenceStars::detect(&detection, reg_cfg)
+            .map_err(|e| format!("reference companion: {e}"))?;
+        let locations = (image.width as usize) * (image.height as usize);
+        let chan = image.channels as usize;
+        let pixels = image_to_f64(&image);
+        let planes = (0..chan)
+            .map(|ch| extract_channel(&pixels, locations, chan, ch))
+            .collect();
+        self.reference = Some(FoldReference { stars, planes });
         Ok(())
     }
 }
@@ -504,7 +532,15 @@ fn fold_into(
                 geom.channels
             ));
         }
-        let pedestal = calibrated.pedestal;
+        // Measured before registration resamples the sub, as PixInsight
+        // weights by the noise its calibration measured: a resampler's
+        // smoothing of a shifted sub's noise is not a better sub.
+        let quality = pedestal_free_quality(
+            &calibrated.sixteen_bit,
+            f64::from(calibrated.pedestal),
+            &q_cfg,
+        )
+        .ok_or_else(|| format!("could not measure quality of '{path}'"))?;
         let mut on_grid = OnGrid::new(
             &calibrated.image,
             (geom.width, geom.height),
@@ -533,12 +569,6 @@ fn fold_into(
                 write_channel(&mut on_grid.pixels, locations, chan, ch, &plane);
             }
         }
-        let quality = pedestal_free_quality(
-            &on_grid.detection(geom.width, geom.height, geom.channels, pedestal),
-            f64::from(pedestal),
-            &q_cfg,
-        )
-        .ok_or_else(|| format!("could not measure quality of '{path}'"))?;
         buffers.push(on_grid.pixels);
         coverages.push(coverage);
         qualities.push(quality);
@@ -786,6 +816,10 @@ pub(crate) fn master_info(args_json: &str) -> Result<MasterAccumulateResult, Str
     Ok(result_of(open, args.sidecar_path))
 }
 
+/// The reference companion's card that says its samples are calibrated.
+const COMPANION_STATE_KEYWORD: &str = "REFSTATE";
+const COMPANION_CALIBRATED: &str = "CALIBRATED";
+
 /// Path of the frozen registration-reference companion FITS written next to a
 /// master sidecar at `create` and read back on every `add`.
 pub(crate) fn reference_companion_path(sidecar: &Path) -> std::path::PathBuf {
@@ -798,17 +832,6 @@ pub(crate) fn reference_companion_path(sidecar: &Path) -> std::path::PathBuf {
         .unwrap_or_else(|| "master".to_string());
     p.set_file_name(format!("{name}.ref.fits"));
     p
-}
-
-/// Ensure an image is U16 for the U16-only registration path. F32 frames are
-/// rescaled from their finite min..max into 0..65535 (registration uses star
-/// *positions* only, so the absolute scaling is irrelevant — the per-night
-/// normalization against the frozen baseline restores photometry).
-pub(crate) fn ensure_u16(image: &ImageData) -> ImageData {
-    if image.pixel_type == PixelType::U16 {
-        return image.clone();
-    }
-    to_u16_for_preview(image)
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

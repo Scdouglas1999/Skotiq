@@ -254,6 +254,55 @@ void main() {
     expect(calibration['darkTemperatureToleranceC'], 3.5);
   });
 
+  test('createMaster calibrates the reference with its own dark', () async {
+    await DarkLibraryDao(db).addEntry(
+      DarkLibraryCompanion.insert(
+        filePath: '/cal/dark_180.fits',
+        exposureTime: 180.0,
+        frameType: const Value('dark'),
+        temperature: const Value(-12.5),
+        gain: const Value(100),
+        offset: const Value(10),
+        binX: const Value(1),
+        binY: const Value(1),
+        masterDarkPath: const Value('/cal/dark_180.fits'),
+        masterFrameCount: const Value(20),
+      ),
+    );
+    final withDarks = MasterAccumulationService(
+      mastersDao: mastersDao,
+      darkLibrary: DarkLibraryService(DarkLibraryDao(db)),
+      flatLibrary: FlatLibraryService(dao: FlatLibraryDao(db), seam: seam),
+      seam: seam,
+      darkTolerances: const DarkLibraryMatchTolerances(temperatureC: 3.5),
+    );
+    seam.scriptedAccumulate['create'] = [
+      const MasterAccumulateResult(
+        sidecarPath: '/m/m.skmaster',
+        masterPath: null,
+        previewPath: null,
+        frameCount: 0,
+        totalIntegrationSec: 0.0,
+        width: 100,
+        height: 80,
+        channels: 1,
+        framesAdded: 0,
+        rejected: 0,
+      ),
+    ];
+    await withDarks.createMaster(
+      referenceSub: await insertSub('/n1/ref.fits'),
+      sidecarPath: '/m/m.skmaster',
+      filter: 'L',
+    );
+
+    final createCall = seam.accumulateCalls.firstWhere(
+      (c) => c['op'] == 'create',
+    );
+    final calibration = createCall['calibration'] as Map<String, dynamic>;
+    expect(calibration['dark'], '/cal/dark_180.fits');
+  });
+
   test('addNight leaves out a dark of another exposure when there is no bias '
       'to scale it with', () async {
     await DarkLibraryDao(db).addEntry(

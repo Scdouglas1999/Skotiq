@@ -1,7 +1,7 @@
 //! Light-frame calibration in floating point: bias, scaled dark and flat, as
 //! PixInsight's ImageCalibration applies them ([`calibrate_frame_f32`]).
 
-use crate::{FitsHeader, ImageData};
+use crate::{BayerColor, ColorFilterArray, FitsHeader, ImageData};
 use rayon::prelude::*;
 
 /// The FITS keyword stating the constant, in ADU, added to every sample of a
@@ -241,6 +241,11 @@ pub struct FloatCalibration<'a> {
     pub dark_scale: f64,
     pub flat: Option<&'a ImageData>,
     pub flat_pedestal: FlatPedestal,
+    /// The color filter of a one-channel color frame. Its flat is scaled to
+    /// unit mean per filter color, as PixInsight's ImageCalibration does with
+    /// "Separate CFA flat scaling factors" (its default), so the flat's own
+    /// tint does not change the light's color balance.
+    pub cfa: Option<ColorFilterArray>,
 }
 
 impl Default for FloatCalibration<'_> {
@@ -251,6 +256,7 @@ impl Default for FloatCalibration<'_> {
             dark_scale: 1.0,
             flat: None,
             flat_pedestal: FlatPedestal::Removed,
+            cfa: None,
         }
     }
 }
@@ -317,9 +323,23 @@ pub fn calibrate_frame_f32(
                 .zip(bias.par_iter())
                 .for_each(|(f, b)| *f -= b);
         }
-        let means = per_channel_means(&response, channels);
+        let width = (light.width as usize).max(1);
+        let scaling = |i: usize| match cal.cfa {
+            Some(cfa) if channels == 1 => match cfa.color_at(i % width, i / width) {
+                BayerColor::Red => 0,
+                BayerColor::Green => 1,
+                BayerColor::Blue => 2,
+            },
+            _ => i % channels,
+        };
+        let groups = if cal.cfa.is_some() && channels == 1 {
+            3
+        } else {
+            channels
+        };
+        let means = group_means(&response, groups, scaling);
         out.par_iter_mut().enumerate().for_each(|(i, v)| {
-            let mean = means[i % channels];
+            let mean = means[scaling(i)];
             let normalized = if mean > 0.0 { response[i] / mean } else { 0.0 };
             *v = if normalized > 0.0 {
                 *v / normalized
@@ -337,27 +357,25 @@ pub fn calibrate_frame_f32(
     ))
 }
 
-/// Per-channel mean of interleaved samples, where `values[i]` belongs to
-/// channel `i % channels`. Flat-field normalization must be done per channel:
-/// a color (interleaved RGB) flat with different per-channel levels would
-/// otherwise be normalized by one global mean, injecting a color cast into
-/// otherwise-uniform light. For `channels == 1` this collapses to a single
-/// global mean.
-fn per_channel_means(values: &[f64], channels: usize) -> Vec<f64> {
-    let channels = channels.max(1);
-    let mut sums = vec![0.0f64; channels];
-    let mut counts = vec![0u64; channels];
+/// Mean of `values` per scaling group: `group(i)` is the group of sample `i`,
+/// below `groups`. Flat-field normalization is per channel, or per filter
+/// color of a mosaic: one global mean over groups of different levels would
+/// put the flat's color into otherwise-uniform light.
+fn group_means(values: &[f64], groups: usize, group: impl Fn(usize) -> usize) -> Vec<f64> {
+    let groups = groups.max(1);
+    let mut sums = vec![0.0f64; groups];
+    let mut counts = vec![0u64; groups];
     for (i, &v) in values.iter().enumerate() {
-        let c = i % channels;
-        sums[c] += v;
-        counts[c] += 1;
+        let g = group(i);
+        sums[g] += v;
+        counts[g] += 1;
     }
-    (0..channels)
-        .map(|c| {
-            if counts[c] == 0 {
+    (0..groups)
+        .map(|g| {
+            if counts[g] == 0 {
                 0.0
             } else {
-                sums[c] / counts[c] as f64
+                sums[g] / counts[g] as f64
             }
         })
         .collect()
@@ -421,6 +439,38 @@ mod tests {
         let out = calibrate_frame_f32(&light, &cal).unwrap().as_f32().unwrap();
         for (i, v) in out.iter().enumerate() {
             assert!((v - 10000.0).abs() < 1e-3, "channel {} reads {v}", i % 3);
+        }
+    }
+
+    /// A mosaic flat lit through its filters at R 20000, G 40000, B 30000
+    /// leaves uniform light uniform: as PixInsight's ImageCalibration with
+    /// separate CFA flat scaling factors, each filter color is scaled by its
+    /// own mean. One mean over the whole mosaic (32500) would turn light of
+    /// 10000 into R 16250, G 8125, B 10833.
+    #[test]
+    fn a_mosaic_flat_is_scaled_per_filter_color() {
+        let light = ImageData::from_u16(4, 4, 1, &[10000; 16]);
+        let cfa = ColorFilterArray::parse("RGGB").unwrap();
+        let flat: Vec<u16> = (0..16)
+            .map(|i| match cfa.color_at(i % 4, i / 4) {
+                BayerColor::Red => 20000,
+                BayerColor::Green => 40000,
+                BayerColor::Blue => 30000,
+            })
+            .collect();
+        let flat = ImageData::from_u16(4, 4, 1, &flat);
+        let cal = FloatCalibration {
+            flat: Some(&flat),
+            cfa: Some(cfa),
+            ..Default::default()
+        };
+        let out = calibrate_frame_f32(&light, &cal).unwrap().as_f32().unwrap();
+        for (i, v) in out.iter().enumerate() {
+            assert!(
+                (v - 10000.0).abs() < 1e-3,
+                "{:?} pixel {i} reads {v}",
+                cfa.color_at(i % 4, i / 4)
+            );
         }
     }
 

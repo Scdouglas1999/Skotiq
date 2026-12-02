@@ -25,11 +25,10 @@ class FlatExposureCalculator {
     return (adu / scale) * 100.0;
   }
 
-  // Next-exposure convergence math lives in one engine,
-  // [FlatWizardService.calculateNextExposure], which drives the standalone
+  // Next-exposure convergence math is the sequencer's flat search
+  // ([FlatWizardService.exposureSteps]), which drives the standalone
   // flat-wizard screen, the headless /api/flat-wizard handlers (via
-  // calibrateFilter) and the rate-tracking fallback. Pinned by
-  // test/services/flat_convergence_snapshot_test.dart.
+  // calibrateFilter) and the rate-tracking fallback.
 
   /// Get starting exposure from history or geometric mean
   static double getStartingExposure({

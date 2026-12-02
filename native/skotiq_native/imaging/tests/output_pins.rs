@@ -439,6 +439,7 @@ fn pin_calibration(pins: &mut Pins) {
         dark_scale: 1.5,
         flat: Some(&flat),
         flat_pedestal: FlatPedestal::Included,
+        cfa: None,
     };
     let calibrated = calibrate_frame_f32(&light, &float_cal).expect("calibrates");
     pins.add("calibration/f32.full", image_digest(&calibrated));

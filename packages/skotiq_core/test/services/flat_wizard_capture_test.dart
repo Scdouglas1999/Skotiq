@@ -27,6 +27,7 @@ import 'package:skotiq_core/src/models/backend/backend_types.dart';
 
 import '../harness/event_wire.dart';
 import '../harness/imaging_event_rows.dart';
+import '../harness/flat_exposure_steps.dart';
 
 /// Let queued microtasks/timers drain so an in-flight `exposeAndAwait` reaches
 /// its wait state before the test emits an event or cancels.
@@ -42,7 +43,10 @@ void main() {
     test('waits for the completion EVENT, not a fixed delay', () async {
       final backend = _ManualBackend();
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final future = service.exposeAndAwait(
         deviceId: cam,
@@ -75,7 +79,10 @@ void main() {
     test('ignores a terminal event tagged with a different device', () async {
       final backend = _ManualBackend();
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final future = service.exposeAndAwait(
         deviceId: cam,
@@ -108,7 +115,10 @@ void main() {
       () async {
         final backend = _ManualBackend(imageMean: null);
         addTearDown(backend.dispose);
-        final service = FlatWizardService(backend);
+        final service = FlatWizardService(
+          backend,
+          exposureSteps: const PinnedFlatExposureSteps(),
+        );
 
         final future = service.exposeAndAwait(
           deviceId: cam,
@@ -134,13 +144,17 @@ void main() {
       final backend = _ManualBackend();
       addTearDown(backend.dispose);
       final token = FlatCancelToken();
-      final future = FlatWizardService(backend).exposeAndAwait(
-        deviceId: cam,
-        exposureTime: 5.0,
-        gain: 0,
-        offset: 0,
-        cancelToken: token,
-      );
+      final future =
+          FlatWizardService(
+            backend,
+            exposureSteps: const PinnedFlatExposureSteps(),
+          ).exposeAndAwait(
+            deviceId: cam,
+            exposureTime: 5.0,
+            gain: 0,
+            offset: 0,
+            cancelToken: token,
+          );
       await _pump();
       backend.emit(event);
       await _pump();
@@ -195,7 +209,10 @@ void main() {
       () async {
         final backend = _ManualBackend();
         addTearDown(backend.dispose);
-        final service = FlatWizardService(backend);
+        final service = FlatWizardService(
+          backend,
+          exposureSteps: const PinnedFlatExposureSteps(),
+        );
 
         final token = FlatCancelToken();
         final future = service.exposeAndAwait(
@@ -224,7 +241,10 @@ void main() {
     test('a cancel requested BEFORE start never touches the camera', () async {
       final backend = _ManualBackend();
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final token = FlatCancelToken()..cancel();
       final result = await service.exposeAndAwait(
@@ -247,7 +267,10 @@ void main() {
       () async {
         final backend = _ManualBackend();
         addTearDown(backend.dispose);
-        final service = FlatWizardService(backend);
+        final service = FlatWizardService(
+          backend,
+          exposureSteps: const PinnedFlatExposureSteps(),
+        );
 
         final token = FlatCancelToken();
         final future = service.calibrateFilter(
@@ -289,7 +312,10 @@ void main() {
       const other = 'native:asi:1';
       final backend = _ManualBackend();
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final first = service.captureTestFrame(
         deviceId: cam,

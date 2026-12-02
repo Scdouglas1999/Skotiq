@@ -139,6 +139,22 @@ async fn autofocus_cleanup_restores_and_verifies_original_position() {
     assert_eq!(*ops.focuser_moves.lock().unwrap(), vec![12_345]);
 }
 
+/// A focuser wait stopped by the run is a cancellation, so the autofocus step
+/// that waited reports itself stopped rather than failed.
+#[tokio::test]
+async fn a_focuser_wait_the_run_stops_is_a_cancellation() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    let ctx = ctx_with_ops(ops.clone()).await;
+    ctx.cancellation_token.store(true, Ordering::Relaxed);
+
+    let error = wait_for_focuser_idle("focuser-1", &ctx, std::time::Duration::from_secs(5))
+        .await
+        .expect_err("a stopped wait does not succeed");
+    let result = InstructionResult::failure(error.to_string()).caused_by(&error);
+
+    assert_eq!(result.setback(), Some(Setback::Cancelled), "{error}");
+}
+
 #[tokio::test]
 async fn autofocus_restores_the_filter_but_leaves_guiding_stopped_when_the_run_stops() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guiding(true));
@@ -287,7 +303,7 @@ fn synthetic_star_field(width: u32, height: u32, count: usize, sigma: f64) -> Im
 fn star_count_reports_detection_not_the_brightest_n_cap() {
     let image = synthetic_star_field(512, 512, 25, 1.6);
 
-    let uncapped = calculate_hfr_with_crops(&image, 1.0, 0.0, 0);
+    let uncapped = calculate_hfr_with_crops(&image, 1.0, 0.0, 0, None);
     let uncapped_hfr = uncapped.hfr.expect("measured");
     assert!(
         uncapped.star_count >= 20,
@@ -298,7 +314,7 @@ fn star_count_reports_detection_not_the_brightest_n_cap() {
     // The cap exists to steady the HFR median, not to redefine how many stars
     // the frame had. Reporting the cap makes every sweep point read the same
     // number and disarms `min_star_count`, which defaults to the same 10.
-    let capped = calculate_hfr_with_crops(&image, 1.0, 0.0, 5);
+    let capped = calculate_hfr_with_crops(&image, 1.0, 0.0, 5, None);
     let capped_hfr = capped.hfr.expect("measured");
     assert_eq!(
         capped.star_count, uncapped.star_count,
@@ -315,7 +331,8 @@ fn star_count_reports_detection_not_the_brightest_n_cap() {
 #[test]
 fn stars_outside_the_hfr_window_are_counted_not_just_dropped() {
     // Tight stars: every one of them lands inside the validity window.
-    let focused = calculate_hfr_with_crops(&synthetic_star_field(512, 512, 16, 1.5), 1.0, 0.0, 0);
+    let focused =
+        calculate_hfr_with_crops(&synthetic_star_field(512, 512, 16, 1.5), 1.0, 0.0, 0, None);
     assert_eq!(
         focused.unmeasurable_star_count, 0,
         "a focused frame should have nothing beyond the HFR window"
@@ -339,6 +356,56 @@ fn star_detect_fixture(name: &str) -> ImageData {
     }
 }
 
+/// The stars the device layer detected when it stored a frame measure as a
+/// fresh autofocus detection of that frame does, on a real field in and out
+/// of focus.
+#[test]
+fn stored_stars_measure_as_a_fresh_detection_does() {
+    for file in ["focused_L.fits", "defocus_R12.fits"] {
+        let frame = star_detect_fixture(file);
+        let image = skotiq_imaging::ImageData::from_u16(frame.width, frame.height, 1, &frame.data);
+        let stored =
+            skotiq_imaging::detect_stars(&image, &skotiq_imaging::StarDetectionConfig::default());
+
+        let fresh = calculate_hfr_with_crops(&frame, 0.8, 0.1, 10, None);
+        let reused = calculate_hfr_with_crops(&frame, 0.8, 0.1, 10, Some(&stored));
+
+        assert_eq!(fresh.hfr, reused.hfr, "{file}");
+        assert_eq!(fresh.star_count, reused.star_count, "{file}");
+        assert_eq!(
+            fresh.unmeasurable_star_count, reused.unmeasurable_star_count,
+            "{file}"
+        );
+    }
+}
+
+/// Autofocus measures a frame the device layer already measured from that
+/// measurement: a frame whose samples hold no star still reads the stars the
+/// device layer found in it, so no second detection ran.
+#[tokio::test]
+async fn autofocus_takes_the_stars_the_device_layer_already_found() {
+    let frame = star_detect_fixture("focused_L.fits");
+    let image = skotiq_imaging::ImageData::from_u16(frame.width, frame.height, 1, &frame.data);
+    let stored = Arc::new(skotiq_imaging::detect_stars(
+        &image,
+        &skotiq_imaging::StarDetectionConfig::default(),
+    ));
+    let blank = ImageData {
+        data: vec![1000; frame.data.len()],
+        ..frame.clone()
+    };
+    let ops = ScriptedDomeRotatorOps::new().with_detected_stars(Arc::clone(&stored));
+
+    let detected = ops.detected_stars(&blank).await;
+    let measured =
+        calculate_hfr_with_crops(&blank, 1.0, 0.0, 10, detected.as_deref().map(Vec::as_slice));
+
+    let real = calculate_hfr_with_crops(&frame, 1.0, 0.0, 10, None);
+    assert!(real.star_count > 0);
+    assert_eq!(measured.star_count, real.star_count);
+    assert_eq!(measured.hfr, real.hfr);
+}
+
 /// An autofocus sweep over a real star field, sharp to a 20 px donut: the
 /// measured HFR is the whole donut's (SEP's half-flux radius, recorded in the
 /// fixture manifest) and grows with defocus, and the star count falls as
@@ -353,7 +420,7 @@ fn autofocus_hfr_tracks_defocus_on_a_real_field() {
     ];
     let mut previous: Option<(f64, u32)> = None;
     for (file, sep_hfr) in sweep {
-        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10);
+        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10, None);
         let m_hfr = m.hfr.expect("measured");
         assert!(
             (m_hfr / sep_hfr - 1.0).abs() < 0.12,
@@ -443,6 +510,7 @@ fn a_sweep_with_wings_past_20_px_finds_focus() {
             config.outer_crop_ratio,
             config.inner_crop_ratio,
             config.use_brightest_n_stars,
+            None,
         );
         let hfr = m
             .hfr
@@ -495,7 +563,7 @@ fn a_sweep_with_wings_past_20_px_finds_focus() {
 #[test]
 fn autofocus_counts_no_stars_on_a_dark_or_a_starless_frame() {
     for file in ["dark_240s.fits", "no_stars_L.fits"] {
-        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10);
+        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10, None);
         assert_eq!(m.star_count, 0, "{file}: {} stars counted", m.star_count);
     }
 }
@@ -553,7 +621,7 @@ fn autofocus_hfr_measures_comatic_defocused_field() {
         ..Default::default()
     };
 
-    let m = calculate_hfr_with_crops(&image, 1.0, 0.0, 10);
+    let m = calculate_hfr_with_crops(&image, 1.0, 0.0, 10, None);
     assert!(
         m.star_count >= 12,
         "comatic defocused stars should count for autofocus, got {} stars",
@@ -1409,4 +1477,51 @@ async fn a_found_focus_without_an_autofocus_filter_names_the_wheels_filter() {
     assert!(ops.filter_moves.lock().unwrap().is_empty());
     let data = result.data.expect("a found focus carries its result");
     assert_eq!(data["filter_name"], wheel_filter.as_str());
+}
+
+/// The autofocus restart asked the guider to settle at the run's restart bar
+/// (3 px here), so guiding that holds 2.6 px is guiding restored, whether the
+/// guider answers settled or settles while it is watched.
+#[tokio::test(start_paused = true)]
+async fn the_guiding_restart_after_autofocus_is_judged_at_the_restart_bar() {
+    for locks_after_polls in [0, 3] {
+        let ops = Arc::new(
+            ScriptedDomeRotatorOps::new()
+                .with_guiding(false)
+                .with_guider_rms(2.6)
+                .with_guider_that_locks_after_polls(locks_after_polls),
+        );
+        let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
+        ctx.run
+            .trigger_state
+            .as_ref()
+            .expect("pointing_ctx wires a trigger state")
+            .write()
+            .await
+            .run_config
+            .edit(|config| config.dither.settle_pixels = 3.0);
+
+        let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+
+        assert_eq!(
+            autofocus_trigger_failure_cost(&result),
+            AutofocusTriggerFailureCost::SoftFramesOnly,
+            "locks after {locks_after_polls} polls: {:?}",
+            result.message
+        );
+    }
+}
+
+/// A guider that answers the restart settled is guiding: the cleanup does not
+/// read its status again and judge it by another bar.
+#[tokio::test(start_paused = true)]
+async fn a_guider_that_answers_settled_is_not_polled_again() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guiding(false));
+    let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
+    let reads_before = ops.guider_status_reads.load(Ordering::SeqCst);
+
+    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert_eq!(ops.guider_status_reads.load(Ordering::SeqCst), reads_before);
 }

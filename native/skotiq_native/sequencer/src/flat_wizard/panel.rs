@@ -312,9 +312,7 @@ pub(super) async fn position_for_flats(
                     .map_err(|e| e.context("Failed to slew to zenith"))?;
 
                 progress.report(0.15, "Waiting for slew to complete".to_string());
-                wait_for_slew_complete(ctx, mount_id, 300, "Slew to zenith")
-                    .await
-                    .map_err(DeviceError::Failed)?;
+                wait_for_slew_complete(ctx, mount_id, 300, "Slew to zenith").await?;
             }
 
             Ok(())
@@ -365,9 +363,7 @@ pub(super) async fn position_for_flats(
                     .map_err(|e| e.context("Failed to slew for sky flats"))?;
 
                 progress.report(0.15, "Waiting for slew to complete".to_string());
-                wait_for_slew_complete(ctx, mount_id, 300, "Slew to sky flat position")
-                    .await
-                    .map_err(DeviceError::Failed)?;
+                wait_for_slew_complete(ctx, mount_id, 300, "Slew to sky flat position").await?;
             }
 
             Ok(())

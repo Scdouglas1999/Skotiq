@@ -232,6 +232,10 @@ pub(crate) struct ScriptedDeviceOps {
     /// A guider that does what it is told, as PHD2 does: a stop ends guiding
     /// and a start guides.
     pub(crate) guider_follows_commands: Arc<AtomicBool>,
+    /// The guider's RMS in guide-camera pixels.
+    guider_rms: Arc<Mutex<f64>>,
+    /// The guider answers every start that it did not settle.
+    guider_never_answers_settled: Arc<AtomicBool>,
     /// Slews and syncs sent while the guider was guiding.
     pub(crate) moves_while_guiding: Arc<AtomicU32>,
     /// Degrees of Dec the next solves find the mount off where it was sent,
@@ -279,6 +283,8 @@ impl ScriptedDeviceOps {
             stuck_at_limit: Arc::new(AtomicBool::new(false)),
             axis_frozen: Arc::new(AtomicBool::new(false)),
             guider_follows_commands: Arc::new(AtomicBool::new(false)),
+            guider_rms: Arc::new(Mutex::new(0.64)),
+            guider_never_answers_settled: Arc::new(AtomicBool::new(false)),
             moves_while_guiding: Arc::new(AtomicU32::new(0)),
             solve_dec_offsets_deg: Arc::new(Mutex::new(VecDeque::new())),
         }
@@ -507,12 +513,13 @@ impl GuiderOps for ScriptedDeviceOps {
             let drag = *self.guide_drag_deg.lock().unwrap();
             self.mount_position.lock().unwrap().1 += drag;
         }
+        let rms_total = *self.guider_rms.lock().unwrap();
         Ok(GuidingStatus {
             is_guiding: guiding,
             stop_reason: *self.guider_stop_reason.lock().unwrap(),
-            rms_ra: 0.5,
-            rms_dec: 0.4,
-            rms_total: 0.64,
+            rms_ra: rms_total * 0.78,
+            rms_dec: rms_total * 0.625,
+            rms_total,
             pixel_scale: None,
             shown_rms: None,
         })
@@ -552,7 +559,15 @@ impl GuiderOps for ScriptedDeviceOps {
             .lock()
             .unwrap()
             .push((sp, st, sto));
-        Ok(crate::GuiderStart::Settled)
+        // A guider answers settled only when it is guiding when the settle
+        // ends; one still without its star answers that it did not settle.
+        if self.guiding.load(Ordering::SeqCst)
+            && !self.guider_never_answers_settled.load(Ordering::SeqCst)
+        {
+            Ok(crate::GuiderStart::Settled)
+        } else {
+            Ok(crate::GuiderStart::HeldWithoutSettling { rms_pixels: None })
+        }
     }
 
     async fn guider_select_fresh_star(&self) -> DeviceResult<()> {
@@ -1461,6 +1476,39 @@ async fn scenario5g_a_recovery_restarts_guiding_at_the_runs_restart_bar() {
         *ops_concrete.guider_start_settles.lock().unwrap(),
         vec![(bar.pixels, bar.time_secs, bar.timeout_secs)]
     );
+}
+
+/// A guide-star recovery asked the guider to settle at the run's restart bar
+/// (3 px here). A guider that answers settled is guiding; one that answers
+/// unsettled is judged at that bar while it is watched, not a stricter one.
+#[tokio::test(start_paused = true)]
+async fn scenario5k_a_recovery_judges_the_restart_at_the_bar_it_asked_for() {
+    for answers_settled in [true, false] {
+        let ops_concrete = Arc::new(ScriptedDeviceOps::new());
+        let ops: SharedDeviceOps = ops_concrete.clone();
+        ops_concrete.guiding.store(false, Ordering::SeqCst);
+        ops_concrete.relock_after_starts.store(1, Ordering::SeqCst);
+        *ops_concrete.guider_rms.lock().unwrap() = 2.6;
+        ops_concrete
+            .guider_never_answers_settled
+            .store(!answers_settled, Ordering::SeqCst);
+        let manager = trigger_manager_with_site().await;
+        {
+            let guard = manager.read().await;
+            let lock = guard.state();
+            let state = lock.read().await;
+            state
+                .run_config
+                .edit(|config| config.dither.settle_pixels = 3.0);
+        }
+
+        let outcome = super::recover_guide_star(&ops, None, Some(&manager)).await;
+
+        assert!(
+            matches!(outcome, crate::recovery::AttemptOutcome::Succeeded),
+            "answers settled: {answers_settled}: {outcome:?}"
+        );
+    }
 }
 
 /// N3: a guide star cannot be held on a mount that is not tracking. The

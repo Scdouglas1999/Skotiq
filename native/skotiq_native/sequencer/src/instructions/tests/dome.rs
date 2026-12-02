@@ -451,3 +451,39 @@ async fn a_failed_close_still_stops_expecting_an_open_shutter() {
     assert_eq!(result.status, NodeStatus::Failure);
     assert!(!shutter_watch(&ctx).await.0);
 }
+
+/// A step canceled while it waits on the panel says it was stopped, so a
+/// failed run never reports it as its reason.
+#[tokio::test(start_paused = true)]
+async fn calibrator_on_canceled_while_waiting_is_a_cancellation() {
+    let ops = Arc::new(
+        ScriptedDomeRotatorOps::new()
+            .with_active_cover_calibrator_id("sim_cc")
+            .with_calibrator_state(2),
+    );
+    let mut ctx = ctx_with_ops(ops.clone()).await;
+    ctx.run.rig.cover_calibrator_id = None;
+    let token = ctx.cancellation_token.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        token.store(true, Ordering::Relaxed);
+    });
+
+    let result = crate::instructions::execute_calibrator_on(
+        &crate::CalibratorOnConfig {
+            brightness: 128,
+            timeout_secs: 60,
+        },
+        &ctx,
+        None,
+    )
+    .await;
+
+    assert_eq!(result.status, NodeStatus::Failure, "{:?}", result.message);
+    assert_eq!(
+        result.setback(),
+        Some(crate::instructions::Setback::Cancelled),
+        "got {:?}",
+        result.message
+    );
+}

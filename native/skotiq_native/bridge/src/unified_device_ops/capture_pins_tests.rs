@@ -659,3 +659,37 @@ async fn a_uniform_bias_passes_validation_at_any_length() {
     disconnect_fixed_camera(device_id).await;
     assert!(long_bias.is_ok(), "{long_bias:?}");
 }
+
+/// A frame a run's exposure delivered answers with the stars the store
+/// detected in it, which autofocus measures instead of detecting it again;
+/// a frame changed since it was stored answers with none.
+#[tokio::test]
+async fn a_delivered_frame_hands_its_stored_stars_to_the_run() {
+    for (device_id, bayer) in [
+        ("native:pin_af_stars", None),
+        ("native:pin_af_stars_color", Some(BayerPattern::Grbg.into())),
+    ] {
+        connect_fixed_camera(device_id, Arc::new(rig_crop()), bayer).await;
+        let mut image = sequence_capture(device_id).await;
+        let ops = create_unified_device_ops();
+
+        let stars = ops.detected_stars(&image).await.expect("stored stars");
+        let fresh = skotiq_imaging::detect_stars(
+            &skotiq_imaging::ImageData::from_u16(image.width, image.height, 1, &image.data),
+            &skotiq_imaging::StarDetectionConfig::default(),
+        );
+        assert!(stars.len() > 100, "{device_id}: {}", stars.len());
+        let key = |s: &skotiq_imaging::DetectedStar| {
+            [s.x, s.y, s.flux, s.hfr, s.eccentricity].map(f64::to_bits)
+        };
+        assert_eq!(
+            stars.iter().map(key).collect::<Vec<_>>(),
+            fresh.iter().map(key).collect::<Vec<_>>(),
+            "{device_id}"
+        );
+
+        image.data[0] = image.data[0].wrapping_add(1);
+        assert!(ops.detected_stars(&image).await.is_none());
+        disconnect_fixed_camera(device_id).await;
+    }
+}

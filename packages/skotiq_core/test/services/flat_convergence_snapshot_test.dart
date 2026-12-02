@@ -8,20 +8,11 @@ import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
 import 'package:skotiq_core/src/services/flat_wizard_service.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import '../harness/event_wire.dart';
+import '../harness/flat_exposure_steps.dart';
 
-/// Snapshot cover for the ADU-convergence math.
-///
-/// Pins the canonical Dart `FlatWizardService.calculateNextExposure` — the
-/// engine that drives the standalone flat-wizard screen and the headless
-/// `/api/flat-wizard/*` handlers via `calibrateFilter` — so its numbers cannot
-/// move.
-///
-/// Two layers are pinned:
-///  1. The pure next-exposure math for representative (currentAdu, target,
-///     bounds) inputs — the exact thing being de-duplicated.
-///  2. The full converged-exposure sequence produced by `calibrateFilter`
-///     against a scripted linear flat-panel (ADU = exposure * rate) — proving
-///     end-to-end converged exposures do not move.
+/// Snapshot cover for the converged-exposure sequence `calibrateFilter`
+/// produces against a scripted linear flat panel (ADU = exposure * rate), with
+/// the exposure search's steps pinned in `test_fixtures/flat_exposure_search.json`.
 class _ScriptedBackend extends Mock implements SkotiqBackend {}
 
 /// A scripted, deterministic flat-panel backend: a single linear light source
@@ -102,81 +93,6 @@ void main() {
     registerFallbackValue(FrameType.flat);
   });
 
-  group('SNAPSHOT: canonical next-exposure math (pins current behavior)', () {
-    // The canonical engine = the instance method on FlatWizardService, which
-    // is the one wired into calibrateFilter -> screen + headless. These golden
-    // values are captured from the CURRENT implementation and must not move.
-    final svc = FlatWizardService(_ScriptedBackend());
-
-    double next({
-      required double currentExposure,
-      required double currentAdu,
-      required double targetAdu,
-      double minExposure = 0.001,
-      double maxExposure = 30.0,
-    }) => svc.calculateNextExposure(
-      currentExposure: currentExposure,
-      currentAdu: currentAdu,
-      targetAdu: targetAdu,
-      minExposure: minExposure,
-      maxExposure: maxExposure,
-    );
-
-    test('zero ADU falls back to arithmetic-mean midpoint', () {
-      // currentAdu <= 0 -> (min+max)/2 = 15.0005
-      expect(
-        next(currentExposure: 1.0, currentAdu: 0, targetAdu: 30000),
-        closeTo(15.0005, 1e-9),
-      );
-    });
-
-    test('moderate under-exposure scales by the raw ratio (no damping)', () {
-      // ratio = 30000/20000 = 1.5 (within [0.5,2.0] -> undamped); 1.0*1.5
-      expect(
-        next(currentExposure: 1.0, currentAdu: 20000, targetAdu: 30000),
-        closeTo(1.5, 1e-9),
-      );
-    });
-
-    test('large under-exposure is clamped to 3x then damped', () {
-      // ratio = 30000/3000 = 10 -> clamp 3.0 -> >2.0 so damp: 1+(3-1)*0.7=2.4
-      expect(
-        next(currentExposure: 2.0, currentAdu: 3000, targetAdu: 30000),
-        closeTo(4.8, 1e-9),
-      );
-    });
-
-    test('large over-exposure is clamped to 1/3x then damped', () {
-      // ratio = 30000/60000 = 0.5 -> within clamp; 0.5 < 0.5 is false so
-      // adjustedRatio stays 0.5; 4.0*0.5 = 2.0
-      expect(
-        next(currentExposure: 4.0, currentAdu: 60000, targetAdu: 30000),
-        closeTo(2.0, 1e-9),
-      );
-    });
-
-    test('extreme over-exposure clamps at 0.33 then damps', () {
-      // ratio = 30000/65535 ~= 0.4578 -> clamp 0.33; 0.33<0.5 so damp:
-      // 1+(0.33-1)*0.7 = 0.531; 9.0*0.531 = 4.779
-      expect(
-        next(currentExposure: 9.0, currentAdu: 65535, targetAdu: 10000),
-        closeTo(4.779, 1e-6),
-      );
-    });
-
-    test('result is clamped to the max-exposure bound', () {
-      expect(
-        next(
-          currentExposure: 20.0,
-          currentAdu: 10000,
-          targetAdu: 30000,
-          maxExposure: 30.0,
-        ),
-        closeTo(30.0, 1e-9),
-      );
-    });
-  });
-
   group('SNAPSHOT: converged exposure sequence (linear flat panel)', () {
     // Pins the END-TO-END converged exposure for representative targets so the
     // de-dup cannot move the value an operator's flat library is built on.
@@ -189,7 +105,10 @@ void main() {
       int maxIterations = 12,
     }) async {
       final panel = _LinearPanelBackend(aduPerSecond);
-      final svc = FlatWizardService(panel.build());
+      final svc = FlatWizardService(
+        panel.build(),
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
       final result = await svc.calibrateFilter(
         deviceId: 'cam',
         filter: 'L',

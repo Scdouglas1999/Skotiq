@@ -37,6 +37,7 @@ import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
 import 'package:skotiq_core/src/services/flat_wizard_service.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import '../harness/event_wire.dart';
+import '../harness/flat_exposure_steps.dart';
 
 void main() {
   group('FlatWizardService end-to-end through fake bridge', () {
@@ -55,7 +56,10 @@ void main() {
       );
       addTearDown(backend.disposeFake);
 
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final results = await service.calibrateMultipleFilters(
         deviceId: cameraId,
@@ -116,7 +120,10 @@ void main() {
       final backend = _FlatWizardTestBackend(aduForExposure: (t) => 25000.0);
       addTearDown(backend.disposeFake);
 
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final adu = (await service.captureTestFrame(
         deviceId: cameraId,
@@ -156,7 +163,10 @@ void main() {
       );
       addTearDown(backend.disposeFake);
 
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
       final results = <FlatResult>[];
 
       for (final filter in filters) {

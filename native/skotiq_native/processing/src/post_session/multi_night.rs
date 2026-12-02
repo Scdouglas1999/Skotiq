@@ -697,7 +697,8 @@ pub(crate) struct Placement {
     pub(crate) transform: TransformModel,
     /// `None` for the sub that defines the grid.
     pub(crate) registration: Option<RegistrationStats>,
-    /// Measured on the sub as placed; `None` when it cannot be measured.
+    /// Measured on the calibrated sub before it is placed; `None` when it
+    /// cannot be measured.
     pub(crate) quality: Option<FrameQuality>,
     pub(crate) signal: Option<SignalWeight>,
     pub(crate) noise: Option<f64>,
@@ -780,8 +781,10 @@ pub(crate) fn place(
             ),
         ));
     }
+    // Measured before registration resamples the sub, as PixInsight weights
+    // by the noise its calibration measured.
     let quality = pedestal_free_quality(
-        &on_grid.detection(gw, gh, gc, calibrated.pedestal),
+        &calibrated.sixteen_bit,
         f64::from(calibrated.pedestal),
         &FrameQualityConfig::default(),
     );

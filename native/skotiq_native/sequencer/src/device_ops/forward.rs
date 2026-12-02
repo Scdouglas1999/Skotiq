@@ -372,6 +372,9 @@ macro_rules! forward_device_ops {
                 async fn measure_light_frame(&self, image_data: &$crate::device_ops::ImageData) -> $crate::device_ops::DeviceResult<$crate::device_ops::LightFrameMeasurement> {
                     self.$field.measure_light_frame(image_data).await
                 }
+                async fn detected_stars(&self, image_data: &$crate::device_ops::ImageData) -> Option<std::sync::Arc<Vec<$crate::device_ops::DetectedStar>>> {
+                    self.$field.detected_stars(image_data).await
+                }
             }
         };
     };

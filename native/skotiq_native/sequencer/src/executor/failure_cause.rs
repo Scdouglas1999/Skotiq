@@ -34,30 +34,6 @@ struct FailureLink {
     authority: Authority,
 }
 
-/// Does this message say an operation was canceled, rather than broken?
-///
-/// A step that failed because its device operation was stopped says so in its
-/// `InstructionFailed` (`cancelled`, from [`crate::instructions::Setback::Cancelled`]).
-/// The words are for the complaints that carry only text: `Error` events and
-/// steps whose failure was not built from the device's error (the focuser
-/// wait, script and trigger paths).
-///
-/// Deliberately narrow. It matches the cancellation vocabulary and the
-/// executor's own abort notices, and nothing else — a message that merely
-/// mentions an abort ("Dither failed after frame 3/8: ...") stays a fault.
-fn is_cancellation_artefact(message: &str) -> bool {
-    const ARTEFACT_PHRASES: [&str; 4] = [
-        "operation cancelled",
-        "operation canceled",
-        "sequence cancelled",
-        "sequence canceled",
-    ];
-    let lowered = message.to_ascii_lowercase();
-    ARTEFACT_PHRASES
-        .iter()
-        .any(|phrase| lowered.contains(phrase))
-}
-
 /// The reason a failed run should report, and the cascade behind it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct RunFailureReport {
@@ -88,14 +64,13 @@ impl FailureChain {
                 message,
                 cancelled,
             } => {
-                self.links.push(classify(
+                self.links.push(FailureLink::new(
                     format!("{}: {}", node_name, message),
-                    message,
                     *cancelled,
                 ));
             }
             ExecutorEvent::Error { message } => {
-                self.links.push(classify(message.clone(), message, false));
+                self.links.push(FailureLink::new(message.clone(), false));
             }
             // A node of the sequence finishing successfully means the run
             // carried on: whatever failed before it was retried, recovered or
@@ -219,20 +194,20 @@ impl FailureCollector {
     }
 }
 
-/// Build a link: a cancellation when the producer said it was stopped
-/// (`stopped`) or its own text says so.
-///
-/// `message` is the producer's own text and `rendered` is how the operator will
-/// read it; for an `InstructionFailed` those differ by the `"<node>: "` prefix,
-/// which must not be what a match hinges on.
-fn classify(rendered: String, message: &str, stopped: bool) -> FailureLink {
-    FailureLink {
-        message: rendered,
-        authority: if stopped || is_cancellation_artefact(message) {
-            Authority::CancellationArtefact
-        } else {
-            Authority::Fault
-        },
+impl FailureLink {
+    /// A link from a complaint as the operator reads it. `stopped` is the
+    /// producer's own word that its operation was stopped on request
+    /// ([`crate::instructions::Setback::Cancelled`]); an `Error` event is always
+    /// a fault.
+    fn new(message: String, stopped: bool) -> Self {
+        FailureLink {
+            message,
+            authority: if stopped {
+                Authority::CancellationArtefact
+            } else {
+                Authority::Fault
+            },
+        }
     }
 }
 
@@ -291,7 +266,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Change Filter".to_string(),
                     message: "Operation cancelled".to_string(),
-                    cancelled: false,
+                    cancelled: true,
                 },
             ],
             None,
@@ -394,13 +369,16 @@ mod tests {
     fn a_run_that_only_reported_cancellations_names_no_cause() {
         let report = drain(
             vec![
-                ExecutorEvent::Error {
-                    message: "Sequence cancelled".to_string(),
+                ExecutorEvent::Cancelled,
+                ExecutorEvent::InstructionFailed {
+                    node_name: "Autofocus".to_string(),
+                    message: "Operation cancelled".to_string(),
+                    cancelled: true,
                 },
                 ExecutorEvent::InstructionFailed {
                     node_name: "Change Filter".to_string(),
-                    message: "Operation cancelled".to_string(),
-                    cancelled: false,
+                    message: "Abort requested during settle".to_string(),
+                    cancelled: true,
                 },
             ],
             None,
@@ -413,20 +391,19 @@ mod tests {
         assert_eq!(report.cascade.len(), 2);
     }
 
+    /// Whether a complaint is a cancellation is the producer's word, never
+    /// read from its text.
     #[test]
-    fn an_abort_a_node_reported_itself_is_still_a_fault() {
+    fn a_fault_is_judged_by_its_producer_not_its_words() {
         let report = drain(
             vec![ExecutorEvent::Error {
-                message: "Dither failed after frame 3/8: No active guider configured".to_string(),
+                message: "Saving frame 3/8 failed: Operation cancelled by the file system"
+                    .to_string(),
             }],
             None,
         );
 
-        assert!(
-            report.cause.is_some(),
-            "the classifier matches the cancellation vocabulary, not any mention of a run \
-             ending"
-        );
+        assert!(report.cause.is_some());
     }
 
     /// The executor's event channel holds 256 events, and every frame and
@@ -452,7 +429,7 @@ mod tests {
         tx.send(ExecutorEvent::InstructionFailed {
             node_name: "Change Filter".to_string(),
             message: "Operation cancelled".to_string(),
-            cancelled: false,
+            cancelled: true,
         })
         .expect("receiver is alive");
 

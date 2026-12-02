@@ -672,6 +672,21 @@ async fn guiding_after_a_move_settles_at_a_looser_restart_bar() {
     assert!(warnings.is_empty(), "{warnings:?}");
 }
 
+/// A guider that answers the restart after a move settled is guiding: its
+/// status is not read again to judge it by another bar.
+#[tokio::test(start_paused = true)]
+async fn guiding_after_a_move_that_answers_settled_is_not_polled_again() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    let (ctx, trigger_state, _events) = restart_ctx(ops.clone()).await;
+    trigger_state.write().await.guiding.set_resume_pending(true);
+    let reads_before = ops.guider_status_reads.load(Ordering::SeqCst);
+
+    assert!(resume_guiding_after_motion(&ctx).await.is_none());
+
+    assert!(trigger_state.read().await.guiding.is_enabled());
+    assert_eq!(ops.guider_status_reads.load(Ordering::SeqCst), reads_before);
+}
+
 /// A night whose guiding was lost does not stay unguided: before a light
 /// frame the run tries again every ten minutes, and says so when guiding is
 /// back: as a recovery, never as a problem or a warning.
