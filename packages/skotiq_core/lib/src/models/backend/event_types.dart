@@ -94,6 +94,16 @@ class SkotiqEvent {
   final String eventType;
   final Map<String, dynamic> data;
 
+  /// The id the native event bus gave this event, unique while the native
+  /// side runs; null for an event made in Dart.
+  final int? eventId;
+
+  /// Names this event on the host and on every client it reaches: its native
+  /// id (else its type) with the time its producer stamped on it, both of
+  /// which travel with it unchanged. A phone push carries the identity of the
+  /// event it tells.
+  String get identity => '${eventId ?? eventType}@$timestamp';
+
   /// Monotonic server-assigned sequence number, present on events
   /// emitted by the headless API server. Null when the event is constructed
   /// locally (FFI bridge, NetworkBackend synthetic events) or by a server
@@ -131,6 +141,7 @@ class SkotiqEvent {
     this.serverInstanceId,
     this.correlatingCommandId,
     this.deviceId,
+    this.eventId,
   });
 
   /// Convert to JSON for wire protocol (WebSocket/HTTP)
@@ -145,6 +156,7 @@ class SkotiqEvent {
     if (correlatingCommandId != null)
       'correlatingCommandId': correlatingCommandId,
     if (deviceId != null) 'deviceId': deviceId,
+    if (eventId != null) 'eventId': eventId,
   };
 
   /// Return a copy of this event with [data], [seq], [serverInstanceId],
@@ -167,6 +179,7 @@ class SkotiqEvent {
       serverInstanceId: serverInstanceId ?? this.serverInstanceId,
       correlatingCommandId: correlatingCommandId ?? this.correlatingCommandId,
       deviceId: deviceId,
+      eventId: eventId,
     );
   }
 
@@ -195,6 +208,7 @@ class SkotiqEvent {
     final serverInstanceId = json['serverInstanceId'];
     final correlatingCommandId = json['correlatingCommandId'];
     final deviceId = json['deviceId'];
+    final eventId = json['eventId'];
     return SkotiqEvent(
       timestamp: timestamp,
       severity: severity,
@@ -207,6 +221,7 @@ class SkotiqEvent {
           ? correlatingCommandId
           : null,
       deviceId: deviceId is String && deviceId.isNotEmpty ? deviceId : null,
+      eventId: eventId is int ? eventId : null,
     );
   }
 

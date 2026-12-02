@@ -42,4 +42,14 @@ void main() {
     expect(received.deviceId, isNull);
     expect(eventMayBeFromCamera(received, 'cam-a'), isTrue);
   });
+
+  test('a client reads the native event id the host sent', () {
+    final received = SkotiqEvent.fromWireJson(
+      wireEventFromTyped(imaging()).toJson(),
+    );
+    expect(received.eventId, 7);
+    expect(typedEventFromWire(received)?.eventId, BigInt.from(7));
+    expect(received.copyWith(seq: 3).identity, received.identity);
+    expect(received.identity, isNot(contains('ExposureCancelled')));
+  });
 }
