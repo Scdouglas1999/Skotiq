@@ -101,6 +101,81 @@ void main() {
     );
   });
 
+  test('focuser, filter wheel, rotator and dome bodies', () {
+    void rt<T>(
+      Map<String, Object?> e,
+      T Function(RequestBody) r,
+      Map<String, Object?> Function(T) enc,
+    ) => expectRoundTrip(e, r, enc);
+    rt(
+      const DevicePositionRequest(deviceId: 'f', position: 5).toJson(),
+      DevicePositionRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const FocuserMoveRelativeRequest(deviceId: 'f', delta: -20).toJson(),
+      FocuserMoveRelativeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const BacklashCalibrationStartRequest(
+        deviceId: 'f',
+        cameraId: 'c',
+        config: '{"steps":3}',
+      ).toJson(),
+      BacklashCalibrationStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const BacklashCalibrationPlanRequest(
+        config: '{}',
+        centerPosition: 9,
+      ).toJson(),
+      BacklashCalibrationPlanRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const FilterWheelNames(deviceId: 'w', names: ['L', 'R']).toJson(),
+      FilterWheelNames.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const FilterWheelByNameRequest(deviceId: 'w', name: 'Ha').toJson(),
+      FilterWheelByNameRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorMoveToRequest(deviceId: 'r', angle: 12.5).toJson(),
+      RotatorMoveToRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorMoveRelativeRequest(deviceId: 'r', delta: -3).toJson(),
+      RotatorMoveRelativeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorReverseRequest(deviceId: 'r', reverse: true).toJson(),
+      RotatorReverseRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const RotatorSyncRequest(deviceId: 'r', positionAngle: 90).toJson(),
+      RotatorSyncRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DomeSlewRequest(deviceId: 'd', azimuth: 270).toJson(),
+      DomeSlewRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    rt(
+      const DomeSyncRequest(deviceId: 'd', enable: false).toJson(),
+      DomeSyncRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

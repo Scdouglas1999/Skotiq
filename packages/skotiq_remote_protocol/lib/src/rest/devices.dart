@@ -5,6 +5,8 @@
 /// here.
 library;
 
+import 'dart:convert';
+
 import '../wire/json_fields.dart';
 import 'request_body.dart';
 
@@ -496,6 +498,12 @@ class DevicePositionRequest {
   final int position;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'position': position};
+
+  factory DevicePositionRequest.fromBody(RequestBody body) =>
+      DevicePositionRequest(
+        deviceId: body.requireString('deviceId'),
+        position: body.requireInt('position', min: 0),
+      );
 }
 
 /// `POST /api/focuser/move-relative`: steps from where the focuser is.
@@ -509,6 +517,12 @@ class FocuserMoveRelativeRequest {
   final int delta;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'delta': delta};
+
+  factory FocuserMoveRelativeRequest.fromBody(RequestBody body) =>
+      FocuserMoveRelativeRequest(
+        deviceId: body.requireString('deviceId'),
+        delta: body.requireInt('delta'),
+      );
 }
 
 /// `POST /api/focuser/backlash-calibration/start`. [config] is the
@@ -529,6 +543,29 @@ class BacklashCalibrationStartRequest {
     'cameraId': cameraId,
     'config': config,
   };
+
+  factory BacklashCalibrationStartRequest.fromBody(RequestBody body) =>
+      BacklashCalibrationStartRequest(
+        deviceId: body.requireString('deviceId'),
+        cameraId: body.requireString('cameraId'),
+        config: backlashConfigOf(body),
+      );
+
+  /// The calibration config as the JSON text native reads: an object or its
+  /// text, `{}` (native's defaults) when absent. It is passed through, not
+  /// checked field by field: every default and bound lives in the native
+  /// routine.
+  static String backlashConfigOf(RequestBody body) {
+    final config = body.json['config'];
+    if (config == null) return '{}';
+    if (config is String) return config;
+    if (config is Map) return jsonEncode(config);
+    throw BadRequestError(
+      field: 'config',
+      expected: 'a JSON object or a JSON string',
+      message: 'Calibration config must be a JSON object or a JSON string',
+    );
+  }
 }
 
 /// `POST /api/focuser/backlash-calibration/plan`.
@@ -545,6 +582,12 @@ class BacklashCalibrationPlanRequest {
     'config': config,
     'centerPosition': centerPosition,
   };
+
+  factory BacklashCalibrationPlanRequest.fromBody(RequestBody body) =>
+      BacklashCalibrationPlanRequest(
+        centerPosition: body.requireInt('centerPosition', min: 0),
+        config: BacklashCalibrationStartRequest.backlashConfigOf(body),
+      );
 }
 
 /// The filter names of a wheel: the `GET /api/filter-wheel/names` answer
@@ -564,6 +607,12 @@ class FilterWheelNames {
       names: [...requiredStringList(json, 'names', row, allowEmpty: true)],
     );
   }
+
+  /// The `POST /api/filter-wheel/names` body.
+  factory FilterWheelNames.fromBody(RequestBody body) => FilterWheelNames(
+    deviceId: body.requireString('deviceId'),
+    names: body.requireList<String>('names'),
+  );
 }
 
 /// `POST /api/filter-wheel/set-by-name`.
@@ -574,6 +623,12 @@ class FilterWheelByNameRequest {
   final String name;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'name': name};
+
+  factory FilterWheelByNameRequest.fromBody(RequestBody body) =>
+      FilterWheelByNameRequest(
+        deviceId: body.requireString('deviceId'),
+        name: body.requireString('name'),
+      );
 }
 
 /// `POST /api/rotator/move-to`: sky position angle in degrees.
@@ -584,6 +639,12 @@ class RotatorMoveToRequest {
   final double angle;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'angle': angle};
+
+  factory RotatorMoveToRequest.fromBody(RequestBody body) =>
+      RotatorMoveToRequest(
+        deviceId: body.requireString('deviceId'),
+        angle: body.requireDouble('angle'),
+      );
 }
 
 /// `POST /api/rotator/move-relative`: degrees from where the rotator is.
@@ -597,6 +658,12 @@ class RotatorMoveRelativeRequest {
   final double delta;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'delta': delta};
+
+  factory RotatorMoveRelativeRequest.fromBody(RequestBody body) =>
+      RotatorMoveRelativeRequest(
+        deviceId: body.requireString('deviceId'),
+        delta: body.requireDouble('delta'),
+      );
 }
 
 /// `POST /api/rotator/set-reverse`.
@@ -607,6 +674,12 @@ class RotatorReverseRequest {
   final bool reverse;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'reverse': reverse};
+
+  factory RotatorReverseRequest.fromBody(RequestBody body) =>
+      RotatorReverseRequest(
+        deviceId: body.requireString('deviceId'),
+        reverse: body.requireBool('reverse'),
+      );
 }
 
 /// `POST /api/rotator/sync`: the sky position angle the rotator is at now.
@@ -623,6 +696,21 @@ class RotatorSyncRequest {
     'deviceId': deviceId,
     'positionAngle': positionAngle,
   };
+
+  /// [positionAngle] is also read as `angle`, the move-to word.
+  factory RotatorSyncRequest.fromBody(RequestBody body) {
+    final deviceId = body.requireString('deviceId');
+    final pa =
+        body.optionalDouble('positionAngle') ?? body.optionalDouble('angle');
+    if (pa == null) {
+      throw BadRequestError(
+        field: 'positionAngle',
+        expected: 'number',
+        message: "Body must include 'positionAngle' (degrees)",
+      );
+    }
+    return RotatorSyncRequest(deviceId: deviceId, positionAngle: pa);
+  }
 }
 
 /// `POST /api/dome/slew`: azimuth in degrees, 0 to under 360.
@@ -633,6 +721,11 @@ class DomeSlewRequest {
   final double azimuth;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'azimuth': azimuth};
+
+  factory DomeSlewRequest.fromBody(RequestBody body) => DomeSlewRequest(
+    deviceId: body.requireString('deviceId'),
+    azimuth: body.requireDouble('azimuth', min: 0, max: 359.999999),
+  );
 }
 
 /// `POST /api/dome/sync`: slave the dome to the mount, or stop.
@@ -643,4 +736,9 @@ class DomeSyncRequest {
   final bool enable;
 
   Map<String, Object?> toJson() => {'deviceId': deviceId, 'enable': enable};
+
+  factory DomeSyncRequest.fromBody(RequestBody body) => DomeSyncRequest(
+    deviceId: body.requireString('deviceId'),
+    enable: body.optionalBool('enable') ?? true,
+  );
 }

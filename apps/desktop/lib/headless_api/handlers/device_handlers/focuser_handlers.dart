@@ -65,9 +65,10 @@ extension FocuserDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleFocuserMoveTo(Request request) async {
     _logInfo('[API] POST /api/focuser/move-to');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final position = requireInt(payload, 'position', min: 0);
+    final DevicePositionRequest(:deviceId, :position) = await readBody(
+      request,
+      DevicePositionRequest.fromBody,
+    );
 
     _requireWithinTravel(
       deviceId: deviceId,
@@ -98,9 +99,10 @@ extension FocuserDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleFocuserMoveRelative(Request request) async {
     _logInfo('[API] POST /api/focuser/move-relative');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final delta = requireInt(payload, 'delta');
+    final FocuserMoveRelativeRequest(:deviceId, :delta) = await readBody(
+      request,
+      FocuserMoveRelativeRequest.fromBody,
+    );
 
     // A relative move is only meaningful against the current position, so the
     // range check is applied to the resolved target rather than to the delta.
@@ -140,8 +142,10 @@ extension FocuserDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleFocuserHalt(Request request) async {
     _logInfo('[API] POST /api/focuser/halt');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
 
     await runDeviceCommand(
       deviceId,
@@ -256,10 +260,14 @@ extension FocuserDeviceHandlers on DeviceHandlers {
     Request request,
   ) async {
     _logInfo('[API] POST /api/focuser/backlash-calibration/start');
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final cameraId = requireString(payload, 'cameraId');
-    final configJson = _requireCalibrationConfig(payload);
+    final BacklashCalibrationStartRequest(
+      :deviceId,
+      :cameraId,
+      config: configJson,
+    ) = await readBody(
+      request,
+      BacklashCalibrationStartRequest.fromBody,
+    );
 
     final job = jobManager.start(
       operation: JobOperation.backlashCalibration,
@@ -332,33 +340,14 @@ extension FocuserDeviceHandlers on DeviceHandlers {
   /// can state the travel and the time before the operator agrees to it.
   Future<Response> handleFocuserBacklashCalibrationPlan(Request request) async {
     _logInfo('[API] POST /api/focuser/backlash-calibration/plan');
-    final payload = await readJsonObject(request);
-    final centerPosition = requireInt(payload, 'centerPosition', min: 0);
-    final configJson = _requireCalibrationConfig(payload);
+    final BacklashCalibrationPlanRequest(:centerPosition, config: configJson) =
+        await readBody(request, BacklashCalibrationPlanRequest.fromBody);
     final backend = container.read(deviceBackendProvider);
     final planJson = await backend.focuserBacklashCalibrationPlan(
       configJson: configJson,
       centerPosition: centerPosition,
     );
     return jsonOk({'plan': _decodeNativeJson(planJson, 'plan')});
-  }
-
-  /// The calibration config, as the JSON object native validates.
-  ///
-  /// Passed through rather than re-validated field by field: every default and
-  /// every bound lives in the native routine, and a second copy of them here
-  /// would be the copy that goes stale. A caller that omits it gets those
-  /// defaults, which is what the desktop sends.
-  String _requireCalibrationConfig(Map<String, dynamic> payload) {
-    final config = payload['config'];
-    if (config == null) return '{}';
-    if (config is String) return config;
-    if (config is Map) return jsonEncode(config);
-    throw BadRequestError(
-      field: 'config',
-      expected: 'a JSON object or a JSON string',
-      message: 'Calibration config must be a JSON object or a JSON string',
-    );
   }
 
   /// Decode JSON produced by the native routine for embedding in a response.
