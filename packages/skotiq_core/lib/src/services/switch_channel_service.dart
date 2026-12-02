@@ -214,7 +214,8 @@ class SwitchChannelService {
       );
       _tellFailure(
         'switch_refresh',
-        'Failed to refresh switch channels: $e',
+        'Failed to refresh switch channels',
+        e,
         EventSeverity.warning,
       );
       rethrow;
@@ -295,7 +296,8 @@ class SwitchChannelService {
       );
       _tellFailure(
         'switch_refresh',
-        'Failed to refresh switch channels: $e',
+        'Failed to refresh switch channels',
+        e,
         EventSeverity.warning,
       );
       rethrow;
@@ -304,8 +306,20 @@ class SwitchChannelService {
 
   /// Tell the operator a channel read or write failed, on the switch row,
   /// without letting a failure to tell mask the originating device fault.
-  void _tellFailure(String operation, String message, EventSeverity severity) {
-    final text = describeError(message, domain: ErrorDomain.device);
+  /// The body is [action] and what [failure] says happened, with what to do
+  /// about it by the failure's kind.
+  void _tellFailure(
+    String operation,
+    String action,
+    Object failure,
+    EventSeverity severity,
+  ) {
+    final described = describeError(failure, domain: ErrorDomain.device);
+    final told = failureText(action, failure);
+    final text = ErrorText(
+      RegExp(r'[.!?]$').hasMatch(told) ? told : '$told.',
+      suggestion: described.suggestion,
+    );
     final error = severity.index >= EventSeverity.error.index;
     try {
       _notices?.call().routeRendered(
@@ -391,7 +405,8 @@ class SwitchChannelService {
           _tellFailure(
             'switch_set_state',
             'Failed to set switch channel $channelIndex to '
-                '${on ? "on" : "off"}: $e',
+                '${on ? "on" : "off"}',
+            e,
             EventSeverity.error,
           );
           rethrow;
@@ -418,7 +433,8 @@ class SwitchChannelService {
       _tellFailure(
         'switch_set_state',
         'Failed to set switch channel $channelIndex to '
-            '${on ? "on" : "off"}: $e',
+            '${on ? "on" : "off"}',
+        e,
         EventSeverity.error,
       );
       rethrow;
@@ -505,7 +521,8 @@ class SwitchChannelService {
       );
       _tellFailure(
         'switch_set_value',
-        'Failed to set switch channel $channelIndex to $value: $error',
+        'Failed to set switch channel $channelIndex to $value',
+        error,
         EventSeverity.error,
       );
       rethrow;

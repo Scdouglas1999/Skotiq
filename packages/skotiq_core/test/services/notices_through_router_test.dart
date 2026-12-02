@@ -155,13 +155,9 @@ void main() {
 
     test('is shown in the app as a switch warning', () async {
       final shown = await refreshFailing();
-      final text = describeError(
-        'Failed to refresh switch channels: '
-        'Exception: relay box did not answer',
-        domain: ErrorDomain.device,
-      );
       expect(shown, [
-        'warning Switch Warning / ${text.message} (0:00:06.000000)',
+        'warning Switch Warning / Failed to refresh switch channels: relay '
+            'box did not answer. (0:00:06.000000)',
       ]);
     });
 
