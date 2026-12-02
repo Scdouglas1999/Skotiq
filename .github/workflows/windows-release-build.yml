@@ -65,20 +65,6 @@ jobs:
           Write-Host "Release output verified:"
           Get-ChildItem $rel | Format-Table Name, Length
 
-      # The Inno Setup installer (apps/desktop/installer/installer.iss) from the
-      # same bundle. Releases publish only the zip; this builds the installer
-      # so it keeps compiling and can be handed out from the artifact.
-      - name: Build the Inno Setup installer
-        shell: pwsh
-        run: |
-          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
-            choco install innosetup --no-progress -y
-            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed (exit $LASTEXITCODE)" }
-            $env:PATH = "${env:ProgramFiles(x86)}\Inno Setup 6;$env:PATH"
-          }
-          ./scripts/package_windows.ps1 -SkipBuild
-          Get-ChildItem apps/desktop/build/installer
-
       - name: Package Release folder
         shell: pwsh
         run: |
@@ -95,6 +81,20 @@ jobs:
             skotiq-windows-x64.zip.sha256
           if-no-files-found: error
           retention-days: 14
+
+      # The Inno Setup installer (apps/desktop/installer/installer.iss) from the
+      # same bundle. Releases publish only the zip; this builds the installer
+      # so it keeps compiling and can be handed out from the artifact.
+      - name: Build the Inno Setup installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed (exit $LASTEXITCODE)" }
+            $env:PATH = "${env:ProgramFiles(x86)}\Inno Setup 6;$env:PATH"
+          }
+          ./scripts/package_windows.ps1 -SkipBuild
+          Get-ChildItem apps/desktop/build/installer
 
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v7
