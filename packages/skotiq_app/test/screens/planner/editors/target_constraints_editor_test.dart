@@ -137,6 +137,51 @@ void main() {
     // Step 2 shows the default times.
     expect(find.text('22:00'), findsOneWidget);
     expect(find.text('02:00'), findsOneWidget);
+    // Value pickers are secondary.
+    for (final label in ['22:00', '02:00']) {
+      expect(
+        tester
+            .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label))
+            .variant,
+        ButtonVariant.secondary,
+      );
+    }
+  });
+
+  testWidgets('the scheduled window date pickers are secondary',
+      (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(900, 1100);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await _insertTargetWithId(database, 99, 'NGC 7000');
+
+    await tester.pumpWidget(host(
+      child: const TargetConstraintsEditor(
+        targetId: 99,
+        targetName: 'NGC 7000',
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester
+        .tap(find.byKey(const ValueKey('add-constraint-wizard-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wizard-kind-scheduledWindow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wizard-next')));
+    await tester.pumpAndSettle();
+
+    for (final prefix in ['Start ', 'End ']) {
+      final picker = find.ancestor(
+        of: find.textContaining(prefix),
+        matching: find.byType(SkotiqButton),
+      );
+      expect(tester.widget<SkotiqButton>(picker.first).variant,
+          ButtonVariant.secondary);
+    }
   });
 
   testWidgets(
