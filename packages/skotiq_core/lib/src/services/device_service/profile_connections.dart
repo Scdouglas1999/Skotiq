@@ -210,13 +210,11 @@ extension _DeviceServiceProfileConnections on DeviceService {
             .discoverDevices(slot.type)
             .timeout(DeviceService._profilePositionDiscoveryTimeout);
       } catch (e) {
-        _ref
-            .read(loggingServiceProvider)
-            .warning(
-              'Could not check which ${slot.label} is at ${slot.savedId} '
-              '($e); connecting the saved id',
-              source: 'DeviceService',
-            );
+        _ports.logger.warning(
+          'Could not check which ${slot.label} is at ${slot.savedId} '
+          '($e); connecting the saved id',
+          source: 'DeviceService',
+        );
         discovered[slot.type] = const [];
       }
     }
@@ -242,14 +240,12 @@ extension _DeviceServiceProfileConnections on DeviceService {
       }
       if (resolution.corrected) {
         corrections[slot.label] = id!;
-        _ref
-            .read(loggingServiceProvider)
-            .warning(
-              'Profile ${profile.name}: ${slot.savedName} moved from '
-              '${slot.savedId} to $id; connecting it there and updating the '
-              'profile',
-              source: 'DeviceService',
-            );
+        _ports.logger.warning(
+          'Profile ${profile.name}: ${slot.savedName} moved from '
+          '${slot.savedId} to $id; connecting it there and updating the '
+          'profile',
+          source: 'DeviceService',
+        );
       }
     }
     final profileId = profile.id;
@@ -262,13 +258,11 @@ extension _DeviceServiceProfileConnections on DeviceService {
                 if (corrections[slot.noun] case final id?) slot.type: id,
             }, guideCameraId: corrections['guide camera']);
       } catch (e) {
-        _ref
-            .read(loggingServiceProvider)
-            .warning(
-              'Could not save the corrected device ids to profile '
-              '${profile.name}: $e',
-              source: 'DeviceService',
-            );
+        _ports.logger.warning(
+          'Could not save the corrected device ids to profile '
+          '${profile.name}: $e',
+          source: 'DeviceService',
+        );
       }
     }
     return resolutions;
@@ -284,7 +278,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     if (resolved != null && resolved.deviceId == deviceId) {
       return resolved.model;
     }
-    final profile = _ref.read(activeEquipmentProfileProvider);
+    final profile = _ports.activeProfile;
     if (profile == null) return null;
     String? id;
     String? name;
@@ -313,7 +307,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
   /// A device the last sweep reports as failed is retried through the sweep,
   /// so the sweep's record does not keep calling a connected device failed.
   Future<void> _retryConnect(DeviceType type) async {
-    final deviceId = _ref.read(type.slot.state).retryDeviceId;
+    final deviceId = _ports.slot(type).retryDeviceId;
     if (deviceId == null) throw DeviceNotConnectedException(type.slot.noun);
     final label = type.slot.noun;
     final recorded = _ref

@@ -20,7 +20,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     _ref.read(sessionStateProvider.notifier).setAutofocusing(true);
 
     try {
-      if (focuser.isMoveRunning || _ref.read(focuserStateProvider).isMoving) {
+      if (focuser.isMoveRunning || _ports.focuser.isMoving) {
         throw StateError(
           'Cannot start autofocus while the focuser is already moving.',
         );
@@ -35,7 +35,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         throw Exception('No camera connected');
       }
 
-      final appSettings = _ref.read(appSettingsProvider).valueOrNull;
+      final appSettings = _ports.appSettings;
       if (appSettings == null) {
         throw Exception(
           'Cannot run autofocus yet: the autofocus settings have not loaded. '
@@ -43,7 +43,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         );
       }
 
-      final filterWheelBeforeAutofocus = _ref.read(filterWheelStateProvider);
+      final filterWheelBeforeAutofocus = _ports.filterWheel;
       final originalFilterPosition = filterWheelBeforeAutofocus.currentPosition;
       final originalFilterName = filterWheelBeforeAutofocus.currentFilterName;
       final perFilterSettings = AutofocusSettings.parseFilterSettingsJson(
@@ -115,8 +115,8 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         throw ArgumentError('Invalid autofocus settings: $validationError');
       }
 
-      final focuserNotifier = _ref.read(focuserStateProvider.notifier);
-      final operationsNotifier = _ref.read(activeOperationsProvider.notifier);
+      final focuserNotifier = _ports.focuserSink;
+      final operationsNotifier = _ports.operations;
       final overlayNotifier = _ref.read(autofocusOverlayProvider.notifier);
 
       focuserNotifier.setMoving(true);
@@ -140,7 +140,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         wasGuiding = disableGuidingDuringAf && guiderState.isGuiding;
         if (wasGuiding) {
           try {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.info(
               'Pausing guiding for autofocus run',
               source: 'DeviceService',
@@ -148,7 +148,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
             await stopGuiding();
             guidingWasPaused = true;
           } catch (e) {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.error(
               'Cannot run autofocus because guiding could not be paused: $e',
               source: 'DeviceService',
@@ -216,8 +216,8 @@ extension _DeviceServiceAutofocusControls on DeviceService {
           throw const AutofocusCancelledException();
         }
 
-        final currentFocuser = _ref.read(focuserStateProvider);
-        final currentCamera = _ref.read(cameraStateProvider);
+        final currentFocuser = _ports.focuser;
+        final currentCamera = _ports.camera;
         if (currentFocuser.connectionState != DeviceConnectionState.connected ||
             currentFocuser.deviceId != focuserDeviceId ||
             currentCamera.connectionState != DeviceConnectionState.connected ||
@@ -353,14 +353,14 @@ extension _DeviceServiceAutofocusControls on DeviceService {
 
         if (guidingWasPaused) {
           try {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.info(
               'Resuming guiding after autofocus run',
               source: 'DeviceService',
             );
             await _ref.read(phd2ControllerProvider).startGuiding();
           } catch (e) {
-            final loggingService = _ref.read(loggingServiceProvider);
+            final loggingService = _ports.logger;
             loggingService.warning(
               'Failed to resume guiding after autofocus: $e',
               source: 'DeviceService',
@@ -473,7 +473,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     if (backendTemperature != null) {
       return backendTemperature;
     }
-    return _ref.read(focuserStateProvider).temperature;
+    return _ports.focuser.temperature;
   }
 
   /// Consult the persisted predictive-AF model before a real sweep. This is
@@ -485,7 +485,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     required String method,
   }) async {
     final temperature = _resolvePredictiveAfTemperature(null);
-    final filterName = _ref.read(filterWheelStateProvider).currentFilterName;
+    final filterName = _ports.filterWheel.currentFilterName;
     final profileId = _activeProfile?.id;
 
     // Without a filter name or a temperature, the model is not keyed/usable.
@@ -507,7 +507,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         filterName: filterName,
         temperatureCelsius: temperature,
       );
-      final logger = _ref.read(loggingServiceProvider);
+      final logger = _ports.logger;
       logger.info(
         'Predictive-AF pre-sweep decision for "$filterName" '
         '($method, ${temperature.toStringAsFixed(2)}C): '
@@ -531,12 +531,10 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       );
     } catch (e) {
       // Advisory-only: a model read failure must not block the real sweep.
-      _ref
-          .read(loggingServiceProvider)
-          .warning(
-            'Predictive-AF consultation failed (continuing with real sweep): $e',
-            source: 'DeviceService',
-          );
+      _ports.logger.warning(
+        'Predictive-AF consultation failed (continuing with real sweep): $e',
+        source: 'DeviceService',
+      );
       return _PredictiveAfContext(
         profileId: profileId,
         filterName: filterName,
@@ -559,7 +557,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       return;
     }
     final temperature = _resolvePredictiveAfTemperature(result.temperature);
-    final logger = _ref.read(loggingServiceProvider);
+    final logger = _ports.logger;
 
     if (context.filterName == null) {
       logger.info(

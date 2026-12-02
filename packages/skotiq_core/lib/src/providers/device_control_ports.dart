@@ -188,6 +188,10 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
   GuiderStateSink get guiderSink => _ref.read(guiderStateProvider.notifier);
 
   @override
+  DeviceConnectionNotifier connection(DeviceType type) =>
+      readDeviceConnectionNotifier(_ref.container, type);
+
+  @override
   bool isCurrentBackend(SkotiqBackend backend) =>
       _ref.backendScopeOver(backend).isCurrent;
 }

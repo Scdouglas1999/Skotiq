@@ -14,7 +14,8 @@ import '../../models/equipment/equipment_models.dart';
 import '../device_heartbeat_health_provider.dart';
 import 'camera_state_provider.dart';
 import 'cover_calibrator_state_provider.dart';
-import 'device_connection_notifier.dart';
+import '../../services/device_service/device_ports.dart'
+    show DeviceConnectionNotifier;
 import 'device_slot_readings.dart';
 import 'dome_state_provider.dart';
 import 'filter_wheel_state_provider.dart';

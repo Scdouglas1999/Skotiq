@@ -28,8 +28,7 @@ extension _DeviceServiceEventHandling on DeviceService {
         }
       }
     } on Object catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'getConnectedDevices lookup failed for $deviceId: $e',
           source: 'DeviceService',
@@ -82,8 +81,7 @@ extension _DeviceServiceEventHandling on DeviceService {
         }
       }
     } on Object catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'discovery name lookup failed for $deviceId: $e',
           source: 'DeviceService',
@@ -178,14 +176,14 @@ extension _DeviceServiceEventHandling on DeviceService {
       // Mount Slew Events
       case bridge.EquipmentEvent_MountSlewStarted(:final deviceId):
         if (!_isSlotMount(deviceId)) break;
-        _ref.read(mountStateProvider.notifier).setSlewing(true);
+        _ports.mountSink.setSlewing(true);
         break;
 
       // Sent once the mount has arrived. It carries the commanded target, not
       // a reading, so the position stays whatever the mount last reported.
       case bridge.EquipmentEvent_MountSlewCompleted(:final deviceId):
         if (!_isSlotMount(deviceId)) break;
-        _ref.read(mountStateProvider.notifier).setSlewing(false);
+        _ports.mountSink.setSlewing(false);
         _tell(
           NotificationCategory.mountMoved,
           title: 'Mount',
@@ -203,25 +201,25 @@ extension _DeviceServiceEventHandling on DeviceService {
       // Mount Tracking Events
       case bridge.EquipmentEvent_MountTrackingStarted(:final deviceId):
         if (!_isSlotMount(deviceId)) break;
-        _ref.read(mountStateProvider.notifier).setTracking(true);
+        _ports.mountSink.setTracking(true);
         break;
 
       case bridge.EquipmentEvent_MountTrackingStopped(:final deviceId):
         if (!_isSlotMount(deviceId)) break;
-        _ref.read(mountStateProvider.notifier).setTracking(false);
+        _ports.mountSink.setTracking(false);
         break;
 
       // Mount Park Events
       case bridge.EquipmentEvent_MountParkStarted(:final deviceId):
         if (!_isSlotMount(deviceId)) break;
-        _ref.read(mountStateProvider.notifier).setSlewing(true);
+        _ports.mountSink.setSlewing(true);
         break;
 
       case bridge.EquipmentEvent_MountParkCompleted(:final deviceId):
         if (!_isSlotMount(deviceId)) break;
-        _ref.read(mountStateProvider.notifier).setSlewing(false);
-        _ref.read(mountStateProvider.notifier).setParked(true);
-        _ref.read(mountStateProvider.notifier).setTracking(false);
+        _ports.mountSink.setSlewing(false);
+        _ports.mountSink.setParked(true);
+        _ports.mountSink.setTracking(false);
         _tell(
           NotificationCategory.mountMoved,
           title: 'Mount',
@@ -232,7 +230,7 @@ extension _DeviceServiceEventHandling on DeviceService {
 
       case bridge.EquipmentEvent_MountUnparked(:final deviceId):
         if (!_isSlotMount(deviceId)) break;
-        _ref.read(mountStateProvider.notifier).setParked(false);
+        _ports.mountSink.setParked(false);
         _tell(
           NotificationCategory.mountMoved,
           title: 'Mount',
@@ -321,7 +319,7 @@ extension _DeviceServiceEventHandling on DeviceService {
 
   /// Whether a mount event is about the mount in the app's slot.
   bool _isSlotMount(String deviceId) =>
-      readDeviceSlot(_ref.container, DeviceType.mount).deviceId == deviceId;
+      _ports.slot(DeviceType.mount).deviceId == deviceId;
 
   /// Whether a `deviceType`/`deviceId` event is about the profile's guide
   /// camera, which has no slot of its own and must not take the camera's.
@@ -333,10 +331,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     if (_slotExpectation('camera')?.deviceId == deviceId) return false;
     final guide = _slotExpectation('guide camera')?.deviceId;
     if (guide == deviceId) return true;
-    return isProfileGuideCamera(
-      _ref.read(activeEquipmentProfileProvider),
-      deviceId,
-    );
+    return isProfileGuideCamera(_ports.activeProfile, deviceId);
   }
 
   /// Handle device connection event from the native EventBus.
@@ -357,8 +352,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     if (meaning == ConnectedMeaning.stale) {
       // The connect this event belongs to has failed and the device is being
       // let go of; the slot keeps showing why.
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.info(
           'Ignoring Connected for $deviceType ($deviceId): its connect '
           'failed and the device is being released',
@@ -368,11 +362,11 @@ extension _DeviceServiceEventHandling on DeviceService {
       return;
     }
     if (type != null) {
-      readDeviceConnectionNotifier(_ref.container, type)
+      _ports.connection(type)
         ..setConnecting(deviceId, resolvedName)
         ..setConnected();
       // A new connection starts with no stale readings.
-      _ref.read(deviceReadHealthProvider.notifier).clear(type);
+      _ports.readHealth.clear(type);
       if (meaning == ConnectedMeaning.late) {
         unawaited(_finishLateConnect(type, deviceId, resolvedName));
       }
@@ -404,10 +398,7 @@ extension _DeviceServiceEventHandling on DeviceService {
         friendlyNameFromDeviceId(deviceId);
     final type = deviceTypeFromWireName(deviceType);
     if (type != null) {
-      readDeviceConnectionNotifier(
-        _ref.container,
-        type,
-      ).setConnecting(deviceId, resolvedName);
+      _ports.connection(type).setConnecting(deviceId, resolvedName);
     }
   }
 
@@ -432,12 +423,10 @@ extension _DeviceServiceEventHandling on DeviceService {
     if (tracked == null || tracked.isEmpty) {
       // A slot that holds no device but shows why a connect failed keeps
       // saying so; only a new connect or the user clears it.
-      return readDeviceSlot(_ref.container, type).connectionState !=
-          DeviceConnectionState.error;
+      return _ports.slot(type).connectionState != DeviceConnectionState.error;
     }
     if (tracked == eventDeviceId) return true;
-    logSafely(
-      _ref,
+    _ports.log(
       (logger) => logger.warning(
         'Ignoring stale ${type.name} Disconnected for $eventDeviceId; '
         'currently-tracked ${type.name} is $tracked',
@@ -458,8 +447,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     // The app let go of a device whose connect did not come up. The connect
     // already left the slot showing why; nothing was lost.
     if (_attempts.onDisconnected(deviceId)) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.info(
           'Released $deviceType ($deviceId) after a connect that did not '
           'come up',
@@ -469,8 +457,7 @@ extension _DeviceServiceEventHandling on DeviceService {
       return;
     }
 
-    logSafely(
-      _ref,
+    _ports.log(
       (logger) => logger.warning(
         'Device disconnected: $deviceType ($deviceId) at '
         '${DateTime.now().toIso8601String()}',
@@ -499,8 +486,7 @@ extension _DeviceServiceEventHandling on DeviceService {
       if (trackedCameraId != null && trackedCameraId == deviceId) {
         _temperaturePoller.stop();
       } else if (trackedCameraId != null) {
-        logSafely(
-          _ref,
+        _ports.log(
           (logger) => logger.warning(
             'Ignoring stale camera Disconnected for $deviceId; '
             'currently-tracked camera is $trackedCameraId',
@@ -528,7 +514,7 @@ extension _DeviceServiceEventHandling on DeviceService {
         default:
           break;
       }
-      readDeviceConnectionNotifier(_ref.container, type).setDisconnected();
+      _ports.connection(type).setDisconnected();
     }
     _reconnectCoordinator.onDeviceLost(type, deviceId);
   }
@@ -556,8 +542,7 @@ extension _DeviceServiceEventHandling on DeviceService {
         ? message
         : 'Driver reported an error (no message provided)';
 
-    logSafely(
-      _ref,
+    _ports.log(
       (logger) => logger.error(
         'Driver error: type=$deviceType id=$deviceId :: $fullMessage',
         source: 'DeviceService',
@@ -576,8 +561,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     // and that did not succeed; say that rather than only the driver's words.
     var toldMessage = fullMessage;
     if (type == null) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'Error event for unknown device type "$deviceType"; '
           'no state notifier updated. Message: $fullMessage',
@@ -588,20 +572,16 @@ extension _DeviceServiceEventHandling on DeviceService {
       // A warning-level Error is a notice about a device that still works
       // (a setting not restored, a connect-check note): it leaves the slot as
       // it is.
-      final before = readDeviceSlot(_ref.container, type);
+      final before = _ports.slot(type);
       if (before.connectionState == DeviceConnectionState.connecting &&
           before.deviceId == deviceId) {
         final verb = before.lastError == null ? 'connect' : 'reconnect';
         toldMessage = 'The ${type.noun} did not $verb: $fullMessage';
       }
-      readDeviceConnectionNotifier(
-        _ref.container,
-        type,
-      ).setError(Exception(fullMessage));
+      _ports.connection(type).setError(Exception(fullMessage));
     }
 
-    logSafely(
-      _ref,
+    _ports.log(
       (logger) => logger.log(
         switch (severity) {
           EventSeverity.info => LogLevel.info,

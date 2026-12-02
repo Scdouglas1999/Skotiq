@@ -3,44 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../services/device_service.dart';
 import '../../models/backend/backend_types.dart';
+import '../../services/device_service/device_ports.dart'
+    show DeviceConnectionNotifier;
 import '../device_service_providers.dart';
-
-/// The connection surface of a device slot, as the device table
-/// (`equipment/device_slots.dart`) hands it out.
-///
-/// An interface separate from [DeviceSlotNotifier] because widget suites
-/// replace a slot's notifier with a fake that `implements` it.
-abstract interface class DeviceConnectionNotifier {
-  DeviceConnectionState get connectionState;
-  String? get deviceId;
-
-  Future<void> disconnect();
-  void clearError();
-  void setAutoReconnect(bool enabled);
-
-  void setConnecting(String deviceId, [String? deviceName]);
-  void setConnected();
-  void setDisconnected();
-  void setError(Object error);
-
-  /// A connect attempt on this slot failed with [error]. The slot holds no
-  /// device afterwards but shows the failure, naming the device that failed
-  /// so it can be tried again.
-  void connectFailed(Object error);
-
-  /// Show the imaging host's state of this slot, on a linked client.
-  ///
-  /// [readings] is the slot's `SlotReadings.decode` bound to the host's
-  /// values, applied in the same state change as the connection half so a
-  /// card rebuilds once per update.
-  void mirrorHost({
-    required DeviceConnectionState connectionState,
-    required String? deviceId,
-    required String? deviceName,
-    required DeviceError? lastError,
-    Object? Function(Object? current)? readings,
-  });
-}
 
 /// The connection half of every device notifier: disconnect, and the
 /// connecting / connected / disconnected / error transitions that

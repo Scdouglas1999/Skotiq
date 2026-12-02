@@ -2,7 +2,7 @@ part of '../../device_service.dart';
 
 extension _DeviceServiceImagingChainConnections on DeviceService {
   Future<void> _bringUpCamera(String deviceId, String deviceName) async {
-    final notifier = _ref.read(cameraStateProvider.notifier);
+    final notifier = _ports.cameraSink;
     notifier.setConnected();
 
     // Gain, offset and read mode are not written here: each frame sets them
@@ -11,7 +11,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
     // Apply active profile's cooling target temperature if available
     // and auto-start cooling if coolOnConnect is enabled
     try {
-      final activeProfile = _ref.read(activeEquipmentProfileProvider);
+      final activeProfile = _ports.activeProfile;
       if (activeProfile?.defaultCoolingTemp != null) {
         notifier.setTargetTemp(activeProfile!.defaultCoolingTemp!);
 
@@ -25,8 +25,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
         }
       }
     } catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning(
           'Cool-on-connect failed (profile lookup or cooling command): $e',
           source: 'DeviceService',
@@ -79,7 +78,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       );
     }
 
-    final cameraState = _ref.read(cameraStateProvider);
+    final cameraState = _ports.camera;
     if (cameraState.connectionState != DeviceConnectionState.connected) {
       throw const ConnectionException(
         message: 'Camera not connected',
@@ -142,20 +141,18 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
   /// The setpoint range the connected camera's cooler reports, or null when
   /// it reports none or cannot be asked.
   Future<({double min, double max})?> _coolerSetpointRange() async {
-    final deviceId = _ref.read(cameraStateProvider).deviceId;
+    final deviceId = _ports.camera.deviceId;
     if (deviceId == null || deviceId.isEmpty) return null;
     try {
       return coolerSetpointRange(
         await _backend.getCameraCapabilities(deviceId),
       );
     } catch (e) {
-      _ref
-          .read(loggingServiceProvider)
-          .warning(
-            'Could not read the cooler range of $deviceId; the setpoint is '
-            'sent as entered: $e',
-            source: 'DeviceService',
-          );
+      _ports.logger.warning(
+        'Could not read the cooler range of $deviceId; the setpoint is '
+        'sent as entered: $e',
+        source: 'DeviceService',
+      );
       return null;
     }
   }
@@ -179,7 +176,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       orElse: () => CameraWarmupOutcome.started,
     );
     if (outcome == CameraWarmupOutcome.started) {
-      _ref.read(cameraStateProvider.notifier).setWarming(true);
+      _ports.cameraSink.setWarming(true);
       _followHostWarmUp(host);
     }
     return outcome;
@@ -200,17 +197,15 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
     if (!restorePriorSetting) return;
     _hostWarmUpWatch?.cancel();
     _hostWarmUpWatch = null;
-    _ref.read(cameraStateProvider.notifier).setWarming(false);
+    _ports.cameraSink.setWarming(false);
     unawaited(
       host.cameraCancelHostWarmUp(restorePriorSetting: true).catchError((
         Object e,
       ) {
-        _ref
-            .read(loggingServiceProvider)
-            .error(
-              'Could not cancel the warm-up on the imaging host: $e',
-              source: 'DeviceService',
-            );
+        _ports.logger.error(
+          'Could not cancel the warm-up on the imaging host: $e',
+          source: 'DeviceService',
+        );
       }),
     );
   }
@@ -228,13 +223,13 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       if (_disposed || warming) return;
       _hostWarmUpWatch?.cancel();
       _hostWarmUpWatch = null;
-      _ref.read(cameraStateProvider.notifier).setWarming(false);
+      _ports.cameraSink.setWarming(false);
     });
   }
 
   Future<void> _coolerOffForDisconnect(String deviceId) async {
-    final notifier = _ref.read(cameraStateProvider.notifier);
-    final state = _ref.read(cameraStateProvider);
+    final notifier = _ports.cameraSink;
+    final state = _ports.camera;
     // Best-effort cooler shutdown: ASCOM/INDI driver-side coolers keep
     // running after the client disconnects, so an intentional
     // disconnect with the cooler at setpoint would silently keep
@@ -244,16 +239,14 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       try {
         await _backend.cameraSetCooling(deviceId: deviceId, enabled: false);
         notifier.setCooling(false);
-        logSafely(
-          _ref,
+        _ports.log(
           (l) => l.info(
             'Cooler disabled as part of camera disconnect',
             source: 'DeviceService',
           ),
         );
       } catch (e) {
-        logSafely(
-          _ref,
+        _ports.log(
           (l) => l.warning(
             'Could not disable cooler during disconnect: $e',
             source: 'DeviceService',
@@ -264,7 +257,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
   }
 
   Future<void> _bringUpMount(String deviceId, String deviceName) async {
-    final notifier = _ref.read(mountStateProvider.notifier);
+    final notifier = _ports.mountSink;
     notifier.setConnected();
 
     try {
@@ -280,8 +273,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       notifier.setSlewing(status.slewing);
     } catch (e) {
       // If status query fails, log but don't fail the connection
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning(
           'Failed to get initial mount status for ($deviceId): $e',
           source: 'DeviceService',
@@ -305,7 +297,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
   /// answers must not hold the connection open.
   Future<void> _reconcileMountSite(String deviceId, String deviceName) async {
     try {
-      final settings = _ref.read(appSettingsProvider).valueOrNull;
+      final settings = _ports.appSettings;
       if (settings == null) return;
 
       final mode = settings.mountSiteSyncMode;
@@ -326,8 +318,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
         await _ref
             .read(appSettingsProvider.notifier)
             .updateLocation(elevation: elevation);
-        logSafely(
-          _ref,
+        _ports.log(
           (l) => l.info(
             'The site elevation was not set; using the '
             '${elevation.toStringAsFixed(0)} m that $deviceName reports',
@@ -355,8 +346,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
               .raise(comparison);
       }
     } catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning(
           'Mount site/time reconciliation skipped for ($deviceId): $e',
           source: 'DeviceService',
@@ -372,8 +362,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
     if (!comparison.canApply(direction)) {
       // The operator asked for a direction this mount cannot do. Say so once
       // rather than silently doing nothing every single connect.
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning(
           'Mount ${comparison.deviceId} cannot sync '
           '${direction.name}: ${comparison.unavailableReason(direction)}',
@@ -387,16 +376,14 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
         .read(mountSiteReconcilerProvider)
         .apply(comparison, direction);
     if (failures.isEmpty) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.info(
           'Mount ${comparison.deviceId} site/time synced ${direction.name}',
           source: 'DeviceService',
         ),
       );
     } else {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning(
           'Mount ${comparison.deviceId} site/time sync '
           '${direction.name} partially failed: ${failures.join('; ')}',
@@ -407,7 +394,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
   }
 
   Future<void> _bringUpFocuser(String deviceId) async {
-    final notifier = _ref.read(focuserStateProvider.notifier);
+    final notifier = _ports.focuserSink;
     // Get actual focuser status from the backend (now typed FocuserStatus).
     // Some drivers (notably INDI) stream device properties asynchronously
     // AFTER the connection is established, so an immediate status read can
@@ -447,8 +434,8 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
   }
 
   Future<void> _bringUpFilterWheel(String deviceId, String deviceName) async {
-    final notifier = _ref.read(filterWheelStateProvider.notifier);
-    final logger = _ref.read(loggingServiceProvider);
+    final notifier = _ports.filterWheelSink;
+    final logger = _ports.logger;
     // Give the filter wheel firmware time to synchronize the actual
     // encoder position after the USB/COM connection is established.
     // Some SDKs (ZWO EFW, ASCOM wrappers) report position 0 or -1

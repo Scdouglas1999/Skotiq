@@ -20,7 +20,6 @@ import '../models/sequence/sequence_models.dart';
 import '../providers/session_provider.dart';
 import '../providers/settings_provider.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingsState;
-import '../providers/operation_progress_provider.dart';
 import '../models/app_screen.dart';
 import '../providers/app_version_provider.dart';
 import '../providers/autofocus_progress_provider.dart';
@@ -62,7 +61,6 @@ import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
 import '../models/rig_activity.dart';
 import '../models/backend/backend_types.dart';
-import '../providers/logging_service_provider.dart';
 import '../utils/logging_service.dart' show LogLevel;
 import '../providers/predictive_af_service_providers.dart';
 import '../providers/profile_service_provider.dart';
@@ -150,7 +148,7 @@ class DeviceService {
   /// [_slotExpectations] for [label], while the active profile is still the
   /// one they were resolved for.
   ({String deviceId, String model})? _slotExpectation(String label) {
-    final profileId = _ref.read(activeEquipmentProfileProvider)?.id;
+    final profileId = _ports.activeProfile?.id;
     if (profileId == null || profileId != _slotExpectationsProfileId) {
       return null;
     }
@@ -329,8 +327,7 @@ class DeviceService {
   }
 
   /// Active equipment profile from [equipmentProfilesProvider] (host API or local DB).
-  EquipmentProfileModel? get _activeProfile =>
-      _ref.read(activeEquipmentProfileProvider);
+  EquipmentProfileModel? get _activeProfile => _ports.activeProfile;
 
   void _initEventListening() {
     _eventSubscription?.cancel();
@@ -343,8 +340,7 @@ class DeviceService {
         }
       },
       onError: (Object error, StackTrace stackTrace) {
-        logSafely(
-          _ref,
+        _ports.log(
           (logger) => logger.error(
             'DeviceService equipment event stream error: $error',
             source: 'DeviceService',
