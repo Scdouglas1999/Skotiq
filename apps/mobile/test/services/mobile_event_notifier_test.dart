@@ -6,7 +6,13 @@ import 'package:skotiq_core/backend.dart' show wireEventFromTyped;
 import 'package:skotiq_core/bridge_events.dart' as sk;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart'
-    show NotificationPresentation, PushNotificationConfig;
+    show
+        NotificationMessage,
+        NotificationPresentation,
+        PushNotification,
+        PushNotificationConfig,
+        PushNotificationService,
+        SystemPushTransport;
 import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_mobile/services/mobile_event_notifier.dart';
 import 'package:skotiq_mobile/services/notification_service.dart';
@@ -766,6 +772,32 @@ void main() {
         notifier.recordPushReceived(weatherUnsafeAt(1000).identity);
         await emit(weatherUnsafeAt(2000));
         expect(notifications.calls, hasLength(1));
+      },
+    );
+
+    test(
+      'a host notice push read as the socket reads it covers the alert',
+      () async {
+        final push = PushNotificationService();
+        addTearDown(push.dispose);
+        final sent = <PushNotification>[];
+        final sub = push.notifications.listen(sent.add);
+        addTearDown(sub.cancel);
+        await SystemPushTransport(push).send(
+          NotificationMessage(
+            category: NotificationCategory.weatherUnsafe,
+            title: 'Weather unsafe',
+            body: 'Rain',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        final data = jsonDecode(jsonEncode(sent.single.toJson())) as Map;
+        notifier.recordPushReceived(
+          data['sourceEvent'] as String?,
+          eventType: data['eventType'] as String?,
+        );
+        await emit(weatherUnsafeAt(1000));
+        expect(notifications.calls, isEmpty);
       },
     );
 
