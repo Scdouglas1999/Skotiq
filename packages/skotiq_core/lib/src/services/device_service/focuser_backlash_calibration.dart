@@ -103,7 +103,7 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
   /// operator gets the dialog's wording instead of a failed run.
   FocuserBacklashCalibrationSettings
   _admissibleFocuserBacklashCalibrationSettings() {
-    final settings = _ref.read(focuserBacklashCalibrationSettingsProvider);
+    final settings = _ports.focuserBacklashCalibrationSettings;
     final problems = settings.problems;
     if (problems.isNotEmpty) {
       throw StateError(problems.join(' '));

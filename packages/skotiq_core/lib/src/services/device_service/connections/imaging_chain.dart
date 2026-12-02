@@ -101,7 +101,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       targetTemp: targetTemp,
     );
     if (enabled && targetTemp != null) {
-      _ref.read(cameraCoolingGoalProvider.notifier).state = targetTemp;
+      _ports.cameraCoolingGoal = targetTemp;
     }
   }
 
@@ -303,21 +303,17 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       final mode = settings.mountSiteSyncMode;
       if (mode == 'never') return;
 
-      final comparison = await _ref
-          .read(mountSiteReconcilerProvider)
-          .compare(
-            deviceId: deviceId,
-            deviceName: deviceName,
-            computerLatitudeDeg: settings.latitude,
-            computerLongitudeDeg: settings.longitude,
-            computerElevationM: settings.elevation,
-          );
+      final comparison = await _ports.mountSiteReconciler.compare(
+        deviceId: deviceId,
+        deviceName: deviceName,
+        computerLatitudeDeg: settings.latitude,
+        computerLongitudeDeg: settings.longitude,
+        computerElevationM: settings.elevation,
+      );
 
       final elevation = comparison.elevationToAdopt;
       if (elevation != null) {
-        await _ref
-            .read(appSettingsProvider.notifier)
-            .updateLocation(elevation: elevation);
+        await _ports.appSettingsWriter.updateLocation(elevation: elevation);
         _ports.log(
           (l) => l.info(
             'The site elevation was not set; using the '
@@ -341,9 +337,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
             MountSiteSyncDirection.mountToComputer,
           );
         default:
-          _ref
-              .read(pendingMountSiteReconciliationProvider.notifier)
-              .raise(comparison);
+          _ports.pendingSiteReconciliation.raise(comparison);
       }
     } catch (e) {
       _ports.log(
@@ -372,9 +366,10 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       return;
     }
 
-    final failures = await _ref
-        .read(mountSiteReconcilerProvider)
-        .apply(comparison, direction);
+    final failures = await _ports.mountSiteReconciler.apply(
+      comparison,
+      direction,
+    );
     if (failures.isEmpty) {
       _ports.log(
         (l) => l.info(

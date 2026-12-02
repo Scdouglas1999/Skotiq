@@ -46,7 +46,7 @@
         "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, cameraStateProvider, mountStateProvider, runHeldByActionProvider, sequenceExecutionStateProvider. Remains: Other services import it (device_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/device_service.dart": {
-        "count": 16,
+        "count": 11,
         "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, appVersionProvider, focuserBacklashCalibrationSettingsProvider, focuserBacklashOfferSessionProvider, loggingServiceProvider, phd2ControllerProvider (guiding resumes after autofocus through the one guiding start), settingsDaoProvider. Remains: Other services import it (device_commands.dart, device_service_lifecycle.dart, profile_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/frame_identity.dart": {

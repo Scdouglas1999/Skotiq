@@ -103,20 +103,18 @@ extension _DeviceServiceConnections on DeviceService {
     }
     if (_disposed) return;
     // The last sweep's record of this device failing is no longer true.
-    final progress = _ref.read(deviceConnectionProgressProvider);
+    final progress = _ports.connectProgress;
     final recorded = progress.byDeviceType[noun];
     if (recorded != null &&
         recorded.deviceId == deviceId &&
         recorded.status == DeviceConnectProgressStatus.failed) {
-      _ref
-          .read(deviceConnectionProgressProvider.notifier)
-          .record(
-            DeviceConnectProgress(
-              deviceType: noun,
-              deviceId: deviceId,
-              status: DeviceConnectProgressStatus.connected,
-            ),
-          );
+      _ports.connectProgressSink.record(
+        DeviceConnectProgress(
+          deviceType: noun,
+          deviceId: deviceId,
+          status: DeviceConnectProgressStatus.connected,
+        ),
+      );
     }
     _tell(
       NotificationCategory.deviceAnsweredLate,
@@ -211,9 +209,7 @@ extension _DeviceServiceConnections on DeviceService {
         await _coolerOffForDisconnect(deviceId);
       case DeviceType.mount:
         // A card asking about this mount must not outlive it.
-        _ref
-            .read(pendingMountSiteReconciliationProvider.notifier)
-            .clearFor(deviceId);
+        _ports.pendingSiteReconciliation.clearFor(deviceId);
       default:
         break;
     }

@@ -13,7 +13,7 @@ extension _DeviceServiceGuiderRotatorConnections on DeviceService {
     await _releaseDisplacedDevice(DeviceType.guider, kPhd2CanonicalId);
     notifier.setConnecting(kPhd2CanonicalId, kPhd2DisplayName);
     try {
-      final settings = await _ref.read(appSettingsProvider.future);
+      final settings = await _ports.appSettingsLoaded;
       final requestedHost = host ?? settings.phd2Host;
       final requestedPort = port ?? settings.phd2Port;
       final connectHost = resolvePhd2ConnectHost(requestedHost);
@@ -38,7 +38,7 @@ extension _DeviceServiceGuiderRotatorConnections on DeviceService {
   }
 
   Future<void> _ensurePhd2Running() async {
-    final settings = await _ref.read(appSettingsProvider.future);
+    final settings = await _ports.appSettingsLoaded;
     await _launchLocalPhd2(settings, settings.phd2Host, settings.phd2Port);
   }
 

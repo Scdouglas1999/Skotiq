@@ -72,7 +72,7 @@ extension _DeviceServiceEventHandling on DeviceService {
   /// results — no scan is triggered.
   String? _discoveryNameFromId(String deviceId) {
     try {
-      final raw = _ref.read(unifiedDiscoveryProvider).rawDevices;
+      final raw = _ports.discoveredDevices;
       for (final device in raw) {
         if (device.id == deviceId &&
             device.name.isNotEmpty &&
@@ -142,11 +142,11 @@ extension _DeviceServiceEventHandling on DeviceService {
         break;
 
       case bridge.EquipmentEvent_CameraSettingsChanged():
-        applyCameraSettings(_ref.container, data);
+        _ports.applyCameraSettings(data);
         break;
 
       case bridge.EquipmentEvent_CameraRetainedCapturesChanged():
-        _ref.read(retainedCapturesRevisionProvider.notifier).state++;
+        _ports.noteRetainedCapturesChanged();
         break;
 
       // AutofocusProgress and FocuserBacklashCalibrationProgress arrive as
@@ -154,7 +154,7 @@ extension _DeviceServiceEventHandling on DeviceService {
       case bridge.EquipmentEvent_PropertyChanged():
         // Gain, offset, binning, slot names and the other settings the native
         // DeviceManager publishes whoever changed them.
-        applyDevicePropertyChange(_ref.container, data);
+        _ports.applyDevicePropertyChange(data);
         break;
 
       // The camera's own temperature reading, published natively from the
@@ -170,7 +170,7 @@ extension _DeviceServiceEventHandling on DeviceService {
           bridge.EquipmentEvent_CameraCoolingReached() ||
           bridge.EquipmentEvent_CameraWarmingStarted() ||
           bridge.EquipmentEvent_CameraWarmingCompleted():
-        applyDeviceStateEvent(_ref.container, equipment);
+        _ports.applyDeviceStateEvent(equipment);
         break;
 
       // Mount Slew Events
@@ -241,13 +241,13 @@ extension _DeviceServiceEventHandling on DeviceService {
 
       // Focuser Events
       case bridge.EquipmentEvent_FocuserMoveStarted():
-        if (applyDeviceStateEvent(_ref.container, equipment)) {
+        if (_ports.applyDeviceStateEvent(equipment)) {
           focuser.watchMoveSettle();
         }
         break;
 
       case bridge.EquipmentEvent_FocuserMoveCompleted():
-        if (applyDeviceStateEvent(_ref.container, equipment)) {
+        if (_ports.applyDeviceStateEvent(equipment)) {
           focuser.stopMoveSettleWatch();
         }
         break;
@@ -626,6 +626,6 @@ extension _DeviceServiceEventHandling on DeviceService {
   }
 
   void _handleSequencerEvent(SkotiqEvent event) {
-    applySequencerEventToSequenceProviders(_ref.read, event);
+    _ports.applySequencerEvent(event);
   }
 }

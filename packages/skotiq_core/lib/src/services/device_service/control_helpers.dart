@@ -80,7 +80,7 @@ extension _DeviceServiceControlHelpers on DeviceService {
         return;
       }
 
-      final notifier = _ref.read(equipmentProfilesProvider.notifier);
+      final notifier = _ports.equipmentProfiles;
       final updated = activeProfile.copyWith(
         defaultGain: newGain ?? activeProfile.defaultGain,
         defaultOffset: newOffset ?? activeProfile.defaultOffset,

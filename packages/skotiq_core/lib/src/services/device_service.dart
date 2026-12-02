@@ -6,17 +6,12 @@ import '../providers/equipment_provider.dart';
 import '../errors/bridge_error_message.dart' show skotiqErrorOfReport;
 import '../errors/error_text.dart';
 import 'device_service/connect_attempts.dart';
-import '../providers/equipment/device_property_events.dart';
 import '../providers/profiles_provider.dart';
 import '../models/equipment_profile_model.dart';
-import '../providers/database_provider.dart' show settingsDaoProvider;
-import '../providers/guiding_provider.dart' show phd2ControllerProvider;
+import '../database/daos/settings_dao.dart' show SettingsDao;
+import '../providers/guiding_provider.dart' show Phd2Controller;
 import '../providers/focuser_backlash_provider.dart'
-    show
-        focuserBacklashCalibrationSettingsProvider,
-        focuserBacklashOfferSessionProvider;
-import '../providers/sequence_provider.dart';
-import '../models/sequence/sequence_models.dart';
+    show FocuserBacklashOfferNotifier;
 import '../providers/session_provider.dart';
 import '../providers/settings_provider.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingsState;
@@ -62,11 +57,12 @@ import '../providers/mount_site_provider.dart';
 import '../models/rig_activity.dart';
 import '../models/backend/backend_types.dart';
 import '../utils/logging_service.dart' show LogLevel;
-import '../providers/predictive_af_service_providers.dart';
-import '../providers/profile_service_provider.dart';
+import 'mount_site/mount_site_reconciler.dart';
+import 'profile_service.dart';
 import '../models/notification/notification_categories.dart'
     show NotificationCategory;
 
+part 'device_service/service_ports.dart';
 part 'device_service/event_handling.dart';
 part 'device_service/control_helpers.dart';
 part 'device_service/connections/device_connections.dart';
@@ -213,7 +209,7 @@ class DeviceService {
   /// not, so the fallback is blank rather than a plausible number.
   String _appVersionForCalibrationRecord() {
     try {
-      return _ref.read(appVersionProvider).toString();
+      return _ports.appVersion.toString();
     } catch (_) {
       return '';
     }
@@ -243,7 +239,7 @@ class DeviceService {
     Set<AppScreen> quietOn = const {},
     bool runStep = false,
   }) {
-    if (runStep && _ref.read(sequenceExecutionStateProvider).canStop) return;
+    if (runStep && _ports.runCanStop) return;
     _notices?.call().routeRendered(
       category: category,
       title: title,
@@ -261,7 +257,7 @@ class DeviceService {
   DeviceService(
     this._ref,
     this._backend, {
-    required DeviceControlPorts ports,
+    required DeviceServicePorts ports,
     ConnectAttempts? attempts,
     HostDeviceControl? hostDevices,
     HostLink? hostLink,
@@ -672,7 +668,7 @@ class DeviceService {
   Future<void> stopGuiding() => _stopGuiding();
 
   final ManualCommandSender _sendManualCommand;
-  final DeviceControlPorts _ports;
+  final DeviceServicePorts _ports;
 
   /// Runs [send], a manual [command] that lasts as long as [send] does (a
   /// held jog), as every hand command here runs: refused while the run
