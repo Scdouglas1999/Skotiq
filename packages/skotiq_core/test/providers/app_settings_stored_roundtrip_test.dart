@@ -134,10 +134,6 @@ void main() {
       tempCoefficient: -7.5,
       backlashCompensation: 25,
       // Guider
-      ditherScale: 'Large',
-      settleThreshold: 1.5,
-      settleTimeout: 45,
-      settleTime: 30,
       ditherRaOnly: true,
       // Environment
       bortleClass: 8,

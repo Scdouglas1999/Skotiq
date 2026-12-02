@@ -163,6 +163,15 @@ const Map<String, String> _movedOutSinceBase = {
   'pushover_user': 'pushoverUser',
 };
 
+/// The Guiding page's old dither and settle rows (stored key to wire field),
+/// dropped by schema 79: nothing read them.
+const Map<String, String> _retiredSinceBase = {
+  'dither_scale': 'ditherScale',
+  'settle_threshold': 'settleThreshold',
+  'settle_timeout': 'settleTimeout',
+  'settle_time': 'settleTime',
+};
+
 /// Fields of the base build's settings document no setting stood behind:
 /// the document no longer carries them.
 const Set<String> _documentOnlyDroppedSinceBase = {
@@ -198,14 +207,18 @@ Map<String, dynamic> _withChangedDefaults(Map<String, dynamic> fixture) {
       if (map.containsKey(base)) map[current] = map.remove(base);
     });
     _movedOutSinceBase.values.forEach(map.remove);
+    _retiredSinceBase.values.forEach(map.remove);
     _documentOnlyDroppedSinceBase.forEach(map.remove);
   }
   for (final section in const ['fullLoad', 'partial']) {
     _movedOutSinceBase.keys.forEach((fixture[section] as Map).remove);
+    _retiredSinceBase.keys.forEach((fixture[section] as Map).remove);
   }
   fixture['storedKeys'] = [
     for (final key in fixture['storedKeys'] as List)
-      if (!_movedOutSinceBase.containsKey(key)) key,
+      if (!_movedOutSinceBase.containsKey(key) &&
+          !_retiredSinceBase.containsKey(key))
+        key,
   ];
   final defaults = fixture['defaults'] as Map;
   for (final changed in _defaultsChangedSinceBase) {
@@ -243,12 +256,14 @@ Map<String, dynamic> _withoutNewDefaults(Map<String, dynamic> changes) => {
 };
 
 /// [rows] without the settings the base build did not have, without those
-/// [_heldNatively] and without those [_movedOutSinceBase].
+/// [_heldNatively] and without those [_movedOutSinceBase] or
+/// [_retiredSinceBase].
 Map<String, String> _baseOnly(Map<String, String> rows) => {
   for (final entry in rows.entries)
     if (!_addedSinceBase.contains(entry.key) &&
         !_heldNatively.contains(entry.key) &&
-        !_movedOutSinceBase.containsKey(entry.key))
+        !_movedOutSinceBase.containsKey(entry.key) &&
+        !_retiredSinceBase.containsKey(entry.key))
       entry.key: entry.value,
 };
 
@@ -309,6 +324,14 @@ void main() {
           reason: '$key stays in the database for the carry to read',
         );
       }
+      for (final key in _retiredSinceBase.keys) {
+        expect(allRows, isNot(contains(key)));
+        expect(
+          await database.settingsDao.getSetting(key),
+          isNull,
+          reason: 'schema 79 drops $key',
+        );
+      }
       for (final key in _addedSinceBase) {
         final setting = AppSettingsCodec.settingForKey(key)!;
         expect(
@@ -343,16 +366,21 @@ void main() {
   test(
     'a fresh install is seeded with the rows the base build seeded',
     () async {
-      final expected = _installRowsWithChangedDefaults(
-        Map<String, String>.from(
-          jsonDecode(
-                File(
-                  'test/fixtures/settings/base_install_rows.json',
-                ).readAsStringSync(),
-              )
-              as Map,
-        ),
-      )..remove(_installRowDroppedSinceBase);
+      final expected =
+          _installRowsWithChangedDefaults(
+            Map<String, String>.from(
+              jsonDecode(
+                    File(
+                      'test/fixtures/settings/base_install_rows.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map,
+            ),
+          )..removeWhere(
+            (key, _) =>
+                key == _installRowDroppedSinceBase ||
+                _retiredSinceBase.containsKey(key),
+          );
       final database = SkotiqDatabase.forTesting(NativeDatabase.memory());
       addTearDown(database.close);
       final all = await database.settingsDao.getAllSettings();
@@ -469,7 +497,8 @@ void main() {
         (jsonDecode(jsonEncode(document)) as Map<String, dynamic>)..removeWhere(
           (key, _) =>
               _wireAddedSinceBase.contains(key) ||
-              _movedOutSinceBase.containsValue(key),
+              _movedOutSinceBase.containsValue(key) ||
+              _retiredSinceBase.containsValue(key),
         );
     expect(
       plain(AppSettingsCodec.toWire(const AppSettingsState())),

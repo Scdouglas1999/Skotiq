@@ -1335,8 +1335,15 @@ const Map<String, String> _installRowsAddedSinceBase = {
 
 /// Rows the base build seeded that a new database no longer has: the dark
 /// library's old auto-calibrate switch, carried into
-/// `calibration.auto_calibrate` and removed by schema 76.
-const Set<String> _installRowsDroppedSinceBase = {'dark_library.auto_subtract'};
+/// `calibration.auto_calibrate` and removed by schema 76, and the Guiding
+/// page's old dither and settle rows, dropped by schema 79.
+const Set<String> _installRowsDroppedSinceBase = {
+  'dark_library.auto_subtract',
+  'dither_scale',
+  'settle_threshold',
+  'settle_timeout',
+  'settle_time',
+};
 
 /// A value the base build read that no longer exists.
 class _Removed {

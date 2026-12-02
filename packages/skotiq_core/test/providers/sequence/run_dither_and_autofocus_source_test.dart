@@ -38,13 +38,7 @@ class _FixedSettingsNotifier extends AppSettingsNotifier {
 
 /// What the Guiding page held before the fold, set apart from every
 /// sequencer row so a reading of the wrong store shows.
-const _guidingPage = AppSettingsState(
-  ditherScale: 'Large',
-  ditherRaOnly: false,
-  settleThreshold: 2.5,
-  settleTime: 11,
-  settleTimeout: 61,
-);
+const _guidingPage = AppSettingsState(ditherRaOnly: false);
 
 void main() {
   late SkotiqDatabase db;

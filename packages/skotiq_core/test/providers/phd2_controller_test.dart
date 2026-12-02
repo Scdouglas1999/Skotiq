@@ -548,13 +548,7 @@ void main() {
             'sequencer_dither_settle_time': '20.0',
             'sequencer_dither_settle_timeout': '90.0',
           },
-          settings: const AppSettingsState(
-            settleThreshold: 2.5,
-            settleTime: 11,
-            settleTimeout: 61,
-            ditherScale: 'Large',
-            ditherRaOnly: false,
-          ),
+          settings: const AppSettingsState(ditherRaOnly: false),
         );
         addTearDown(container.dispose);
         _markConnected(container);

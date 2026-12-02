@@ -21,6 +21,12 @@ const Set<String> retiredSettingKeys = {
   // The switch for the science pipeline's second frame grader: a frame's
   // verdict is the run's grader's alone.
   'science.grading.auto_enabled',
+  // The Guiding page's old dither and settle rows: every dither, start of
+  // guiding and run reads the sequencer's dither rows (GuideSettle).
+  'dither_scale',
+  'settle_threshold',
+  'settle_timeout',
+  'settle_time',
 };
 
 /// Keys a schema step carries into the setting that replaced them and then
