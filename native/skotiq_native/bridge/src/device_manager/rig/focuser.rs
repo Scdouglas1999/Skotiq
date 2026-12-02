@@ -1,7 +1,8 @@
 //! The focuser behind its handle, once per protocol.
 //!
-//! A move is the driver's own move command under [`with_device_timeout`];
-//! whoever needs the focuser at rest polls
+//! A move is the driver's own move command under [`with_device_timeout`]
+//! (the simulated focuser answers a move at once); whoever needs the focuser
+//! at rest polls
 //! `is_moving` afterwards. `halt` is one command, so it waits only for the
 //! driver call in flight. The ASCOM focuser, over Alpaca or COM, is
 //! [`super::ascom::AscomFocuser`].
@@ -52,15 +53,19 @@ fn move_failed(protocol: &str, device: &str, position: i32, error: &DeviceOpErro
 
 type Driver = dyn FocuserDriver + Send + Sync;
 
-/// A focuser behind a [`FocuserDriver`]: a vendor SDK focuser or an INDI
-/// focuser.
+/// A focuser behind a [`FocuserDriver`]: a vendor SDK focuser, an INDI
+/// focuser or the simulated one.
 pub(crate) struct DriverFocuser {
     device_id: String,
     driver: Slot<Driver>,
-    /// "Native" or "INDI", in messages.
+    /// "Native", "INDI" or "Simulator", in messages.
     protocol: &'static str,
-    /// The protocol inside a sentence: "native", "INDI".
+    /// The protocol inside a sentence: "native", "INDI", "simulated".
     in_sentence: &'static str,
+    /// Whether a move runs under the move timeout and a failed one is told as
+    /// this focuser's failed move. The simulated focuser answers a move at
+    /// once, in its own words.
+    confirms_moves: bool,
 }
 
 impl DriverFocuser {
@@ -72,6 +77,7 @@ impl DriverFocuser {
             driver: Slot::held(driver),
             protocol: "Native",
             in_sentence: "native",
+            confirms_moves: true,
         }
     }
 
@@ -88,6 +94,24 @@ impl DriverFocuser {
             }),
             protocol: "INDI",
             in_sentence: "INDI",
+            confirms_moves: true,
+        }
+    }
+
+    /// The simulated focuser: its state is the simulator's, so a driver
+    /// value is made for every call.
+    pub(crate) fn simulator(device_id: &str) -> Self {
+        let id = device_id.to_string();
+        Self {
+            device_id: device_id.to_string(),
+            driver: Slot::per_call(move || {
+                Box::new(crate::simulator::driver::focuser::SimFocuserDriver::new(
+                    &id,
+                )) as Box<Driver>
+            }),
+            protocol: "Simulator",
+            in_sentence: "simulated",
+            confirms_moves: false,
         }
     }
 
@@ -137,6 +161,9 @@ impl Focuser for DriverFocuser {
     async fn move_to(&self, position: i32) -> Result<(), DeviceOpError> {
         let device_id = &self.device_id;
         let mut focuser = self.driver.write().await.ok_or_else(|| self.gone())?;
+        if !self.confirms_moves {
+            return focuser.move_to(position).await.map_err(DeviceOpError::from);
+        }
         with_device_timeout(
             async { focuser.move_to(position).await.map_err(DeviceOpError::from) },
             focuser_move_timeout(position, None, 1),
@@ -155,6 +182,12 @@ impl Focuser for DriverFocuser {
 
     async fn move_by(&self, steps: i32) -> Result<(), DeviceOpError> {
         let mut focuser = self.driver.write().await.ok_or_else(|| self.gone())?;
+        if !self.confirms_moves {
+            return focuser
+                .move_relative(steps)
+                .await
+                .map_err(DeviceOpError::from);
+        }
         with_device_timeout(
             async {
                 focuser

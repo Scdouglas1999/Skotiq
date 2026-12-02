@@ -2,8 +2,8 @@
 
 mod accessories;
 pub(crate) mod camera;
-mod filter_wheel;
-mod focuser;
+pub(crate) mod filter_wheel;
+pub(crate) mod focuser;
 pub(crate) mod mount;
 #[cfg(test)]
 mod trace_tests;
@@ -12,14 +12,14 @@ use crate::device::{DeviceInfo, DeviceKind};
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::DeviceHandle;
 use crate::device_manager::rig::camera::driver::DriverCamera;
+use crate::device_manager::rig::filter_wheel::DriverFilterWheel;
+use crate::device_manager::rig::focuser::DriverFocuser;
 use crate::device_manager::rig::mount::driver::DriverMount;
 use crate::simulator::camera::get_sim_camera_for;
 use crate::simulator::cover_calibrator::get_sim_cover_calibrator;
 use crate::simulator::driver::accessories::{
     SimCoverCalibrator, SimDome, SimRotator, SimSafetyMonitor, SimSwitch, SimWeather,
 };
-use crate::simulator::driver::filter_wheel::SimFilterWheel;
-use crate::simulator::driver::focuser::SimFocuser;
 use crate::simulator::environment::{get_sim_dome, get_sim_safety_monitor, get_sim_weather};
 use crate::simulator::filter_wheel::get_sim_filterwheel;
 use crate::simulator::focuser::get_sim_focuser;
@@ -43,8 +43,12 @@ pub(crate) fn handle(info: &DeviceInfo) -> Option<DeviceHandle> {
     Some(match info.device_type {
         DeviceKind::Camera => DeviceHandle::Camera(Arc::new(DriverCamera::simulator(&device_id))),
         DeviceKind::Mount => DeviceHandle::Mount(Arc::new(DriverMount::simulator(&device_id))),
-        DeviceKind::Focuser => DeviceHandle::Focuser(Arc::new(SimFocuser {})),
-        DeviceKind::FilterWheel => DeviceHandle::FilterWheel(Arc::new(SimFilterWheel {})),
+        DeviceKind::Focuser => {
+            DeviceHandle::Focuser(Arc::new(DriverFocuser::simulator(&device_id)))
+        }
+        DeviceKind::FilterWheel => {
+            DeviceHandle::FilterWheel(Arc::new(DriverFilterWheel::simulator(&device_id)))
+        }
         DeviceKind::Dome => DeviceHandle::Dome(Arc::new(SimDome { device_id })),
         DeviceKind::Rotator => DeviceHandle::Rotator(Arc::new(SimRotator {})),
         DeviceKind::Switch => DeviceHandle::Switch(Arc::new(SimSwitch)),

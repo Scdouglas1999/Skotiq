@@ -42,15 +42,19 @@ pub(crate) trait FilterWheel: RigDriver {
 
 type Driver = dyn FilterWheelDriver + Send + Sync;
 
-/// A filter wheel behind a [`FilterWheelDriver`]: a vendor SDK wheel or an
-/// INDI wheel.
+/// A filter wheel behind a [`FilterWheelDriver`]: a vendor SDK wheel, an
+/// INDI wheel or the simulated one.
 pub(crate) struct DriverFilterWheel {
     device_id: String,
     driver: Slot<Driver>,
-    /// "Native" or "INDI", in messages.
+    /// "Native", "INDI" or "Simulator", in messages.
     protocol: &'static str,
-    /// The protocol inside a sentence: "native", "INDI".
+    /// The protocol inside a sentence: "native", "INDI", "simulated".
     in_sentence: &'static str,
+    /// Whether a move returns once the wheel reads back the slot, and a
+    /// failed move or name read is told as this wheel's failure. The
+    /// simulated wheel answers at once, in its own words.
+    confirms_moves: bool,
     /// What is said when the driver cannot store filter names.
     no_names: Option<&'static str>,
     /// The names this host keeps for a vendor wheel that stores none,
@@ -68,6 +72,7 @@ impl DriverFilterWheel {
             driver: Slot::held(driver),
             protocol: "Native",
             in_sentence: "native",
+            confirms_moves: true,
             no_names: None,
             labels: Some(Default::default()),
         }
@@ -89,7 +94,26 @@ impl DriverFilterWheel {
             }),
             protocol: "INDI",
             in_sentence: "INDI",
+            confirms_moves: true,
             no_names: Some("INDI filter name setting is unavailable in this manager path"),
+            labels: None,
+        }
+    }
+
+    /// The simulated wheel: its state is the simulator's, so a driver value
+    /// is made for every call, and it stores the names it is given.
+    pub(crate) fn simulator(device_id: &str) -> Self {
+        let id = device_id.to_string();
+        Self {
+            device_id: device_id.to_string(),
+            driver: Slot::per_call(move || {
+                Box::new(crate::simulator::driver::filter_wheel::SimFilterWheelDriver::new(&id))
+                    as Box<Driver>
+            }),
+            protocol: "Simulator",
+            in_sentence: "simulated",
+            confirms_moves: false,
+            no_names: None,
             labels: None,
         }
     }
@@ -155,22 +179,30 @@ impl RigDriver for DriverFilterWheel {
 impl FilterWheel for DriverFilterWheel {
     async fn move_to_slot(&self, slot: i32) -> Result<(), DeviceOpError> {
         let device_id = &self.device_id;
-        self.driver
+        let mut wheel = self
+            .driver
             .write()
             .await
-            .ok_or_else(|| self.not_connected())?
-            .move_to_position(slot)
-            .await
-            .map_err(|e| {
-                DeviceOpError::caused_by(
-                    Some(device_id.clone()),
-                    format!(
-                        "Failed to move {} filter wheel {} to slot {}: {}",
-                        self.in_sentence, device_id, slot, e
-                    ),
-                    e,
-                )
-            })?;
+            .ok_or_else(|| self.not_connected())?;
+        if !self.confirms_moves {
+            return wheel
+                .move_to_position(slot)
+                .await
+                .map_err(DeviceOpError::from);
+        }
+        wheel.move_to_position(slot).await.map_err(|e| {
+            DeviceOpError::caused_by(
+                Some(device_id.clone()),
+                format!(
+                    "Failed to move {} filter wheel {} to slot {}: {}",
+                    self.in_sentence, device_id, slot, e
+                ),
+                e,
+            )
+        })?;
+        // The read-back below reaches the driver again; a held driver is
+        // released first.
+        drop(wheel);
 
         // Several vendor SDKs acknowledge the command before the motor
         // starts, and a ZWO EFW can return SDK success for a command that
@@ -227,6 +259,9 @@ impl FilterWheel for DriverFilterWheel {
             .await
             .ok_or_else(|| self.not_connected())?;
         let names = wheel.get_filter_names().await.map_err(|e| {
+            if !self.confirms_moves {
+                return DeviceOpError::from(e);
+            }
             DeviceOpError::caused_by(
                 Some(self.device_id.clone()),
                 format!(
