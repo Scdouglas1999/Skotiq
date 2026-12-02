@@ -265,11 +265,10 @@ class PlanetariumHandlers implements RouteSource {
   /// Sync mount to RA/Dec coordinates.
   Future<Response> handleSyncTo(Request request) async {
     _logInfo('[API] POST /api/planetarium/sync-to');
-    final payload = await readJsonObject(request);
-    // Range-check RA (hours [0,24]) / Dec (degrees [-90,90]) — a sync with an
-    // impossible coordinate would corrupt the mount's pointing model.
-    final ra = requireDouble(payload, 'ra', min: 0, max: 24);
-    final dec = requireDouble(payload, 'dec', min: -90, max: 90);
+    final SkySyncRequest(:ra, :dec) = await readBody(
+      request,
+      SkySyncRequest.fromBody,
+    );
 
     final backend = container.read(deviceBackendProvider);
 
@@ -597,9 +596,10 @@ class PlanetariumHandlers implements RouteSource {
   /// POST /api/observing-lists — create a list; returns its id.
   Future<Response> handleCreateObservingList(Request request) async {
     _logInfo('[API] POST /api/observing-lists');
-    final payload = await readJsonObject(request);
-    final name = requireString(payload, 'name');
-    final description = optionalString(payload, 'description');
+    final ObservingListCreateRequest(:name, :description) = await readBody(
+      request,
+      ObservingListCreateRequest.fromBody,
+    );
     final id = await _observingListsDao.createList(
       name: name,
       description: description,
@@ -643,8 +643,10 @@ class PlanetariumHandlers implements RouteSource {
   /// POST /api/observing-lists/duplicate — duplicate a list + items; new id.
   Future<Response> handleDuplicateObservingList(Request request) async {
     _logInfo('[API] POST /api/observing-lists/duplicate');
-    final payload = await readJsonObject(request);
-    final sourceId = requireInt(payload, 'sourceId', min: 1);
+    final ObservingListDuplicateRequest(:sourceId) = await readBody(
+      request,
+      ObservingListDuplicateRequest.fromBody,
+    );
     // The DAO throws StateError('Observing list N not found'), which surfaced
     // as a 500 — "you asked for a list that isn't there" is a client error.
     if (await _observingListsDao.getListById(sourceId) == null) {
@@ -661,24 +663,18 @@ class PlanetariumHandlers implements RouteSource {
   /// POST /api/observing-lists/items — add an item to a list; returns its id.
   Future<Response> handleAddObservingListItem(Request request) async {
     _logInfo('[API] POST /api/observing-lists/items');
-    final payload = await readJsonObject(request);
+    final body = await readBody(request, ObservingListItemRequest.fromBody);
     try {
       final id = await _observingListsDao.addItem(
-        listId: requireInt(payload, 'listId', min: 1),
-        objectName: requireString(payload, 'objectName'),
-        catalogId: optionalString(payload, 'catalogId'),
-        objectType: optionalString(payload, 'objectType'),
-        // Bounded like every other coordinate entry point: these are PERSISTED
-        // and later drive altitude/visibility planning, so an out-of-range
-        // value silently yields wrong plans long after the bad write.
-        ra: requireDouble(payload, 'ra', min: 0, max: 24),
-        dec: requireDouble(payload, 'dec', min: -90, max: 90),
-        // Also persisted, so bounded to physical ranges: magnitude -30..40,
-        // angular size non-negative. target_handlers.dart bounds sizeArcmin
-        // the same way.
-        magnitude: optionalDouble(payload, 'magnitude', min: -30, max: 40),
-        sizeArcmin: optionalDouble(payload, 'sizeArcmin', min: 0),
-        notes: optionalString(payload, 'notes'),
+        listId: body.listId,
+        objectName: body.objectName,
+        catalogId: body.catalogId,
+        objectType: body.objectType,
+        ra: body.ra,
+        dec: body.dec,
+        magnitude: body.magnitude,
+        sizeArcmin: body.sizeArcmin,
+        notes: body.notes,
       );
       return jsonOk({'id': id});
     } on StateError catch (e) {
@@ -699,11 +695,14 @@ class PlanetariumHandlers implements RouteSource {
   /// POST /api/observing-lists/items/update-notes — edit an item's notes.
   Future<Response> handleUpdateObservingListItemNotes(Request request) async {
     _logInfo('[API] POST /api/observing-lists/items/update-notes');
-    final payload = await readJsonObject(request);
-    final itemId = requireInt(payload, 'itemId', min: 1);
+    final body = await readBody(
+      request,
+      ObservingListItemNotesRequest.fromBody,
+    );
+    final itemId = body.itemId;
     final written = await _observingListsDao.updateItemNotes(
       itemId,
-      optionalString(payload, 'notes'),
+      body.notes,
     );
     // A no-row update is a 404, so a client cannot believe a save that did not
     // happen.

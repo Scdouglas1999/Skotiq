@@ -496,6 +496,60 @@ void main() {
     );
   });
 
+  test('framing and planetarium bodies', () {
+    expectRoundTrip(
+      const RotateToRequest(angle: 1.5).toJson(),
+      RotateToRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FramingTargetRequest(ra: 1.5, dec: 1.5, name: 'x').toJson(),
+      FramingTargetRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SaveFramingRequest(
+        ra: 1.5,
+        dec: 1.5,
+        positionAngle: 1.5,
+        name: 'x',
+        targetId: 3,
+      ).toJson(),
+      SaveFramingRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListCreateRequest(name: 'x', description: 'x').toJson(),
+      ObservingListCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListDuplicateRequest(sourceId: 3).toJson(),
+      ObservingListDuplicateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListItemRequest(
+        listId: 3,
+        objectName: 'x',
+        catalogId: 'x',
+        objectType: 'x',
+        ra: 1.5,
+        dec: 1.5,
+        magnitude: 1.5,
+        sizeArcmin: 1.5,
+        notes: 'x',
+      ).toJson(),
+      ObservingListItemRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListItemNotesRequest(itemId: 3, notes: 'x').toJson(),
+      ObservingListItemNotesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

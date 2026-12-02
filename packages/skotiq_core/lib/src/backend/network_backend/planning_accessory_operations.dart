@@ -8,7 +8,10 @@ mixin _NetworkBackendPlanningAccessoryOperations on NetworkBackendTransport {
   });
 
   Future<void> syncMountToCoordinates(double ra, double dec) async {
-    await _post(FramingApi.syncMount, body: {'ra': ra, 'dec': dec});
+    await _post(
+      FramingApi.syncMount,
+      body: SkySyncRequest(ra: ra, dec: dec).toJson(),
+    );
   }
 
   Future<Map<String, dynamic>> getCurrentPosition() async {

@@ -12,7 +12,7 @@ class HostPointing extends _HostDomain {
   }) async {
     await _post(
       FramingApi.setTarget,
-      body: {'ra': ra, 'dec': dec, 'name': name},
+      body: FramingTargetRequest(ra: ra, dec: dec, name: name).toJson(),
     );
   }
 

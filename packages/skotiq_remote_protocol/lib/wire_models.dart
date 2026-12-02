@@ -17,6 +17,7 @@ export 'src/rest/records.dart';
 export 'src/rest/request_body.dart';
 export 'src/rest/science.dart';
 export 'src/rest/sequencer.dart';
+export 'src/rest/sky.dart';
 export 'src/rest/stacking_frames.dart';
 export 'src/rest/stacking_share.dart';
 export 'src/rest/transients.dart';
