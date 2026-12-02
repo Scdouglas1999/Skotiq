@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/bridge_events.dart' show InstructionProgressDetail;
-import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -36,8 +35,8 @@ import 'target_queue_panel.dart';
 import 'tree_insert.dart';
 import 'visual_timeline.dart';
 import 'node_appearance.dart';
-import '../../../utils/snackbar_helper.dart';
 import 'node_status_color.dart';
+import 'save_selection_template_dialog.dart';
 
 part 'sequence_tree/auto_collapse.dart';
 part 'sequence_tree/sticky_ancestors.dart';

@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/sequencer/widgets/sequence_tree.dart';
+import 'package:skotiq_app/screens/sequencer/widgets/save_selection_template_dialog.dart';
+import 'package:skotiq_app/screens/sequencer/widgets/template_details_fields.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/snippet_palette.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -37,11 +38,10 @@ void main() {
       Consumer(
         builder: (context, ref, _) => SkotiqButton(
           label: 'Open',
-          onPressed: () => showSaveAsSnippetDialog(
+          onPressed: () => showSaveSelectionAsTemplateDialog(
             context,
             ref,
             seeded.exposure,
-            SkotiqColors.of(context),
           ),
         ),
       ),
@@ -53,6 +53,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expectSelectHasOneFrame(tester, find.byType(SkotiqDropdown));
+    expectTheOneDialog(tester, name: 'Lum');
   });
 
   testWidgets('the snippet palette dialog: the category is one field',
@@ -85,5 +86,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expectSelectHasOneFrame(tester, find.byType(SkotiqDropdown));
+    expectTheOneDialog(tester, name: 'Lum');
   });
+}
+
+/// Both entry points open the one dialog: the same fields, the category's
+/// palette name, an icon choice, and the step's name to start from.
+void expectTheOneDialog(WidgetTester tester, {required String name}) {
+  expect(find.text('Save as Template'), findsOneWidget);
+  expect(find.byType(TemplateDetailsFields), findsOneWidget);
+  expect(find.text('Icon'), findsOneWidget);
+  expect(find.bySemanticsLabel('puzzle icon'), findsOneWidget);
+  expect(find.text(snippetCategoryLabel(SnippetCategory.custom)), findsWidgets);
+  final field = tester.widget<TextField>(
+    find.descendant(
+      of: find.byKey(const ValueKey('template-name')),
+      matching: find.byType(TextField),
+    ),
+  );
+  expect(field.controller?.text, name);
 }
