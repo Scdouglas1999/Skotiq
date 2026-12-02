@@ -11,7 +11,7 @@ int settingsMatchRank(SettingsSectionDef section, String query) {
   if (label == query) return 0;
   if (label.contains(query)) return 1;
   var best = 4;
-  for (final term in kSettingsSearchTerms[section.key] ?? const <String>[]) {
+  for (final term in settingsSearchTerms(section.key)) {
     final lower = term.toLowerCase();
     if (lower == query) return 2;
     if (lower.startsWith(query) && best > 3) best = 3;
@@ -82,7 +82,7 @@ List<String> matchingSettingsRows(
 }) {
   final matches = <String>[];
   final sectionLabel = section.label.toLowerCase();
-  for (final term in kSettingsSearchTerms[section.key] ?? const <String>[]) {
+  for (final term in settingsSearchTerms(section.key)) {
     if (!isRowShapedSettingsTerm(term)) continue;
     final lower = term.toLowerCase();
     // A page whose own heading repeats the section name ("Notifications"

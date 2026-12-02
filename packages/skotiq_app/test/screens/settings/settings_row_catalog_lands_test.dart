@@ -3,8 +3,9 @@
 // marks it, or marks the row that stands in for it while it is not on the page
 // (the row that shows it once changed, opens the dialog it is in, or says where
 // it lives instead). Each section is opened on this machine, as a linked client
-// and in the states its own rows need; a text must land on this machine and on
-// a linked client.
+// and in the states its own rows need; a text must land wherever the search
+// offers it: on this machine, on a linked client, and on a phone for the
+// sections opened there.
 //
 // Texts that are not offered as row results (a page's own title, long
 // descriptions, a page's loading and failure states) only need their section
@@ -26,6 +27,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
 import 'package:skotiq_astro/skotiq_astro.dart' show CatalogManager;
+
+import 'package:skotiq_app/screens/settings/settings_search_terms.dart';
 
 import '../../harness/harness.dart';
 
@@ -200,9 +203,11 @@ class _ConnectedWheel extends FilterWheelStateNotifier {
 
 const _thisMachine = 'this machine';
 const _linkedClient = 'linked client';
+const _phone = 'phone';
 
 /// A state a section is opened in. [modes] are the places a search is made
-/// from ([_thisMachine], [_linkedClient]) whose row results it may land.
+/// from ([_thisMachine], [_linkedClient], [_phone]) whose row results it may
+/// land.
 typedef _State = ({
   String name,
   List<Override> overrides,
@@ -213,7 +218,7 @@ typedef _State = ({
 /// The states each section is opened in: this machine and a linked client for
 /// every section, plus the states of this machine that show a section's other
 /// rows (a filter wheel, a profile to edit, no plate solver) and a phone, whose
-/// demo rig rows are there linked or not.
+/// search offers the demo rig rows.
 List<_State> _statesFor(String key) => [
       (
         name: _thisMachine,
@@ -271,7 +276,7 @@ List<_State> _statesFor(String key) => [
               name: 'on a phone',
               overrides: const [],
               device: DeviceTraits.phone,
-              modes: const {_thisMachine, _linkedClient},
+              modes: const {_phone},
             ),
           ],
         _ => const <_State>[],
@@ -326,6 +331,9 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
       .label
       .toLowerCase();
 
+  final offered = {
+    for (final term in settingsSearchTerms(key)) term.toLowerCase(),
+  };
   final targets = <String>{};
   for (final row in kSettingsRowCatalog[key]!) {
     if (!row.searchable) continue;
@@ -337,6 +345,7 @@ Future<({Set<String> targets, Set<String> landed})> _landIn(
       final term = shown.replaceAll(RegExp(r'\s+'), ' ').trim();
       if (!isRowShapedSettingsTerm(term)) continue;
       if (term.toLowerCase() == label) continue;
+      if (!offered.contains(term.toLowerCase())) continue;
       targets.add(term);
     }
   }
@@ -387,8 +396,9 @@ void main() {
     if (await scratch.exists()) await scratch.delete(recursive: true);
   });
 
-  final targets = <String, Set<String>>{};
-  // Section key, then mode, then the texts that landed.
+  // Section key, then mode, then the row results the search offers there and
+  // the texts that landed.
+  final targets = <String, Map<String, Set<String>>>{};
   final landed = <String, Map<String, Set<String>>>{};
 
   for (final key in kSettingsRowCatalog.keys) {
@@ -408,8 +418,8 @@ void main() {
           addTearDown(() => DeviceTraits.debugOverride = null);
         }
         final result = await _landIn(tester, key, state.overrides);
-        (targets[key] ??= {}).addAll(result.targets);
         for (final mode in state.modes) {
+          ((targets[key] ??= {})[mode] ??= {}).addAll(result.targets);
           ((landed[key] ??= {})[mode] ??= {}).addAll(result.landed);
         }
       });
@@ -417,12 +427,16 @@ void main() {
   }
 
   for (final key in kSettingsRowCatalog.keys) {
-    for (final mode in const [_thisMachine, _linkedClient]) {
+    for (final mode in {
+      _thisMachine,
+      _linkedClient,
+      for (final state in _statesFor(key)) ...state.modes,
+    }) {
       test(
           'every row result of "$key" opens its page and marks its row, '
           'searched on $mode', () {
         expect(
-          targets[key]!.difference(landed[key]![mode] ?? const {}),
+          targets[key]![mode]!.difference(landed[key]![mode] ?? const {}),
           isEmpty,
           reason: 'these row results of "$key" do not land on $mode',
         );

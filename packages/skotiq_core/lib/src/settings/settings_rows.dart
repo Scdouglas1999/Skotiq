@@ -23,20 +23,25 @@ final class SettingsRowText {
     this.subtitle,
     this.titleIsKey = false,
     this.subtitleIsKey = false,
+    this.phoneOnly = false,
   }) : searchable = true;
 
   /// [title] and [subtitle] are translation keys.
-  const SettingsRowText.translated(this.title, {this.subtitle})
-    : titleIsKey = true,
-      subtitleIsKey = subtitle != null,
-      searchable = true;
+  const SettingsRowText.translated(
+    this.title, {
+    this.subtitle,
+    this.phoneOnly = false,
+  }) : titleIsKey = true,
+       subtitleIsKey = subtitle != null,
+       searchable = true;
 
   /// A page's own state rather than a setting: loading, a failure to read, an
   /// empty list. The page shows it; the search does not offer it.
   const SettingsRowText.status(this.title, {this.subtitle})
     : titleIsKey = false,
       subtitleIsKey = false,
-      searchable = false;
+      searchable = false,
+      phoneOnly = false;
 
   /// The text in English, or its translation key when [titleIsKey].
   final String title;
@@ -50,6 +55,9 @@ final class SettingsRowText {
 
   /// Whether the Settings search offers this text.
   final bool searchable;
+
+  /// Shown only in the phone app, so only the phone's search offers it.
+  final bool phoneOnly;
 }
 
 /// A named entry of one section's catalog enum.
@@ -65,6 +73,8 @@ mixin SettingsRowEntry {
   bool get subtitleIsKey => text.subtitleIsKey;
 
   bool get searchable => text.searchable;
+
+  bool get phoneOnly => text.phoneOnly;
 }
 
 /// Settings section key -> the texts its page shows, in page order.

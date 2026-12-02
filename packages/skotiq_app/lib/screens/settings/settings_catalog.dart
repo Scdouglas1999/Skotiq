@@ -4,7 +4,7 @@ import '../../localization/skotiq_localizations.dart';
 import 'catalog_settings_screen.dart';
 import 'delivery_settings.dart';
 import '../equipment/widgets/profiles_manager.dart';
-import 'settings_search_index.g.dart';
+import 'settings_search_terms.dart';
 import '../../router/settings_sections.dart';
 import 'integrations_settings.dart';
 import 'backup_screen.dart';
@@ -56,8 +56,8 @@ class SettingsSectionDef {
   /// 'Drivers', 'capture folder' for a row titled 'Image output').
   ///
   /// The rendered row titles are not listed here; they come from
-  /// [kSettingsSearchTerms], which is generated from the settings row catalog
-  /// the pages render.
+  /// [settingsSearchTerms], which reads the index generated from the settings
+  /// row catalog the pages render.
   /// Kept small and deliberate: a synonym that is too generous makes the
   /// search match everything.
   final List<String> keywords;
@@ -89,7 +89,7 @@ class SettingsSectionDef {
     for (final keyword in keywords) {
       if (keyword.toLowerCase().contains(query)) return true;
     }
-    for (final term in kSettingsSearchTerms[key] ?? const <String>[]) {
+    for (final term in settingsSearchTerms(key)) {
       if (term.toLowerCase().contains(query)) return true;
     }
     return false;
