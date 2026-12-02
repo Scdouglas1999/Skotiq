@@ -217,6 +217,7 @@ class MobileSequenceHooks {
               );
               _eventNotifier?.recordPushReceived(
                 data['sourceEvent'] as String?,
+                eventType: data['eventType'] as String?,
               );
               // record the WS-delivered frame id so the LAN UDP copy
               // (which carries the same id) is suppressed. The desktop side
@@ -305,7 +306,7 @@ class MobileSequenceHooks {
           _ => 'normal',
         };
         final sourceEvent = frame.data['sourceEvent'] as String?;
-        _eventNotifier?.recordPushReceived(sourceEvent);
+        _eventNotifier?.recordPushReceived(sourceEvent, eventType: eventType);
         _notificationService.notifyPush(<String, dynamic>{
           'title': frame.title,
           'body': frame.body,

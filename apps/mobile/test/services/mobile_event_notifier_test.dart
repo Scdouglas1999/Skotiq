@@ -769,8 +769,23 @@ void main() {
       },
     );
 
-    test('a push that names no event skips nothing', () async {
-      notifier.recordPushReceived(null);
+    test(
+      'a push that names no event covers its category for a moment',
+      () async {
+        notifier.recordPushReceived(
+          null,
+          eventType: NotificationCategory.weatherUnsafe.storageKey,
+        );
+        await emit(weatherUnsafeAt(1000));
+        expect(notifications.calls, isEmpty);
+      },
+    );
+
+    test('a push about another category skips nothing', () async {
+      notifier.recordPushReceived(
+        null,
+        eventType: NotificationCategory.sequenceCompleted.storageKey,
+      );
       await emit(weatherUnsafeAt(1000));
       expect(notifications.calls, hasLength(1));
     });

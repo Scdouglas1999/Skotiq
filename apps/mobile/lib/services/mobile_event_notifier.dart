@@ -55,6 +55,11 @@ class MobileEventNotifier {
   /// the same notification id and replaces it with the host's wording.
   final Map<String, DateTime> _told = <String, DateTime>{};
 
+  /// The last host push per category storage key among pushes that name no
+  /// event (a notice the host raised from its own state, not from one event):
+  /// a direct alert of that category inside [_pushDedupeWindow] is skipped.
+  final Map<String, DateTime> _lastEventlessPush = <String, DateTime>{};
+
   final ConnectingDevices _connecting = ConnectingDevices();
   final GuideStarEpisodes _guideStar = GuideStarEpisodes();
 
@@ -62,6 +67,7 @@ class MobileEventNotifier {
 
   /// How long an event stays remembered as told.
   static const Duration _toldMemory = Duration(minutes: 10);
+  static const Duration _pushDedupeWindow = Duration(seconds: 10);
 
   void start() {
     _subscription?.cancel();
@@ -91,9 +97,19 @@ class MobileEventNotifier {
   }
 
   /// Called by the push listener for every host push: the event the push
-  /// names ([sourceEvent]) is told.
-  void recordPushReceived(String? sourceEvent) {
-    if (sourceEvent != null) _markTold(sourceEvent);
+  /// names ([sourceEvent]) is told. A push that names none is remembered by
+  /// its [eventType], the category storage key the host fills in.
+  void recordPushReceived(String? sourceEvent, {String? eventType}) {
+    if (sourceEvent != null) {
+      _markTold(sourceEvent);
+    } else if (eventType != null && eventType.isNotEmpty) {
+      _lastEventlessPush[eventType] = DateTime.now();
+    }
+  }
+
+  bool _eventlessPushCovers(String key) {
+    final last = _lastEventlessPush[key];
+    return last != null && DateTime.now().difference(last) < _pushDedupeWindow;
   }
 
   /// Remembers [identity] as told; false when it already was.
@@ -230,6 +246,7 @@ class MobileEventNotifier {
     if (send == null || !_allows(category)) return;
     final key = category.storageKey;
     if (_firedRecently(key, window)) return;
+    if (_eventlessPushCovers(key)) return;
     if (!_markTold(event.identity)) return;
     await send();
     _markFired(key);
