@@ -131,9 +131,10 @@ void main() {
       overrides: [databaseProvider.overrideWithValue(database)],
     );
     addTearDown(lastLaunch.dispose);
-    lastLaunch
-        .read(currentSequenceProvider.notifier)
-        .createSequence(name: 'M34 tonight');
+    // An edit the last launch never saved; an untouched new plan has none.
+    lastLaunch.read(currentSequenceProvider.notifier)
+      ..createSequence(name: 'M34 tonight')
+      ..addNode(ExposureNode(durationSecs: 20, count: 40));
     await lastLaunch
         .read(settingsDaoProvider)
         .setSetting(kOpenPlanKey, openPlanJson(lastLaunch.read)!);
