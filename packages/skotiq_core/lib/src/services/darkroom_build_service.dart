@@ -52,6 +52,14 @@ const int darkroomSpoolMemoryBudgetMb = 1024;
 /// of the system.
 const int darkroomSpoolHeadroomBytes = 512 << 20;
 
+/// The smallest share of the reference's frame a sub must cover to be
+/// built, unless the operator sets another.
+const double darkroomMinOverlap = .95;
+
+/// The most elongated stars a sub may have to be built, unless the operator
+/// sets another.
+const double darkroomMaxEccentricity = .65;
+
 /// Weighting the build asks the native side for. Star signal over noise,
 /// squared, is the closest native measure to PixInsight's default PSF Signal
 /// Weight.
@@ -449,8 +457,8 @@ class DarkroomBuildService {
     required List<DarkroomBuildGroup> groups,
     required String referencePath,
     DarkroomProcessingOptions processing = const DarkroomProcessingOptions(),
-    double minOverlap = .95,
-    double maxEccentricity = .65,
+    double minOverlap = darkroomMinOverlap,
+    double maxEccentricity = darkroomMaxEccentricity,
     double minRetainedArea = defaultMinRetainedArea,
     List<Map<String, dynamic>> excluded = const [],
   }) {
