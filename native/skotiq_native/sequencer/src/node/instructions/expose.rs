@@ -533,10 +533,6 @@ fn compute_hfr_median(values: &[f64]) -> Option<f64> {
     Some(median)
 }
 
-/// Summary of the decision row a `Notify` exposure trigger writes; the
-/// app's notification classifier reads the TriggerFired event beside it.
-pub const EXPOSURE_TRIGGER_NOTIFY_SUMMARY: &str = "Exposure trigger fired — the run continues";
-
 /// An exposure trigger's condition in the operator's words. Its `Debug` form
 /// ("HfrAbove(3.5)") reached the run's status line.
 fn exposure_trigger_name(condition: &TriggerCondition) -> String {
@@ -586,35 +582,13 @@ fn notify_exposure_trigger(
     context: &ExecutionContext,
     goes_on: &str,
 ) {
-    let trigger_name = exposure_trigger_name(condition);
-    let measured = exposure_trigger_measurement(condition, current_hfr, latest_guiding_rms);
-    let message = format!(
-        "Exposure trigger '{trigger_name}' on node '{node_id}'{}. {goes_on}",
-        measured.map(|m| format!(": {m}")).unwrap_or_default(),
-    );
-    tracing::warn!("{}", message);
-    if let Some(event_tx) = &context.run.event_tx {
-        let _ = event_tx.send(crate::executor::ExecutorEvent::TriggerFired {
-            trigger_id: trigger_id.to_string(),
-            trigger_name: trigger_name.clone(),
-            action: crate::executor::TriggerFiredAction::Notify,
-        });
-        let _ = event_tx.send(crate::executor::ExecutorEvent::Warning {
-            message: message.clone(),
-        });
-    }
-    context.run.emit_decision(
-        crate::decision::DecisionEvent::new(
-            crate::decision::DecisionCategory::TriggerFired,
-            EXPOSURE_TRIGGER_NOTIFY_SUMMARY.to_string(),
-            serde_json::json!({
-                "trigger_id": trigger_id,
-                "trigger_name": trigger_name,
-                "action": "Notify",
-                "message": message,
-            }),
-        )
-        .with_node(node_id.to_string()),
+    crate::executor::notify_step_trigger(
+        context,
+        node_id,
+        trigger_id,
+        &exposure_trigger_name(condition),
+        exposure_trigger_measurement(condition, current_hfr, latest_guiding_rms),
+        goes_on,
     );
 }
 

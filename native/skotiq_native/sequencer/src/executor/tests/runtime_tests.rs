@@ -2819,9 +2819,10 @@ async fn a_notify_exposure_trigger_tells_once_per_episode_and_never_stops_the_ru
     assert_eq!(
         summaries,
         vec![
-            crate::node::instructions::expose::EXPOSURE_TRIGGER_NOTIFY_SUMMARY,
-            crate::node::instructions::expose::EXPOSURE_TRIGGER_NOTIFY_SUMMARY,
-        ]
+            "HFR above 3.00 px fired: notify only",
+            "HFR above 3.00 px fired: notify only",
+        ],
+        "the summary a run trigger that only tells writes"
     );
 }
 

@@ -262,7 +262,7 @@ impl FiredTriggerAction {
             return format!("Meridian flip trigger: {}", flip_trigger_point(flip));
         }
         let action = match self.trigger_action() {
-            TriggerFiredAction::Notify => "notify only".to_string(),
+            TriggerFiredAction::Notify => NOTIFY_ONLY.to_string(),
             TriggerFiredAction::Abort => "end the run".to_string(),
             TriggerFiredAction::Continue => "continue".to_string(),
             TriggerFiredAction::Pause => "pause the run".to_string(),
@@ -279,7 +279,7 @@ impl FiredTriggerAction {
             },
             other => format!("{other:?}"),
         };
-        format!("{trigger_name} fired: {action}")
+        trigger_fired_summary(trigger_name, &action)
     }
 }
 
@@ -483,10 +483,73 @@ pub(crate) fn quality_trigger_notice(
         },
         _ => "its condition holds".to_string(),
     };
-    format!(
-        "{trigger_name}: {detail}. {NOTIFY_GOES_ON} To have it stop the run instead, turn on Stop \
-         the run for quality problems in Settings > Sequencer."
+    trigger_notice(
+        trigger_name,
+        &detail,
+        &format!(
+            "{NOTIFY_GOES_ON} To have it stop the run instead, turn on Stop the run for quality \
+             problems in Settings > Sequencer."
+        ),
     )
+}
+
+/// The Warning a trigger that only tells puts in the run's feed: what fired,
+/// what it measured, and what the run does next (`goes_on`).
+pub(crate) fn trigger_notice(subject: &str, detail: &str, goes_on: &str) -> String {
+    format!("{subject}: {detail}. {goes_on}")
+}
+
+/// The decision row's summary of a fired trigger: its name and what the run
+/// does about it.
+pub(crate) fn trigger_fired_summary(trigger_name: &str, action: &str) -> String {
+    format!("{trigger_name} fired: {action}")
+}
+
+/// What a decision row says a trigger that only tells does.
+pub(crate) const NOTIFY_ONLY: &str = "notify only";
+
+/// Tell the operator that a step's own trigger (an exposure trigger, judged
+/// after each frame) fired and only tells: the TriggerFired the app raises
+/// its notification from, the Warning in the run's feed and the decision row,
+/// in the words and shape a run trigger that only tells uses. `measured` is
+/// what crossed the limit, when it was measured.
+pub(crate) fn notify_step_trigger(
+    context: &crate::node::context::ExecutionContext,
+    node_id: &str,
+    trigger_id: &str,
+    trigger_name: &str,
+    measured: Option<String>,
+    goes_on: &str,
+) {
+    let message = trigger_notice(
+        &format!("Exposure trigger '{trigger_name}' on node '{node_id}'"),
+        measured.as_deref().unwrap_or("its condition holds"),
+        goes_on,
+    );
+    tracing::warn!("{}", message);
+    if let Some(event_tx) = &context.run.event_tx {
+        let _ = event_tx.send(ExecutorEvent::TriggerFired {
+            trigger_id: trigger_id.to_string(),
+            trigger_name: trigger_name.to_string(),
+            action: TriggerFiredAction::Notify,
+        });
+        let _ = event_tx.send(ExecutorEvent::Warning {
+            message: message.clone(),
+        });
+    }
+    context.run.emit_decision(
+        crate::decision::DecisionEvent::new(
+            crate::decision::DecisionCategory::TriggerFired,
+            trigger_fired_summary(trigger_name, NOTIFY_ONLY),
+            serde_json::json!({
+                "trigger_id": trigger_id,
+                "trigger_name": trigger_name,
+                "action": "Notify",
+                "message": message,
+            }),
+        )
+        .with_node(node_id.to_string()),
+    );
 }
 
 /// What the run does after a trigger that only tells: a run trigger the
