@@ -27,13 +27,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           const SizedBox(height: SkotiqTokens.spaceLg),
         ],
 
-        if (_isDownloading && !_isDeleting) ...[
-          _buildDownloadProgress(context),
-          const SizedBox(height: 32),
-        ],
-
-        // A linked client keeps catalogs of its own for name lookups; the
-        // imaging computer keeps the ones its solving and annotation read.
         if (linked) ...[
           const MachineSectionHeader(
             SettingsMachine.imagingComputer,
@@ -47,6 +40,11 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
             note: 'The planetarium and name lookups on '
                 '${thisMachineName()} (Go to, search) use these.',
           ),
+        ],
+
+        if (_isDownloading && !_isDeleting) ...[
+          _buildDownloadProgress(context),
+          const SizedBox(height: 32),
         ],
 
         // Star catalog card
