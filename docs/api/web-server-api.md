@@ -855,7 +855,7 @@ older clients consuming `RADistanceRaw` / `DECDistanceRaw` continue to work.
 | `ExposureCompleted` | `{ "frame": int, "total": int, "duration_secs": number }` |
 | `Error` | `{ "message": string }` |
 | `TriggerFired` | `{ "trigger_id": string, "trigger_name": string, "action": string }` |
-| `InstructionProgress` | `{ "node_id": string, "instruction": string, "progress_percent": number, "detail": string, "report": object }`: one per step update; `detail` is the step's words and `report` what the step reports: its `kind` (`Exposure`, `Autofocus`, `Center`, `Generic`, ...) beside that kind's fields in snake_case. A `MeridianFlip` report carries the flip step as JSON text in `event_json` |
+| `InstructionProgress` | `{ "node_id": string, "instruction": string, "progress_percent": number, "detail": string, "report": object }`: one per step update; `detail` is the step's words and `report` what the step reports: its `kind` (`Exposure`, `Autofocus`, `Center`, `Generic`, ...) beside that kind's fields in snake_case. A `MeridianFlip` report carries the flip step in `report`, an object with its own `kind` (`Starting`, `StepStarted`, `Progress`, `Completed`, `Failed`, `Aborted`, ...) beside its fields |
 | `DitherPerformed` | `{ "node_id": string? }`: `null` when the Dither Interval trigger dithered |
 | `FrameWatchReport` | `{ "kind": "FrameAssessed"\|"HorizonObstruction", "payload_json": string }` |
 
@@ -911,7 +911,7 @@ the grading result for sequencer-captured frames.
 | `Connecting` | `{ "device_type": string, "device_id": string }` |
 | `Connected` | `{ "device_type": string, "device_id": string }` |
 | `Disconnected` | `{ "device_type": string, "device_id": string }` |
-| `Error` | `{ "device_type": string, "device_id": string, "message": string }` |
+| `Error` | `{ "device_type": string, "device_id": string, "message": string, "kind": string \| null }`: `kind` is the failure as an FFI error kind in snake_case (`connection_failed`, `disconnected`, `operation_failed`, `internal`, ...); null for a notice that is no failure |
 | `MountSlewStarted` | `{ "device_id": string, "ra": number, "dec": number }` |
 | `MountSlewCompleted` | `{ "device_id": string, "ra": number, "dec": number }` |
 | `MountTrackingStarted` / `MountTrackingStopped` | `{ "device_id": string }` |

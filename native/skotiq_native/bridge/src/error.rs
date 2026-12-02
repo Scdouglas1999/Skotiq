@@ -10,7 +10,8 @@ use std::fmt;
 /// What kind of failure an FFI call answered with. Dart switches on it (the
 /// host's HTTP status, a refusal answered its own way); it never reads the
 /// words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ErrorKind {
     /// No device has the id.
     DeviceNotFound,

@@ -332,6 +332,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EquipmentProfile dco_decode_box_autoadd_equipment_profile(dynamic raw);
 
   @protected
+  ErrorKind dco_decode_box_autoadd_error_kind(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
@@ -884,6 +887,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EquipmentProfile? dco_decode_opt_box_autoadd_equipment_profile(dynamic raw);
+
+  @protected
+  ErrorKind? dco_decode_opt_box_autoadd_error_kind(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
@@ -1482,6 +1488,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EquipmentProfile sse_decode_box_autoadd_equipment_profile(
     SseDeserializer deserializer,
   );
+
+  @protected
+  ErrorKind sse_decode_box_autoadd_error_kind(SseDeserializer deserializer);
 
   @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
@@ -2166,6 +2175,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ErrorKind? sse_decode_opt_box_autoadd_error_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
@@ -2811,6 +2825,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ptr = wire.cst_new_box_autoadd_equipment_profile();
     cst_api_fill_to_wire_equipment_profile(raw, ptr.ref);
     return ptr;
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_error_kind(ErrorKind raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return wire.cst_new_box_autoadd_error_kind(cst_encode_error_kind(raw));
   }
 
   @protected
@@ -3803,6 +3823,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     return raw == null
         ? ffi.nullptr
         : cst_encode_box_autoadd_equipment_profile(raw);
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_error_kind(ErrorKind? raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_error_kind(raw);
   }
 
   @protected
@@ -5578,10 +5604,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_device_type = cst_encode_String(apiObj.deviceType);
       var pre_device_id = cst_encode_String(apiObj.deviceId);
       var pre_message = cst_encode_String(apiObj.message);
+      var pre_kind = cst_encode_opt_box_autoadd_error_kind(apiObj.kind);
       wireObj.tag = 4;
       wireObj.kind.Error.device_type = pre_device_type;
       wireObj.kind.Error.device_id = pre_device_id;
       wireObj.kind.Error.message = pre_message;
+      wireObj.kind.Error.kind = pre_kind;
       return;
     }
     if (apiObj is EquipmentEvent_MountSlewStarted) {
@@ -8906,6 +8934,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_error_kind(
+    ErrorKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -9796,6 +9830,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_equipment_profile(
     EquipmentProfile? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_error_kind(
+    ErrorKind? self,
     SseSerializer serializer,
   );
 
@@ -18597,6 +18637,18 @@ class RustLibWire implements BaseWire {
       _cst_new_box_autoadd_equipment_profilePtr
           .asFunction<ffi.Pointer<wire_cst_equipment_profile> Function()>();
 
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_error_kind(int value) {
+    return _cst_new_box_autoadd_error_kind(value);
+  }
+
+  late final _cst_new_box_autoadd_error_kindPtr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_error_kind',
+      );
+  late final _cst_new_box_autoadd_error_kind =
+      _cst_new_box_autoadd_error_kindPtr
+          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
+
   ffi.Pointer<ffi.Float> cst_new_box_autoadd_f_32(double value) {
     return _cst_new_box_autoadd_f_32(value);
   }
@@ -21039,6 +21091,8 @@ final class wire_cst_EquipmentEvent_Error extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
+
+  external ffi.Pointer<ffi.Int32> kind;
 }
 
 final class wire_cst_EquipmentEvent_MountSlewStarted extends ffi.Struct {

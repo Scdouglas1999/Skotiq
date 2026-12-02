@@ -180,6 +180,7 @@ impl DeviceManager {
                     device_type: DeviceKind::Camera.as_str().to_string(),
                     device_id: device_id.to_string(),
                     message,
+                    kind: None,
                 },
                 EventSeverity::Warning,
             );

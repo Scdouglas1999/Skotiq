@@ -18,7 +18,7 @@ pub use camera::*;
 pub use driver::{
     default_filter_name, focuser_target_in_travel, AccessoryDriver, CameraDriver,
     CoverCalibratorDriver, CoverCalibratorState, DeviceDriver, DomeDriver, DomeState,
-    ExposureAbort, FilterWheelDriver, FocuserDriver, MountDriver, RotatorDriver,
+    ExposureAbort, FilterWheelDriver, FocuserAbilities, FocuserDriver, MountDriver, RotatorDriver,
     SafetyMonitorDriver, SwitchDriver, WeatherDriver, WeatherReadings,
 };
 pub use error::{DriverError, FailureKind};

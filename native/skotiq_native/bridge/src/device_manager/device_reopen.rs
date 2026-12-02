@@ -488,6 +488,7 @@ impl DeviceManager {
                 device_type: info.device_type.as_str().to_string(),
                 device_id: device_id.clone(),
                 message,
+                kind: Some(crate::error::ErrorKind::OperationFailed),
             },
             EventSeverity::Warning,
         );

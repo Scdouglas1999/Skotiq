@@ -130,4 +130,16 @@ void main() {
       expect(await bridgeJsonReply(() async => '{}'), '{}');
     },
   );
+
+  test('a canceled JSON entry point stays a canceled bridge error', () async {
+    const stopped = bridge.SkotiqError(
+      kind: bridge.ErrorKind.cancelled,
+      message: '{"kind":"cancelled","runId":"r1","stage":"framing"}',
+      retryable: false,
+    );
+    await expectLater(
+      bridgeJsonReply(() async => throw stopped),
+      throwsA(same(stopped)),
+    );
+  });
 }

@@ -66,10 +66,14 @@ pub enum EquipmentEvent {
         property: String,
         value: String,
     },
+    /// `kind` is what failed, as an FFI call failing the same way would
+    /// answer; `None` for a notice that is no failure.
     Error {
         device_type: String,
         device_id: String,
         message: String,
+        #[serde(default)]
+        kind: Option<crate::error::ErrorKind>,
     },
 
     // Mount events. Every device event names its device, so a second mount,

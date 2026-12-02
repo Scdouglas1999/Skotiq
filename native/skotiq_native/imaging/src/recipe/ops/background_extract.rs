@@ -22,8 +22,7 @@
 //!    away the genuinely brighter end of a steep ramp and pull the surface with
 //!    it.
 //! 4. The survivors feed the crate's iterative residual-clipped least-squares
-//!    polynomial fit ([`iterative_residual_fit`]), the same surface solver the
-//!    post-session background extractor uses.
+//!    polynomial fit ([`iterative_residual_fit`]).
 //!
 //! # Why a polynomial and not an RBF
 //!
