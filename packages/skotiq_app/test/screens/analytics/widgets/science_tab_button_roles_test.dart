@@ -114,7 +114,8 @@ void main() {
   setUpAll(() => database = SkotiqDatabase.forTesting(NativeDatabase.memory()));
   tearDownAll(() => database.close());
 
-  testWidgets('the AAVSO export confirm is primary and the settings Retry '
+  testWidgets(
+      'the AAVSO export confirm is primary and the settings Retry '
       'secondary', (tester) async {
     await _pumpTab(tester, [
       ..._overrides(database),
@@ -136,8 +137,8 @@ void main() {
     ButtonVariant role(String label) => tester
         .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
         .variant;
-    expect(find.textContaining('Could not load science settings'),
-        findsWidgets);
+    expect(
+        find.textContaining('Could not load science settings'), findsWidgets);
     // Retry beside an error is secondary.
     expect(role('Retry'), ButtonVariant.secondary);
 
