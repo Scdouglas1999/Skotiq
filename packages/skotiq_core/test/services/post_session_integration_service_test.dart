@@ -44,11 +44,15 @@ class FakePostSessionSeam implements PostSessionSeam {
   /// Scripted accumulate results keyed by op, popped in order.
   final Map<String, List<MasterAccumulateResult>> scriptedAccumulate = {};
 
+  /// When set, an integration waits for it before it answers.
+  Future<void>? integrateHold;
+
   @override
   Future<IntegrateSessionResult> integrateSession(
     Map<String, dynamic> args,
   ) async {
     integrateCalls.add(args);
+    await integrateHold;
     // The finishing knobs ride in the settings for this service's own
     // finishing steps; the native integration does not read them.
     expectNativeReadsEveryKeyAtEnd(

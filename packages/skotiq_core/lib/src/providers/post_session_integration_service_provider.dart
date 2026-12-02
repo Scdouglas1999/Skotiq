@@ -30,6 +30,7 @@ final postSessionIntegrationServiceProvider = Provider<PostSessionIntegrationSer
 ) {
   return PostSessionIntegrationService(
     passReporter: ref.watch(passReporterProvider),
+    databaseDirectory: ref.watch(databaseProvider).databaseDirectory,
     mastersDao: ref.watch(integratedMastersDaoProvider),
     seam: ref.watch(postSessionSeamProvider),
     // Calibration Library Manager: routes un-pinned master selection through
