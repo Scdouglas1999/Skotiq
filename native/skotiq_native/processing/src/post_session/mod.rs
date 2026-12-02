@@ -61,6 +61,8 @@ mod pass_view_capture_tests;
 mod real_frame_harness_tests;
 #[cfg(test)]
 mod reference_choice_tests;
+#[cfg(test)]
+mod reference_companion_tests;
 mod registration_preview;
 #[cfg(test)]
 mod reply_fixture_tests;
