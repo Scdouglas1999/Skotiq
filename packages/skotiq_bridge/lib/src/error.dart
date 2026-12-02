@@ -138,8 +138,8 @@ class SkotiqError implements FrbException {
   final ErrorKind kind;
 
   /// The sentence a person reads: the driver's or the operation's own
-  /// words, or the device id for the kinds that are about one device and
-  /// nothing else (not found, not connected).
+  /// words. A device that is not found, or not connected with no words
+  /// from its driver, is named here by its id.
   final String message;
 
   /// The device the failure concerns, when one does.

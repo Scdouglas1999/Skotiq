@@ -14,7 +14,7 @@ Future<RotatorStatus> apiGetRotatorStatus({required String deviceId}) => RustLib
     .api
     .crateApiDevicesRotatorApiGetRotatorStatus(deviceId: deviceId);
 
-/// Move rotator to angle
+/// Move rotator to angle. Refused while a run drives the rig.
 Future<void> apiRotatorMoveTo({
   required String deviceId,
   required double angle,
@@ -23,7 +23,7 @@ Future<void> apiRotatorMoveTo({
   angle: angle,
 );
 
-/// Move rotator relative
+/// Move rotator relative. Refused while a run drives the rig.
 Future<void> apiRotatorMoveRelative({
   required String deviceId,
   required double delta,
