@@ -12,9 +12,11 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/src/backend/flat_exposure_steps.dart';
 
 import '../mocks/mock_database.dart';
 import '../harness/event_wire.dart';
+import '../harness/flat_exposure_steps.dart';
 
 const String _cam = 'native:cam:0';
 const String _fw = 'native:fw:0';
@@ -150,6 +152,9 @@ void main() {
         backendProvider.overrideWith((ref) => _FixedBackendNotifier(ref, rig)),
         cameraStateProvider.overrideWith(_CameraNotifier.new),
         filterWheelStateProvider.overrideWith(_WheelNotifier.new),
+        flatExposureStepsProvider.overrideWithValue(
+          const PinnedFlatExposureSteps(),
+        ),
         ...extra,
       ],
     );

@@ -32,6 +32,7 @@ export 'api/hotplug.dart';
 export 'api/imaging/autofocus.dart';
 export 'api/imaging/calibration.dart';
 export 'api/imaging/exposure.dart';
+export 'api/imaging/flat_search.dart';
 export 'api/imaging/focuser_backlash.dart';
 export 'api/imaging/frame_read.dart';
 export 'api/imaging/frame_save.dart';

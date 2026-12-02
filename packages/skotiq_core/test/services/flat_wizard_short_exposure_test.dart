@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/services.dart';
+import '../harness/flat_exposure_steps.dart';
 
 class _Backend extends Mock implements SkotiqBackend {}
 
 class _MeasuredFlats extends FlatWizardService {
-  _MeasuredFlats(this.measure) : super(_Backend());
+  _MeasuredFlats(this.measure)
+    : super(_Backend(), exposureSteps: const PinnedFlatExposureSteps());
 
   final double Function(double exposure) measure;
   final exposures = <double>[];

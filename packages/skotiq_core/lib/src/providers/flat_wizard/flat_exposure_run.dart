@@ -242,5 +242,6 @@ extension FlatExposureRun on FlatWizardNotifier {
                 .valueOrNull
                 ?.flatCalibrationAttempts ??
             20,
+        exposureSteps: ref.read(flatExposureStepsProvider),
       );
 }

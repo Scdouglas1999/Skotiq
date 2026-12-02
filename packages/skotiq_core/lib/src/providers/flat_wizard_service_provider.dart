@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'backend_provider.dart';
 import 'flat_wizard_provider.dart';
 import 'settings_provider.dart';
+import '../backend/flat_exposure_steps.dart';
 import '../services/flat_wizard_service.dart';
 
 /// Provider for FlatWizardService.
@@ -23,5 +24,6 @@ final flatWizardServiceProvider = Provider<FlatWizardService>((ref) {
     backend,
     settings,
     calibrationAttempts: attempts,
+    exposureSteps: ref.watch(flatExposureStepsProvider),
   );
 });

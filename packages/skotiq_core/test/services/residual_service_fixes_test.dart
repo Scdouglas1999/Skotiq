@@ -44,6 +44,7 @@ import 'package:skotiq_core/src/providers/plate_solve_service_provider.dart'
 import 'package:skotiq_core/src/services/local_sequence_repository.dart';
 import 'package:skotiq_core/models.dart';
 import '../harness/event_wire.dart';
+import '../harness/flat_exposure_steps.dart';
 
 class _MockSessionsDao extends Mock implements SessionsDao {}
 
@@ -66,7 +67,8 @@ class _TestFlatWizardService extends FlatWizardService {
   final List<double?> _samples;
   int _index = 0;
 
-  _TestFlatWizardService(this._samples) : super(MockBackend());
+  _TestFlatWizardService(this._samples)
+    : super(MockBackend(), exposureSteps: const PinnedFlatExposureSteps());
 
   @override
   Future<({double? adu, FlatFrameCapture? outcome})> captureTestFrame({
@@ -207,7 +209,10 @@ void main() {
         final backend = _FlatWizardCaptureBackend();
         addTearDown(backend.close);
 
-        final service = FlatWizardService(backend);
+        final service = FlatWizardService(
+          backend,
+          exposureSteps: const PinnedFlatExposureSteps(),
+        );
         final frame = await service.captureTestFrame(
           deviceId: 'camera-1',
           exposureTime: 1.5,

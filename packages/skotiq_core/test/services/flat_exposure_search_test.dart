@@ -1,20 +1,29 @@
-// The flat-wizard screen's exposure search, held to
-// test_fixtures/flat_exposure_search.json. The sequencer's Flat Wizard node
-// (sequencer/src/flat_wizard/search.rs) is tested against the same file.
+// The flat-wizard screen's exposure search is the sequencer's
+// (sequencer/src/flat_wizard/search.rs, held to
+// test_fixtures/flat_exposure_search.json). The stand-in these tests run it
+// with is held to the same file.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/src/backend/flat_exposure_steps.dart';
+
+import 'package:skotiq_bridge/skotiq_bridge.dart' show RustLib, RustLibApi;
 
 import '../harness/fixture.dart';
+import '../harness/flat_exposure_steps.dart';
 
 class _Backend extends Mock implements SkotiqBackend {}
 
 /// A panel whose mean ADU is a rate times the exposure, clipped at full scale
 /// and read as a whole ADU.
 class _LinearPanel extends FlatWizardService {
-  _LinearPanel(this.aduPerSecond) : super(_Backend());
+  _LinearPanel(this.aduPerSecond, {FlatExposureSteps? search})
+    : super(
+        _Backend(),
+        exposureSteps: search ?? const PinnedFlatExposureSteps(),
+      );
 
   final double aduPerSecond;
   final List<double> exposures = [];
@@ -40,27 +49,87 @@ class _LinearPanel extends FlatWizardService {
   }
 }
 
+/// The native flat search's three entries, answering fixed steps: start at
+/// 0.5 s, then 1.5 s, which it then says cannot change.
+class _NativeSearch extends Mock implements RustLibApi {
+  final List<(double, double)> steps = [];
+
+  @override
+  double crateApiImagingFlatSearchApiFlatFirstExposure({
+    required double minSecs,
+    required double maxSecs,
+  }) => 0.5;
+
+  @override
+  double crateApiImagingFlatSearchApiFlatNextExposure({
+    required double currentSecs,
+    required double adu,
+    required double targetAdu,
+    required double minSecs,
+    required double maxSecs,
+  }) {
+    steps.add((currentSecs, adu));
+    return 1.5;
+  }
+
+  @override
+  bool crateApiImagingFlatSearchApiFlatExposureCannotChange({
+    required double currentSecs,
+    required double nextSecs,
+  }) => currentSecs == 1.5;
+}
+
 void main() {
   final pinned = fixture('flat_exposure_search.json') as Map<String, dynamic>;
   double n(Map<String, dynamic> c, String key) => (c[key] as num).toDouble();
 
-  test('each step is the pinned step', () {
-    final service = FlatWizardService(_Backend());
+  test('the stand-in takes each pinned step', () {
+    const search = PinnedFlatExposureSteps();
     final steps = (pinned['steps'] as List).cast<Map<String, dynamic>>();
     expect(steps, isNotEmpty);
     for (final c in steps) {
       expect(
-        service.calculateNextExposure(
-          currentExposure: n(c, 'current'),
-          currentAdu: n(c, 'adu'),
+        search.nextExposure(
+          currentSecs: n(c, 'current'),
+          adu: n(c, 'adu'),
           targetAdu: n(c, 'target'),
-          minExposure: n(c, 'min'),
-          maxExposure: n(c, 'max'),
+          minSecs: n(c, 'min'),
+          maxSecs: n(c, 'max'),
         ),
         closeTo(n(c, 'next'), 1e-12),
         reason: '$c',
       );
     }
+    for (final c in (pinned['start'] as List).cast<Map<String, dynamic>>()) {
+      expect(
+        search.firstExposure(minSecs: n(c, 'min'), maxSecs: n(c, 'max')),
+        n(c, 'start'),
+        reason: '$c',
+      );
+    }
+  });
+
+  test('the service searches with the native flat search', () async {
+    final native = _NativeSearch();
+    RustLib.initMock(api: native);
+    final panel = _LinearPanel(10000, search: const NativeFlatExposureSteps());
+    final result = await panel.calibrateFilter(
+      deviceId: 'cam',
+      filter: 'L',
+      targetAdu: 30000,
+      tolerance: 5,
+      minExposure: 0.01,
+      maxExposure: 10,
+      maxIterations: 3,
+    );
+
+    expect(panel.exposures, [0.5, 1.5]);
+    expect(native.steps, [(0.5, 5000.0), (1.5, 15000.0)]);
+    expect(result.success, isFalse);
+    expect(
+      result.errorMessage,
+      'Exposure limit reached outside the requested ADU tolerance',
+    );
   });
 
   test('a search takes the pinned exposures and ends the pinned way', () async {

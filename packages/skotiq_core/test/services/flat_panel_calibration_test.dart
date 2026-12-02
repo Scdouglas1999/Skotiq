@@ -6,13 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/services.dart';
+import '../harness/flat_exposure_steps.dart';
 
 class _Backend extends Mock implements SkotiqBackend {}
 
 /// A panel whose flat level is a pedestal plus a rate per unit of
 /// brightness and second, clipped at full scale.
 class _Panel extends FlatWizardService {
-  _Panel({required this.aduPerBrightnessSecond}) : super(_Backend());
+  _Panel({required this.aduPerBrightnessSecond})
+    : super(_Backend(), exposureSteps: const PinnedFlatExposureSteps());
 
   final double aduPerBrightnessSecond;
   static const double pedestal = 500;

@@ -13,13 +13,14 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
+import '../harness/flat_exposure_steps.dart';
 
 class _Backend extends Mock implements SkotiqBackend {}
 
 /// A sky whose mean ADU is a pedestal plus a rate, clipped at full scale.
 class _Sky extends FlatWizardService {
   _Sky({required this.aduPerSecond, super.defaultMaxIterations})
-    : super(_Backend());
+    : super(_Backend(), exposureSteps: const PinnedFlatExposureSteps());
 
   final double aduPerSecond;
   static const double pedestal = 2000;

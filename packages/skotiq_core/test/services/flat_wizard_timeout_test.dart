@@ -20,6 +20,7 @@ import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
 import 'package:skotiq_core/src/services/flat_wizard_service.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
+import '../harness/flat_exposure_steps.dart';
 
 Future<void> _pump() async {
   await Future<void>.delayed(Duration.zero);
@@ -126,7 +127,10 @@ void main() {
       () async {
         final backend = _StallBackend(abortMode: _AbortMode.settle);
         addTearDown(backend.dispose);
-        final service = FlatWizardService(backend);
+        final service = FlatWizardService(
+          backend,
+          exposureSteps: const PinnedFlatExposureSteps(),
+        );
 
         final capture = await service.exposeAndAwait(
           deviceId: cam,
@@ -157,7 +161,10 @@ void main() {
     test('abort failure → camera state unknown (not quiescent)', () async {
       final backend = _StallBackend(abortMode: _AbortMode.throwError);
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final capture = await service.exposeAndAwait(
         deviceId: cam,
@@ -176,7 +183,10 @@ void main() {
     test('settle timeout → camera state unknown (not quiescent)', () async {
       final backend = _StallBackend(abortMode: _AbortMode.noSettle);
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final capture = await service.exposeAndAwait(
         deviceId: cam,
@@ -196,7 +206,10 @@ void main() {
     test('calibrateFilter returns haltRun on a timed-out exposure', () async {
       final backend = _StallBackend(abortMode: _AbortMode.settle);
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final result = await service.calibrateFilter(
         deviceId: cam,
@@ -220,7 +233,10 @@ void main() {
     test('abort failure surfaces cameraStateUnknown', () async {
       final backend = _StallBackend(abortMode: _AbortMode.throwError);
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final result = await service.calibrateFilter(
         deviceId: cam,
@@ -243,7 +259,10 @@ void main() {
         'No next exposure', () async {
       final backend = _StallBackend(abortMode: _AbortMode.settle);
       addTearDown(backend.dispose);
-      final service = FlatWizardService(backend);
+      final service = FlatWizardService(
+        backend,
+        exposureSteps: const PinnedFlatExposureSteps(),
+      );
 
       final results = await service.calibrateMultipleFilters(
         deviceId: cam,
@@ -274,7 +293,10 @@ void main() {
       () async {
         final backend = _StallBackend(abortMode: _AbortMode.settle);
         addTearDown(backend.dispose);
-        final service = FlatWizardService(backend);
+        final service = FlatWizardService(
+          backend,
+          exposureSteps: const PinnedFlatExposureSteps(),
+        );
 
         final token = FlatCancelToken();
         final future = service.exposeAndAwait(
