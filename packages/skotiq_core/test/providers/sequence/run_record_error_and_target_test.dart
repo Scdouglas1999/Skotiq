@@ -283,4 +283,20 @@ void main() {
       },
     );
   });
+
+  test('a started step carries the type the run engine named', () async {
+    final (container, executor) = build();
+    executor.handleSequencerEventForTest(
+      sequencerEvent('NodeStarted', {
+        'node_id': 'af1',
+        'node_name': 'Refocus',
+        'node_type': 'Autofocus',
+      }),
+    );
+    await pumpEventQueue();
+    expect(
+      container.read(runRecordProvider).progress.currentNodeType,
+      'Autofocus',
+    );
+  });
 }
