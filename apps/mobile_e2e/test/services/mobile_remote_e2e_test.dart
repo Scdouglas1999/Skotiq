@@ -414,11 +414,14 @@ void main() {
         isTrue,
       );
 
+      // The native event bus assigns distinct IDs even within one millisecond.
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      var nextEventId = 1;
       SkotiqEvent fromNative(sk.EventCategory category, sk.EventPayload p) =>
           wireEventFromTyped(
             sk.SkotiqEvent(
-              eventId: BigInt.zero,
-              timestamp: DateTime.now().millisecondsSinceEpoch,
+              eventId: BigInt.from(nextEventId++),
+              timestamp: timestamp,
               severity: sk.EventSeverity.error,
               category: category,
               payload: p,
