@@ -2921,8 +2921,8 @@ fn a_dark_within_the_shared_fraction_is_subtracted_as_it_is() {
     assert_eq!(fixture.fraction, DARK_MAX_EXPOSURE_FRACTION);
 
     let dir = temp_dir("dark_exposure_rule");
-    let image = ImageData::from_u16(8, 8, 1, &vec![500; 64]);
-    let light = ImageData::from_u16(8, 8, 1, &vec![2000; 64]);
+    let image = ImageData::from_u16(8, 8, 1, &[500; 64]);
+    let light = ImageData::from_u16(8, 8, 1, &[2000; 64]);
     for (i, case) in fixture.cases.iter().enumerate() {
         let dark_path = dir.join(format!("dark_{i}.fits"));
         let mut header = FitsHeader::new();
