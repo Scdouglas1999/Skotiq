@@ -685,13 +685,20 @@ extension _SequencerLifecycle on SequencerHandlers {
 
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerLoadJson(
-      withFlatCalibrationAttempts(
-        json,
-        container
-                .read(appSettingsProvider)
-                .valueOrNull
-                ?.flatCalibrationAttempts ??
-            20,
+      await withCoImagingFraming(
+        withFlatCalibrationAttempts(
+          json,
+          container
+                  .read(appSettingsProvider)
+                  .valueOrNull
+                  ?.flatCalibrationAttempts ??
+              20,
+        ),
+        container.read(coImagingSessionServiceProvider).framedTarget,
+        onLookupFailed: (target, error) => _logWarning(
+          '[API] POST /api/sequencer/load: co-imaging tile lookup failed for '
+          '$target; the run points at its center: $error',
+        ),
       ),
     );
     // Keep what the start path needs to open a session row. The native
@@ -855,6 +862,47 @@ String withFlatCalibrationAttempts(String wireJson, int attempts) {
     if (flat.containsKey('max_iterations')) continue;
     flat['max_iterations'] = attempts;
     changed = true;
+  }
+  return changed ? jsonEncode(decoded) : wireJson;
+}
+
+/// Where this rig points for a target at a sky position: its co-imaging tile,
+/// or null for an ordinary target.
+typedef FramedTargetLookup =
+    Future<({double raHours, double decDeg})?> Function({
+      required double raHours,
+      required double decDeg,
+    });
+
+/// [wireJson] with every `TargetHeader` that a live co-imaging session of this
+/// rig covers moved to this rig's tile, as the app's own start sends it. A
+/// mosaic panel keeps its place, the mosaic being its own tiling. A failed
+/// lookup leaves the target at its center.
+Future<String> withCoImagingFraming(
+  String wireJson,
+  FramedTargetLookup framedTarget, {
+  required void Function(String target, Object error) onLookupFailed,
+}) async {
+  final decoded = _decodeWire(wireJson);
+  if (decoded == null) return wireJson;
+  var changed = false;
+  for (final target in _wireSteps(decoded, 'TargetHeader')) {
+    if (target['mosaic_panel'] != null) continue;
+    final ra = target['ra_hours'];
+    final dec = target['dec_degrees'];
+    if (ra is! num || dec is! num) continue;
+    try {
+      final at = await framedTarget(
+        raHours: ra.toDouble(),
+        decDeg: dec.toDouble(),
+      );
+      if (at == null) continue;
+      target['ra_hours'] = at.raHours;
+      target['dec_degrees'] = at.decDeg;
+      changed = true;
+    } catch (e) {
+      onLookupFailed('${target['target_name'] ?? 'a target'}', e);
+    }
   }
   return changed ? jsonEncode(decoded) : wireJson;
 }
