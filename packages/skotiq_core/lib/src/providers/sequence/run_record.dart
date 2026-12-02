@@ -345,13 +345,23 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
 
   /// A step started, taking [frameType] frames (null for a step that takes
   /// none).
-  void beginStep(String nodeId, String nodeType, FrameType? frameType) {
+  void beginStep(
+    String nodeId,
+    String nodeName,
+    String? nodeType,
+    FrameType? frameType,
+  ) {
     updateProgress(
       currentNodeId: nodeId,
-      currentNodeName: nodeType,
+      currentNodeName: nodeName,
       currentNodeStatus: NodeStatus.running,
     );
-    _setProgress(state.progress.copyWith(currentFrameType: frameType));
+    _setProgress(
+      state.progress.copyWith(
+        currentNodeType: nodeType,
+        currentFrameType: frameType,
+      ),
+    );
     updateNodeStatus(nodeId, NodeStatus.running);
   }
 

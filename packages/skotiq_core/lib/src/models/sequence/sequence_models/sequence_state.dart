@@ -425,6 +425,11 @@ abstract class SequenceProgress with _$SequenceProgress {
     @Default(SequenceExecutionState.idle) SequenceExecutionState state,
     String? currentNodeId,
     String? currentNodeName,
+
+    /// The running step's type as a saved sequence spells it
+    /// (`TakeExposure`, `CenterTarget`, ...), as the run engine says when the
+    /// step starts; null when it names none.
+    String? currentNodeType,
     NodeStatus? currentNodeStatus,
     @Default(0) int totalExposures,
     @Default(0) int completedExposures,
