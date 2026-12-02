@@ -170,6 +170,9 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   double _guideRmsSum = 0;
   int _guideRmsFrames = 0;
 
+  /// The accepted light frames the HFR average is over.
+  int _hfrFrames = 0;
+
   SessionStateNotifier(this._ref) : super(const SessionState());
 
   /// Show the imaging host's session on a linked client, which runs no session
@@ -205,6 +208,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     _autofocusCount = 0;
     _guideRmsSum = 0;
     _guideRmsFrames = 0;
+    _hfrFrames = 0;
 
     state = SessionState(
       isActive: true,
@@ -278,6 +282,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     _autofocusCount = 0;
     _guideRmsSum = 0;
     _guideRmsFrames = 0;
+    _hfrFrames = 0;
     state = const SessionState();
   }
 
@@ -317,6 +322,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
       _guideRmsSum = recoveredRms;
       _guideRmsFrames = 1;
     }
+    _hfrFrames = recoveryInfo.stats.completedExposures;
   }
 
   void setTarget({required String name, double? ra, double? dec}) {
@@ -330,7 +336,9 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   /// multi-night project tracker sums; a rejected frame does NOT — its sky
   /// time is wasted, not progress, so it is tallied in [rejectedExposures]
   /// instead. The exposure still completed either way, so [completedExposures]
-  /// increments in both cases (the capture itself succeeded).
+  /// increments in both cases (the capture itself succeeded). A calibration
+  /// frame ([light] false) counts as a capture only: integration is light
+  /// frames, as the session rebuild counts it.
   ///
   /// HFR is averaged only over accepted frames so the session's quality
   /// metric is not skewed by subs we have already thrown away. That rule is
@@ -347,7 +355,13 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     required double exposureTime,
     double? hfr,
     bool accepted = true,
+    bool light = true,
   }) {
+    if (!light) {
+      state = state.copyWith(completedExposures: state.completedExposures + 1);
+      _updateSessionServiceStats();
+      return;
+    }
     if (!accepted) {
       // Wasted sky time: count the capture, but keep it out of the integration
       // budget and out of the running HFR average.
@@ -365,11 +379,10 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
       if (state.avgHfr == null) {
         newAvgHfr = hfr;
       } else {
-        // Simple running average over the accepted frames seen so far.
-        final count = state.completedExposures - state.rejectedExposures;
-        newAvgHfr = (state.avgHfr! * count + hfr) / (count + 1);
+        newAvgHfr = (state.avgHfr! * _hfrFrames + hfr) / (_hfrFrames + 1);
       }
     }
+    _hfrFrames++;
 
     state = state.copyWith(
       completedExposures: state.completedExposures + 1,
@@ -385,6 +398,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   /// it. Its time leaves the integration total.
   void excludeAcceptedFrame({required double exposureTime}) {
     if (state.acceptedExposures <= 0) return;
+    if (_hfrFrames > 0) _hfrFrames--;
     state = state.copyWith(
       rejectedExposures: state.rejectedExposures + 1,
       totalIntegrationSecs: math.max(

@@ -257,8 +257,8 @@ class SessionsDao extends DatabaseAccessor<SkotiqDatabase>
   /// `total_exposures`, `successful_exposures` and `total_integration_secs` are
   /// accumulated in memory by `SessionService` and written when the session
   /// ends, so a session that never ended cleanly keeps zeros. Only accepted
-  /// light frames count toward `successful_exposures` and
-  /// `total_integration_secs`.
+  /// frames count toward `successful_exposures`, and only accepted light
+  /// frames toward `total_integration_secs`.
   /// Only sessions that under-report and have the frames are touched, so a
   /// richer count written by a clean end (which also counts failed exposures,
   /// which leave no frame) is never overwritten; `failed_exposures` is left
@@ -274,13 +274,13 @@ class SessionsDao extends DatabaseAccessor<SkotiqDatabase>
       'UPDATE imaging_sessions SET '
       'total_exposures = MAX(total_exposures, (SELECT COUNT(*) $frames)), '
       'successful_exposures = '
-      '(SELECT COUNT(*) $frames AND $acceptedLightFrameSql), '
+      '(SELECT COUNT(*) $frames AND c.is_accepted = 1), '
       'total_integration_secs = '
       '(SELECT IFNULL(SUM(c.exposure_duration), 0) $frames '
       'AND $acceptedLightFrameSql) '
       'WHERE (total_exposures = 0 AND EXISTS (SELECT 1 $frames)) '
       'OR (successful_exposures = 0 '
-      'AND EXISTS (SELECT 1 $frames AND $acceptedLightFrameSql))',
+      'AND EXISTS (SELECT 1 $frames AND c.is_accepted = 1))',
       updates: {imagingSessions},
       updateKind: UpdateKind.update,
     );

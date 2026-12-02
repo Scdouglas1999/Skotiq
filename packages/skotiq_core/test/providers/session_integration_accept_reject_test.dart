@@ -38,6 +38,16 @@ void main() {
       expect(s.avgHfr, 2.0);
     });
 
+    test('a calibration frame is a capture, not integration', () {
+      notifier.recordExposureComplete(exposureTime: 60, hfr: 2.0);
+      notifier.recordExposureComplete(exposureTime: 60, light: false);
+      notifier.recordExposureComplete(exposureTime: 60, hfr: 4.0);
+      final s = container.read(sessionStateProvider);
+      expect(s.completedExposures, 3);
+      expect(s.totalIntegrationSecs, 120.0);
+      expect(s.avgHfr, 3.0);
+    });
+
     test('a rejected frame does NOT advance the integration budget', () {
       notifier.recordExposureComplete(exposureTime: 60, hfr: 2.0);
       notifier.recordExposureComplete(

@@ -423,18 +423,19 @@ class RunFrameRecorder {
     // The frame is on disk whether or not the insert below succeeds, so the
     // session counters move now. A rejected frame counts as a capture but not
     // toward integration or the HFR average (recordExposureComplete's rule).
+    final frameType = _recordedFrameType(capture.frameType, attribution);
     _ref
         .read(sessionStateProvider.notifier)
         .recordExposureComplete(
           exposureTime: exposureSecs,
           hfr: hfr,
           accepted: isAccepted,
+          light: frameType == FrameType.light,
         );
 
     // Captured before the await: the insert outlives the handler, and reading
     // a provider from a disposed container throws.
     final logger = _logger;
-    final frameType = _recordedFrameType(capture.frameType, attribution);
     final row = FrameRow(
       filePath: filePath,
       frameType: frameType,

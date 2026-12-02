@@ -116,7 +116,7 @@ void main() {
     )..where((s) => s.id.equals(sessionId))).getSingle();
 
     expect(after.totalExposures, 6);
-    expect(after.successfulExposures, 4);
+    expect(after.successfulExposures, 6);
     expect(after.totalIntegrationSecs, 120.0);
   });
 
