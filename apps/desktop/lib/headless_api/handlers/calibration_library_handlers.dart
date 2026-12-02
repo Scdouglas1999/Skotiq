@@ -182,21 +182,24 @@ class CalibrationLibraryHandlers implements RouteSource {
       '[API] POST /api/calibration-library/match',
       source: 'CalibrationLibraryHandlers',
     );
-    final body = await readJsonObject(request);
+    final body = await readBody(
+      request,
+      CalibrationLibraryMatchRequest.fromBody,
+    );
 
     final context = LightFrameContext(
-      cameraId: optionalString(body, 'cameraId'),
-      gain: optionalInt(body, 'gain'),
-      offset: optionalInt(body, 'offset'),
-      exposureSeconds: requireDouble(body, 'exposureSeconds', min: 0),
-      temperature: optionalDouble(body, 'temperature'),
-      filter: optionalString(body, 'filter'),
-      binX: optionalInt(body, 'binX', min: 1) ?? 1,
-      binY: optionalInt(body, 'binY', min: 1) ?? 1,
-      opticalTrainId: optionalString(body, 'opticalTrainId'),
-      sensorWidth: optionalInt(body, 'sensorWidth', min: 1),
-      sensorHeight: optionalInt(body, 'sensorHeight', min: 1),
-      readoutMode: optionalString(body, 'readoutMode'),
+      cameraId: body.cameraId,
+      gain: body.gain,
+      offset: body.offset,
+      exposureSeconds: body.exposureSeconds,
+      temperature: body.temperature,
+      filter: body.filter,
+      binX: body.binX,
+      binY: body.binY,
+      opticalTrainId: body.opticalTrainId,
+      sensorWidth: body.sensorWidth,
+      sensorHeight: body.sensorHeight,
+      readoutMode: body.readoutMode,
     );
 
     final matchSet = await _service.match(context);

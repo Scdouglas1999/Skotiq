@@ -90,3 +90,23 @@ class TargetCreateRequest {
     filterProgress: body.optionalString('filterProgress'),
   );
 }
+
+/// `PlanningDataApi.setTargetConstraintEnabled`: turn constraint [id] on or
+/// off.
+class TargetConstraintEnabledUpdate {
+  const TargetConstraintEnabledUpdate({
+    required this.id,
+    required this.enabled,
+  });
+
+  final int id;
+  final bool enabled;
+
+  Map<String, Object?> toJson() => {'id': id, 'enabled': enabled};
+
+  factory TargetConstraintEnabledUpdate.fromBody(RequestBody body) =>
+      TargetConstraintEnabledUpdate(
+        id: body.requireInt('id'),
+        enabled: body.requireBool('enabled'),
+      );
+}

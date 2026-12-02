@@ -124,7 +124,7 @@ class HostSequenceLibrary extends _HostDomain {
     await _put(
       SequenceManagementApi.setTags,
       path: {'id': sequenceId},
-      body: {'tags': tags},
+      body: SequenceTagsUpdate(tags: tags).toJson(),
     );
   }
 

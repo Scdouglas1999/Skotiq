@@ -907,6 +907,96 @@ void main() {
     );
   });
 
+  test(
+    'observing-log, journal, sequence-tag, node-order and library-match bodies',
+    () {
+      expectRoundTrip(
+        ObservationLogCreate(
+          timestamp: DateTime.utc(2026, 12, 2, 3, 4, 5),
+          objectName: 'x',
+          ra: 1.5,
+          dec: 1.5,
+          objectType: 'x',
+          catalogId: 'x',
+          altitude: 1.5,
+          azimuth: 1.5,
+          notes: 'x',
+          rating: 3,
+          equipmentProfileId: 3,
+          seeingConditions: 'x',
+          transparency: 'x',
+          locationName: 'x',
+          latitude: 1.5,
+          longitude: 1.5,
+        ).toJson(),
+        ObservationLogCreate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const JournalNoteCreate(
+          targetId: 'x',
+          sequenceRunId: 3,
+          body: 'x',
+          title: 'x',
+          tags: ['a'],
+          attachments: ['a'],
+          sentiment: 'x',
+        ).toJson(),
+        JournalNoteCreate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const SequenceTagsUpdate(tags: ['a']).toJson(),
+        SequenceTagsUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const NodeOrderUpdate(nodeIds: ['a']).toJson(),
+        NodeOrderUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const CalibrationLibraryMatchRequest(
+          cameraId: 'x',
+          gain: 3,
+          offset: 3,
+          exposureSeconds: 1.5,
+          temperature: 1.5,
+          filter: 'x',
+          binX: 3,
+          binY: 3,
+          opticalTrainId: 'x',
+          sensorWidth: 3,
+          sensorHeight: 3,
+          readoutMode: 'x',
+        ).toJson(),
+        CalibrationLibraryMatchRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    },
+  );
+
+  test('target-constraint switch body', () {
+    expectRoundTrip(
+      const TargetConstraintEnabledUpdate(id: 3, enabled: true).toJson(),
+      TargetConstraintEnabledUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('collaboration preview and hand-off bodies', () {
+    expectRoundTrip(
+      const CollaborationPreviewUpdate(preview: {'k': 1}).toJson(),
+      CollaborationPreviewUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SessionHandoffUpdate(handoff: {'k': 1}).toJson(),
+      SessionHandoffUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

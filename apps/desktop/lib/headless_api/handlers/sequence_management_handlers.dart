@@ -235,8 +235,10 @@ class SequenceManagementHandlers implements RouteSource {
   Future<Response> handleSetTags(Request request, String id) async {
     final sequenceId = requirePathInt(id, 'id');
     _logInfo('[API] PUT /api/sequence-management/$sequenceId/tags');
-    final payload = await readJsonObject(request);
-    final tags = requireList<String>(payload, 'tags');
+    final SequenceTagsUpdate(:tags) = await readBody(
+      request,
+      SequenceTagsUpdate.fromBody,
+    );
     final database = container.read(databaseProvider);
     final existing = await database.sequencesDao.getSequenceById(sequenceId);
     if (existing == null) {
@@ -535,8 +537,10 @@ class SequenceManagementHandlers implements RouteSource {
   ) async {
     _logInfo('[API] POST /api/sequence-management/$sequenceId/reorder');
     final seqId = requirePathInt(sequenceId, 'sequenceId');
-    final payload = await readJsonObject(request);
-    final nodeIds = requireList<String>(payload, 'nodeIds');
+    final NodeOrderUpdate(:nodeIds) = await readBody(
+      request,
+      NodeOrderUpdate.fromBody,
+    );
     final database = container.read(databaseProvider);
 
     await database.sequencesDao.reorderNodes(seqId, nodeIds);
