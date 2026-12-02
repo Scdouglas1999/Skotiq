@@ -494,6 +494,43 @@ void main() {
     }
 
     test(
+      'a client that joins mid-run has the run grader\'s last reject',
+      () async {
+        final at = DateTime.utc(2026, 12, 2, 3, 4);
+        final client = await roundTrip(
+          (host) => host
+              .read(runGradingProvider.notifier)
+              .applyHost(
+                FrameGradeRunSummary(
+                  accepted: 12,
+                  rejected: 3,
+                  consecutiveRejects: 1,
+                  lastReject: FrameGradeEvent(
+                    frame: 4,
+                    total: 10,
+                    decision: FrameGradeDecision.rejected,
+                    reason: 'HFR 4.1 px above 3.5 px',
+                    hfr: 4.1,
+                    starCount: 40,
+                    acceptedTotal: 12,
+                    rejectedTotal: 3,
+                    consecutiveRejects: 1,
+                    timestamp: at,
+                  ),
+                ),
+              ),
+          'runGrading',
+        );
+        final grading = client.read(runGradingProvider);
+        expect(grading.accepted, 12);
+        expect(grading.rejected, 3);
+        expect(grading.lastReject?.reason, 'HFR 4.1 px above 3.5 px');
+        expect(grading.lastReject?.hfr, 4.1);
+        expect(grading.lastReject?.timestamp.toUtc(), at);
+      },
+    );
+
+    test(
       'weather readings land on the client card of the same device',
       () async {
         final client = await roundTrip(
