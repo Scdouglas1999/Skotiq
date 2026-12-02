@@ -9,6 +9,11 @@ class ResolvedCalibration {
 
   /// [darkPath] is of another exposure and is scaled with [biasPath].
   final bool scaleDark;
+
+  /// The sensor-temperature difference (°C) [darkPath] was picked within, so
+  /// the calibration report judges the dark by the rule that picked it.
+  /// Null for a pinned dark.
+  final double? darkTemperatureToleranceC;
   final bool cosmeticCorrection;
 
   /// Operator-facing warnings produced by the Calibration Library matcher
@@ -22,6 +27,7 @@ class ResolvedCalibration {
     this.flatPath,
     this.biasPath,
     this.scaleDark = false,
+    this.darkTemperatureToleranceC,
     this.cosmeticCorrection = true,
     this.warnings = const [],
   });
@@ -31,6 +37,8 @@ class ResolvedCalibration {
     if (flatPath != null) 'flat': flatPath,
     if (biasPath != null) 'bias': biasPath,
     if (scaleDark) 'scaleDark': true,
+    if (darkPath != null && darkTemperatureToleranceC != null)
+      'darkTemperatureToleranceC': darkTemperatureToleranceC,
     'cosmeticCorrection': cosmeticCorrection,
   };
 }

@@ -9,6 +9,7 @@ import 'package:skotiq_core/src/database/daos/flat_library_dao.dart';
 import 'package:skotiq_core/src/database/daos/images_dao.dart';
 import 'package:skotiq_core/src/database/daos/integrated_masters_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
+import 'package:skotiq_core/src/models/calibration/dark_library_match_tolerances.dart';
 import 'package:skotiq_core/src/models/imaging/integrated_master.dart';
 import 'package:skotiq_core/src/services/dark_library_service.dart';
 import 'package:skotiq_core/src/services/flat_library_service.dart';
@@ -177,6 +178,76 @@ void main() {
       containsAll(['/n1/a.fits', '/n1/b.fits']),
     );
     expect(addCall['label'], '2026-06-07');
+  });
+
+  test('addNight sends the dark with the temperature tolerance it was '
+      'picked within', () async {
+    await DarkLibraryDao(db).addEntry(
+      DarkLibraryCompanion.insert(
+        filePath: '/cal/dark_180.fits',
+        exposureTime: 180.0,
+        frameType: const Value('dark'),
+        temperature: const Value(-12.5),
+        gain: const Value(100),
+        offset: const Value(10),
+        binX: const Value(1),
+        binY: const Value(1),
+        masterDarkPath: const Value('/cal/dark_180.fits'),
+        masterFrameCount: const Value(20),
+      ),
+    );
+    final widened = MasterAccumulationService(
+      mastersDao: mastersDao,
+      darkLibrary: DarkLibraryService(DarkLibraryDao(db)),
+      flatLibrary: FlatLibraryService(dao: FlatLibraryDao(db), seam: seam),
+      seam: seam,
+      darkTolerances: const DarkLibraryMatchTolerances(temperatureC: 3.5),
+    );
+    final ref = await insertSub('/n1/ref.fits');
+    seam.scriptedAccumulate['create'] = [
+      const MasterAccumulateResult(
+        sidecarPath: '/m/m.skmaster',
+        masterPath: null,
+        previewPath: null,
+        frameCount: 0,
+        totalIntegrationSec: 0.0,
+        width: 100,
+        height: 80,
+        channels: 1,
+        framesAdded: 0,
+        rejected: 0,
+      ),
+    ];
+    final masterId = await widened.createMaster(
+      referenceSub: ref,
+      sidecarPath: '/m/m.skmaster',
+      targetName: 'M51',
+      filter: 'L',
+    );
+    seam.scriptedAccumulate['add'] = [
+      const MasterAccumulateResult(
+        sidecarPath: '/m/m.skmaster',
+        masterPath: null,
+        previewPath: null,
+        frameCount: 1,
+        totalIntegrationSec: 180.0,
+        width: 100,
+        height: 80,
+        channels: 1,
+        framesAdded: 1,
+        rejected: 0,
+      ),
+    ];
+    await widened.addNight(
+      masterId: masterId,
+      subs: [await insertSub('/n1/a.fits')],
+      label: '2026-06-07',
+    );
+
+    final addCall = seam.accumulateCalls.firstWhere((c) => c['op'] == 'add');
+    final calibration = addCall['calibration'] as Map<String, dynamic>;
+    expect(calibration['dark'], '/cal/dark_180.fits');
+    expect(calibration['darkTemperatureToleranceC'], 3.5);
   });
 
   test('addNight dedups subs already folded (idempotent re-add)', () async {

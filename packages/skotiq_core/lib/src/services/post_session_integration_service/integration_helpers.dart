@@ -120,6 +120,7 @@ extension _PostSessionIntegrationHelpers on PostSessionIntegrationService {
       flatPath: matchSet.flat?.record.filePath,
       biasPath: darkAndBias.biasPath,
       scaleDark: darkAndBias.scaleDark,
+      darkTemperatureToleranceC: matchSet.darkTemperatureToleranceC,
       cosmeticCorrection: cosmeticCorrection,
       warnings: [
         ...matchSet.allWarnings,

@@ -527,7 +527,10 @@ class MasterAccumulationService {
 
     final darkPath = dark?.calibrationPath;
     return {
-      if (darkPath != null) 'dark': darkPath,
+      if (darkPath != null) ...{
+        'dark': darkPath,
+        'darkTemperatureToleranceC': _darkTolerances.temperatureC,
+      },
       if (flat != null) 'flat': flat.filePath,
       if (biasPath != null && biasPath.trim().isNotEmpty) 'bias': biasPath,
       'cosmeticCorrection': cosmeticCorrection,
