@@ -149,6 +149,47 @@ mod tests {
         executor.stop().await.expect("stops");
     }
 
+    /// The app holds a paused run around its own command and lets go when
+    /// the driver accepted the move; the run stays held until the focuser
+    /// stops all the same.
+    #[tokio::test]
+    async fn a_run_the_app_held_stays_held_until_the_focuser_stops() {
+        let mut executor = paused_run().await;
+        let handle = executor.handle();
+        handle
+            .hold_for_action("manual focuser move")
+            .await
+            .expect("the app's hold");
+        let hold = handle
+            .admit_operator_command(OperatorCommand::FocuserMove)
+            .await
+            .expect("let in");
+        let reads = Arc::new(AtomicU32::new(0));
+        let counted = reads.clone();
+        hold_until_idle(
+            hold,
+            move || {
+                let counted = counted.clone();
+                async move { Ok::<_, String>(counted.fetch_add(1, Ordering::SeqCst) < 3) }
+            },
+            Duration::from_millis(20),
+            Duration::from_secs(30),
+        );
+        assert!(handle.release_action_hold("manual focuser move"));
+        assert!(
+            handle.held_by_action(),
+            "let go when the app's command returned"
+        );
+
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        while handle.held_by_action() {
+            assert!(tokio::time::Instant::now() < deadline, "never released");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(reads.load(Ordering::SeqCst), 4);
+        executor.stop().await.expect("stops");
+    }
+
     /// A focuser that cannot say whether it moves does not keep the run held.
     #[tokio::test]
     async fn an_unreadable_focuser_lets_the_run_go() {

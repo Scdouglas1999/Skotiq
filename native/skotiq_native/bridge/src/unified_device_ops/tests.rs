@@ -377,6 +377,8 @@ async fn a_frame_records_the_read_mode_it_was_read_out_in() {
         let header = build_rich_header(frame, &ctx, None).fits_header();
         assert_eq!(header.get_string("READOUTM"), Some("High Gain Mode 16BIT"));
     }
+    // Where the camera said its sensor clips rides on the frame, for DATAMAX.
+    assert_eq!(image.metadata.max_adu, Some(65535));
 }
 
 /// Every abort of a camera ends the frame it is taking, whoever sends it:

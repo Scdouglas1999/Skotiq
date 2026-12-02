@@ -225,7 +225,7 @@ async fn a_paused_run_is_held_for_a_move_by_hand() {
         .admit_operator_command(OperatorCommand::FilterChange)
         .await
         .expect("a second move is let in beside the first");
-    assert!(!wheel.holds_the_run(), "the run is already held");
+    assert!(wheel.holds_the_run(), "queued behind the focuser's hold");
 
     drop(wheel);
     assert!(handle.held_by_action());
@@ -248,4 +248,50 @@ async fn with_no_run_a_move_by_hand_holds_nothing() {
         assert!(!hold.holds_the_run(), "{command:?}");
     }
     assert!(!handle.held_by_action());
+}
+
+/// A move by hand on a run another action holds (the app's own command
+/// hold, Tonight's) takes the hold over when that action lets go, so the run
+/// is not let go while the device still moves. The action's end is then owed
+/// no resume: the run stays paused.
+#[tokio::test]
+async fn a_held_run_passes_to_the_move_when_the_holder_lets_go() {
+    let mut executor = running_executor().await;
+    let handle = executor.handle();
+    handle.hold_for_action("tonight").await.expect("hold taken");
+    wait_for(&executor, ExecutorState::Paused).await;
+
+    let focuser = handle
+        .admit_operator_command(OperatorCommand::FocuserMove)
+        .await
+        .expect("let in on a held run");
+    assert!(focuser.holds_the_run());
+    assert_eq!(handle.end_action_hold("tonight"), Ok(HoldEnd::LeavePaused));
+    assert!(handle.held_by_action(), "the run was let go under the move");
+    assert_eq!(handle.resume().await, Err(RunCommandError::HeldByAction));
+
+    drop(focuser);
+    assert!(!handle.held_by_action());
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert_eq!(executor.get_state().await, ExecutorState::Paused);
+    executor.stop().await.expect("stops");
+}
+
+/// A move that ends before the holder lets go leaves the holder's hold as it
+/// was: its end still resumes the run it paused.
+#[tokio::test]
+async fn a_move_that_ends_first_leaves_the_holders_hold_alone() {
+    let mut executor = running_executor().await;
+    let handle = executor.handle();
+    handle.hold_for_action("tonight").await.expect("hold taken");
+    wait_for(&executor, ExecutorState::Paused).await;
+
+    let focuser = handle
+        .admit_operator_command(OperatorCommand::FocuserMove)
+        .await
+        .expect("let in");
+    drop(focuser);
+    assert!(handle.held_by_action());
+    assert_eq!(handle.end_action_hold("tonight"), Ok(HoldEnd::Resume));
+    executor.stop().await.expect("stops");
 }

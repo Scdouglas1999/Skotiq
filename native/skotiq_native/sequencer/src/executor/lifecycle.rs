@@ -191,6 +191,7 @@ impl std::fmt::Debug for ManualHold {
 impl Drop for ManualHold {
     fn drop(&mut self) {
         if let Some((handle, holder)) = self.taken.take() {
+            handle.shared.run_state.unqueue_action_hold(&holder);
             handle.release_action_hold(&holder);
         }
     }
@@ -421,8 +422,10 @@ impl ExecutorHandle {
     /// Let a device move the operator commands by hand go to the device, or
     /// say why not, under the same rule as [`Self::admit_manual`]: refused
     /// while the run drives the rig, and on a paused run the run is held for
-    /// the move until the returned hold drops. Commands do not block each
-    /// other. The admission only decides: it stops and reverses nothing.
+    /// the move until the returned hold drops. A run another action already
+    /// holds passes to this hold when that action lets go, so the run is
+    /// still held while the device moves. Commands do not block each other.
+    /// The admission only decides: it stops and reverses nothing.
     pub async fn admit_operator_command(
         &self,
         command: OperatorCommand,
@@ -430,7 +433,15 @@ impl ExecutorHandle {
         if let Some(reason) = self.refusal_while_driving(command.doing()) {
             return Err(ManualRefusal::RunUnderWay(reason));
         }
-        Ok(self.hold_paused_run(command.holder()).await)
+        let holder = command.holder();
+        if self.shared.run_state.get() == ExecutorState::Paused
+            && self.shared.run_state.queue_action_hold(&holder)
+        {
+            return Ok(ManualHold {
+                taken: Some((self.clone(), holder)),
+            });
+        }
+        Ok(self.hold_paused_run(holder).await)
     }
 
     /// Why nothing may `doing` by hand now, or `None` when the run does not
