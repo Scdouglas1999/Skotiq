@@ -119,19 +119,13 @@ class HostScience extends _HostDomain implements FrameReview {
       AnalyticsApi.getSessionPsfTiles,
       path: {'id': sessionId},
     );
-    final rows = _sessionScienceObjectList(response, 'psfTiles', endpoint);
-    final seenIds = <int>{};
-    final tiles = <PsfFieldTileRow>[];
-    for (var index = 0; index < rows.length; index++) {
-      final tile = _psfFieldTileFromJson(rows[index], endpoint, index);
-      if (!seenIds.add(tile.id)) {
-        throw FormatException(
-          '$endpoint row $index field `id` duplicates id ${tile.id}',
-        );
-      }
-      tiles.add(tile);
-    }
-    return tiles;
+    return _sessionScienceRows(
+      response,
+      'psfTiles',
+      endpoint,
+      _psfFieldTileFromJson,
+      (tile) => tile.id,
+    );
   }
 
   Future<RemoteScienceBundle> getSessionlessScienceBundle() async =>

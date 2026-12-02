@@ -120,6 +120,14 @@ abstract class _HostDomain {
     String request,
   ) => _link._sessionScienceObjectList(response, field, request);
 
+  List<T> _sessionScienceRows<T>(
+    Map<String, dynamic> response,
+    String field,
+    String endpoint,
+    T Function(Map<String, dynamic> json, String endpoint, int index) read,
+    int Function(T row) idOf,
+  ) => _link._sessionScienceRows(response, field, endpoint, read, idOf);
+
   Map<String, dynamic> _sessionScienceObject(
     Map<String, dynamic> response,
     String field,
