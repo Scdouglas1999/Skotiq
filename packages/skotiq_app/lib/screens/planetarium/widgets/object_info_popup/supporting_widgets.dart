@@ -134,6 +134,9 @@ class _AddToListDialogState extends ConsumerState<_AddToListDialog> {
   @override
   Widget build(BuildContext context) {
     final listsAsync = ref.watch(observingListsProvider);
+    // With no list yet the name field shows straight away.
+    final namingNewList =
+        _creatingNew || (listsAsync.valueOrNull?.isEmpty ?? false);
 
     return AlertDialog(
       title: Text('Add "$_objectName" to List'),
@@ -159,6 +162,8 @@ class _AddToListDialogState extends ConsumerState<_AddToListDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (lists.isNotEmpty) ...[
+                  // A dialog measures its content, which a lazy list view
+                  // cannot answer; the lists are few, so they are all built.
                   ConstrainedBox(
                     constraints: BoxConstraints(
                       maxHeight: math.min(
@@ -166,18 +171,19 @@ class _AddToListDialogState extends ConsumerState<_AddToListDialog> {
                         MediaQuery.sizeOf(context).height * 0.25,
                       ),
                     ),
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: lists.length,
-                      itemBuilder: (context, index) {
-                        final list = lists[index];
-                        return ListTile(
-                          dense: true,
-                          leading: const Icon(SkotiqIcons.list, size: 18),
-                          title: Text(list.name),
-                          onTap: () => _addToList(list.id),
-                        );
-                      },
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final list in lists)
+                            ListTile(
+                              dense: true,
+                              leading: const Icon(SkotiqIcons.list, size: 18),
+                              title: Text(list.name),
+                              onTap: () => _addToList(list.id),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   const Divider(),
@@ -208,7 +214,7 @@ class _AddToListDialogState extends ConsumerState<_AddToListDialog> {
           variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
         ),
-        if (_creatingNew)
+        if (namingNewList)
           SkotiqButton(
             label: 'Create & add',
             variant: ButtonVariant.primary,

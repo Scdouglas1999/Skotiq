@@ -13,7 +13,10 @@
 //     than leaving a true-looking sentence about the wrong star on screen.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/database.dart' show ObservingList;
+import 'package:skotiq_core/providers.dart' show observingListsProvider;
 import 'package:skotiq_app/screens/planetarium/widgets/object_info_popup.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
@@ -63,6 +66,7 @@ Future<HarnessHandle> _pumpPopup(
   WidgetTester tester, {
   required CelestialObject popupObject,
   required VoidCallback onDismiss,
+  List<Override> extra = const [],
 }) {
   return pumpAppScreen(
     tester,
@@ -92,6 +96,7 @@ Future<HarnessHandle> _pumpPopup(
       // Astronomical dark, so the observability badge grades on altitude and
       // not on a daylight penalty.
       sunAltitudeProvider.overrideWithValue(-20.0),
+      ...extra,
     ],
   );
 }
@@ -189,5 +194,70 @@ void main() {
     await tester.pump();
 
     expect(dismissed, 0);
+  });
+
+  testWidgets('with no list yet, the new list can be created from a button',
+      (tester) async {
+    await _pumpPopup(tester, popupObject: _highStar, onDismiss: () {});
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final addToList = find.widgetWithText(SkotiqButton, 'Add to list');
+    await tester.ensureVisible(addToList);
+    await tester.tap(addToList);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+        find.text('No observing lists yet. Create one first.'), findsOneWidget);
+    expect(find.text('New list name'), findsOneWidget);
+    // The dialog's confirm is primary, its dismissal ghost.
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Create & add'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
+  });
+
+  testWidgets('with lists, Create new list is ghost and opens the name field',
+      (tester) async {
+    final now = DateTime.utc(2026, 8, 1);
+    await _pumpPopup(
+      tester,
+      popupObject: _highStar,
+      onDismiss: () {},
+      extra: [
+        observingListsProvider.overrideWith(
+          (ref) => Stream.value([
+            ObservingList(
+              id: 1,
+              name: 'Summer',
+              sortOrder: 0,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ]),
+        ),
+      ],
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final addToList = find.widgetWithText(SkotiqButton, 'Add to list');
+    await tester.ensureVisible(addToList);
+    await tester.tap(addToList);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final createNew = find.widgetWithText(SkotiqButton, 'Create new list');
+    expect(tester.widget<SkotiqButton>(createNew).variant, ButtonVariant.ghost);
+    expect(find.widgetWithText(SkotiqButton, 'Create & add'), findsNothing);
+    await tester.tap(createNew);
+    await tester.pump();
+    expect(
+      tester
+          .widget<SkotiqButton>(
+              find.widgetWithText(SkotiqButton, 'Create & add'))
+          .variant,
+      ButtonVariant.primary,
+    );
   });
 }
