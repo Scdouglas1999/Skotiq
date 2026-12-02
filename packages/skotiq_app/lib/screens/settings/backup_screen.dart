@@ -29,6 +29,9 @@ import 'widgets/settings_widgets.dart';
 
 part 'backup_screen/restore_widgets.dart';
 
+const _managedOnHost =
+    'Backups and cloud sync are managed on the imaging computer';
+
 typedef BackupImportReader = Future<List<int>> Function(XFile file);
 
 const _readableBackups = XTypeGroup(
@@ -576,9 +579,17 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     const SizedBox(height: 24),
                   ],
                   if (hostRefusesAdminOnly(ref))
-                    const AdminOnlyBanner(
-                      title: 'Backups and cloud sync are managed on the '
-                          'imaging computer',
+                    const SettingsSearchTarget(
+                      title: _managedOnHost,
+                      // The cards an admin link shows in its place.
+                      standsInFor: [
+                        BackupRows.autoSaveStatus,
+                        BackupRows.quickActions,
+                        BackupRows.backupSync,
+                        BackupRows.backupSyncImagingHost,
+                        BackupRows.recentBackups,
+                      ],
+                      child: AdminOnlyBanner(title: _managedOnHost),
                     )
                   else ...[
                     _QuickActionsCard(

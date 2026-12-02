@@ -141,7 +141,11 @@ class IntegrationsSettings extends ConsumerWidget {
                       title: IntegrationsRows.turningPluginsOff.title,
                       trailing: const AdminOnlyNotice(),
                       stackWhenNarrow: true,
-                      standsInFor: _localPluginRows,
+                      standsInFor: const [
+                        IntegrationsRows.imagingHost,
+                        IntegrationsRows.managedImagingHost,
+                        ..._localPluginRows,
+                      ],
                     ),
                   ],
                 ),

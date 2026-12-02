@@ -3,7 +3,8 @@
 // marks it, or marks the row that stands in for it while it is not on the page
 // (the row that shows it once changed, opens the dialog it is in, or says where
 // it lives instead). Each section is opened on this machine, as a linked client
-// with and without admin access to the host's settings, and in the states its
+// with no access to the host's settings, with host access but no admin rights,
+// and with admin access, and in the states its
 // own rows need; a text must land wherever the search offers it: on this
 // machine, on each kind of linked client, and on a phone for the sections
 // opened there.
@@ -209,6 +210,7 @@ class _ConnectedWheel extends FilterWheelStateNotifier {
 const _thisMachine = 'this machine';
 const _linkedClient = 'linked client';
 const _linkedAdmin = 'linked client with admin access';
+const _linkedControl = 'linked client with host access but no admin rights';
 const _phone = 'phone';
 
 /// The imaging computer's settings as an admin link reads them: what a fresh
@@ -244,6 +246,14 @@ class _AdminHostSettings extends Mock implements HostRigSettings {
 
   @override
   Future<Map<String, String>> getSmartNightSettings() async => const {};
+}
+
+/// The imaging computer's settings as a control link reads them: the host
+/// answers, but its settings store refuses edits from this link.
+class _ControlHostSettings extends _AdminHostSettings {
+  @override
+  Future<HostSettingsRows> getSettingsStore() async =>
+      const HostSettingsRows({}, adminAccess: false);
 }
 
 /// The imaging computer's cloud backup, not set up.
@@ -282,7 +292,8 @@ class _HostPlugins extends Mock implements HostPlugins {
 }
 
 /// A state a section is opened in. [modes] are the places a search is made
-/// from ([_thisMachine], [_linkedClient], [_linkedAdmin], [_phone]) whose row
+/// from ([_thisMachine], [_linkedClient], [_linkedAdmin], [_linkedControl],
+/// [_phone]) whose row
 /// results it may land.
 typedef _State = ({
   String name,
@@ -327,6 +338,23 @@ List<_State> _statesFor(String key) => [
         ],
         device: null,
         modes: const {_linkedAdmin},
+      ),
+      (
+        name: _linkedControl,
+        overrides: [
+          isRemoteModeProvider.overrideWithValue(true),
+          isRemoteClientProvider.overrideWithValue(true),
+          linkedHostRigSettingsProvider.overrideWithValue(
+            _ControlHostSettings(),
+          ),
+          linkedHostEventsProvider.overrideWithValue(
+            () => const Stream<SkotiqEvent>.empty(),
+          ),
+          linkedHostPluginsProvider.overrideWithValue(_HostPlugins()),
+          linkedHostCloudSyncProvider.overrideWithValue(_HostCloudSync()),
+        ],
+        device: null,
+        modes: const {_linkedControl},
       ),
       ...switch (key) {
         'autofocus' => [
@@ -520,6 +548,10 @@ void main() {
         if (state.modes.contains(_linkedAdmin)) {
           expect(result.adminAccess, isTrue,
               reason: 'the page reads the host store with admin access');
+        }
+        if (state.modes.contains(_linkedControl)) {
+          expect(result.adminAccess, isFalse,
+              reason: 'the page reads the host store without admin access');
         }
         for (final mode in state.modes) {
           ((targets[key] ??= {})[mode] ??= {}).addAll(result.targets);
