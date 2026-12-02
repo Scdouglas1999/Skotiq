@@ -11,6 +11,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+// skotiq_remote_protocol depends on Flutter, so this plain `dart run` script
+// reads its dependency-free update-push library by path.
+// ignore: avoid_relative_lib_imports
 import '../../packages/skotiq_remote_protocol/lib/lan_update_push.dart';
 
 class UpdateTarget {
