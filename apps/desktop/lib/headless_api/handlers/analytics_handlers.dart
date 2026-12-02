@@ -347,9 +347,9 @@ class AnalyticsHandlers implements RouteSource {
   Future<Response> handleEndSession(Request request, String id) async {
     _logInfo('[API] POST /api/sessions/$id/end');
     final sessionId = requirePathInt(id, 'id');
-    final payload = await readJsonObject(request);
+    final body = await readBody(request, AnalyticsSessionEnd.fromBody);
     final status = _sessionStatus(
-      optionalString(payload, 'status') ?? SessionStatus.completed.token,
+      body.status ?? SessionStatus.completed.token,
       allowed: const {
         SessionStatus.completed,
         SessionStatus.aborted,

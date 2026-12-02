@@ -31,13 +31,13 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     final start = PlateSolveStarted.fromJson(
       await _post(
         ImagingApi.plateSolve,
-        body: {
-          'imagePath': imagePath,
-          if (ra != null) 'ra': ra,
-          if (dec != null) 'dec': dec,
-          if (searchRadiusDegrees != null) 'fov': searchRadiusDegrees,
-          if (timeoutSeconds != null) 'timeoutSeconds': timeoutSeconds,
-        },
+        body: PlateSolveRequest(
+          imagePath: imagePath,
+          ra: ra,
+          dec: dec,
+          fov: searchRadiusDegrees,
+          timeoutSeconds: timeoutSeconds,
+        ).toJson(),
       ),
     );
     final job = await awaitJobCompletion(
@@ -84,7 +84,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     final version = PlateSolverVersion.fromJson(
       await _post(
         ImagingApi.verifyPlateSolver,
-        body: {'executablePath': executablePath},
+        body: PlateSolverVerifyRequest(executablePath: executablePath).toJson(),
       ),
     );
     return PlateSolverInfo(
@@ -105,12 +105,12 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   Future<void> setPlateSolverConfig(PlateSolverPreference pref) async {
     await _post(
       ImagingApi.setPlateSolverConfig,
-      body: {
-        'astapPath': pref.astapPath,
-        'astrometryPath': pref.astrometryPath,
-        'catalogPath': pref.catalogPath,
-        'solverChoice': pref.choice.serialized,
-      },
+      body: PlateSolverConfigUpdate(
+        astapPath: pref.astapPath,
+        astrometryPath: pref.astrometryPath,
+        catalogPath: pref.catalogPath,
+        solverChoice: pref.choice.serialized,
+      ).toJson(),
     );
   }
 
@@ -416,7 +416,10 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<void> resumeFromCheckpoint() async {
-    await _post(SequencerApi.resumeFromCheckpoint, body: {});
+    await _post(
+      SequencerApi.resumeFromCheckpoint,
+      body: const CheckpointResumeRequest().toJson(),
+    );
   }
 
   @override

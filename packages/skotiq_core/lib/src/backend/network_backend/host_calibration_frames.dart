@@ -161,18 +161,18 @@ class HostCalibrationFrames extends _HostDomain {
     String? twilightPhase,
     int? equipmentProfileId,
   }) async {
-    final body = <String, dynamic>{
-      'filter': filter,
-      'exposureDuration': exposureDuration,
-      'adu': adu,
-      'histogramTarget': histogramTarget,
-      'gain': gain,
-      'binning': binning,
-      if (panelBrightness != null) 'panelBrightness': panelBrightness,
-      if (skyAduRate != null) 'skyAduRate': skyAduRate,
-      if (twilightPhase != null) 'twilightPhase': twilightPhase,
-      if (equipmentProfileId != null) 'equipmentProfileId': equipmentProfileId,
-    };
+    final body = FlatHistoryRecord(
+      filter: filter,
+      exposureDuration: exposureDuration,
+      adu: adu,
+      histogramTarget: histogramTarget,
+      gain: gain,
+      binning: binning,
+      panelBrightness: panelBrightness,
+      skyAduRate: skyAduRate,
+      twilightPhase: twilightPhase,
+      equipmentProfileId: equipmentProfileId,
+    ).toJson();
     final response = await _post(CalibrationApi.recordFlat, body: body);
     return RemoteFlatHistoryEntry.fromJson(
       (response['flat'] as Map).cast<String, dynamic>(),

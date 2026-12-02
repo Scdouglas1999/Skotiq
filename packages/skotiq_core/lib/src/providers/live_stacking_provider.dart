@@ -334,7 +334,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       state = LiveStackingState(
         status: LiveStackingStatus.running,
         isArmed: host.armed,
-        config: state.config,
+        config: host.config,
       );
     }
     final stacks = <String, FilterStackSnapshot>{
@@ -349,6 +349,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         ? state.selectedFilterKey
         : keys.firstOrNull;
     final next = state.copyWith(
+      config: host.config,
       isArmed: host.armed,
       filterStacks: Map<String, FilterStackSnapshot>.unmodifiable(stacks),
       frameLog: state.frameLog

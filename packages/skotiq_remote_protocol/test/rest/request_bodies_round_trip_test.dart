@@ -467,6 +467,623 @@ void main() {
     );
   });
 
+  test('switch and cover bodies', () {
+    for (final body in [
+      const SwitchSetRequest(deviceId: 's', switchId: 2, value: true),
+      const SwitchSetRequest(deviceId: 's', switchId: 0, value: 0.5),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        SwitchSetRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const CoverBrightnessRequest(deviceId: 'c', brightness: 40).toJson(),
+      CoverBrightnessRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CalibratorOnRequest(deviceId: 'c', brightness: 7).toJson(),
+      CalibratorOnRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      CalibratorOnRequest.fromBody(
+        const RequestBody({'deviceId': 'c'}),
+      ).brightness,
+      128,
+    );
+  });
+
+  test('framing and planetarium bodies', () {
+    expectRoundTrip(
+      const RotateToRequest(angle: 1.5).toJson(),
+      RotateToRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FramingTargetRequest(ra: 1.5, dec: 1.5, name: 'x').toJson(),
+      FramingTargetRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SaveFramingRequest(
+        ra: 1.5,
+        dec: 1.5,
+        positionAngle: 1.5,
+        name: 'x',
+        targetId: 3,
+      ).toJson(),
+      SaveFramingRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListCreateRequest(name: 'x', description: 'x').toJson(),
+      ObservingListCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListDuplicateRequest(sourceId: 3).toJson(),
+      ObservingListDuplicateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListItemRequest(
+        listId: 3,
+        objectName: 'x',
+        catalogId: 'x',
+        objectType: 'x',
+        ra: 1.5,
+        dec: 1.5,
+        magnitude: 1.5,
+        sizeArcmin: 1.5,
+        notes: 'x',
+      ).toJson(),
+      ObservingListItemRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const ObservingListItemNotesRequest(itemId: 3, notes: 'x').toJson(),
+      ObservingListItemNotesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('target and co-imaging bodies', () {
+    expectRoundTrip(
+      const TargetCreateRequest(
+        name: 'x',
+        catalogId: 'x',
+        ra: 1.5,
+        dec: 1.5,
+        objectType: 'x',
+        constellation: 'x',
+        magnitude: 1.5,
+        sizeArcmin: 1.5,
+        positionAngle: 1.5,
+        minAltitude: 1.5,
+        notes: 'x',
+        isFavorite: true,
+        priority: 3,
+        totalPlannedSubs: 3,
+        capturedSubs: 3,
+        totalIntegrationSecs: 1.5,
+        goalIntegrationSecs: 1.5,
+        filterProgress: 'x',
+      ).toJson(),
+      TargetCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('session ownership bodies', () {
+    expectRoundTrip(
+      const SessionClaimRequest(clientName: 'x', clientId: 'x').toJson(),
+      SessionClaimRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SessionTakeOverRequest(
+        reason: 'x',
+        clientName: 'x',
+        clientId: 'x',
+      ).toJson(),
+      SessionTakeOverRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('safety bodies', () {
+    expectRoundTrip(
+      const SafetyAcknowledgeRequest(
+        reason: 'x',
+        durationMinutes: 3,
+        deviceId: 'x',
+      ).toJson(),
+      SafetyAcknowledgeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('transient bodies', () {
+    expectRoundTrip(
+      const TransientStateUpdate(state: 'x').toJson(),
+      TransientStateUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('focus model bodies', () {
+    expectRoundTrip(
+      const FocusSamplesClearRequest(filter: 'x').toJson(),
+      FocusSamplesClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('co-imaging bodies', () {
+    expectRoundTrip(
+      const CoImagingSessionCreateRequest(
+        targetName: 'x',
+        raDeg: 1.5,
+        decDeg: 1.5,
+        radiusDeg: 1.5,
+        rigId: 'x',
+      ).toJson(),
+      CoImagingSessionCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const AutoBatonRequest(
+        latitudeDeg: 1.5,
+        longitudeDeg: 1.5,
+        altitudeFloorDeg: 1.5,
+      ).toJson(),
+      AutoBatonRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('focus point body', () {
+    expectRoundTrip(
+      const FocusPointRequest(
+        temperature: 1.5,
+        position: 3,
+        hfr: 1.5,
+        filter: 'x',
+      ).toJson(),
+      FocusPointRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('dark, flat and defect-map bodies', () {
+    expectRoundTrip(
+      const DarkRegisterRequest(
+        filePath: 'x',
+        exposureDuration: 1.5,
+        gain: 3,
+        offset: 3,
+        binX: 3,
+        binY: 3,
+        sensorTempC: 1.5,
+        frameType: 'x',
+        frameCount: 3,
+        masterPath: 'x',
+        width: 3,
+        height: 3,
+      ).toJson(),
+      DarkRegisterRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DarkMatchRequest(
+        exposureTime: 1.5,
+        gain: 3,
+        offset: 3,
+        binX: 3,
+        binY: 3,
+        temperature: 1.5,
+      ).toJson(),
+      DarkMatchRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatMatchRequest(
+        filter: 'x',
+        gain: 3,
+        offset: 3,
+        binX: 3,
+        binY: 3,
+        temperature: 1.5,
+      ).toJson(),
+      FlatMatchRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DefectMapClearRequest(
+        cameraId: 'x',
+        width: 3,
+        height: 3,
+        sensorTemperatureCelsius: 1.5,
+      ).toJson(),
+      DefectMapClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DefectMapRegisterRequest(
+        cameraId: 'x',
+        width: 3,
+        height: 3,
+        temperatureBucketDecicelsius: 3,
+        defectCount: 3,
+        sourceFilePath: 'x',
+        bitmap: 'x',
+      ).toJson(),
+      DefectMapRegisterRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DefectMapBuildRequest(
+        cameraId: 'x',
+        sensorTemperatureCelsius: 1.5,
+        darkFramePaths: ['a'],
+        darkFramesDirectory: 'x',
+      ).toJson(),
+      DefectMapBuildRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('plate-solve and calibrate-file bodies', () {
+    expectRoundTrip(
+      const PlateSolveRequest(
+        imagePath: 'x',
+        ra: 1.5,
+        dec: 1.5,
+        fov: 1.5,
+        timeoutSeconds: 3,
+      ).toJson(),
+      PlateSolveRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PlateSolverVerifyRequest(executablePath: 'x').toJson(),
+      PlateSolverVerifyRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const PlateSolverConfigUpdate(
+        astapPath: 'x',
+        astrometryPath: 'x',
+        catalogPath: 'x',
+        solverChoice: 'x',
+      ).toJson(),
+      PlateSolverConfigUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CalibrateFileRequest(
+        lightPath: 'x',
+        darkPath: 'x',
+        flatPath: 'x',
+        biasPath: 'x',
+        outputPath: 'x',
+      ).toJson(),
+      CalibrateFileRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('catalog, delivery and folder bodies', () {
+    expectRoundTrip(
+      const CatalogDownloadRequest(name: 'x').toJson(),
+      CatalogDownloadRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DeliveryAcknowledgement(
+        peerId: 'x',
+        artifactId: 'x',
+        checksum: 'x',
+      ).toJson(),
+      DeliveryAcknowledgement.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DirectoryCheckRequest(
+        path: 'x',
+        mustExist: true,
+        mustBeWritable: true,
+        create: true,
+      ).toJson(),
+      DirectoryCheckRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test(
+    'switch, token, session-end, flat-history and transient-settings bodies',
+    () {
+      expectRoundTrip(
+        const EnabledUpdate(enabled: true).toJson(),
+        EnabledUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const SequenceDuplicateRequest(newName: 'x').toJson(),
+        SequenceDuplicateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const SequenceDuplicateRequest(name: 'x').toJson(),
+        SequenceDuplicateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const AnalyticsSessionEnd(status: 'x').toJson(),
+        AnalyticsSessionEnd.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const FlatHistoryRecord(
+          filter: 'x',
+          exposureDuration: 1.5,
+          adu: 3,
+          histogramTarget: 1.5,
+          gain: 3,
+          binning: 3,
+          panelBrightness: 3,
+          skyAduRate: 1.5,
+          twilightPhase: 'x',
+          equipmentProfileId: 3,
+        ).toJson(),
+        FlatHistoryRecord.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const EndOfNightImagingEnded(reason: 'x').toJson(),
+        EndOfNightImagingEnded.fromBody,
+        (v) => v.toJson(),
+      );
+    },
+  );
+
+  test('push token removal body', () {
+    expectRoundTrip(
+      const PushTokenRemoval(deviceId: 'x', token: 'x').toJson(),
+      PushTokenRemoval.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('transient settings body', () {
+    expectRoundTrip(
+      const TransientSettingsUpdate(
+        enabledSources: ['a'],
+        typesToMonitor: ['a'],
+        magnitudeThreshold: 1.5,
+        autoQueueMagnitude: 1.5,
+        notifyOnNew: true,
+        autoQueueBright: true,
+      ).toJson(),
+      TransientSettingsUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('polar-alignment and mosaic-join bodies', () {
+    expectRoundTrip(
+      const PolarAlignmentStartRequest(
+        exposureTime: 1.5,
+        stepSize: 1.5,
+        binning: 3,
+        isNorth: true,
+        manualRotation: true,
+        rotateEast: true,
+        gain: 3,
+        offset: 3,
+        solveTimeout: 1.5,
+        startFromCurrent: true,
+        autoCompleteThreshold: 1.5,
+      ).toJson(),
+      PolarAlignmentStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const AllSkyPolarAlignmentStartRequest(
+        exposureTime: 1.5,
+        solveTimeout: 1.5,
+        binning: 3,
+        isNorth: true,
+        acceptanceThresholdArcsec: 1.5,
+        iterationCadenceSecs: 1.5,
+        gain: 3,
+        offset: 3,
+      ).toJson(),
+      AllSkyPolarAlignmentStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const MosaicJoinRequest(hubMosaicId: 'x').toJson(),
+      MosaicJoinRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test(
+    'observing-log, journal, sequence-tag, node-order and library-match bodies',
+    () {
+      expectRoundTrip(
+        ObservationLogCreate(
+          timestamp: DateTime.utc(2026, 12, 2, 3, 4, 5),
+          objectName: 'x',
+          ra: 1.5,
+          dec: 1.5,
+          objectType: 'x',
+          catalogId: 'x',
+          altitude: 1.5,
+          azimuth: 1.5,
+          notes: 'x',
+          rating: 3,
+          equipmentProfileId: 3,
+          seeingConditions: 'x',
+          transparency: 'x',
+          locationName: 'x',
+          latitude: 1.5,
+          longitude: 1.5,
+        ).toJson(),
+        ObservationLogCreate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const JournalNoteCreate(
+          targetId: 'x',
+          sequenceRunId: 3,
+          body: 'x',
+          title: 'x',
+          tags: ['a'],
+          attachments: ['a'],
+          sentiment: 'x',
+        ).toJson(),
+        JournalNoteCreate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const SequenceTagsUpdate(tags: ['a']).toJson(),
+        SequenceTagsUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const NodeOrderUpdate(nodeIds: ['a']).toJson(),
+        NodeOrderUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const CalibrationLibraryMatchRequest(
+          cameraId: 'x',
+          gain: 3,
+          offset: 3,
+          exposureSeconds: 1.5,
+          temperature: 1.5,
+          filter: 'x',
+          binX: 3,
+          binY: 3,
+          opticalTrainId: 'x',
+          sensorWidth: 3,
+          sensorHeight: 3,
+          readoutMode: 'x',
+        ).toJson(),
+        CalibrationLibraryMatchRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    },
+  );
+
+  test('target-constraint switch body', () {
+    expectRoundTrip(
+      const TargetConstraintEnabledUpdate(id: 3, enabled: true).toJson(),
+      TargetConstraintEnabledUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('collaboration preview and hand-off bodies', () {
+    expectRoundTrip(
+      const CollaborationPreviewUpdate(preview: {'k': 1}).toJson(),
+      CollaborationPreviewUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SessionHandoffUpdate(handoff: {'k': 1}).toJson(),
+      SessionHandoffUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('load-and-start, checkpoint-resume and backup bodies', () {
+    expectRoundTrip(
+      const SequenceLoadAndStartRequest(sequenceId: 3).toJson(),
+      SequenceLoadAndStartRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CheckpointResumeRequest(start: true).toJson(),
+      CheckpointResumeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const BackupCreateRequest(customPath: 'x', autoSave: true).toJson(),
+      BackupCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const BackupRestoreRequest(id: 'x', mode: 'x').toJson(),
+      BackupRestoreRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('a sequence copy reads name only when newName is absent', () {
+    final named = SequenceDuplicateRequest.fromBody(
+      const RequestBody({'newName': 'A', 'name': 5}),
+    );
+    expect(named.newName, 'A');
+    expect(named.name, isNull);
+    expect(
+      SequenceDuplicateRequest.fromBody(const RequestBody({'name': 'B'})).name,
+      'B',
+    );
+  });
+
+  test(
+    'predictive-focus config, end-of-night start and update-channel bodies',
+    () {
+      expectRoundTrip(
+        const PredictiveAfConfigUpdate(
+          enabled: true,
+          minSamplesForTrust: 5,
+          highConfidenceThreshold: 0.8,
+          lowConfidenceThreshold: 0.4,
+          minCorrectionFactor: 0.5,
+          driftThresholdSteps: 100,
+          driftRunsBeforeWarn: 3,
+        ).toJson(),
+        PredictiveAfConfigUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const EndOfNightStartRequest(retake: true).toJson(),
+        EndOfNightStartRequest.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const UpdateChannelRequest(channel: 'beta').toJson(),
+        UpdateChannelRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    },
+  );
+
+  test('a low threshold above the high one is refused before later fields', () {
+    expect(
+      () => PredictiveAfConfigUpdate.fromBody(
+        const RequestBody({
+          'highConfidenceThreshold': 0.6,
+          'lowConfidenceThreshold': 0.8,
+        }),
+      ),
+      throwsA(
+        isA<BadRequestError>().having(
+          (e) => e.field,
+          'field',
+          'lowConfidenceThreshold',
+        ),
+      ),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

@@ -291,8 +291,7 @@ class UpdateHandlers {
     // optional channel to be silent, so peek the body and route around
     // the validator when empty.
     try {
-      final payload = await readJsonObject(request);
-      return optionalString(payload, 'channel');
+      return (await readBody(request, UpdateChannelRequest.fromBody)).channel;
     } on BadRequestError {
       rethrow;
     }

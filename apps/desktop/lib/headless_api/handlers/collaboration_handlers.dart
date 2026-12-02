@@ -146,8 +146,10 @@ class CollaborationHandlers implements RouteSource {
   /// `POST /api/collaboration/preview` — update the shared preview
   /// thumbnail/snapshot. Pass `{"preview": null}` to clear.
   Future<Response> handleCollaborationPreview(Request request) async {
-    final payload = await readJsonObject(request);
-    final preview = optionalObject(payload, 'preview');
+    final CollaborationPreviewUpdate(:preview) = await readBody(
+      request,
+      CollaborationPreviewUpdate.fromBody,
+    );
     manager.updatePreview(preview);
     return jsonOk(manager.state.toJson());
   }
@@ -245,8 +247,10 @@ class CollaborationHandlers implements RouteSource {
   /// shape is `{"handoff": {...}}`; an object value replaces the
   /// existing handoff, null clears it.
   Future<Response> handleSetSessionHandoff(Request request) async {
-    final payload = await readJsonObject(request);
-    final handoff = optionalObject(payload, 'handoff');
+    final SessionHandoffUpdate(:handoff) = await readBody(
+      request,
+      SessionHandoffUpdate.fromBody,
+    );
     manager.setSessionHandoff(handoff);
     return jsonOk({'sessionHandoff': manager.state.sessionHandoff});
   }

@@ -8,7 +8,10 @@ mixin _NetworkBackendPlanningAccessoryOperations on NetworkBackendTransport {
   });
 
   Future<void> syncMountToCoordinates(double ra, double dec) async {
-    await _post(FramingApi.syncMount, body: {'ra': ra, 'dec': dec});
+    await _post(
+      FramingApi.syncMount,
+      body: SkySyncRequest(ra: ra, dec: dec).toJson(),
+    );
   }
 
   Future<Map<String, dynamic>> getCurrentPosition() async {
@@ -125,25 +128,34 @@ mixin _NetworkBackendPlanningAccessoryOperations on NetworkBackendTransport {
 
   @override
   Future<void> coverOpen(String deviceId) async {
-    await _post(AuxiliaryApi.coverOpen, body: {'deviceId': deviceId});
+    await _post(AuxiliaryApi.coverOpen, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
   Future<void> coverClose(String deviceId) async {
-    await _post(AuxiliaryApi.coverClose, body: {'deviceId': deviceId});
+    await _post(
+      AuxiliaryApi.coverClose,
+      body: DeviceCommand(deviceId).toJson(),
+    );
   }
 
   @override
   Future<void> calibratorOn(String deviceId, int brightness) async {
     await _post(
       AuxiliaryApi.calibratorOn,
-      body: {'deviceId': deviceId, 'brightness': brightness},
+      body: CalibratorOnRequest(
+        deviceId: deviceId,
+        brightness: brightness,
+      ).toJson(),
     );
   }
 
   @override
   Future<void> calibratorOff(String deviceId) async {
-    await _post(AuxiliaryApi.calibratorOff, body: {'deviceId': deviceId});
+    await _post(
+      AuxiliaryApi.calibratorOff,
+      body: DeviceCommand(deviceId).toJson(),
+    );
   }
 
   /// Predict focus position for temperature

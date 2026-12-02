@@ -50,20 +50,19 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   }) async {
     await _post(
       SessionApi.startPolarAlignment,
-      body: {
-        'exposure_time': exposureTime,
-        'step_size': stepSize,
-        'binning': binning,
-        'is_north': isNorth,
-        'manual_rotation': manualRotation,
-        'rotate_east': rotateEast,
-        if (gain != null) 'gain': gain,
-        if (offset != null) 'offset': offset,
-        if (solveTimeout != null) 'solve_timeout': solveTimeout,
-        if (startFromCurrent != null) 'start_from_current': startFromCurrent,
-        if (autoCompleteThreshold != null)
-          'auto_complete_threshold': autoCompleteThreshold,
-      },
+      body: PolarAlignmentStartRequest(
+        exposureTime: exposureTime,
+        stepSize: stepSize,
+        binning: binning,
+        isNorth: isNorth,
+        manualRotation: manualRotation,
+        rotateEast: rotateEast,
+        gain: gain,
+        offset: offset,
+        solveTimeout: solveTimeout,
+        startFromCurrent: startFromCurrent,
+        autoCompleteThreshold: autoCompleteThreshold,
+      ).toJson(),
     );
   }
 
@@ -90,16 +89,16 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   }) async {
     await _post(
       SessionApi.startAllSkyPolarAlignment,
-      body: {
-        'exposure_time': exposureTime,
-        'solve_timeout': solveTimeout,
-        'binning': binning,
-        'is_north': isNorth,
-        'acceptance_threshold_arcsec': acceptanceThresholdArcsec,
-        'iteration_cadence_secs': iterationCadenceSecs,
-        if (gain != null) 'gain': gain,
-        if (offset != null) 'offset': offset,
-      },
+      body: AllSkyPolarAlignmentStartRequest(
+        exposureTime: exposureTime,
+        solveTimeout: solveTimeout,
+        binning: binning,
+        isNorth: isNorth,
+        acceptanceThresholdArcsec: acceptanceThresholdArcsec,
+        iterationCadenceSecs: iterationCadenceSecs,
+        gain: gain,
+        offset: offset,
+      ).toJson(),
     );
   }
 
@@ -621,13 +620,13 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   }) async {
     await _post(
       ImagingApi.calibrateImageFile,
-      body: {
-        'lightPath': lightPath,
-        if (darkPath != null) 'darkPath': darkPath,
-        if (flatPath != null) 'flatPath': flatPath,
-        if (biasPath != null) 'biasPath': biasPath,
-        'outputPath': outputPath,
-      },
+      body: CalibrateFileRequest(
+        lightPath: lightPath,
+        darkPath: darkPath,
+        flatPath: flatPath,
+        biasPath: biasPath,
+        outputPath: outputPath,
+      ).toJson(),
     );
   }
 

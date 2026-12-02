@@ -154,11 +154,8 @@ class FileSystemHandlers implements RouteSource {
   Future<Response> handleValidateDirectory(Request request) async {
     _logInfo('[API] POST /api/files/validate');
 
-    final payload = await readJsonObject(request);
-    final path = optionalString(payload, 'path', allowEmpty: true) ?? '';
-    final mustExist = optionalBool(payload, 'mustExist') ?? false;
-    final mustBeWritable = optionalBool(payload, 'mustBeWritable') ?? false;
-    final create = optionalBool(payload, 'create') == true;
+    final DirectoryCheckRequest(:path, :mustExist, :mustBeWritable, :create) =
+        await readBody(request, DirectoryCheckRequest.fromBody);
     final verdict = await _paths.checkHostDirectory(
       path,
       mustExist: mustExist,

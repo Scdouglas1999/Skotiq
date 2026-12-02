@@ -148,14 +148,10 @@ class AuxiliaryHandlers implements RouteSource {
 
   /// POST /api/switch/set
   Future<Response> handleSwitchSet(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final switchId = requireInt(payload, 'switchId');
-    final value = payload['value'];
-
-    if (value == null) {
-      throw BadRequestError(field: 'value', expected: 'boolean or number');
-    }
+    final SwitchSetRequest(:deviceId, :switchId, :value) = await readBody(
+      request,
+      SwitchSetRequest.fromBody,
+    );
 
     final connected = await _connectedDevicesByType(DeviceType.switch_);
     if (!connected.any((d) => d.id == deviceId)) {
@@ -267,8 +263,10 @@ class AuxiliaryHandlers implements RouteSource {
 
   /// POST /api/cover/open
   Future<Response> handleCoverOpen(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     final notConnected = await _coverNotConnectedResponse(deviceId);
     if (notConnected != null) return notConnected;
     await deviceCommandsOf(container).coverOpen(deviceId);
@@ -277,8 +275,10 @@ class AuxiliaryHandlers implements RouteSource {
 
   /// POST /api/cover/close
   Future<Response> handleCoverClose(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     final notConnected = await _coverNotConnectedResponse(deviceId);
     if (notConnected != null) return notConnected;
     await deviceCommandsOf(container).coverClose(deviceId);
@@ -287,9 +287,10 @@ class AuxiliaryHandlers implements RouteSource {
 
   /// POST /api/cover/brightness
   Future<Response> handleCoverBrightness(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final brightness = requireInt(payload, 'brightness', min: 0);
+    final CoverBrightnessRequest(:deviceId, :brightness) = await readBody(
+      request,
+      CoverBrightnessRequest.fromBody,
+    );
     final notConnected = await _coverNotConnectedResponse(deviceId);
     if (notConnected != null) return notConnected;
     await deviceCommandsOf(container).calibratorOn(deviceId, brightness);
@@ -302,9 +303,10 @@ class AuxiliaryHandlers implements RouteSource {
 
   /// POST /api/cover/calibrator-on
   Future<Response> handleCalibratorOn(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
-    final brightness = optionalInt(payload, 'brightness', min: 0) ?? 128;
+    final CalibratorOnRequest(:deviceId, :brightness) = await readBody(
+      request,
+      CalibratorOnRequest.fromBody,
+    );
     final notConnected = await _coverNotConnectedResponse(deviceId);
     if (notConnected != null) return notConnected;
     await deviceCommandsOf(container).calibratorOn(deviceId, brightness);
@@ -317,8 +319,10 @@ class AuxiliaryHandlers implements RouteSource {
 
   /// POST /api/cover/calibrator-off
   Future<Response> handleCalibratorOff(Request request) async {
-    final payload = await readJsonObject(request);
-    final deviceId = requireString(payload, 'deviceId');
+    final DeviceCommand(:deviceId) = await readBody(
+      request,
+      DeviceCommand.fromBody,
+    );
     final notConnected = await _coverNotConnectedResponse(deviceId);
     if (notConnected != null) return notConnected;
     await deviceCommandsOf(container).calibratorOff(deviceId);

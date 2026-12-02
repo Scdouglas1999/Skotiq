@@ -500,8 +500,10 @@ class MosaicHandlers implements RouteSource {
         statusCode: 400,
       );
     }
-    final payload = await readJsonObject(request);
-    final hubMosaicId = requireString(payload, 'hubMosaicId');
+    final MosaicJoinRequest(:hubMosaicId) = await readBody(
+      request,
+      MosaicJoinRequest.fromBody,
+    );
     try {
       await _collab.joinAsParticipant(id, hubMosaicId);
       return jsonOk({

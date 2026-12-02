@@ -17,7 +17,7 @@ class HostFocusModels extends _HostDomain {
   Future<void> clearPredictiveAfSamples(String filterName) async {
     await _post(
       FocusModelApi.clearPredictiveSamples,
-      body: {'filter': filterName},
+      body: FocusSamplesClearRequest(filter: filterName).toJson(),
     );
   }
 

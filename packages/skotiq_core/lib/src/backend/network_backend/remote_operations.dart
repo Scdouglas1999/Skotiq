@@ -177,10 +177,12 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
     final response = await _http.post(
       uri,
       headers: headers,
-      body: jsonEncode({
-        if (clientName != null) 'clientName': clientName,
-        if (clientId != null) 'clientId': clientId,
-      }),
+      body: jsonEncode(
+        SessionClaimRequest(
+          clientName: clientName,
+          clientId: clientId,
+        ).toJson(),
+      ),
     );
     if (response.statusCode == 200) {
       return true;
@@ -201,11 +203,11 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
   }) async {
     await _post(
       SessionOwnershipApi.takeOver,
-      body: {
-        'reason': reason,
-        if (clientName != null) 'clientName': clientName,
-        if (clientId != null) 'clientId': clientId,
-      },
+      body: SessionTakeOverRequest(
+        reason: reason,
+        clientName: clientName,
+        clientId: clientId,
+      ).toJson(),
     );
   }
 

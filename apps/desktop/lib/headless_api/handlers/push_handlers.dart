@@ -199,9 +199,10 @@ class PushHandlers implements RouteSource {
   /// already-absent token is a 200.
   Future<Response> handleDeleteToken(Request request) async {
     final requestId = requestIdFrom(request);
-    final payload = await readJsonObject(request);
-    final deviceId = optionalString(payload, 'deviceId', maxLength: 128);
-    final token = optionalString(payload, 'token', maxLength: 4096);
+    final PushTokenRemoval(:deviceId, :token) = await readBody(
+      request,
+      PushTokenRemoval.fromBody,
+    );
 
     if (deviceId == null && token == null) {
       throw BadRequestError(

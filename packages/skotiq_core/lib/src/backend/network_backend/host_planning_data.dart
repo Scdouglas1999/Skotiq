@@ -111,7 +111,7 @@ class HostPlanningData extends _HostDomain implements TargetScoring {
   Future<void> setTargetConstraintEnabled(int id, bool enabled) async {
     await _post(
       PlanningDataApi.setTargetConstraintEnabled,
-      body: {'id': id, 'enabled': enabled},
+      body: TargetConstraintEnabledUpdate(id: id, enabled: enabled).toJson(),
     );
   }
 

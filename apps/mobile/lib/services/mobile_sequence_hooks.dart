@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skotiq_app/skotiq_app.dart'
     show
         androidNotificationsAuthorizedProvider,
@@ -19,7 +18,6 @@ import 'package:skotiq_remote_protocol/wire.dart';
 import 'foreground_service.dart';
 import 'device_alert_switches.dart';
 import 'lan_push_notification_receiver.dart';
-import 'mobile_pairing_service.dart';
 import 'mobile_event_notifier.dart';
 import 'notification_service.dart';
 import 'phone_run_snapshot.dart';
@@ -74,8 +72,8 @@ class MobileSequenceHooks {
   ProviderSubscription<AsyncValue<PushNotificationConfig>>? _pushConfig;
   ProviderSubscription<AsyncValue<AppSettingsState>>? _settings;
   // The host's alert row for this phone, read on each link.
-  DevicePushPreferences? _deviceSwitches;
-  int _deviceSwitchesGeneration = 0;
+  ProviderSubscription<AsyncValue<DevicePushPreferences>?>? _deviceRow;
+  DevicePushPreferences? get _deviceSwitches => _deviceRow?.read()?.valueOrNull;
 
   // LAN UDP push notification receiver. Lifecycle is tied to the
   // backend — created when the mobile pairs (NetworkBackend with a saved
@@ -151,6 +149,7 @@ class MobileSequenceHooks {
     // by `connect`) needs a fresh subscription.
     _pushConfig = _ref.listen(pushNotificationConfigProvider, (_, _) {});
     _settings = _ref.listen(appSettingsProvider, (_, _) {});
+    _deviceRow = _ref.listen(deviceAlertRowProvider, (_, _) {});
     await _setupEventNotifier();
     _backendSubscription = _ref.listen<SkotiqBackend>(backendProvider, (
       previous,
@@ -220,26 +219,6 @@ class MobileSequenceHooks {
     device: _deviceSwitches,
   );
 
-  /// Reads this phone's alert row from [host], the linked host. A link
-  /// replaced while the read is out keeps the row of the newer one.
-  Future<void> _loadDeviceSwitches(HostNotifications host) async {
-    final generation = ++_deviceSwitchesGeneration;
-    try {
-      final deviceId = await MobilePairingService.deviceId();
-      final row = await DeviceAlertSwitches(
-        prefs: await SharedPreferences.getInstance(),
-        read: () => host.getDevicePushPreferences(deviceId),
-        write: (row) => host.updateDevicePushPreferences(deviceId, row),
-      ).load();
-      if (generation == _deviceSwitchesGeneration) _deviceSwitches = row;
-    } catch (e) {
-      Log.warning(
-        "Could not read this phone's alert switches from the host: $e",
-        source: 'MobileSequenceHooks',
-      );
-    }
-  }
-
   /// Subscribe to push notifications from the desktop server.
   ///
   /// Only activates when connected via NetworkBackend (i.e., mobile controlling
@@ -247,10 +226,7 @@ class MobileSequenceHooks {
   void _setupPushNotificationListener(HostNotifications? hostNotifications) {
     _pushNotificationSubscription?.cancel();
     _pushNotificationSubscription = null;
-    _deviceSwitches = null;
-    _deviceSwitchesGeneration++;
     if (hostNotifications != null) {
-      unawaited(_loadDeviceSwitches(hostNotifications));
       _pushNotificationSubscription = hostNotifications.pushNotificationStream
           .listen(
             (data) {
@@ -602,6 +578,8 @@ class MobileSequenceHooks {
     _pushConfig = null;
     _settings?.close();
     _settings = null;
+    _deviceRow?.close();
+    _deviceRow = null;
     await _eventNotifier?.stop();
     _eventNotifier = null;
     // tear down the LAN UDP receiver. dispose() closes the

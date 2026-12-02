@@ -20,6 +20,8 @@ List<Override> appProviderOverrides(AppVersionInfo appVersion) => [
       // The Pushover plugin sends with the notification settings' Pushover
       // credentials.
       pushoverCredentialStoreOverride(),
+      // Plugin alerts go out through the app's Pushover and Discord senders.
+      pluginNotificationHookOverride(),
       // A GoTo with the guider silent asks the operator on the app's window.
       moveWithSilentGuiderAskOverride(),
       // A GoTo below the horizon or the site's floor asks on the same window.

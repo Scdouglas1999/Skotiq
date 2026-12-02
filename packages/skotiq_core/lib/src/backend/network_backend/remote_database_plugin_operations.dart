@@ -42,25 +42,24 @@ mixin _NetworkBackendRemoteDatabasePluginOperations on NetworkBackendTransport {
     // insert the same observation twice. Let the caller retry deliberately.
     final response = await _post(
       DbReadApi.createObservationLog,
-      body: {
-        'timestamp': timestamp.toWireTime(),
-        'objectName': objectName,
-        'ra': ra,
-        'dec': dec,
-        if (objectType != null) 'objectType': objectType,
-        if (catalogId != null) 'catalogId': catalogId,
-        if (altitude != null) 'altitude': altitude,
-        if (azimuth != null) 'azimuth': azimuth,
-        if (notes != null) 'notes': notes,
-        if (rating != null) 'rating': rating,
-        if (equipmentProfileId != null)
-          'equipmentProfileId': equipmentProfileId,
-        if (seeingConditions != null) 'seeingConditions': seeingConditions,
-        if (transparency != null) 'transparency': transparency,
-        if (locationName != null) 'locationName': locationName,
-        if (latitude != null) 'latitude': latitude,
-        if (longitude != null) 'longitude': longitude,
-      },
+      body: ObservationLogCreate(
+        timestamp: timestamp,
+        objectName: objectName,
+        ra: ra,
+        dec: dec,
+        objectType: objectType,
+        catalogId: catalogId,
+        altitude: altitude,
+        azimuth: azimuth,
+        notes: notes,
+        rating: rating,
+        equipmentProfileId: equipmentProfileId,
+        seeingConditions: seeingConditions,
+        transparency: transparency,
+        locationName: locationName,
+        latitude: latitude,
+        longitude: longitude,
+      ).toJson(),
       maxAttempts: 1,
     );
     final id = response['id'];

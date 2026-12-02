@@ -5,7 +5,7 @@ path	scope	rule	count	verdict	text
 apps/desktop/lib/headless_api/handlers/db_read_handlers.dart	DbReadHandlers	highrisk	1	baseline	// that matches reality instead of a silent no-op on a fake key.
 apps/desktop/lib/headless_api/handlers/device_discovery_handlers.dart	DeviceDiscoveryHandlers	highrisk	1	baseline	/// it is a POST. Failures surface as 500 rather than a silent no-op.
 apps/desktop/lib/headless_api/handlers/push_handlers.dart	handleDeleteToken	highrisk	1	baseline	// IDOR. Silent no-op (idempotent 200) when it isn't the caller's, so
-apps/desktop/lib/headless_api_server.dart	HeadlessApiServer	highrisk	1	baseline	/// implementations throw [UnimplementedError] until an operator wires
+apps/desktop/lib/headless_api_server/event_fan_out.dart	EventFanOut	highrisk	1	baseline	/// [UnimplementedError] until an operator wires the cloud-side
 apps/desktop/lib/headless_api_server/event_fan_out.dart	_deliverRemotePush	highrisk	1	baseline	} on UnimplementedError catch (e) {
 apps/mobile/lib/services/battery_service.dart	_saverOn	highrisk	1	baseline	} on UnimplementedError {
 apps/mobile/lib/services/voice_control_service.dart	-	highrisk	1	baseline	/// failure rather than a silent no-op.

@@ -14,6 +14,7 @@ export 'startup/database_recovery_launcher.dart';
 export 'screens/shell/widgets/ios_background_banner.dart';
 export 'screens/shell/widgets/android_notifications_banner.dart';
 export 'services/android_alert_permission.dart';
+export 'services/phone_alert_settings_slot.dart';
 export 'screens/connection/connection_stale_banner.dart';
 export 'screens/connection/rig_connect_entry.dart';
 export 'services/app_update.dart';

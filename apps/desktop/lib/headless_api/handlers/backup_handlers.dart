@@ -94,9 +94,10 @@ class BackupHandlers implements RouteSource {
 
   Future<Response> handleCreateBackup(Request request) async {
     _logInfo('[API] POST /api/backup/create');
-    final payload = await readJsonObject(request);
-    final customPath = optionalString(payload, 'customPath');
-    final autoSave = optionalBool(payload, 'autoSave') ?? false;
+    final BackupCreateRequest(:customPath, :autoSave) = await readBody(
+      request,
+      BackupCreateRequest.fromBody,
+    );
 
     // A remote client chooses *whether* to create a backup, never where the
     // host writes it. Allowing an arbitrary server path here turns an admin API
@@ -152,9 +153,9 @@ class BackupHandlers implements RouteSource {
     _logInfo('[API] POST /api/backup/restore');
     final blocked = _restoreBlockedResponse();
     if (blocked != null) return blocked;
-    final payload = await readJsonObject(request);
-    final id = requireString(payload, 'id');
-    final mode = RestoreMode.fromWire(optionalString(payload, 'mode'));
+    final body = await readBody(request, BackupRestoreRequest.fromBody);
+    final id = body.id;
+    final mode = RestoreMode.fromWire(body.mode);
 
     final service = container.read(backupServiceProvider);
 

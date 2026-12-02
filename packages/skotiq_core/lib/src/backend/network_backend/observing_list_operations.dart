@@ -89,7 +89,10 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
   }) async {
     final response = await _post(
       PlanetariumApi.createObservingList,
-      body: {'name': name, if (description != null) 'description': description},
+      body: ObservingListCreateRequest(
+        name: name,
+        description: description,
+      ).toJson(),
     );
     return requiredInt(response, 'id', 'POST /api/observing-lists', min: 1);
   }
@@ -121,7 +124,7 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
   Future<int> duplicateObservingList(int sourceId) async {
     final response = await _post(
       PlanetariumApi.duplicateObservingList,
-      body: {'sourceId': sourceId},
+      body: ObservingListDuplicateRequest(sourceId: sourceId).toJson(),
     );
     return requiredInt(
       response,
@@ -146,17 +149,17 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
   }) async {
     final response = await _post(
       PlanetariumApi.addObservingListItem,
-      body: {
-        'listId': listId,
-        'objectName': objectName,
-        if (catalogId != null) 'catalogId': catalogId,
-        if (objectType != null) 'objectType': objectType,
-        'ra': ra,
-        'dec': dec,
-        if (magnitude != null) 'magnitude': magnitude,
-        if (sizeArcmin != null) 'sizeArcmin': sizeArcmin,
-        if (notes != null) 'notes': notes,
-      },
+      body: ObservingListItemRequest(
+        listId: listId,
+        objectName: objectName,
+        catalogId: catalogId,
+        objectType: objectType,
+        ra: ra,
+        dec: dec,
+        magnitude: magnitude,
+        sizeArcmin: sizeArcmin,
+        notes: notes,
+      ).toJson(),
     );
     return requiredInt(
       response,
@@ -179,7 +182,10 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
   Future<void> updateObservingListItemNotes(int itemId, String? notes) async {
     await _post(
       PlanetariumApi.updateObservingListItemNotes,
-      body: {'itemId': itemId, 'notes': notes},
+      body: ObservingListItemNotesRequest(
+        itemId: itemId,
+        notes: notes,
+      ).toJson(),
     );
   }
 }

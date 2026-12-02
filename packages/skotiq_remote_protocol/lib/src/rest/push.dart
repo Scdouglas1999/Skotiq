@@ -105,3 +105,19 @@ class DevicePushPreferencesBody {
     );
   }
 }
+
+/// `PushApi.deleteToken`: the paired device's token to forget, by [deviceId] or
+/// by [token].
+class PushTokenRemoval {
+  const PushTokenRemoval({this.deviceId, this.token});
+
+  final String? deviceId;
+  final String? token;
+
+  Map<String, Object?> toJson() => {'deviceId': ?deviceId, 'token': ?token};
+
+  factory PushTokenRemoval.fromBody(RequestBody body) => PushTokenRemoval(
+    deviceId: body.optionalString('deviceId', maxLength: 128),
+    token: body.optionalString('token', maxLength: 4096),
+  );
+}

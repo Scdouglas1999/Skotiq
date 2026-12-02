@@ -195,38 +195,25 @@ class DbReadHandlers implements RouteSource {
 
   Future<Response> handleCreateObservationLog(Request request) async {
     _logInfo('[API] POST /api/notes-journal');
-    final payload = await readJsonObject(request);
-    final timestampRaw = requireString(payload, 'timestamp');
-    final timestamp = tryParseWireTime(timestampRaw);
-    if (timestamp == null) {
-      throw BadRequestError(
-        field: 'timestamp',
-        expected: 'ISO-8601 timestamp',
-        message: 'timestamp must be a valid ISO-8601 timestamp',
-      );
-    }
+    final body = await readBody(request, ObservationLogCreate.fromBody);
 
     final id = await _database.observationLogsDao.insertLog(
-      timestamp: timestamp,
-      objectName: requireString(payload, 'objectName', maxLength: 500),
-      ra: requireDouble(payload, 'ra', min: 0, max: 24),
-      dec: requireDouble(payload, 'dec', min: -90, max: 90),
-      objectType: optionalString(payload, 'objectType', maxLength: 100),
-      catalogId: optionalString(payload, 'catalogId', maxLength: 100),
-      altitude: optionalDouble(payload, 'altitude', min: -90, max: 90),
-      azimuth: optionalDouble(payload, 'azimuth', min: 0, max: 360),
-      notes: optionalString(payload, 'notes', allowEmpty: true),
-      rating: optionalInt(payload, 'rating', min: 1, max: 5),
-      equipmentProfileId: optionalInt(payload, 'equipmentProfileId', min: 1),
-      seeingConditions: optionalString(
-        payload,
-        'seeingConditions',
-        maxLength: 100,
-      ),
-      transparency: optionalString(payload, 'transparency', maxLength: 100),
-      locationName: optionalString(payload, 'locationName', maxLength: 500),
-      latitude: optionalDouble(payload, 'latitude', min: -90, max: 90),
-      longitude: optionalDouble(payload, 'longitude', min: -180, max: 180),
+      timestamp: body.timestamp,
+      objectName: body.objectName,
+      ra: body.ra,
+      dec: body.dec,
+      objectType: body.objectType,
+      catalogId: body.catalogId,
+      altitude: body.altitude,
+      azimuth: body.azimuth,
+      notes: body.notes,
+      rating: body.rating,
+      equipmentProfileId: body.equipmentProfileId,
+      seeingConditions: body.seeingConditions,
+      transparency: body.transparency,
+      locationName: body.locationName,
+      latitude: body.latitude,
+      longitude: body.longitude,
     );
     return jsonOk({'status': 'created', 'id': id});
   }
@@ -393,22 +380,16 @@ class DbReadHandlers implements RouteSource {
 
   Future<Response> handleCreateJournalNote(Request request) async {
     _logInfo('[API] POST /api/db/notes');
-    final payload = await readJsonObject(request);
+    final body = await readBody(request, JournalNoteCreate.fromBody);
     final service = NotesService(_database);
     final note = await service.addNote(
-      targetId: requireString(payload, 'targetId', maxLength: 500),
-      sequenceRunId: optionalInt(payload, 'sequenceRunId', min: 1),
-      body: requireString(
-        payload,
-        'body',
-        allowEmpty: true,
-        maxLength: 1000000,
-      ),
-      title: optionalString(payload, 'title', maxLength: 1000),
-      tags: optionalList<String>(payload, 'tags') ?? const <String>[],
-      attachments:
-          optionalList<String>(payload, 'attachments') ?? const <String>[],
-      sentiment: optionalString(payload, 'sentiment', maxLength: 20),
+      targetId: body.targetId,
+      sequenceRunId: body.sequenceRunId,
+      body: body.body,
+      title: body.title,
+      tags: body.tags,
+      attachments: body.attachments,
+      sentiment: body.sentiment,
     );
     return jsonOk({'status': 'created', 'note': note.toJson()});
   }

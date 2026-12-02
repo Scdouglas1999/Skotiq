@@ -1,6 +1,85 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skotiq_core/providers.dart'
+    show linkedHostNotificationsProvider;
+import 'package:skotiq_core/utils.dart' show Log;
 import 'package:skotiq_remote_protocol/wire_models.dart'
     show DevicePushPreferences;
+
+import 'mobile_pairing_service.dart';
+
+/// How this phone's alert row on the linked host is read and replaced.
+typedef DeviceAlertRowLink = ({
+  Future<DevicePushPreferences> Function() read,
+  Future<DevicePushPreferences> Function(DevicePushPreferences row) write,
+});
+
+/// This phone's row on the linked host, keyed by its paired device id; null
+/// while no host is linked.
+final deviceAlertRowLinkProvider = Provider<DeviceAlertRowLink?>((ref) {
+  final host = ref.watch(linkedHostNotificationsProvider);
+  if (host == null) return null;
+  return (
+    read: () async =>
+        host.getDevicePushPreferences(await MobilePairingService.deviceId()),
+    write: (row) async => host.updateDevicePushPreferences(
+      await MobilePairingService.deviceId(),
+      row,
+    ),
+  );
+});
+
+/// This phone's alert row as the host holds it, read on each link: null while
+/// no host is linked, loading while it is read, an error when the host could
+/// not be reached.
+final deviceAlertRowProvider =
+    StateNotifierProvider<DeviceAlertRow, AsyncValue<DevicePushPreferences>?>((
+      ref,
+    ) {
+      final row = DeviceAlertRow(ref.watch(deviceAlertRowLinkProvider));
+      unawaited(row.reload());
+      return row;
+    });
+
+class DeviceAlertRow extends StateNotifier<AsyncValue<DevicePushPreferences>?> {
+  DeviceAlertRow(this._link)
+    : super(_link == null ? null : const AsyncLoading());
+
+  final DeviceAlertRowLink? _link;
+
+  /// Reads the host's row, moving this phone's old switches onto it first
+  /// ([DeviceAlertSwitches.load]).
+  Future<void> reload() async {
+    final link = _link;
+    if (link == null) return;
+    state = const AsyncLoading();
+    try {
+      final row = await DeviceAlertSwitches(
+        prefs: await SharedPreferences.getInstance(),
+        read: link.read,
+        write: link.write,
+      ).load();
+      if (mounted) state = AsyncData(row);
+    } catch (e, stackTrace) {
+      Log.warning(
+        "Could not read this phone's alert switches from the host: $e",
+        source: 'DeviceAlertRow',
+      );
+      if (mounted) state = AsyncError(e, stackTrace);
+    }
+  }
+
+  /// Replaces the host's row with [row] and holds what the host answers it
+  /// saved. A write the host refuses changes nothing here and is rethrown.
+  Future<void> save(DevicePushPreferences row) async {
+    final link = _link;
+    if (link == null) throw StateError('This phone is not linked to a host.');
+    final saved = await link.write(row);
+    if (mounted) state = AsyncData(saved);
+  }
+}
 
 /// This phone's alert switches on its host: the per-device row the host keeps
 /// for the paired device id. The host's cellular pushes and this phone's own

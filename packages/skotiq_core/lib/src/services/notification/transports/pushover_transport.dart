@@ -69,20 +69,15 @@ class PushoverTransport extends NotificationTransport {
       return NotificationResult.fail('Pushover not configured');
     }
     try {
-      final response = await _client
-          .post(
-            Uri.parse(_pushoverApiUrl),
-            body: {
-              'token': _config.apiToken,
-              'user': _config.userKey,
-              if (_config.device != null && _config.device!.isNotEmpty)
-                'device': _config.device!,
-              'title': title,
-              'message': body,
-              'priority': _priorityFor(message.severity).toString(),
-            },
-          )
-          .timeout(_timeout);
+      final response = await post({
+        'token': _config.apiToken,
+        'user': _config.userKey,
+        if (_config.device != null && _config.device!.isNotEmpty)
+          'device': _config.device!,
+        'title': title,
+        'message': body,
+        'priority': _priorityFor(message.severity).toString(),
+      });
 
       if (response.statusCode == 200) {
         return NotificationResult.ok(statusCode: 200);
@@ -108,6 +103,13 @@ class PushoverTransport extends NotificationTransport {
       return NotificationResult.fail(e.toString());
     }
   }
+
+  /// The one POST to Pushover: [form] as given, waiting at most [timeout]
+  /// (this transport's own when null).
+  Future<http.Response> post(Map<String, String> form, {Duration? timeout}) =>
+      _client
+          .post(Uri.parse(_pushoverApiUrl), body: form)
+          .timeout(timeout ?? _timeout);
 
   @override
   Future<void> dispose() async {

@@ -35,7 +35,12 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_plugins/skotiq_plugins.dart'
-    show PushoverCredentialStore, PushoverCredentials;
+    show
+        HttpPluginNotificationHook,
+        PluginNotificationHook,
+        PushoverCredentialStore,
+        PushoverCredentials,
+        pluginHttpTimeout;
 
 import '../database/daos/settings_dao.dart';
 import '../models/notification/notification_categories.dart';
@@ -1004,6 +1009,31 @@ final notificationRouterProvider = Provider<NotificationRouter>((ref) {
 
   return router;
 });
+
+/// What the bundled Pushover and Discord plugins send through: the app's
+/// Pushover and Discord transports' POSTs, with the plugins' own wait.
+final pluginNotificationSenderProvider = Provider<PluginNotificationHook>((
+  ref,
+) {
+  final pushover = PushoverTransport(config: const PushoverTransportConfig());
+  final discord = DiscordTransport(config: const DiscordTransportConfig());
+  ref.onDispose(() {
+    unawaited(pushover.dispose());
+    unawaited(discord.dispose());
+  });
+  return pluginNotificationSender(pushover: pushover, discord: discord);
+});
+
+/// A plugin's message sent by [pushover] and [discord], read as the plugin
+/// reads a service's answer.
+PluginNotificationHook pluginNotificationSender({
+  required PushoverTransport pushover,
+  required DiscordTransport discord,
+}) => HttpPluginNotificationHook.through(
+  postPushover: (form) => pushover.post(form, timeout: pluginHttpTimeout),
+  postDiscord: (webhook, payload) =>
+      discord.postTo(webhook, payload, timeout: pluginHttpTimeout),
+);
 
 /// The Pushover plugin's credentials: this computer's Pushover transport
 /// config, the one store of them. A linked client runs no sequence of its

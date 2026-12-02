@@ -247,9 +247,10 @@ class PlanningDataHandlers implements RouteSource {
   /// POST /api/target-constraints/set-enabled — toggle.
   Future<Response> handleSetTargetConstraintEnabled(Request request) async {
     _logInfo('[API] POST /api/target-constraints/set-enabled');
-    final body = await readJsonObject(request);
-    final id = requireInt(body, 'id');
-    final enabled = requireBool(body, 'enabled');
+    final TargetConstraintEnabledUpdate(:id, :enabled) = await readBody(
+      request,
+      TargetConstraintEnabledUpdate.fromBody,
+    );
     await _constraintService.setEnabled(id, enabled);
     return jsonOk({'success': true});
   }
