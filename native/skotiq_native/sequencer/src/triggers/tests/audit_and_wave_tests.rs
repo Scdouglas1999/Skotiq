@@ -104,7 +104,7 @@ async fn audit_1_11_drift_limit_inactive_without_plate_solve() {
 }
 
 /// The standard-trigger builder creates a `DitherInterval` trigger so
-/// periodic dithering is honoured even when the sequence does not contain an
+/// periodic dithering is honored even when the sequence does not contain an
 /// explicit Dither node. The standard `DriftLimit` trigger is registered
 /// alongside it.
 #[tokio::test]
@@ -368,7 +368,7 @@ async fn audit_1_21_guiding_rms_retention_propagates_via_sync() {
         panic!("guiding_failed trigger must be GuidingFailed variant");
     }
 
-    // Synchronise — would be called from check_all in production.
+    // Synchronize — would be called from check_all in production.
     manager.sync_state_from_config().await;
     let state = manager.state();
     let guard = state.read().await;
@@ -496,7 +496,7 @@ async fn wave_5_cloud_opening_in_requires_lead_time_and_duration() {
     assert!(!trigger4.check(&state4).await);
 }
 
-/// CloudCoverThreshold honours the per-trigger debounce: a single sample
+/// CloudCoverThreshold honors the per-trigger debounce: a single sample
 /// above the threshold does not fire until `duration_secs` has elapsed.
 #[tokio::test]
 async fn wave_5_cloud_cover_threshold_debounces() {
@@ -587,7 +587,7 @@ async fn wave_5_cloud_arriving_respects_cooldown() {
 
 /// `update_cloud_motion` rejects NaN / Inf and clamps cover to [0,100].
 #[tokio::test]
-async fn wave_5_update_cloud_motion_sanitises_inputs() {
+async fn wave_5_update_cloud_motion_sanitizes_inputs() {
     let mut state = TriggerState::new();
     state.update_cloud_motion(Some(150.0), Some(-5.0), None, None, None);
     assert_eq!(state.telemetry.current_cloud_coverage_percent, Some(100.0));

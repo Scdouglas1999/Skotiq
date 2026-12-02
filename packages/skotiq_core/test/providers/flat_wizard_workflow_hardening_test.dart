@@ -76,11 +76,11 @@ class _MutableFilterWheelNotifier extends FilterWheelStateNotifier {
   void set(FilterWheelState s) => state = s;
 }
 
-/// Auto-completing camera with configurable filter-wheel-move + save behaviour.
+/// Auto-completing camera with configurable filter-wheel-move + save behavior.
 ///
 /// [blockExposure] parks the run: no `ExposureCompleted` is ever emitted, so
 /// the notifier stays latched (`_running`) at the first exposure until the run
-/// is cancelled — used to exercise mid-run re-entry guards deterministically.
+/// is canceled — used to exercise mid-run re-entry guards deterministically.
 class _WorkflowBackend extends Mock implements SkotiqBackend {
   _WorkflowBackend({
     this.failWheelMove = false,

@@ -18,7 +18,7 @@ void main() {
       expect(config.minQualityScore, 0);
       expect(config.rejectUnaccepted, isTrue);
       expect(config.stackingConfig, const LiveStackingConfig());
-      // Quality-oriented OSC defaults: auto-detect colour, no pattern override,
+      // Quality-oriented OSC defaults: auto-detect color, no pattern override,
       // VNG demosaic (distinct from the live engine's bilinear default).
       expect(config.sensorMode, SensorMode.auto);
       expect(config.bayerPatternOverride, isNull);
@@ -347,8 +347,8 @@ void main() {
     test(
       'isColor round-trips through copyWith and copyWith preserves channels',
       () {
-        // A colour result built directly.
-        final colour = StackAndShareResult(
+        // A color result built directly.
+        final color = StackAndShareResult(
           width: 6248,
           height: 4176,
           framesStacked: 40,
@@ -359,25 +359,25 @@ void main() {
           channels: 3,
           createdAt: createdAt,
         );
-        expect(colour.isColor, isTrue);
-        expect(colour.channels, 3);
+        expect(color.isColor, isTrue);
+        expect(color.channels, 3);
 
-        // A copyWith that does not touch the colour fields preserves them.
-        final reExported = colour.copyWith(
-          exportedImagePath: '/exports/colour.png',
+        // A copyWith that does not touch the color fields preserves them.
+        final reExported = color.copyWith(
+          exportedImagePath: '/exports/color.png',
         );
         expect(reExported.isColor, isTrue);
         expect(reExported.channels, 3);
-        expect(reExported.exportedImagePath, '/exports/colour.png');
+        expect(reExported.exportedImagePath, '/exports/color.png');
 
-        // Flipping a mono result to colour and back round-trips cleanly.
+        // Flipping a mono result to color and back round-trips cleanly.
         final mono = build();
         expect(mono.isColor, isFalse);
         expect(mono.channels, 1);
-        final toColour = mono.copyWith(isColor: true, channels: 3);
-        expect(toColour.isColor, isTrue);
-        expect(toColour.channels, 3);
-        final backToMono = toColour.copyWith(isColor: false, channels: 1);
+        final toColor = mono.copyWith(isColor: true, channels: 3);
+        expect(toColor.isColor, isTrue);
+        expect(toColor.channels, 3);
+        final backToMono = toColor.copyWith(isColor: false, channels: 1);
         expect(backToMono.isColor, isFalse);
         expect(backToMono.channels, 1);
       },
@@ -387,7 +387,7 @@ void main() {
       expect(build(), build());
       expect(build().hashCode, build().hashCode);
       expect(build(), isNot(build().copyWith(width: 100)));
-      // The colour fields participate in equality.
+      // The color fields participate in equality.
       expect(build(), isNot(build().copyWith(isColor: true)));
       expect(build(), isNot(build().copyWith(channels: 3)));
       expect(build().copyWith(isColor: true).hashCode, isNot(build().hashCode));

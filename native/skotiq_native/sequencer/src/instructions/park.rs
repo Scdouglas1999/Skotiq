@@ -82,7 +82,7 @@ async fn park_mount(ctx: &InstructionContext, mount_id: &str) -> InstructionResu
                 timeout.as_secs()
             ))
         }
-        crate::device_ops::ParkEnd::Stopped => InstructionResult::cancelled("Operation cancelled"),
+        crate::device_ops::ParkEnd::Stopped => InstructionResult::canceled("Operation canceled"),
     }
 }
 
@@ -269,7 +269,7 @@ async fn home_mount(
     // motion first, then wait for the mount to come to rest.
     let mut motion_seen = false;
     loop {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             if let Err(e) = ctx.run.device_ops.mount_abort_slew(&mount_id).await {
                 tracing::warn!("Home: abort after cancellation failed: {}", e);
             }

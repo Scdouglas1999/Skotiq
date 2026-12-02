@@ -254,11 +254,11 @@ class CatalogHandlers implements RouteSource {
                 );
               }
             },
-            isCancelled: () async => cancellation.isCancelled,
+            isCanceled: () async => cancellation.isCanceled,
           );
           return result.toJson();
-        } on CatalogCancelled {
-          throw const JobCancelledException('catalog download canceled');
+        } on CatalogCanceled {
+          throw const JobCanceledException('catalog download canceled');
         } on CatalogDownloadException catch (e) {
           throw HandlerFailure(
             code: 'catalog_download_failed',

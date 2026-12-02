@@ -37,7 +37,7 @@ void main() {
       );
       expect(
         DarkroomFailedStep.tryDecode(
-          '{"kind":"cancelled","renderId":"r","phase":"render"}',
+          '{"kind":"canceled","renderId":"r","phase":"render"}',
         ),
         isNull,
       );

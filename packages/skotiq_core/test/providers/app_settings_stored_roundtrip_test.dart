@@ -1,4 +1,4 @@
-// Property test for the stored-snapshot serialiser pair.
+// Property test for the stored-snapshot serializer pair.
 //
 // `_storedMapFromState` (added for the headless settings DB-persistence fix,
 // B16) MUST be a true inverse of `_settingsFromStoredMap`:
@@ -224,7 +224,7 @@ void main() {
     );
 
     // AppSettingsState has no value `==`, so we assert the property at the
-    // stored-map layer instead: serialise -> load -> serialise must reproduce
+    // stored-map layer instead: serialize -> load -> serialize must reproduce
     // the IDENTICAL map. Because every field above is non-default and every DB
     // key the loader reads is present in `_storedMapFromState`, a stable map
     // proves each field survives the round-trip with the correct key + encoding

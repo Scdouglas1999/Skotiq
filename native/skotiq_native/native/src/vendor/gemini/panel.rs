@@ -208,7 +208,7 @@ impl GeminiFlatPanel {
 
     /// Fails while a Standard panel's cover travels: the panel answers
     /// nothing until it arrives.
-    fn not_travelling(&self) -> Result<(), DriverError> {
+    fn not_traveling(&self) -> Result<(), DriverError> {
         self.settle_travel()?;
         if self.travel().is_some() {
             return Err(DriverError::SdkError(
@@ -220,7 +220,7 @@ impl GeminiFlatPanel {
     }
 
     fn command(&self, command: &str, letter: char) -> Result<String, DriverError> {
-        self.not_travelling()?;
+        self.not_traveling()?;
         let reply = self
             .link
             .exchange(|io| ask(io, command, COMMAND_DEADLINE))?;
@@ -228,7 +228,7 @@ impl GeminiFlatPanel {
     }
 
     fn send(&self, command: &str) -> Result<(), DriverError> {
-        self.not_travelling()?;
+        self.not_traveling()?;
         super::send(&self.link, command)
     }
 
@@ -459,17 +459,17 @@ impl CoverCalibratorDriver for GeminiFlatPanel {
     async fn status(&self) -> Result<CoverCalibratorState, DriverError> {
         let model = self.model()?;
         let status = self.read_status()?;
-        let travelling = self.travel().is_some();
+        let traveling = self.travel().is_some();
         Ok(CoverCalibratorState {
             cover: status.cover,
-            calibrator: if travelling {
+            calibrator: if traveling {
                 CalibratorStatus::NotReady
             } else if status.light_on {
                 CalibratorStatus::Ready
             } else {
                 CalibratorStatus::Off
             },
-            brightness: if travelling {
+            brightness: if traveling {
                 0
             } else {
                 self.brightness().await?

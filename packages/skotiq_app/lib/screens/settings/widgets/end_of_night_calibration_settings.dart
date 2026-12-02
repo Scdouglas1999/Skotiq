@@ -250,7 +250,7 @@ class _EndOfNightStatusCard extends ConsumerWidget {
       EonPhase.finished => (StatusPillStatus.success, 'Finished'),
       EonPhase.skipped => (StatusPillStatus.warning, 'Skipped'),
       EonPhase.failed => (StatusPillStatus.error, 'Failed'),
-      EonPhase.cancelled => (StatusPillStatus.inactive, 'Stopped'),
+      EonPhase.canceled => (StatusPillStatus.inactive, 'Stopped'),
     };
     final detail = report?.summary.isNotEmpty == true
         ? report!.summary

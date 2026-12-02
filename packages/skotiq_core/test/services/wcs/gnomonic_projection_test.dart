@@ -16,7 +16,7 @@ void main() {
 
       final p = proj.worldToPixel(raDegrees: 5.5 * 15.0, decDegrees: -5.0)!;
 
-      // 0-based pixel centres: the centre of a 2048 x 1024 frame is
+      // 0-based pixel centers: the center of a 2048 x 1024 frame is
       // (1023.5, 511.5), ASTAP's CRPIX (1024.5, 512.5) less one.
       expect(p.pixel.x, closeTo(1023.5, 1e-6));
       expect(p.pixel.y, closeTo(511.5, 1e-6));
@@ -104,7 +104,7 @@ void main() {
 
     test('rotation 0 with sky parity puts north at +y and east at -x', () {
       // FITS convention with CD = [[-s, 0], [0, s]]: one arcsecond north of
-      // the centre is one row further along the stored row order, and one
+      // the center is one row further along the stored row order, and one
       // arcsecond east is one column toward x = 0.
       const wcs = SolvedWcs(
         raHours: 6.0,
@@ -220,9 +220,9 @@ void main() {
       // Pole-touching bboxes must accept any RA.
       expect(box.containsRaDeg(0), isTrue);
       expect(box.containsRaDeg(180), isTrue);
-      // Centre is at +89.5; the upper Dec bound must include the pole itself
+      // Center is at +89.5; the upper Dec bound must include the pole itself
       // (or get there after clamping) — at very least it must be above the
-      // centre Dec.
+      // center Dec.
       expect(box.decMaxDeg, greaterThan(89.5));
     });
 

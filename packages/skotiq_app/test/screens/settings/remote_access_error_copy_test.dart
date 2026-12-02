@@ -2,7 +2,7 @@
 // failed start.
 //
 // A raw SocketException ("Failed to create server socket (OS Error: Address
-// already in use, errno = 98), address = 0.0.0....") ellipsised after two
+// already in use, errno = 98), address = 0.0.0....") ellipsized after two
 // lines cuts off the port, so the row shows a plain-language summary (and
 // keeps the raw text copyable).
 

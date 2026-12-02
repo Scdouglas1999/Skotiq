@@ -5,7 +5,7 @@
 // phone layout used to floor the graph at a fixed 200 dp while capping it at
 // 60% of the available height, so below ~333 dp the clamp bounds inverted,
 // `double.clamp` threw, and the release build replaced the whole screen with a
-// blank grey ErrorWidget.
+// blank gray ErrorWidget.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

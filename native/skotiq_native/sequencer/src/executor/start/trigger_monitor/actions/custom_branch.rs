@@ -78,7 +78,7 @@ pub(in super::super) async fn run(
                 result
             );
         }
-        NodeStatus::Cancelled => {
+        NodeStatus::Canceled => {
             return ActionFlow::Terminate {
                 recorded: RecoveryAction::CustomBranch,
                 reason: "RecoveryAction::CustomBranch canceled",

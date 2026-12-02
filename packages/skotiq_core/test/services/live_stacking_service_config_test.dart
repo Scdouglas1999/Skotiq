@@ -1,9 +1,9 @@
-// Tests for the OSC / colour-aware value types on LiveStackingService.
+// Tests for the OSC / color-aware value types on LiveStackingService.
 //
 // Covers:
-//   * LiveStackingConfig defaults match the historic mono behaviour.
-//   * LiveStackingConfig round-trips the colour fields through copyWith.
-//   * LiveStackingConfig value equality / hashCode account for colour fields.
+//   * LiveStackingConfig defaults match the historic mono behavior.
+//   * LiveStackingConfig round-trips the color fields through copyWith.
+//   * LiveStackingConfig value equality / hashCode account for color fields.
 //   * LiveStackingResult defaults to a single channel (monochrome).
 
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +36,7 @@ void main() {
       expect(osc.bayerPattern, 'RGGB');
       expect(osc.demosaicQuality, DebayerAlgorithm.vng);
 
-      // Non-colour fields are untouched.
+      // Non-color fields are untouched.
       expect(osc.sigmaClipEnabled, base.sigmaClipEnabled);
       expect(osc.sigmaClipThreshold, base.sigmaClipThreshold);
       expect(osc.maxMatchStars, base.maxMatchStars);
@@ -46,13 +46,13 @@ void main() {
     });
 
     test('copyWith with no color args keeps existing color values', () {
-      const colour = LiveStackingConfig(
+      const color = LiveStackingConfig(
         sensorMode: SensorMode.osc,
         bayerPattern: 'BGGR',
         demosaicQuality: DebayerAlgorithm.superPixel,
       );
 
-      final tweaked = colour.copyWith(maxMatchStars: 250);
+      final tweaked = color.copyWith(maxMatchStars: 250);
 
       expect(tweaked.maxMatchStars, 250);
       expect(tweaked.sensorMode, SensorMode.osc);
@@ -61,12 +61,12 @@ void main() {
     });
 
     test('copyWith can explicitly clear a Bayer-pattern override', () {
-      const colour = LiveStackingConfig(
+      const color = LiveStackingConfig(
         sensorMode: SensorMode.auto,
         bayerPattern: 'BGGR',
       );
 
-      final automatic = colour.copyWith(clearBayerPattern: true);
+      final automatic = color.copyWith(clearBayerPattern: true);
 
       expect(automatic.sensorMode, SensorMode.auto);
       expect(automatic.bayerPattern, isNull);

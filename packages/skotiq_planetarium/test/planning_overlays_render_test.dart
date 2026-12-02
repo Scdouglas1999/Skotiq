@@ -9,7 +9,7 @@ import 'package:skotiq_planetarium/src/rendering/sky_renderer.dart';
 /// Smoke tests for the on-sky planning overlays (altitude track, meridian-flip
 /// marker, twilight indicator). They live on the animated overlay layer, so we
 /// exercise [SkyRenderScope.overlay] with the feature enabled and assert it
-/// rasterises without throwing and shouldRepaint behaves as the lifecycle
+/// rasterizes without throwing and shouldRepaint behaves as the lifecycle
 /// documents.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +43,7 @@ void main() {
   }
 
   test(
-    'overlay layer with planning overlays rasterises without throwing',
+    'overlay layer with planning overlays rasterizes without throwing',
     () async {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);

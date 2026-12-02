@@ -79,7 +79,7 @@ async fn wait_until_finished(executor: &super::SequenceExecutor) -> super::Execu
     wait_for_state(executor, Duration::from_secs(20), |s| {
         matches!(
             s,
-            super::ExecutorState::Cancelled
+            super::ExecutorState::Canceled
                 | super::ExecutorState::Completed
                 | super::ExecutorState::Failed
         )
@@ -108,7 +108,7 @@ async fn dawn_park_still_runs_the_plans_shutdown_steps() {
     let calls = ops.calls();
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     let park = calls.iter().position(|c| c == "mount_park:mount-1");
     let warm = calls
         .iter()
@@ -177,7 +177,7 @@ async fn a_checkpoint_that_says_triggers_are_off_still_parks_at_dawn() {
     let _ = executor.stop().await;
     let _ = std::fs::remove_dir_all(&dir);
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(
         calls.iter().any(|c| c == "mount_park:mount-1"),
         "dawn must park the resumed run; calls={calls:?}"
@@ -249,7 +249,7 @@ async fn a_stop_during_the_dawn_shutdown_does_not_hold_the_executor() {
         .expect("the run ended cleanly");
 
     let executor = executor.into_inner();
-    assert_eq!(executor.get_state().await, super::ExecutorState::Cancelled);
+    assert_eq!(executor.get_state().await, super::ExecutorState::Canceled);
     let calls = ops.calls();
     assert!(
         calls.iter().any(|c| c == "camera_set_cooler:cam-1:false"),
@@ -315,7 +315,7 @@ async fn the_dawn_park_records_the_trigger_that_stopped_the_run() {
     tokio::time::sleep(Duration::from_millis(300)).await;
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled);
+    assert_eq!(state, super::ExecutorState::Canceled);
     let stops: Vec<_> = drain_decisions(&mut decisions)
         .into_iter()
         .filter_map(|d| d.stop)
@@ -328,7 +328,7 @@ async fn the_dawn_park_records_the_trigger_that_stopped_the_run() {
         "stops={stops:?}"
     );
     assert!(
-        stops.contains(&crate::RunStop::Cancelled),
+        stops.contains(&crate::RunStop::Canceled),
         "stops={stops:?}"
     );
 }
@@ -360,21 +360,21 @@ async fn a_system_stop_records_who_stopped_the_run() {
             crate::RunStop::System {
                 origin: "disk-watchdog".to_string()
             },
-            crate::RunStop::Cancelled,
+            crate::RunStop::Canceled,
         ]
     );
-    let mut cancelled = false;
+    let mut canceled = false;
     let mut errors = Vec::new();
     while let Ok(event) = events.try_recv() {
         match event {
-            super::ExecutorEvent::Cancelled => cancelled = true,
+            super::ExecutorEvent::Canceled => canceled = true,
             super::ExecutorEvent::Error { message } => errors.push(message),
             _ => {}
         }
     }
-    assert!(cancelled, "the run's end is a cancellation");
+    assert!(canceled, "the run's end is a cancellation");
     assert!(
-        !errors.iter().any(|e| e == "Sequence cancelled"),
+        !errors.iter().any(|e| e == "Sequence canceled"),
         "errors={errors:?}"
     );
 }
@@ -403,7 +403,7 @@ async fn a_stopped_run_stops_the_guiding_it_started() {
     executor.stop().await.expect("the run stops");
 
     let calls = ops.calls();
-    assert_eq!(executor.get_state().await, super::ExecutorState::Cancelled);
+    assert_eq!(executor.get_state().await, super::ExecutorState::Canceled);
     assert_eq!(
         calls.iter().filter(|c| *c == "guider_stop").count(),
         before + 1,
@@ -411,7 +411,7 @@ async fn a_stopped_run_stops_the_guiding_it_started() {
     );
     assert_eq!(
         executor.get_progress().message.as_deref(),
-        Some("Cancelled: Night")
+        Some("Canceled: Night")
     );
 }
 
@@ -489,7 +489,7 @@ async fn a_stopped_run_leaves_guiding_it_did_not_start_and_says_so() {
     assert!(!calls.iter().any(|c| c == "guider_stop"), "calls={calls:?}");
     assert_eq!(
         executor.get_progress().message.as_deref(),
-        Some("Cancelled: Night. The guider is still guiding: it was started outside this run.")
+        Some("Canceled: Night. The guider is still guiding: it was started outside this run.")
     );
 }
 
@@ -515,7 +515,7 @@ async fn dawn_without_parking_runs_the_plans_own_park_and_warm() {
     let _ = executor.stop().await;
     let (_, errors) = drain_fired_and_errors(&mut events);
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(calls.iter().any(|c| c == "guider_stop"), "calls={calls:?}");
     assert!(
         calls.iter().any(|c| c == "mount_park:mount-1"),
@@ -547,7 +547,7 @@ async fn a_weather_park_still_runs_the_plans_end_steps() {
     let calls = ops.calls();
     executor.stop().await.expect("the run stops");
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     let park = calls.iter().position(|c| c == "mount_park:mount-1");
     let warm = calls
         .iter()
@@ -749,7 +749,7 @@ async fn dawn_ends_a_paused_plan_that_owns_its_end_time() {
     let calls = ops.calls();
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(
         calls.iter().any(|c| c == "mount_park:mount-1"),
         "calls={calls:?}"
@@ -873,7 +873,7 @@ async fn dawn_during_a_recovery_ends_the_recovery_with_the_run() {
     let calls = ops.calls();
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(recovery.is_none(), "recovery={recovery:?}");
 }
 
@@ -896,7 +896,7 @@ async fn dawn_park_leaves_a_deferred_warm_up_to_calibration() {
     let calls = ops.calls();
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(
         calls.iter().any(|c| c == "mount_park:mount-1"),
         "calls={calls:?}"
@@ -1119,7 +1119,7 @@ async fn dawn_runs_the_shutdown_inside_a_wizard_plan() {
     let calls = ops.calls();
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(
         calls.iter().any(|c| c == "mount_park:mount-1"),
         "calls={calls:?}"
@@ -1151,7 +1151,7 @@ async fn dawn_runs_the_shutdown_of_a_plan_that_ends_with_a_watcher() {
     let calls = ops.calls();
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(
         calls.iter().any(|c| c == "camera_set_cooler:cam-1:false"),
         "Warm camera must run at dawn; calls={calls:?}"
@@ -1206,7 +1206,7 @@ async fn the_owners_plan_at_dawn_parks_and_warms() {
     let calls = ops.calls();
     let _ = executor.stop().await;
 
-    assert_eq!(state, super::ExecutorState::Cancelled, "calls={calls:?}");
+    assert_eq!(state, super::ExecutorState::Canceled, "calls={calls:?}");
     assert!(
         calls.iter().any(|c| c == "camera_set_cooler:cam-1:false"),
         "calls={calls:?}"

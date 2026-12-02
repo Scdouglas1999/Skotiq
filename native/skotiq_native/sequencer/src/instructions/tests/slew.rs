@@ -672,10 +672,10 @@ async fn a_slew_that_lands_off_target_notifies_and_the_run_goes_on() {
 }
 
 /// A run stopped while its slew is under way (the Dawn Approaching trigger
-/// parking the rig during the first slew) ends the slew as cancelled. It was
+/// parking the rig during the first slew) ends the slew as canceled. It was
 /// a failed step, so the run ended "failed" instead of stopped by the trigger.
 #[tokio::test(start_paused = true)]
-async fn a_slew_the_run_stops_is_cancelled_not_failed() {
+async fn a_slew_the_run_stops_is_canceled_not_failed() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_mount_slewing_states(vec![true]));
     let mut context = crate::node::context::ExecutionContext::new_for_test("slew".to_string());
     context.run.device_ops = ops;
@@ -683,7 +683,7 @@ async fn a_slew_the_run_stops_is_cancelled_not_failed() {
     context.target_name = Some("East Field".to_string());
     context.target_ra = Some(11.14);
     context.target_dec = Some(40.0);
-    let cancel = context.is_cancelled.clone();
+    let cancel = context.is_canceled.clone();
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(20)).await;
         cancel.store(true, Ordering::SeqCst);
@@ -700,5 +700,5 @@ async fn a_slew_the_run_stops_is_cancelled_not_failed() {
     )
     .await;
 
-    assert_eq!(status, NodeStatus::Cancelled);
+    assert_eq!(status, NodeStatus::Canceled);
 }

@@ -57,11 +57,11 @@ extension SessionLifecycleSettingsSection on AppSettingsNotifier {
     // as-is so the user can experiment with weight bands > 1 if they
     // want to test the composer's renormalization.
     const known = {'transparency', 'seeing', 'cloud', 'wind'};
-    final sanitised = <String, double>{
+    final sanitized = <String, double>{
       for (final entry in weights.entries)
         if (known.contains(entry.key) && entry.value.isFinite)
           entry.key: entry.value < 0 ? 0.0 : entry.value,
     };
-    await _set(AppSettingDefs.conditionsScoreWeights, sanitised);
+    await _set(AppSettingDefs.conditionsScoreWeights, sanitized);
   }
 }

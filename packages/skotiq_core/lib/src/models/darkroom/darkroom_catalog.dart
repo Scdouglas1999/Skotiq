@@ -18,9 +18,9 @@ enum DarkroomOpStage {
 
   /// The registry named a stage this build does not model. The editor states
   /// the token rather than guessing which side of the stretch it belongs on.
-  unmodelled;
+  unmodeled;
 
-  /// The wire token, or [DarkroomOpStage.unmodelled] when it is not one this
+  /// The wire token, or [DarkroomOpStage.unmodeled] when it is not one this
   /// build knows.
   static DarkroomOpStage fromWire(String? wire) {
     switch (wire) {
@@ -29,7 +29,7 @@ enum DarkroomOpStage {
       case 'stretched':
         return DarkroomOpStage.stretched;
       default:
-        return DarkroomOpStage.unmodelled;
+        return DarkroomOpStage.unmodeled;
     }
   }
 }
@@ -259,7 +259,7 @@ class DarkroomCatalog {
     switch (op.stage) {
       case DarkroomOpStage.stretched:
         return steps.length;
-      case DarkroomOpStage.unmodelled:
+      case DarkroomOpStage.unmodeled:
         return null;
       case DarkroomOpStage.linear:
         for (var i = 0; i < steps.length; i++) {

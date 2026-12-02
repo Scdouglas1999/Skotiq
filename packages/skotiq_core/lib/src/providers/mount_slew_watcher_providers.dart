@@ -9,13 +9,13 @@ final mountSlewWatcherFactoryProvider = Provider<MountSlewWatcherFactory>(
         required readStatus,
         required targetRa,
         required targetDec,
-        isCancelled,
+        isCanceled,
         onProgress,
       }) => MountSlewWatcher(
         readStatus: readStatus,
         targetRa: targetRa,
         targetDec: targetDec,
-        isCancelled: isCancelled,
+        isCanceled: isCanceled,
         onProgress: onProgress,
       ),
 );

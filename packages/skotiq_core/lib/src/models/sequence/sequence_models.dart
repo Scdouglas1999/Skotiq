@@ -226,7 +226,7 @@ extension SequenceExecutionStateCapabilities on SequenceExecutionState {
   };
 }
 
-enum NodeStatus { pending, running, success, failure, skipped, cancelled }
+enum NodeStatus { pending, running, success, failure, skipped, canceled }
 
 enum AutofocusMethod { vCurve, hyperbolic, quadratic }
 

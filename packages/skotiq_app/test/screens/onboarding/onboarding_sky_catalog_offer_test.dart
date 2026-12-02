@@ -54,7 +54,7 @@ Future<(ProviderContainer, List<SkyCatalog>)> _pumpReview(
         ),
         skyCatalogInstallProvider.overrideWith(
           (ref) => SkyCatalogInstallNotifier(
-            (catalog, {onProgress, isCancelled}) async {
+            (catalog, {onProgress, isCanceled}) async {
               installed.add(catalog);
               return null;
             },

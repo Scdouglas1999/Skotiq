@@ -530,7 +530,7 @@ void main() {
     // its accessible name, which is the only text it has.
     await tester.tap(find.bySemanticsLabel('Camera').first);
     // Drain frames so the StateNotifier write propagates and the
-    // _fadeController.reset()/forward() chain stabilises.
+    // _fadeController.reset()/forward() chain stabilizes.
     await _drainAsyncFrames(tester);
 
     expect(handle.container.read(selectedImagingSectionProvider),
@@ -542,7 +542,7 @@ void main() {
 
   // The "Calibrated" badge surfaces in the upper-right of the
   // live preview whenever the published image's file path carries the
-  // `_cal.fits` suffix the calibration service writes. Two flavours so
+  // `_cal.fits` suffix the calibration service writes. Two flavors so
   // the test pins on both the positive case (badge present + text) and
   // the negative one (raw light frame, no badge) — without the negative
   // side a regression that always rendered the badge would still pass.

@@ -209,12 +209,12 @@ class FakeRigOps implements NightRigOps {
     calls.add('cancelAutofocus');
     final gate = actionGate;
     if (gate != null && !gate.isCompleted) {
-      gate.completeError(const AutofocusCancelledException());
+      gate.completeError(const AutofocusCanceledException());
     }
   }
 
   @override
-  Future<SolveAndSyncResult> solveAndSync({bool Function()? cancelled}) async {
+  Future<SolveAndSyncResult> solveAndSync({bool Function()? canceled}) async {
     await _act('solveAndSync');
     return solveResult;
   }

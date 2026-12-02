@@ -528,7 +528,7 @@ void main() {
       final stop = notifier.stopAlignment();
       await _pump();
 
-      // Stop must not race ahead of the backend's start acknowledgement.
+      // Stop must not race ahead of the backend's start acknowledgment.
       expect(stopCount, 0);
 
       startGate.complete();

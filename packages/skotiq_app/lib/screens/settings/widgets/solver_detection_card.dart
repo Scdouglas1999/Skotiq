@@ -99,7 +99,7 @@ class SolverDetectionCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${astrometryVerifyInfo!.flavour}: '
+                  '${astrometryVerifyInfo!.flavor}: '
                   '${astrometryVerifyInfo!.versionLine}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.success,
@@ -202,7 +202,7 @@ class SolverDetectionCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${astapVerifyInfo!.flavour}: '
+                  '${astapVerifyInfo!.flavor}: '
                   '${astapVerifyInfo!.versionLine}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.success,

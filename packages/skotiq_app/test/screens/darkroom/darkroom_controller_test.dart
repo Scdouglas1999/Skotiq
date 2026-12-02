@@ -319,8 +319,8 @@ class _ScriptedDarkroom implements DarkroomSeam {
   }
 }
 
-/// A photometry resolver bound to an empty catalogue, so no test reaches the
-/// on-disk star catalogue.
+/// A photometry resolver bound to an empty catalog, so no test reaches the
+/// on-disk star catalog.
 DawnPhotometryResolver _emptyPhotometry() {
   return DawnPhotometryResolver(
     coneSearch: (center, radiusDegrees, {maxMagnitude}) async => const [],
@@ -414,7 +414,7 @@ void main() {
     }
   }
 
-  /// Read the state after the load, the catalogue fetch and the first render
+  /// Read the state after the load, the catalog fetch and the first render
   /// have all settled.
   Future<DarkroomViewState> settle(DarkroomScope scope) async {
     open(scope);
@@ -456,7 +456,7 @@ void main() {
       DarkroomStepOutcome.applied,
       DarkroomStepOutcome.applied,
     ]);
-    // The render is asked for under a cancellable id and at a preview level.
+    // The render is asked for under a cancelable id and at a preview level.
     expect(darkroom.previewContexts.single['renderId'], isA<String>());
     expect(
       darkroom.previewContexts.single['maxDimension'],
@@ -560,10 +560,10 @@ void main() {
 
     final held = Completer<void>();
     darkroom.holdPreview = held;
-    darkroom.previewError = const DarkroomCancelledOutcome(
+    darkroom.previewError = const DarkroomCanceledOutcome(
       id: 'darkroom-editor',
       phase: 'render',
-      payload: {'kind': 'cancelled'},
+      payload: {'kind': 'canceled'},
     );
     controller.toggleStep(0);
     await Future<void>.delayed(
@@ -583,7 +583,7 @@ void main() {
     expect(controller.state.rendering, isFalse);
     expect(controller.state.cancelRequested, isFalse);
     expect(controller.state.renderError, isNull);
-    expect(controller.state.cancelledPhase, 'render');
+    expect(controller.state.canceledPhase, 'render');
     // The previous picture is still on screen.
     expect(identical(controller.state.preview, firstPixels), isTrue);
   });
@@ -1625,7 +1625,7 @@ void main() {
     expect(offered.steps, isEmpty);
     expect(offered.reports, isEmpty);
     expect(offered.preview, isNull);
-    // The catalogue is about this build's registry, not about any recipe.
+    // The catalog is about this build's registry, not about any recipe.
     expect(offered.catalog, isNotNull);
   });
 

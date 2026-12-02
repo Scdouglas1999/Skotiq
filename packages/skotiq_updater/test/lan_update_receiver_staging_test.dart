@@ -22,7 +22,7 @@ import 'support/temp_data_directory.dart';
 /// These tests drive [LanUpdateReceiver.extractVerifyAndStage] — the verify +
 /// stage tail of the receive protocol — directly. The socket front of
 /// `_receiveUpdate` owns a single-subscription [Socket] that cannot be
-/// re-driven in isolation on this host (re-listening a cancelled
+/// re-driven in isolation on this host (re-listening a canceled
 /// `dart:io` Socket subscription throws), but the staging contract this
 /// finding is about lives entirely in this tail.
 

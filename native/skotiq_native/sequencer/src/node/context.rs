@@ -53,7 +53,7 @@ impl PauseGate {
         tracing::info!("Paused: holding before the next unit of work in this instruction");
         loop {
             if cancellation_token.load(Ordering::Relaxed) {
-                tracing::info!("Cancelled while paused inside an instruction");
+                tracing::info!("Canceled while paused inside an instruction");
                 return false;
             }
             if !paused.load(Ordering::Relaxed) {
@@ -167,7 +167,7 @@ pub struct ExecutionContext {
     pub cursor: RunCursor,
     /// What the run keeps for each node across its visits.
     pub nodes: NodeStates,
-    pub is_cancelled: Arc<AtomicBool>,
+    pub is_canceled: Arc<AtomicBool>,
     /// Pause flag - set by recovery nodes, cleared by executor on resume
     pub is_paused: Arc<AtomicBool>,
     /// The run's state and pause, so a pause a node asks for is the run's
@@ -414,7 +414,7 @@ impl ExecutionContext {
             node_id,
             cursor: RunCursor::default(),
             nodes: NodeStates::default(),
-            is_cancelled: Arc::new(AtomicBool::new(false)),
+            is_canceled: Arc::new(AtomicBool::new(false)),
             is_paused: Arc::new(AtomicBool::new(false)),
             run_control: None,
             recovery_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
@@ -498,8 +498,8 @@ impl ExecutionContext {
         self
     }
 
-    pub async fn is_cancelled(&self) -> bool {
-        self.is_cancelled.load(Ordering::Relaxed)
+    pub async fn is_canceled(&self) -> bool {
+        self.is_canceled.load(Ordering::Relaxed)
     }
 
     pub fn is_paused(&self) -> bool {
@@ -528,10 +528,10 @@ impl ExecutionContext {
                 // Belt-and-suspenders: notify_waiters() and is_paused are not
                 // atomically coupled, so a stale notify could fire just before
                 // is_paused flips. The 100 ms tick lets us re-check both
-                // is_cancelled and is_paused even if no wake-up arrives.
+                // is_canceled and is_paused even if no wake-up arrives.
                 _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {
-                    if self.is_cancelled.load(Ordering::Relaxed) {
-                        tracing::info!("Cancelled while paused");
+                    if self.is_canceled.load(Ordering::Relaxed) {
+                        tracing::info!("Canceled while paused");
                         return false;
                     }
                     if !self.is_paused.load(Ordering::Relaxed) {
@@ -558,8 +558,8 @@ impl ExecutionContext {
         }
         tracing::info!("Execution paused at boundary, waiting for resume...");
         loop {
-            if self.is_cancelled.load(Ordering::Relaxed) {
-                tracing::info!("Cancelled while paused at boundary");
+            if self.is_canceled.load(Ordering::Relaxed) {
+                tracing::info!("Canceled while paused at boundary");
                 return false;
             }
             if !self.is_paused.load(Ordering::Relaxed) {
@@ -673,7 +673,7 @@ impl ExecutionContext {
     /// of the next subtree execution. Returns the prior value so the
     /// caller can restore it on exit. Callers MUST pair `install_` with
     /// `set_` of the restored value on every exit path (Success, Failure,
-    /// Skipped, Cancelled, early-return) — the helper is paired with
+    /// Skipped, Canceled, early-return) — the helper is paired with
     /// [`SchedulerCycleGuard`] elsewhere to make the restoration
     /// drop-safe.
     pub fn install_scheduler_filter_cycle_override(
@@ -865,7 +865,7 @@ impl ExecutionContext {
             run: self.run.clone(),
             node_id: node_id.to_string(),
             cursor: self.cursor.clone(),
-            cancellation_token: self.is_cancelled.clone(),
+            cancellation_token: self.is_canceled.clone(),
         }
     }
 }
@@ -948,7 +948,7 @@ mod tests {
         let cloned = ctx.clone();
         assert_eq!(cloned.node_id, ctx.node_id);
         // Arc fields must point at the same allocation (shared state preserved).
-        assert!(Arc::ptr_eq(&cloned.is_cancelled, &ctx.is_cancelled));
+        assert!(Arc::ptr_eq(&cloned.is_canceled, &ctx.is_canceled));
         assert!(Arc::ptr_eq(&cloned.is_paused, &ctx.is_paused));
         assert!(Arc::ptr_eq(&cloned.device_locks, &ctx.device_locks));
     }

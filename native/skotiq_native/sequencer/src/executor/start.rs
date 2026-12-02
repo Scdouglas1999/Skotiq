@@ -37,7 +37,7 @@ fn terminal_verdict_message(result: NodeStatus, root_display_name: &str) -> Stri
     let verb = match result {
         NodeStatus::Success => "Completed",
         NodeStatus::Failure => "Failed",
-        NodeStatus::Cancelled => "Cancelled",
+        NodeStatus::Canceled => "Canceled",
         NodeStatus::Skipped => "Skipped",
         // Not reachable: `result` is the terminal status of the root node.
         // Kept exhaustive so a new NodeStatus variant fails to compile here
@@ -70,7 +70,7 @@ impl SequenceExecutor {
     /// Start executing the sequence.
     ///
     /// Re-invocable within one app launch: a finished run parks the executor in
-    /// a terminal state (`Completed`, `Failed`, `Cancelled`), and an explicit
+    /// a terminal state (`Completed`, `Failed`, `Canceled`), and an explicit
     /// start from there means "run it again", so preflight recycles to `Idle`
     /// and the run proceeds. Busy states (`Running`, `Paused`, `Stopping`,
     /// `Recovering`) are refused: resetting there would abandon a live run.
@@ -81,7 +81,7 @@ impl SequenceExecutor {
         } = self.preflight_start().await?;
         let custom_recovery_branches = self.prepare_sequence_recovery_triggers().await?;
 
-        self.is_cancelled.store(false, Ordering::Relaxed);
+        self.is_canceled.store(false, Ordering::Relaxed);
         self.shared.run_state.clear_stop();
         let (command_tx, commands) = mpsc::channel::<ExecutorCommand>(32);
         self.shared.commands.set(Some(command_tx));
@@ -180,7 +180,7 @@ impl SequenceExecutor {
         let (latitude, longitude) = site.read().unzip();
         let control = RunControl {
             state: self.shared.run_state.clone(),
-            is_cancelled: self.is_cancelled.clone(),
+            is_canceled: self.is_canceled.clone(),
             is_paused: Arc::new(AtomicBool::new(false)),
         };
         let rig = RunRig {
@@ -297,8 +297,8 @@ mod tests {
             "Failed: Night root"
         );
         assert_eq!(
-            terminal_verdict_message(NodeStatus::Cancelled, "Night root"),
-            "Cancelled: Night root"
+            terminal_verdict_message(NodeStatus::Canceled, "Night root"),
+            "Canceled: Night root"
         );
     }
 }

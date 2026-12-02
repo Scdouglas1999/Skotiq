@@ -344,7 +344,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
       if (!capped) return;
       report.darkSlot = 'none: the operator confirmed the telescope is capped';
     }
-    if (_cancelRequested) return _cancelled(report);
+    if (_cancelRequested) return _canceled(report);
 
     final sequence = buildCalibrationSequence(
       needs: needs,
@@ -413,7 +413,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
       libraryGroups: libraryGroups,
     );
 
-    if (_cancelRequested) return _cancelled(report);
+    if (_cancelRequested) return _canceled(report);
     final built = report.masters.where((m) => m.built).length;
     final summary = StringBuffer(
       stopped
@@ -432,7 +432,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     _finish(
       report,
       stopped
-          ? EonPhase.cancelled
+          ? EonPhase.canceled
           : failed
           ? EonPhase.failed
           : EonPhase.finished,
@@ -481,8 +481,8 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     }
   }
 
-  void _cancelled(EonReport report) {
-    _finish(report, EonPhase.cancelled, 'End-of-night calibration stopped');
+  void _canceled(EonReport report) {
+    _finish(report, EonPhase.canceled, 'End-of-night calibration stopped');
   }
 
   double _biasExposure(EonCameraInfo camera) {
@@ -554,7 +554,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
       return false;
     }
     if (_cancelRequested) {
-      _cancelled(report);
+      _canceled(report);
       return false;
     }
     _finish(
@@ -877,7 +877,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
         toleranceC: toleranceC,
         libraryGroups: libraryGroups,
       );
-      if (_cancelRequested) return _cancelled(report);
+      if (_cancelRequested) return _canceled(report);
     }
     if ((config.warmUp || _forceWarmUp) && camera.canCool) {
       report.warmUp = await _attempt(

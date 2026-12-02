@@ -91,7 +91,7 @@ class LocalStackAndShareRunner implements StackAndShareRunner {
       sessionId: sessionId,
       config: config,
       onProgress: onProgress,
-      cancelled: () => cancel?.isRequested == true,
+      canceled: () => cancel?.isRequested == true,
     );
     return StackAndShareRun(
       result: result,
@@ -188,9 +188,9 @@ class LinkedStackAndShareRunner implements StackAndShareRunner {
         );
         final saved = await _results.stackingGetSavedResult(done.resultId);
         return StackAndShareRun(result: saved.result);
-      case JobState.cancelled when cancel?.isRequested == true:
+      case JobState.canceled when cancel?.isRequested == true:
         throw const StackAndShareCanceledException();
-      case JobState.cancelled:
+      case JobState.canceled:
         throw const StackAndShareHostFailure(
           code: 'job_cancelled',
           message: 'Stack & Share was canceled on the imaging host.',

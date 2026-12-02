@@ -3,7 +3,7 @@
 //
 // Pins that the primary action (a) calls
 // `mosaicProjectServiceProvider.createProject` with the wizard's CURRENT design
-// (centre RA/Dec + rows × cols + overlap + position angle + per-panel FOV), and
+// (center RA/Dec + rows × cols + overlap + position angle + per-panel FOV), and
 // (b) routes to the new mosaic project screen at `/mosaic/:id` with the returned
 // id. It also guards that the existing "Load into Sequencer" path is still
 // present.
@@ -209,7 +209,7 @@ void main() {
     expect(args['panelHeightArcmin'] as double, closeTo(90.0, 0.2));
     // Capture-wiring (blocker b): the create-project path threads a
     // panelTargetId callback end-to-end (wizard design -> controller ->
-    // service). For the wizard's ad-hoc centre it is null — the project-service
+    // service). For the wizard's ad-hoc center it is null — the project-service
     // assigns the distinct per-panel capture targets inside createProject — but
     // the argument MUST be present in the call so the plumbing exists end to
     // end.

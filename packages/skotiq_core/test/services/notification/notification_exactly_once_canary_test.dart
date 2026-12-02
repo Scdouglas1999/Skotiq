@@ -8,7 +8,7 @@
 //     push on the PushNotificationService stream (via SystemPushTransport)
 //     — never zero, never two;
 //   * the same event also produces EXACTLY ONE in-app dispatch;
-//   * the per-category routing toggle is honoured — disabling the category
+//   * the per-category routing toggle is honored — disabling the category
 //     suppresses both the push and the in-app dispatch;
 //   * the master push `enabled` gate suppresses the mobile push.
 //
@@ -142,7 +142,7 @@ final _criticalCases =
 /// A push config with EVERY per-event toggle enabled. The canary asserts that
 /// each critical alert "fires exactly once, honoring its config toggle"; to
 /// prove the fire path we enable the toggle (some default OFF, e.g.
-/// equipmentDisconnected, so the operator opts in). The "honours the toggle"
+/// equipmentDisconnected, so the operator opts in). The "honors the toggle"
 /// direction is proved separately by the toggle-suppression test.
 const _allTogglesOn = PushNotificationConfig(
   enabled: true,
@@ -432,7 +432,7 @@ void main() {
         'SAME alert collapse to exactly one (cross-stream dedup)', () async {
       // The router has two converging systemPush inputs: its own classifier
       // subscription (core stream) and routeCriticalPush (the dashboard
-      // bridge's bridge-stream path). For an event BOTH recognise, the
+      // bridge's bridge-stream path). For an event BOTH recognize, the
       // content-signature dedup must yield exactly one phone push.
       final push = PushNotificationService(
         config: const PushNotificationConfig(),

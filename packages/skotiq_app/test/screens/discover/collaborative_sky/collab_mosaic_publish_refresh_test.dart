@@ -37,7 +37,7 @@ const _published = CollabMosaic(
   outputPresent: false,
 );
 
-/// A hub stand-in: `listMosaics` answers from an in-memory catalogue that
+/// A hub stand-in: `listMosaics` answers from an in-memory catalog that
 /// `publishProject` appends to, so a stale (cached) read and a fresh read give
 /// visibly different answers.
 class _FakeHub extends CollaborativeMosaicService {

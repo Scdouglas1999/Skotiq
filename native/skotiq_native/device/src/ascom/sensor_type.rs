@@ -42,7 +42,7 @@ pub fn has_nameable_bayer_order(sensor_type: i32) -> bool {
 /// color with no RGGB-style order. An ordinal outside the enum names no
 /// family, so it reads monochrome — debayering a mono frame is a no-op, while
 /// treating a frame as color on a guess is not.
-pub fn is_colour_sensor(sensor_type: i32) -> bool {
+pub fn is_color_sensor(sensor_type: i32) -> bool {
     (1..=5).contains(&sensor_type)
 }
 
@@ -58,7 +58,7 @@ pub fn is_colour_sensor(sensor_type: i32) -> bool {
 /// recognized from the app rather than hunted, and keeps the copy in one place
 /// across the Windows COM worker and the Alpaca download path.
 pub fn debayer_skip_reason(sensor_type: i32) -> Option<String> {
-    if is_colour_sensor(sensor_type) && !has_nameable_bayer_order(sensor_type) {
+    if is_color_sensor(sensor_type) && !has_nameable_bayer_order(sensor_type) {
         Some(format!(
             "color sensor (SensorType={sensor_type}) with no nameable Bayer order: the \
              frame is left undebayered and carries no BAYERPAT card. If this is a Bayer \
@@ -186,8 +186,8 @@ mod tests {
     /// SensorType 1 is a direct-color sensor with no Bayer mask: it is color,
     /// its offsets are meaningless, and no `BAYERPAT` card is produced.
     #[test]
-    fn direct_colour_sensor_is_colour_without_a_pattern() {
-        assert!(is_colour_sensor(1));
+    fn direct_color_sensor_is_color_without_a_pattern() {
+        assert!(is_color_sensor(1));
         assert!(!has_nameable_bayer_order(1));
         assert_eq!(bayer_pattern_from_sensor(1, Some(0), Some(0)), None);
         assert_eq!(bayer_pattern_from_sensor(1, Some(1), Some(1)), None);
@@ -197,7 +197,7 @@ mod tests {
     /// Monochrome is neither color nor masked.
     #[test]
     fn monochrome_sensor_has_no_pattern() {
-        assert!(!is_colour_sensor(0));
+        assert!(!is_color_sensor(0));
         assert!(!has_nameable_bayer_order(0));
         assert_eq!(bayer_pattern_from_sensor(0, Some(0), Some(0)), None);
     }
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn non_rggb_mosaics_have_no_nameable_order() {
         for sensor_type in [3, 4, 5] {
-            assert!(is_colour_sensor(sensor_type));
+            assert!(is_color_sensor(sensor_type));
             assert!(
                 !has_nameable_bayer_order(sensor_type),
                 "SensorType={sensor_type} has no RGGB-style order to name"
@@ -246,7 +246,7 @@ mod tests {
     fn out_of_enum_sensor_type_is_mono_without_a_pattern() {
         for sensor_type in [-1, 6, 99] {
             assert!(
-                !is_colour_sensor(sensor_type),
+                !is_color_sensor(sensor_type),
                 "SensorType={sensor_type} is outside the enum and names no family"
             );
             assert!(!has_nameable_bayer_order(sensor_type));
@@ -261,7 +261,7 @@ mod tests {
     /// read — direct color (1) and the CMYG/CMYG2/LRGB mosaics (3..=5) — and
     /// that reason names the SensorType so a misreport can be recognized.
     #[test]
-    fn colour_without_a_nameable_order_carries_a_reason() {
+    fn color_without_a_nameable_order_carries_a_reason() {
         for sensor_type in [1, 3, 4, 5] {
             let reason = debayer_skip_reason(sensor_type)
                 .unwrap_or_else(|| panic!("SensorType={sensor_type} named no reason"));
@@ -328,9 +328,9 @@ mod tests {
     /// out-of-enum ordinals are not color: none of them is a skipped-debayer
     /// reason, so none raises the warning.
     #[test]
-    fn a_nameable_or_non_colour_sensor_carries_no_reason() {
+    fn a_nameable_or_non_color_sensor_carries_no_reason() {
         assert_eq!(debayer_skip_reason(2), None, "RGGB has a nameable order");
-        assert_eq!(debayer_skip_reason(0), None, "monochrome is not colour");
+        assert_eq!(debayer_skip_reason(0), None, "monochrome is not color");
         for sensor_type in [-1, 6, 99] {
             assert_eq!(
                 debayer_skip_reason(sensor_type),

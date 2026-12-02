@@ -38,7 +38,7 @@ final _testDensityProvider =
 ///
 /// The three exposures share every capture field but the filter, so they are
 /// one run; `Settle` above them and `Beta` beside them give the drop zones and
-/// the arrow-key neighbours something real to land on.
+/// the arrow-key neighbors something real to land on.
 ({
   Sequence sequence,
   String alphaId,
@@ -239,7 +239,7 @@ void main() {
     expect(find.text('Ha subs'), findsNothing);
     expect(find.text('OIII subs'), findsNothing);
     expect(find.text('SII subs'), findsNothing);
-    // The neighbour row is untouched.
+    // The neighbor row is untouched.
     expect(find.text('Settle'), findsOneWidget);
 
     // Columns: the shared sub length, and 3 members × 12 frames.
@@ -387,7 +387,7 @@ void main() {
     final built = _runInAlpha();
     final handle = await _pumpTree(tester, built.sequence);
 
-    // Select a neighbour first: the first ctrl-tap must fold it into the set
+    // Select a neighbor first: the first ctrl-tap must fold it into the set
     // rather than leave it highlighted but uncounted.
     await tester.tap(find.text('Settle'));
     await tester.pump();
@@ -401,7 +401,7 @@ void main() {
     );
     expect(find.text('4 selected'), findsOneWidget);
 
-    // Ctrl-tap again removes the run as a unit, leaving the neighbour.
+    // Ctrl-tap again removes the run as a unit, leaving the neighbor.
     await tester.tap(find.text('Ha · OIII · SII'));
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

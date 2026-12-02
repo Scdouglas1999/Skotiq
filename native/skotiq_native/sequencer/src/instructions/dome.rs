@@ -36,7 +36,7 @@ pub(crate) async fn wait_for_dome_shutter_state(
     target: &str,
     progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
 ) -> Result<DomeShutterWaitOutcome, InstructionResult> {
-    let stopped = || ctx.check_cancelled().is_some();
+    let stopped = || ctx.check_canceled().is_some();
     let mut on_status = |status: &str, elapsed: f64| {
         if let Some(cb) = progress_callback {
             // Held in the 50-95% band while moving.
@@ -54,7 +54,7 @@ pub(crate) async fn wait_for_dome_shutter_state(
     .await
     {
         ShutterWatch::Reached => Ok(DomeShutterWaitOutcome::Confirmed),
-        ShutterWatch::Stopped => Err(InstructionResult::cancelled("Operation cancelled")),
+        ShutterWatch::Stopped => Err(InstructionResult::canceled("Operation canceled")),
         // A read error (driver fault, disconnect) cannot verify the shutter,
         // which is exactly the unsafe case for a close.
         ShutterWatch::ReadFailed(e) => Err(InstructionResult::failure(format!(
@@ -111,7 +111,7 @@ pub async fn execute_open_dome(
 
     tracing::info!("Opening dome shutter...");
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -170,7 +170,7 @@ pub async fn execute_close_dome(
 
     tracing::info!("Closing dome shutter...");
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -220,7 +220,7 @@ pub async fn execute_park_dome(
         cb(0.0, "Parking dome".to_string());
     }
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -236,7 +236,7 @@ pub async fn execute_park_dome(
         }
     }
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 

@@ -160,7 +160,7 @@ impl AtikCamera {
             );
         }
 
-        let mut colour_type: c_int = ARTEMIS_COLOUR_UNKNOWN;
+        let mut color_type: c_int = ARTEMIS_COLOUR_UNKNOWN;
         let (mut offset_x, mut offset_y, mut preview_x, mut preview_y): (
             c_int,
             c_int,
@@ -168,10 +168,10 @@ impl AtikCamera {
             c_int,
         ) = (0, 0, 0, 0);
         // SAFETY: all five out-pointers are valid.
-        let colour_result = unsafe {
-            (sdk.colour_properties)(
+        let color_result = unsafe {
+            (sdk.color_properties)(
                 handle,
-                &mut colour_type,
+                &mut color_type,
                 &mut offset_x,
                 &mut offset_y,
                 &mut preview_x,
@@ -179,11 +179,11 @@ impl AtikCamera {
             )
         };
         // This answer decides whether every frame of the session carries a
-        // BAYERPAT card and is debayered; see `atik_colour_decision`.
-        let colour = match atik_colour_decision(ArtemisError::from_i32(colour_result), colour_type)
+        // BAYERPAT card and is debayered; see `atik_color_decision`.
+        let color = match atik_color_decision(ArtemisError::from_i32(color_result), color_type)
         {
-            AtikColourDecision::Publish(colour) => Some(colour),
-            AtikColourDecision::ConnectAsMono(reason) => {
+            AtikColorDecision::Publish(color) => Some(color),
+            AtikColorDecision::ConnectAsMono(reason) => {
                 tracing::warn!(
                     "Atik camera '{}': {}. Connecting as monochrome — frames will carry no BAYERPAT card and will not be debayered. If this is a color camera, update the AtikCameras driver.",
                     self.core.name,
@@ -191,7 +191,7 @@ impl AtikCamera {
                 );
                 None
             }
-            AtikColourDecision::Refuse(reason) => {
+            AtikColorDecision::Refuse(reason) => {
                 return Err(DriverError::SdkError(format!(
                     "Atik camera '{}': {reason}. Skotiq will not guess a color filter array, \
                      because debayering against the wrong one corrupts every frame of the session. \
@@ -200,7 +200,7 @@ impl AtikCamera {
                 )));
             }
         };
-        let cfa_offset = colour
+        let cfa_offset = color
             .filter(|c| c.is_color())
             .map(|_| (i64::from(offset_x), i64::from(offset_y)));
 

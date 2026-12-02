@@ -261,13 +261,13 @@ impl SipWcs {
         }
         let crval1 = header.get_float("CRVAL1")?;
         let crval2 = header.get_float("CRVAL2")?;
-        let centre = |axis: &str| header.get_int(axis).unwrap_or(0) as f64 / 2.0 + 0.5;
+        let center = |axis: &str| header.get_int(axis).unwrap_or(0) as f64 / 2.0 + 0.5;
         let crpix1 = header
             .get_float("CRPIX1")
-            .unwrap_or_else(|| centre("NAXIS1"));
+            .unwrap_or_else(|| center("NAXIS1"));
         let crpix2 = header
             .get_float("CRPIX2")
-            .unwrap_or_else(|| centre("NAXIS2"));
+            .unwrap_or_else(|| center("NAXIS2"));
         let [cd1_1, cd1_2, cd2_1, cd2_2] = linear_part(header)?;
 
         let order = |key: &str| header.get_int(key).unwrap_or(0).max(0) as u32;
@@ -1047,7 +1047,7 @@ mod tests {
         header.set_float("CDELT1", -0.001);
         header.set_float("CDELT2", 0.002);
         let wcs = SipWcs::from_header(&header).expect("CDELT pair is enough");
-        assert_eq!((wcs.crpix1, wcs.crpix2), (50.5, 30.5), "centre by default");
+        assert_eq!((wcs.crpix1, wcs.crpix2), (50.5, 30.5), "center by default");
         assert_eq!(
             [wcs.cd1_1, wcs.cd1_2, wcs.cd2_1, wcs.cd2_2],
             [-0.001, 0.0, 0.0, 0.002]
@@ -1261,7 +1261,7 @@ mod tests {
         assert_eq!(
             (wcs.crpix1, wcs.crpix2),
             (1000.5, 750.5),
-            "the frame's centre"
+            "the frame's center"
         );
         assert_eq!((wcs.cd1_1, wcs.cd2_2), (-scale_deg, scale_deg));
 

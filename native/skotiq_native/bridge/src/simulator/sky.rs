@@ -99,8 +99,8 @@ pub fn parse_area(bytes: &[u8], want: Option<Cone>) -> Vec<SkyStar> {
     let body = &bytes[HEADER_LEN..];
 
     let filter = want.map(|cone| {
-        let centre = unit_vector(cone.ra_deg, cone.dec_deg);
-        (centre, cone.radius_deg.to_radians().cos())
+        let center = unit_vector(cone.ra_deg, cone.dec_deg);
+        (center, cone.radius_deg.to_radians().cos())
     });
 
     let mut stars = Vec::new();
@@ -119,8 +119,8 @@ pub fn parse_area(bytes: &[u8], want: Option<Cone>) -> Vec<SkyStar> {
         let dec_raw = i32::from(record[3]) | (i32::from(record[4]) << 8) | (dec_high << 16);
         let dec_deg = f64::from(dec_raw) * DEC_SCALE;
         let ra_deg = f64::from(ra_raw) * RA_SCALE_HOURS * 15.0;
-        if let Some((centre, cos_limit)) = filter {
-            if dot(unit_vector(ra_deg, dec_deg), centre) < cos_limit {
+        if let Some((center, cos_limit)) = filter {
+            if dot(unit_vector(ra_deg, dec_deg), center) < cos_limit {
                 continue;
             }
         }
@@ -147,7 +147,7 @@ fn read_area(path: &Path, want: Option<Cone>) -> Vec<SkyStar> {
 #[derive(Debug, Clone)]
 struct AreaCap {
     path: PathBuf,
-    centre: [f64; 3],
+    center: [f64; 3],
     radius_deg: f64,
 }
 
@@ -200,14 +200,14 @@ impl SkyIndex {
                 if norm <= 0.0 {
                     return None;
                 }
-                let centre = [sum[0] / norm, sum[1] / norm, sum[2] / norm];
+                let center = [sum[0] / norm, sum[1] / norm, sum[2] / norm];
                 let worst = vectors
                     .iter()
-                    .map(|v| dot(*v, centre))
+                    .map(|v| dot(*v, center))
                     .fold(1.0f64, f64::min);
                 Some(AreaCap {
                     path: path.clone(),
-                    centre,
+                    center,
                     radius_deg: worst.clamp(-1.0, 1.0).acos().to_degrees(),
                 })
             })
@@ -229,12 +229,12 @@ impl SkyIndex {
     /// quad match.
     pub fn field(&self, ra_deg: f64, dec_deg: f64, radius_deg: f64, limit: usize) -> Vec<SkyStar> {
         let want = Cone::new(ra_deg, dec_deg, radius_deg);
-        let centre = unit_vector(ra_deg, dec_deg);
+        let center = unit_vector(ra_deg, dec_deg);
         let mut stars: Vec<SkyStar> = self
             .areas
             .iter()
             .filter(|area| {
-                let separation = dot(area.centre, centre)
+                let separation = dot(area.center, center)
                     .clamp(-1.0, 1.0)
                     .acos()
                     .to_degrees();
@@ -969,8 +969,8 @@ pub(crate) mod astap_integration {
             let radius_deg = sim_sky_field_radius_deg(SIM_W, SIM_H, arcsec_per_px);
             let stars = index.field(ra_deg, dec_deg, radius_deg, SIM_SKY_STAR_LIMIT);
             let sky = SimSkyView {
-                centre_ra_deg: ra_deg,
-                centre_dec_deg: dec_deg,
+                center_ra_deg: ra_deg,
+                center_dec_deg: dec_deg,
                 rotation_deg: 0.0,
                 arcsec_per_px,
                 stars,
@@ -1024,7 +1024,7 @@ pub(crate) mod astap_integration {
                         * 3600.0;
                     println!(
                         "{focal_mm:5.0}mm  {exposure_secs:4.0}s  {arcsec_per_px:5.2}\"/px  \
-                         stars={on_sensor:4}  SOLVED  centre error {error_arcsec:.1}\""
+                         stars={on_sensor:4}  SOLVED  center error {error_arcsec:.1}\""
                     );
                     // One output pixel. The reference probe measures 0.5" at
                     // 1000mm rising to 3.9" at 135mm, i.e. sub-pixel throughout.

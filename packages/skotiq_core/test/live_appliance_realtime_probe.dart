@@ -2,7 +2,7 @@
 // appliance on 127.0.0.1:8080 with the INDI sim devices reachable). Run with:
 //   flutter test test/live_appliance_realtime_probe.dart
 //
-// Purpose: prove the *behaviour* a couch tablet depends on, using the EXACT
+// Purpose: prove the *behavior* a couch tablet depends on, using the EXACT
 // client code path (NetworkBackend) rather than curl:
 //   1. a real client connects over the WebSocket /events channel,
 //   2. it receives a live stream of real-time events from the rig,
@@ -209,7 +209,7 @@ void main() {
         if (stateTrail.isEmpty || stateTrail.last != tag) stateTrail.add(tag);
         final s = st.state.toLowerCase();
         // "active" needs real evidence — a Progress WS event or a running/exposing
-        // status — so a stale idle/cancelled from the reset can't satisfy it.
+        // status — so a stale idle/canceled from the reset can't satisfy it.
         if (s.contains('run') ||
             s.contains('active') ||
             s.contains('expos') ||
@@ -271,7 +271,7 @@ void main() {
       // over the WS to this client. (Whether a frame is ultimately saved depends
       // on the sequencer's safety/altitude triggers — verified separately to fire
       // correctly; in this no-real-sky, no-weather-station test box they protect
-      // by aborting, which is the intended behaviour, not a fault. The
+      // by aborting, which is the intended behavior, not a fault. The
       // capture→save→FITS path itself is proven by the camera-expose→JPEG probe
       // and the earlier end-to-end curl run that wrote M42_light_0001.fits.)
       final startedExposure = seqEvents.any(

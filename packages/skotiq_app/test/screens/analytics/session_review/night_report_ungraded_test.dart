@@ -4,7 +4,7 @@
 // dark-only run, and a stopped 1-frame run all rendered the identical card —
 // green 100/100 ring, "Excellent", "A clean night — no problems detected." The
 // score only ever subtracts penalties, so a night that produced nothing to
-// analyse scored perfectly. These tests pin the honest rendering.
+// analyze scored perfectly. These tests pin the honest rendering.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -39,7 +39,7 @@ void main() {
       expect(visibility.transitAltitude, closeTo(90 - (lat - dec).abs(), 0.1));
     });
 
-    // The -0.8333 deg limb is a GEOMETRIC sun-centre altitude: the -34' in it
+    // The -0.8333 deg limb is a GEOMETRIC sun-center altitude: the -34' in it
     // IS the refraction allowance (plus -16' of semi-diameter), which is why
     // it is checked against the unrefracted altitude. Asserting it against the
     // refracted altitude is the double-count that put sunset ~3.5 min late.
@@ -72,7 +72,7 @@ void main() {
       final (ra, _) = AstronomyCalculations.sunPosition(
         visibility.transitTime!,
       );
-      // Hour angle = LST - RA, normalised to [-12, 12] hours.
+      // Hour angle = LST - RA, normalized to [-12, 12] hours.
       var ha = lst - ra / 15;
       while (ha > 12) {
         ha -= 24;
@@ -330,7 +330,7 @@ void main() {
       expect(at, greaterThanOrEqualTo(before - 1e-9));
       expect(at, greaterThanOrEqualTo(after - 1e-9));
       // The cap on residual: the true peak is within the 5-min sample grid
-      // refined to ~1s, so neighbours 2 min away must be at least slightly
+      // refined to ~1s, so neighbors 2 min away must be at least slightly
       // lower (the Sun moves ~0.0x deg/min near noon, so allow a small margin).
       expect(at - math.min(before, after), greaterThan(0.0));
     });

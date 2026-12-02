@@ -1,6 +1,6 @@
 // Driving the built bundle on 2026-09-09 with the "Mono LRGB M51" starter:
 // pre-flight said "Ready with warnings", Start was enabled, and the run died
-// after 0 s because the executor refuses a centring sequence with no plate
+// after 0 s because the executor refuses a centering sequence with no plate
 // solver. The reason was only readable three levels deep, in History →
 // Session summary. Pre-flight has to say it BEFORE the run.
 import 'dart:async';
@@ -38,8 +38,8 @@ ProviderContainer _containerWith({
   );
 }
 
-/// A sequence whose only enabled node centres on the target.
-Sequence _centringSequence({bool enabled = true}) {
+/// A sequence whose only enabled node centers on the target.
+Sequence _centeringSequence({bool enabled = true}) {
   const rootId = 'root';
   const centerId = 'center';
   return Sequence.create(
@@ -53,7 +53,7 @@ Sequence _centringSequence({bool enabled = true}) {
 }
 
 /// A Center step, itself enabled, inside a switched-off group.
-Sequence _centringInsideDisabledGroup() {
+Sequence _centeringInsideDisabledGroup() {
   const rootId = 'root';
   return Sequence.create(
     name: 'M51',
@@ -112,7 +112,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final issues = PlateSolveFocalLengthRule().validate(
-        _centringSequence(),
+        _centeringSequence(),
         ValidationContext(container.read(_probeProvider)),
       );
       if (focal.isFinite && focal > 0) {
@@ -122,7 +122,7 @@ void main() {
       }
       expect(
         PlateSolveFocalLengthRule().validate(
-          _centringSequence(enabled: false),
+          _centeringSequence(enabled: false),
           ValidationContext(container.read(_probeProvider)),
         ),
         isEmpty,
@@ -138,7 +138,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final issues = await _run(container, _centringSequence());
+      final issues = await _run(container, _centeringSequence());
 
       expect(issues, hasLength(1));
       expect(issues.single.severity, ValidationSeverity.error);
@@ -154,9 +154,9 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    final sequence = _centringInsideDisabledGroup();
+    final sequence = _centeringInsideDisabledGroup();
     expect(await _run(container, sequence), isEmpty);
-    expect(await _run(container, _centringSequence(enabled: false)), isEmpty);
+    expect(await _run(container, _centeringSequence(enabled: false)), isEmpty);
     expect(sequence.enabledNodes.map((n) => n.id), ['root']);
   });
 
@@ -171,7 +171,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    expect(await _run(container, _centringSequence()), isEmpty);
+    expect(await _run(container, _centeringSequence()), isEmpty);
   });
 
   test('ASTAP without a catalog cannot solve, so it still errors', () async {
@@ -183,7 +183,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    expect(await _run(container, _centringSequence()), hasLength(1));
+    expect(await _run(container, _centeringSequence()), hasLength(1));
   });
 
   test('a sequence that never centers is not blocked', () async {
@@ -201,7 +201,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    expect(await _run(container, _centringSequence(enabled: false)), isEmpty);
+    expect(await _run(container, _centeringSequence(enabled: false)), isEmpty);
   });
 
   test('an unanswered probe never blocks a run that would have worked', () {
@@ -212,7 +212,7 @@ void main() {
 
     // Deliberately NOT awaited: the detection future is still in flight.
     final issues = PlateSolverForCenteringRule().validate(
-      _centringSequence(),
+      _centeringSequence(),
       ValidationContext(container.read(_probeProvider)),
     );
     expect(issues, isEmpty);

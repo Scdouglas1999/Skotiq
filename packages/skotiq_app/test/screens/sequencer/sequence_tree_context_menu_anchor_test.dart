@@ -14,7 +14,7 @@
 // width, the y term the title bar.
 //
 // Both the node menu and the fold-group menu are covered, and both gestures
-// (secondary tap and long press). The inset is parameterised because a fix that
+// (secondary tap and long press). The inset is parameterized because a fix that
 // subtracted one measured constant would pass a single-inset test.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';

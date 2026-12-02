@@ -159,7 +159,7 @@ void main() {
     // The sticky-override UX heuristic ("user edited a config field → flip
     // useGlobalDefaults off") lives in the editor-layer helper
     // `applyMeridianFlipEdit(...)`, not in copyWith. These tests pin what the
-    // data model itself does: a vanilla field-replace copyWith that honours an
+    // data model itself does: a vanilla field-replace copyWith that honors an
     // explicit `useGlobalDefaults:` argument and leaves the flag alone
     // otherwise.
     test('vanilla copyWith on a meridian field does NOT auto-flip the flag', () {

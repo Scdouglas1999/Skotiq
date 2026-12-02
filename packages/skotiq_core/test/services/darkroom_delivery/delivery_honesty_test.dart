@@ -8,7 +8,7 @@
 //      the SOURCE is stat-ed at failure time and the verdict names whichever
 //      side actually went away — a vanished NAS is retryable and must never be
 //      recorded as the rig having lost the master.
-//   2. A journal write that itself fails is an unjournalled file, not a
+//   2. A journal write that itself fails is an unjournaled file, not a
 //      retrying one. Nothing persisted means no sweep will ever pick it up, so
 //      counting it as "retrying" promises a retry that cannot happen.
 //   3. A destination that selected nothing, or selected a class this job did
@@ -274,7 +274,7 @@ void main() {
       );
     }
 
-    test('counts the file as unjournalled, never as retrying', () async {
+    test('counts the file as unjournaled, never as retrying', () async {
       final db = open();
       addTearDown(db.close);
       final jobId = await DarkroomJobsDao(db).enqueue();
@@ -297,7 +297,7 @@ void main() {
         0,
         reason: 'nothing persisted, so no sweep can ever retry it',
       );
-      expect(report.unjournalled, 1);
+      expect(report.unjournaled, 1);
       expect(report.everythingLanded, isFalse);
       expect(report.destinations.single.problems.single, contains('journal'));
       expect(

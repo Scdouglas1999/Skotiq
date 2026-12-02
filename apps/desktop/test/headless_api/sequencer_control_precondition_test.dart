@@ -45,14 +45,14 @@ Future<Map<String, Object?>> _bodyOf(Response response) async =>
 /// What the pause / resume / skip contract is measured against.
 ///
 /// Every state the executor can report while a run has ENDED or was never
-/// started. A pause admitted on a cancelled run lands `paused` in the host's
+/// started. A pause admitted on a canceled run lands `paused` in the host's
 /// `SequenceProgress`, and the phone then renders a paused night that
 /// survives every reload.
 const _endedStates = [
   'idle',
   'completed',
   'failed',
-  'cancelled',
+  'canceled',
   'stopped',
   'error',
 ];

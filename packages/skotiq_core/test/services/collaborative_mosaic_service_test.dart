@@ -59,7 +59,7 @@ Uint8List fitsWithWcs() {
 }
 
 /// A valid minimal FITS primary header (END card present) that carries NO WCS,
-/// modelling a master whose plate-solve was persisted DB-only.
+/// modeling a master whose plate-solve was persisted DB-only.
 Uint8List fitsNoWcs() {
   String card(String key, String value) =>
       '${key.padRight(8)}= ${value.padLeft(20)}'.padRight(80);
@@ -268,9 +268,9 @@ void main() {
     expect(project.collabStatus, 'published');
   });
 
-  // Wave-1 COL-7: a mosaic straddling RA 0h was published with a centre 144
-  // degrees away, because the centre was the arithmetic mean of panel RAs that
-  // wrap (358.595 / 359.298 / 0 / 0.702 / 1.405 averages to 144.0). The centre
+  // Wave-1 COL-7: a mosaic straddling RA 0h was published with a center 144
+  // degrees away, because the center was the arithmetic mean of panel RAs that
+  // wrap (358.595 / 359.298 / 0 / 0.702 / 1.405 averages to 144.0). The center
   // must be the circular mean, i.e. inside the grid the panels describe.
   test('publishProject centers a mosaic that straddles RA 0h', () async {
     final projectId = await projectsDao.create(name: 'Seam', rows: 1, cols: 5);
@@ -311,7 +311,7 @@ void main() {
     await serviceWith(mock).publishProject(projectId);
 
     final centerRaDeg = (body!['centerRaDeg'] as num).toDouble();
-    // The true centre is 0 degrees; accept either side of the seam.
+    // The true center is 0 degrees; accept either side of the seam.
     final offset = (centerRaDeg + 180.0) % 360.0 - 180.0;
     expect(offset.abs(), lessThan(0.01), reason: 'published $centerRaDeg');
   });
@@ -838,7 +838,7 @@ void main() {
       cols: 2,
       overlapPct: 12.0,
       positionAngleDeg: 30.0,
-      // Hub centres are RA DEGREES.
+      // Hub centers are RA DEGREES.
       centerRaDeg: 38.0,
       centerDecDeg: 61.0,
       status: CollabMosaicStatus.open,

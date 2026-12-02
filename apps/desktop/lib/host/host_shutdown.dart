@@ -111,7 +111,7 @@ class HostShutdown {
         (record) => record.copyWith(
           outcome: HostSessionOutcome.fatal,
           reason: reason,
-          lastError: error == null ? null : summariseError(error, stackTrace),
+          lastError: error == null ? null : summarizeError(error, stackTrace),
           rigSafed: false,
         ),
       );

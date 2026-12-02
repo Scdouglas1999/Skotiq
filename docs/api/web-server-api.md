@@ -847,7 +847,7 @@ older clients consuming `RADistanceRaw` / `DECDistanceRaw` continue to work.
 | `Stopped` | `{}` |
 | `Completed` | `{}` |
 | `NodeStarted` | `{ "node_id": string, "node_type": string }` |
-| `NodeCompleted` | `{ "node_id": string, "status": "success"\|"failed"\|"cancelled"\|"skipped" }` |
+| `NodeCompleted` | `{ "node_id": string, "status": "success"\|"failed"\|"canceled"\|"skipped" }` |
 | `Progress` | `{ "current": int, "total": int }` |
 | `TargetChanged` | `{ "target_name": string, "ra": number?, "dec": number? }` |
 | `TargetCompleted` | `{ "target_name": string }` |
@@ -873,7 +873,7 @@ older clients consuming `RADistanceRaw` / `DECDistanceRaw` continue to work.
 | `ImageSaved` | `{ "file_path": string }` |
 | `TemperatureChanged` | `{ "temp_celsius": number, "cooler_power": number }` |
 | `ExposureFailed` | `{ "error": string }` |
-| `ExposureCancelled` | `{}` |
+| `ExposureCanceled` | `{}` |
 
 ##### Three names, two of them one character apart
 

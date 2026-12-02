@@ -199,15 +199,15 @@ void main() {
   });
 
   group('findGuideStarCandidates: query center (dragged aim)', () {
-    // The FOV box dragged 0.4deg east / 0.3deg north of the view centre. The
+    // The FOV box dragged 0.4deg east / 0.3deg north of the view center. The
     // inside-FOV test must measure around THIS point while the projection that
-    // places the markers stays centred on the view (the sky the user sees).
+    // places the markers stays centered on the view (the sky the user sees).
     final cosDec = math.cos(_centerDecDeg * math.pi / 180.0);
     final aimRaHours = _centerRaHours + (0.4 / cosDec) / 15.0;
     const aimDecDeg = _centerDecDeg + 0.3;
 
     test('inside-FOV is measured around the query center, not the projection '
-        'centre', () {
+        'center', () {
       final query = GuideStarQuery(
         maxMagnitude: 10.0,
         fovWidthDeg: 1.0,
@@ -217,7 +217,7 @@ void main() {
       );
 
       final stars = <GuideStarInput>[
-        // 0.6deg east of the VIEW centre: outside the unmoved box, but only
+        // 0.6deg east of the VIEW center: outside the unmoved box, but only
         // 0.2deg from the dragged aim -> inside the moved box.
         _starAtOffset(
           id: 'nearAim',
@@ -225,7 +225,7 @@ void main() {
           northDeg: 0.3,
           magnitude: 7.0,
         ),
-        // 0.4deg west of the view centre: inside the unmoved box but 0.8deg
+        // 0.4deg west of the view center: inside the unmoved box but 0.8deg
         // from the aim -> outside the moved box.
         _starAtOffset(
           id: 'behindBox',
@@ -233,11 +233,11 @@ void main() {
           northDeg: 0.0,
           magnitude: 6.0,
         ),
-        // The view centre itself sits 0.4deg/0.3deg from the aim — still inside
+        // The view center itself sits 0.4deg/0.3deg from the aim — still inside
         // the moved box and NOT the aim point, so it is a legitimate guide star.
         const GuideStarInput(
-          id: 'viewCentre',
-          name: 'viewCentre',
+          id: 'viewCenter',
+          name: 'viewCenter',
           raHours: _centerRaHours,
           decDegrees: _centerDecDeg,
           magnitude: 8.0,
@@ -249,10 +249,10 @@ void main() {
         stars: stars,
         query: query,
       );
-      expect(withAim.map((c) => c.id).toSet(), {'nearAim', 'viewCentre'});
+      expect(withAim.map((c) => c.id).toSet(), {'nearAim', 'viewCenter'});
 
-      // Without a query centre the same stars resolve against the projection
-      // centre — 'behindBox' is inside, 'nearAim' is not, and 'viewCentre' is
+      // Without a query center the same stars resolve against the projection
+      // center — 'behindBox' is inside, 'nearAim' is not, and 'viewCenter' is
       // rejected as the target itself.
       final withProjection = findGuideStarCandidates(
         projection: _projection(),
@@ -297,36 +297,33 @@ void main() {
       },
     );
 
-    test(
-      'screen positions still project through the view-center projection',
-      () {
-        final proj = _projection();
-        final star = _starAtOffset(
-          id: 's',
-          eastDeg: 0.55,
-          northDeg: 0.35,
-          magnitude: 7.0,
-        );
-        final result = findGuideStarCandidates(
-          projection: proj,
-          stars: [star],
-          query: GuideStarQuery(
-            maxMagnitude: 10.0,
-            fovWidthDeg: 1.0,
-            fovHeightDeg: 1.0,
-            centerRaHours: aimRaHours,
-            centerDecDegrees: aimDecDeg,
-          ),
-        );
-        expect(result, hasLength(1));
-        // The marker lands where the VIEW-centred projection puts the star — the
-        // aim only decides membership, never the marker's pixel.
-        expect(
-          result.single.screenPosition,
-          proj.raDecToScreen(star.raHours, star.decDegrees),
-        );
-      },
-    );
+    test('screen positions still project through the view-center projection', () {
+      final proj = _projection();
+      final star = _starAtOffset(
+        id: 's',
+        eastDeg: 0.55,
+        northDeg: 0.35,
+        magnitude: 7.0,
+      );
+      final result = findGuideStarCandidates(
+        projection: proj,
+        stars: [star],
+        query: GuideStarQuery(
+          maxMagnitude: 10.0,
+          fovWidthDeg: 1.0,
+          fovHeightDeg: 1.0,
+          centerRaHours: aimRaHours,
+          centerDecDegrees: aimDecDeg,
+        ),
+      );
+      expect(result, hasLength(1));
+      // The marker lands where the VIEW-centered projection puts the star — the
+      // aim only decides membership, never the marker's pixel.
+      expect(
+        result.single.screenPosition,
+        proj.raDecToScreen(star.raHours, star.decDegrees),
+      );
+    });
   });
 
   group('findGuideStarCandidates: screen registration', () {

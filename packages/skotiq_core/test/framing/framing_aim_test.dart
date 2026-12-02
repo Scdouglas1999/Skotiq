@@ -1,5 +1,5 @@
-// Tests for the framing "effective aim" state: setAim normalisation, the
-// aim-vs-view-centre lifecycle, and aim-centred mosaic panel placement.
+// Tests for the framing "effective aim" state: setAim normalization, the
+// aim-vs-view-center lifecycle, and aim-centered mosaic panel placement.
 
 import 'dart:ui';
 
@@ -38,7 +38,7 @@ FramingTarget _target({
 );
 
 /// 1°/px-equivalent scale: 4° of sky across 100 image px gives 25 px/deg so a
-/// 50-px canvas drag moves the view centre by exactly 2°.
+/// 50-px canvas drag moves the view center by exactly 2°.
 const _plateScale = FramingPlateScale(
   surveyFovWidthDeg: 4.0,
   surveyFovHeightDeg: 4.0,
@@ -221,7 +221,7 @@ void main() {
       notifier.pan(50, 0, canvasSize: const Size(100, 100));
 
       final state = container.read(framingProvider);
-      // The view centre moved with the sky …
+      // The view center moved with the sky …
       expect(state.target!.raHours, isNot(closeTo(5.0, 1e-6)));
       // … but the aim still points at the same patch of sky.
       expect(state.aimRaHours, 6.0);

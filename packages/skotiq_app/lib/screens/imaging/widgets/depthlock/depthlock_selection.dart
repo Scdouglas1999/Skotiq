@@ -123,7 +123,7 @@ final depthLockSelectionProvider = Provider<DepthLockSelection>((ref) {
           size,
         );
   final bool isStackReference = stackReference != null &&
-      _normalisePath(stackReference) == _normalisePath(path);
+      _normalizePath(stackReference) == _normalizePath(path);
 
   return DepthLockSelection(
     referencePath: path,
@@ -156,24 +156,24 @@ final depthLockSelectionProvider = Provider<DepthLockSelection>((ref) {
 /// they are compared normalized, and a basename match is only accepted when it
 /// is unambiguous.
 int? _capturedImageIdForPath(List<CapturedImage> frames, String path) {
-  final String wanted = _normalisePath(path);
+  final String wanted = _normalizePath(path);
   for (final frame in frames) {
-    if (_normalisePath(frame.filePath) == wanted) {
+    if (_normalizePath(frame.filePath) == wanted) {
       final parsed = int.tryParse(frame.id);
       if (parsed != null) return parsed;
     }
   }
-  final String wantedName = _normalisePath(p.basename(path));
+  final String wantedName = _normalizePath(p.basename(path));
   final matches = frames
       .where(
-        (frame) => _normalisePath(p.basename(frame.filePath)) == wantedName,
+        (frame) => _normalizePath(p.basename(frame.filePath)) == wantedName,
       )
       .toList(growable: false);
   if (matches.length == 1) return int.tryParse(matches.single.id);
   return null;
 }
 
-String _normalisePath(String value) => value
+String _normalizePath(String value) => value
     .trim()
     .replaceAll('\\', '/')
     .replaceAll(RegExp(r'/+'), '/')

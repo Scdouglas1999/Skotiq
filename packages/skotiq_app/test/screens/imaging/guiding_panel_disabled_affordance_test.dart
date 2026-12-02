@@ -2,7 +2,7 @@
 // disabled when they are disabled.
 //
 // Observed on the running desktop build with the guider Disconnected: the
-// panel correctly warned "No guider connected" and correctly greyed out Start,
+// panel correctly warned "No guider connected" and correctly grayed out Start,
 // but Stop and Dither were drawn at full contrast with normal borders. Both
 // were in fact already gated (`isEnabled: isConnected && isGuiding`), so
 // clicking Dither did nothing at all — no snackbar, no log line, no state
@@ -29,7 +29,7 @@ Future<void> _drain(WidgetTester tester) async {
   }
 }
 
-/// The border colour SmallButton painted for the given [label]. `.first` picks
+/// The border color SmallButton painted for the given [label]. `.first` picks
 /// the innermost AnimatedContainer, which is the button's own.
 Color _borderColorOf(WidgetTester tester, String label) {
   final container = tester.widget<AnimatedContainer>(
@@ -44,7 +44,7 @@ Color _borderColorOf(WidgetTester tester, String label) {
   return decoration.border!.top.color;
 }
 
-/// The label colour SmallButton painted for the given [label].
+/// The label color SmallButton painted for the given [label].
 Color _labelColorOf(WidgetTester tester, String label) =>
     tester.widget<Text>(find.text(label)).style!.color!;
 
@@ -70,7 +70,7 @@ void main() {
     expect(find.text('Dither'), findsOneWidget);
 
     // Both outline controls are gated off, so neither may be drawn in the
-    // colour the app uses for live secondary content.
+    // color the app uses for live secondary content.
     for (final label in ['Stop', 'Dither']) {
       expect(
         _borderColorOf(tester, label),
@@ -81,7 +81,7 @@ void main() {
       expect(
         _borderColorOf(tester, label).a,
         lessThan(1.0),
-        reason: '$label must be dimmed, not merely recoloured.',
+        reason: '$label must be dimmed, not merely recolored.',
       );
       expect(
         _labelColorOf(tester, label),

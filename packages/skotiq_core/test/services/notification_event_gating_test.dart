@@ -5,7 +5,7 @@
 //
 // This was mis-read once as "no delivery path reads them", and Settings shipped
 // the three switches disabled on the strength of it. The tests below assert the
-// behaviour that claim denied — including that `notifyOnMeridianFlip` ships
+// behavior that claim denied — including that `notifyOnMeridianFlip` ships
 // `false`, which is what silently dropped the flip monitor's alerts.
 
 import 'package:flutter_test/flutter_test.dart';

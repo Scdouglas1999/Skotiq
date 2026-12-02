@@ -783,12 +783,12 @@ void main() {
       (v) => v.toJson(),
     );
     expectRoundTrip(
-      const DeliveryAcknowledgement(
+      const DeliveryAcknowledgment(
         peerId: 'x',
         artifactId: 'x',
         checksum: 'x',
       ).toJson(),
-      DeliveryAcknowledgement.fromBody,
+      DeliveryAcknowledgment.fromBody,
       (v) => v.toJson(),
     );
     expectRoundTrip(

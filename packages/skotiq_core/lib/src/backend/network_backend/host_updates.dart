@@ -9,13 +9,13 @@ class HostUpdates extends _HostDomain {
   ///
   /// Returns the ids of the jobs the host actually canceled; the list is
   /// empty when nothing was in flight, which is the host's answer and not an
-  /// error. The endpoint answers `{aborted: bool, cancelledJobs: [...]}` and
+  /// error. The endpoint answers `{aborted: bool, canceledJobs: [...]}` and
   /// never mints a job of its own, so neither does this.
   Future<List<String>> abortUpdate() async {
     final response = await _post(UpdateApi.abort);
-    final cancelled = response['cancelledJobs'];
-    if (cancelled is! List) return const <String>[];
-    return cancelled
+    final canceled = response['cancelledJobs'];
+    if (canceled is! List) return const <String>[];
+    return canceled
         .map((id) => id.toString())
         .where((id) => id.isNotEmpty)
         .toList(growable: false);

@@ -407,8 +407,8 @@ pub enum AttemptOutcome {
     /// exhausted).
     Failed { message: String },
     /// The user (or another shutdown path) canceled mid-attempt — exit
-    /// the loop with a Cancelled status.
-    Cancelled,
+    /// the loop with a Canceled status.
+    Canceled,
     /// The cause is not auto-recoverable by waiting — escalate to a real
     /// operator Pause and stop the loop. Unlike `Succeeded` (auto-resume)
     /// this freezes the run in `ExecutorState::Paused` until the operator

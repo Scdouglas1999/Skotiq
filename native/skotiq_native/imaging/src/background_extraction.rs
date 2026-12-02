@@ -91,7 +91,7 @@ pub(crate) fn iterative_residual_fit(
         let mut residuals: Vec<f64> = samples
             .iter()
             .map(|s| {
-                let (nx, ny) = normalise_xy(s.x, s.y, w, h);
+                let (nx, ny) = normalize_xy(s.x, s.y, w, h);
                 s.value - eval_poly(&coeffs, &terms, nx, ny)
             })
             .collect();
@@ -108,7 +108,7 @@ pub(crate) fn iterative_residual_fit(
         let before = samples.len();
         let mut keep = Vec::with_capacity(before);
         for s in samples.iter() {
-            let (nx, ny) = normalise_xy(s.x, s.y, w, h);
+            let (nx, ny) = normalize_xy(s.x, s.y, w, h);
             let r = s.value - eval_poly(&coeffs, &terms, nx, ny);
             if r >= lower && r <= upper {
                 keep.push(*s);
@@ -177,7 +177,7 @@ pub(crate) fn eval_poly(coeffs: &[f64], terms: &[(u32, u32)], nx: f64, ny: f64) 
 /// single column/row maps that axis to 0 (a degenerate axis is constant, which
 /// the fit handles via the constant term).
 #[inline]
-pub(crate) fn normalise_xy(x: f64, y: f64, width: u32, height: u32) -> (f64, f64) {
+pub(crate) fn normalize_xy(x: f64, y: f64, width: u32, height: u32) -> (f64, f64) {
     let nx = if width > 1 {
         2.0 * x / (width as f64 - 1.0) - 1.0
     } else {
@@ -232,7 +232,7 @@ pub(crate) fn solve_poly_fit(
     let basis: Vec<Vec<f64>> = samples
         .iter()
         .map(|s| {
-            let (nx, ny) = normalise_xy(s.x, s.y, w, h);
+            let (nx, ny) = normalize_xy(s.x, s.y, w, h);
             terms
                 .iter()
                 .map(|&(i, j)| powi_u32(nx, i) * powi_u32(ny, j))

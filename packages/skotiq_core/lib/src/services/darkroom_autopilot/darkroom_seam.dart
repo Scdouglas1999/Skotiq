@@ -26,7 +26,7 @@ import '../../errors/bridge_error_message.dart';
 ///
 /// Both surfaces encode the same discriminator, so one decoder recognizes a
 /// canceled render and a canceled integration run.
-const String kDarkroomCancelledKind = 'cancelled';
+const String kDarkroomCanceledKind = 'canceled';
 
 /// The JSON payload of [kind] a native call failed with, or null when
 /// [error] carries none.
@@ -84,14 +84,14 @@ class DarkroomRenderedPreview {
 /// requested.
 ///
 /// The native side fails a canceled call with an error of kind
-/// [bridge.ErrorKind.cancelled] whose message is the JSON encoding of its
+/// [bridge.ErrorKind.canceled] whose message is the JSON encoding of its
 /// canceled outcome; [tryDecode] is that reader. Any other error is NOT a
 /// cancellation, whatever its text, and the caller must treat it as the
 /// failure it is.
 ///
 /// It is an [Exception] because the seam throws it: a canceled call returns no
 /// pixels and no paths, so there is no value for it to be.
-class DarkroomCancelledOutcome implements Exception {
+class DarkroomCanceledOutcome implements Exception {
   /// The render id or run id that was stopped, as the native side echoed it.
   final String id;
 
@@ -103,27 +103,27 @@ class DarkroomCancelledOutcome implements Exception {
   /// side said without this class having to model each surface's extra fields.
   final Map<String, dynamic> payload;
 
-  const DarkroomCancelledOutcome({
+  const DarkroomCanceledOutcome({
     required this.id,
     required this.phase,
     required this.payload,
   });
 
   /// Decode [error] as a canceled outcome, or return null when it is not one.
-  /// Only an error of kind [bridge.ErrorKind.cancelled] counts; its message is
+  /// Only an error of kind [bridge.ErrorKind.canceled] counts; its message is
   /// the outcome's payload, which names where the work stopped.
-  static DarkroomCancelledOutcome? tryDecode(Object error) {
+  static DarkroomCanceledOutcome? tryDecode(Object error) {
     if (error is! bridge.SkotiqError ||
-        error.kind != bridge.ErrorKind.cancelled) {
+        error.kind != bridge.ErrorKind.canceled) {
       return null;
     }
     final decoded =
-        nativeErrorPayload(error.message, kDarkroomCancelledKind) ??
+        nativeErrorPayload(error.message, kDarkroomCanceledKind) ??
         const <String, dynamic>{};
     final renderId = decoded['renderId'];
     final runId = decoded['runId'];
     final phase = decoded['phase'] ?? decoded['stage'];
-    return DarkroomCancelledOutcome(
+    return DarkroomCanceledOutcome(
       id: renderId is String
           ? renderId
           : runId is String
@@ -135,8 +135,7 @@ class DarkroomCancelledOutcome implements Exception {
   }
 
   @override
-  String toString() =>
-      'DarkroomCancelledOutcome(id=$id, stopped during $phase)';
+  String toString() => 'DarkroomCanceledOutcome(id=$id, stopped during $phase)';
 }
 
 /// The `kind` of the error payload a render carries when one of its steps
@@ -329,7 +328,7 @@ class BridgeDarkroomSeam implements DarkroomSeam {
   /// Run [body], letting a cancellation through untouched and wrapping every
   /// other bridge error in a [DarkroomSeamException] that names the call.
   ///
-  /// A cancellation stays a [DarkroomCancelledOutcome] rather than becoming a
+  /// A cancellation stays a [DarkroomCanceledOutcome] rather than becoming a
   /// failure, because the two mean opposite things to the job that asked: one
   /// is the operator's own instruction being obeyed, the other is work that
   /// could not be done.
@@ -339,8 +338,8 @@ class BridgeDarkroomSeam implements DarkroomSeam {
     } on DarkroomSeamException {
       rethrow;
     } catch (error) {
-      final cancelled = DarkroomCancelledOutcome.tryDecode(error);
-      if (cancelled != null) throw cancelled;
+      final canceled = DarkroomCanceledOutcome.tryDecode(error);
+      if (canceled != null) throw canceled;
       final failedStep = DarkroomFailedStep.tryDecode(error);
       if (failedStep != null) {
         throw DarkroomSeamException(

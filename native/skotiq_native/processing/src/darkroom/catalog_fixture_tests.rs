@@ -30,7 +30,7 @@ const CONTRACT_KEYS: &[&str] = &[
 ];
 
 fn contract() -> Value {
-    let ops = ops_json().expect("catalogue");
+    let ops = ops_json().expect("catalog");
     let ops: Vec<Value> = ops
         .as_array()
         .expect("array")
@@ -66,11 +66,11 @@ fn contract() -> Value {
 }
 
 #[test]
-fn the_catalog_fixture_matches_the_catalogue() {
+fn the_catalog_fixture_matches_the_catalog() {
     skotiq_wire_fixtures::pin_json(
         FIXTURE,
         &contract(),
-        "the catalogue changed; regenerate the fixture and update the app's recipe builders",
+        "the catalog changed; regenerate the fixture and update the app's recipe builders",
     );
 }
 

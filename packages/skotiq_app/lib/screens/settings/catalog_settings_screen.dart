@@ -144,7 +144,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
         _currentDownload = p.catalogName;
         _downloadProgress = p.progress;
         _downloadStatus = p.status;
-      } else if (p.cancelled) {
+      } else if (p.canceled) {
         _downloadStatus = 'Canceled';
       } else if (p.error != null) {
         _downloadStatus = p.error!;
@@ -218,7 +218,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
         case SkyCatalogInstallPhase.failed:
           _showError('Download failed: ${result.error}');
         case SkyCatalogInstallPhase.idle:
-          await _onDownloadCancelled();
+          await _onDownloadCanceled();
         case SkyCatalogInstallPhase.running:
           break;
       }
@@ -234,7 +234,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
 
   /// Tear down after the user cancels an in-flight download: refresh any
   /// surviving install and say that nothing changed.
-  Future<void> _onDownloadCancelled() async {
+  Future<void> _onDownloadCanceled() async {
     _logOutcome('Catalog download canceled by the operator');
     await _loadCatalogStatus();
     if (mounted) {
@@ -455,7 +455,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
       await _manager.install(
         SkyCatalog.annotation,
         tier: _selectedAnnotationPackage,
-        isCancelled: () async => _cancelRequested,
+        isCanceled: () async => _cancelRequested,
       );
 
       _logOutcome(
@@ -467,8 +467,8 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
       if (mounted) {
         context.showSuccessSnackBar('GLADE+ catalog downloaded successfully!');
       }
-    } on CatalogCancelled {
-      await _onDownloadCancelled();
+    } on CatalogCanceled {
+      await _onDownloadCanceled();
     } catch (e) {
       _showError('Download failed: $e');
     } finally {

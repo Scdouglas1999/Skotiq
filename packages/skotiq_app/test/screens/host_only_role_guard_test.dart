@@ -18,7 +18,7 @@
 // reaches one of the two host-only surfaces is scanned, and a connection test
 // whose ANSWER is the value it produces fails the test.
 //
-// What is NOT an offence: taking the linked host in order to CALL it —
+// What is NOT an offense: taking the linked host in order to CALL it —
 // `if (backend.remoteHost case final linkedHost?) { linkedHost.files... }`,
 // `backend.remoteHost?.science.export(...)`, or a test in the condition of an
 // `if`. That is a capability question with one honest answer — you cannot call
@@ -89,7 +89,7 @@ void main() {
       // two routes in string literals — `'/session-review?session=$id'` — and
       // the blanking that keeps a comment from being read as code would erase
       // exactly the thing that makes the file a host-only gate. Over-including
-      // a file that only MENTIONS the Darkroom costs nothing: the offence scan
+      // a file that only MENTIONS the Darkroom costs nothing: the offense scan
       // below still runs on blanked code, so prose cannot fail this test.
       if (!_hostOnlyEntryPoints.any(source.contains)) continue;
       final code = codeOnly(source);

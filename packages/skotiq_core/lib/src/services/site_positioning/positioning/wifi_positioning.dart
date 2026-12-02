@@ -90,7 +90,7 @@ class WifiPositioningProvider {
     return PositioningResult(
       latitude: lat,
       longitude: lon,
-      accuracyMetres: (decoded['accuracy'] as num?)?.toDouble(),
+      accuracyMeters: (decoded['accuracy'] as num?)?.toDouble(),
       source: PositioningSource.wifiScan,
       provider: provider,
       accessPointsUsed: accessPointsUsed,

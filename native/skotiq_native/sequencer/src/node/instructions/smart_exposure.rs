@@ -438,9 +438,9 @@ async fn execute_smart_exposure(
             }
             let burst = run_exposure_burst(node_id, plan, chunk, context).await;
             let burst_status = burst.status;
-            if matches!(burst_status, NodeStatus::Cancelled) {
+            if matches!(burst_status, NodeStatus::Canceled) {
                 save_checkpoint(node_id, context, &state).await;
-                return InstructionResult::status_only(NodeStatus::Cancelled);
+                return InstructionResult::status_only(NodeStatus::Canceled);
             }
             if matches!(burst_status, NodeStatus::Failure) {
                 tracing::error!(
@@ -508,8 +508,8 @@ async fn execute_smart_exposure(
 /// before every filter change and every frame so neither waits for work the
 /// node has not started yet.
 async fn stop_requested(context: &ExecutionContext) -> Option<NodeStatus> {
-    if context.is_cancelled().await {
-        Some(NodeStatus::Cancelled)
+    if context.is_canceled().await {
+        Some(NodeStatus::Canceled)
     } else if context.is_skip_to_next_target_requested() {
         Some(NodeStatus::Skipped)
     } else {

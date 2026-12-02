@@ -217,11 +217,11 @@ void main() {
     expect(failed.skippedCount, isNull);
   });
 
-  test('a cancelled post-session run reads as a cancellation', () {
-    final payload = replyFixtureObject('post_session_cancelled');
-    final outcome = DarkroomCancelledOutcome.tryDecode(
+  test('a canceled post-session run reads as a cancellation', () {
+    final payload = replyFixtureObject('post_session_canceled');
+    final outcome = DarkroomCanceledOutcome.tryDecode(
       SkotiqError(
-        kind: ErrorKind.cancelled,
+        kind: ErrorKind.canceled,
         message: jsonEncode(payload),
         retryable: false,
       ),
@@ -232,13 +232,13 @@ void main() {
   });
 
   test('a failure that quotes a cancellation is not one', () {
-    final text = jsonEncode(replyFixtureObject('post_session_cancelled'));
+    final text = jsonEncode(replyFixtureObject('post_session_canceled'));
     expect(
-      DarkroomCancelledOutcome.tryDecode('post-session failed: $text'),
+      DarkroomCanceledOutcome.tryDecode('post-session failed: $text'),
       isNull,
     );
     expect(
-      DarkroomCancelledOutcome.tryDecode(
+      DarkroomCanceledOutcome.tryDecode(
         SkotiqError(
           kind: ErrorKind.operationFailed,
           message: text,

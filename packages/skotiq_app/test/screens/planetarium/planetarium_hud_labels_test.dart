@@ -4,7 +4,7 @@
 //  * At 900x700 the bottom info bar rendered
 //    'Center: 0h 0m 0s   Center: +0d   FOV: 60.0d' — the compact path took the
 //    first WORD of each label, so 'Center RA' and 'Center Dec' both collapsed to
-//    'Center', leaving two adjacent identically-labelled fields holding
+//    'Center', leaving two adjacent identically-labeled fields holding
 //    different quantities.
 //
 //  * The object popup crammed a Slew dropdown plus 'Framing' and 'Sequence'

@@ -19,7 +19,7 @@ import 'package:skotiq_core/src/services/hips/hips_tile_selection.dart';
 ///   * [HipsTileSelection.computeVisibleTiles] returns a non-empty, ordered,
 ///     in-range tile set whose meshes register to the same projection the
 ///     survey background uses, with seam-free shared corners between
-///     neighbours, and that grows/shrinks the set with the FOV.
+///     neighbors, and that grows/shrinks the set with the FOV.
 void main() {
   // A realistic CDS-style survey: DSS2 red, 512-px tiles, order 9.
   final props512 = HipsProperties.parse('''
@@ -248,12 +248,12 @@ hips_frame        = equatorial
         );
       }
 
-      // Neighbour adjacency: any two visible neighbours share >= 2 exact
+      // Neighbor adjacency: any two visible neighbors share >= 2 exact
       // corner sky points, hence their projected edges coincide.
       final visible = {for (final t in set.tiles) t.id.npix};
       var sharedPairs = 0;
       for (final tile in set.tiles) {
-        for (final nb in healpix.neighboursNest(tile.id.npix)) {
+        for (final nb in healpix.neighborsNest(tile.id.npix)) {
           if (nb < 0 || !visible.contains(nb)) continue;
           final a = healpix
               .boundaries(tile.id.npix)

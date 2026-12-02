@@ -1,7 +1,7 @@
 // "Make Startup Default" must change only what launches at startup.
 //
 // The sidebar fix that gave the Equipment screen a real "Use this profile"
-// action also relabelled the star from "Set as Default" to "Make Startup
+// action also relabeled the star from "Set as Default" to "Make Startup
 // Default" — but the handler behind it still called
 // setDefaultProfile(makeActive: true), which routes through
 // activateProfileStrictTransactional and switches the rig you are imaging
@@ -21,7 +21,7 @@ import '../../harness/provider_teardown.dart';
 
 /// Local activation write-throughs to the native executor store; with no real
 /// backend that throws, so stand in a no-op writer. This keeps the write path
-/// succeeding, so the test goes red on the behaviour under test (the active rig
+/// succeeding, so the test goes red on the behavior under test (the active rig
 /// moved) rather than on an incidental failure.
 class _NoopProfileSettingsBackend implements ProfileSettingsBackend {
   @override

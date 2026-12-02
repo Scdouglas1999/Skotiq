@@ -40,7 +40,7 @@ import '../harness/linked_host.dart';
 /// test the container is disposed in tearDown as soon as captureImage()
 /// returns, while the real science pipeline is still running — its provider
 /// reads then hit a disposed container and surface as "This test failed after
-/// it had already completed". These tests assert capture behaviour, not
+/// it had already completed". These tests assert capture behavior, not
 /// science processing, so we stub the processor to a no-op to keep them
 /// hermetic. Science processing has its own dedicated test coverage.
 class _NoOpScienceProcessingService extends ScienceProcessingService {
@@ -1633,13 +1633,13 @@ void main() {
           binY: any(named: 'binY'),
         ),
       ).thenAnswer((_) async {
-        // Emit ExposureCancelled event
+        // Emit ExposureCanceled event
         eventStreamController.add(
           SkotiqEvent(
             timestamp: DateTime.now().millisecondsSinceEpoch,
             severity: EventSeverity.info,
             category: EventCategory.imaging,
-            eventType: 'ExposureCancelled',
+            eventType: 'ExposureCanceled',
             data: {},
           ),
         );
@@ -2039,7 +2039,7 @@ void main() {
       await service.captureImage(settings: settings);
 
       expect(headers, hasLength(1));
-      // As above: the offset-bearing bridge timestamp normalises to
+      // As above: the offset-bearing bridge timestamp normalizes to
       // 17:33:34Z, and DATE-OBS is that minus the 5 s exposure.
       expect(headers.single.captureTimestamp, '2026-07-28T17:33:29.000Z');
     });
@@ -2824,7 +2824,7 @@ void main() {
     test('prefix-overlap variables disambiguate correctly', () {
       // A naive chained `replaceAll` handles `$EXPTIME` and `$EXPOSURE`
       // because neither is a strict prefix of the other; the regex-based pass
-      // keeps that behaviour. Likewise `$FRAMENUM` and `$FRAMETYPE`.
+      // keeps that behavior. Likewise `$FRAMENUM` and `$FRAMETYPE`.
       final subs = ImagingService.manualFrameValues(
         exposureSettings: settings,
         targetName: 'M31',
@@ -2972,7 +2972,7 @@ void main() {
 
       // And a local-time DateTime that resolves to the same instant must
       // produce the same UTC date (regardless of host TZ, because
-      // `localTs.toUtc()` normalises). This guarantees the implementation
+      // `localTs.toUtc()` normalizes). This guarantees the implementation
       // calls `.toUtc()` before formatting.
       final subs2 = ImagingService.manualFrameValues(
         exposureSettings: settings,

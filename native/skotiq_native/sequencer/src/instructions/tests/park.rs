@@ -161,7 +161,7 @@ async fn home_fails_when_the_mount_stops_away_from_home() {
 }
 
 #[tokio::test]
-async fn cancelling_a_home_aborts_the_mount() {
+async fn canceling_a_home_aborts_the_mount() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_mount_slewing_states(vec![true]));
     let ctx = home_ctx(ops.clone()).await;
     let cancel = ctx.cancellation_token.clone();
@@ -172,7 +172,7 @@ async fn cancelling_a_home_aborts_the_mount() {
 
     let result = execute_home_mount_with(&ctx, fast_home_timing()).await;
 
-    assert_eq!(result.status, NodeStatus::Cancelled);
+    assert_eq!(result.status, NodeStatus::Canceled);
     assert_eq!(ops.mount_find_home_calls.load(Ordering::SeqCst), 1);
     assert_eq!(ops.mount_abort_calls.load(Ordering::SeqCst), 1);
 }

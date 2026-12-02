@@ -62,8 +62,8 @@ class AutofocusRunChannel extends RuntimeMirrorChannel<AutofocusOverlayState> {
         'result': const AutofocusResultChannel().encode(value.result),
       } else if (value.hasError)
         'outcome': 'failed'
-      else if (value.cancelled)
-        'outcome': 'cancelled',
+      else if (value.canceled)
+        'outcome': 'canceled',
     };
   }
 
@@ -104,8 +104,8 @@ class AutofocusRunChannel extends RuntimeMirrorChannel<AutofocusOverlayState> {
               ? status.substring(8)
               : status,
         );
-      case 'cancelled':
-        overlay.onAutofocusCancelled();
+      case 'canceled':
+        overlay.onAutofocusCanceled();
     }
   }
 }
@@ -183,7 +183,7 @@ AutofocusOverlayState _overlayFromSnapshot(Map<String, dynamic> value) {
     starCount: jsonInt(value['starCount']) ?? 0,
     status: jsonString(value['status']) ?? '',
     hasError: value['outcome'] == 'failed',
-    cancelled: value['outcome'] == 'cancelled',
+    canceled: value['outcome'] == 'canceled',
     result: parsed,
     focusRange: minPosition != null && maxPosition != null
         ? FocusRange(min: minPosition, max: maxPosition)

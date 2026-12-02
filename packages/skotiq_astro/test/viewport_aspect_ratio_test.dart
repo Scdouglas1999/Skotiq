@@ -1,7 +1,7 @@
 import 'package:test/test.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
-/// The catalogue queries take a SHORT-AXIS field of view. Without an aspect
+/// The catalog queries take a SHORT-AXIS field of view. Without an aspect
 /// correction they fetch a square sky region regardless of window shape, so on
 /// a wide window the outer columns have no star data — and stars pop in and out
 /// at the region boundary while panning. On a 3.6:1 ultrawide only ~42% of the
@@ -24,7 +24,7 @@ void main() {
   }
 
   /// Widest RA offset (degrees, signed-shortest) present in [stars] relative to
-  /// a view centred at RA 0.
+  /// a view centered at RA 0.
   double widestOffsetDeg(List<Star> stars) {
     var widest = 0.0;
     for (final s in stars) {
@@ -58,7 +58,7 @@ void main() {
     // A 3.58:1 window spans +/-107 deg horizontally; the square query reaches
     // only +/-45 and cannot cover it. The corrected query saturates at the
     // +/-90 deg cap, which is the useful maximum — the projection culls
-    // anything more than ~89 deg from the view centre as being behind the
+    // anything more than ~89 deg from the view center as being behind the
     // viewer, so covering half the sky covers everything drawable.
     expect(widestOffsetDeg(square), lessThan(50));
     expect(

@@ -5,7 +5,7 @@
 //    accepted click is indistinguishable from a dropped one.
 //  * "Capturing Point 1" left beside "Plate solving point 1/3…" for the entire
 //    solve, long after the capture finished, so one of the two lines is false.
-//  * A solid centre marker in the bullseye before any measurement and after a
+//  * A solid center marker in the bullseye before any measurement and after a
 //    failure, reading as "your polar error is zero" while the numbers directly
 //    beneath it read "-- / -- / --".
 import 'package:flutter/material.dart';
@@ -258,7 +258,7 @@ void main() {
   // A disabled button with a Tooltip carrying the reason still gives the
   // operator nothing: hover text is invisible to a click and the log gains no
   // line. A tooltip assertion is not an assertion that anything is legible,
-  // so these pin the VISIBLE refusal — a warning banner on the idle centre
+  // so these pin the VISIBLE refusal — a warning banner on the idle center
   // column — and the published disabled state.
   testWidgets('a parked mount says so on screen, not only on hover',
       (tester) async {

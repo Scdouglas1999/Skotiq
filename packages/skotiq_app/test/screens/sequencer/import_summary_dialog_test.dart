@@ -142,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(captured, isNotNull);
-    expect(captured!.cancelled, isTrue);
+    expect(captured!.canceled, isTrue);
   });
 
   testWidgets('Import button returns the chosen destination + name',
@@ -175,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(captured, isNotNull);
-    expect(captured!.cancelled, isFalse);
+    expect(captured!.canceled, isFalse);
     expect(captured!.destination, ImportDestination.openInEditor);
     expect(captured!.sequenceName, 'Imported NINA run');
   });

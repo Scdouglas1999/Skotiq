@@ -72,8 +72,8 @@ void main() {
       // Cancellation is not terminal until the hardware sweep Future settles.
       expect(jobs.get(jobId)?.state, JobState.running);
 
-      backend.pending.completeError(StateError('autofocus cancelled'));
-      await _pumpUntil(() => jobs.get(jobId)?.state == JobState.cancelled);
+      backend.pending.completeError(StateError('autofocus canceled'));
+      await _pumpUntil(() => jobs.get(jobId)?.state == JobState.canceled);
       expect(backend.cancelCalls, 1);
       expect(jobs.get(jobId)?.error?['code'], 'job_cancelled');
     },

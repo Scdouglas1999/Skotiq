@@ -96,7 +96,7 @@ class MockBackend extends Mock implements SkotiqBackend, HostLocalBackend {
 /// - `dispose` -> closes both controllers (called when the harness tears
 ///   down).
 ///
-/// Tests that need richer behaviour can chain additional `when(...)` calls
+/// Tests that need richer behavior can chain additional `when(...)` calls
 /// on the returned mock:
 ///
 /// ```dart

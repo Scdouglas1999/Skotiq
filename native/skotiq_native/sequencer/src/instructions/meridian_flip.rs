@@ -116,7 +116,7 @@ pub async fn execute_meridian_flip(
             Setback::FlipFailed,
         ),
         crate::meridian_flip_executor::FlipResult::Aborted { reason } => {
-            InstructionResult::cancelled(reason)
+            InstructionResult::canceled(reason)
         }
     }
 }

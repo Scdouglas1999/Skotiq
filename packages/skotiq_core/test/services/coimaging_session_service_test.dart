@@ -155,7 +155,7 @@ void main() {
     'joinSession persists the hub-assigned framing offset + token',
     () async {
       final mock = MockClient((request) async {
-        // A coordinate-less join self-heals the centre from a single live
+        // A coordinate-less join self-heals the center from a single live
         // GET on the same client before persisting the membership.
         if (request.method == 'GET' &&
             request.url.path.endsWith('/coimaging/sessions/s1')) {
@@ -178,7 +178,7 @@ void main() {
       expect(row!.claimToken, 'mtok-bob');
       expect(row.framingOffsetIndex, 3);
       expect(row.framingOffsetRaArcsec, 90.0);
-      // The centre was backfilled from the live session (none was passed).
+      // The center was backfilled from the live session (none was passed).
       expect(row.targetRaDeg, closeTo(148.9, 1e-9));
       expect(row.targetDecDeg, closeTo(69.1, 1e-9));
     },
@@ -625,7 +625,7 @@ void main() {
         return http.Response('unexpected $path', 500);
       });
 
-      // Up: persisted centre near the north pole.
+      // Up: persisted center near the north pole.
       await sessionsDao.upsertMembership(
         hubKey,
         'up',
@@ -644,7 +644,7 @@ void main() {
       expect(upDec.holdsBaton, isTrue);
       expect(claimed, isTrue);
 
-      // Down: persisted centre near the south pole — never up at lat +80.
+      // Down: persisted center near the south pole — never up at lat +80.
       await sessionsDao.upsertMembership(
         hubKey,
         'down',
@@ -708,7 +708,7 @@ void main() {
       return http.Response('unexpected $path', 500);
     });
 
-    // Shared persisted centre + token for both sites (same hubKey/session).
+    // Shared persisted center + token for both sites (same hubKey/session).
     await sessionsDao.upsertMembership(
       hubKey,
       's1',
@@ -904,7 +904,7 @@ void main() {
     expect(sentAttribution, 'false');
   });
 
-  // Point-matched framing for the centring/slew path
+  // Point-matched framing for the centering/slew path
 
   test('framedCenterForPoint applies the offset for a covering session, '
       'null otherwise', () async {
@@ -920,7 +920,7 @@ void main() {
       active: true,
     );
     final svc = serviceWith(throwingMock());
-    // A slew target on the session centre resolves to centre + offset.
+    // A slew target on the session center resolves to center + offset.
     final framed = await svc.framedCenterForPoint(
       centerRaDeg: 148.9,
       centerDecDeg: 60.0,
@@ -1066,7 +1066,7 @@ void main() {
     () async {
       // Mirrors the headless REST join path: joinSession is called with ONLY the
       // session id (no target coordinates). The membership must still carry the
-      // centre so membershipsForPoint — the Gap-2 auto-contribute filter — can
+      // center so membershipsForPoint — the Gap-2 auto-contribute filter — can
       // attribute a folded sub to the session.
       final mock = MockClient((request) async {
         if (request.method == 'GET' &&
@@ -1083,15 +1083,15 @@ void main() {
       });
       final svc = serviceWith(mock);
 
-      // Coordinate-less join (the headless handler passes no centre).
+      // Coordinate-less join (the headless handler passes no center).
       await svc.joinSession('s1');
 
-      // The durable row carries the backfilled centre.
+      // The durable row carries the backfilled center.
       final row = await sessionsDao.getSession(hubKey, 's1');
       expect(row!.targetRaDeg, closeTo(148.9, 1e-9));
       expect(row.targetDecDeg, closeTo(69.1, 1e-9));
 
-      // A frame folded at (near) the session centre matches the membership; a
+      // A frame folded at (near) the session center matches the membership; a
       // null-coordinate row would be silently excluded.
       final matches = await svc.membershipsForPoint(
         raDeg: 148.95,

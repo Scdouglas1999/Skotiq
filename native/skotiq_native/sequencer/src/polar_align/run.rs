@@ -87,7 +87,7 @@ struct ThreePointRun<'a> {
     hold_dec_degrees: Option<f64>,
     points: Vec<AlignmentPoint>,
     terminal: Option<InstructionResult>,
-    /// What a cancel says: "Cancelled by user" while measuring, "Stopped"
+    /// What a cancel says: "Canceled by user" while measuring, "Stopped"
     /// once adjusting.
     stop_words: &'static str,
     /// The adjustment frame in flight, from 1; 0 while measuring.
@@ -175,7 +175,7 @@ impl Wizard for ThreePointRun<'_> {
         match ended {
             Ok(StageEnd::Next) => WizardStepOutcome::Completed,
             Ok(StageEnd::Done) => WizardStepOutcome::Done,
-            Ok(StageEnd::Cancelled) => WizardStepOutcome::Cancelled,
+            Ok(StageEnd::Canceled) => WizardStepOutcome::Canceled,
             Err(message) => WizardStepOutcome::Failed(message),
         }
     }
@@ -186,13 +186,13 @@ impl Wizard for ThreePointRun<'_> {
         }
         match status {
             WizardRunStatus::Completed => InstructionResult::success(),
-            WizardRunStatus::Cancelled => {
+            WizardRunStatus::Canceled => {
                 self.report.status(PolarAlignStatus::new(
                     PolarAlignStep::Stopped,
                     0,
                     self.stop_words,
                 ));
-                InstructionResult::cancelled(self.stop_words)
+                InstructionResult::canceled(self.stop_words)
             }
             WizardRunStatus::Failed(message) => InstructionResult::failure(message),
         }
@@ -202,7 +202,7 @@ impl Wizard for ThreePointRun<'_> {
 enum StageEnd {
     Next,
     Done,
-    Cancelled,
+    Canceled,
 }
 
 impl ThreePointRun<'_> {
@@ -240,7 +240,7 @@ impl ThreePointRun<'_> {
         });
     }
 
-    fn cancelled(ctx: &InstructionContext) -> bool {
+    fn canceled(ctx: &InstructionContext) -> bool {
         ctx.cancellation_token.load(Ordering::Relaxed)
     }
 
@@ -256,7 +256,7 @@ impl ThreePointRun<'_> {
         .await?
         {
             SlewOutcome::Settled => Ok(StageEnd::Next),
-            SlewOutcome::Cancelled => Ok(StageEnd::Cancelled),
+            SlewOutcome::Canceled => Ok(StageEnd::Canceled),
         }
     }
 
@@ -302,7 +302,7 @@ impl ThreePointRun<'_> {
         };
         match taken {
             Ok(image) => Ok(Some(image)),
-            Err(FrameEnd::Stopped { .. } | FrameEnd::Cancelled) => Ok(None),
+            Err(FrameEnd::Stopped { .. } | FrameEnd::Canceled) => Ok(None),
             Err(FrameEnd::Failed(failure)) => Err(failure.into_error().to_string()),
         }
     }
@@ -362,8 +362,8 @@ impl ThreePointRun<'_> {
                 }
             };
         }
-        if Self::cancelled(ctx) {
-            return Ok(StageEnd::Cancelled);
+        if Self::canceled(ctx) {
+            return Ok(StageEnd::Canceled);
         }
 
         let taken_at = polar_mid_exposure(chrono::Utc::now(), self.config.exposure_time);
@@ -378,7 +378,7 @@ impl ThreePointRun<'_> {
             .await
             .map_err(|e| format!("Failed to capture: {e}"))?
         else {
-            return Ok(StageEnd::Cancelled);
+            return Ok(StageEnd::Canceled);
         };
 
         // Where the declination axis was for this frame; the fit takes a move
@@ -396,8 +396,8 @@ impl ThreePointRun<'_> {
             }
         };
 
-        if Self::cancelled(ctx) {
-            return Ok(StageEnd::Cancelled);
+        if Self::canceled(ctx) {
+            return Ok(StageEnd::Canceled);
         }
 
         let preview = FramePreview::of(&image).await;
@@ -477,7 +477,7 @@ impl ThreePointRun<'_> {
         .await?
         {
             SlewOutcome::Settled => Ok(StageEnd::Next),
-            SlewOutcome::Cancelled => Ok(StageEnd::Cancelled),
+            SlewOutcome::Canceled => Ok(StageEnd::Canceled),
         }
     }
 
@@ -579,8 +579,8 @@ impl ThreePointRun<'_> {
         let mut last_solved: Option<(f64, f64)> = None;
 
         loop {
-            if Self::cancelled(ctx) {
-                return Ok(StageEnd::Cancelled);
+            if Self::canceled(ctx) {
+                return Ok(StageEnd::Canceled);
             }
 
             self.iteration += 1;
@@ -597,7 +597,7 @@ impl ThreePointRun<'_> {
                 .await;
             let image = match captured {
                 Ok(Some(image)) => image,
-                Ok(None) => return Ok(StageEnd::Cancelled),
+                Ok(None) => return Ok(StageEnd::Canceled),
                 Err(e) if binning != self.binning => {
                     // A camera that refuses the faster binning still aligns at
                     // the binning the operator chose.
@@ -626,8 +626,8 @@ impl ThreePointRun<'_> {
                 }
             };
 
-            if Self::cancelled(ctx) {
-                return Ok(StageEnd::Cancelled);
+            if Self::canceled(ctx) {
+                return Ok(StageEnd::Canceled);
             }
 
             let preview = FramePreview::of(&image).await;
@@ -859,7 +859,7 @@ pub async fn perform_polar_alignment(
         hold_dec_degrees: None,
         points: Vec::new(),
         terminal: None,
-        stop_words: "Cancelled by user",
+        stop_words: "Canceled by user",
         iteration: 0,
         last_solved: None,
     };

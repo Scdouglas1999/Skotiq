@@ -145,7 +145,7 @@ pub fn format_arc(degrees: f64) -> String {
 /// Why a watched slew did not end with the mount stopped.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SlewWaitError {
-    Cancelled,
+    Canceled,
     DidNotMove,
     TimedOut(Duration),
     LostContact(u32),
@@ -154,7 +154,7 @@ pub enum SlewWaitError {
 impl std::fmt::Display for SlewWaitError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Cancelled => write!(f, "Operation cancelled"),
+            Self::Canceled => write!(f, "Operation canceled"),
             Self::DidNotMove => {
                 write!(
                     f,
@@ -391,7 +391,7 @@ pub async fn wait_for_slew_arrival<P, F, C, G>(
     target: Option<(f64, f64)>,
     timings: &SlewArrivalTimings,
     mut probe: P,
-    is_cancelled: C,
+    is_canceled: C,
     on_progress: G,
 ) -> Result<SlewProgress, SlewWaitError>
 where
@@ -407,13 +407,13 @@ where
             let sample = probe();
             async move { Ok::<_, std::convert::Infallible>(sample.await) }
         },
-        || is_cancelled().then_some(()),
+        || is_canceled().then_some(()),
         || async {},
         on_progress,
     )
     .await;
     ended.map_err(|end| match end {
-        SlewEnd::Stopped { .. } => SlewWaitError::Cancelled,
+        SlewEnd::Stopped { .. } => SlewWaitError::Canceled,
         SlewEnd::NeverStarted { .. } | SlewEnd::DidNotMove => SlewWaitError::DidNotMove,
         SlewEnd::TimedOut { .. } => SlewWaitError::TimedOut(timings.timeout),
         SlewEnd::LostContact { reads, .. } => SlewWaitError::LostContact(reads),
@@ -557,7 +557,7 @@ mod tests {
             Some(Duration::from_secs(5)),
         )
         .await;
-        assert_eq!(result.unwrap_err(), SlewWaitError::Cancelled);
+        assert_eq!(result.unwrap_err(), SlewWaitError::Canceled);
         assert!(log.last().unwrap().slewing);
     }
 

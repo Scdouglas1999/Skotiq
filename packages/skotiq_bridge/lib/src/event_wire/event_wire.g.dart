@@ -550,10 +550,7 @@ WireEvent _encodeImagingEvent(ImagingEvent event) => switch (event) {
     'ExposureFailed',
     <String, Object?>{'error': event.error},
   ),
-  ImagingEvent_ExposureCancelled() => (
-    'ExposureCancelled',
-    <String, Object?>{},
-  ),
+  ImagingEvent_ExposureCanceled() => ('ExposureCanceled', <String, Object?>{}),
   ImagingEvent_DownloadStarted() => ('DownloadStarted', <String, Object?>{}),
   ImagingEvent_DownloadCompleted() => (
     'DownloadCompleted',
@@ -644,8 +641,8 @@ ImagingEvent? _decodeImagingEvent(
         return ImagingEvent.exposureFailedOld(reason: wireString(d, 'reason'));
       }
       return ImagingEvent.exposureFailed(error: wireString(d, 'error'));
-    case 'ExposureCancelled':
-      return const ImagingEvent.exposureCancelled();
+    case 'ExposureCanceled':
+      return const ImagingEvent.exposureCanceled();
     case 'DownloadStarted':
       return const ImagingEvent.downloadStarted();
     case 'DownloadCompleted':
@@ -2074,12 +2071,12 @@ String encodeErrorKind(ErrorKind value) => switch (value) {
   ErrorKind.runStillPaused => 'run_still_paused',
   ErrorKind.image => 'image',
   ErrorKind.noImageAvailable => 'no_image_available',
-  ErrorKind.exposureCancelled => 'exposure_cancelled',
+  ErrorKind.exposureCanceled => 'exposure_canceled',
   ErrorKind.exposureFailed => 'exposure_failed',
   ErrorKind.io => 'io',
   ErrorKind.serialization => 'serialization',
   ErrorKind.internal => 'internal',
-  ErrorKind.cancelled => 'cancelled',
+  ErrorKind.canceled => 'canceled',
   ErrorKind.runtimeInitFailed => 'runtime_init_failed',
   ErrorKind.noLockPosition => 'no_lock_position',
   ErrorKind.noStarSelected => 'no_star_selected',
@@ -2115,12 +2112,12 @@ ErrorKind? decodeErrorKind(Object? raw) => switch (raw) {
   'run_still_paused' => ErrorKind.runStillPaused,
   'image' => ErrorKind.image,
   'no_image_available' => ErrorKind.noImageAvailable,
-  'exposure_cancelled' => ErrorKind.exposureCancelled,
+  'exposure_canceled' => ErrorKind.exposureCanceled,
   'exposure_failed' => ErrorKind.exposureFailed,
   'io' => ErrorKind.io,
   'serialization' => ErrorKind.serialization,
   'internal' => ErrorKind.internal,
-  'cancelled' => ErrorKind.cancelled,
+  'canceled' => ErrorKind.canceled,
   'runtime_init_failed' => ErrorKind.runtimeInitFailed,
   'no_lock_position' => ErrorKind.noLockPosition,
   'no_star_selected' => ErrorKind.noStarSelected,
@@ -2258,7 +2255,7 @@ String encodeSequencerErrorKind(SequencerErrorKind value) => switch (value) {
   SequencerErrorKind.runHeld => 'run_held',
   SequencerErrorKind.stepFailed => 'step_failed',
   SequencerErrorKind.standalone => 'standalone',
-  SequencerErrorKind.cancelled => 'cancelled',
+  SequencerErrorKind.canceled => 'canceled',
 };
 
 SequencerErrorKind? decodeSequencerErrorKind(Object? raw) => switch (raw) {
@@ -2267,7 +2264,7 @@ SequencerErrorKind? decodeSequencerErrorKind(Object? raw) => switch (raw) {
   'run_held' => SequencerErrorKind.runHeld,
   'step_failed' => SequencerErrorKind.stepFailed,
   'standalone' => SequencerErrorKind.standalone,
-  'cancelled' => SequencerErrorKind.cancelled,
+  'canceled' => SequencerErrorKind.canceled,
   _ => null,
 };
 
@@ -2394,7 +2391,7 @@ const Map<EventCategory, List<String>> eventWireTypes = {
     'ExposureCompleted',
     'ExposureCompleted',
     'ExposureFailed',
-    'ExposureCancelled',
+    'ExposureCanceled',
     'DownloadStarted',
     'DownloadCompleted',
     'ImageReady',

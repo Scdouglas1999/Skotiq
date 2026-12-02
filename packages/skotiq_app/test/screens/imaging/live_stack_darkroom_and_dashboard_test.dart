@@ -32,7 +32,7 @@ class _ScriptedDarkroomSeam implements DarkroomSeam {
   Completer<void>? registryGate;
   final List<String> renderedLiveKeys = [];
   final List<Map<String, dynamic>> renderedRecipes = [];
-  final List<String> cancelledIds = [];
+  final List<String> canceledIds = [];
 
   @override
   Future<Map<String, dynamic>> registry(Map<String, dynamic> args) async {
@@ -101,8 +101,8 @@ class _ScriptedDarkroomSeam implements DarkroomSeam {
   Future<Map<String, dynamic>> cancel(Map<String, dynamic> args) async {
     expectNativeReadsEveryKeyAtEnd(args, ['darkroom_cancel']);
     final id = args['renderId'] as String?;
-    if (id != null) cancelledIds.add(id);
-    return const <String, dynamic>{'cancelled': true};
+    if (id != null) canceledIds.add(id);
+    return const <String, dynamic>{'canceled': true};
   }
 
   @override

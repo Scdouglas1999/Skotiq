@@ -67,7 +67,7 @@ impl SimSwitchChannel {
         self.value
     }
 
-    pub(crate) fn quantise(&self, value: f64) -> f64 {
+    pub(crate) fn quantize(&self, value: f64) -> f64 {
         if self.step <= 0.0 {
             return value;
         }
@@ -336,7 +336,7 @@ pub(crate) async fn sim_switch_apply(
     }
 
     // The write is accepted now and observable later; see SIM_SWITCH_SETTLE_SECS.
-    let landed = channel.quantise(value);
+    let landed = channel.quantize(value);
     channel.pending = Some((landed, Instant::now()));
     Ok(())
 }

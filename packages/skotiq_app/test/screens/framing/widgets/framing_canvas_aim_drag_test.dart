@@ -165,7 +165,7 @@ void main() {
     expect(aimRa, closeTo(expectedRa, 1e-3));
     expect(aimDec, closeTo(expectedDec, 1e-3));
 
-    // The provider-visible invariant: the view centre (target) and the pan
+    // The provider-visible invariant: the view center (target) and the pan
     // transform are untouched — the sky did not move.
     final state = container.read(framingProvider);
     expect(state.panX, 0);

@@ -24,7 +24,7 @@ import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import 'package:skotiq_core/models.dart';
 
 /// Records what the preview asked for and answers with a flat, unmistakable
-/// grey so the rendered pixels can be traced back to this stretch.
+/// gray so the rendered pixels can be traced back to this stretch.
 class _RecordingStretch {
   final calls = <({int width, int height, int channels, int samples})>[];
 

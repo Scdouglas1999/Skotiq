@@ -48,7 +48,7 @@ pub enum PolarAlignError {
     SolveFailed(String),
     LocationMissing,
     DeviceError(String),
-    Cancelled,
+    Canceled,
     ImageError(String),
 }
 
@@ -65,7 +65,7 @@ impl std::fmt::Display for PolarAlignError {
                 "Observer latitude/longitude is required for all-sky polar alignment"
             ),
             PolarAlignError::DeviceError(msg) => write!(f, "Device error: {}", msg),
-            PolarAlignError::Cancelled => write!(f, "Cancelled"),
+            PolarAlignError::Canceled => write!(f, "Canceled"),
             PolarAlignError::ImageError(msg) => write!(f, "Image error: {}", msg),
         }
     }
@@ -179,7 +179,7 @@ where
         }
         match status {
             WizardRunStatus::Completed => Ok(()),
-            WizardRunStatus::Cancelled => Err(PolarAlignError::Cancelled),
+            WizardRunStatus::Canceled => Err(PolarAlignError::Canceled),
             WizardRunStatus::Failed(msg) => Err(PolarAlignError::DeviceError(msg)),
         }
     }
@@ -230,8 +230,8 @@ where
 
         loop {
             if ctx.cancellation_token.load(Ordering::Relaxed) {
-                self.terminal_error = Some(PolarAlignError::Cancelled);
-                return WizardStepOutcome::Cancelled;
+                self.terminal_error = Some(PolarAlignError::Canceled);
+                return WizardStepOutcome::Canceled;
             }
 
             // Pace iterations — slice the cadence into 250 ms checks so
@@ -239,8 +239,8 @@ where
             let mut waited = Duration::ZERO;
             while waited < cadence {
                 if ctx.cancellation_token.load(Ordering::Relaxed) {
-                    self.terminal_error = Some(PolarAlignError::Cancelled);
-                    return WizardStepOutcome::Cancelled;
+                    self.terminal_error = Some(PolarAlignError::Canceled);
+                    return WizardStepOutcome::Canceled;
                 }
                 let step = Duration::from_millis(250).min(cadence - waited);
                 sleep(step).await;
@@ -330,7 +330,7 @@ where
         status_msg: &str,
     ) -> Result<SolvedFrame, PolarAlignError> {
         if ctx.cancellation_token.load(Ordering::Relaxed) {
-            return Err(PolarAlignError::Cancelled);
+            return Err(PolarAlignError::Canceled);
         }
 
         (self.status_callback)(status_msg.to_string(), None);
@@ -348,7 +348,7 @@ where
         .map_err(|e| PolarAlignError::DeviceError(format!("Camera capture failed: {}", e)))?;
 
         if ctx.cancellation_token.load(Ordering::Relaxed) {
-            return Err(PolarAlignError::Cancelled);
+            return Err(PolarAlignError::Canceled);
         }
 
         // The all-sky UI draws every preview as a tracking-arrow update:

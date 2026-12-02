@@ -66,7 +66,7 @@ void main() {
       const label = 'Exposure triggers (add an exposure node first)';
       expect(canvasBarAction(label), findsOneWidget);
 
-      // Disabled, not merely labelled: tapping must not open the dialog.
+      // Disabled, not merely labeled: tapping must not open the dialog.
       expect(canvasBarActionEnabled(tester, label), isFalse);
       await tester.tap(canvasBarAction(label), warnIfMissed: false);
       await tester.pump();

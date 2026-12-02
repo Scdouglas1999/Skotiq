@@ -40,7 +40,7 @@ pub(super) async fn run_trigger_monitor_poll_loop(
     let calibration_run = sequence.is_some_and(super::calibration_run::is_calibration_only);
     let finish_frames = run.teardown.finish_frames();
     let run_state = run.control.state.clone();
-    let is_cancelled = run.control.is_cancelled.clone();
+    let is_canceled = run.control.is_canceled.clone();
     let trigger_manager = run.triggers.clone();
     let runtime_config = run.config.clone();
     let mut poller = DevicePoller::new(
@@ -68,7 +68,7 @@ pub(super) async fn run_trigger_monitor_poll_loop(
         // paused run still reports a live monitor.
         heartbeat = heartbeat.wrapping_add(1);
         let _ = heartbeat_tx.send(heartbeat);
-        if is_cancelled.load(Ordering::Relaxed) {
+        if is_canceled.load(Ordering::Relaxed) {
             break;
         }
         if *finish_frames.borrow() {
@@ -86,7 +86,7 @@ pub(super) async fn run_trigger_monitor_poll_loop(
         if RunMode::new(tick_state, None).is_none() {
             continue;
         }
-        if is_cancelled.load(Ordering::Relaxed) {
+        if is_canceled.load(Ordering::Relaxed) {
             break;
         }
 

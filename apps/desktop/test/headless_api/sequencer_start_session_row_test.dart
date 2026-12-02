@@ -642,7 +642,7 @@ void main() {
   /// Unguarded, the next `start` answers `409 no_sequence_loaded` while
   /// `GET /api/sessions` shows **a session named after a sequence from twenty
   /// minutes earlier, zero exposures, status completed** — a night that never
-  /// happened, labelled with the wrong sequence.
+  /// happened, labeled with the wrong sequence.
   group('a refused start leaves no session behind', () {
     late _MockSequencerBackend sequencer;
     late _MockDeviceBackend devices;
@@ -744,7 +744,7 @@ void main() {
     });
 
     test('a failed load drops the previous sequence summary', () async {
-      // The other half of the rig case: the summary that labelled the phantom
+      // The other half of the rig case: the summary that labeled the phantom
       // session came from a load twenty minutes earlier, because the FAILED
       // load in between left it in place.
       await load(_wireSequence(name: 'Twenty Minutes Ago'));

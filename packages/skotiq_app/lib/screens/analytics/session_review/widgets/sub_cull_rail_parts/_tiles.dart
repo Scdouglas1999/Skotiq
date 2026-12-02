@@ -171,7 +171,7 @@ class _SubDownloadButtonState extends ConsumerState<_SubDownloadButton> {
           context.showSuccessSnackBar('Saved to ${outcome.savedPath}');
         case FileDownloadStatus.shared:
           context.showSuccessSnackBar('Frame ready to share');
-        case FileDownloadStatus.cancelled:
+        case FileDownloadStatus.canceled:
           break;
         case FileDownloadStatus.failed:
           context.showErrorSnackBar(outcome.error ?? 'Download failed');

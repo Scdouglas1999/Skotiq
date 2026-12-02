@@ -138,7 +138,7 @@ class ImportSequenceFlow {
     if (!_requireCurrentHost(context, host)) return false;
 
     final decision = await ImportSummaryDialog.show(context, result: result);
-    if (decision == null || decision.cancelled) return false;
+    if (decision == null || decision.canceled) return false;
     if (!context.mounted) return false;
     if (!_requireCurrentHost(context, host)) return false;
 

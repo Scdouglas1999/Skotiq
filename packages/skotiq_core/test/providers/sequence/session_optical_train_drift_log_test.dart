@@ -156,7 +156,7 @@ void main() {
 
   test('no drift figure is logged when an axis was never measured', () async {
     // A 2x2 PSF grid measures tilt. With no astrometric residuals the
-    // edge-versus-centre ratio is a clamp floor, so collimation is not
+    // edge-versus-center ratio is a clamp floor, so collimation is not
     // measured and half the drift blend would be arithmetic on a
     // placeholder.
     final container = await buildContainer(

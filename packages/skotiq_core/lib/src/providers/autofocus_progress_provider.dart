@@ -52,7 +52,7 @@ class AutofocusOverlayState {
 
   /// Whether the run was canceled: it ended with no error and no result.
   /// Kept until the status changes.
-  final bool cancelled;
+  final bool canceled;
 
   const AutofocusOverlayState({
     this.isRunning = false,
@@ -69,7 +69,7 @@ class AutofocusOverlayState {
     this.focusRange,
     this.starCrops = const [],
     this.hasError = false,
-    this.cancelled = false,
+    this.canceled = false,
   });
 
   AutofocusOverlayState copyWith({
@@ -88,7 +88,7 @@ class AutofocusOverlayState {
     FocusRange? focusRange,
     List<StarCrop>? starCrops,
     bool? hasError,
-    bool? cancelled,
+    bool? canceled,
   }) {
     return AutofocusOverlayState(
       isRunning: isRunning ?? this.isRunning,
@@ -105,7 +105,7 @@ class AutofocusOverlayState {
       focusRange: focusRange ?? this.focusRange,
       starCrops: starCrops ?? this.starCrops,
       hasError: hasError ?? this.hasError,
-      cancelled: cancelled ?? (status == null && this.cancelled),
+      canceled: canceled ?? (status == null && this.canceled),
     );
   }
 }
@@ -249,8 +249,8 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState>
         } else {
           onAutofocusCompleted(result);
         }
-      case 'Cancelled':
-        onAutofocusCancelled();
+      case 'Canceled':
+        onAutofocusCanceled();
       default:
         onAutofocusFailed(message ?? 'Autofocus failed');
     }
@@ -347,14 +347,14 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState>
   }
 
   @override
-  void onAutofocusCancelled() {
+  void onAutofocusCanceled() {
     _armResultDismiss();
     state = state.copyWith(
       isRunning: false,
       hasError: false,
       isMinimized: true,
       status: 'Autofocus canceled',
-      cancelled: true,
+      canceled: true,
       clearResult: true,
     );
   }
@@ -402,7 +402,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState>
       focusRange: incoming.focusRange,
       starCrops: incoming.starCrops,
       hasError: incoming.hasError,
-      cancelled: incoming.cancelled,
+      canceled: incoming.canceled,
     );
   }
 

@@ -7,7 +7,7 @@
 //   FRAME BUDGET: compositing the full committed M31 mosaic (the dense Norder6
 //   primary set + Allsky base) must build its GPU meshes well within a single
 //   16.67 ms (60 fps) frame on the build thread — the painter does no per-pixel
-//   CPU work, so its build cost is bounded by vertex emission. We rasterise the
+//   CPU work, so its build cost is bounded by vertex emission. We rasterize the
 //   real painter to a ui.Image (the actual GPU upload path) and assert the
 //   painter's synchronous mesh-build cost stays under budget.
 //

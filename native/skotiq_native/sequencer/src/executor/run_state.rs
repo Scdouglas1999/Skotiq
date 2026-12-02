@@ -502,7 +502,7 @@ impl RunCell {
 #[derive(Clone)]
 pub(crate) struct RunControl {
     pub state: RunCell,
-    pub is_cancelled: Arc<AtomicBool>,
+    pub is_canceled: Arc<AtomicBool>,
     pub is_paused: Arc<AtomicBool>,
 }
 
@@ -546,7 +546,7 @@ impl RunControl {
     /// canceled and the run's verdict is a failure that gives `reason`.
     pub(crate) fn end_run_failed(&self, reason: String) {
         self.state.inner.ended_failed.lock().get_or_insert(reason);
-        self.is_cancelled.store(true, Ordering::Relaxed);
+        self.is_canceled.store(true, Ordering::Relaxed);
     }
 
     /// Freeze the node tree without the rest of a pause.
@@ -554,8 +554,8 @@ impl RunControl {
         self.is_paused.store(true, Ordering::Relaxed);
     }
 
-    pub(crate) fn is_cancelled(&self) -> bool {
-        self.is_cancelled.load(Ordering::Relaxed)
+    pub(crate) fn is_canceled(&self) -> bool {
+        self.is_canceled.load(Ordering::Relaxed)
     }
 
     pub(crate) fn send(&self, event: ExecutorEvent) {
@@ -647,7 +647,7 @@ mod tests {
     fn control(state: RunCell) -> RunControl {
         RunControl {
             state,
-            is_cancelled: Arc::new(AtomicBool::new(false)),
+            is_canceled: Arc::new(AtomicBool::new(false)),
             is_paused: Arc::new(AtomicBool::new(false)),
         }
     }
@@ -793,7 +793,7 @@ mod tests {
             ExecutorState::Stopping,
             ExecutorState::Completed,
             ExecutorState::Failed,
-            ExecutorState::Cancelled,
+            ExecutorState::Canceled,
             ExecutorState::Idle,
         ] {
             let (state, mut events) = cell();

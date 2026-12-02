@@ -25,7 +25,7 @@ pub(in super::super) async fn run(request: FlipRequest<'_>) -> ActionFlow {
     // The imaging-train claim may have waited through an operator pause.
     // Only the running monitor may advance an automatic tracking-limit hold.
     if rig.trigger_state.read().await.run.hold() == Some(crate::triggers::RunHold::TrackingLimit)
-        && (run.state.get() != ExecutorState::Running || run.is_cancelled())
+        && (run.state.get() != ExecutorState::Running || run.is_canceled())
     {
         camera_claim.release().await;
         return ActionFlow::NotRun;
@@ -171,7 +171,7 @@ pub(in super::super) async fn run(request: FlipRequest<'_>) -> ActionFlow {
         }
         crate::meridian_flip_executor::FlipResult::Aborted { reason } => {
             tracing::warn!("[MERIDIAN] Flip aborted: {}", reason);
-            if early && !run.is_cancelled() {
+            if early && !run.is_canceled() {
                 // The mount would not take the east side this early. Wait for
                 // the configured window instead; tracking stays off.
                 //
@@ -207,7 +207,7 @@ pub(in super::super) async fn run(request: FlipRequest<'_>) -> ActionFlow {
                 );
                 tracing::warn!("[MERIDIAN] {}", message);
                 run.warning(message);
-            } else if !run.is_cancelled() {
+            } else if !run.is_canceled() {
                 // The pre-frame gate stops holding frames for this flip; the
                 // trigger tries again when its cooldown ends.
                 rig.trigger_state
@@ -322,7 +322,7 @@ async fn still_due(
 /// parked before the run ends.
 pub(in super::super) async fn abort_and_park(rig: &Rig, run: &RunControl, park: &mut ParkSignals) {
     park.parking_begins();
-    park.stop_node_tree(&run.is_cancelled).await;
+    park.stop_node_tree(&run.is_canceled).await;
     if let Err(error) = rig
         .device_ops()
         .guider_stop_for(crate::GuidingStopReason::RunStopped)

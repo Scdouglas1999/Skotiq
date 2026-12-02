@@ -6,7 +6,7 @@
 // step now leads with the library entry for the camera already chosen, by name.
 //
 // Still a tap, not a silent write: gain and offset are the imager's call and
-// the library only recommends. An unrecognised camera offers nothing rather
+// the library only recommends. An unrecognized camera offers nothing rather
 // than guessing.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

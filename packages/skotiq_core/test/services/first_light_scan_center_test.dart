@@ -1,5 +1,5 @@
 // Pillar B ("First Light") — the difference scan and the Pillar A atlas fold
-// must centre on the SAME sky for the same `captured_images` row.
+// must center on the SAME sky for the same `captured_images` row.
 //
 // `captured_images.solved_ra` is app-canonical HOURS on both the write side
 // (the science pipeline persists `SolvedResult.raHours`) and every read side —
@@ -9,8 +9,8 @@
 // at 1h20m), so the search finds nothing or garbage — silently, the whole chain
 // being fire-and-forget.
 //
-// The invariant is structural: the scan centre and the fold centre derive from
-// one column, so they agree by construction. The fold centre is read back off
+// The invariant is structural: the scan center and the fold center derive from
+// one column, so they agree by construction. The fold center is read back off
 // the real atlas seam args rather than recomputed, so a drift in either
 // derivation flips the assertion.
 
@@ -89,7 +89,7 @@ void main() {
       dao: SkyAtlasDao(db),
       seam: foldSeam,
       logger: LoggingService(),
-      atlasRootResolver: () async => '/tmp/first_light_scan_centre_test',
+      atlasRootResolver: () async => '/tmp/first_light_scan_center_test',
     );
   });
 
@@ -146,16 +146,16 @@ void main() {
     );
 
     expect(foldSeam.foldedFrameWcs, hasLength(1));
-    final foldCentreRaDeg = foldSeam.foldedFrameWcs.single['crval1'] as double;
-    final foldCentreDecDeg = foldSeam.foldedFrameWcs.single['crval2'] as double;
+    final foldCenterRaDeg = foldSeam.foldedFrameWcs.single['crval1'] as double;
+    final foldCenterDecDeg = foldSeam.foldedFrameWcs.single['crval2'] as double;
 
     expect(
       scanWcs.raHours * 15.0,
-      closeTo(foldCentreRaDeg, 1e-6),
+      closeTo(foldCenterRaDeg, 1e-6),
       reason:
           'the difference template is read from the same per-tile sidecars the '
           'fold writes; a scan centered elsewhere differences the wrong sky',
     );
-    expect(scanWcs.decDegrees, closeTo(foldCentreDecDeg, 1e-9));
+    expect(scanWcs.decDegrees, closeTo(foldCenterDecDeg, 1e-9));
   });
 }

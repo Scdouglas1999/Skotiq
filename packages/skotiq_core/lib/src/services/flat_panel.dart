@@ -106,7 +106,7 @@ class FlatPanelSession {
 
   /// Read the panel, close its cover when it has one, and leave the light
   /// off. Throws [FlatPanelException] when the panel cannot take flats.
-  Future<void> prepare({bool Function()? cancelled}) async {
+  Future<void> prepare({bool Function()? canceled}) async {
     final reading = await _read();
     if (!reading.connected) {
       throw FlatPanelException('${panel.name} is not connected.');
@@ -143,11 +143,11 @@ class FlatPanelSession {
           'Equipment, then start again.',
         );
       case CoverStatus.open:
-        if (cancelled != null && cancelled()) return;
+        if (canceled != null && canceled()) return;
         _publish(activity: 'Closing the cover');
         await panel.closeCover();
         _closedCover = true;
-        await _waitForCover(CoverStatus.closed, cancelled);
+        await _waitForCover(CoverStatus.closed, canceled);
     }
     _publish(activity: null);
   }
@@ -233,7 +233,7 @@ class FlatPanelSession {
 
   Future<CoverCalibratorReading> _waitForCover(
     CoverStatus target,
-    bool Function()? cancelled,
+    bool Function()? canceled,
   ) async {
     final deadline = DateTime.now().add(coverTimeout);
     while (true) {

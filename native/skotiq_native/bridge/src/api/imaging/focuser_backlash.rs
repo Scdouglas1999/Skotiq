@@ -33,7 +33,7 @@ pub async fn api_run_focuser_backlash_calibration(
 ) -> Result<String, SkotiqError> {
     use skotiq_sequencer::instructions::{
         execute_backlash_calibration_admitted, validate_backlash_calibration_config,
-        BacklashCalibrationConfig, BACKLASH_CALIBRATION_CANCELLED,
+        BacklashCalibrationConfig, BACKLASH_CALIBRATION_CANCELED,
     };
 
     let config: BacklashCalibrationConfig =
@@ -78,8 +78,8 @@ pub async fn api_run_focuser_backlash_calibration(
             // An operator who pressed Cancel did not suffer a failure, and the
             // wizard must not tell them they did. The focuser has been returned
             // to where they left it either way.
-            if error.starts_with(BACKLASH_CALIBRATION_CANCELLED) {
-                SkotiqError::cancelled()
+            if error.starts_with(BACKLASH_CALIBRATION_CANCELED) {
+                SkotiqError::canceled()
             } else {
                 SkotiqError::operation_failed(error)
             }

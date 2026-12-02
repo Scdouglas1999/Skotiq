@@ -273,13 +273,13 @@ class FramingSlider extends StatelessWidget {
         ),
       ),
     );
-    final labelled = semanticLabel == null
+    final labeled = semanticLabel == null
         ? slider
         : Semantics(label: semanticLabel, child: slider);
-    if (valueLabel == null) return labelled;
+    if (valueLabel == null) return labeled;
     return Row(
       children: <Widget>[
-        Expanded(child: labelled),
+        Expanded(child: labeled),
         SizedBox(
           width: valueWidth,
           child: Text(

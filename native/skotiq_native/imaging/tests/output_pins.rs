@@ -105,7 +105,7 @@ impl Lcg {
     }
 }
 
-/// A centre crop of a mono U16 frame.
+/// A center crop of a mono U16 frame.
 fn crop(image: &ImageData, size: u32) -> ImageData {
     let px = image.as_u16().expect("u16 frame");
     let x0 = (image.width - size) / 2;

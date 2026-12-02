@@ -211,7 +211,7 @@ fn a_raised_cancel_flag_aborts_the_operation() {
         StarReduceV1
             .apply(&base, &json!({ "amount": 0.5 }), &ctx)
             .unwrap_err(),
-        OpError::Cancelled
+        OpError::Canceled
     );
 }
 

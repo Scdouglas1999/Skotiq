@@ -193,7 +193,7 @@ class _CapAutoBackend extends Mock implements SkotiqBackend {
 }
 
 /// Gated camera for cancel/unknown-range tests: exposures never auto-complete;
-/// the abort emits ExposureCancelled. The status probe can be disabled to
+/// the abort emits ExposureCanceled. The status probe can be disabled to
 /// prove automatic calibration fails closed when no ADU range is known.
 class _GatedBackend extends Mock implements SkotiqBackend {
   _GatedBackend({this.statusAvailable = true});
@@ -254,7 +254,7 @@ class _GatedBackend extends Mock implements SkotiqBackend {
       _events.add(
         cameraTaggedWireEvent(
           const bridge.EventPayload.imaging(
-            bridge.ImagingEvent.exposureCancelled(),
+            bridge.ImagingEvent.exposureCanceled(),
           ),
           deviceId: deviceId,
           timestamp: ++_seq,

@@ -22,7 +22,7 @@ class _OperationStatusBarState extends ConsumerState<OperationStatusBar>
   late AnimationController _slideController;
   late Animation<double> _slideAnimation;
   Timer? _elapsedTimer;
-  String? _cancellingOperationId;
+  String? _cancelingOperationId;
   // Tracks whether build() decided the timer should be running, so we can
   // restart on resume without depending on operation provider state.
   bool _timerShouldRun = false;
@@ -80,8 +80,8 @@ class _OperationStatusBarState extends ConsumerState<OperationStatusBar>
   }
 
   Future<void> _cancelOperation(OperationProgress operation) async {
-    if (_cancellingOperationId == operation.id) return;
-    setState(() => _cancellingOperationId = operation.id);
+    if (_cancelingOperationId == operation.id) return;
+    setState(() => _cancelingOperationId = operation.id);
 
     try {
       switch (operation.type) {
@@ -105,7 +105,7 @@ class _OperationStatusBarState extends ConsumerState<OperationStatusBar>
       // of the same type that started while the cancel request was in flight.
     } catch (e) {
       if (!mounted) return;
-      setState(() => _cancellingOperationId = null);
+      setState(() => _cancelingOperationId = null);
       context.showErrorSnackBar('Cancel failed: ${userFacingError(e)}');
     }
   }
@@ -173,7 +173,7 @@ class _OperationStatusBarState extends ConsumerState<OperationStatusBar>
   }
 
   Widget _buildOperationBar(OperationProgress operation, SkotiqColors colors) {
-    final isCancelling = _cancellingOperationId == operation.id;
+    final isCanceling = _cancelingOperationId == operation.id;
     return Container(
       height: 28,
       margin: const EdgeInsets.symmetric(horizontal: 8),
@@ -232,7 +232,7 @@ class _OperationStatusBarState extends ConsumerState<OperationStatusBar>
           if (operation.canCancel) ...[
             const SizedBox(width: 8),
             MouseRegion(
-              cursor: isCancelling
+              cursor: isCanceling
                   ? SystemMouseCursors.basic
                   : SystemMouseCursors.click,
               // The tap lived on a bare gesture wrapper, which publishes an action
@@ -240,11 +240,11 @@ class _OperationStatusBarState extends ConsumerState<OperationStatusBar>
               // disabled panel. The flags are only published when given.
               child: Semantics(
                   button: true,
-                  enabled: !isCancelling,
+                  enabled: !isCanceling,
                   label: 'Cancel',
                   child: GestureDetector(
                     onTap:
-                        isCancelling ? null : () => _cancelOperation(operation),
+                        isCanceling ? null : () => _cancelOperation(operation),
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: SkotiqDecorations.tintedBadge(
@@ -252,7 +252,7 @@ class _OperationStatusBarState extends ConsumerState<OperationStatusBar>
                         borderRadius:
                             BorderRadius.circular(SkotiqTokens.radiusXs),
                       ),
-                      child: isCancelling
+                      child: isCanceling
                           ? SizedBox(
                               width: 12,
                               height: 12,

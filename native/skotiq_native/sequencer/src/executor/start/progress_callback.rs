@@ -144,7 +144,7 @@ pub(super) fn build_progress_callback(
                 update.status,
                 NodeStatus::Success
                     | NodeStatus::Failure
-                    | NodeStatus::Cancelled
+                    | NodeStatus::Canceled
                     | NodeStatus::Skipped
             ) {
                 // Clearing on terminal status lets a loop body emit a
@@ -208,7 +208,7 @@ pub(super) fn build_progress_callback(
                 update.status,
                 NodeStatus::Success
                     | NodeStatus::Failure
-                    | NodeStatus::Cancelled
+                    | NodeStatus::Canceled
                     | NodeStatus::Skipped
             );
 
@@ -530,7 +530,7 @@ mod tests {
     fn non_success_terminal_statuses_are_announced_verbatim() {
         for status in [
             NodeStatus::Failure,
-            NodeStatus::Cancelled,
+            NodeStatus::Canceled,
             NodeStatus::Skipped,
         ] {
             let (cb, mut rx, _started) = callback_with_channel();

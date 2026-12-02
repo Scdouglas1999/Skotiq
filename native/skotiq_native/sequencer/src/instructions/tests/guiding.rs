@@ -28,7 +28,7 @@ fn validate_calibration_accepts_perpendicular_axes() {
 #[test]
 fn validate_calibration_accepts_perpendicular_axes_modulo_180() {
     // Same physical geometry as (0°, 90°) — either axis could be the
-    // "positive" pulse direction. The validator must not penalise this.
+    // "positive" pulse direction. The validator must not penalize this.
     let calib = crate::GuidingCalibration {
         is_calibrated: true,
         ra_angle_deg: Some(180.0),
@@ -77,7 +77,7 @@ fn validate_calibration_passes_when_angles_missing() {
 }
 
 #[test]
-fn validate_calibration_honours_custom_tolerance() {
+fn validate_calibration_honors_custom_tolerance() {
     // 25° off perpendicular — over default 20° ceiling but under custom 30°.
     let calib = crate::GuidingCalibration {
         is_calibrated: true,

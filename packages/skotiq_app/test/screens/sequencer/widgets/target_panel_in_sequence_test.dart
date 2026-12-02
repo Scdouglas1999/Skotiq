@@ -135,7 +135,7 @@ void main() {
       expect(targetPlanSummary(planned), '12 frames · 12m');
     });
 
-    test('a single frame is not pluralised', () {
+    test('a single frame is not pluralized', () {
       const planned = PlannedCapture(
         frames: 1,
         integrationSecs: 60,

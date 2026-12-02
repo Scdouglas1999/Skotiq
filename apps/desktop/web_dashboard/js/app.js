@@ -2017,7 +2017,7 @@
     WIRE_EVENTS.imaging.exposureStarted,
     WIRE_EVENTS.imaging.exposureProgress,
     WIRE_EVENTS.imaging.exposureFailed,
-    WIRE_EVENTS.imaging.exposureCancelled,
+    WIRE_EVENTS.imaging.exposureCanceled,
     WIRE_EVENTS.imaging.temperatureChanged,
   ]);
   const EXPOSURE_DONE_EVENTS = new Set([
@@ -3191,10 +3191,10 @@
       return;
     }
     // Normalize to [0, 360).
-    const normalised = ((v % 360) + 360) % 360;
+    const normalized = ((v % 360) + 360) % 360;
     try {
-      await api.rotatorMoveTo(state.rotatorDeviceId, normalised);
-      addLogEntry('system', 'Rotator slewing to ' + normalised.toFixed(2) + '°');
+      await api.rotatorMoveTo(state.rotatorDeviceId, normalized);
+      addLogEntry('system', 'Rotator slewing to ' + normalized.toFixed(2) + '°');
       showToast('Rotator slewing');
     } catch (e) {
       showToast('Rotator move failed: ' + e.message, 'error');
@@ -6881,12 +6881,12 @@
       addLogEntry('mount', 'Framing: centered (' + iters + ' iter)');
       showToast('Centered on target');
     } catch (e) {
-      const cancelled = e && e.kind === 'job_cancelled';
+      const canceled = e && e.kind === 'job_cancelled';
       document.getElementById('framing-action-status').textContent =
-        cancelled ? 'Centering canceled' : 'Centering failed';
+        canceled ? 'Centering canceled' : 'Centering failed';
       setWizardError(
         'framing-modal',
-        cancelled ? 'Centering was canceled.' : 'Centering failed: ' + e.message,
+        canceled ? 'Centering was canceled.' : 'Centering failed: ' + e.message,
       );
       addLogEntry('error', describeApiError(e, 'Centering'));
     }

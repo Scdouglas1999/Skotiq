@@ -161,7 +161,7 @@ void main() {
 
     // A repaint boundary between the clock and the bar is what keeps a ticking
     // second off the parent layer. Without it the digit change marks the whole
-    // window dirty and it re-rasterises once a second.
+    // window dirty and it re-rasterizes once a second.
     expect(
       find.ancestor(of: clock, matching: find.byType(RepaintBoundary)),
       findsWidgets,

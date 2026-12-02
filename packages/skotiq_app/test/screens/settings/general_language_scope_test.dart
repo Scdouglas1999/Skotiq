@@ -36,7 +36,7 @@ Future<HarnessHandle> _pump(
     size: const Size(1280, 900),
     // Production drives MaterialApp.locale from this same setting, so the row
     // has to be read in the locale it stores — the subtitle now comes from the
-    // catalogue rather than from a hard-coded ternary on `settings.language`.
+    // catalog rather than from a hard-coded ternary on `settings.language`.
     locale: Locale(language),
     extraOverrides: [
       appSettingsProvider.overrideWith(
@@ -89,7 +89,7 @@ void main() {
   testWidgets('the English subtitle keeps its scoped wording', (tester) async {
     await _pump(tester, language: 'en');
     // The scope claim names the Dashboard now that the briefing is wired to
-    // the catalogue, and still names what stays English.
+    // the catalog, and still names what stays English.
     expect(
       find.textContaining('the Dashboard'),
       findsOneWidget,

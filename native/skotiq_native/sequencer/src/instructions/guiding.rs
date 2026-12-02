@@ -195,7 +195,7 @@ async fn cancelable<T>(
         tokio::select! {
             result = &mut start => return Some(result),
             _ = sleep(Duration::from_millis(250)) => {
-                if ctx.check_cancelled().is_some() {
+                if ctx.check_canceled().is_some() {
                     return None;
                 }
             }
@@ -518,7 +518,7 @@ pub(crate) async fn resume_guiding_after_motion(
             if let Err(error) = ctx.run.device_ops.guider_stop().await {
                 tracing::warn!("[GUIDING] The guider did not stop after a canceled start: {error}");
             }
-            return ctx.check_cancelled();
+            return ctx.check_canceled();
         }
         Some(Err(error)) => error.message().to_string(),
         Some(Ok(started)) => {
@@ -552,8 +552,8 @@ pub(crate) async fn resume_guiding_after_motion(
                     }
                     return None;
                 }
-                if let Some(cancelled) = ctx.check_cancelled() {
-                    return Some(cancelled);
+                if let Some(canceled) = ctx.check_canceled() {
+                    return Some(canceled);
                 }
                 if tokio::time::Instant::now() >= deadline {
                     break;
@@ -656,7 +656,7 @@ async fn start_guiding(
         cb(0.0, "Starting guiding".to_string());
     }
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -684,7 +684,7 @@ async fn start_guiding(
         }
     }
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -722,8 +722,8 @@ async fn start_guiding(
             tracing::warn!("[GUIDING] The guider did not stop after a canceled start: {error}");
         }
         return ctx
-            .check_cancelled()
-            .unwrap_or_else(|| InstructionResult::cancelled("Operation cancelled"));
+            .check_canceled()
+            .unwrap_or_else(|| InstructionResult::canceled("Operation canceled"));
     };
     match started {
         Ok(_) => {
@@ -739,7 +739,7 @@ async fn start_guiding(
                 // immediate timeout, not a silent hang.
                 let rule = START_GUIDING_LOCK
                     .with_timeout(Duration::from_secs(config.settle_timeout as u64));
-                match verify_guiding_locked(&ctx.run.device_ops, rule, &|| ctx.check_cancelled())
+                match verify_guiding_locked(&ctx.run.device_ops, rule, &|| ctx.check_canceled())
                     .await
                 {
                     GuidingLock::Locked(status) => {
@@ -797,7 +797,7 @@ async fn start_guiding(
                     // initial settle (drift / over-correction).
                     let (max_rms, sample_count) = match sample_post_settle_rms(
                         &ctx.run.device_ops,
-                        &|| ctx.check_cancelled(),
+                        &|| ctx.check_canceled(),
                     )
                     .await
                     {
@@ -938,7 +938,7 @@ pub async fn execute_stop_guiding(
         cb(0.0, "Stopping guiding".to_string());
     }
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 

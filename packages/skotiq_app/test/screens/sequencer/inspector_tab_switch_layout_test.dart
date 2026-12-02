@@ -136,7 +136,7 @@ void main() {
   // Notes and the return to Settings are driven through [inspectorTabProvider]
   // — the exact state the tab button writes. Under the test font every glyph is
   // a square em, so the three labels measure ~390px in a 300px column and the
-  // last tab's centre lands outside the window: a `tap` there would hit nothing
+  // last tab's center lands outside the window: a `tap` there would hit nothing
   // and silently assert about a switch that never happened. Widening the window
   // does not help, the inspector column is a fixed 300.
   Future<void> selectTab(HarnessHandle handle, int index) async {

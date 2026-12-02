@@ -20,7 +20,7 @@ import 'package:skotiq_planetarium/src/rendering/sky_renderer.dart';
 /// honest way: render the real painter and observe where it actually draws. A
 /// single variable star is the probe because `_drawVariableStars` emits a
 /// `drawCircle` at the raw projected offset (no rounding, no glyph atlas), so
-/// the comparison is exact rather than raster-quantised.
+/// the comparison is exact rather than raster-quantized.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -607,7 +607,7 @@ void main() {
 }
 
 /// A [Canvas] that records the circles drawn on it and swallows everything
-/// else, so a painter's exact geometry can be read back without rasterising.
+/// else, so a painter's exact geometry can be read back without rasterizing.
 class _CircleRecordingCanvas implements Canvas {
   final List<({Offset center, double radius})> circles = [];
 

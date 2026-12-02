@@ -192,7 +192,7 @@ mixin _DemoCameraOps on _DemoRigCore {
     _cancel(run.end);
     if (notify) {
       _emitImaging(
-        const bridge.ImagingEvent.exposureCancelled(),
+        const bridge.ImagingEvent.exposureCanceled(),
         deviceId: camera.deviceId,
       );
     }
@@ -201,8 +201,8 @@ mixin _DemoCameraOps on _DemoRigCore {
         SkotiqException(
           category: BackendErrorCategory.imaging,
           kind: SkotiqErrorKind.canceled,
-          message: 'Exposure cancelled',
-          userMessage: 'Exposure cancelled',
+          message: 'Exposure canceled',
+          userMessage: 'Exposure canceled',
           deviceId: camera.deviceId,
         ),
       );

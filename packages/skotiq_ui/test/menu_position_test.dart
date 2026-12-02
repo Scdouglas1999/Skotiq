@@ -11,7 +11,7 @@
 // now lives in `menu_position.dart` and every site delegates to it. These are
 // the numeric guards for that one implementation.
 //
-// The inset is parameterised on purpose: at inset 0 the broken and the correct
+// The inset is parameterized on purpose: at inset 0 the broken and the correct
 // maths agree exactly, which is why widget tests that mount a screen at the
 // window origin never caught this.
 import 'package:flutter/gestures.dart';

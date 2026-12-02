@@ -121,7 +121,7 @@ pub(crate) enum SettleOutcome {
     TimedOut {
         reason: String,
     },
-    Cancelled,
+    Canceled,
 }
 
 /// The longest a settle that waits at least `min` may take: six times `min`,
@@ -138,15 +138,15 @@ pub(crate) async fn wait_until_mount_settled(
     mount_id: &str,
     min: Duration,
     max: Duration,
-    is_cancelled: &(dyn Fn() -> bool + Send + Sync),
+    is_canceled: &(dyn Fn() -> bool + Send + Sync),
 ) -> SettleOutcome {
     let started = tokio::time::Instant::now();
     // Where the current still spell began, and when.
     let mut still: Option<((f64, f64), tokio::time::Instant)> = None;
     let mut reason = "the mount did not report its position".to_string();
     loop {
-        if is_cancelled() {
-            return SettleOutcome::Cancelled;
+        if is_canceled() {
+            return SettleOutcome::Canceled;
         }
         let slewing = matches!(device_ops.mount_is_slewing(mount_id).await, Ok(true));
         let tracking = matches!(device_ops.mount_is_tracking(mount_id).await, Ok(true));

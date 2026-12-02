@@ -227,7 +227,7 @@ pub(crate) async fn execute(
         .await
     };
     let result = burst.result;
-    if result.status != NodeStatus::Cancelled {
+    if result.status != NodeStatus::Canceled {
         context.resume.burst_ended(node_id);
     }
 
@@ -695,8 +695,8 @@ pub(crate) async fn check_exposure_triggers(
                     .await;
                 if !resumed {
                     tracing::info!("Canceled while paused for trigger");
-                    return Some(InstructionResult::cancelled(
-                        "Exposure cancelled while paused",
+                    return Some(InstructionResult::canceled(
+                        "Exposure canceled while paused",
                     ));
                 }
             }
@@ -783,7 +783,7 @@ pub(crate) async fn check_exposure_triggers(
                 };
                 match &context.run_control {
                     Some(control) => control.end_run_failed(reason),
-                    None => context.is_cancelled.store(true, Ordering::Relaxed),
+                    None => context.is_canceled.store(true, Ordering::Relaxed),
                 }
                 return Some(InstructionResult::failure(format!(
                     "Trigger fired: {trigger_name}. Ending the run"
@@ -1277,7 +1277,7 @@ mod tests {
     /// has to live on shared (Arc'd) state — this test drives exactly that clone
     /// and the two 0.4 s bursts must not finish in ~0.4 s together.
     #[tokio::test]
-    async fn two_branches_on_one_camera_serialise_their_exposures() {
+    async fn two_branches_on_one_camera_serialize_their_exposures() {
         let dir = std::env::temp_dir().join(format!("sk-expose-lock-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("temp dir");
 

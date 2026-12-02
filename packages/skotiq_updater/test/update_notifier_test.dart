@@ -464,7 +464,7 @@ void main() {
     final check = controller.checkForUpdates();
     expect(controller.status.state, UpdateLifecycleState.checking);
     controller.abortInFlight();
-    expect(controller.status.state, UpdateLifecycleState.cancelling);
+    expect(controller.status.state, UpdateLifecycleState.canceling);
     await expectLater(controller.checkForUpdates(), throwsA(isA<StateError>()));
     gate.complete(
       UpdateCheckResult(

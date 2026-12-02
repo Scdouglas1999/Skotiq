@@ -129,7 +129,7 @@ class _SmartNightDialogState extends ConsumerState<SmartNightDialog>
 
   DateTime? _windowStart;
   DateTime? _windowEnd;
-  bool _windowInitialised = false;
+  bool _windowInitialized = false;
   String? _windowError;
 
   /// The computed astronomical-twilight (dark) window, cached on
@@ -357,11 +357,11 @@ class _SmartNightDialogState extends ConsumerState<SmartNightDialog>
     );
   }
 
-  void _ensureWindowInitialised() {
-    if (_windowInitialised) return;
+  void _ensureWindowInitialized() {
+    if (_windowInitialized) return;
     final location = ref.read(appObserverLocationProvider);
     if (location == null) {
-      _windowInitialised = true;
+      _windowInitialized = true;
       return;
     }
     try {
@@ -384,7 +384,7 @@ class _SmartNightDialogState extends ConsumerState<SmartNightDialog>
     } on SmartNightBuildException catch (error) {
       _windowError = error.message;
     }
-    _windowInitialised = true;
+    _windowInitialized = true;
   }
 
   /// Pull persisted wizard defaults from [AppSettingsState] and apply them

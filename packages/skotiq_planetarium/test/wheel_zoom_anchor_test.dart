@@ -1,7 +1,7 @@
 // The mouse wheel zooms toward the cursor.
 //
-// Zooming about the view centre instead: with the pointer parked well
-// off-centre, 23 wheel-up notches take the field of view from 60.0 deg to
+// Zooming about the view center instead: with the pointer parked well
+// off-center, 23 wheel-up notches take the field of view from 60.0 deg to
 // 2.0 deg while `Center RA: 0h 42m 44s / Center Dec: +41 deg 16'` stays
 // BYTE-IDENTICAL. Whatever the cursor is over — the object being aimed at — is
 // thrown off screen and has to be dragged back after every step.
@@ -101,7 +101,7 @@ void main() {
         .setCenter(0.712, 41.27); // M31, the field the live drive was on
     await tester.pump();
 
-    // Well off-centre: a quarter of the canvas up and to the left, which is
+    // Well off-center: a quarter of the canvas up and to the left, which is
     // where the live drive had its pointer.
     const cursor = Offset(230, 170);
     final anchor = _skyUnder(container, cursor)!;

@@ -58,7 +58,7 @@ class _RecordingNative extends Mock implements RustLibApi {
   @override
   Future<String> crateApiDarkroomEntrypointsApiDarkroomCancel({
     required String argsJson,
-  }) => _record('darkroom_cancel', argsJson, '{"cancelled":true}');
+  }) => _record('darkroom_cancel', argsJson, '{"canceled":true}');
 
   @override
   Future<String> crateApiDarkroomEntrypointsApiDarkroomRenderExport({
@@ -132,11 +132,11 @@ void main() {
 
   group('post-session cancel', () {
     test('a pass run is stopped and its stop cleared by run id', () async {
-      const canceller = PassRunCanceller();
-      await canceller.cancel('run-7');
+      const canceler = PassRunCanceler();
+      await canceler.cancel('run-7');
       expect(_onlyRequest('post_session_cancel'), {'runId': 'run-7'});
       _calls.clear();
-      await canceller.clear('run-7');
+      await canceler.clear('run-7');
       expect(_onlyRequest('post_session_cancel'), {
         'op': 'clear',
         'runId': 'run-7',

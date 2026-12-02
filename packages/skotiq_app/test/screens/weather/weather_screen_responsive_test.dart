@@ -32,7 +32,7 @@ Future<void> _pumpAndCheck(WidgetTester tester, Size size) async {
     size: size,
     settle: false,
     // The screen owns the teardown here: the weather-safety evaluator it shows
-    // runs a 5-minute periodic timer that is cancelled when its provider is
+    // runs a 5-minute periodic timer that is canceled when its provider is
     // disposed, and the harness's own tearDown runs AFTER the binding's
     // pending-timer check.
     registerTearDown: false,

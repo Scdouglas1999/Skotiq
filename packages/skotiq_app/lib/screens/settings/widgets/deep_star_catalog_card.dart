@@ -104,7 +104,7 @@ class _DeepStarCatalogCardState extends ConsumerState<DeepStarCatalogCard> {
             setState(() => _progress = p);
           }
         },
-        isCancelled: () async => _cancelRequested,
+        isCanceled: () async => _cancelRequested,
       );
       if (!mounted) return;
       if (ok) {

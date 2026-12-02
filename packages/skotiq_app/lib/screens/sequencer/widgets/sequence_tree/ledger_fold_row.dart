@@ -292,7 +292,7 @@ class _LedgerFoldRowState extends ConsumerState<_LedgerFoldRow> {
           failed = true;
           finished++;
           completion += 1.0;
-        case NodeStatus.skipped || NodeStatus.cancelled:
+        case NodeStatus.skipped || NodeStatus.canceled:
           finished++;
           done++;
           completion += 1.0;

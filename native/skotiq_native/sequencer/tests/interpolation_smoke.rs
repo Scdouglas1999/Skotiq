@@ -131,7 +131,7 @@ fn missing_data_returns_unresolvable_not_empty() {
 /// opened* on any untargeted run — every calibration sequence — discarding
 /// real photons and finishing the run with zero frames. It renders the
 /// explicit `untargeted` label instead, matching what the non-template
-/// filename path writes. Note this still honours the
+/// filename path writes. Note this still honors the
 /// spirit of the test above: the result is a stated fact, never an empty
 /// string. Pinned here as well as in the resolver's own unit tests so the
 /// exception cannot be quietly widened to the strict fields.

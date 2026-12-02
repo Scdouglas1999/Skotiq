@@ -1720,7 +1720,7 @@ mixin _$AdaptiveSwapRuntimeState {
 
  String? get currentTargetId; String? get currentTier; String? get lastDecisionKind; String? get lastDecisionReason;// `last_swap_unix_secs` (nullable int seconds). When `null`, the
 // JSON field is present-with-null (not omitted) — Phase 1's
-// `null_last_swap_serialises_as_null_field` contract test pins this.
+// `null_last_swap_serializes_as_null_field` contract test pins this.
 @JsonKey(name: 'last_swap_unix_secs')@NullableUnixSecsDateTimeConverter() DateTime? get lastSwapAt; String? get lastSwapFromTargetId; String? get lastSwapToTargetId; double? get lastObservedScore; double? get configuredThreshold; double get configuredHysteresisSecs;
 /// Create a copy of AdaptiveSwapRuntimeState
 /// with the given fields replaced by the non-null parameter values.
@@ -1933,7 +1933,7 @@ class _AdaptiveSwapRuntimeState extends AdaptiveSwapRuntimeState {
 @override final  String? lastDecisionReason;
 // `last_swap_unix_secs` (nullable int seconds). When `null`, the
 // JSON field is present-with-null (not omitted) — Phase 1's
-// `null_last_swap_serialises_as_null_field` contract test pins this.
+// `null_last_swap_serializes_as_null_field` contract test pins this.
 @override@JsonKey(name: 'last_swap_unix_secs')@NullableUnixSecsDateTimeConverter() final  DateTime? lastSwapAt;
 @override final  String? lastSwapFromTargetId;
 @override final  String? lastSwapToTargetId;

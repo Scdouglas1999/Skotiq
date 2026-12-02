@@ -204,7 +204,7 @@ void main() {
 
   test('every stop a row records reaches a client as that stop', () {
     for (final stop in const [
-      SequencerStop.cancelled(),
+      SequencerStop.canceled(),
       SequencerStop.operator_(),
       SequencerStop.autopilot(),
       SequencerStop.system(origin: 'disk-watchdog'),

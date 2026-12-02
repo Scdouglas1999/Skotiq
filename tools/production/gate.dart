@@ -194,11 +194,13 @@ final List<Check> checks = [
   _toolTest('audits', 'docs-links', 'docs_link_audit'),
   Check('audits', 'release-docs', _tool('release_docs_audit')),
   _toolTest('audits', 'release-docs', 'release_docs_audit'),
+  Check('audits', 'american-spelling', _tool('american_spelling_audit')),
   _toolTest('audits', 'analyzer-rollup', 'analyzer_rollup'),
   _toolTest('audits', 'dependency-hygiene', 'dependency_hygiene'),
   _toolTest('audits', 'ui-consistency', 'ui_consistency_audit'),
   _toolTest('audits', 'oversized-files', 'oversized_file_audit'),
   _toolTest('audits', 'narrative-comments', 'narrative_comment_audit'),
+  _toolTest('audits', 'american-spelling', 'american_spelling_audit'),
   _toolTest('audits', 'windows-bundle', 'windows_bundle_audit'),
   _toolTest('audits', 'headless-windows-smoke', 'headless_windows_smoke'),
   _toolTest(

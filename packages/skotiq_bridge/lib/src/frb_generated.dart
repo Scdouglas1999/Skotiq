@@ -11115,7 +11115,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 3:
         return ApiCenteringStep_Finished(
           centered: dco_decode_bool(raw[1]),
-          cancelled: dco_decode_bool(raw[2]),
+          canceled: dco_decode_bool(raw[2]),
           message: dco_decode_String(raw[3]),
         );
       default:
@@ -13461,7 +13461,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 5:
         return ImagingEvent_ExposureFailed(error: dco_decode_String(raw[1]));
       case 6:
-        return ImagingEvent_ExposureCancelled();
+        return ImagingEvent_ExposureCanceled();
       case 7:
         return ImagingEvent_DownloadStarted();
       case 8:
@@ -14445,7 +14445,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return PlateSolverInfo(
       path: dco_decode_String(arr[0]),
-      flavour: dco_decode_String(arr[1]),
+      flavor: dco_decode_String(arr[1]),
       versionLine: dco_decode_String(arr[2]),
     );
   }
@@ -15238,7 +15238,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
       case 0:
-        return SequencerStop_Cancelled();
+        return SequencerStop_Canceled();
       case 1:
         return SequencerStop_Operator();
       case 2:
@@ -15687,11 +15687,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return ApiCenteringStep_Correcting(attempt: var_attempt);
       case 3:
         var var_centered = sse_decode_bool(deserializer);
-        var var_cancelled = sse_decode_bool(deserializer);
+        var var_canceled = sse_decode_bool(deserializer);
         var var_message = sse_decode_String(deserializer);
         return ApiCenteringStep_Finished(
           centered: var_centered,
-          cancelled: var_cancelled,
+          canceled: var_canceled,
           message: var_message,
         );
       default:
@@ -18748,7 +18748,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_error = sse_decode_String(deserializer);
         return ImagingEvent_ExposureFailed(error: var_error);
       case 6:
-        return ImagingEvent_ExposureCancelled();
+        return ImagingEvent_ExposureCanceled();
       case 7:
         return ImagingEvent_DownloadStarted();
       case 8:
@@ -20305,11 +20305,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlateSolverInfo sse_decode_plate_solver_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_path = sse_decode_String(deserializer);
-    var var_flavour = sse_decode_String(deserializer);
+    var var_flavor = sse_decode_String(deserializer);
     var var_versionLine = sse_decode_String(deserializer);
     return PlateSolverInfo(
       path: var_path,
-      flavour: var_flavour,
+      flavor: var_flavor,
       versionLine: var_versionLine,
     );
   }
@@ -21415,7 +21415,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var tag_ = sse_decode_i_32(deserializer);
     switch (tag_) {
       case 0:
-        return SequencerStop_Cancelled();
+        return SequencerStop_Canceled();
       case 1:
         return SequencerStop_Operator();
       case 2:
@@ -22145,12 +22145,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_u_32(attempt, serializer);
       case ApiCenteringStep_Finished(
         centered: final centered,
-        cancelled: final cancelled,
+        canceled: final canceled,
         message: final message,
       ):
         sse_encode_i_32(3, serializer);
         sse_encode_bool(centered, serializer);
-        sse_encode_bool(cancelled, serializer);
+        sse_encode_bool(canceled, serializer);
         sse_encode_String(message, serializer);
     }
   }
@@ -24622,7 +24622,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case ImagingEvent_ExposureFailed(error: final error):
         sse_encode_i_32(5, serializer);
         sse_encode_String(error, serializer);
-      case ImagingEvent_ExposureCancelled():
+      case ImagingEvent_ExposureCanceled():
         sse_encode_i_32(6, serializer);
       case ImagingEvent_DownloadStarted():
         sse_encode_i_32(7, serializer);
@@ -26000,7 +26000,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.path, serializer);
-    sse_encode_String(self.flavour, serializer);
+    sse_encode_String(self.flavor, serializer);
     sse_encode_String(self.versionLine, serializer);
   }
 
@@ -26916,7 +26916,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_sequencer_stop(SequencerStop self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
-      case SequencerStop_Cancelled():
+      case SequencerStop_Canceled():
         sse_encode_i_32(0, serializer);
       case SequencerStop_Operator():
         sse_encode_i_32(1, serializer);

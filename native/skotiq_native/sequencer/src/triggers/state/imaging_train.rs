@@ -237,12 +237,12 @@ pub(crate) fn camera_driving_trigger_action(action: &RecoveryAction) -> Option<&
 /// frame-destroying race this protocol exists to close.
 pub(crate) async fn claim_camera_for_trigger_action(
     trigger_state: &Arc<RwLock<TriggerState>>,
-    is_cancelled: &Arc<AtomicBool>,
+    is_canceled: &Arc<AtomicBool>,
     action: &'static str,
 ) -> Option<u64> {
     let mut announced = false;
     loop {
-        if is_cancelled.load(Ordering::Relaxed) {
+        if is_canceled.load(Ordering::Relaxed) {
             tracing::info!("Trigger-fired {} released early: sequence canceled", action);
             return None;
         }
@@ -328,15 +328,15 @@ impl TriggerCameraClaim {
     /// its own defect.
     pub(crate) async fn acquire(
         trigger_state: &Arc<RwLock<TriggerState>>,
-        is_cancelled: &Arc<AtomicBool>,
+        is_canceled: &Arc<AtomicBool>,
         action: &RecoveryAction,
     ) -> Self {
         let Some(label) = camera_driving_trigger_action(action) else {
             return Self::unheld();
         };
-        let token = claim_camera_for_trigger_action(trigger_state, is_cancelled, label).await;
+        let token = claim_camera_for_trigger_action(trigger_state, is_canceled, label).await;
         if token.is_none() {
-            // Cancelled before the token was ours; there is nothing to give
+            // Canceled before the token was ours; there is nothing to give
             // back and releasing anyway would steal someone else's claim.
             return Self::unheld();
         }

@@ -205,7 +205,7 @@ extension FlatWizardRun on FlatWizardNotifier {
         createLocally: createOutputLocally,
       );
 
-      var cancelled = false;
+      var canceled = false;
       String? haltError;
 
       if (panel != null) {
@@ -218,7 +218,7 @@ extension FlatWizardRun on FlatWizardNotifier {
         panelSession = session;
         setStatusMessage('Preparing ${panel.name}...');
         try {
-          await session.prepare(cancelled: () => cancelToken.isCancelled);
+          await session.prepare(canceled: () => cancelToken.isCanceled);
         } on FlatPanelException catch (e) {
           haltError = '${e.message} Run stopped.';
         }
@@ -226,8 +226,8 @@ extension FlatWizardRun on FlatWizardNotifier {
 
       for (final queued in queue) {
         if (haltError != null) break;
-        if (cancelToken.isCancelled) {
-          cancelled = true;
+        if (cancelToken.isCanceled) {
+          canceled = true;
           break;
         }
 
@@ -254,9 +254,9 @@ extension FlatWizardRun on FlatWizardNotifier {
                 cancelToken,
               )
             : null;
-        if (cancelToken.isCancelled) {
+        if (cancelToken.isCanceled) {
           updateFilterStatus(idx, FilterCalibrationStatus.skipped);
-          cancelled = true;
+          canceled = true;
           break;
         }
         if (moveError != null) {
@@ -324,9 +324,9 @@ extension FlatWizardRun on FlatWizardNotifier {
           );
         }
 
-        if (calibration.cancelled) {
+        if (calibration.canceled) {
           updateFilterStatus(idx, FilterCalibrationStatus.skipped);
-          cancelled = true;
+          canceled = true;
           break;
         }
         if (calibration.haltRun) {
@@ -372,7 +372,7 @@ extension FlatWizardRun on FlatWizardNotifier {
               999,
             );
         var savedCount = 0;
-        var frameCancelled = false;
+        var frameCanceled = false;
         var frameHalted = false;
 
         // Every frame's ADU steers the next exposure, so the frames stay in
@@ -400,8 +400,8 @@ extension FlatWizardRun on FlatWizardNotifier {
         String? lightStop;
 
         for (int frameNum = 1; frameNum <= frameCount; frameNum++) {
-          if (cancelToken.isCancelled) {
-            frameCancelled = true;
+          if (cancelToken.isCanceled) {
+            frameCanceled = true;
             break;
           }
 
@@ -449,8 +449,8 @@ extension FlatWizardRun on FlatWizardNotifier {
           );
           setExposing(false);
 
-          if (capture.isCancelled) {
-            frameCancelled = true;
+          if (capture.isCanceled) {
+            frameCanceled = true;
             break;
           }
 
@@ -569,7 +569,7 @@ extension FlatWizardRun on FlatWizardNotifier {
 
         final FilterCalibrationStatus finalStatus;
         if (savedCount == 0) {
-          finalStatus = frameCancelled
+          finalStatus = frameCanceled
               ? FilterCalibrationStatus.skipped
               : FilterCalibrationStatus.failed;
         } else if (savedCount < frameCount) {
@@ -604,8 +604,8 @@ extension FlatWizardRun on FlatWizardNotifier {
 
         if (frameHalted) break;
 
-        if (frameCancelled || cancelToken.isCancelled) {
-          cancelled = true;
+        if (frameCanceled || cancelToken.isCanceled) {
+          canceled = true;
           break;
         }
       }
@@ -614,7 +614,7 @@ extension FlatWizardRun on FlatWizardNotifier {
         setStatusMessage(haltError);
         setErrorMessage(haltError);
       } else {
-        _setFinalStatus(queue: queue, cancelled: cancelled);
+        _setFinalStatus(queue: queue, canceled: canceled);
       }
     } catch (e, st) {
       Log.error(
@@ -791,7 +791,7 @@ extension FlatWizardRun on FlatWizardNotifier {
   /// (never an immutable snapshot captured at loop start).
   void _setFinalStatus({
     required List<_QueuedFilter> queue,
-    required bool cancelled,
+    required bool canceled,
   }) {
     var complete = 0;
     var partial = 0;
@@ -819,7 +819,7 @@ extension FlatWizardRun on FlatWizardNotifier {
       framesSaved += f.capturedCount;
     }
 
-    if (cancelled) {
+    if (canceled) {
       setStatusMessage(
         'Canceled: saved $framesSaved frame${framesSaved == 1 ? '' : 's'}; '
         '$complete complete, $partial partial.',
@@ -918,7 +918,7 @@ extension FlatWizardRun on FlatWizardNotifier {
     // Floor: give the driver/state a moment to register that the move started
     // so an async wheel that reports `isMoving` a beat late is not mistaken for
     // already-settled (which would expose mid-move). Skipped on cancel.
-    if (!cancelToken.isCancelled) {
+    if (!cancelToken.isCanceled) {
       await Future<void>.delayed(settleFloor);
     }
 
@@ -926,7 +926,7 @@ extension FlatWizardRun on FlatWizardNotifier {
     // device and refreshes the provider.
     var waited = Duration.zero;
     while (waited < maxWait) {
-      if (cancelToken.isCancelled) return null; // caller handles the cancel
+      if (cancelToken.isCanceled) return null; // caller handles the cancel
 
       final live = ref.read(filterWheelStateProvider);
       if (live.connectionState != DeviceConnectionState.connected ||

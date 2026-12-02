@@ -1,4 +1,4 @@
-// Typing an unambiguous catalogue number resolves it.
+// Typing an unambiguous catalog number resolves it.
 //
 // OpenNGC ships every cross-identifier it knows, zero-padded — NGC7107 carries
 // "PGC 067209", IC728 carries "UGC 06720", NGC7112 carries "PGC 067208". Scoring
@@ -200,7 +200,7 @@ void main() {
       catalogIds: ['HIP 5300', 'HD 6720'],
     );
     // Its common name IS the typed string, so _scoreMatch gives it 0 — the same
-    // band the star's own id reaches once whitespace is normalised. Brighter,
+    // band the star's own id reaches once whitespace is normalized. Brighter,
     // so the magnitude tie-break hands it the top slot unless the designation
     // branch lifts the star to -1.
     const exactNameDecoy = DeepSkyObject(

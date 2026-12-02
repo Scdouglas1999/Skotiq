@@ -79,7 +79,7 @@ void main() {
         for (var row = 0; row < 2; row++)
           for (var col = 0; col < 2; col++) tile(row, col, 2.0),
       ],
-      // Edge samples only: the centre denominator would be the 0.1 clamp
+      // Edge samples only: the center denominator would be the 0.1 clamp
       // floor, which manufactures a maxed-out collimation penalty.
       residualVectors: [
         residual(1, 0.05, 0.05, 1.4),

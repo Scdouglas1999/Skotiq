@@ -14,7 +14,7 @@
 //
 //   #3  Debounce + dedup + cancel. A burst of viewport requests collapses to ONE
 //       recompute (the trailing debounce), and a tile is fetched at most once
-//       across that burst (dedup). We assert both against the loader's behaviour
+//       across that burst (dedup). We assert both against the loader's behavior
 //       and the fixture fetcher's per-tile call counts.
 //
 //   #6  GPU compositing only. Every pixel the painter moves goes through
@@ -373,9 +373,9 @@ void main() {
 
     final genAfterFirst = loader.generation;
 
-    // A new (different) viewport supersedes generation 1; its token is cancelled.
+    // A new (different) viewport supersedes generation 1; its token is canceled.
     // We rotate the field rather than zooming: a rotation changes the recompute
-    // inputs (so a new generation opens and generation 1's token is cancelled)
+    // inputs (so a new generation opens and generation 1's token is canceled)
     // while the selected Norder and the visible-tile footprint stay the SAME
     // committed set — so generation 2 fetches no uncommitted tiles and produces
     // no spurious 404s of its own. (A zoom to 2.0 would select the uncommitted
@@ -388,9 +388,9 @@ void main() {
     final settled = await settleLoaderUntil(
       drive: () {
         loader.requestTiles(viewportRotated(1.0, 5.0));
-        clock.flush(); // generation 2 opens; generation 1's token is cancelled.
-        // Release the held generation-1 fetches: they re-check their (cancelled)
-        // token and surface as HipsFetchCancelledException, which must be dropped
+        clock.flush(); // generation 2 opens; generation 1's token is canceled.
+        // Release the held generation-1 fetches: they re-check their (canceled)
+        // token and surface as HipsFetchCanceledException, which must be dropped
         // quietly and NOT recorded in the current snapshot's failures.
         fetcher.releaseHeld();
       },

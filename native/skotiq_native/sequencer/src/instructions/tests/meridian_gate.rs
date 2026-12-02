@@ -364,7 +364,7 @@ async fn a_refused_flip_releases_the_held_frame() {
         .await
         .expect("a refused flip lets the held frame go")
         .expect("gate task");
-    assert!(released.is_none(), "the frame is exposed, not cancelled");
+    assert!(released.is_none(), "the frame is exposed, not canceled");
 
     // The trigger's retry, once dispatched, holds the next frame again.
     trigger_state
@@ -504,7 +504,7 @@ fn meridian_gate_applies_to_light_frames_only() {
     for gated in ["light", "Light", "LIGHT"] {
         assert!(
             gated.eq_ignore_ascii_case("light"),
-            "{gated} must be recognised as a light frame and gated"
+            "{gated} must be recognized as a light frame and gated"
         );
     }
     for ungated in ["dark", "bias", "flat", "darkflat", "snapshot"] {

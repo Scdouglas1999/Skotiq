@@ -124,7 +124,7 @@ void main() {
       await container.read(appSettingsProvider.future);
 
       // An equipment-category event with eventType=settings.changed (which
-      // should never happen, but tests defence-in-depth) is ignored.
+      // should never happen, but tests defense-in-depth) is ignored.
       controller.add(
         SkotiqEvent(
           timestamp: DateTime.now().millisecondsSinceEpoch,

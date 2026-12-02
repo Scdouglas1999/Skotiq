@@ -39,7 +39,7 @@ class _Catalog extends PhotometricCatalogService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('default Darkroom photometry searches the deep catalog around the '
-      "master's centre", () async {
+      "master's center", () async {
     final wcs = SolvedWcs.tryFromFits(
       crval1: 35.6336,
       crval2: 42.3604,

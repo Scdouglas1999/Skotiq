@@ -1,7 +1,7 @@
-// The draft's own account of why it left the colour step out, read the way the
+// The draft's own account of why it left the color step out, read the way the
 // operator reads it in the Darkroom's Recipe panel.
 //
-// The panel printed 'this master has 1 channel(s) and the colour fit needs
+// The panel printed 'this master has 1 channel(s) and the color fit needs
 // three' while the start offer 200px away on the same screen printed 'This
 // linear master is 1920×1080, 1 channel.' — two vocabularies for one number.
 // The count is known at the moment the sentence is written, so the sentence
@@ -13,7 +13,7 @@ import 'package:skotiq_core/services.dart';
 /// A Darkroom seam that answers the registry and nothing else.
 ///
 /// A draft whose only step is `color_calibrate` never reaches a preview: the
-/// colour proof drops the step before any render is issued, which is exactly
+/// color proof drops the step before any render is issued, which is exactly
 /// the path under test.
 class _RegistryOnlyDarkroom implements DarkroomSeam {
   _RegistryOnlyDarkroom(this.masterPath);
@@ -83,7 +83,7 @@ DawnMaster _master({required int channels}) {
   );
 }
 
-Future<String> _colourOmissionReason(int channels) async {
+Future<String> _colorOmissionReason(int channels) async {
   final master = _master(channels: channels);
   final draft =
       await DawnDraftBuilder(
@@ -103,16 +103,16 @@ Future<String> _colourOmissionReason(int channels) async {
 
 void main() {
   test('a mono master is one channel, not "1 channel(s)"', () async {
-    final reason = await _colourOmissionReason(1);
+    final reason = await _colorOmissionReason(1);
 
     expect(reason, contains('this master has 1 channel and'));
     expect(reason, isNot(contains('channel(s)')));
   });
 
   test('a master with more channels than one says channels', () async {
-    // Four channels is a base the colour fit still cannot take — it wants
+    // Four channels is a base the color fit still cannot take — it wants
     // exactly three — so the same sentence is written with a plural count.
-    final reason = await _colourOmissionReason(4);
+    final reason = await _colorOmissionReason(4);
 
     expect(reason, contains('this master has 4 channels and'));
   });

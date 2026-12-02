@@ -197,7 +197,7 @@ void main() {
   });
 
   group('overlay actually draws pixels', () {
-    // A flat mid-grey source means a bare spec produces a uniform image. Any
+    // A flat mid-gray source means a bare spec produces a uniform image. Any
     // overlay (watermark, stat panel) must perturb the bytes, proving it draws.
 
     test('watermark changes the output vs a bare spec', () {
@@ -215,13 +215,13 @@ void main() {
       final a = renderer.renderPngFromRgba(
         width: 128,
         height: 128,
-        rgba: _opaqueGrey(128, 128),
+        rgba: _opaqueGray(128, 128),
         spec: bare,
       );
       final b = renderer.renderPngFromRgba(
         width: 128,
         height: 128,
-        rgba: _opaqueGrey(128, 128),
+        rgba: _opaqueGray(128, 128),
         spec: marked,
       );
       expect(
@@ -249,13 +249,13 @@ void main() {
       final a = renderer.renderPngFromRgba(
         width: 160,
         height: 120,
-        rgba: _opaqueGrey(160, 120),
+        rgba: _opaqueGray(160, 120),
         spec: bare,
       );
       final b = renderer.renderPngFromRgba(
         width: 160,
         height: 120,
-        rgba: _opaqueGrey(160, 120),
+        rgba: _opaqueGray(160, 120),
         spec: withStats,
       );
       expect(
@@ -281,13 +281,13 @@ void main() {
       final a = renderer.renderPngFromRgba(
         width: 160,
         height: 120,
-        rgba: _opaqueGrey(160, 120),
+        rgba: _opaqueGray(160, 120),
         spec: bare,
       );
       final b = renderer.renderPngFromRgba(
         width: 160,
         height: 120,
-        rgba: _opaqueGrey(160, 120),
+        rgba: _opaqueGray(160, 120),
         spec: corner,
       );
       expect(
@@ -314,13 +314,13 @@ void main() {
       final a = renderer.renderPngFromRgba(
         width: 200,
         height: 160,
-        rgba: _opaqueGrey(200, 160),
+        rgba: _opaqueGray(200, 160),
         spec: bar,
       );
       final b = renderer.renderPngFromRgba(
         width: 200,
         height: 160,
-        rgba: _opaqueGrey(200, 160),
+        rgba: _opaqueGray(200, 160),
         spec: corner,
       );
       expect(_pixelsDiffer(a, b), isTrue);
@@ -476,7 +476,7 @@ void main() {
     });
   });
 
-  // The caption is the artefact the feature exists to produce — the thing a
+  // The caption is the artifact the feature exists to produce — the thing a
   // user posts publicly. It shipped truncated: on a 512px-wide card the bar
   // read "M51  Integration 00:35:00  Frames 7  Fil" and ran off the right edge
   // mid-word, because the font is derived from the image HEIGHT and nothing
@@ -668,8 +668,8 @@ void main() {
   });
 }
 
-/// Build a fully-opaque flat-grey RGBA buffer (mid grey) for overlay tests.
-Uint8List _opaqueGrey(int w, int h) {
+/// Build a fully-opaque flat-gray RGBA buffer (mid gray) for overlay tests.
+Uint8List _opaqueGray(int w, int h) {
   final out = Uint8List(w * h * 4);
   for (var i = 0; i < w * h; i++) {
     out[i * 4] = 100;
@@ -681,7 +681,7 @@ Uint8List _opaqueGrey(int w, int h) {
 }
 
 /// True when two encoded images decode to different pixel data. Decoding
-/// normalises away encoder-metadata noise so we compare actual rendered pixels.
+/// normalizes away encoder-metadata noise so we compare actual rendered pixels.
 bool _pixelsDiffer(Uint8List a, Uint8List b) {
   final ia = img.decodePng(a);
   final ib = img.decodePng(b);

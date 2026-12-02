@@ -207,7 +207,7 @@ async fn switch_through_the_driver_trait() {
     // (ISwitchV3), unless the change had already finished.
     match switch.state_change_complete(0).await {
         Ok(_) => {}
-        Err(cancelled) => assert!(cancelled.to_string().contains("cancelled"), "{cancelled}"),
+        Err(canceled) => assert!(canceled.to_string().contains("cancelled"), "{canceled}"),
     }
 
     AccessoryDriver::disconnect(&switch).await.unwrap();

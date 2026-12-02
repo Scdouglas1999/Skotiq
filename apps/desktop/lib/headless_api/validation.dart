@@ -182,12 +182,12 @@ BackendErrorReply _backendErrorReply(bridge_error.SkotiqError e) {
     bridge_error.ErrorKind.liveStackTooFewReferenceStars => plain(500),
     bridge_error.ErrorKind.image => plain(500),
     bridge_error.ErrorKind.noImageAvailable => plain(404),
-    bridge_error.ErrorKind.exposureCancelled => plain(409),
+    bridge_error.ErrorKind.exposureCanceled => plain(409),
     bridge_error.ErrorKind.exposureFailed => plain(422),
     bridge_error.ErrorKind.io => plain(500),
     bridge_error.ErrorKind.serialization => plain(500),
     bridge_error.ErrorKind.internal => plain(500),
-    bridge_error.ErrorKind.cancelled => plain(409),
+    bridge_error.ErrorKind.canceled => plain(409),
     bridge_error.ErrorKind.runtimeInitFailed => plain(500),
   };
 }

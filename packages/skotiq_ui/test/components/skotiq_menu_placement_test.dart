@@ -18,7 +18,7 @@ final Map<String, _Trigger> _triggers = {
     entries: _entries,
     onSelected: onPicked,
   ),
-  'labelled button': (onPicked) => Builder(
+  'labeled button': (onPicked) => Builder(
     builder: (anchor) => SkotiqButton(
       label: 'Overlays',
       size: ButtonSize.small,

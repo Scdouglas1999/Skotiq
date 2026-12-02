@@ -939,7 +939,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
       final step = widget.steps[i];
       if (!step.enabled) continue;
       final stage = catalog.stageOf(step);
-      if (stage == null || stage == DarkroomOpStage.unmodelled) {
+      if (stage == null || stage == DarkroomOpStage.unmodeled) {
         undetermined = true;
         continue;
       }
@@ -1230,13 +1230,13 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
           'revealed or shared on this device.',
         );
       }
-    } on DarkroomCancelledOutcome catch (cancelled) {
+    } on DarkroomCanceledOutcome catch (canceled) {
       if (!mounted) return;
       // The engine honors a stop before it writes, so a stopped export leaves
       // no half-written file behind.
       _settle(
         () => _stopped =
-            'The export was stopped during ${cancelled.phase}. No file was '
+            'The export was stopped during ${canceled.phase}. No file was '
                 'written.',
       );
     } on DarkroomSeamException catch (error) {

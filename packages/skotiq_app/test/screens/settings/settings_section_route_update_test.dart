@@ -9,7 +9,7 @@
 // (`?section=equipment-profiles`) and ~8 siblings — then does nothing at all
 // once the screen is up.
 //
-// The host below is the router's behaviour reduced to what matters: the same
+// The host below is the router's behavior reduced to what matters: the same
 // widget position, a changing `initialSection`. A screen that only reads the
 // key in initState fails the first test.
 

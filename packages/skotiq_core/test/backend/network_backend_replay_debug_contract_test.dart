@@ -76,7 +76,7 @@ void main() {
       );
     });
 
-    test('mutations require a complete host acknowledgement', () async {
+    test('mutations require a complete host acknowledgment', () async {
       final fake = FakeNetworkClient()
         ..setResponse(
           '/api/sequencer/replay-debug/settings/enabled',

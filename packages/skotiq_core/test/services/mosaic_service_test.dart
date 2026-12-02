@@ -186,7 +186,7 @@ void main() {
     });
 
     test('overlap reduces the reported coverage', () {
-      // The same 2x2 grid at the DEFAULT 10% overlap. Adjacent centres are
+      // The same 2x2 grid at the DEFAULT 10% overlap. Adjacent centers are
       // 0.9° apart, so the grid spans 1° + 0.9° = 1.9° per axis, not 2°.
       // Ignoring overlap would report 4 sq°, ~10% per axis too much.
       const config = MosaicConfig(
@@ -880,7 +880,7 @@ void main() {
     test('leaves catalogTargetId null when no callback is supplied', () {
       // The legacy/manual path (no durable per-panel targets) must be
       // unchanged: headers stay null so manual mosaics keep their honest
-      // "unattributed" behaviour rather than silently pooling.
+      // "unattributed" behavior rather than silently pooling.
       final nodes = service.createMosaicSequence(
         mosaicName: 'Test Mosaic',
         config: config,

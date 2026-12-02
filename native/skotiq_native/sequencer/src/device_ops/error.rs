@@ -39,7 +39,7 @@ pub enum DeviceError {
 
     /// The operation was stopped on request before it finished.
     #[error("{0}")]
-    Cancelled(String),
+    Canceled(String),
 
     /// The device did not finish in the time allowed.
     #[error("{0}")]
@@ -113,7 +113,7 @@ impl DeviceError {
             },
             Self::Unsupported(message) => Self::Unsupported(words(message)),
             Self::Rejected(message) => Self::Rejected(words(message)),
-            Self::Cancelled(message) => Self::Cancelled(words(message)),
+            Self::Canceled(message) => Self::Canceled(words(message)),
             Self::Timeout(message) => Self::Timeout(words(message)),
             Self::InvalidFrame(message) => Self::InvalidFrame(words(message)),
             Self::Failed(message) => Self::Failed(words(message)),

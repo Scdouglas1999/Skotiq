@@ -4,7 +4,7 @@
 // nothing dropped it when the operator changed the session under review. The
 // Period Analysis card kept rendering the previous night's Lomb-Scargle period,
 // and `hasPeriodResult` (science_analytics_tab.dart) kept feeding the Science
-// guide, whose "Analyse the period" rung then read `done` for a session that had
+// guide, whose "Analyze the period" rung then read `done` for a session that had
 // never been searched — the same guide-vs-page contradiction from the other
 // direction.
 

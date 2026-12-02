@@ -23,7 +23,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 ///
 /// Passing a non-empty `runId` makes the run cancelable through
 /// [`api_post_session_cancel`]. A canceled run returns `Err` carrying the JSON
-/// encoding of a [`CancelledOutcome`] (`{"kind":"cancelled", …}`) and writes no
+/// encoding of a [`CanceledOutcome`] (`{"kind":"canceled", …}`) and writes no
 /// master — cancellation is never reported as a partial success.
 Future<String> apiIntegrateSession({required String argsJson}) => RustLib
     .instance
@@ -43,7 +43,7 @@ Future<String> apiIntegrateSession({required String argsJson}) => RustLib
 ///
 /// `add` accepts a `runId` and honors [`api_post_session_cancel`] the same way
 /// [`api_integrate_session`] does: a canceled fold returns the encoded
-/// [`CancelledOutcome`] and leaves the sidecar untouched.
+/// [`CanceledOutcome`] and leaves the sidecar untouched.
 Future<String> apiMasterAccumulate({required String argsJson}) => RustLib
     .instance
     .api

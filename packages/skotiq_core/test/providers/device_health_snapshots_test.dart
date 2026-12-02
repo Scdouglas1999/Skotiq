@@ -1,7 +1,7 @@
 // A device that never connected is not a failing heartbeat.
 //
 // Clicking Connect on the built-in guider can fail correctly (no focal length
-// in the profile), leaving the row on "Connect" with a grey dot — while DEVICE
+// in the profile), leaving the row on "Connect" with a gray dot — while DEVICE
 // HEARTBEATS grows a card for it, System Health drops from "100 - Excellent" to
 // "75 - Good / 1 issue", and the insight reads "Unhealthy devices detected:
 // native:builtin_guider:multi_star". A refused connection is not a heartbeat

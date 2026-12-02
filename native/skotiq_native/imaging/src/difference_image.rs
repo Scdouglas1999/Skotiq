@@ -1042,16 +1042,16 @@ fn too_sharp(
     if excess <= 0.0 {
         return false;
     }
-    let neighbours = [
+    let neighbors = [
         at(px - 1, py),
         at(px + 1, py),
         at(px, py - 1),
         at(px, py + 1),
     ];
-    if neighbours.iter().any(|v| !v.is_finite()) {
+    if neighbors.iter().any(|v| !v.is_finite()) {
         return false;
     }
-    let ratio = (neighbours.iter().sum::<f64>() / 4.0 - bg) / excess;
+    let ratio = (neighbors.iter().sum::<f64>() / 4.0 - bg) / excess;
     let sigma = sigma_px.max(0.5);
     let expected = (-1.0 / (2.0 * sigma * sigma)).exp();
     ratio < (0.5 * expected).max(0.15)

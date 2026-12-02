@@ -79,7 +79,7 @@ void main() {
   late _RecordingSeam seam;
   late SkyAtlasService atlas;
 
-  // Cone centred on Orion (RA 83.6, Dec -5.4), radius 1.5 deg.
+  // Cone centered on Orion (RA 83.6, Dec -5.4), radius 1.5 deg.
   const target = SharedTarget(
     targetId: 7,
     name: 'Orion',
@@ -161,7 +161,7 @@ void main() {
     test(
       'selects exactly the in-cone tile and excludes far-RA + out-of-band tiles',
       () async {
-        // IN cone (≈0 deg from centre).
+        // IN cone (≈0 deg from center).
         await seedTile(tileId: 1000, centerRaDeg: 83.6, centerDecDeg: -5.4);
         // Same Dec band but far in RA (~10 deg away) — passes the SQL band,
         // must be rejected by the exact great-circle test.
@@ -184,7 +184,7 @@ void main() {
     );
 
     test('RA-wrap cone near 0h still finds tiles on both sides', () async {
-      // Centre at RA 0.5, Dec 0; a tile at RA 359.5 is only ~1 deg away across
+      // Center at RA 0.5, Dec 0; a tile at RA 359.5 is only ~1 deg away across
       // the 0/360 wrap and must be selected by the haversine test.
       await seedTile(tileId: 2000, centerRaDeg: 0.5, centerDecDeg: 0.0);
       await seedTile(tileId: 2001, centerRaDeg: 359.5, centerDecDeg: 0.0);
@@ -203,7 +203,7 @@ void main() {
 
     test('empty Dec band falls back to the native coverage scan', () async {
       // No tiles in the DB index → tilesInCone must fall back to coverage() so
-      // a native-only wiring still resolves the cone (behaviour-preserving).
+      // a native-only wiring still resolves the cone (behavior-preserving).
       final tiles = await atlas.tilesInCone(
         centerRaDeg: 83.6,
         centerDecDeg: -5.4,

@@ -33,7 +33,7 @@ class HostWeather extends _HostDomain {
   }
 
   /// Cancel a previously acknowledged/snoozed unsafe condition on the host.
-  Future<void> cancelSafetyAcknowledgement() async {
-    await _post(SafetyMonitorApi.cancelAcknowledgement);
+  Future<void> cancelSafetyAcknowledgment() async {
+    await _post(SafetyMonitorApi.cancelAcknowledgment);
   }
 }

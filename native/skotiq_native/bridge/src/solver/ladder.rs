@@ -492,7 +492,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cancelling_the_waiter_keeps_the_gate_until_its_worker_finishes() {
+    async fn canceling_the_waiter_keeps_the_gate_until_its_worker_finishes() {
         let (started, running) = tokio::sync::oneshot::channel();
         let (release, finish) = std::sync::mpsc::channel();
         let gate = take_gate(None).await;

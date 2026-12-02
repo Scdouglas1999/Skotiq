@@ -1,7 +1,7 @@
 // Nothing behind the observer's own ground gets named.
 //
 // Alt/Az view looking az 134 / alt -12 with the ground plane and horizon layers
-// on draws 'Fomalhaut' as a bright labelled star in the middle of the ground
+// on draws 'Fomalhaut' as a bright labeled star in the middle of the ground
 // gradient (its true altitude there is -11.5 deg), with 'Alnair', 'Peacock',
 // 'GRUS', 'INDUS', 'SCULPTOR', 'TUCANA' and 'PHOENIX' all over the ground. At
 // midday the same view shows 'CRUX', 'Acrux', 'Mimosa', 'Gacrux', 'CENTAURUS'
@@ -129,13 +129,13 @@ Future<int> _inkPixels({
   final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
   image.dispose();
   picture.dispose();
-  return _distinctColours(bytes!);
+  return _distinctColors(bytes!);
 }
 
 /// Number of distinct RGBA values in the raster. Text antialiasing introduces
 /// many intermediate shades, so this rises sharply when a label is painted and
 /// is insensitive to where exactly it lands.
-int _distinctColours(ByteData bytes) {
+int _distinctColors(ByteData bytes) {
   final seen = <int>{};
   for (var i = 0; i < bytes.lengthInBytes; i += 4) {
     seen.add(bytes.getUint32(i));
@@ -147,7 +147,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // Two objects, same brightness: one comfortably up, one under the ground.
-  // Inside the same 60-deg field as the ground (centre alt -12, az 134) so the
+  // Inside the same 60-deg field as the ground (center alt -12, az 134) so the
   // two stars differ only in being above vs below the horizon.
   final upStar = _star('UpStar', _at(altDeg: 12, azDeg: 140));
   final downStar = _star('DownStar', _at(altDeg: -20, azDeg: _viewAz));
@@ -242,7 +242,7 @@ void main() {
   // The defect the verifier isolated: on desktop the bright-star pass runs in a
   // SEPARATE CustomPaint stacked above the base layer that holds the ground, so
   // paint order cannot occlude it. A single full-scope painter hides the bug —
-  // it measured pure ground colour at the star — which is why these cases drive
+  // it measured pure ground color at the star — which is why these cases drive
   // the base/overlay split the interactive host actually uses.
   group('base/overlay split (the shipping desktop path)', () {
     test(

@@ -72,8 +72,8 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
   Future<FocuserBacklashCalibrationPlan> _planFocuserBacklashCalibration({
     int? centerPosition,
   }) async {
-    final centre = centerPosition ?? _ports.focuser.position;
-    if (centre == null) {
+    final center = centerPosition ?? _ports.focuser.position;
+    if (center == null) {
       throw StateError(
         'The focuser does not report its position, so the calibration range '
         'cannot be worked out. Connect the focuser first.',
@@ -88,7 +88,7 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
         centerPosition: centerPosition,
         appVersion: _appVersionForCalibrationRecord(),
       ),
-      centerPosition: centre,
+      centerPosition: center,
     );
     final plan = FocuserBacklashCalibrationPlan.tryParse(planJson);
     if (plan == null) {

@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::background_extraction::normalise_xy;
+use crate::background_extraction::normalize_xy;
 use crate::recipe::composite::align::Affine2;
 use crate::recipe::composite::test_scene::{mono, render_master, stars, Lcg};
 
@@ -25,7 +25,7 @@ fn field_with_throughput(gain: impl Fn(f64, f64) -> f64) -> (Vec<f32>, Vec<f32>)
     let filtered: Vec<_> = field
         .iter()
         .map(|s| {
-            let (nx, ny) = normalise_xy(s.x, s.y, W, H);
+            let (nx, ny) = normalize_xy(s.x, s.y, W, H);
             let mut s = *s;
             s.rgb[0] *= 10f64.powf(gain(nx, ny));
             s
@@ -132,7 +132,7 @@ fn a_vignetting_bowl_takes_a_higher_degree_than_a_tilt() {
         base.iter()
             .enumerate()
             .map(|(i, v)| {
-                let (nx, ny) = normalise_xy((i % w) as f64, (i / w) as f64, W, H);
+                let (nx, ny) = normalize_xy((i % w) as f64, (i / w) as f64, W, H);
                 *v + shape(nx, ny) as f32
             })
             .collect()
@@ -159,10 +159,10 @@ fn a_vignetting_bowl_takes_a_higher_degree_than_a_tilt() {
     let mut flat = bowl.clone();
     apply_background(&mut flat, w, h, &bowl_fit.surface);
     let corner = flat[5 * w + 5] as f64;
-    let centre = flat[(h / 2) * w + w / 2] as f64;
+    let center = flat[(h / 2) * w + w / 2] as f64;
     assert!(
-        (corner - centre).abs() < 20.0,
-        "corner {corner} centre {centre}"
+        (corner - center).abs() < 20.0,
+        "corner {corner} center {center}"
     );
 }
 

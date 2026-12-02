@@ -7,7 +7,7 @@
 //      is a black gutter, which the never-blank requirement forbids). This suite
 //      projects a dense grid of canvas points back to sky, addresses each to a
 //      HEALPix pixel at the selected order, and asserts every such pixel is in
-//      the computed visible set. It also asserts neighbouring tiles share screen
+//      the computed visible set. It also asserts neighboring tiles share screen
 //      corners exactly (seam-free) and that the set grows when the FOV grows.
 //
 //   2. PATH ADDRESSING vs LIVE-VERIFIED DSS2. The Dir-bucketed tile path and the
@@ -197,7 +197,7 @@ void main() {
       for (final tile in set.tiles) {
         // A 1x1 mesh has 4 vertices: the four cell corners as screen points.
         final corners = tile.mesh.vertices.map((v) => v.screen).toList();
-        for (final nb in healpix.neighboursNest(tile.id.npix)) {
+        for (final nb in healpix.neighborsNest(tile.id.npix)) {
           final nbTile = byPix[nb];
           if (nbTile == null) continue;
           final nbCorners = nbTile.mesh.vertices.map((v) => v.screen).toList();
@@ -208,7 +208,7 @@ void main() {
           }
         }
       }
-      // With a populated set, many neighbour pairs share corner pixels exactly.
+      // With a populated set, many neighbor pairs share corner pixels exactly.
       expect(
         sharedPairs,
         greaterThan(0),

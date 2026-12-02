@@ -256,7 +256,7 @@ class DawnDraftBuilder {
   /// rather than carrying a step that can only skip.
   ///
   /// Throws [DawnDraftException] when the registry reply does not describe a
-  /// draft, and lets a [DarkroomCancelledOutcome] out untouched.
+  /// draft, and lets a [DarkroomCanceledOutcome] out untouched.
   Future<DawnDraft> build({
     required DawnMaster master,
     required String recipeId,

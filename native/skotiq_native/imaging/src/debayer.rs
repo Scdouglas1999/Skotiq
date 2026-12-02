@@ -710,13 +710,13 @@ mod tests {
         let idx = (y * 4 + x) * 3;
         assert_eq!(
             rgb[idx], 1000,
-            "red must come from the vertical red neighbours"
+            "red must come from the vertical red neighbors"
         );
         assert_eq!(rgb[idx + 1], 500, "green is the sampled value");
         assert_eq!(
             rgb[idx + 2],
             100,
-            "blue must come from the horizontal blue neighbours"
+            "blue must come from the horizontal blue neighbors"
         );
     }
 

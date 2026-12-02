@@ -3,7 +3,7 @@
 //
 // Observed on the running desktop build with PHD2 not running: pressing "Brain
 // Settings" flipped the label to "Hide Brain Settings" and expanded into six
-// grey skeleton rows that were still shimmering minutes later — no values, no
+// gray skeleton rows that were still shimmering minutes later — no values, no
 // message, no error.
 //
 // The cause is exact. BrainParamsNotifier

@@ -95,7 +95,7 @@ void main() {
       expect(score, isNotNull);
       expect(score!.score, closeTo(55.0, 1.0));
       // With moderate cloud (50%, score 70) the composite drifts higher
-      // — confirms our renormalising sum.
+      // — confirms our renormalizing sum.
       final withCloud = svc.compose(
         const AdaptiveSwapInputs(
           transparencyFraction: 0.55,
@@ -159,7 +159,7 @@ void main() {
     test('default sums to 1.0', () {
       const w = ConditionsScoreWeights();
       expect(w.sum, closeTo(1.0, 1e-9));
-      expect(w.isNormalised, isTrue);
+      expect(w.isNormalized, isTrue);
     });
 
     test('JSON round-trip preserves all weights', () {

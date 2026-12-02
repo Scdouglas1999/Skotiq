@@ -83,7 +83,7 @@ Future<ProviderContainer> _pumpHelpScreen(
 /// same way on one page.
 const Set<String> _runVerbs = {'Start', 'Resume', 'Restart'};
 
-/// Title Case = two or more capitalised words. Words that are capitalised
+/// Title Case = two or more capitalized words. Words that are capitalized
 /// because they are proper nouns of the product are exempt.
 const Set<String> _properNouns = {
   'Skotiq',
@@ -97,15 +97,15 @@ bool _isTitleCase(String title) {
   final words =
       title.split(RegExp(r'[\s/]+')).where((w) => w.isNotEmpty).toList();
   if (words.length < 2) return false;
-  var capitalised = 0;
+  var capitalized = 0;
   for (var i = 1; i < words.length; i++) {
     final w = words[i];
     if (_properNouns.contains(w)) continue;
     if (w[0] == w[0].toUpperCase() && w[0] != w[0].toLowerCase()) {
-      capitalised++;
+      capitalized++;
     }
   }
-  return capitalised > 0;
+  return capitalized > 0;
 }
 
 void main() {

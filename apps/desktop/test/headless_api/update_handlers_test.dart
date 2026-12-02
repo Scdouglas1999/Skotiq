@@ -47,7 +47,7 @@ class _FakeUpdateController implements UpdateController {
   int abortCalls = 0;
   int discardCalls = 0;
 
-  // Configurable behaviour for individual tests.
+  // Configurable behavior for individual tests.
   UpdateCheckOutcome checkOutcome = const UpdateCheckOutcome(available: false);
   Object? checkError;
   Object? downloadError;
@@ -98,7 +98,7 @@ class _FakeUpdateController implements UpdateController {
       _status.state == UpdateLifecycleState.checking ||
       _status.state == UpdateLifecycleState.downloading ||
       _status.state == UpdateLifecycleState.verifying ||
-      _status.state == UpdateLifecycleState.cancelling ||
+      _status.state == UpdateLifecycleState.canceling ||
       _status.state == UpdateLifecycleState.installing;
 
   @override
@@ -540,7 +540,7 @@ void main() {
       expect(controller.abortCalls, 1);
 
       // Clean up the hanging job so the test process exits cleanly.
-      waitForever.complete({'cancelled': true});
+      waitForever.complete({'canceled': true});
     });
 
     test('POST /api/system/update/download dispatches a job', () async {

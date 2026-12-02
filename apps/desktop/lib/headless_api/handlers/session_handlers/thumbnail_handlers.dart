@@ -309,8 +309,8 @@ extension SessionThumbnailHandlers on SessionHandlers {
         DateTime lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
 
         for (final row in rows) {
-          if (cancellation.isCancelled) {
-            throw const JobCancelledException('backfill canceled');
+          if (cancellation.isCanceled) {
+            throw const JobCanceledException('backfill canceled');
           }
           processed++;
 
@@ -477,9 +477,9 @@ extension SessionThumbnailHandlers on SessionHandlers {
     // exactly, weak etags like `W/"..."` are deliberately not generated
     // here so we don't have to handle weak matching).
     final ifRangeMatches = ifRange == null || ifRange == etag;
-    final shouldHonourRange = rangeHeader != null && ifRangeMatches;
+    final shouldHonorRange = rangeHeader != null && ifRangeMatches;
 
-    if (!shouldHonourRange) {
+    if (!shouldHonorRange) {
       // 200 full body. We always advertise accept-ranges so clients
       // know to use Range on the next attempt.
       return attachmentResponse(

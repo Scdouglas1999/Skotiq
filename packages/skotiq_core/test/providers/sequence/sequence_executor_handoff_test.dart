@@ -169,7 +169,7 @@ void main() {
       // Single target entry keyed by the Dart TargetHeaderNode.id (the
       // BudgetRegistry's lookup key).
       expect(payload.keys, [header.id]);
-      // Lower-cased filter key matches detectCarryOver's normalisation.
+      // Lower-cased filter key matches detectCarryOver's normalization.
       expect(payload[header.id], {'l': 1500.0});
     });
 

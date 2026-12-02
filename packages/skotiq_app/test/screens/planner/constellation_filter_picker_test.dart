@@ -1,5 +1,5 @@
 // The constellation filter must be usable by someone who does not have the
-// IAU abbreviation table memorised.
+// IAU abbreviation table memorized.
 //
 // It is a searchable dialog showing the full name with the abbreviation in tow,
 // so both spellings match. A bare DropdownButton lists up to 88 abbreviation-

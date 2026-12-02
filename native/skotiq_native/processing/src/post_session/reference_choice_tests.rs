@@ -177,7 +177,7 @@ fn an_explicit_unregistrable_reference_fails_loudly_instead_of_per_frame() {
 }
 
 #[test]
-fn an_explicit_usable_reference_is_still_honoured() {
+fn an_explicit_usable_reference_is_still_honored() {
     let loaded = vec![
         light("/lights/a.fits", ordinary_star_field(999)),
         light("/lights/b.fits", ordinary_star_field(4242)),

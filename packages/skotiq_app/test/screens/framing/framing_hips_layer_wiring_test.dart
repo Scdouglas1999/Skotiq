@@ -74,7 +74,7 @@ class _SeededFramingNotifier extends FramingNotifier {
 /// seeded snapshot the moment the badge's credit would appear — silently wiping
 /// the very `hasAnyImagery` state under test. Because this notifier exists to
 /// PIN a fixed snapshot for the wiring/composition test (the loader's real
-/// streaming behaviour is covered by the C6 async/LOD suites), it overrides the
+/// streaming behavior is covered by the C6 async/LOD suites), it overrides the
 /// loader-driving entry points to no-ops so the seed is authoritative for the
 /// widget's lifetime.
 class _SeededResidentNotifier extends HipsResidentTilesNotifier {
@@ -269,7 +269,7 @@ void main() {
   testWidgets(
       'active + imagery resident + published credit: attribution credit is '
       'rendered', (tester) async {
-    // `_solidImage` rasterises via Picture.toImage, whose engine callback only
+    // `_solidImage` rasterizes via Picture.toImage, whose engine callback only
     // fires on the real event loop — so build it inside runAsync, never directly
     // in the testWidgets FakeAsync zone (where the future would hang forever).
     final allsky = (await tester.runAsync(

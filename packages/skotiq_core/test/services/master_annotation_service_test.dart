@@ -41,7 +41,7 @@ Star _star(String id, String name, double raDeg, double decDeg) => Star(
 }
 
 void main() {
-  // WCS centred at RA=10°, Dec=20°, 2"/px, 200×200, no rotation.
+  // WCS centered at RA=10°, Dec=20°, 2"/px, 200×200, no rotation.
   SolvedWcs buildWcs() => const SolvedWcs(
     raHours: 10.0 / 15.0,
     decDegrees: 20.0,
@@ -62,7 +62,7 @@ void main() {
     () async {
       final wcs = buildWcs();
       // Place a galaxy at the projection of pixel (150, 100): +50px in X from the
-      // crpix centre at 2"/px. The marker must land back on (150, 100).
+      // crpix center at 2"/px. The marker must land back on (150, 100).
       final (gRa, gDec) = _skyOf(wcs, 150, 100);
 
       final svc = MasterAnnotationService(
@@ -106,7 +106,7 @@ void main() {
   test('clips out-of-frame objects', () async {
     final wcs = buildWcs();
 
-    // One in-frame star (centre) + one far off-frame DSO (well outside bounds).
+    // One in-frame star (center) + one far off-frame DSO (well outside bounds).
     final (inRa, inDec) = _skyOf(wcs, 100, 100);
     final (outRa, outDec) = _skyOf(wcs, 5000, 5000);
 
@@ -139,7 +139,7 @@ void main() {
 
   test('maps OpenNGC type codes to annotation kinds', () async {
     final wcs = buildWcs();
-    final (centreRa, centreDec) = _skyOf(wcs, 100, 100);
+    final (centerRa, centerDec) = _skyOf(wcs, 100, 100);
 
     Future<AnnotationKind> kindFor(String code) async {
       final svc = MasterAnnotationService(
@@ -150,7 +150,7 @@ void main() {
               required double radiusDegrees,
               double? maxMagnitude,
             }) async => [
-              _dso(name: code, type: code, raDeg: centreRa, decDeg: centreDec),
+              _dso(name: code, type: code, raDeg: centerRa, decDeg: centerDec),
             ],
         starSearch: (_, __, {maxMagnitude}) async => const [],
       );

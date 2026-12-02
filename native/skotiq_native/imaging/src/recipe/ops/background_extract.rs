@@ -51,7 +51,7 @@ use rayon::prelude::*;
 use serde_json::{json, Value};
 
 use crate::background_extraction::{
-    eval_poly, iterative_residual_fit, normalise_xy, poly_terms, solve_poly_fit, Sample,
+    eval_poly, iterative_residual_fit, normalize_xy, poly_terms, solve_poly_fit, Sample,
 };
 use crate::detection_plane::{collapse_channels, ChannelCollapse, DetectionPlane, Quantize};
 use crate::recipe::{
@@ -354,7 +354,7 @@ impl BackgroundExtractV1 {
                 }
                 let source_row = &source[y * row_len..y * row_len + row_len];
                 for x in 0..width {
-                    let (nx, ny) = normalise_xy(x as f64, y as f64, width as u32, height as u32);
+                    let (nx, ny) = normalize_xy(x as f64, y as f64, width as u32, height as u32);
                     for channel in 0..channels {
                         let correction =
                             eval_poly(&coefficients[channel], &terms, nx, ny) - pedestals[channel];
@@ -573,7 +573,7 @@ fn residual_sigma(
     let mut residuals: Vec<f64> = samples
         .iter()
         .map(|sample| {
-            let (nx, ny) = normalise_xy(sample.x, sample.y, width as u32, height as u32);
+            let (nx, ny) = normalize_xy(sample.x, sample.y, width as u32, height as u32);
             sample.value - eval_poly(coeffs, terms, nx, ny)
         })
         .filter(|r| r.is_finite())
@@ -683,12 +683,12 @@ fn clipped_box_median(
     half: usize,
 ) -> Option<f64> {
     let half = half as isize;
-    let centre_x = cx.round() as isize;
-    let centre_y = cy.round() as isize;
-    let x0 = (centre_x - half).max(0) as usize;
-    let x1 = ((centre_x + half).max(0) as usize).min(width - 1);
-    let y0 = (centre_y - half).max(0) as usize;
-    let y1 = ((centre_y + half).max(0) as usize).min(height - 1);
+    let center_x = cx.round() as isize;
+    let center_y = cy.round() as isize;
+    let x0 = (center_x - half).max(0) as usize;
+    let x1 = ((center_x + half).max(0) as usize).min(width - 1);
+    let y0 = (center_y - half).max(0) as usize;
+    let y1 = ((center_y + half).max(0) as usize).min(height - 1);
     if x1 < x0 || y1 < y0 {
         return None;
     }
@@ -700,15 +700,15 @@ fn clipped_box_median(
             window.push(plane[base + x]);
         }
     }
-    let (centre, sigma) = median_and_sigma(&mut window);
+    let (center, sigma) = median_and_sigma(&mut window);
     if sigma <= 0.0 {
-        return Some(centre);
+        return Some(center);
     }
-    let low = centre - BOX_CLIP_SIGMA * sigma;
-    let high = centre + BOX_CLIP_SIGMA * sigma;
+    let low = center - BOX_CLIP_SIGMA * sigma;
+    let high = center + BOX_CLIP_SIGMA * sigma;
     window.retain(|value| *value >= low && *value <= high);
     if window.is_empty() {
-        return Some(centre);
+        return Some(center);
     }
     Some(median_in_place(&mut window))
 }
@@ -749,7 +749,7 @@ fn retain_low_residual_samples(
         return;
     }
     let residual_of = |sample: &Sample| {
-        let (nx, ny) = normalise_xy(sample.x, sample.y, width as u32, height as u32);
+        let (nx, ny) = normalize_xy(sample.x, sample.y, width as u32, height as u32);
         sample.value - eval_poly(coeffs, terms, nx, ny)
     };
     let mut residuals: Vec<f64> = samples.iter().map(residual_of).collect();
@@ -779,7 +779,7 @@ pub(crate) fn surface_median(
         let y = (row as f64 / last) * (height as f64 - 1.0);
         for column in 0..PEDESTAL_LATTICE {
             let x = (column as f64 / last) * (width as f64 - 1.0);
-            let (nx, ny) = normalise_xy(x, y, width as u32, height as u32);
+            let (nx, ny) = normalize_xy(x, y, width as u32, height as u32);
             levels.push(eval_poly(coeffs, terms, nx, ny));
         }
     }

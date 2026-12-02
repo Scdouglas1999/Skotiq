@@ -48,7 +48,7 @@ async fn detach_sim_camera(device_id: &str) {
 /// Needs no astap binary and no star database: it synthesizes its own area
 /// file and drives the real parser, index, projection and renderer.
 #[tokio::test]
-async fn the_manual_capture_path_renders_the_catalogue_sky() {
+async fn the_manual_capture_path_renders_the_catalog_sky() {
     use crate::simulator::mount::get_sim_mount;
 
     let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
@@ -138,7 +138,7 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
     );
     assert!(
         found.stars.len() > 60,
-        "the manual-capture frame carried {} stars; the catalogue grid holds {}, so the \
+        "the manual-capture frame carried {} stars; the catalog grid holds {}, so the \
              sky view never reached this path",
         found.stars.len(),
         stars.len()
@@ -147,16 +147,16 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
     // Placed by the projection, not merely present: the grid's center star
     // sits at the tangent point, which lands on the sensor's center pixel at
     // any plate scale. A randomly scattered field fails this.
-    let centre_x = f64::from(raw.width) / 2.0;
-    let centre_y = f64::from(raw.height) / 2.0;
+    let center_x = f64::from(raw.width) / 2.0;
+    let center_y = f64::from(raw.height) / 2.0;
     let nearest = found
         .stars
         .iter()
-        .map(|star| (star.x - centre_x).hypot(star.y - centre_y))
+        .map(|star| (star.x - center_x).hypot(star.y - center_y))
         .fold(f64::MAX, f64::min);
     assert!(
         nearest < 12.0,
-        "nearest star to the frame centre is {nearest:.1} px away; the Imaging screen is \
+        "nearest star to the frame center is {nearest:.1} px away; the Imaging screen is \
              not rendering the field the mount is pointing at"
     );
 }
@@ -262,7 +262,7 @@ async fn simulated_frame_matches_the_advertised_sensor() {
 /// ExposureComplete{success:true} and stored the frame. A 30 s light
 /// aborted at 24 s still "completed" 7 s later.
 #[tokio::test]
-async fn cancelling_a_simulated_exposure_stops_it_and_stores_nothing() {
+async fn canceling_a_simulated_exposure_stops_it_and_stores_nothing() {
     let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
     let device_id = "sim_cancel_probe".to_string();
     attach_sim_camera(&device_id).await;
@@ -298,7 +298,7 @@ async fn cancelling_a_simulated_exposure_stops_it_and_stores_nothing() {
 
     assert!(
         result.is_err(),
-        "a cancelled exposure must not report success"
+        "a canceled exposure must not report success"
     );
     assert!(
         elapsed < std::time::Duration::from_secs(5),
@@ -314,15 +314,15 @@ async fn cancelling_a_simulated_exposure_stops_it_and_stores_nothing() {
         if let crate::event::bus::EventPayload::Imaging(
             imaging @ (ImagingEvent::ExposureComplete { .. }
             | ImagingEvent::ExposureFailed { .. }
-            | ImagingEvent::ExposureCancelled),
+            | ImagingEvent::ExposureCanceled),
         ) = event.payload
         {
             ends.push(imaging);
         }
     }
     assert!(
-        matches!(ends.as_slice(), [ImagingEvent::ExposureCancelled]),
-        "an abort is told as a cancelled exposure, once: {ends:?}"
+        matches!(ends.as_slice(), [ImagingEvent::ExposureCanceled]),
+        "an abort is told as a canceled exposure, once: {ends:?}"
     );
 }
 
@@ -330,7 +330,7 @@ async fn cancelling_a_simulated_exposure_stops_it_and_stores_nothing() {
 /// IMAGING SCREEN solves against the real ASTAP binary at the pointing the
 /// mount reports.
 ///
-/// `the_manual_capture_path_renders_the_catalogue_sky` above proves the
+/// `the_manual_capture_path_renders_the_catalog_sky` above proves the
 /// geometry with a synthetic catalog and no external binary, so it can run
 /// on CI. It does not prove the frame is SOLVABLE, and "solvable" is the
 /// whole point of the defect: Slew & Center, framing, mosaic tiles,
@@ -457,10 +457,10 @@ async fn a_manual_capture_frame_solves_at_the_mounts_pointing() {
     let error_arcsec = ((solved_ra - ra_hours * 15.0) * dec_deg.to_radians().cos())
         .hypot(solved_dec - dec_deg)
         * 3600.0;
-    println!("manual-capture frame solved, centre error {error_arcsec:.1}\"");
+    println!("manual-capture frame solved, center error {error_arcsec:.1}\"");
     assert!(
         error_arcsec < scale,
-        "solved centre {error_arcsec:.1}\" from the mount's pointing, over one \
+        "solved center {error_arcsec:.1}\" from the mount's pointing, over one \
              {scale:.2}\" pixel"
     );
 }

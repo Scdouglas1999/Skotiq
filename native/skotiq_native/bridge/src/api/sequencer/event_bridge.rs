@@ -233,7 +233,7 @@ pub(crate) fn translate_executor_event(
                         pause_detail: pause_detail.flatten(),
                     }
                 }
-                ExecutorState::Cancelled => {
+                ExecutorState::Canceled => {
                     *pause_outstanding = false;
                     SequencerEvent::Stopped {
                         sequence_run_id: skotiq_sequencer::executor_handle()
@@ -306,8 +306,8 @@ pub(crate) fn translate_executor_event(
             }),
         )),
         (ExecutorEvent::NodeCompleted { id, status }, EventSource::Run) => {
-            // `Cancelled` is its own wire value, not a failure. Both
-            // Dart consumers already fold "cancelled" onto
+            // `Canceled` is its own wire value, not a failure. Both
+            // Dart consumers already fold "canceled" onto
             // `NodeStatus.skipped`; reporting it as "failed" painted
             // a stopped run's nodes red and is the kind of untrue
             // statement this codebase treats as a defect.
@@ -315,7 +315,7 @@ pub(crate) fn translate_executor_event(
                 NodeStatus::Success => "success",
                 NodeStatus::Failure => "failed",
                 NodeStatus::Skipped => "skipped",
-                NodeStatus::Cancelled => "cancelled",
+                NodeStatus::Canceled => "canceled",
                 _ => "failed",
             };
             let severity = match status {
@@ -465,9 +465,9 @@ pub(crate) fn translate_executor_event(
             message.clone(),
             None,
         )),
-        (ExecutorEvent::Cancelled, EventSource::Run) => Some(run_error_event(
-            SequencerErrorKind::Cancelled,
-            "Sequence cancelled".to_string(),
+        (ExecutorEvent::Canceled, EventSource::Run) => Some(run_error_event(
+            SequencerErrorKind::Canceled,
+            "Sequence canceled".to_string(),
             None,
         )),
         (ExecutorEvent::Warning { message }, EventSource::Run) => Some(run_error_event(
@@ -755,7 +755,7 @@ pub(crate) fn translate_executor_event(
             | ExecutorEvent::TargetStarted { .. }
             | ExecutorEvent::TargetCompleted { .. }
             | ExecutorEvent::NodeProgress { .. }
-            | ExecutorEvent::Cancelled
+            | ExecutorEvent::Canceled
             | ExecutorEvent::RunEnding { .. }
             | ExecutorEvent::MeridianFlipProgress { .. }
             | ExecutorEvent::MeridianFlipOutcome { .. }
@@ -1153,7 +1153,7 @@ mod terminal_announcement_tests {
         let published = published_for(vec![
             ExecutorEvent::StateChanged(ExecutorState::Paused),
             ExecutorEvent::StateChanged(ExecutorState::Running),
-            ExecutorEvent::StateChanged(ExecutorState::Cancelled),
+            ExecutorEvent::StateChanged(ExecutorState::Canceled),
         ])
         .await;
         assert!(

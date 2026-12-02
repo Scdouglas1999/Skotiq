@@ -122,8 +122,8 @@ const SIM_SKY_RADIUS_MARGIN: f64 = 1.15;
 /// says it is looking at, projected onto the sensor.
 #[derive(Debug, Clone)]
 pub struct SimSkyView {
-    pub centre_ra_deg: f64,
-    pub centre_dec_deg: f64,
+    pub center_ra_deg: f64,
+    pub center_dec_deg: f64,
     /// Rotator angle, degrees, applied about the sensor center.
     pub rotation_deg: f64,
     /// Unbinned plate scale. Binning is applied later, by [`read_out`], because
@@ -426,9 +426,9 @@ fn collect_electrons(
 
     let sensor_w = request.width as f64;
     let sensor_h = request.height as f64;
-    let centre_x = sensor_w / 2.0;
-    let centre_y = sensor_h / 2.0;
-    let max_radius_sq = centre_x * centre_x + centre_y * centre_y;
+    let center_x = sensor_w / 2.0;
+    let center_y = sensor_h / 2.0;
+    let max_radius_sq = center_x * center_x + center_y * center_y;
 
     for y in 0..height {
         let sensor_row_y = (region_y as usize + y) as f64;
@@ -436,8 +436,8 @@ fn collect_electrons(
             let sensor_col_x = (region_x as usize + x) as f64;
             let mut e = dark_e + sky_e;
             if is_flat {
-                let dx = sensor_col_x - centre_x;
-                let dy = sensor_row_y - centre_y;
+                let dx = sensor_col_x - center_x;
+                let dy = sensor_row_y - center_y;
                 let vignette = 1.0 - SIM_VIGNETTE_DEPTH * (dx * dx + dy * dy) / max_radius_sq;
                 e += flat_e_per_sec * effective_exposure * vignette;
             }
@@ -577,9 +577,9 @@ pub fn project_star(
     if !scale_rad.is_finite() || scale_rad <= 0.0 {
         return None;
     }
-    let (sin_dec0, cos_dec0) = sky.centre_dec_deg.to_radians().sin_cos();
+    let (sin_dec0, cos_dec0) = sky.center_dec_deg.to_radians().sin_cos();
     let (sin_dec, cos_dec) = star.dec_deg.to_radians().sin_cos();
-    let (sin_dra, cos_dra) = (star.ra_deg - sky.centre_ra_deg).to_radians().sin_cos();
+    let (sin_dra, cos_dra) = (star.ra_deg - sky.center_ra_deg).to_radians().sin_cos();
 
     let cos_c = sin_dec0 * sin_dec + cos_dec0 * cos_dec * cos_dra;
     if cos_c <= TAN_HORIZON {

@@ -9,7 +9,7 @@
 //     Breaking this is invisible locally and costs a user their bandwidth
 //     (and a pile of failing requests) in the field.
 //   * Attribution. CDS and the survey publishers require the `obs_copyright`
-//     credit while their imagery is displayed. Dropping it is a licence
+//     credit while their imagery is displayed. Dropping it is a license
 //     violation that no rendering test would catch.
 
 import 'package:flutter/material.dart';

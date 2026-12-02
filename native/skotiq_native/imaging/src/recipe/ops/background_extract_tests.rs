@@ -237,7 +237,7 @@ fn a_raised_cancel_flag_aborts_the_operation() {
     ctx.request_cancel();
     assert!(matches!(
         BackgroundExtractV1.apply(&base, &json!({}), &ctx),
-        Err(OpError::Cancelled)
+        Err(OpError::Canceled)
     ));
 }
 

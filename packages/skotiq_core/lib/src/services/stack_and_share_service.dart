@@ -17,7 +17,7 @@ import 'calibration/calibration_selection.dart';
 import 'calibration_service.dart' show CalibrationSettings;
 import 'dark_library_service.dart';
 import 'darkroom_autopilot/darkroom_seam.dart'
-    show DarkroomCancelledOutcome, nativeErrorPayload;
+    show DarkroomCanceledOutcome, nativeErrorPayload;
 import 'darkroom_build_service.dart';
 import 'frame_header.dart';
 import 'stack_light_selector.dart';
@@ -41,7 +41,7 @@ part 'stack_and_share_service/stack_run_helpers.dart';
 /// group of the build. A color sensor's lights are demosaiced by the
 /// pattern their own header names.
 ///
-/// The build is cancelable: once [run]'s `cancelled` turns true the native
+/// The build is cancelable: once [run]'s `canceled` turns true the native
 /// build is asked to stop and the run ends with
 /// [StackAndShareCanceledException], saving nothing. Its registered subs are
 /// spooled in a working folder that is removed when the run ends.
@@ -135,18 +135,18 @@ class StackAndShareService {
     );
   }
 
-  static bool _neverCancelled() => false;
+  static bool _neverCanceled() => false;
 
   /// Run Stack & Share for [sessionId] under [config].
   ///
   /// [onProgress] is called at every phase and as the build works through
-  /// the subs. When [cancelled] turns true the build is stopped and the run
+  /// the subs. When [canceled] turns true the build is stopped and the run
   /// ends with [StackAndShareCanceledException], saving nothing.
   Future<StackAndShareResult> run({
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress)? onProgress,
-    bool Function() cancelled = _neverCancelled,
+    bool Function() canceled = _neverCanceled,
   }) async {
     _ensureSameHost();
     if (_processRunOwner != null) {
@@ -243,7 +243,7 @@ class StackAndShareService {
       );
       _ensureSameHost();
 
-      if (cancelled()) throw const StackAndShareCanceledException();
+      if (canceled()) throw const StackAndShareCanceledException();
       progress = progress.copyWith(
         phase: StackAndSharePhase.stacking,
         framesProcessed: 0,
@@ -264,7 +264,7 @@ class StackAndShareService {
       final runId = 'stack-and-share-${DateTime.now().microsecondsSinceEpoch}';
       var cancelSent = false;
       cancelWatch = Timer.periodic(_cancelPoll, (_) {
-        if (cancelSent || !cancelled()) return;
+        if (cancelSent || !canceled()) return;
         cancelSent = true;
         unawaited(
           _cancelBuild(runId).catchError((Object error) {
@@ -300,7 +300,7 @@ class StackAndShareService {
           ),
         );
       } catch (e) {
-        if (DarkroomCancelledOutcome.tryDecode(e) != null) {
+        if (DarkroomCanceledOutcome.tryDecode(e) != null) {
           throw const StackAndShareCanceledException();
         }
         if (_host.isStale) rethrow;
@@ -311,7 +311,7 @@ class StackAndShareService {
         framesDone = null;
       }
       _ensureSameHost();
-      if (cancelled()) throw const StackAndShareCanceledException();
+      if (canceled()) throw const StackAndShareCanceledException();
 
       final built = _BuiltMaster.of(reply, selection);
       if (selection.selected.length > 1 && built.framesStacked <= 1) {

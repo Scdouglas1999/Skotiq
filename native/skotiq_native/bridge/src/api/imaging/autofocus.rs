@@ -293,7 +293,7 @@ pub async fn api_run_autofocus(
         NodeStatus::Failure => Err(SkotiqError::operation_failed(
             result.message.unwrap_or("Autofocus failed".to_string()),
         )),
-        NodeStatus::Cancelled => Err(SkotiqError::cancelled()),
+        NodeStatus::Canceled => Err(SkotiqError::canceled()),
         _ => Err(SkotiqError::operation_failed("Unknown error".to_string())),
     }
 }

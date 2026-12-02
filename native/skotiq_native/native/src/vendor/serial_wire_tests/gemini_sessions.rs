@@ -128,7 +128,7 @@ async fn light_session(fake: &FakeMount, panel: &GeminiFlatPanel) {
 
 /// The Standard panel answers an open or close only once the cover is
 /// there. A transcript note waits for the fake, which waits out the cover,
-/// so the travel itself is in [`a_travelling_standard_panel_reads_as_moving`].
+/// so the travel itself is in [`a_traveling_standard_panel_reads_as_moving`].
 #[tokio::test]
 async fn gemini_panel_session() {
     let state = Arc::new(Mutex::new(PanelState::new(FakeModel::Rev2)));
@@ -151,7 +151,7 @@ async fn gemini_panel_session() {
 /// reads as moving, the heartbeat holds, and a light command is refused
 /// rather than sent into the silence.
 #[tokio::test]
-async fn a_travelling_standard_panel_reads_as_moving() {
+async fn a_traveling_standard_panel_reads_as_moving() {
     let state = Arc::new(Mutex::new(PanelState::new(FakeModel::Rev2)));
     state.lock().unwrap().travel = Duration::from_millis(1500);
     let fake = FakeMount::spawn(b'#', gemini_fakes::flat_panel(state));

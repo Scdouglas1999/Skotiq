@@ -3,7 +3,7 @@
 //
 // The distinction is not cosmetic. Grouping by UTC day is wrong twice over:
 //
-//   * West of Greenwich every night is labelled a day late — 21:00 EDT is
+//   * West of Greenwich every night is labeled a day late — 21:00 EDT is
 //     01:00 UTC the following day, so a session whose header reads
 //     "2026-07-25 21:00" was charted as "Jul 26".
 //   * East of Greenwich (all of Europe and Asia) the 00:00 UTC boundary falls

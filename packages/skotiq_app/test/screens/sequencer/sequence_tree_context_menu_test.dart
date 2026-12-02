@@ -474,7 +474,7 @@ void main() {
 
   // The Insert Above / Insert Below picker is a THIRD node-palette search
   // box. The two main palettes were moved onto the shared relevance ranker;
-  // this one still filtered on `name || description` in catalogue order, so
+  // this one still filtered on `name || description` in catalog order, so
   // typing an exact node name here still offered a description match first.
   testWidgets(
       'Insert picker ranks an exact name match above a description '
@@ -602,7 +602,7 @@ void main() {
     expect(find.byType(NodePaletteEmptyState), findsOneWidget);
     expect(find.text('No nodes match "zzzqqq"'), findsOneWidget);
 
-    // The clear button has to actually restore the catalogue, or the
+    // The clear button has to actually restore the catalog, or the
     // operator is stranded in a sheet with no visible way back.
     await tester.tap(find.text('Clear search'));
     await tester.pumpAndSettle();

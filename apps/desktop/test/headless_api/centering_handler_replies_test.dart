@@ -106,7 +106,7 @@ final Map<String, (Map<String, Object?>, Object)> _rows = {
 };
 
 /// Framing only: the client cancels the job while the centering runs.
-const _cancelRow = 'cancelled';
+const _cancelRow = 'canceled';
 
 Future<Map<String, Object?>> _run(
   String route,

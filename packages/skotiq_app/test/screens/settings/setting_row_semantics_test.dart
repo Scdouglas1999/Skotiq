@@ -36,7 +36,7 @@ void main() {
       tester.getSemantics(find.byType(SettingRow)),
       isSemantics(
         // Title AND subtitle: the merge carries the setting's explanation into
-        // the announcement too, which is the behaviour worth keeping.
+        // the announcement too, which is the behavior worth keeping.
         label: 'Start minimized\nLaunch app minimized to system tray',
         hasToggledState: true,
         isToggled: true,

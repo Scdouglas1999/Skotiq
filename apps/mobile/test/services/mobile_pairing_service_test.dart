@@ -188,7 +188,7 @@ void main() {
       // the verify endpoint is never reached. If the scheme were silently
       // dropped to http, the call would succeed over the fake and serve
       // /api/pairing/verify. The negative therefore proves the scheme was
-      // honoured. (Construction-level scheme validation itself is covered by
+      // honored. (Construction-level scheme validation itself is covered by
       // RemotePairingClient's own tests.)
       server = _FakePairingServer(fingerprint: null);
       await server.start();

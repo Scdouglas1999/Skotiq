@@ -151,7 +151,7 @@ void main() {
     //
     // WeatherAlertService represents "no cloud front detected" as an infinite
     // distance, which is correct for its threshold comparisons but has no JSON
-    // encoding. Serialising it raw makes jsonEncode throw, so the two endpoints
+    // encoding. Serializing it raw makes jsonEncode throw, so the two endpoints
     // that answer "is it safe to image?" return an opaque internal error on
     // precisely the nights when the answer is "yes, perfectly clear".
     test(

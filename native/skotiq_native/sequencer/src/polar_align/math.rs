@@ -106,7 +106,7 @@ fn fit_axis_vector(points: &[(f64, f64)], moves: [f64; 3], is_north: bool) -> Op
         unit_vector(points[1].0, points[1].1),
         unit_vector(points[2].0, points[2].1),
     ];
-    let axis = normalise(cross(sub(p[1], p[0]), sub(p[2], p[0])))?;
+    let axis = normalize(cross(sub(p[1], p[0]), sub(p[2], p[0])))?;
     let axis = if (axis[2] > 0.0) == is_north {
         axis
     } else {
@@ -135,10 +135,10 @@ fn refine_axis_for_dec_moves(
         } else {
             [1.0, 0.0, 0.0]
         };
-        let e1 = normalise(cross(axis, seed))?;
+        let e1 = normalize(cross(axis, seed))?;
         let e2 = cross(axis, e1);
         let at = |a: f64, b: f64| {
-            normalise([
+            normalize([
                 axis[0] + a * e1[0] + b * e2[0],
                 axis[1] + a * e1[1] + b * e2[1],
                 axis[2] + a * e1[2] + b * e2[2],
@@ -335,7 +335,7 @@ fn arc_about_axis(axis: [f64; 3], from: [f64; 3], to: [f64; 3]) -> f64 {
         ]
     };
     let (a, b) = (project(from), project(to));
-    let (Some(a), Some(b)) = (normalise(a), normalise(b)) else {
+    let (Some(a), Some(b)) = (normalize(a), normalize(b)) else {
         return 0.0;
     };
     dot(a, b).clamp(-1.0, 1.0).acos()
@@ -345,7 +345,7 @@ fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
-fn normalise(v: [f64; 3]) -> Option<[f64; 3]> {
+fn normalize(v: [f64; 3]) -> Option<[f64; 3]> {
     let mag = dot(v, v).sqrt();
     (mag > 1e-9).then(|| [v[0] / mag, v[1] / mag, v[2] / mag])
 }
@@ -499,7 +499,7 @@ mod tests {
         } else {
             [1.0, 0.0, 0.0]
         };
-        let u = normalise(cross(a, seed)).expect("axis is not parallel to the seed");
+        let u = normalize(cross(a, seed)).expect("axis is not parallel to the seed");
         let v = cross(a, u);
         (0..count)
             .map(|i| {
@@ -619,7 +619,7 @@ mod tests {
                 .map(|(&(ra, dec), d)| {
                     let p = unit_vector(ra, dec);
                     let r = dot(a, p).acos();
-                    let t = normalise(sub(p, a.map(|c| c * r.cos()))).unwrap();
+                    let t = normalize(sub(p, a.map(|c| c * r.cos()))).unwrap();
                     let r = r - d.to_radians();
                     let q = [0, 1, 2].map(|k| a[k] * r.cos() + t[k] * r.sin());
                     ra_dec_of(q)

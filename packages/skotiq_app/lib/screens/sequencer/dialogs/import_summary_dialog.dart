@@ -28,7 +28,7 @@ class ImportSummaryDecision {
     required this.sequenceName,
   });
 
-  bool get cancelled => destination == null;
+  bool get canceled => destination == null;
 }
 
 /// Post-parse summary dialog. Shows what was found in the source file, what

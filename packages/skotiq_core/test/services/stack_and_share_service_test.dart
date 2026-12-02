@@ -549,7 +549,7 @@ void main() {
         build: build,
       );
       final cancels = <String>[];
-      var cancelled = false;
+      var canceled = false;
 
       final run =
           stackAndShareServiceFor(
@@ -559,8 +559,8 @@ void main() {
             cancelBuild: (runId) async {
               cancels.add(runId);
               build.error = bridge.SkotiqError(
-                kind: bridge.ErrorKind.cancelled,
-                message: '{"kind":"cancelled","runId":"$runId"}',
+                kind: bridge.ErrorKind.canceled,
+                message: '{"kind":"canceled","runId":"$runId"}',
                 retryable: false,
               );
               build.gate!.complete();
@@ -569,10 +569,10 @@ void main() {
           ).run(
             sessionId: sessionId,
             config: _noCalibration,
-            cancelled: () => cancelled,
+            canceled: () => canceled,
           );
       await build.started.future;
-      cancelled = true;
+      canceled = true;
 
       await expectLater(run, throwsA(isA<StackAndShareCanceledException>()));
       expect(cancels, [build.requests.single['runId']]);

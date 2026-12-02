@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/services/stacking_engine_seam.dart';
 
-/// Tests for the OSC/colour additions to [StackingEngineSeam] (component C9):
+/// Tests for the OSC/color additions to [StackingEngineSeam] (component C9):
 ///
 ///   * [LinearFrameData] surfaces the per-frame Bayer pattern so the
 ///     orchestrator can branch on CFA geometry.
@@ -10,13 +10,13 @@ import 'package:skotiq_core/src/services/stacking_engine_seam.dart';
 ///   * The OSC config fields (`sensorMode` / `bayerPattern` / `demosaicQuality`)
 ///     thread through the seam unchanged.
 ///
-/// The actual colour STF curve now lives in Rust
+/// The actual color STF curve now lives in Rust
 /// (`imaging_ops::auto_stretch_color_image`, exposed as
 /// `apiAutoStretchColorImage`) and is verified by that crate's own unit tests
 /// (`auto_stretch_color_tests`) — the per-channel-independence, identity-on-
-/// constant, and length-guard behaviours are pinned there against the single
+/// constant, and length-guard behaviors are pinned there against the single
 /// source of truth. The seam no longer reimplements the STF in Dart, so the
-/// behavioural curve assertions are intentionally not duplicated here; the only
+/// behavioral curve assertions are intentionally not duplicated here; the only
 /// seam-level dispatch logic that does not require the native library (the
 /// unsupported-channel-count guard) is covered below.
 void main() {

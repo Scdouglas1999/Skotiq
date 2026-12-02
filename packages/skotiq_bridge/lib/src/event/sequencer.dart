@@ -476,7 +476,7 @@ enum SequencerErrorKind {
 
   /// The run was canceled and `Stopped` follows. The message is a fixed
   /// notice; who stopped the run is on the stop decision rows.
-  cancelled,
+  canceled,
 }
 
 @freezed
@@ -546,7 +546,7 @@ sealed class SequencerEvent with _$SequencerEvent {
   const factory SequencerEvent.nodeCompleted({
     required String nodeId,
 
-    /// Completion status: "success", "failed", "cancelled", or "skipped"
+    /// Completion status: "success", "failed", "canceled", or "skipped"
     required String status,
   }) = SequencerEvent_NodeCompleted;
   const factory SequencerEvent.progress({
@@ -1092,7 +1092,7 @@ sealed class SequencerStop with _$SequencerStop {
 
   /// The run's cancellation. Every way a run is stopped writes this row, so
   /// it says only that the run ended, not who ended it.
-  const factory SequencerStop.cancelled() = SequencerStop_Cancelled;
+  const factory SequencerStop.canceled() = SequencerStop_Canceled;
 
   /// A person pressed Stop.
   const factory SequencerStop.operator_() = SequencerStop_Operator;

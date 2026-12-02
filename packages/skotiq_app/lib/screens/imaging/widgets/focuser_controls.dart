@@ -70,9 +70,9 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
 
   Future<void> _halt() async {
     final service = ref.read(deviceServiceProvider);
-    final cancellingAutofocus = service.isAutofocusRunning;
+    final cancelingAutofocus = service.isAutofocusRunning;
     try {
-      if (cancellingAutofocus) {
+      if (cancelingAutofocus) {
         await service.cancelAutofocus();
       } else {
         await service.haltFocuser();
@@ -80,7 +80,7 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
     } catch (e) {
       if (mounted && _isCurrentService(service)) {
         context.showErrorSnackBar(
-          cancellingAutofocus
+          cancelingAutofocus
               ? 'Failed to cancel autofocus: ${userFacingError(e)}'
               : 'Failed to halt focuser: ${userFacingError(e)}',
         );

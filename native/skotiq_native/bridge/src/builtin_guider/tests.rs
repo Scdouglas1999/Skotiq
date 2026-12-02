@@ -811,7 +811,7 @@ fn small_but_real_error_is_below_the_mount_pulse_floor() {
 }
 
 #[test]
-fn sustained_sub_minimum_error_accumulates_into_one_honourable_pulse() {
+fn sustained_sub_minimum_error_accumulates_into_one_honorable_pulse() {
     let calib = realistic_calib();
     let config = GuiderConfig::default();
     let offset = Vec2 { x: 0.3, y: 0.0 };
@@ -1416,7 +1416,7 @@ async fn active_loop_always_has_a_live_stop_flag() {
     }
 
     stop().await.expect("stop");
-    assert_eq!(live.load(Ordering::SeqCst), 0, "loop must be cancelled");
+    assert_eq!(live.load(Ordering::SeqCst), 0, "loop must be canceled");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

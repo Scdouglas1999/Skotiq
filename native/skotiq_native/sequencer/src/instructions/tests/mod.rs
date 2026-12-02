@@ -150,7 +150,7 @@ struct ScriptedDomeRotatorOps {
     /// When true, `guider_select_fresh_star` finds no star.
     no_guide_star: bool,
     /// When true, `guider_start` returns Ok but the guider never reports
-    /// guiding — PHD2's behaviour on the owner's 2026-09-14 run, and the
+    /// guiding — PHD2's behavior on the owner's 2026-09-14 run, and the
     /// failure the autofocus cleanup calls CRITICAL.
     guider_resume_never_guides: bool,
     /// Status polls after a `guider_start` that still report not guiding, as
@@ -512,7 +512,7 @@ impl ScriptedDomeRotatorOps {
         self
     }
 
-    /// The camera's pixels are `um` micrometres square.
+    /// The camera's pixels are `um` micrometers square.
     fn with_pixel_size_um(mut self, um: f64) -> Self {
         self.scripted_pixel_size_um = Some((um, um));
         self

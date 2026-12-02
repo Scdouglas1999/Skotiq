@@ -93,7 +93,7 @@ void main() {
   test('the file reader accepts the DB spelling of continue', () {
     // The DB format writes 'continue' where the file format writes
     // 'continueExecution'. A reader that falls back to `retry` on anything it
-    // does not recognise turns a node that crossed from the DB side into
+    // does not recognize turns a node that crossed from the DB side into
     // "retry the failed step" instead of "carry on".
     final node = SequenceFileService().nodeFromMap(const {
       'id': 'recovery',

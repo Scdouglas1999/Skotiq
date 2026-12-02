@@ -353,7 +353,7 @@ fn the_context_reports_cancellation_once_it_is_requested() {
     assert_eq!(ctx.check_cancel(), Ok(()));
     ctx.request_cancel();
     assert!(ctx.cancel_requested());
-    assert_eq!(ctx.check_cancel(), Err(OpError::Cancelled));
+    assert_eq!(ctx.check_cancel(), Err(OpError::Canceled));
 }
 
 #[test]
@@ -374,8 +374,8 @@ fn the_context_scale_halves_per_level() {
 #[test]
 fn the_context_identity_changes_with_level_catalog_and_wcs() {
     let base = OpContext::new();
-    let levelled = base.clone().at_level(1);
-    assert_ne!(base.identity(), levelled.identity());
+    let leveled = base.clone().at_level(1);
+    assert_ne!(base.identity(), leveled.identity());
 
     let with_catalog = base
         .clone()
@@ -414,7 +414,7 @@ fn the_context_identity_follows_what_a_catalog_holds_not_that_it_exists() {
     assert_ne!(
         first.identity(),
         corrected.identity(),
-        "a colour index the catalog revised reaches the colour fit, so it must reach the key"
+        "a color index the catalog revised reaches the color fit, so it must reach the key"
     );
 }
 

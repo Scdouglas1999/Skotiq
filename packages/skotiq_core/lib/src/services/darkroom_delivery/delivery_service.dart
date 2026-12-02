@@ -36,12 +36,12 @@ import 'delivery_transport_factory.dart';
 /// transport that is mid-upload owns its own timeout.
 typedef DeliveryCancellation = bool Function();
 
-/// Whether [isCancelled] says to stop.
+/// Whether [isCanceled] says to stop.
 ///
 /// A caller that passed none has not asked to stop; that reading is stated
 /// here once rather than as a fallback at each call site.
-bool _stopRequested(DeliveryCancellation? isCancelled) =>
-    isCancelled != null && isCancelled();
+bool _stopRequested(DeliveryCancellation? isCanceled) =>
+    isCanceled != null && isCanceled();
 
 /// What happened to one destination on one pass.
 class DeliveryDestinationReport {
@@ -102,7 +102,7 @@ class DeliveryDestinationReport {
   /// These are neither retrying nor failed: the journal is the ONLY state the
   /// sweep reads, so a file with no row is one nothing will ever pick up
   /// again. Counting it as `retrying` promises an attempt that cannot happen.
-  final int unjournalled;
+  final int unjournaled;
 
   /// Why this destination was handed no files at all, when it was handed none.
   /// Null whenever [attempted] is greater than zero.
@@ -123,7 +123,7 @@ class DeliveryDestinationReport {
     this.alreadyDelivered = 0,
     this.stoppedPending = 0,
     this.suspended = 0,
-    this.unjournalled = 0,
+    this.unjournaled = 0,
     this.nothingToSend,
   });
 
@@ -136,7 +136,7 @@ class DeliveryDestinationReport {
       stoppedPending +
       suspended +
       failed +
-      unjournalled;
+      unjournaled;
 
   /// The morning report's line for this destination.
   String get summary {
@@ -154,7 +154,7 @@ class DeliveryDestinationReport {
             '${stoppedPending == 1 ? '' : 's'} pending',
       if (suspended > 0) '$suspended suspended while $name is switched off',
       if (failed > 0) '$failed failed',
-      if (unjournalled > 0) '$unjournalled not journaled',
+      if (unjournaled > 0) '$unjournaled not journaled',
     ];
     return '$name: ${parts.join(', ')}';
   }
@@ -213,8 +213,8 @@ class DeliveryRunReport {
   int get failed => destinations.fold<int>(0, (sum, d) => sum + d.failed);
 
   /// Files nothing was recorded for, so nothing will pick them up again.
-  int get unjournalled =>
-      destinations.fold<int>(0, (sum, d) => sum + d.unjournalled);
+  int get unjournaled =>
+      destinations.fold<int>(0, (sum, d) => sum + d.unjournaled);
 
   /// True when every file this pass touched reached a destination.
   bool get everythingLanded =>
@@ -223,7 +223,7 @@ class DeliveryRunReport {
       stoppedPending == 0 &&
       suspended == 0 &&
       failed == 0 &&
-      unjournalled == 0;
+      unjournaled == 0;
 
   /// The morning report's paragraph.
   ///
@@ -284,7 +284,7 @@ class DeliveryService {
   /// in the report and a row in the journal.
   Future<DeliveryRunReport> deliverJobArtifacts(
     DeliveryArtifactSet set, {
-    DeliveryCancellation? isCancelled,
+    DeliveryCancellation? isCanceled,
   }) async {
     final DeliveryTargetsRead read;
     try {
@@ -323,7 +323,7 @@ class DeliveryService {
           jobId: set.jobId,
           earlierJobIds: set.earlierJobIds,
           files: selected,
-          isCancelled: isCancelled,
+          isCanceled: isCanceled,
         ),
       );
     }
@@ -486,7 +486,7 @@ class DeliveryService {
   /// that died would have made, and it re-reads each source file from disk
   /// because the journal records the path, not the bytes.
   Future<DeliveryRunReport> sweepDueRetries({
-    DeliveryCancellation? isCancelled,
+    DeliveryCancellation? isCanceled,
   }) async {
     final now = _clock().toUtc();
     final List<DeliveryJournalEntry> pending;
@@ -539,7 +539,7 @@ class DeliveryService {
           destination: destination,
           rows: rows,
           now: now,
-          isCancelled: isCancelled,
+          isCanceled: isCanceled,
         ),
       );
     }
@@ -588,7 +588,7 @@ class DeliveryService {
     required int jobId,
     required List<int> earlierJobIds,
     required List<DeliveryFile> files,
-    required DeliveryCancellation? isCancelled,
+    required DeliveryCancellation? isCanceled,
   }) async {
     final targetId = destination.id;
     if (targetId == null) {
@@ -635,7 +635,7 @@ class DeliveryService {
       )) {
         continue;
       }
-      if (_stopRequested(isCancelled)) {
+      if (_stopRequested(isCanceled)) {
         await _recordStillOwed(
           targetId: targetId,
           jobId: jobId,
@@ -722,7 +722,7 @@ class DeliveryService {
     required ArtifactDestination destination,
     required List<DeliveryJournalEntry> rows,
     required DateTime now,
-    required DeliveryCancellation? isCancelled,
+    required DeliveryCancellation? isCanceled,
   }) async {
     final targetId = destination.id ?? rows.first.targetId;
     final tally = _Tally(destination, targetId);
@@ -746,7 +746,7 @@ class DeliveryService {
         destination: destination,
         targetId: targetId,
         rows: rows,
-        isCancelled: isCancelled,
+        isCanceled: isCanceled,
         tally: tally,
       );
       return tally.build();
@@ -774,7 +774,7 @@ class DeliveryService {
         targetId: targetId,
         jobId: entry.key,
         rows: entry.value,
-        isCancelled: isCancelled,
+        isCanceled: isCanceled,
         tally: tally,
       );
     }
@@ -797,11 +797,11 @@ class DeliveryService {
     required ArtifactDestination destination,
     required int targetId,
     required List<DeliveryJournalEntry> rows,
-    required DeliveryCancellation? isCancelled,
+    required DeliveryCancellation? isCanceled,
     required _Tally tally,
   }) async {
     for (final row in rows) {
-      if (_stopRequested(isCancelled)) {
+      if (_stopRequested(isCanceled)) {
         // Nothing was read for this row, so nothing about it is restated. It
         // stays published and owed with its attempts where they were, and the
         // next pass checks it.
@@ -843,10 +843,10 @@ class DeliveryService {
     required int targetId,
     required int jobId,
     required List<DeliveryJournalEntry> rows,
-    required DeliveryCancellation? isCancelled,
+    required DeliveryCancellation? isCanceled,
     required _Tally tally,
   }) async {
-    if (_stopRequested(isCancelled)) {
+    if (_stopRequested(isCanceled)) {
       // Every row here is already `retrying` in the journal — they came off
       // `listPendingRetry` — so their true state needs no write and their
       // attempt counts stay where the schedule left them. No transport is
@@ -892,7 +892,7 @@ class DeliveryService {
     }
 
     for (final file in files) {
-      if (_stopRequested(isCancelled)) {
+      if (_stopRequested(isCanceled)) {
         tally.stoppedPending++;
         continue;
       }
@@ -1248,7 +1248,7 @@ class DeliveryService {
       source: 'DeliveryService',
       fields: {'stack': stack.toString()},
     );
-    tally.unjournalled++;
+    tally.unjournaled++;
     tally.problems.add(
       'The delivery journal refused $what after ${_journalWriteRetry.maxAttempts} '
       'attempts ($error). $detail. No retry sweep can pick this file up, '
@@ -1319,7 +1319,7 @@ class _Tally {
   int stoppedPending = 0;
   int suspended = 0;
   int failed = 0;
-  int unjournalled = 0;
+  int unjournaled = 0;
   final List<String> problems = [];
 
   _Tally(this.destination, this.targetId);
@@ -1335,7 +1335,7 @@ class _Tally {
     stoppedPending: stoppedPending,
     suspended: suspended,
     failed: failed,
-    unjournalled: unjournalled,
+    unjournaled: unjournaled,
     problems: List<String>.unmodifiable(problems),
   );
 }

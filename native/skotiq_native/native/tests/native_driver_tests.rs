@@ -1021,12 +1021,12 @@ mod fake_sdk_contract {
         assert!(camera.capabilities().can_cool);
         // The CFA published for the session comes from the SDK's
         // ARTEMISCOLOURTYPE answer, not from a default: the shim reports RGGB,
-        // so the sensor must read as colour and carry the RGGB pattern that
+        // so the sensor must read as color and carry the RGGB pattern that
         // becomes each frame's BAYERPAT card.
         let sensor = camera.get_sensor_info();
         assert!(
             sensor.color,
-            "RGGB colour type must publish a colour sensor"
+            "RGGB color type must publish a color sensor"
         );
         assert_eq!(
             sensor.bayer_pattern,

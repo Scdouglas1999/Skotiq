@@ -33,7 +33,7 @@ void main() {
         SequencerErrorKind.runHeld: 'Run paused',
         SequencerErrorKind.stepFailed: 'Sequencer error',
         SequencerErrorKind.standalone: 'Operation error',
-        SequencerErrorKind.cancelled: 'Sequence stopped',
+        SequencerErrorKind.canceled: 'Sequence stopped',
       },
     );
   });
@@ -66,7 +66,7 @@ void main() {
   // Every stop ends the run this way; it is an alarm for nobody.
   test('a stopped run\'s cancellation is not critical', () {
     expect(
-      isCriticalEvent(_sequencerError(SequencerErrorKind.cancelled)),
+      isCriticalEvent(_sequencerError(SequencerErrorKind.canceled)),
       isFalse,
     );
   });

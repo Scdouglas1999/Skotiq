@@ -14,6 +14,7 @@ import '../settings/app_settings_install_rows.dart';
 import '../settings/store_settings.dart';
 import 'integrity_check.dart' as integrity;
 import 'legacy_darkroom_state.dart';
+import 'stored_spelling_v80.dart';
 import 'integrity_check.dart'
     show DatabaseRecoveryMarker, QuarantinedDatabaseCheck;
 import 'quality_stop_migration.dart';
@@ -136,6 +137,7 @@ part 'database/migration_v76.dart';
 part 'database/migration_v77.dart';
 part 'database/migration_v78.dart';
 part 'database/migration_v79.dart';
+part 'database/migration_v80.dart';
 part 'database/schema_helpers.dart';
 part 'database/default_settings.dart';
 part 'database/connection.dart';
@@ -257,7 +259,7 @@ class SkotiqDatabase extends _$SkotiqDatabase {
       );
 
   @override
-  int get schemaVersion => 79;
+  int get schemaVersion => 80;
 
   @override
   MigrationStrategy get migration => _buildMigrationStrategy();

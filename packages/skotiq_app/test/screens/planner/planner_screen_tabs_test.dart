@@ -112,14 +112,14 @@ int _tabIndex(String label) {
 int _selectedTabIndex(WidgetTester tester) =>
     tester.widget<AdaptiveTabBar>(find.byType(AdaptiveTabBar)).selectedIndex;
 
-/// Asserts that the tab labelled [label] is the selected one.
+/// Asserts that the tab labeled [label] is the selected one.
 void _expectSelected(WidgetTester tester, String label) {
   expect(_selectedTabIndex(tester), _tabIndex(label));
 }
 
 /// Taps a planner tab by its label.
 ///
-/// The strip is horizontally scrollable (05 §4 keeps its overflow behaviour),
+/// The strip is horizontally scrollable (05 §4 keeps its overflow behavior),
 /// and inside `PageHeader` it is handed only a share of the header's free
 /// width, so a tab near the end can be scrolled out of view. Bring it in before
 /// tapping, or the gesture lands on the clip and the selection never changes.

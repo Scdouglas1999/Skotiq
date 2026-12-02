@@ -49,7 +49,7 @@ The night (`night_plan.py`) has three targets:
 
 Lights are 15 s and autofocus frames 8 s, so an 80-minute night takes a few
 hundred frames. Shorter exposures do not work on the simulated sky: it renders
-the real ASTAP catalogue field, which at 0.78"/px is faint, and below about 5 s
+the real ASTAP catalog field, which at 0.78"/px is faint, and below about 5 s
 the measured HFR stops following focus at all (measured: 2 s frames read 9-10 px
 mean HFR whatever the focuser position). The grading HFR ceiling is raised to
 5.5 px for the same reason; a 15 s frame in focus measures about 3.7 px.
@@ -100,7 +100,7 @@ never counted as a pass).
 - `no_unrequested_park`: the mount is not parked at the end and no park, cover
   or dome close appears in the logs. None of the scenarios opts in to parking.
 - `failures_name_a_cause`: every error the run reported names a cause, not just
-  "Error" or "Operation cancelled"; with a fault injected, at least one names it.
+  "Error" or "Operation canceled"; with a fault injected, at least one names it.
 - `operator_actions_prompt`: pause, resume and stop took effect within their budget.
 - `meridian_flip_once_on_time`: the flip happened once, 3-12 minutes past the
   meridian (the setting is 5 minutes past).

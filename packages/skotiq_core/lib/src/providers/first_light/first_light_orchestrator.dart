@@ -264,8 +264,8 @@ SkotiqErrorKind _kindOf(Object error) => switch (error) {
 /// it unwinds the flow back to idle rather than to
 /// [FirstLightPhase.failed] with a "capture failed" message the operator did
 /// not cause.
-class _FirstLightCancelled implements Exception {
-  const _FirstLightCancelled();
+class _FirstLightCanceled implements Exception {
+  const _FirstLightCanceled();
 }
 
 /// Chains the existing imaging, auto-stretch, plate-solve and annotation
@@ -316,8 +316,8 @@ class FirstLightOrchestrator {
     _ref.read(imagingServiceProvider).cancelExposure();
   }
 
-  void _throwIfCancelled() {
-    if (_cancelRequested) throw const _FirstLightCancelled();
+  void _throwIfCanceled() {
+    if (_cancelRequested) throw const _FirstLightCanceled();
   }
 
   /// Run the full first-light flow for a single [exposureSeconds] exposure.
@@ -370,7 +370,7 @@ class FirstLightOrchestrator {
       _emit(state);
       stage = FirstLightStage.stretch;
       await _autoStretch(captured);
-      _throwIfCancelled();
+      _throwIfCanceled();
       state = state.copyWith(stretched: true);
       _emit(state);
 
@@ -382,7 +382,7 @@ class FirstLightOrchestrator {
       final plateSolve = _ref.read(plateSolveServiceProvider);
       stage = FirstLightStage.detectSolver;
       final detection = await _detect(plateSolve);
-      _throwIfCancelled();
+      _throwIfCanceled();
 
       if (!detection.selectedSolverReady) {
         // Legitimate positive end for a first-time user who hasn't set up a
@@ -408,7 +408,7 @@ class FirstLightOrchestrator {
         plateSolve,
         imagePath: captured.filePath,
       );
-      _throwIfCancelled();
+      _throwIfCanceled();
       state = state.copyWith(solveResult: solveResult);
       _emit(state);
 
@@ -419,7 +419,7 @@ class FirstLightOrchestrator {
       await _annotate(captured, solveResult);
       state = state.copyWith(phase: FirstLightPhase.success, annotated: true);
       _emit(state);
-    } on _FirstLightCancelled {
+    } on _FirstLightCanceled {
       // The operator stopped it; the exposure has already been aborted at the
       // camera by `cancel()`. Unwind to idle rather than to `failed`, so the
       // flow does not report a failure the operator caused deliberately.
@@ -493,7 +493,7 @@ class FirstLightOrchestrator {
     } catch (e) {
       // A cancel takes the capture down through this same path; report it as a
       // cancel, not as "Capture failed".
-      _throwIfCancelled();
+      _throwIfCanceled();
       throw _FirstLightStageError(
         FirstLightStage.capture,
         'Capture failed: $e',
@@ -501,7 +501,7 @@ class FirstLightOrchestrator {
       );
     }
 
-    _throwIfCancelled();
+    _throwIfCanceled();
 
     if (captured == null) {
       throw const _FirstLightStageError(

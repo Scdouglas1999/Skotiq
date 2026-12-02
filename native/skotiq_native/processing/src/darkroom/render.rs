@@ -32,7 +32,7 @@ use skotiq_imaging::recipe::{
     RecipeError, RenderOptions, RenderOutput,
 };
 
-use crate::darkroom::args::{CancelledRender, FailedStep};
+use crate::darkroom::args::{CanceledRender, FailedStep};
 use crate::darkroom::catalog::SuppliedCatalog;
 use crate::darkroom::state::{
     base_pyramid, live_stack_pyramid, registry, render_cache, LoadedMaster,
@@ -121,15 +121,15 @@ pub(crate) fn load_pyramid(
     source: &MasterSource,
     token: &CancelToken,
 ) -> Result<LoadedMaster, String> {
-    if token.is_cancelled() {
-        return Err(CancelledRender::err(token.id(), "read"));
+    if token.is_canceled() {
+        return Err(CanceledRender::err(token.id(), "read"));
     }
     let master = match source {
         MasterSource::LiveStack(key) => live_stack_pyramid(key)?,
         MasterSource::File(path) => base_pyramid(std::path::Path::new(path))?,
     };
-    if token.is_cancelled() {
-        return Err(CancelledRender::err(token.id(), "pyramid"));
+    if token.is_canceled() {
+        return Err(CanceledRender::err(token.id(), "pyramid"));
     }
     Ok(master)
 }
@@ -202,7 +202,7 @@ pub(crate) fn run_render(
     let mut cache = render_cache();
     match render(recipe, base, registry, &mut cache, ctx, options) {
         Ok(output) => Ok(output),
-        Err(RecipeError::Cancelled) => Err(CancelledRender::err(token.id(), "render")),
+        Err(RecipeError::Canceled) => Err(CanceledRender::err(token.id(), "render")),
         Err(other) => Err(FailedStep::err(recipe, &other)),
     }
 }
@@ -292,8 +292,8 @@ pub(crate) fn encode_preview(
         explicit => explicit,
     };
 
-    if token.is_cancelled() {
-        return Err(CancelledRender::err(token.id(), "encode"));
+    if token.is_canceled() {
+        return Err(CanceledRender::err(token.id(), "encode"));
     }
 
     if measure_only {
@@ -367,17 +367,17 @@ pub(crate) fn rgba_from_unit(image: &OpImage) -> Result<(Vec<u8>, usize), String
     match channels {
         1 => {
             for (index, sample) in data.iter().enumerate() {
-                let grey = quantise_unit(*sample, 255.0, &mut clamped) as u8;
-                rgba[index * 4] = grey;
-                rgba[index * 4 + 1] = grey;
-                rgba[index * 4 + 2] = grey;
+                let gray = quantize_unit(*sample, 255.0, &mut clamped) as u8;
+                rgba[index * 4] = gray;
+                rgba[index * 4 + 1] = gray;
+                rgba[index * 4 + 2] = gray;
             }
         }
         3 | 4 => {
             for index in 0..pixels {
                 for channel in 0..3 {
                     let sample = data[index * channels + channel];
-                    rgba[index * 4 + channel] = quantise_unit(sample, 255.0, &mut clamped) as u8;
+                    rgba[index * 4 + channel] = quantize_unit(sample, 255.0, &mut clamped) as u8;
                 }
             }
         }
@@ -397,7 +397,7 @@ pub(crate) fn rgba_from_unit(image: &OpImage) -> Result<(Vec<u8>, usize), String
 /// A non-finite sample maps to zero and is counted: an operation that produced
 /// one has produced no displayable value, and reporting the count is how that
 /// reaches the caller instead of appearing as a black pixel with no explanation.
-pub(crate) fn quantise_unit(value: f32, full_scale: f64, clamped: &mut usize) -> f64 {
+pub(crate) fn quantize_unit(value: f32, full_scale: f64, clamped: &mut usize) -> f64 {
     let sample = value as f64;
     if !sample.is_finite() || !(0.0..=1.0).contains(&sample) {
         *clamped += 1;

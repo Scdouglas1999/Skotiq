@@ -1,5 +1,5 @@
 // Component C10 — multi-zoom composite verification of the framing canvas with
-// the HiPS tile layer fed the committed real DSS2-colour C-FIX fixtures.
+// the HiPS tile layer fed the committed real DSS2-color C-FIX fixtures.
 //
 // WHAT THIS LOCKS: the actual composited output of the Flutter-side GPU HiPS
 // framing tile layer — the real C8 [HipsTileLayerPainter] drawing the committed
@@ -10,7 +10,7 @@
 // fewer larger tiles). At each zoom it asserts (a) the painter emits exactly one
 // GPU mesh per visible tile (the Allsky base cell) plus one per resident primary
 // — locking the per-cell Allsky sampling, the draw order and that every resident
-// sharp tile is composited as a mesh — and (b) the rasterised image is NON-BLANK
+// sharp tile is composited as a mesh — and (b) the rasterized image is NON-BLANK
 // (real imagery composited over the backdrop). A regression in the mesh warp,
 // the per-cell Allsky sampling, the draw order, or the LOD footprint at any zoom
 // changes the mesh count or blanks the output and is caught here.
@@ -29,7 +29,7 @@
 //
 // DETERMINISM: the fixtures are committed real bytes (no network, no asset
 // bundle); decode is the production `ui.decodeImageFromList` path; the surface is
-// fixed; the painter is rasterised directly via `Picture.toImage`.
+// fixed; the painter is rasterized directly via `Picture.toImage`.
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -80,7 +80,7 @@ void main() {
   /// tile that is a committed fixture is decoded (production path) and made
   /// resident as primary, with the committed Allsky as the coarse base. Visible
   /// tiles outside the committed sample fall back to the Allsky cell warped onto
-  /// their mesh — exactly the never-blank behaviour, so the golden shows real
+  /// their mesh — exactly the never-blank behavior, so the golden shows real
   /// coverage edge-to-edge.
   Future<
       ({
@@ -125,7 +125,7 @@ void main() {
     return (snapshot: snapshot, cache: cache, allsky: allsky);
   }
 
-  /// Rasterises the real painter over the framing backdrop to a [ui.Image] via a
+  /// Rasterizes the real painter over the framing backdrop to a [ui.Image] via a
   /// [ui.PictureRecorder] — the deterministic direct path (a RepaintBoundary
   /// capture of a drawVertices tree can hang the golden comparator).
   Future<ui.Image> renderAt(double zoom) async {
@@ -209,8 +209,8 @@ void main() {
     expect(counter.drawVerticesCount, greaterThan(0),
         reason: 'A populated view must composite at least one GPU mesh.');
 
-    // 2) Non-blank composite: rasterise over the backdrop and assert real
-    //    imagery was drawn (some pixel differs from the bare backdrop colour).
+    // 2) Non-blank composite: rasterize over the backdrop and assert real
+    //    imagery was drawn (some pixel differs from the bare backdrop color).
     final image = await renderAt(zoom);
     addTearDown(image.dispose);
     final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
@@ -257,7 +257,7 @@ class _MeshCountingCanvas implements Canvas {
 }
 
 /// Whether [rgba] (tightly-packed RGBA8888) contains at least one pixel that is
-/// not the [backdrop] colour — i.e. the painter actually composited imagery.
+/// not the [backdrop] color — i.e. the painter actually composited imagery.
 bool _hasNonBackdropPixels(ByteData rgba, Color backdrop) {
   final r = (backdrop.r * 255.0).round() & 0xff;
   final g = (backdrop.g * 255.0).round() & 0xff;

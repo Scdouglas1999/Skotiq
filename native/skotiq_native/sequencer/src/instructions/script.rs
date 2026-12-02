@@ -26,7 +26,7 @@ pub async fn execute_script(
         config.arguments
     );
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -108,7 +108,7 @@ pub async fn execute_script(
             InstructionResult::failure(format!("Script timed out after {} seconds", timeout))
         }
         Ok(Ok(skotiq_process::Finished::Stopped)) => {
-            InstructionResult::cancelled("Script cancelled")
+            InstructionResult::canceled("Script canceled")
         }
         Ok(Err(e)) => InstructionResult::failure(format!("Failed to run script: {}", e)),
         Err(e) => InstructionResult::failure(format!("Failed to run script: {}", e)),

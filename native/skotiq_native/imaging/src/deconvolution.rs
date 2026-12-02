@@ -1505,7 +1505,7 @@ mod tests {
     }
 
     #[test]
-    fn force_odd_and_clamp_coord_behaviour() {
+    fn force_odd_and_clamp_coord_behavior() {
         assert_eq!(force_odd(24), 25);
         assert_eq!(force_odd(25), 25);
         assert_eq!(clamp_coord(-3, 10), 0);

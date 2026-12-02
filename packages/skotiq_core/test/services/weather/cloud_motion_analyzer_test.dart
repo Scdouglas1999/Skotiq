@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/weather/radar_frame.dart';
 import 'package:skotiq_core/src/services/weather/cloud_motion_analyzer.dart';
 
-/// Tests for the *spatial* behaviour of [CloudMotionAnalyzer].
+/// Tests for the *spatial* behavior of [CloudMotionAnalyzer].
 ///
 /// These tests pin:
 ///
@@ -37,7 +37,7 @@ void main() {
     );
 
     /// A dense cloud band: a small high-opacity tile spanning the full
-    /// east-west extent but a narrow north-south band centred on [bandLat].
+    /// east-west extent but a narrow north-south band centered on [bandLat].
     /// Being the smallest enclosing box, its opacity wins inside the band.
     RadarFrame cloudBand(DateTime t, double bandLat) => RadarFrame(
       timestamp: t,
@@ -235,7 +235,7 @@ void main() {
     });
 
     /// A whole-FOV frame whose intensity grid is clear (0) everywhere except a
-    /// dense horizontal band [bandHalfRows] rows thick centred on [bandRow]
+    /// dense horizontal band [bandHalfRows] rows thick centered on [bandRow]
     /// (row 0 = north edge), painted at intensity 0.9.
     RadarFrame bandFrame(DateTime t, int bandRow, {int bandHalfRows = 2}) {
       final grid = List<List<double>>.generate(
@@ -264,7 +264,7 @@ void main() {
         final t1 = DateTime.utc(2024, 6, 15, 0, 30);
 
         // Band starts near the north edge (row 8) and moves toward the user at the
-        // grid centre (row 12): it is approaching from the north.
+        // grid center (row 12): it is approaching from the north.
         final frames = <RadarFrame>[bandFrame(t0, 8), bandFrame(t1, 12)];
 
         final result = analyzer.analyzeMotionDetailed(

@@ -120,7 +120,7 @@ pub(crate) async fn hold_before_meridian(
     let bound = Duration::from_secs_f64(secs_to_flip.max(0.0) + OVERRUN_ALLOWANCE_MINUTES * 60.0);
     let started = tokio::time::Instant::now();
     loop {
-        if ctx.check_cancelled().is_some() {
+        if ctx.check_canceled().is_some() {
             return Err(end_hold_on_cancel(ctx, lock, motion, control).await);
         }
         // An operator pause during the hold is left alone: the mount is already
@@ -245,8 +245,8 @@ async fn end_hold_on_cancel(
     let message = "The run stopped during the pre-meridian hold; mount tracking is left off.";
     tracing::info!("[MERIDIAN] {}", message);
     control.report(message);
-    ctx.check_cancelled()
-        .unwrap_or_else(|| InstructionResult::cancelled("Exposure cancelled"))
+    ctx.check_canceled()
+        .unwrap_or_else(|| InstructionResult::canceled("Exposure canceled"))
 }
 
 fn capitalize_first(text: &str) -> String {

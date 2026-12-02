@@ -62,7 +62,7 @@ void main() {
 
     await _type(tester, 'M31');
 
-    // No catalogues are loaded in a widget test, so the overlay's own empty
+    // No catalogs are loaded in a widget test, so the overlay's own empty
     // state is the proof that it opened.
     expect(find.text('No results found'), findsOneWidget);
   });

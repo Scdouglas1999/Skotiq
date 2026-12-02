@@ -24,7 +24,7 @@ void main() {
   test('a master solved only in its file is placed on the sky by the '
       'astrometry its header states', () async {
     // The native reader states a PC-form or SIP header as CD terms; this one
-    // is referenced off the frame centre, as a cropped master is.
+    // is referenced off the frame center, as a cropped master is.
     final header = FrameHeader(
       {'NAXIS1': 1914, 'NAXIS2': 1074},
       astrometry: FrameWcs(
@@ -48,8 +48,8 @@ void main() {
     );
     final searched = <CelestialCoordinate>[];
     final resolver = DawnPhotometryResolver(
-      coneSearch: (centre, radius, {maxMagnitude}) async {
-        searched.add(centre);
+      coneSearch: (center, radius, {maxMagnitude}) async {
+        searched.add(center);
         return [
           Star(
             id: 'HD 16728',
@@ -69,17 +69,17 @@ void main() {
     final photometry = await resolver.resolve(master: _master, wcs: null);
 
     expect(photometry.hasStars, isTrue, reason: photometry.unavailableReason);
-    // The frame centre lies (956.5 - 99.5, 536.5 - 49.5) pixels from the
+    // The frame center lies (956.5 - 99.5, 536.5 - 49.5) pixels from the
     // reference pixel; with CD1_1 < 0 and CD2_2 > 0 that is west and north of
     // the reference point, 0.23 and 0.13 degrees.
-    final centre = searched.single;
-    expect(centre.ra * 15, closeTo(40.53 - 0.2314 / 0.7337, 2e-3));
-    expect(centre.dec, closeTo(42.76 + 0.1315, 2e-3));
+    final center = searched.single;
+    expect(center.ra * 15, closeTo(40.53 - 0.2314 / 0.7337, 2e-3));
+    expect(center.dec, closeTo(42.76 + 0.1315, 2e-3));
   });
 
   test('a master whose header states no astrometry says so', () async {
     final resolver = DawnPhotometryResolver(
-      coneSearch: (centre, radius, {maxMagnitude}) async => const [],
+      coneSearch: (center, radius, {maxMagnitude}) async => const [],
       readHeader: (_) async => FrameHeader({'NAXIS1': 1914, 'NAXIS2': 1074}),
     );
     final photometry = await resolver.resolve(master: _master, wcs: null);

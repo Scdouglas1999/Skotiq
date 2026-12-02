@@ -137,7 +137,7 @@ for i in $(seq 1 300); do
   S=$(api "$B/api/sequencer/status" 2>/dev/null)
   STATE=$(echo "$S" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state",""))' 2>/dev/null)
   [ "$STATE" != "$LAST" ] && { say "  state -> $STATE ($((i*2))s)"; LAST=$STATE; }
-  case "$STATE" in completed|failed|cancelled) break;; esac
+  case "$STATE" in completed|failed|canceled) break;; esac
 done
 [ "$STATE" = "completed" ] && ok "terminal=completed" || { bad "terminal=$STATE"; }
 
@@ -146,7 +146,7 @@ JOBSTATE=""
 for i in $(seq 1 150); do
   sleep 2
   JOBSTATE=$(sqlite3 -cmd ".timeout 10000" "$DBDIR/skotiq.db" "SELECT state FROM darkroom_jobs ORDER BY id DESC LIMIT 1;" 2>/dev/null)
-  case "$JOBSTATE" in done|failed|cancelled) break;; esac
+  case "$JOBSTATE" in done|failed|canceled) break;; esac
 done
 [ "$JOBSTATE" = "done" ] && ok "darkroom job done" || bad "darkroom job state='$JOBSTATE'"
 
@@ -321,7 +321,7 @@ EOF
 say "  master header probe: $WCS"
 
 say "=== phase 7b: the operator's grading thresholds reach the executor ==="
-# The guard for the whole runtime-config seed, expressed as behaviour rather
+# The guard for the whole runtime-config seed, expressed as behavior rather
 # than as a log line.
 #
 # Phase 7's "every frame is graded" assertion passes whether or not the start
@@ -374,7 +374,7 @@ RSTATE=""
 for i in $(seq 1 90); do
   sleep 2
   RSTATE=$(api "$B/api/sequencer/status" 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state",""))' 2>/dev/null)
-  case "$RSTATE" in completed|failed|cancelled) break;; esac
+  case "$RSTATE" in completed|failed|canceled) break;; esac
 done
 say "  grading probe terminal=$RSTATE"
 NEWF=$(Q "SELECT count(*) FROM captured_images WHERE id>$FRAMES_BEFORE;")
@@ -409,7 +409,7 @@ RESUMED=""
 for i in $(seq 1 90); do
   sleep 2
   RESUMED=$(Q "SELECT state FROM darkroom_jobs WHERE id=$JOB;")
-  case "$RESUMED" in done|failed|cancelled) break;; esac
+  case "$RESUMED" in done|failed|canceled) break;; esac
 done
 [ "$RESUMED" = "done" ] && ok "the re-queued pass ran to done" || bad "resumed job state='$RESUMED'"
 REPORTROWS=$(Q "SELECT count(*) FROM delivery_journal WHERE job_id=$JOB AND file_path LIKE '%_report.json';")

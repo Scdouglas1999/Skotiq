@@ -28,7 +28,7 @@ async fn start_recycles_a_terminal_executor_instead_of_refusing() {
     for terminal in [
         ExecutorState::Completed,
         ExecutorState::Failed,
-        ExecutorState::Cancelled,
+        ExecutorState::Canceled,
     ] {
         let mut executor = SequenceExecutor::new();
         executor.shared.run_state.transition(terminal);
@@ -324,7 +324,7 @@ fn test_executor_state_debug() {
     assert_eq!(format!("{:?}", ExecutorState::Running), "Running");
     assert_eq!(format!("{:?}", ExecutorState::Paused), "Paused");
     assert_eq!(format!("{:?}", ExecutorState::Stopping), "Stopping");
-    assert_eq!(format!("{:?}", ExecutorState::Cancelled), "Cancelled");
+    assert_eq!(format!("{:?}", ExecutorState::Canceled), "Canceled");
     assert_eq!(format!("{:?}", ExecutorState::Completed), "Completed");
 }
 
@@ -345,10 +345,10 @@ fn test_executor_default() {
 }
 
 #[test]
-fn test_executor_state_for_result_keeps_cancelled_distinct() {
+fn test_executor_state_for_result_keeps_canceled_distinct() {
     assert_eq!(
-        executor_state_for_result(NodeStatus::Cancelled),
-        ExecutorState::Cancelled
+        executor_state_for_result(NodeStatus::Canceled),
+        ExecutorState::Canceled
     );
     assert_eq!(
         executor_state_for_result(NodeStatus::Success),
@@ -412,11 +412,11 @@ fn skip_to_node_acceptance_is_not_an_error_event() {
 
 #[tokio::test]
 async fn park_and_abort_cancels_and_quiesces_before_safe_state_work() {
-    let is_cancelled = Arc::new(AtomicBool::new(false));
+    let is_canceled = Arc::new(AtomicBool::new(false));
     let ordering = Arc::new(std::sync::Mutex::new(Vec::new()));
     let (quiesced_tx, mut quiesced_rx) = watch::channel(false);
 
-    let cancellation_for_instruction = is_cancelled.clone();
+    let cancellation_for_instruction = is_canceled.clone();
     let ordering_for_instruction = ordering.clone();
     let instruction = tokio::spawn(async move {
         while !cancellation_for_instruction.load(Ordering::Acquire) {
@@ -429,11 +429,11 @@ async fn park_and_abort_cancels_and_quiesces_before_safe_state_work() {
         let _ = quiesced_tx.send(true);
     });
 
-    cancel_and_wait_for_execution(&is_cancelled, &mut quiesced_rx).await;
+    cancel_and_wait_for_execution(&is_canceled, &mut quiesced_rx).await;
     ordering.lock().unwrap().push("park");
     instruction.await.unwrap();
 
-    assert!(is_cancelled.load(Ordering::Acquire));
+    assert!(is_canceled.load(Ordering::Acquire));
     assert_eq!(
         *ordering.lock().unwrap(),
         vec!["camera_abort", "park"],
@@ -450,7 +450,7 @@ async fn stop_waits_for_executor_cleanup_acknowledgment() {
     executor.shared.commands.set(Some(command_tx));
     executor.run_completion_rx = Some(completion_rx);
 
-    let cancellation = executor.is_cancelled.clone();
+    let cancellation = executor.is_canceled.clone();
     let cleanup_confirmed_for_task = cleanup_confirmed.clone();
     let simulated_executor = tokio::spawn(async move {
         assert!(matches!(
@@ -479,7 +479,7 @@ async fn stop_waits_for_executor_cleanup_acknowledgment() {
 /// before returning. Future RecoveryAction variants that exit through
 /// this helper inherit the invariant by construction.
 #[test]
-fn terminate_with_sets_is_cancelled_before_returning_triggers() {
+fn terminate_with_sets_is_canceled_before_returning_triggers() {
     let flag = Arc::new(AtomicBool::new(false));
     let triggers = vec![
         ("trig_a".to_string(), RecoveryAction::ParkAndAbort),
@@ -488,7 +488,7 @@ fn terminate_with_sets_is_cancelled_before_returning_triggers() {
     let returned = terminate_with(&flag, triggers, "unit-test");
     assert!(
         flag.load(Ordering::Relaxed),
-        "terminate_with must store true into is_cancelled"
+        "terminate_with must store true into is_canceled"
     );
     assert_eq!(returned.len(), 2);
     assert_eq!(returned[0].0, "trig_a");
@@ -559,7 +559,7 @@ fn autofocus_verdict_refuses_to_guess() {
     }
 
     // Zero or negative disables the tolerance entirely: every failure is
-    // then unrecoverable, which is the behaviour this setting replaced.
+    // then unrecoverable, which is the behavior this setting replaced.
     assert_eq!(
         autofocus_failure_verdict(Some(2.5), Some(2.6), 0.0),
         AutofocusOutcome::Unmeasurable
@@ -578,11 +578,11 @@ fn autofocus_verdict_refuses_to_guess() {
 #[tokio::test]
 async fn camera_idle_wait_holds_for_an_exposure_then_releases() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
 
     // Nothing in flight: the action must not be delayed at all.
     let started = tokio::time::Instant::now();
-    let idle_token = claim_camera_for_trigger_action(&state, &cancelled, "autofocus")
+    let idle_token = claim_camera_for_trigger_action(&state, &canceled, "autofocus")
         .await
         .expect("an idle imaging train must be claimable");
     assert!(
@@ -622,7 +622,7 @@ async fn camera_idle_wait_holds_for_an_exposure_then_releases() {
     });
 
     let started = tokio::time::Instant::now();
-    claim_camera_for_trigger_action(&state, &cancelled, "autofocus").await;
+    claim_camera_for_trigger_action(&state, &canceled, "autofocus").await;
     let waited = started.elapsed();
     assert!(
         waited >= std::time::Duration::from_millis(250),
@@ -639,7 +639,7 @@ async fn camera_idle_wait_holds_for_an_exposure_then_releases() {
 #[tokio::test]
 async fn camera_idle_wait_releases_immediately_on_cancel() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
     state
         .write()
         .await
@@ -647,17 +647,17 @@ async fn camera_idle_wait_releases_immediately_on_cancel() {
         .try_claim("the next exposure", 600.0)
         .expect("an idle imaging train must be claimable");
 
-    let flag = cancelled.clone();
+    let flag = canceled.clone();
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
         flag.store(true, Ordering::Relaxed);
     });
 
     let started = tokio::time::Instant::now();
-    claim_camera_for_trigger_action(&state, &cancelled, "autofocus").await;
+    claim_camera_for_trigger_action(&state, &canceled, "autofocus").await;
     assert!(
         started.elapsed() < std::time::Duration::from_secs(5),
-        "a cancelled sequence must release the wait immediately"
+        "a canceled sequence must release the wait immediately"
     );
 }
 
@@ -991,7 +991,7 @@ async fn the_stall_watchdog_holds_off_while_a_trigger_action_is_in_flight() {
 /// setter the field holds the derive-default and the native gate blocks only
 /// above the geometric horizon (0°), opening a twilight gap against the Dart
 /// -12° gate. The run config's value reaches the settings store AND the live
-/// trigger state, so the gate honours it.
+/// trigger state, so the gate honors it.
 #[tokio::test]
 async fn update_max_sun_altitude_writes_through_runtime_config_and_trigger_state() {
     let executor = SequenceExecutor::new();
@@ -1080,7 +1080,7 @@ async fn update_filter_offsets_writes_through_runtime_config() {
     assert_eq!(rc.filter_focus_offsets.get("OIII"), Some(&-120));
 }
 
-// calculate_totals must recognise SmartExposure.
+// calculate_totals must recognize SmartExposure.
 
 /// The meridian flip drives the camera too, and firing it on top of an
 /// in-flight light destroys that light: the flip's plate solve restarts the
@@ -1124,7 +1124,7 @@ async fn every_camera_driving_trigger_action_waits_for_the_frame_in_flight() {
 
     // And the flip actually waits behind the capture loop's claim.
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
     // The capture loop takes the claim for the frame it is exposing.
     let frame_token = state
         .write()
@@ -1146,7 +1146,7 @@ async fn every_camera_driving_trigger_action_waits_for_the_frame_in_flight() {
     let label = camera_driving_trigger_action(&RecoveryAction::MeridianFlip {})
         .expect("the flip must be a camera-driving action");
     let started = tokio::time::Instant::now();
-    claim_camera_for_trigger_action(&state, &cancelled, label).await;
+    claim_camera_for_trigger_action(&state, &canceled, label).await;
     let waited = started.elapsed();
     assert!(
         waited >= std::time::Duration::from_millis(250),
@@ -1173,11 +1173,11 @@ async fn every_camera_driving_trigger_action_waits_for_the_frame_in_flight() {
 #[tokio::test]
 async fn the_autofocus_skip_branch_hands_the_camera_back() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
 
     // The monitor takes the claim above the action match, for every
     // camera-driving action.
-    let claim = TriggerCameraClaim::acquire(&state, &cancelled, &RecoveryAction::Autofocus).await;
+    let claim = TriggerCameraClaim::acquire(&state, &canceled, &RecoveryAction::Autofocus).await;
     assert!(
         claim.is_held(),
         "autofocus drives the camera, so it claims it"
@@ -1238,9 +1238,9 @@ async fn every_autofocus_device_gap_hands_the_camera_back() {
         );
 
         let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-        let cancelled = Arc::new(AtomicBool::new(false));
+        let canceled = Arc::new(AtomicBool::new(false));
         let claim =
-            TriggerCameraClaim::acquire(&state, &cancelled, &RecoveryAction::Autofocus).await;
+            TriggerCameraClaim::acquire(&state, &canceled, &RecoveryAction::Autofocus).await;
         assert!(claim.is_held());
         drop(claim);
         tokio::task::yield_now().await;
@@ -1264,9 +1264,9 @@ async fn every_camera_driving_action_hands_the_camera_back_on_a_silent_exit() {
         RecoveryAction::Recenter,
     ] {
         let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-        let cancelled = Arc::new(AtomicBool::new(false));
+        let canceled = Arc::new(AtomicBool::new(false));
 
-        let mut claim = TriggerCameraClaim::acquire(&state, &cancelled, &action).await;
+        let mut claim = TriggerCameraClaim::acquire(&state, &canceled, &action).await;
         assert!(claim.is_held(), "{action:?} drives the camera");
 
         // The arm exits without ever calling `release()` — the skip branch, a
@@ -1281,7 +1281,7 @@ async fn every_camera_driving_action_hands_the_camera_back_on_a_silent_exit() {
         // And the explicit release, which the arms that DO expose call the
         // moment they are done, so the next frame starts immediately rather
         // than waiting for the release after the match.
-        claim = TriggerCameraClaim::acquire(&state, &cancelled, &action).await;
+        claim = TriggerCameraClaim::acquire(&state, &canceled, &action).await;
         claim.release().await;
         assert!(
             state.read().await.imaging_train.hold().is_none(),
@@ -1298,10 +1298,10 @@ async fn every_camera_driving_action_hands_the_camera_back_on_a_silent_exit() {
 #[tokio::test]
 async fn a_stale_release_cannot_steal_the_capture_loops_claim() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
 
     let mut claim =
-        TriggerCameraClaim::acquire(&state, &cancelled, &RecoveryAction::Autofocus).await;
+        TriggerCameraClaim::acquire(&state, &canceled, &RecoveryAction::Autofocus).await;
     claim.release().await;
 
     // The capture loop wins the free camera for its next 300 s light.
@@ -1330,9 +1330,9 @@ async fn a_stale_release_cannot_steal_the_capture_loops_claim() {
 /// A wait that ends because the operator pressed Stop never held the token.
 /// Treating it as held would make the guard release a claim someone else owns.
 #[tokio::test]
-async fn a_cancelled_wait_never_claims_and_never_releases() {
+async fn a_canceled_wait_never_claims_and_never_releases() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(true));
+    let canceled = Arc::new(AtomicBool::new(true));
     // The capture loop is mid-frame and keeps its claim throughout.
     state
         .write()
@@ -1341,17 +1341,17 @@ async fn a_cancelled_wait_never_claims_and_never_releases() {
         .try_claim("the next exposure", 300.0)
         .expect("an idle imaging train must be claimable");
 
-    let claim = TriggerCameraClaim::acquire(&state, &cancelled, &RecoveryAction::Autofocus).await;
+    let claim = TriggerCameraClaim::acquire(&state, &canceled, &RecoveryAction::Autofocus).await;
     assert!(
         !claim.is_held(),
-        "a cancelled wait returns without the token, so the guard holds nothing"
+        "a canceled wait returns without the token, so the guard holds nothing"
     );
     drop(claim);
     tokio::task::yield_now().await;
 
     assert!(
         state.read().await.imaging_train.hold().is_some(),
-        "the cancelled action released a claim it never took"
+        "the canceled action released a claim it never took"
     );
 }
 
@@ -1360,14 +1360,14 @@ async fn a_cancelled_wait_never_claims_and_never_releases() {
 #[tokio::test]
 async fn non_camera_actions_take_no_claim() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
 
     for action in [
         RecoveryAction::Pause,
         RecoveryAction::ParkAndAbort,
         RecoveryAction::Dither(crate::DitherConfig::default()),
     ] {
-        let claim = TriggerCameraClaim::acquire(&state, &cancelled, &action).await;
+        let claim = TriggerCameraClaim::acquire(&state, &canceled, &action).await;
         assert!(!claim.is_held(), "{action:?} does not drive the camera");
         assert!(
             state.read().await.imaging_train.hold().is_none(),
@@ -1925,7 +1925,7 @@ async fn a_stopped_guided_run_does_not_leave_the_next_run_armed() {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
     while !matches!(
         executor.get_state().await,
-        ExecutorState::Cancelled | ExecutorState::Completed | ExecutorState::Failed
+        ExecutorState::Canceled | ExecutorState::Completed | ExecutorState::Failed
     ) {
         assert!(
             std::time::Instant::now() < deadline,
@@ -2491,7 +2491,7 @@ async fn run_a_failing_autofocus_node(decision_logging: bool) -> FailedAutofocus
         let state = executor.get_state().await;
         if matches!(
             state,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }
@@ -2778,7 +2778,7 @@ async fn a_notify_exposure_trigger_tells_once_per_episode_and_never_stops_the_ru
         );
         assert!(
             !context
-                .is_cancelled
+                .is_canceled
                 .load(std::sync::atomic::Ordering::Relaxed),
             "HFR {hfr}"
         );
@@ -2890,12 +2890,12 @@ async fn an_exposure_trigger_set_to_abort_or_pause_still_does_it() {
     )
     .await;
     assert!(context
-        .is_cancelled
+        .is_canceled
         .load(std::sync::atomic::Ordering::Relaxed));
 
     let (context, _events, _decisions) = exposure_trigger_context();
     let is_paused = context.is_paused.clone();
-    let is_cancelled = context.is_cancelled.clone();
+    let is_canceled = context.is_canceled.clone();
     let held = tokio::spawn(async move {
         crate::node::instructions::expose::check_exposure_triggers(
             "lights",
@@ -2911,7 +2911,7 @@ async fn an_exposure_trigger_set_to_abort_or_pause_still_does_it() {
         "the run is held"
     );
     assert!(!held.is_finished(), "until the operator resumes it");
-    is_cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
+    is_canceled.store(true, std::sync::atomic::Ordering::Relaxed);
     tokio::time::timeout(std::time::Duration::from_secs(2), held)
         .await
         .expect("a stop releases the hold")
@@ -2926,7 +2926,7 @@ async fn a_trigger_pause_says_why_as_the_steps_report() {
     let updates: Arc<std::sync::Mutex<Vec<crate::ProgressUpdate>>> = Arc::default();
     let sink = updates.clone();
     context.progress_callback = Some(Arc::new(move |u| sink.lock().unwrap().push(u)));
-    let is_cancelled = context.is_cancelled.clone();
+    let is_canceled = context.is_canceled.clone();
     let held = tokio::spawn(async move {
         crate::node::instructions::expose::check_exposure_triggers(
             "lights",
@@ -2937,7 +2937,7 @@ async fn a_trigger_pause_says_why_as_the_steps_report() {
         .await;
     });
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    is_cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
+    is_canceled.store(true, std::sync::atomic::Ordering::Relaxed);
     tokio::time::timeout(std::time::Duration::from_secs(2), held)
         .await
         .expect("a stop releases the hold")
@@ -2969,7 +2969,7 @@ async fn an_exposure_trigger_pause_is_the_runs_own_pause() {
     let (state_tx, mut states) = broadcast::channel(16);
     let control = crate::executor::RunControl {
         state: crate::executor::RunCell::starting_in(state_tx, ExecutorState::Running),
-        is_cancelled: context.is_cancelled.clone(),
+        is_canceled: context.is_canceled.clone(),
         is_paused: context.is_paused.clone(),
     };
     context.run_control = Some(control.clone());
@@ -3025,7 +3025,7 @@ async fn a_pause_trigger_on_the_steps_last_frame_tells_and_does_not_pause() {
     let (state_tx, _states) = broadcast::channel(16);
     let control = crate::executor::RunControl {
         state: crate::executor::RunCell::starting_in(state_tx, ExecutorState::Running),
-        is_cancelled: context.is_cancelled.clone(),
+        is_canceled: context.is_canceled.clone(),
         is_paused: context.is_paused.clone(),
     };
     context.run_control = Some(control.clone());
@@ -3622,15 +3622,15 @@ async fn a_guiding_rms_exposure_trigger_does_not_act_while_imaging_unguided() {
     )
     .await;
     assert!(!context
-        .is_cancelled
+        .is_canceled
         .load(std::sync::atomic::Ordering::Relaxed));
 }
 
 #[tokio::test]
 async fn live_recovery_claim_survives_its_original_deadline() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
-    let cancelled = Arc::new(AtomicBool::new(false));
-    let claim = TriggerCameraClaim::acquire(&state, &cancelled, &RecoveryAction::Recenter).await;
+    let canceled = Arc::new(AtomicBool::new(false));
+    let claim = TriggerCameraClaim::acquire(&state, &canceled, &RecoveryAction::Recenter).await;
     {
         let mut state = state.write().await;
         state.imaging_train.claim.as_mut().unwrap().expires_at_ms = 0;
@@ -3647,16 +3647,16 @@ async fn live_recovery_claim_survives_its_original_deadline() {
 
 #[tokio::test(start_paused = true)]
 async fn expired_recovery_budget_polls_cleanup_and_bounds_a_stalled_driver() {
-    let cancelled = Arc::new(AtomicBool::new(false));
+    let canceled = Arc::new(AtomicBool::new(false));
     let restored = Arc::new(AtomicBool::new(false));
     let monitor = async {
-        assert!(cancelled.load(Ordering::Acquire));
+        assert!(canceled.load(Ordering::Acquire));
         tokio::time::sleep(std::time::Duration::from_secs(120)).await;
         restored.store(true, Ordering::Release);
     };
-    assert!(cancel_trigger_monitor_with_cleanup(&cancelled, monitor).await);
+    assert!(cancel_trigger_monitor_with_cleanup(&canceled, monitor).await);
     assert!(restored.load(Ordering::Acquire));
-    assert!(!cancel_trigger_monitor_with_cleanup(&cancelled, std::future::pending::<()>()).await);
+    assert!(!cancel_trigger_monitor_with_cleanup(&canceled, std::future::pending::<()>()).await);
 }
 
 /// A sequence that waits long enough for a test to act on the running
@@ -3820,7 +3820,7 @@ async fn a_live_stack_broadcast_ends_with_its_run() {
     let ended = tokio::time::timeout(std::time::Duration::from_secs(30), async {
         loop {
             match executor.get_state().await {
-                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled => {
+                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled => {
                     break
                 }
                 _ => tokio::time::sleep(std::time::Duration::from_millis(20)).await,

@@ -489,7 +489,7 @@ test('a failed job is an error that carries the host reason', async () => {
   );
 });
 
-test('a cancelled job is an error that says so', async () => {
+test('a canceled job is an error that says so', async () => {
   const { client } = jobClient([
     {
       jobId: 'job-7',

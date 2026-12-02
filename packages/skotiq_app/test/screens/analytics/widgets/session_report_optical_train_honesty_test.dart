@@ -241,7 +241,7 @@ void main() {
     'a tile grid with no residuals still blocks the verdict on collimation',
     (tester) async {
       // A 2x2 PSF grid measures tilt, but with no residual vectors the
-      // edge-versus-centre ratio is a clamp floor, not a measurement.
+      // edge-versus-center ratio is a clamp floor, not a measurement.
       await _pumpReport(
         tester,
         psfTiles: [
@@ -314,7 +314,7 @@ List<PsfFieldTileRow> _measuredTiles() => [
       _tile(id: 4, row: 1, col: 1, hfr: 2.55),
     ];
 
-/// Residuals on both sides of the 0.25/0.75 edge-versus-centre split, so the
+/// Residuals on both sides of the 0.25/0.75 edge-versus-center split, so the
 /// collimation ratio has a real denominator.
 List<AstrometryResidualVectorRow> _measuredResiduals() => [
       _residual(id: 1, x: 0.05, y: 0.5, magnitude: 0.8),

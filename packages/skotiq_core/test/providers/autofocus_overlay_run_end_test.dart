@@ -129,7 +129,7 @@ void main() {
 
     notifier.onAutofocusStarted();
     expect(container.read(autofocusOverlayProvider).isMinimized, isFalse);
-    notifier.onAutofocusCancelled();
+    notifier.onAutofocusCanceled();
     state = container.read(autofocusOverlayProvider);
     expect(state.isMinimized, isTrue);
     expect(state.result, isNull);
@@ -253,14 +253,14 @@ void main() {
       events.add(_progressEvent(point: 1, totalPoints: 9));
       await _pump();
 
-      events.add(finished('{"status":"Cancelled","message":null}'));
+      events.add(finished('{"status":"Canceled","message":null}'));
       await _pump();
 
       final state = container.read(autofocusOverlayProvider);
       expect(state.isRunning, isFalse);
       expect(state.hasError, isFalse);
       expect(state.status, 'Autofocus canceled');
-      expect(state.cancelled, isTrue);
+      expect(state.canceled, isTrue);
     });
 
     test('an outcome for no running sweep changes nothing', () async {
@@ -379,15 +379,15 @@ void main() {
       final container = fakeAsyncContainer();
       final notifier = container.read(autofocusOverlayProvider.notifier);
       notifier.onAutofocusStarted();
-      notifier.onAutofocusCancelled();
-      expect(container.read(autofocusOverlayProvider).cancelled, isTrue);
+      notifier.onAutofocusCanceled();
+      expect(container.read(autofocusOverlayProvider).canceled, isTrue);
       notifier.toggleMinimized();
-      expect(container.read(autofocusOverlayProvider).cancelled, isTrue);
+      expect(container.read(autofocusOverlayProvider).canceled, isTrue);
       notifier.onAutofocusStarted();
-      expect(container.read(autofocusOverlayProvider).cancelled, isFalse);
-      notifier.onAutofocusCancelled();
+      expect(container.read(autofocusOverlayProvider).canceled, isFalse);
+      notifier.onAutofocusCanceled();
       notifier.onAutofocusFailed('no stars');
-      expect(container.read(autofocusOverlayProvider).cancelled, isFalse);
+      expect(container.read(autofocusOverlayProvider).canceled, isFalse);
       container.dispose();
     });
   });

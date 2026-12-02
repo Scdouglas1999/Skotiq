@@ -289,7 +289,7 @@ void main() {
     // misconfiguration. Handing the engine a bare empty availableFilters list
     // makes every filter containment check false, so an unfiltered goal scores
     // 0 in _filterCoverageFactor and its frames drop out of the dispatched
-    // sequence in favour of a defensive 30 s default frame.
+    // sequence in favor of a defensive 30 s default frame.
     test(
       'a profile with no filters is loaded as one unfiltered slot, not none',
       () async {

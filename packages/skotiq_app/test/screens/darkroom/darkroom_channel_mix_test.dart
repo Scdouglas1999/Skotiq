@@ -36,7 +36,7 @@ const Map<String, dynamic> _hoo = {
   'blue': {'oiii': 1.0},
 };
 
-const Map<String, dynamic> _catalogue = {
+const Map<String, dynamic> _catalog = {
   'schemaVersion': 1,
   'ops': [
     {
@@ -131,7 +131,7 @@ class _ScriptedDarkroom implements DarkroomSeam {
 
   @override
   Future<Map<String, dynamic>> registry(Map<String, dynamic> args) async =>
-      jsonDecode(jsonEncode(_catalogue)) as Map<String, dynamic>;
+      jsonDecode(jsonEncode(_catalog)) as Map<String, dynamic>;
 
   @override
   Future<Map<String, dynamic>> cancel(Map<String, dynamic> args) async =>
@@ -277,9 +277,9 @@ void main() {
     expect(DarkroomChannelMix.fromJson('sho'), isNull);
   });
 
-  test('the catalogue carries the palettes as weights', () {
+  test('the catalog carries the palettes as weights', () {
     final catalog = decodeDarkroomCatalog(
-      jsonDecode(jsonEncode(_catalogue)) as Map<String, dynamic>,
+      jsonDecode(jsonEncode(_catalog)) as Map<String, dynamic>,
     );
     expect([for (final p in catalog.channelMixes) p.shortName], ['SHO', 'HOO']);
     expect(catalog.ops.single.param('mix')!.kind, DarkroomParamKind.channelMix);

@@ -519,11 +519,11 @@ impl FrameWatchStage {
                 let _flight = TriggerActionInFlightGuard::new(&flight);
                 let mut claim = TriggerCameraClaim::acquire(
                     &dispatcher.rig.trigger_state,
-                    &dispatcher.run.is_cancelled,
+                    &dispatcher.run.is_canceled,
                     &RecoveryAction::Recenter,
                 )
                 .await;
-                if dispatcher.run.is_cancelled() {
+                if dispatcher.run.is_canceled() {
                     return None;
                 }
                 match self.probe(dispatcher, onset).await {
@@ -566,11 +566,11 @@ impl FrameWatchStage {
                 let _flight = TriggerActionInFlightGuard::new(&flight);
                 let mut claim = TriggerCameraClaim::acquire(
                     &dispatcher.rig.trigger_state,
-                    &dispatcher.run.is_cancelled,
+                    &dispatcher.run.is_canceled,
                     &RecoveryAction::Recenter,
                 )
                 .await;
-                if dispatcher.run.is_cancelled() {
+                if dispatcher.run.is_canceled() {
                     return None;
                 }
                 self.obstruction(dispatcher, obs, onset, learned, &mut claim)

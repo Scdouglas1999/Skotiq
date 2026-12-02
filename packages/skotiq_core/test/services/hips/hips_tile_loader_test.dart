@@ -28,7 +28,7 @@ class _FakeClock implements HipsLoaderClock {
     return timer;
   }
 
-  /// Fires every currently-active (not cancelled, not yet fired) timer.
+  /// Fires every currently-active (not canceled, not yet fired) timer.
   void fireAll() {
     // Snapshot first: a fired callback may schedule a new timer.
     final pending = _timers.where((t) => t.isActive).toList();
@@ -43,18 +43,18 @@ class _FakeClock implements HipsLoaderClock {
 class _FakeTimer implements HipsLoaderTimer {
   final void Function() _callback;
   bool _fired = false;
-  bool _cancelled = false;
+  bool _canceled = false;
 
   _FakeTimer(this._callback);
 
   @override
-  void cancel() => _cancelled = true;
+  void cancel() => _canceled = true;
 
   @override
-  bool get isActive => !_fired && !_cancelled;
+  bool get isActive => !_fired && !_canceled;
 
   void fire() {
-    if (_fired || _cancelled) return;
+    if (_fired || _canceled) return;
     _fired = true;
     _callback();
   }
@@ -190,7 +190,7 @@ void main() {
         loader.requestTiles(_viewport(pan: const ui.Offset(10, 0)));
 
         // Only one timer should be active (the trailing one); earlier ones were
-        // cancelled and replaced.
+        // canceled and replaced.
         expect(clock.activeCount, 1);
         expect(loader.generation, 0); // not yet computed
 
@@ -418,7 +418,7 @@ hips_frame        = equatorial
       await _drainMicrotasks();
       expect(loader.generation, 2);
 
-      // Release the gate; generation-1 fetches that were bound to the cancelled
+      // Release the gate; generation-1 fetches that were bound to the canceled
       // token complete as cancellations and are dropped quietly.
       server.gate!.complete();
       await _drainMicrotasks();

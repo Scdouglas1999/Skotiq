@@ -249,7 +249,7 @@ class GeolocationService {
   /// Resolve this machine's position as precisely as the machine allows.
   ///
   /// Three tiers, tried in order, stopping at the first fix inside
-  /// [PositioningResult.preciseMetres]:
+  /// [PositioningResult.preciseMeters]:
   ///
   ///  1. **The platform's own location service.** Free and offline where it
   ///     works: Windows Location Services fuses Wi-Fi and IP and reports a
@@ -517,10 +517,10 @@ class GeolocationService {
         longitude: position.longitude,
         source: PositioningSource.platformService,
         provider: _platformServiceName,
-        accuracyMetres: accuracy,
+        accuracyMeters: accuracy,
         // geolocator reports altitude 0 with accuracy 0 when there was no
         // vertical measurement; only a measured height is the site's.
-        altitudeMetres: position.altitudeAccuracy > 0
+        altitudeMeters: position.altitudeAccuracy > 0
             ? position.altitude
             : null,
       );

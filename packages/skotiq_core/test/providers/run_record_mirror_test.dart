@@ -91,7 +91,7 @@ ProviderContainer _client(
   ],
 );
 
-/// The host after the NGC 7331 run (session 113, 8 frames) and the cancelled
+/// The host after the NGC 7331 run (session 113, 8 frames) and the canceled
 /// end-of-night calibration that followed it (session 114).
 void _finishNight(ProviderContainer host) {
   final stats = SequenceRunStats();

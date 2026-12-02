@@ -106,7 +106,7 @@ fn classify_exposure_failure(device_id: &str, error: skotiq_sequencer::DeviceErr
         DeviceError::Unsupported(operation) => SkotiqError::not_supported(device_id, operation),
         DeviceError::Rejected(reason) => SkotiqError::invalid_parameter(reason),
         DeviceError::Timeout(reason) => SkotiqError::timeout(reason),
-        DeviceError::Cancelled(_) => SkotiqError::exposure_cancelled(),
+        DeviceError::Canceled(_) => SkotiqError::exposure_canceled(),
         other @ (DeviceError::NotConfigured { .. }
         | DeviceError::NoPlateSolver
         | DeviceError::Failed(_)

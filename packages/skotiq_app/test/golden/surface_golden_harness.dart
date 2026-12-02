@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Capture support for the key-surface design goldens.
 ///
 /// Mirrors the skotiq_ui golden harness: it loads the real bundled fonts so
-/// rasterised PNGs render the shipped typefaces (not Ahem boxes), then captures
+/// rasterized PNGs render the shipped typefaces (not Ahem boxes), then captures
 /// a `RepaintBoundary` of a fully-built surface to a PNG written into
 /// `docs/design/goldens/`. These are review artifacts for the lead engineer, not
 /// pixel-diff guards — the test bodies assert only that a real, non-empty image
@@ -164,7 +164,7 @@ abstract final class SurfaceGoldenHarness {
   ///
   /// Under [capturesToRepo] this is the committed `docs/design/goldens/`;
   /// otherwise it is a throwaway temp directory. The capture pipeline — render,
-  /// rasterise, PNG-encode, write, assert — runs identically either way, so the
+  /// rasterize, PNG-encode, write, assert — runs identically either way, so the
   /// tests keep proving a real non-empty image was produced without dirtying
   /// tracked files.
   static Directory goldensDir() {

@@ -13,7 +13,7 @@ const RUN_STATE = (() => {
     finalizing: Object.freeze({ phase: "stopping", badge: "badge-idle" }),
     stopfailed: Object.freeze({ phase: "stopRetry", badge: "badge-idle" }),
     cleanupfailed: Object.freeze({ phase: "stopRetry", badge: "badge-idle" }),
-    cancelled: Object.freeze({ phase: "ended", badge: "badge-idle" }),
+    canceled: Object.freeze({ phase: "ended", badge: "badge-idle" }),
     stopped: Object.freeze({ phase: "ended", badge: "badge-idle" }),
     completed: Object.freeze({ phase: "ended", badge: "badge-completed" }),
     done: Object.freeze({ phase: "ended", badge: "badge-completed" }),

@@ -10,7 +10,7 @@ import 'package:skotiq_core/services.dart';
 ///   * Round-trip self-consistency (ang -> pix -> ang lands in the source
 ///     pixel; pix -> xyf -> pix is the identity over an exhaustive scan).
 ///   * Structural invariants of the NESTED scheme (pixel counts, quadtree
-///     parent/child bit arithmetic, neighbour symmetry/adjacency).
+///     parent/child bit arithmetic, neighbor symmetry/adjacency).
 ///   * Hand-verified canonical values from the HEALPix paper / IVOA HiPS:
 ///     the 12 base-pixel (order 0) centers, and that a known sky direction
 ///     resolves to the expected base pixel.
@@ -204,11 +204,11 @@ void main() {
       // Two NESTED-adjacent pixels within a face must share two corner sky
       // points to the bit, guaranteeing no gap in the mosaic.
       final h = HealpixNested(4);
-      // pixels 5 and its east neighbour.
+      // pixels 5 and its east neighbor.
       const pix = 5;
-      final nbrs = h.neighboursNest(pix);
+      final nbrs = h.neighborsNest(pix);
       // Ordering is [W, NW, N, NE, E, SE, S, SW]; East is index 4.
-      expect(HealpixNested.neighbourDirections[4], 'E');
+      expect(HealpixNested.neighborDirections[4], 'E');
       final east = nbrs[4];
       expect(east, isNot(-1));
       final a = h.boundaries(pix).map(_key).toSet();
@@ -222,12 +222,12 @@ void main() {
     });
   });
 
-  group('neighboursNest', () {
+  group('neighborsNest', () {
     test('interior pixel has 8 distinct valid neighbors', () {
       final h = HealpixNested(4);
       // A pixel comfortably in a face interior.
       final pix = h.xyfToNest(const HealpixXyf(7, 7, 0));
-      final nbrs = h.neighboursNest(pix);
+      final nbrs = h.neighborsNest(pix);
       expect(nbrs.length, 8);
       expect(nbrs.where((n) => n == -1), isEmpty);
       expect(nbrs.toSet().length, 8, reason: 'all distinct: $nbrs');
@@ -237,10 +237,10 @@ void main() {
     test('neighbor relation is symmetric', () {
       final h = HealpixNested(3);
       for (var pix = 0; pix < h.npix; pix++) {
-        for (final nb in h.neighboursNest(pix)) {
+        for (final nb in h.neighborsNest(pix)) {
           if (nb < 0) continue;
           expect(
-            h.neighboursNest(nb).contains(pix),
+            h.neighborsNest(nb).contains(pix),
             isTrue,
             reason: '$pix lists $nb but not vice-versa',
           );
@@ -252,12 +252,12 @@ void main() {
       final h = HealpixNested(5);
       for (var pix = 0; pix < h.npix; pix += 17) {
         final c = h.pix2vec(pix);
-        for (final nb in h.neighboursNest(pix)) {
+        for (final nb in h.neighborsNest(pix)) {
           if (nb < 0) continue;
           final cn = h.pix2vec(nb);
           final sepDeg =
               math.acos(c.dot(cn).clamp(-1.0, 1.0)) * 180.0 / math.pi;
-          // Neighbour centers are within ~2 pixel scales.
+          // Neighbor centers are within ~2 pixel scales.
           expect(sepDeg, lessThan(4.0), reason: 'pix $pix nb $nb sep $sepDeg');
         }
       }

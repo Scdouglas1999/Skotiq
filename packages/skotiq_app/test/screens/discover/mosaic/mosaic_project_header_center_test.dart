@@ -1,14 +1,14 @@
 // The mosaic project header's "target region" claim must be TRUE.
 //
-// It derives the mosaic centre from the panel centres. RA was averaged
+// It derives the mosaic center from the panel centers. RA was averaged
 // arithmetically, which is invalid for an angle: a mosaic straddling RA 0h has
 // panels at (e.g.) 23.97h and 0.03h, whose arithmetic mean is 12.0h. The header
-// therefore stated, with full confidence and to the second, a centre on the
+// therefore stated, with full confidence and to the second, a center on the
 // exact opposite side of the sky from the grid it was describing — and the
 // operator has nothing else on that screen to check it against.
 //
 // The Observatory overhaul turned the middot-joined subtitle into a ReadoutRow
-// (Grid / Panels / Integrated / Centre), so the facts are now separate Texts
+// (Grid / Panels / Integrated / Center), so the facts are now separate Texts
 // instead of one sentence. The CLAIMS are unchanged and so are the assertions
 // about them; the helper below reads the whole header rather than one string.
 
@@ -79,7 +79,7 @@ void main() {
     expect(
       facts,
       contains(' wide '),
-      // The axis-labelled grid dimensions ("3 wide x 2 high"); see
+      // The axis-labeled grid dimensions ("3 wide x 2 high"); see
       // mosaic_format.dart.
       reason: 'the header did not render its grid readout',
     );
@@ -102,7 +102,7 @@ void main() {
 
       // The arithmetic-mean bug rendered a center at 12h.
       expect(facts, isNot(contains('12h 00m')));
-      // Circular mean puts the centre back on the RA 0h seam — either side of
+      // Circular mean puts the center back on the RA 0h seam — either side of
       // it is the same place on the sky.
       expect(
         facts.contains('00h 00m 00') || facts.contains('23h 59m 5'),
@@ -125,7 +125,7 @@ void main() {
     // 5.55h and 5.65h average to 5.60h = 05h 36m. Field-wise rounding renders
     // this same value as the impossible 05h 35m 60s.
     expect(facts, contains('05h 36m 00.0s'));
-    // One convention, axis-labelled, shared with the Collaborate card.
+    // One convention, axis-labeled, shared with the Collaborate card.
     expect(facts, contains('2 wide × 1 high'));
   });
 
@@ -138,11 +138,11 @@ void main() {
       mosaicPanels: const [],
     );
 
-    // No centre segment at all. Matched on the sexagesimal colons rather than
-    // a bare 'h', which the axis-labelled grid ("1 wide × 1 high") also carries.
-    // No centre at all: the Readout renders an em dash for a value it does not
+    // No center segment at all. Matched on the sexagesimal colons rather than
+    // a bare 'h', which the axis-labeled grid ("1 wide × 1 high") also carries.
+    // No center at all: the Readout renders an em dash for a value it does not
     // have, never an invented 00h00m00s. Matched on the sexagesimal colons
-    // rather than a bare 'h', which the axis-labelled grid also carries.
+    // rather than a bare 'h', which the axis-labeled grid also carries.
     expect(facts, isNot(contains(':')));
     expect(facts, contains('—'));
     expect(facts, contains('0 / 1'));

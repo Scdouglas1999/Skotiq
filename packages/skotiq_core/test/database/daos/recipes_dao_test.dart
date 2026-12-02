@@ -1,4 +1,4 @@
-// Behaviour tests for the v58 RecipesDao — the non-destructive op stack and
+// Behavior tests for the v58 RecipesDao — the non-destructive op stack and
 // the branch graph over it. Covers creation + identity columns, the branch
 // coherence rule, the branching queries (children-of, chain-to-root,
 // descendants), the RESTRICT parent-delete policy plus the explicit subtree

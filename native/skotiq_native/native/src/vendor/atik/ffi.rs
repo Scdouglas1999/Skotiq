@@ -121,14 +121,14 @@ pub(crate) const ARTEMIS_COLOUR_RGGB: c_int = 2;
 
 /// What the sensor's color filter array is, as far as the SDK will commit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum AtikSensorColour {
+pub(crate) enum AtikSensorColor {
     Mono,
     Rggb,
 }
 
-impl AtikSensorColour {
+impl AtikSensorColor {
     pub(crate) fn is_color(self) -> bool {
-        matches!(self, AtikSensorColour::Rggb)
+        matches!(self, AtikSensorColor::Rggb)
     }
 }
 
@@ -140,10 +140,10 @@ impl AtikSensorColour {
 /// session's frames carry a BAYERPAT card and are ever debayered, so guessing
 /// mono for an undetermined sensor publishes a claim about the hardware that
 /// the SDK explicitly refused to make.
-pub(crate) fn atik_sensor_colour(colour_type: c_int) -> Option<AtikSensorColour> {
-    match colour_type {
-        ARTEMIS_COLOUR_NONE => Some(AtikSensorColour::Mono),
-        ARTEMIS_COLOUR_RGGB => Some(AtikSensorColour::Rggb),
+pub(crate) fn atik_sensor_color(color_type: c_int) -> Option<AtikSensorColor> {
+    match color_type {
+        ARTEMIS_COLOUR_NONE => Some(AtikSensorColor::Mono),
+        ARTEMIS_COLOUR_RGGB => Some(AtikSensorColor::Rggb),
         _ => None,
     }
 }
@@ -151,9 +151,9 @@ pub(crate) fn atik_sensor_colour(colour_type: c_int) -> Option<AtikSensorColour>
 /// What `connect` does with the SDK's answer about the sensor's color filter
 /// array.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum AtikColourDecision {
+pub(crate) enum AtikColorDecision {
     /// The SDK named the sensor; publish it.
-    Publish(AtikSensorColour),
+    Publish(AtikSensorColor),
     /// The SDK has no answer to give for this body. Connect as monochrome —
     /// which is what the camera was before this call existed — and say so, with
     /// the reason.
@@ -176,20 +176,20 @@ pub(crate) enum AtikColourDecision {
 /// `bayer_pattern: None` is already the "do not debayer" state). A body that
 /// answers with a color type this build cannot map is still refused: that is a
 /// real CFA the SDK named and we would be guessing at its layout.
-pub(crate) fn atik_colour_decision(
+pub(crate) fn atik_color_decision(
     outcome: ArtemisError,
-    colour_type: c_int,
-) -> AtikColourDecision {
+    color_type: c_int,
+) -> AtikColorDecision {
     match outcome {
-        ArtemisError::Ok => match atik_sensor_colour(colour_type) {
-            Some(colour) => AtikColourDecision::Publish(colour),
-            None if colour_type == ARTEMIS_COLOUR_UNKNOWN => AtikColourDecision::ConnectAsMono(
+        ArtemisError::Ok => match atik_sensor_color(color_type) {
+            Some(color) => AtikColorDecision::Publish(color),
+            None if color_type == ARTEMIS_COLOUR_UNKNOWN => AtikColorDecision::ConnectAsMono(
                 "the SDK reported ARTEMIS_COLOUR_UNKNOWN: it could not determine the sensor's \
                  color filter array"
                     .to_string(),
             ),
-            None => AtikColourDecision::Refuse(format!(
-                "the SDK reported color type {colour_type}, a color filter array this build \
+            None => AtikColorDecision::Refuse(format!(
+                "the SDK reported color type {color_type}, a color filter array this build \
                  does not recognize"
             )),
         },
@@ -197,10 +197,10 @@ pub(crate) fn atik_colour_decision(
         // color property to read, which is what a camera with no CFA looks
         // like; it is not a transport failure.
         ArtemisError::NotImplemented | ArtemisError::InvalidFunction => {
-            AtikColourDecision::ConnectAsMono(format!(
+            AtikColorDecision::ConnectAsMono(format!(
                 "this camera's driver does not implement ArtemisColourProperties ({outcome:?})"
             ))
         }
-        other => AtikColourDecision::Refuse(format!("ArtemisColourProperties failed ({other:?})")),
+        other => AtikColorDecision::Refuse(format!("ArtemisColourProperties failed ({other:?})")),
     }
 }

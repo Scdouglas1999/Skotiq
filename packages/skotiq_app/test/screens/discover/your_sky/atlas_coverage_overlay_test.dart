@@ -39,14 +39,14 @@ void main() {
       final south = aitoffProject(180.0, -45.0, size)!;
       expect(north.dy, lessThan(center.dy));
       expect(south.dy, greaterThan(center.dy));
-      // Symmetric about the centre line.
+      // Symmetric about the center line.
       expect(north.dx, closeTo(center.dx, 1e-6));
       expect(south.dx, closeTo(center.dx, 1e-6));
       expect((center.dy - north.dy), closeTo(south.dy - center.dy, 1e-6));
     });
 
     test('RA increases LEFTWARD (astronomical convention)', () {
-      // RA just east (greater) of the 180° centre lands left of centre.
+      // RA just east (greater) of the 180° center lands left of center.
       final east = aitoffProject(200.0, 0.0, size)!;
       final west = aitoffProject(160.0, 0.0, size)!;
       expect(east.dx, lessThan(center.dx));
@@ -93,7 +93,7 @@ void main() {
       );
     });
 
-    // aitoffProject normalises x and y into the frame independently, so the
+    // aitoffProject normalizes x and y into the frame independently, so the
     // frame has to stay 2:1 or the whole sky is drawn squashed. A card wider
     // than the map's ceiling must therefore narrow the map, not flatten it.
     for (final surface in const [Size(2400, 1200), Size(360, 800)]) {

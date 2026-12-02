@@ -77,7 +77,7 @@ enum RunHoldAbortReason {
   runNotPausable,
 
   /// The operator canceled while waiting.
-  cancelled,
+  canceled,
 }
 
 /// What the guard holds: whether it asked a running run to pause, and
@@ -151,7 +151,7 @@ class RunPauseGuard {
   /// [RunHoldAborted] when the action must not run; the caller still passes
   /// the returned hold (or [RunHold.notOwed]) to [release].
   Future<RunHold> hold({
-    required Future<void> cancelled,
+    required Future<void> canceled,
     required void Function(RunHoldProgress progress) onProgress,
     required void Function(RunHold hold) onHeld,
   }) async {
@@ -183,7 +183,7 @@ class RunPauseGuard {
     // resumes the run this guard paused.
     onHeld(hold);
 
-    await _waitForIdle(cancelled: cancelled, onProgress: onProgress);
+    await _waitForIdle(canceled: canceled, onProgress: onProgress);
     return hold;
   }
 
@@ -222,7 +222,7 @@ class RunPauseGuard {
   /// still landing). After that, any other state means someone else moved
   /// the run, and the action is abandoned.
   Future<void> _waitForIdle({
-    required Future<void> cancelled,
+    required Future<void> canceled,
     required void Function(RunHoldProgress progress) onProgress,
   }) async {
     final done = Completer<void>();
@@ -305,10 +305,10 @@ class RunPauseGuard {
       _ref.listen(mountStateProvider, (_, __) => check()),
       _ref.listen(focuserStateProvider, (_, __) => check()),
     ];
-    unawaited(cancelled.then((_) {
+    unawaited(canceled.then((_) {
       if (!done.isCompleted) {
         done.completeError(
-          const RunHoldAborted(RunHoldAbortReason.cancelled),
+          const RunHoldAborted(RunHoldAbortReason.canceled),
         );
       }
     }));

@@ -2774,7 +2774,7 @@ void main() {
       }
     });
 
-    test('a galaxy with catalogued HII regions inside it is LRGB with the Ha '
+    test('a galaxy with cataloged HII regions inside it is LRGB with the Ha '
         'offer', () {
       expect(
         emissionObjectsWithin(

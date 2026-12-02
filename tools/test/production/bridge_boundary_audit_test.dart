@@ -10,7 +10,7 @@ import '../support/tool_harness.dart';
 /// Builds synthetic workspaces in a temp dir and asserts the audit:
 ///  - exempts skotiq_core / skotiq_bridge,
 ///  - flags an un-whitelisted importer as a violation,
-///  - honours a marked import whose id is whitelisted, wherever the file is,
+///  - honors a marked import whose id is whitelisted, wherever the file is,
 ///  - reports unused whitelist ids, unknown ids and unmarked imports,
 ///  - extracts `show` and prefixed (`as`) symbols.
 void main() {
@@ -123,7 +123,7 @@ void main() {
         reason: 'show symbol should be extracted, got $guideSymbols',
       );
 
-      // --- Whitelist honoured: mark the guide_health_card import and list
+      // --- Whitelist honored: mark the guide_health_card import and list
       // its id. The exception is attached to the import, not the path. ---
       await writeFile(
         temp,

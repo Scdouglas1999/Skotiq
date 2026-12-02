@@ -38,7 +38,7 @@ impl MeridianFlipExecutor {
                 Err(failure) => failure,
             };
             if failure.solved
-                || self.is_cancelled(ctx)
+                || self.is_canceled(ctx)
                 || self.attempts_made != self.config.max_retries + 1
                 || !extended
             {
@@ -110,8 +110,8 @@ impl MeridianFlipExecutor {
         let result = async {
             self.slew_to_target(ctx, ra, dec).await?;
             self.wait_for_mount_to_settle(ctx).await?;
-            if self.is_cancelled(ctx) {
-                return Err("Recovery cancelled".into());
+            if self.is_canceled(ctx) {
+                return Err("Recovery canceled".into());
             }
             if self.get_pier_side(ctx).await? != original_side {
                 return Err("Nearby recovery changed pier side; refusing to sync".into());
@@ -121,7 +121,7 @@ impl MeridianFlipExecutor {
                 crate::instructions::RetryScope {
                     run: &ctx.run,
                     stop: &|| {
-                        self.is_cancelled(ctx)
+                        self.is_canceled(ctx)
                             .then_some(crate::instructions::FrameStop::Cancel)
                     },
                 },
@@ -152,8 +152,8 @@ impl MeridianFlipExecutor {
         .await;
         // A failed probe must not leave the telescope aimed at the probe field.
         // A user Stop, however, must not start another slew.
-        if self.is_cancelled(ctx) {
-            return Err("Recovery cancelled".into());
+        if self.is_canceled(ctx) {
+            return Err("Recovery canceled".into());
         }
         self.slew_to_target(ctx, ctx.target_ra_hours, ctx.target_dec_degrees)
             .await?;
@@ -185,8 +185,8 @@ impl MeridianFlipExecutor {
             tokio::select! {
                 result = &mut solve => return result.map_err(|_| format!("Recovery plate solve timed out after {}s", bound.as_secs()))?.map_err(String::from),
                 _ = tokio::time::sleep(std::time::Duration::from_millis(200)) => {
-                    if self.is_cancelled(ctx) {
-                return Err("Recovery cancelled".into());
+                    if self.is_canceled(ctx) {
+                return Err("Recovery canceled".into());
             }
                 }
             }
@@ -203,8 +203,8 @@ impl MeridianFlipExecutor {
         let mut problem = String::new();
         for attempt in 1..=self.config.max_retries + 1 {
             self.attempts_made = attempt;
-            if self.is_cancelled(ctx) {
-                return Err("Recovery cancelled".into());
+            if self.is_canceled(ctx) {
+                return Err("Recovery canceled".into());
             }
             let result = async {
                 self.pause_guider(ctx).await?;
@@ -231,8 +231,8 @@ impl MeridianFlipExecutor {
                 self.warn_operator(ctx, format!("Target recovery attempt {attempt} failed: {problem}. Retrying in {delay:.0}s; light capture remains held."));
                 let until = tokio::time::Instant::now() + std::time::Duration::from_secs_f64(delay);
                 while tokio::time::Instant::now() < until {
-                    if self.is_cancelled(ctx) {
-                        return Err("Recovery cancelled".into());
+                    if self.is_canceled(ctx) {
+                        return Err("Recovery canceled".into());
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
                 }

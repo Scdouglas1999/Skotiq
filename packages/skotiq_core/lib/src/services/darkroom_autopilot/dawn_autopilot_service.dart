@@ -97,10 +97,10 @@ class DawnJobOutcome {
 ///
 /// Distinct from a failure: the operator asked, and the job obeyed. It is
 /// internal to the pipeline — callers read [DawnJobOutcome.state].
-class _DawnCancelled implements Exception {
+class _DawnCanceled implements Exception {
   final String where;
 
-  const _DawnCancelled(this.where);
+  const _DawnCanceled(this.where);
 
   @override
   String toString() => 'The dawn job stopped during $where on request';
@@ -561,7 +561,7 @@ class DawnAutopilotService {
     }
 
     if (job.state == DarkroomJobState.queued) {
-      await _jobs.markCancelled(
+      await _jobs.markCanceled(
         jobId,
         reason: reason ?? 'Canceled before the job started',
         now: _clock(),
@@ -603,23 +603,23 @@ class DawnAutopilotService {
       );
     }
     if (_cancelRequested.contains(jobId)) {
-      final cancelled = await _jobs.markCancelled(
+      final canceled = await _jobs.markCanceled(
         jobId,
         reason: 'Canceled before the job started',
         now: _clock(),
       );
       return DawnJobOutcome(
         jobId: jobId,
-        state: cancelled.state,
+        state: canceled.state,
         report: null,
         reportPath: null,
-        failure: cancelled.errorText,
+        failure: canceled.errorText,
       );
     }
 
     // The row is taken BEFORE the inputs are checked, because a job with no
     // session is a spent attempt like any other: `queued` may only become
-    // `running` or `cancelled`, and a failure that never ran would have to
+    // `running` or `canceled`, and a failure that never ran would have to
     // pretend the job was never picked up.
     //
     // `markRunning` increments `attempts` and hands the row back, so its
@@ -674,31 +674,31 @@ class DawnAutopilotService {
           startedAt: startedAt,
           pass: running.attempts,
         );
-      } on _DawnCancelled catch (stop) {
-        final cancelled = await _jobs.markCancelled(
+      } on _DawnCanceled catch (stop) {
+        final canceled = await _jobs.markCanceled(
           jobId,
           reason: 'Stopped on request during ${stop.where}',
           now: _clock(),
         );
         return DawnJobOutcome(
           jobId: jobId,
-          state: cancelled.state,
+          state: canceled.state,
           report: null,
           reportPath: null,
-          failure: cancelled.errorText,
+          failure: canceled.errorText,
         );
-      } on DarkroomCancelledOutcome catch (stop) {
-        final cancelled = await _jobs.markCancelled(
+      } on DarkroomCanceledOutcome catch (stop) {
+        final canceled = await _jobs.markCanceled(
           jobId,
           reason: 'Stopped on request during the ${stop.phase} phase',
           now: _clock(),
         );
         return DawnJobOutcome(
           jobId: jobId,
-          state: cancelled.state,
+          state: canceled.state,
           report: null,
           reportPath: null,
-          failure: cancelled.errorText,
+          failure: canceled.errorText,
         );
       } on DarkroomJobNotRunningException catch (lost) {
         // Something else moved the row out from under this executor. Report it;
@@ -859,7 +859,7 @@ class DawnAutopilotService {
     required int pass,
   }) async {
     final renderId = renderIdFor(jobId);
-    _stopIfCancelled(jobId, 'the master lookup');
+    _stopIfCanceled(jobId, 'the master lookup');
 
     _stage[jobId] = "looking up the night's masters";
     final set = await _resolver.resolve(sessionId);
@@ -878,7 +878,7 @@ class DawnAutopilotService {
       },
     );
     for (var index = 0; index < set.masters.length; index++) {
-      _stopIfCancelled(jobId, 'master ${index + 1} of ${set.masters.length}');
+      _stopIfCanceled(jobId, 'master ${index + 1} of ${set.masters.length}');
       final master = set.masters[index];
       await _reportProgress(
         jobId,
@@ -905,7 +905,7 @@ class DawnAutopilotService {
           });
     }
 
-    _stopIfCancelled(jobId, 'the color composite');
+    _stopIfCanceled(jobId, 'the color composite');
     await _reportProgress(jobId, 0.78, 'Combining the filters into color');
     _stage[jobId] = 'combining the filters into color';
     final composites = await _draftComposites(
@@ -954,7 +954,7 @@ class DawnAutopilotService {
               '${master.notDeliveredBecause}.',
     ];
 
-    _stopIfCancelled(jobId, 'the night report');
+    _stopIfCanceled(jobId, 'the night report');
     await _reportProgress(jobId, 0.85, 'Writing the night report');
 
     // THE COPY DELIVERY ITSELF SHIPS, UNDER THIS PASS'S OWN NAME. The night
@@ -995,7 +995,7 @@ class DawnAutopilotService {
       report,
     );
 
-    _stopIfCancelled(jobId, 'delivery');
+    _stopIfCanceled(jobId, 'delivery');
     await _reportProgress(jobId, 0.9, 'Delivering the night');
     final delivered = await _deliver(
       jobId: jobId,
@@ -1006,7 +1006,7 @@ class DawnAutopilotService {
     );
 
     // A stop that landed WHILE delivery was running ends the job here, as the
-    // stop it is. `_stopIfCancelled` above only covers the instant before the
+    // stop it is. `_stopIfCanceled` above only covers the instant before the
     // pass starts; a stop that arrived while the files were being copied used
     // to fall straight through to `done`, so the row, the report and the
     // morning notification all announced a finished night over a delivery the
@@ -1028,7 +1028,7 @@ class DawnAutopilotService {
         sessionId: sessionId,
         startedAt: startedAt,
         finishedAt: _clock(),
-        state: DarkroomJobState.cancelled.wire,
+        state: DarkroomJobState.canceled.wire,
         masters: reports,
         composites: composites,
         withoutFile: set.withoutFile,
@@ -1042,17 +1042,17 @@ class DawnAutopilotService {
         _rigReportName(jobId),
         stoppedReport,
       );
-      final cancelled = await _jobs.markCancelled(
+      final canceled = await _jobs.markCanceled(
         jobId,
         reason: stoppedBecause,
         now: _clock(),
       );
       return DawnJobOutcome(
         jobId: jobId,
-        state: cancelled.state,
+        state: canceled.state,
         report: stoppedReport,
         reportPath: stoppedPath,
-        failure: cancelled.errorText,
+        failure: canceled.errorText,
       );
     }
 
@@ -1467,7 +1467,7 @@ class DawnAutopilotService {
     final out = <DawnCompositeReport>[];
     for (final group in groups.values) {
       if (group.length < 2) continue;
-      _stopIfCancelled(jobId, 'the color composite');
+      _stopIfCanceled(jobId, 'the color composite');
       out.add(
         await _draftOneComposite(
           jobId: jobId,
@@ -1880,7 +1880,7 @@ class DawnAutopilotService {
 
     final report = await _delivery.deliverJobArtifacts(
       DeliveryArtifactSet(jobId: jobId, artifacts: artifacts),
-      isCancelled: () => _cancelRequested.contains(jobId),
+      isCanceled: () => _cancelRequested.contains(jobId),
     );
     return (
       report: report,
@@ -1998,8 +1998,8 @@ class DawnAutopilotService {
     await _jobs.updateProgress(jobId, progress.clamp(0.0, 1.0), note: note);
   }
 
-  void _stopIfCancelled(int jobId, String where) {
-    if (_cancelRequested.contains(jobId)) throw _DawnCancelled(where);
+  void _stopIfCanceled(int jobId, String where) {
+    if (_cancelRequested.contains(jobId)) throw _DawnCanceled(where);
   }
 
   /// The one line the job row carries after it finishes: what was drafted,

@@ -43,11 +43,11 @@ class PositioningResult {
     required this.latitude,
     required this.longitude,
     required this.source,
-    this.accuracyMetres,
+    this.accuracyMeters,
     this.provider,
     this.accessPointsUsed = 0,
     this.locationName,
-    this.altitudeMetres,
+    this.altitudeMeters,
   });
 
   final double latitude;
@@ -60,7 +60,7 @@ class PositioningResult {
   /// services always report one, and the platform services report meters.
   /// Never invented: a null here prints as "no accuracy reported", not as a
   /// guess.
-  final double? accuracyMetres;
+  final double? accuracyMeters;
 
   final PositioningSource source;
 
@@ -75,7 +75,7 @@ class PositioningResult {
   /// Height of a satellite fix, in meters, when the platform measured one
   /// (it reports a vertical accuracy). Null for every other source: Wi-Fi and
   /// IP lookups give no height.
-  final double? altitudeMetres;
+  final double? altitudeMeters;
 
   /// City/region label, when the answering service supplied one. The
   /// positioning services return coordinates only.
@@ -89,49 +89,49 @@ class PositioningResult {
   /// coarse source — an IP estimate, a positioning service's own IP fallback,
   /// a platform service with nothing but the same IP to work from — reports
   /// kilometers. Nothing real lands between them.
-  static const double preciseMetres = 150;
+  static const double preciseMeters = 150;
 
   /// True when this fix is precise enough to stop looking.
   bool get isPrecise {
-    final metres = accuracyMetres;
-    return metres != null && metres <= preciseMetres;
+    final meters = accuracyMeters;
+    return meters != null && meters <= preciseMeters;
   }
 
   /// How this fix ranks against another: smaller radius wins, and a fix with
   /// no reported accuracy ranks below every fix that has one.
-  double get accuracyRank => accuracyMetres ?? double.infinity;
+  double get accuracyRank => accuracyMeters ?? double.infinity;
 
   /// One line naming the source and the radius, for the confirmation the
   /// operator reads after the fix is written.
   String get explanation => switch (source) {
     PositioningSource.wifiScan =>
-      'Located to within ${formatDistance(accuracyMetres)} using '
+      'Located to within ${formatDistance(accuracyMeters)} using '
           '$accessPointsUsed nearby Wi-Fi '
           '${accessPointsUsed == 1 ? 'network' : 'networks'}'
           '${provider == null ? '' : ' ($provider)'}.',
     PositioningSource.platformService =>
-      accuracyMetres == null
+      accuracyMeters == null
           ? 'Located by ${provider ?? 'this machine’s location service'}, '
                 'which reported no accuracy.'
-          : 'Located to within ${formatDistance(accuracyMetres)} by '
+          : 'Located to within ${formatDistance(accuracyMeters)} by '
                 '${provider ?? 'this machine’s location service'}.',
     PositioningSource.ipAddress =>
-      accuracyMetres == null
+      accuracyMeters == null
           ? 'Approximate only: from your internet address '
                 '(${provider ?? 'a geolocation service'}). City level — '
                 'typically tens of kilometers.'
           : 'Approximate only: from your internet address '
                 '(${provider ?? 'a geolocation service'}), about '
-                '${formatDistance(accuracyMetres)}.',
+                '${formatDistance(accuracyMeters)}.',
   };
 
   /// Meters under a kilometer, kilometers above it — nobody reads "25000 m".
   /// One decimal between 1 and 10 km so a 1.4 km radius does not round to the
   /// same "1 km" as a 900 m one.
-  static String formatDistance(double? metres) {
-    if (metres == null) return 'an unknown distance';
-    if (metres < 1000) return '${metres.round()} m';
-    final km = metres / 1000;
+  static String formatDistance(double? meters) {
+    if (meters == null) return 'an unknown distance';
+    if (meters < 1000) return '${meters.round()} m';
+    final km = meters / 1000;
     return km < 10 ? '${km.toStringAsFixed(1)} km' : '${km.round()} km';
   }
 }

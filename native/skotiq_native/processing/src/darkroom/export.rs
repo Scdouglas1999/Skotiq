@@ -55,9 +55,9 @@ use skotiq_imaging::recipe::{
 };
 use skotiq_imaging::{FitsHeader, ImageData, PixelType, RasterFormat, DEFAULT_JPEG_QUALITY};
 
-use crate::darkroom::args::{empty_report_json, report_json, CancelledRender, DarkroomExportArgs};
+use crate::darkroom::args::{empty_report_json, report_json, CanceledRender, DarkroomExportArgs};
 use crate::darkroom::render::{
-    build_context, level_json, load_pyramid, parse_recipe, quantise_unit, run_render,
+    build_context, level_json, load_pyramid, parse_recipe, quantize_unit, run_render,
     screen_transfer, MasterSource,
 };
 use crate::darkroom::state::{registry, RENDERS};
@@ -199,8 +199,8 @@ pub(crate) fn run_export(recipe_json: &str, args: DarkroomExportArgs) -> Result<
         }
     };
 
-    if token.is_cancelled() {
-        return Err(CancelledRender::err(token.id(), "write"));
+    if token.is_canceled() {
+        return Err(CanceledRender::err(token.id(), "write"));
     }
 
     let stretched_domain = report
@@ -450,7 +450,7 @@ fn write_raster(
             let samples: Vec<u8> = image
                 .data()
                 .iter()
-                .map(|value| quantise_unit(*value, 255.0, &mut clamped) as u8)
+                .map(|value| quantize_unit(*value, 255.0, &mut clamped) as u8)
                 .collect();
             let data = ImageData::from_bytes(
                 image.width(),
@@ -466,7 +466,7 @@ fn write_raster(
             let samples: Vec<u16> = image
                 .data()
                 .iter()
-                .map(|value| quantise_unit(*value, 65535.0, &mut clamped) as u16)
+                .map(|value| quantize_unit(*value, 65535.0, &mut clamped) as u16)
                 .collect();
             let data = ImageData::from_u16(image.width(), image.height(), channels, &samples);
             skotiq_imaging::write_raster(temp, &data, raster).map_err(|e| e.to_string())

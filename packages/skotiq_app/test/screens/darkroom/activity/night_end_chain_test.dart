@@ -553,7 +553,7 @@ void main() {
             WatchedFolderTransport(destination: destination, jobId: jobId),
       );
 
-  /// How many times each of [files] is journalled as arrived, across every
+  /// How many times each of [files] is journaled as arrived, across every
   /// delivery.
   Future<Map<String, int>> arrivals(List<String> files) async => {
         for (final source in files)

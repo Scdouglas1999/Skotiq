@@ -140,8 +140,8 @@ const _variants = <String, bridge.SkotiqError>{
     message: '',
     retryable: false,
   ),
-  'exposureCancelled': bridge.SkotiqError(
-    kind: bridge.ErrorKind.exposureCancelled,
+  'exposureCanceled': bridge.SkotiqError(
+    kind: bridge.ErrorKind.exposureCanceled,
     message: '',
     retryable: false,
   ),
@@ -166,8 +166,8 @@ const _variants = <String, bridge.SkotiqError>{
     message: 'bug',
     retryable: false,
   ),
-  'cancelled': bridge.SkotiqError(
-    kind: bridge.ErrorKind.cancelled,
+  'canceled': bridge.SkotiqError(
+    kind: bridge.ErrorKind.canceled,
     message: '',
     retryable: false,
   ),

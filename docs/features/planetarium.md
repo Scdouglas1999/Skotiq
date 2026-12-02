@@ -239,8 +239,8 @@ For mosaic planning:
 | Catalog | Description | Objects |
 |---------|-------------|---------|
 | **Messier** | Famous bright DSOs | 110 |
-| **NGC** | New General Catalogue | ~7,840 |
-| **IC** | Index Catalogue | ~5,386 |
+| **NGC** | New General Catalog | ~7,840 |
+| **IC** | Index Catalog | ~5,386 |
 | **HyperLEDA** | Galaxy data | Extended |
 
 ### Catalog Management

@@ -22,8 +22,8 @@ class PlateSolverForCenteringRule implements RefAwareSequenceValidator {
 
   @override
   List<ValidationIssue> validate(Sequence sequence, ValidationContext ctx) {
-    final centres = sequence.enabledNodes.any((node) => node is CenterNode);
-    if (!centres) return const [];
+    final centers = sequence.enabledNodes.any((node) => node is CenterNode);
+    if (!centers) return const [];
 
     final ref = ctx.ref;
     final detection = ref.read(plateSolverDetectionProvider).valueOrNull;

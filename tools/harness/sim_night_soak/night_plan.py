@@ -13,7 +13,7 @@ Three targets, shaped like the owner's real nights:
                        hand off to the next target at an altitude limit.
   T3 "Rising Field"    east, LRGB, fixed counts; the end of the night.
 
-Coordinates are J2000 (what a catalogue holds). The site is a real observatory
+Coordinates are J2000 (what a catalog holds). The site is a real observatory
 where it is currently the middle of the night -- the executor refuses on-sky
 work while the Sun is up, and every location-keyed feature reads the site.
 

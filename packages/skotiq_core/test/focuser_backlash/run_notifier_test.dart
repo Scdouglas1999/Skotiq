@@ -41,7 +41,7 @@ class CalibrationBackend extends DisconnectedBackend {
   final started = Completer<void>();
   String? lastConfigJson;
   int cancelCalls = 0;
-  int? lastPlanCentre;
+  int? lastPlanCenter;
   String? lastPlanConfigJson;
   int planCalls = 0;
 
@@ -75,7 +75,7 @@ class CalibrationBackend extends DisconnectedBackend {
     required String configJson,
     required int centerPosition,
   }) async {
-    lastPlanCentre = centerPosition;
+    lastPlanCenter = centerPosition;
     lastPlanConfigJson = configJson;
     planCalls++;
     if (planError != null) throw planError!;
@@ -265,7 +265,7 @@ void main() {
     );
 
     await notifier.loadPlan();
-    expect(backend.lastPlanCentre, 6600);
+    expect(backend.lastPlanCenter, 6600);
     backend.release.complete();
     await notifier.run();
     notifier.discard();
@@ -330,7 +330,7 @@ void main() {
     final backend = CalibrationBackend(
       error: skotiqErrorFromBridge(
         const bridge.SkotiqError(
-          kind: bridge.ErrorKind.cancelled,
+          kind: bridge.ErrorKind.canceled,
           message: '',
           retryable: false,
         ),
@@ -459,16 +459,16 @@ void main() {
       backend.events.add(
         progressEvent(const {
           'type': 'focuser_backlash_progress',
-          'phase': 'analysing',
+          'phase': 'analyzing',
         }),
       );
       await Future<void>.delayed(Duration.zero);
 
       state = container.read(focuserBacklashCalibrationProvider);
-      expect(state.phase, FocuserBacklashPhase.analysing);
+      expect(state.phase, FocuserBacklashPhase.analyzing);
       expect(state.progress, 96);
       expect(state.isRunning, isTrue);
-      // The analysing frame carries no points, and must not erase either curve.
+      // The analyzing frame carries no points, and must not erase either curve.
       expect(state.belowPoints, hasLength(2));
       expect(state.abovePoints, hasLength(1));
 

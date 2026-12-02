@@ -1,9 +1,9 @@
 // The home button's tooltip must describe where home actually is.
 //
-// The reset action centres on the observer's ZENITH, because RA 0h / Dec 0 can
+// The reset action centers on the observer's ZENITH, because RA 0h / Dec 0 can
 // sit below the horizon and "reset view" would then point the map at the ground.
 // A tooltip promising "center 0,0" contradicts it: pressing the reset hotkey
-// moves the centre to the zenith — RA 10h34m45s / Dec +40 00' at LST 10:34 —
+// moves the center to the zenith — RA 10h34m45s / Dec +40 00' at LST 10:34 —
 // not to 0,0.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

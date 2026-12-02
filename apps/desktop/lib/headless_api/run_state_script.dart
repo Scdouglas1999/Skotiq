@@ -47,7 +47,7 @@ abstract final class RunStateScript {
     'finalizing': (phase: RunPhase.stopping, badge: 'badge-idle'),
     'stopfailed': (phase: RunPhase.stopRetry, badge: 'badge-idle'),
     'cleanupfailed': (phase: RunPhase.stopRetry, badge: 'badge-idle'),
-    'cancelled': (phase: RunPhase.ended, badge: 'badge-idle'),
+    'canceled': (phase: RunPhase.ended, badge: 'badge-idle'),
     'stopped': (phase: RunPhase.ended, badge: 'badge-idle'),
     'completed': (phase: RunPhase.ended, badge: 'badge-completed'),
     'done': (phase: RunPhase.ended, badge: 'badge-completed'),

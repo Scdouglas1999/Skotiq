@@ -1111,11 +1111,11 @@ impl MountDriver for SkyWatcherMount {
         };
         let remaining =
             Duration::from_millis(u64::from(duration_ms)).saturating_sub(started.elapsed());
-        let cancelled = serial_link::pulse_guide_wait(remaining, &self.pulse_guide_cancel).await;
+        let canceled = serial_link::pulse_guide_wait(remaining, &self.pulse_guide_cancel).await;
         restore.finish()?;
-        if cancelled {
+        if canceled {
             tracing::debug!(
-                "Sky-Watcher guide pulse {direction:?} cancelled before {duration_ms} ms"
+                "Sky-Watcher guide pulse {direction:?} canceled before {duration_ms} ms"
             );
         }
         Ok(())

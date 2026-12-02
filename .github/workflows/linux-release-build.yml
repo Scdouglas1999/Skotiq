@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/release-linux
-          # The Flutter Linux bundle initialises GTK even in the headless
+          # The Flutter Linux bundle initializes GTK even in the headless
           # smoke, so it needs a display. CI runners are headless — give it a
           # virtual framebuffer via xvfb so the smoke can actually launch.
           xvfb-run -a dart run tools/production/headless_lan_linux_smoke.dart \

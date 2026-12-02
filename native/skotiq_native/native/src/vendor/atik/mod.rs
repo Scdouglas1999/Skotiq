@@ -55,7 +55,7 @@ mod sdk_loader_tests {
 }
 
 #[cfg(test)]
-mod colour_classification_tests {
+mod color_classification_tests {
     use super::*;
 
     /// ARTEMISCOLOURTYPE 0 is UNKNOWN — "either the device is not a camera or
@@ -65,8 +65,8 @@ mod colour_classification_tests {
     /// for an undetermined sensor strips BAYERPAT from every frame of the
     /// session, so a one-shot-color camera images all night undebayered.
     #[test]
-    fn unknown_colour_type_is_not_a_sensor_description() {
-        assert_eq!(atik_sensor_colour(ARTEMIS_COLOUR_UNKNOWN), None);
+    fn unknown_color_type_is_not_a_sensor_description() {
+        assert_eq!(atik_sensor_color(ARTEMIS_COLOUR_UNKNOWN), None);
         // The seed the connect path initializes the out-parameter with is
         // exactly that value, so a swallowed SDK failure cannot masquerade as
         // an answer.
@@ -76,17 +76,17 @@ mod colour_classification_tests {
     /// Monochrome is a value the SDK reports explicitly; only that value may
     /// publish a mono sensor.
     #[test]
-    fn none_colour_type_is_mono_with_no_bayer_pattern() {
-        let colour = atik_sensor_colour(ARTEMIS_COLOUR_NONE).expect("mono is determinate");
-        assert_eq!(colour, AtikSensorColour::Mono);
-        assert!(!colour.is_color());
+    fn none_color_type_is_mono_with_no_bayer_pattern() {
+        let color = atik_sensor_color(ARTEMIS_COLOUR_NONE).expect("mono is determinate");
+        assert_eq!(color, AtikSensorColor::Mono);
+        assert!(!color.is_color());
     }
 
     #[test]
-    fn rggb_colour_type_publishes_the_rggb_bayer_pattern() {
-        let colour = atik_sensor_colour(ARTEMIS_COLOUR_RGGB).expect("RGGB is determinate");
-        assert_eq!(colour, AtikSensorColour::Rggb);
-        assert!(colour.is_color());
+    fn rggb_color_type_publishes_the_rggb_bayer_pattern() {
+        let color = atik_sensor_color(ARTEMIS_COLOUR_RGGB).expect("RGGB is determinate");
+        assert_eq!(color, AtikSensorColor::Rggb);
+        assert!(color.is_color());
     }
 
     /// The cell the driver names for an RGGB mosaic seen from (x, y) is the
@@ -110,26 +110,26 @@ mod colour_classification_tests {
     /// build: we know it is not the RGGB we can debayer, and we do not know it
     /// is mono either.
     #[test]
-    fn unrecognised_colour_types_are_undetermined_not_mono() {
-        for colour_type in [-1, 3, 4, 99] {
+    fn unrecognized_color_types_are_undetermined_not_mono() {
+        for color_type in [-1, 3, 4, 99] {
             assert_eq!(
-                atik_sensor_colour(colour_type),
+                atik_sensor_color(color_type),
                 None,
-                "colour type {colour_type} was resolved to a sensor description"
+                "color type {color_type} was resolved to a sensor description"
             );
         }
     }
 
     /// A named sensor is published as named.
     #[test]
-    fn a_named_colour_type_is_published() {
+    fn a_named_color_type_is_published() {
         assert_eq!(
-            atik_colour_decision(ArtemisError::Ok, ARTEMIS_COLOUR_RGGB),
-            AtikColourDecision::Publish(AtikSensorColour::Rggb)
+            atik_color_decision(ArtemisError::Ok, ARTEMIS_COLOUR_RGGB),
+            AtikColorDecision::Publish(AtikSensorColor::Rggb)
         );
         assert_eq!(
-            atik_colour_decision(ArtemisError::Ok, ARTEMIS_COLOUR_NONE),
-            AtikColourDecision::Publish(AtikSensorColour::Mono)
+            atik_color_decision(ArtemisError::Ok, ARTEMIS_COLOUR_NONE),
+            AtikColorDecision::Publish(AtikSensorColor::Mono)
         );
     }
 
@@ -141,10 +141,10 @@ mod colour_classification_tests {
     /// with no color property is not a CFA sensor, and `bayer_pattern: None` is
     /// already the "do not debayer" state.
     #[test]
-    fn a_driver_without_the_colour_property_connects_as_mono() {
+    fn a_driver_without_the_color_property_connects_as_mono() {
         for outcome in [ArtemisError::NotImplemented, ArtemisError::InvalidFunction] {
-            match atik_colour_decision(outcome, ARTEMIS_COLOUR_UNKNOWN) {
-                AtikColourDecision::ConnectAsMono(reason) => {
+            match atik_color_decision(outcome, ARTEMIS_COLOUR_UNKNOWN) {
+                AtikColorDecision::ConnectAsMono(reason) => {
                     assert!(
                         reason.contains("ArtemisColourProperties"),
                         "the warning names the call that had no answer: {reason}"
@@ -158,9 +158,9 @@ mod colour_classification_tests {
     /// UNKNOWN is the SDK declining to determine the array, not a failure to
     /// reach the camera: connect as mono and say so.
     #[test]
-    fn an_undetermined_colour_type_connects_as_mono() {
-        match atik_colour_decision(ArtemisError::Ok, ARTEMIS_COLOUR_UNKNOWN) {
-            AtikColourDecision::ConnectAsMono(reason) => {
+    fn an_undetermined_color_type_connects_as_mono() {
+        match atik_color_decision(ArtemisError::Ok, ARTEMIS_COLOUR_UNKNOWN) {
+            AtikColorDecision::ConnectAsMono(reason) => {
                 assert!(reason.contains("ARTEMIS_COLOUR_UNKNOWN"), "{reason}");
             }
             other => panic!("UNKNOWN must not block the connect: {other:?}"),
@@ -170,13 +170,13 @@ mod colour_classification_tests {
     /// A CFA the SDK names and this build cannot map is still refused — that is
     /// a real color filter array whose layout we would be guessing at.
     #[test]
-    fn an_unmappable_colour_filter_array_is_still_refused() {
-        for colour_type in [3, 4, 99] {
-            match atik_colour_decision(ArtemisError::Ok, colour_type) {
-                AtikColourDecision::Refuse(reason) => {
-                    assert!(reason.contains(&colour_type.to_string()), "{reason}");
+    fn an_unmappable_color_filter_array_is_still_refused() {
+        for color_type in [3, 4, 99] {
+            match atik_color_decision(ArtemisError::Ok, color_type) {
+                AtikColorDecision::Refuse(reason) => {
+                    assert!(reason.contains(&color_type.to_string()), "{reason}");
                 }
-                other => panic!("colour type {colour_type} must be refused: {other:?}"),
+                other => panic!("color type {color_type} must be refused: {other:?}"),
             }
         }
     }
@@ -194,8 +194,8 @@ mod colour_classification_tests {
         ] {
             assert!(
                 matches!(
-                    atik_colour_decision(outcome, ARTEMIS_COLOUR_UNKNOWN),
-                    AtikColourDecision::Refuse(_)
+                    atik_color_decision(outcome, ARTEMIS_COLOUR_UNKNOWN),
+                    AtikColorDecision::Refuse(_)
                 ),
                 "{outcome:?} is a transport failure and must refuse"
             );

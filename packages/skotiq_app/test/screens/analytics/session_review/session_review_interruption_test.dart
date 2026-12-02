@@ -2,7 +2,7 @@
 // it ran on.
 //
 // `DarkroomPassBanner` covers a pass that reached an ending — `failed` or
-// `cancelled` on its own row. A pass the machine died inside reaches no ending:
+// `canceled` on its own row. A pass the machine died inside reaches no ending:
 // the row is simply still `running` when the process stops existing, and the
 // open-time recovery discovers it hours later in `beforeOpen`. What that
 // recovery wrote went to the session's notes and a `warning` Night Narrator

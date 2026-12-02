@@ -1,7 +1,7 @@
 // Tap-to-select hands out the identity that was hit.
 //
 // Handing the caller the coordinate reconstructed from the tap pixel instead of
-// the catalogue coordinate of the object hit corrupts every downstream action
+// the catalog coordinate of the object hit corrupts every downstream action
 // (popup readout, Slew, Framing, Sequencer, Add to list): a named object gets
 // slewed to a position degrees away from where it actually is.
 import 'package:flutter/material.dart';
@@ -62,10 +62,10 @@ void main() {
     );
     await tester.pump();
 
-    // Tap a few pixels off the glyph centre — still inside the hit radius, but
+    // Tap a few pixels off the glyph center — still inside the hit radius, but
     // a different sky coordinate than the star itself.
-    final centre = tester.getCenter(find.byType(InteractiveSkyView));
-    await tester.tapAt(centre + const Offset(4, 3));
+    final center = tester.getCenter(find.byType(InteractiveSkyView));
+    await tester.tapAt(center + const Offset(4, 3));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(tappedObject?.name, 'Capella');

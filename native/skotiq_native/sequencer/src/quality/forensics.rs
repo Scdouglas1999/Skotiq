@@ -333,14 +333,14 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     //    this from gradual focus drift.
     if let (Some(hfr), Some(baseline)) = (current.hfr, inputs.hfr_baseline) {
         if baseline > 0.0 && hfr >= baseline * 2.0 {
-            let elevated_neighbours = recent
+            let elevated_neighbors = recent
                 .iter()
                 .rev()
                 .take(3)
                 .filter_map(|s| s.hfr)
                 .filter(|h| *h > baseline * 1.3)
                 .count();
-            if elevated_neighbours >= 1 {
+            if elevated_neighbors >= 1 {
                 evidence.push(format!(
                     "HFR {:.2} px is {:.1}× baseline {:.2} px",
                     hfr,
@@ -349,7 +349,7 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
                 ));
                 evidence.push(format!(
                     "{} of last 3 frames also showed HFR > 1.3× baseline",
-                    elevated_neighbours
+                    elevated_neighbors
                 ));
                 return ForensicVerdict {
                     likely_cause: Some(LikelyCause::SeeingSpike),
@@ -392,8 +392,8 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     // 7) Single-frame isolated reject. Isolated means good frames around
     //    it; a run's first frames have nothing to compare with.
     let nearby_bad = recent.iter().rev().take(3).filter(|s| !s.accepted).count();
-    let has_good_neighbours = recent.iter().rev().take(3).any(|s| s.accepted);
-    if nearby_bad == 0 && has_good_neighbours {
+    let has_good_neighbors = recent.iter().rev().take(3).any(|s| s.accepted);
+    if nearby_bad == 0 && has_good_neighbors {
         // Look at the rejected frame's own metrics to decide the flavor.
         let hfr_elevated = match (current.hfr, inputs.hfr_baseline) {
             (Some(hfr), Some(baseline)) if baseline > 0.0 => hfr >= baseline * 1.5,
@@ -802,7 +802,7 @@ mod tests {
     }
 
     #[test]
-    fn seeing_spike_when_hfr_double_baseline_and_neighbours_elevated() {
+    fn seeing_spike_when_hfr_double_baseline_and_neighbors_elevated() {
         let now = 1_700_000_000.0;
         let recent: Vec<RecentFrameSample> = (0..5)
             .map(|i| {

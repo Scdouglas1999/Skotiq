@@ -262,7 +262,7 @@ class CatalogOverlayService {
       final dsos = await source.loadDsos();
       for (final dso in dsos) {
         if (!_dsoPassesMagnitudeFilter(dso, magnitudeLimit)) continue;
-        final raDeg = _normaliseRaDeg(dso.coordinates.ra * 15.0);
+        final raDeg = _normalizeRaDeg(dso.coordinates.ra * 15.0);
         if (!bbox.contains(raDeg: raDeg, decDeg: dso.coordinates.dec)) {
           continue;
         }
@@ -293,7 +293,7 @@ class CatalogOverlayService {
         // no way to know whether to draw them.
         final mag = star.magnitude;
         if (mag == null || mag > magnitudeLimit) continue;
-        final raDeg = _normaliseRaDeg(star.coordinates.ra * 15.0);
+        final raDeg = _normalizeRaDeg(star.coordinates.ra * 15.0);
         if (!bbox.contains(raDeg: raDeg, decDeg: star.coordinates.dec)) {
           continue;
         }
@@ -427,7 +427,7 @@ class CatalogOverlayService {
     return (diameterPx / 2.0).clamp(8.0, 320.0);
   }
 
-  static double _normaliseRaDeg(double raDeg) {
+  static double _normalizeRaDeg(double raDeg) {
     var v = raDeg % 360.0;
     if (v < 0) v += 360.0;
     return v;

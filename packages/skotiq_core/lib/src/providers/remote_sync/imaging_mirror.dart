@@ -30,7 +30,7 @@ sealed class _ExposureChange {
       bridge.ImagingEvent_ExposureComplete() ||
       bridge.ImagingEvent_ExposureCompleted() ||
       bridge.ImagingEvent_ExposureCompletedWithFrame() ||
-      bridge.ImagingEvent_ExposureCancelled() ||
+      bridge.ImagingEvent_ExposureCanceled() ||
       bridge.ImagingEvent_ExposureFailed() ||
       bridge.ImagingEvent_ExposureFailedOld() => const _ExposureOver(),
       _ => null,

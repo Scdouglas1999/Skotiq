@@ -45,7 +45,7 @@ final _rows = <String, bridge.EventPayload>{
   'exposureFailedOld': const bridge.EventPayload.imaging(
     I.exposureFailedOld(reason: 'timeout'),
   ),
-  'exposureCancelled': const bridge.EventPayload.imaging(I.exposureCancelled()),
+  'exposureCanceled': const bridge.EventPayload.imaging(I.exposureCanceled()),
   'imageReady': const bridge.EventPayload.imaging(
     I.imageReady(width: 10, height: 10),
   ),
@@ -154,7 +154,7 @@ const Map<_Start, Map<String, String>> _expected = {
     'exposureCompletedWithFrame': 'depthLock=false progress=[] pass=null',
     'exposureFailed': 'depthLock=false progress=[] pass=null',
     'exposureFailedOld': 'depthLock=false progress=[] pass=null',
-    'exposureCancelled': 'depthLock=false progress=[] pass=null',
+    'exposureCanceled': 'depthLock=false progress=[] pass=null',
     'imageReady': 'depthLock=false progress=[] pass=null',
     'imageSaved': 'depthLock=false progress=[] pass=null',
     'integrationProgress':

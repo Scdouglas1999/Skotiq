@@ -625,7 +625,7 @@ class _LedgerRowState extends ConsumerState<_LedgerRow> {
     final isSuccess = status == NodeStatus.success;
     final isFailed = status == NodeStatus.failure;
     final isSkipped = status == NodeStatus.skipped;
-    final isCancelled = status == NodeStatus.cancelled;
+    final isCanceled = status == NodeStatus.canceled;
     final isDisabled = !node.isEnabled;
     // Struck through means "did not run". A stopped step ran, and may have
     // taken most of its frames, so it recedes without the strike.
@@ -633,7 +633,7 @@ class _LedgerRowState extends ConsumerState<_LedgerRow> {
     // Done, skipped and stopped all recede; a FAILURE does not — it is the
     // one outcome the operator has to find, so it keeps the error color the
     // comfortable row gives it.
-    final isMuted = isSuccess || isSkipped || isCancelled || isDisabled;
+    final isMuted = isSuccess || isSkipped || isCanceled || isDisabled;
 
     final content = _buildContent(
       context: context,

@@ -308,7 +308,7 @@ void main() {
       'exposureCompletedWithFrame': 'frame after the fallback',
       'exposureFailed': 'error(Exposure failed: timeout) at once',
       'exposureFailedOld': 'error(Exposure failed: Unknown error) at once',
-      'exposureCancelled': 'none at once',
+      'exposureCanceled': 'none at once',
       'downloadStarted': 'frame after the fallback',
       'downloadCompleted': 'frame after the fallback',
       'imageReady': 'frame after the fallback',

@@ -3,7 +3,7 @@
 // quietly becoming an empty chart.
 //
 // The snapshot is keyed by an explicit [FinderChartRegion] rather than the live
-// view centre: filling it from whatever is on screen packs a chart titled for
+// view center: filling it from whatever is on screen packs a chart titled for
 // one object with a completely different patch of sky.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

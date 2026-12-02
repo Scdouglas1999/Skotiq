@@ -943,10 +943,10 @@ fn classify_transients(
                     dev.extend(nbr.iter().map(|&v| (v - med).abs()));
                     let mad = median_in_place(dev).max(1.0e-9);
                     let sigma = (mad * MAD_TO_SIGMA).max(1.0e-9);
-                    let centre = pixels[(y as usize * w + x as usize) * ch + c];
-                    if centre > med + config.hot_sigma * sigma {
+                    let center = pixels[(y as usize * w + x as usize) * ch + c];
+                    if center > med + config.hot_sigma * sigma {
                         return 1;
-                    } else if centre < med - config.cold_sigma * sigma {
+                    } else if center < med - config.cold_sigma * sigma {
                         return 2;
                     }
                 }
@@ -1006,7 +1006,7 @@ mod tests {
 
     /// Build a synthetic vignetted flat: brightness falls off radially from the
     /// center. Returns a U16 `ImageData`.
-    fn vignette_flat(width: u32, height: u32, centre_adu: f64, edge_falloff: f64) -> ImageData {
+    fn vignette_flat(width: u32, height: u32, center_adu: f64, edge_falloff: f64) -> ImageData {
         let cx = (width as f64 - 1.0) / 2.0;
         let cy = (height as f64 - 1.0) / 2.0;
         let max_r2 = cx * cx + cy * cy;
@@ -1016,8 +1016,8 @@ mod tests {
                 let dx = x as f64 - cx;
                 let dy = y as f64 - cy;
                 let r2 = (dx * dx + dy * dy) / max_r2.max(1.0);
-                // Linear-ish radial falloff: centre = centre_adu, edge dimmer.
-                let v = centre_adu * (1.0 - edge_falloff * r2);
+                // Linear-ish radial falloff: center = center_adu, edge dimmer.
+                let v = center_adu * (1.0 - edge_falloff * r2);
                 pixels[(y * width + x) as usize] = v.clamp(0.0, 65535.0) as u16;
             }
         }
@@ -1045,23 +1045,23 @@ mod tests {
         let mean: f64 = data.iter().map(|&v| v as f64).sum::<f64>() / data.len() as f64;
         assert!(
             (mean - 1.0).abs() < 1.0e-4,
-            "normalised master-flat mean should be ~1.0, got {}",
+            "normalized master-flat mean should be ~1.0, got {}",
             mean
         );
 
         // Vignette preserved: a center pixel must be brighter than a corner
         // pixel in the normalized master.
         let w = master.image.width as usize;
-        let centre = data[(master.image.height as usize / 2) * w + w / 2] as f64;
+        let center = data[(master.image.height as usize / 2) * w + w / 2] as f64;
         let corner = data[0] as f64;
         assert!(
-            centre > corner,
-            "vignette must be preserved: centre {} should exceed corner {}",
-            centre,
+            center > corner,
+            "vignette must be preserved: center {} should exceed corner {}",
+            center,
             corner
         );
         // And the normalized values straddle 1.0 (center above, corner below).
-        assert!(centre > 1.0 && corner < 1.0);
+        assert!(center > 1.0 && corner < 1.0);
     }
 
     #[test]
@@ -1793,7 +1793,7 @@ mod combine_tests {
     }
 
     #[test]
-    fn master_flat_is_normalised_to_unit_mean_f32() {
+    fn master_flat_is_normalized_to_unit_mean_f32() {
         // 5 flat frames with mean ~10000 ADU. After normalization to F32,
         // the master mean must be 1.0 (within floating-point tolerance).
         // Use a gradient so the normalized values are visibly non-uniform
@@ -1840,7 +1840,7 @@ mod combine_tests {
         let out_mean: f64 = pixels.iter().map(|&v| v as f64).sum::<f64>() / pixels.len() as f64;
         assert!(
             (out_mean - 1.0).abs() < 1e-4,
-            "normalised flat mean should be 1.0, got {}",
+            "normalized flat mean should be 1.0, got {}",
             out_mean
         );
         // Confirm we preserved relative variation — the smallest normalized
@@ -1848,13 +1848,13 @@ mod combine_tests {
         let min_pixel = pixels.iter().cloned().fold(f32::INFINITY, f32::min);
         assert!(
             (min_pixel - 0.5).abs() < 0.01,
-            "min normalised pixel should be ~0.5, got {}",
+            "min normalized pixel should be ~0.5, got {}",
             min_pixel
         );
     }
 
     #[test]
-    fn master_flat_u16_normalised_to_half_scale_32768() {
+    fn master_flat_u16_normalized_to_half_scale_32768() {
         // Same as the f32 case but request U16 output. The flat's normalized
         // mean should land on 32768 (half-scale) so the legacy u16
         // calibration code can still divide without saturation.
@@ -1874,7 +1874,7 @@ mod combine_tests {
         for &p in &pixels {
             assert_eq!(
                 p, 32768,
-                "constant flat normalised to U16 should be exactly 32768"
+                "constant flat normalized to U16 should be exactly 32768"
             );
         }
         assert!((master.output_mean - 32768.0).abs() < 1e-9);

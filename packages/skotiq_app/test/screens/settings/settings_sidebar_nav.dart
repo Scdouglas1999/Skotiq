@@ -11,9 +11,9 @@
 //
 // so on return the ScrollPosition has jumped to its new offset while the render
 // tree still holds the previous one, and `tester.tap` reads a stale RenderBox
-// centre. The tap then lands on the page background, the group never expands,
+// center. The tap then lands on the page background, the group never expands,
 // and the failure surfaces later and elsewhere, looking like a layout fault.
-// Whether the stale centre happens to fall inside the viewport is luck that
+// Whether the stale center happens to fall inside the viewport is luck that
 // turns on row height.
 //
 // Note also that the loop exits on `finder.evaluate().isEmpty`, i.e. as soon as

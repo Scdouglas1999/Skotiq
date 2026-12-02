@@ -60,14 +60,14 @@ void main() {
   test('a canceled operation is read by its kind, not its words', () {
     final native = skotiqErrorFromBridge(
       const bridge.SkotiqError(
-        kind: bridge.ErrorKind.exposureCancelled,
+        kind: bridge.ErrorKind.exposureCanceled,
         message: '',
         retryable: false,
       ),
     );
     expect(native.kind, SkotiqErrorKind.canceled);
     expect(native.isCancellation, isTrue);
-    final raised = ImagingException.cancelled(deviceId: 'cam');
+    final raised = ImagingException.canceled(deviceId: 'cam');
     expect(raised.kind, SkotiqErrorKind.canceled);
     expect(raised.deviceId, 'cam');
     const stopped = SkotiqException(

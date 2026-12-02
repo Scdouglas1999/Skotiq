@@ -68,7 +68,7 @@ pub fn api_darkroom_validate(
 /// measurement written in, which a draft stores so every later render replays it.
 ///
 /// A canceled render returns `Err` carrying the JSON encoding of the canceled
-/// outcome (`{"kind":"cancelled", …}`) and no pixels — a partial render is never
+/// outcome (`{"kind":"canceled", …}`) and no pixels — a partial render is never
 /// returned as a picture.
 pub fn api_darkroom_render_preview(
     recipe_json: String,
@@ -141,7 +141,7 @@ pub fn api_darkroom_registry(args_json: String) -> Result<String, SkotiqError> {
 ///
 /// The render ids here are the Darkroom's own; a post-session run id is
 /// canceled through `api_post_session_cancel`. Both report the same
-/// `{"kind":"cancelled", …}` shape from the call they stop.
+/// `{"kind":"canceled", …}` shape from the call they stop.
 pub fn api_darkroom_cancel(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::darkroom::entrypoints::darkroom_cancel(args_json).map_err(SkotiqError::from)
 }

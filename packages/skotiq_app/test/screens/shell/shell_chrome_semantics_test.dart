@@ -57,7 +57,7 @@ final _quietAlerts = <Override>[
 List<String> _semanticsLabels(WidgetTester tester) =>
     _semanticsNodes(tester).map((node) => node.label).toList();
 
-/// Every labelled node in the compiled semantics tree, in traversal order.
+/// Every labeled node in the compiled semantics tree, in traversal order.
 List<SemanticsData> _semanticsNodes(WidgetTester tester) {
   final root = tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
   if (root == null) return const <SemanticsData>[];
@@ -75,7 +75,7 @@ List<SemanticsData> _semanticsNodes(WidgetTester tester) {
   return nodes;
 }
 
-/// Flutter merges a labelled ancestor with the Text inside it into ONE node
+/// Flutter merges a labeled ancestor with the Text inside it into ONE node
 /// whose label is both strings joined by a newline ("Collapse navigation\nCollapse").
 /// Match on containment so a control that also renders its word on screen is
 /// not reported missing.
@@ -85,7 +85,7 @@ Matcher _publishes(String label) => predicate<List<String>>(
     );
 
 /// Exact-match lookup, for rows whose whole name is the string.
-SemanticsData? _nodeLabelledExactly(List<SemanticsData> nodes, String label) {
+SemanticsData? _nodeLabeledExactly(List<SemanticsData> nodes, String label) {
   for (final node in nodes) {
     if (node.label == label) return node;
   }
@@ -300,7 +300,7 @@ void main() {
       // descriptions are gone in the Observatory rail), so match on equality:
       // a `contains` match would let the top bar's own buttons answer for a
       // rail row that is not published at all.
-      final node = _nodeLabelledExactly(nodes, name);
+      final node = _nodeLabeledExactly(nodes, name);
       expect(
         node,
         isNotNull,

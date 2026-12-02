@@ -435,7 +435,7 @@ void main() {
           'exposureCompletedWithFrame': 'host reread=0 client reread=0 fetch=0',
           'exposureFailed': 'host reread=0 client reread=0 fetch=0',
           'exposureFailedOld': 'host reread=0 client reread=0 fetch=0',
-          'exposureCancelled': 'host reread=0 client reread=0 fetch=0',
+          'exposureCanceled': 'host reread=0 client reread=0 fetch=0',
           'downloadStarted': 'host reread=0 client reread=0 fetch=0',
           'downloadCompleted': 'host reread=0 client reread=0 fetch=0',
           'imageReady': 'host reread=0 client reread=0 fetch=1',

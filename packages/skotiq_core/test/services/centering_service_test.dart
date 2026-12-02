@@ -22,7 +22,7 @@ class _ScriptedRunner implements CenteringRunner {
 
   final List<ApiCenteringStep> steps;
   final requests = <ApiCenteringRequest>[];
-  final _cancelled = Completer<void>();
+  final _canceled = Completer<void>();
   bool holdBeforeEnd = false;
 
   @override
@@ -32,18 +32,18 @@ class _ScriptedRunner implements CenteringRunner {
       yield step;
     }
     if (holdBeforeEnd) {
-      await _cancelled.future;
+      await _canceled.future;
       yield const ApiCenteringStep.finished(
         centered: false,
-        cancelled: true,
-        message: 'Center cancelled',
+        canceled: true,
+        message: 'Center canceled',
       );
     }
   }
 
   @override
   Future<void> cancel() async {
-    if (!_cancelled.isCompleted) _cancelled.complete();
+    if (!_canceled.isCompleted) _canceled.complete();
   }
 }
 
@@ -53,7 +53,7 @@ class _Host implements HostPointing {
 
   final RemoteJob ending;
   final starts = <Map<String, Object>>[];
-  final cancelled = <String>[];
+  final canceled = <String>[];
 
   @override
   Future<String> startCentering({
@@ -76,7 +76,7 @@ class _Host implements HostPointing {
   }) async => ending;
 
   @override
-  Future<void> cancelJob(String jobId) async => cancelled.add(jobId);
+  Future<void> cancelJob(String jobId) async => canceled.add(jobId);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -123,7 +123,7 @@ void main() {
 
   test('the step is asked to center on the target with the config', () async {
     final runner = _ScriptedRunner(const [
-      ApiCenteringStep.finished(centered: true, cancelled: false, message: ''),
+      ApiCenteringStep.finished(centered: true, canceled: false, message: ''),
     ]);
     await containerFor(runner)
         .read(centeringServiceProvider)
@@ -159,7 +159,7 @@ void main() {
         solvedOn,
         ApiCenteringStep.finished(
           centered: true,
-          cancelled: false,
+          canceled: false,
           message: 'Centered within 4.0" after 2 attempts',
         ),
       ]);
@@ -194,7 +194,7 @@ void main() {
       solvedOff,
       ApiCenteringStep.finished(
         centered: false,
-        cancelled: false,
+        canceled: false,
         message: 'Failed to center within 30.0" after 5 attempts',
       ),
     ]);
@@ -254,7 +254,7 @@ void main() {
     await first;
   });
 
-  test('a run past its overall timeout is cancelled and says so', () async {
+  test('a run past its overall timeout is canceled and says so', () async {
     final runner = _ScriptedRunner(const [])..holdBeforeEnd = true;
     final result = await containerFor(runner)
         .read(centeringServiceProvider)

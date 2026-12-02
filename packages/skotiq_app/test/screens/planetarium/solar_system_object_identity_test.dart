@@ -5,7 +5,7 @@
 // row that said "Star". Logging the observation from that popup wrote
 // (object_name 'Jupiter', object_type 'star', catalog_id 'PLANET_Jupiter') to
 // observation_logs — a permanent record, kept for years, classifying a planet
-// as a star under an identifier no catalogue uses.
+// as a star under an identifier no catalog uses.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/planetarium/widgets/object_info_popup.dart';

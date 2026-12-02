@@ -273,12 +273,12 @@ fn rggb_known_pixel_debayers_to_expected_rgb() {
     assert_eq!(
         rgb[site + 1],
         500,
-        "G interpolated from four green neighbours"
+        "G interpolated from four green neighbors"
     );
     assert_eq!(
         rgb[site + 2],
         100,
-        "B interpolated from four blue neighbours"
+        "B interpolated from four blue neighbors"
     );
 }
 

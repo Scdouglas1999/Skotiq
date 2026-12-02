@@ -440,7 +440,7 @@ pub struct SolverInfo {
     /// Absolute path the verifier ran against.
     pub path: PathBuf,
     /// Solver flavor (`"ASTAP"`, `"Astrometry.net"`, or `"Unknown"`).
-    pub flavour: String,
+    pub flavor: String,
     /// First non-empty line of the solver's `--help` / version output —
     /// useful for surfacing in the settings UI so the user can confirm the
     /// expected build.
@@ -531,9 +531,9 @@ fn verify_solver_with_timeout(
             if let Some(name) = &file_name {
                 own_words = own_words.replace(name.as_str(), "");
             }
-            solver_flavour(&own_words).map(|flavour| (flavour, line.to_string()))
+            solver_flavor(&own_words).map(|flavor| (flavor, line.to_string()))
         });
-    let Some((flavour, banner)) = solver_line else {
+    let Some((flavor, banner)) = solver_line else {
         return Err(SolverVerifyError::NotASolver {
             path: path.to_path_buf(),
             status: output.status.code(),
@@ -545,17 +545,17 @@ fn verify_solver_with_timeout(
                 .map(str::to_string),
         });
     };
-    let flavour = flavour.to_string();
+    let flavor = flavor.to_string();
 
     Ok(SolverInfo {
         path: path.to_path_buf(),
-        flavour,
+        flavor,
         version_line: banner,
     })
 }
 
 /// The plate solver a line of `--help` output names, if any.
-fn solver_flavour(line: &str) -> Option<&'static str> {
+fn solver_flavor(line: &str) -> Option<&'static str> {
     let lower = line.to_ascii_lowercase();
     if lower.contains("astap") {
         Some("ASTAP")
@@ -2134,7 +2134,7 @@ mod tests {
     /// on its center (not the corner at 0.5), and a north-up CD matrix parses
     /// back as rotation 0°, not 180°.
     #[test]
-    fn parse_wcs_populates_field_size_and_centres_crpix() {
+    fn parse_wcs_populates_field_size_and_centers_crpix() {
         let mut content = String::new();
         content.push_str(&wcs_card("CRVAL1", "150.0"));
         content.push_str(&wcs_card("CRVAL2", "20.0"));
@@ -2487,7 +2487,7 @@ mod tests {
 
     /// A configured catalog directory must take precedence.
     #[test]
-    fn detect_astap_catalog_honours_configured_override() {
+    fn detect_astap_catalog_honors_configured_override() {
         let temp = std::env::temp_dir().join(format!(
             "skotiq-platesolve-cat-cfg-{}-{}",
             std::process::id(),
@@ -2558,7 +2558,7 @@ mod tests {
             .success());
         std::fs::write(&script, "#!/bin/sh\nprintf 'ASTAP test CLI\\n'\n").unwrap();
         let info = super::verify_solver_with_timeout(&script, 1).unwrap();
-        assert_eq!(info.flavour, "ASTAP");
+        assert_eq!(info.flavor, "ASTAP");
         assert_eq!(info.version_line, "ASTAP test CLI");
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -2601,7 +2601,7 @@ mod tests {
             "echo 'ASTAP astrometric solver version CLI-2026.07.16'; echo 'Usage:'",
         )
         .unwrap();
-        assert_eq!(astap.flavour, "ASTAP");
+        assert_eq!(astap.flavor, "ASTAP");
         assert_eq!(
             astap.version_line,
             "ASTAP astrometric solver version CLI-2026.07.16"
@@ -2611,14 +2611,14 @@ mod tests {
             "echo; echo 'ASTAP astrometric solver version 2024.01.01'; exit 1",
         )
         .unwrap();
-        assert_eq!(astap_exit_1.flavour, "ASTAP");
+        assert_eq!(astap_exit_1.flavor, "ASTAP");
         let solve_field = verify(
             "solve-field",
             "echo \"Usage:   $0 [options]  [<image-file-1> ...]\"; \
              echo '  --backend-config <filename>: use this config file for the \"astrometry-engine\" program'",
         )
         .unwrap();
-        assert_eq!(solve_field.flavour, "Astrometry.net");
+        assert_eq!(solve_field.flavor, "Astrometry.net");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

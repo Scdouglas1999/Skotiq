@@ -123,7 +123,7 @@ async fn cool_camera(
     let mut elapsed_secs = 0.0_f64;
 
     loop {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             return result;
         }
 
@@ -277,7 +277,7 @@ pub(crate) enum SetPointHold {
     NotReached {
         reason: String,
     },
-    Cancelled(InstructionResult),
+    Canceled(InstructionResult),
 }
 
 /// Hold a frame matched by temperature until the sensor is within
@@ -300,8 +300,8 @@ pub(crate) async fn hold_for_set_point(
     let mut within_since: Option<tokio::time::Instant> = None;
     let mut waited = false;
     loop {
-        if let Some(result) = ctx.check_cancelled() {
-            return SetPointHold::Cancelled(result);
+        if let Some(result) = ctx.check_canceled() {
+            return SetPointHold::Canceled(result);
         }
         let sensor_c = match ctx.run.device_ops.camera_get_temperature(camera_id).await {
             Ok(value) => value,
@@ -354,7 +354,7 @@ pub(crate) async fn hold_for_set_point(
         tokio::select! {
             _ = sleep(pause.max(Duration::from_millis(1))) => {}
             _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                return SetPointHold::Cancelled(InstructionResult::cancelled("Exposure cancelled"));
+                return SetPointHold::Canceled(InstructionResult::canceled("Exposure canceled"));
             }
         }
     }
@@ -531,7 +531,7 @@ async fn warm_camera(
 
     let mut last_sensor_temp = Some(start_temp);
     for step in 0..steps {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             // Turn off cooler on cancel
             if let Err(error) = ctx
                 .run

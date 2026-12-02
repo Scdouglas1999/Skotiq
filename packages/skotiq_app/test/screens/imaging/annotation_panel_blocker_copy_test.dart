@@ -25,7 +25,7 @@ import '../../harness/harness.dart';
 
 /// The exact state the annotation pipeline lands in on a machine with no
 /// external solver: `plateSolveFailed` carrying the "no solver configured"
-/// wording that AnnotationStatusIndicator recognises.
+/// wording that AnnotationStatusIndicator recognizes.
 const AnnotationState _solverMissingState = AnnotationState(
   status: AnnotationStatus.plateSolveFailed,
   message: 'Plate solve failed',

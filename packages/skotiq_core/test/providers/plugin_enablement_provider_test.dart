@@ -190,7 +190,7 @@ void main() {
 
     test('malformed individual entries are skipped and logged', () async {
       // Valid JSON object, but with a non-bool value and a non-string key shape
-      // (numeric key serialises as a string by JSON, so use a non-bool value).
+      // (numeric key serializes as a string by JSON, so use a non-bool value).
       await _seedSetting(
         database,
         jsonEncode({_pluginA: 'yes', _pluginB: false}),
@@ -266,7 +266,7 @@ void main() {
     });
   });
 
-  // Verifies the headline behaviour the review flagged: toggling enablement
+  // Verifies the headline behavior the review flagged: toggling enablement
   // must drive the LIVE PluginHost (run onEnable/onDisable), not merely persist
   // a bit. Uses a real PluginHost with a real plugin so the lifecycle callbacks
   // actually fire.

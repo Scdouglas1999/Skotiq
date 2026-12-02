@@ -228,7 +228,7 @@ fn a_raised_cancel_flag_aborts_the_operation() {
     ctx.request_cancel();
     assert_eq!(
         DenoiseV1.apply(&base, &json!({}), &ctx).unwrap_err(),
-        OpError::Cancelled
+        OpError::Canceled
     );
 }
 

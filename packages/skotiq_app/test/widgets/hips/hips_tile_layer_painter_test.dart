@@ -289,12 +289,12 @@ void main() {
     // height/29) makes every cell ~7% too tall AND drifts the sampled row-origin
     // downward by `row * excess` px, so a high-row tile's coarse base samples the
     // wrong sky and the whole Allsky mosaic appears shifted (M81 at Dec+69, whose
-    // order-3 ancestor is at row 4, lands ~0.3deg off-centre). The cells are
+    // order-3 ancestor is at row 4, lands ~0.3deg off-center). The cells are
     // SQUARE, so the correct cell height is
     // `image.height / ceil(N/nbTilesPerLine)`, which equals the cell width.
     //
     // This pins it with a per-row vertical GRADIENT Allsky (green encodes the
-    // exact Allsky-Y), so the sampled green at a tile's screen centre reveals the
+    // exact Allsky-Y), so the sampled green at a tile's screen center reveals the
     // sub-cell-precise Allsky-Y the painter sampled. With square cells that Y must
     // fall inside the tile's order-3 ancestor cell's true pixel band; a too-tall
     // cell pushes it `row * excess` px past the band's bottom.
@@ -373,7 +373,7 @@ void main() {
     final cellH = allskyH / nbRows; // correct, square (== cell width)
     var checked = 0;
     for (final tile in visibleSet.tiles) {
-      // Use the centre mesh vertex: its (u, v) drives the sampled Allsky sub-cell
+      // Use the center mesh vertex: its (u, v) drives the sampled Allsky sub-cell
       // coordinate via the painter's tx=v, ty=1-u rotation, so we can predict the
       // EXACT correct sampled Allsky-Y and compare to what actually rendered.
       final mid = tile.mesh.subdivisions ~/ 2;
@@ -393,7 +393,7 @@ void main() {
       final g = bytes[(sy * w + sx) * 4 + 1];
       final sampledY = g * (allskyH - 1) / 255.0;
 
-      // They must agree to a couple of px (gradient quantisation + bilinear). The
+      // They must agree to a couple of px (gradient quantization + bilinear). The
       // non-square-cell bug shifts the sampled Y by `expRow * (excessHeight)` plus
       // the within-cell stretch — several px at row 4 — which this catches.
       expect((sampledY - expectedSampledY).abs(), lessThan(2.5),

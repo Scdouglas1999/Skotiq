@@ -1333,10 +1333,10 @@ mod tests {
             let (ox, oy) = out_proj.world_to_pixel(ra, dec).unwrap();
             let oxi = ox.round() as usize;
             let oyi = oy.round() as usize;
-            assert!(oxi < ow && oyi < oh, "panel centre on canvas");
+            assert!(oxi < ow && oyi < oh, "panel center on canvas");
             assert!(
                 cov[oyi * ow + oxi] > 0.0,
-                "panel centre ({ra},{dec}) must be covered"
+                "panel center ({ra},{dec}) must be covered"
             );
         }
     }

@@ -2169,7 +2169,7 @@ typedef struct wire_cst_ApiCenteringStep_Correcting {
 
 typedef struct wire_cst_ApiCenteringStep_Finished {
   bool centered;
-  bool cancelled;
+  bool canceled;
   struct wire_cst_list_prim_u_8_strict *message;
 } wire_cst_ApiCenteringStep_Finished;
 
@@ -2666,7 +2666,7 @@ typedef struct wire_cst_plate_solver_detection {
 
 typedef struct wire_cst_plate_solver_info {
   struct wire_cst_list_prim_u_8_strict *path;
-  struct wire_cst_list_prim_u_8_strict *flavour;
+  struct wire_cst_list_prim_u_8_strict *flavor;
   struct wire_cst_list_prim_u_8_strict *version_line;
 } wire_cst_plate_solver_info;
 

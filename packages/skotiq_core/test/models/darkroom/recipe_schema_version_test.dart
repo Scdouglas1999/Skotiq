@@ -1,4 +1,4 @@
-// The recipe envelope's schema version is the engine's: the shared catalogue
+// The recipe envelope's schema version is the engine's: the shared catalog
 // fixture test_fixtures/darkroom_ops/catalog.json carries
 // RECIPE_SCHEMA_VERSION (processing/src/darkroom/catalog_fixture_tests.rs).
 

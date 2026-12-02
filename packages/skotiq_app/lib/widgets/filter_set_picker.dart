@@ -60,7 +60,7 @@ class FilterSetPicker extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _labelled(Semantics(
+        _labeled(Semantics(
           label: 'Filters',
           child: SkotiqDropdown(
             key: const ValueKey('filter-set-picker'),
@@ -130,7 +130,7 @@ class FilterSetPicker extends ConsumerWidget {
     );
   }
 
-  Widget _labelled(Widget control) {
+  Widget _labeled(Widget control) {
     final text = label;
     return text == null ? control : FormRow(label: text, child: control);
   }

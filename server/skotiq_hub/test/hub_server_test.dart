@@ -787,7 +787,7 @@ void main() {
     );
 
     test(
-      'finished mosaic attribution honours each panel license + anonymity',
+      'finished mosaic attribution honors each panel license + anonymity',
       () async {
         final owner = await signup('m-owner-attr');
         final bob = await signup('m-bob-attr');
@@ -1378,7 +1378,7 @@ void main() {
     });
 
     test(
-      'co-imaging contribution requires a license; close honours anonymity',
+      'co-imaging contribution requires a license; close honors anonymity',
       () async {
         final owner = await signup('ci-anon-owner');
         final sessionId =

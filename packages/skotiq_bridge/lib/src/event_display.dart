@@ -128,7 +128,7 @@ bool isCriticalEvent(SkotiqEvent event) {
       SequencerEvent_Error(kind: final kind) =>
         kind != SequencerErrorKind.advisory &&
             kind != SequencerErrorKind.stepProblem &&
-            kind != SequencerErrorKind.cancelled &&
+            kind != SequencerErrorKind.canceled &&
             (event.severity == EventSeverity.error ||
                 event.severity == EventSeverity.critical),
       // A terminal run failure escalates like any other error; off this
@@ -307,7 +307,7 @@ String _imagingTitle(ImagingEvent v) {
     ImagingEvent_ExposureCompleted() => 'Exposure complete',
     ImagingEvent_ExposureCompletedWithFrame() => 'Exposure complete',
     ImagingEvent_ExposureFailed() => 'Exposure failed',
-    ImagingEvent_ExposureCancelled() => 'Exposure cancelled',
+    ImagingEvent_ExposureCanceled() => 'Exposure canceled',
     ImagingEvent_DownloadStarted() => 'Download started',
     ImagingEvent_DownloadCompleted() => 'Download complete',
     ImagingEvent_ImageReady() => 'Image ready',
@@ -347,7 +347,7 @@ String _imagingDetail(ImagingEvent v) {
           ? '$n/$total · HFR ${h.toStringAsFixed(2)} · $stars stars'
           : '#$n · HFR ${h.toStringAsFixed(2)} · $stars stars',
     ImagingEvent_ExposureFailed(error: final err) => err,
-    ImagingEvent_ExposureCancelled() => '',
+    ImagingEvent_ExposureCanceled() => '',
     ImagingEvent_DownloadStarted() => '',
     ImagingEvent_DownloadCompleted() => '',
     ImagingEvent_ImageReady(width: final w, height: final h) => '$w × $h',
@@ -454,7 +454,7 @@ String _sequencerTitle(SequencerEvent v) {
       SequencerErrorKind.runHeld => 'Run paused',
       SequencerErrorKind.stepFailed => 'Sequencer error',
       SequencerErrorKind.standalone => 'Operation error',
-      SequencerErrorKind.cancelled => 'Sequence stopped',
+      SequencerErrorKind.canceled => 'Sequence stopped',
     },
     SequencerEvent_MeridianFlipOutcome(outcome: final o) => switch (o) {
       // Sent when the mount reaches its new side; the verdict follows.

@@ -279,11 +279,11 @@ class PostSessionHandlers implements RouteSource {
           );
           rethrow;
         }
-        if (cancellation.isCancelled) {
+        if (cancellation.isCanceled) {
           _logInfo(
             '[API] ${operation.wire} finished after cancellation was requested',
           );
-          throw const JobCancelledException(
+          throw const JobCanceledException(
             'Post-session operation cancellation requested by client',
           );
         }

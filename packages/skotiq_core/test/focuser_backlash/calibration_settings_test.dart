@@ -45,7 +45,7 @@ void main() {
       );
 
       expect(settings.stepSize, 40);
-      // The sweep's "steps out from centre" is the same quantity.
+      // The sweep's "steps out from center" is the same quantity.
       expect(settings.stepsOut, 8);
       expect(settings.exposureDurationSecs, 5.0);
       expect(settings.exposuresPerPoint, 3);

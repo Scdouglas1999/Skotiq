@@ -467,7 +467,7 @@ const SKOTIQ_ROUTES = Object.freeze({
   "SafetyMonitorApi.getSafetySettings": ["GET", "/api/safety/settings"],
   "SafetyMonitorApi.updateSafetySettings": ["POST", "/api/safety/settings"],
   "SafetyMonitorApi.acknowledgeUnsafe": ["POST", "/api/safety/acknowledge"],
-  "SafetyMonitorApi.cancelAcknowledgement": ["POST", "/api/safety/cancel-acknowledgement"],
+  "SafetyMonitorApi.cancelAcknowledgment": ["POST", "/api/safety/cancel-acknowledgment"],
   "AuxiliaryApi.switchStatus": ["GET", "/api/switch/status"],
   "AuxiliaryApi.switchSet": ["POST", "/api/switch/set"],
   "AuxiliaryApi.coverStatus": ["GET", "/api/cover/status"],

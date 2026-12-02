@@ -436,7 +436,7 @@ void main() {
     );
 
     final old = DateTime.utc(2025, 1, 1);
-    // 1) Old dismissed artefact — reclaimable.
+    // 1) Old dismissed artifact — reclaimable.
     final dismissedId = await dao.insertDetection(
       TransientDetectionsCompanion.insert(
         tileId: 42,

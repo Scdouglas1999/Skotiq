@@ -256,7 +256,7 @@ void main() {
           .list(operation: JobOperation.stackAndShare.wire)
           .single
           .state,
-      JobState.cancelled,
+      JobState.canceled,
     );
     expect(
       await host.read(stackedResultsDaoProvider).getRecentResults(),

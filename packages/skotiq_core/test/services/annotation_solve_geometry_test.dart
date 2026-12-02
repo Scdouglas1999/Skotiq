@@ -81,8 +81,8 @@ void main() {
       CatalogManager.instance.pathOf(SkyCatalog.annotation),
     ).writeAsString(
       'RAJ2000,DEJ2000,Bmag,zhelio,PGC\n'
-      // Deliberately OFF the solved centre (by 0.01°, ~24 px at 1.5"/px):
-      // an object sitting exactly on the centre is inside even a zero-radius
+      // Deliberately OFF the solved center (by 0.01°, ~24 px at 1.5"/px):
+      // an object sitting exactly on the center is inside even a zero-radius
       // cone, so a fixture at (10, 20) cannot tell a real field from a field
       // of zero size — which is the whole question here.
       '10.0,20.01,12.3,7000,12345\n',
@@ -170,10 +170,10 @@ void main() {
     expect(state.objectsFound, greaterThan(0));
   });
 
-  // The FIELD SIZE is the other half, separate from the centre and the scale:
+  // The FIELD SIZE is the other half, separate from the center and the scale:
   // the local ASTAP/astrometry parsers recover position and scale only and leave
   // the field at zero, and the catalog search radius is derived from the field,
-  // so a solve with a perfectly good centre searches a cone of radius ZERO and
+  // so a solve with a perfectly good center searches a cone of radius ZERO and
   // returns nothing. "Found 0 objects" then describes the operator's sky rather
   // than the app's arithmetic.
   test(

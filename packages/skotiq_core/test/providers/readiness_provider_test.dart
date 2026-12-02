@@ -197,7 +197,7 @@ ProviderContainer _container({
 ///
 /// When [awaitPlateSolver] is false the plate-solver future is intentionally
 /// left unresolved (it never completes in the loading test) so its
-/// `valueOrNull` stays null — the fail-closed behaviour under test.
+/// `valueOrNull` stays null — the fail-closed behavior under test.
 Future<ReadinessReport> _resolveReport(
   ProviderContainer container, {
   bool awaitPlateSolver = true,

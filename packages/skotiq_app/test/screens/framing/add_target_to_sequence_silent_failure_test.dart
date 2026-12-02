@@ -28,7 +28,7 @@ const _target = FramingTarget(
 /// field failure, where every call returned normally but the Sequencer showed
 /// no target afterwards.
 ///
-/// The drop is modelled at the `state` setter rather than by overriding
+/// The drop is modeled at the `state` setter rather than by overriding
 /// `addTargetHeader`, because that method is an *extension* on
 /// [CurrentSequenceNotifier] (`sequence_editor/tree_editing.dart`) and is
 /// therefore statically dispatched — a subclass override of it is never
@@ -168,7 +168,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add target to sequence'), findsOneWidget);
 
-    // Top-left corner: outside the centred dialog, on the modal barrier.
+    // Top-left corner: outside the centered dialog, on the modal barrier.
     await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();
 

@@ -172,7 +172,7 @@ impl DeviceManager {
 
         if acquisition.aborted() {
             exposure.cancel();
-            return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
+            return Err(DeviceError::Canceled("Exposure canceled".to_string()));
         }
 
         // A USB stall, a hub brown-out or a held vendor SDK mutex blocks the
@@ -190,7 +190,7 @@ impl DeviceManager {
             // exposure, not a failed one.
             Ok(Err(_)) if acquisition.aborted() => {
                 exposure.cancel();
-                return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
+                return Err(DeviceError::Canceled("Exposure canceled".to_string()));
             }
             Ok(Err(e)) => {
                 let error = match sequencer_error(skotiq_sequencer::DeviceKind::Camera)(e) {
@@ -215,7 +215,7 @@ impl DeviceManager {
 
         if acquisition.aborted() {
             exposure.cancel();
-            return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
+            return Err(DeviceError::Canceled("Exposure canceled".to_string()));
         }
 
         tracing::info!(
@@ -486,14 +486,14 @@ impl<'a> AnnouncedExposure<'a> {
     /// The operator aborted the exposure.
     fn cancel(&mut self) {
         self.ended = true;
-        self.announce(ImagingEvent::ExposureCancelled, EventSeverity::Info);
+        self.announce(ImagingEvent::ExposureCanceled, EventSeverity::Info);
     }
 }
 
 impl Drop for AnnouncedExposure<'_> {
     fn drop(&mut self) {
         if !self.ended {
-            self.announce(ImagingEvent::ExposureCancelled, EventSeverity::Info);
+            self.announce(ImagingEvent::ExposureCanceled, EventSeverity::Info);
         }
     }
 }

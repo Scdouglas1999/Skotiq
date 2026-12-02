@@ -556,7 +556,7 @@ void main() {
   });
 
   test(
-    'a link down past the grace is lost and the same server is re-dialled',
+    'a link down past the grace is lost and the same server is re-dialed',
     () {
       fakeAsync((async) {
         final service = build();
@@ -670,7 +670,7 @@ void relayRaceTests() {
       await pumpEventQueue();
       expect(device.tunnels, hasLength(2));
 
-      // The older connect was superseded while the newer one is still dialling.
+      // The older connect was superseded while the newer one is still dialing.
       service.held[0].complete(false);
       await older;
       expect(device.tunnels[1].closed, isFalse);

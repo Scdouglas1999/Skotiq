@@ -34,7 +34,7 @@ Future<void> _pumpCard(WidgetTester tester, {Locale? locale}) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-/// Tears the tree down so the bar's periodic clock timer is cancelled before
+/// Tears the tree down so the bar's periodic clock timer is canceled before
 /// the binding's pending-timer check runs.
 Future<void> _disposeCard(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());

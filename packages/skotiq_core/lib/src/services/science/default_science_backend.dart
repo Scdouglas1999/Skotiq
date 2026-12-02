@@ -17,7 +17,7 @@ import '../../utils/sample_stats.dart';
 import '../plate_solve_service.dart';
 import 'astrometric_residuals.dart';
 import 'moving_object_linker.dart';
-import 'nearest_neighbour_matching.dart';
+import 'nearest_neighbor_matching.dart';
 import 'aperture_photometry.dart';
 import 'filter_transparency.dart';
 import 'frame_zero_point_fit.dart';

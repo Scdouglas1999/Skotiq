@@ -73,7 +73,10 @@ class NotificationRoutingSettings extends ConsumerWidget {
                       NotificationsRows.emailWebhookTelegramDiscord.subtitle,
                   trailing: const AdminOnlyNotice(),
                   stackWhenNarrow: true,
-                  standsInFor: _localRoutingRows,
+                  standsInFor: [
+                    NotificationsRows.setUpImagingComputer,
+                    ..._localRoutingRows,
+                  ],
                 ),
               AsyncValue(valueOrNull: true) => null,
               AsyncValue(hasError: true) => SettingRow(

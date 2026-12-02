@@ -199,7 +199,7 @@ pub async fn execute_temperature_compensation(
         );
     }
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -293,8 +293,8 @@ async fn move_focuser_and_wait(
                 Duration::from_secs(10),
             )
             .await;
-            return Err(InstructionResult::cancelled(
-                "Temperature compensation cancelled",
+            return Err(InstructionResult::canceled(
+                "Temperature compensation canceled",
             ));
         }
 
@@ -659,7 +659,7 @@ pub(crate) async fn compensate_before_frame(ctx: &InstructionContext) {
                         }),
                     ));
                 }
-                Err(stopped) if stopped.status == crate::NodeStatus::Cancelled => {}
+                Err(stopped) if stopped.status == crate::NodeStatus::Canceled => {}
                 Err(failed) => {
                     let reason = failed.message.unwrap_or_default();
                     tracing::warn!("Temperature compensation move failed: {reason}");

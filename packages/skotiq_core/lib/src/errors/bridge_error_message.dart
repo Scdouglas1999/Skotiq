@@ -125,7 +125,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
   SkotiqError failed() =>
       core(system, 'Operation failed: $message', reason: message);
   SkotiqError canceled() =>
-      core(system, 'Operation cancelled', kind: SkotiqErrorKind.canceled);
+      core(system, 'Operation canceled', kind: SkotiqErrorKind.canceled);
   return switch (kind) {
     bridge.ErrorKind.deviceNotFound => told(
       core(
@@ -273,7 +273,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(imaging, 'No image available'),
       'No image is available yet — capture an exposure first',
     ),
-    bridge.ErrorKind.exposureCancelled => told(canceled(), 'Exposure canceled'),
+    bridge.ErrorKind.exposureCanceled => told(canceled(), 'Exposure canceled'),
     bridge.ErrorKind.exposureFailed => driverSentence(
       core(
         imaging,
@@ -295,7 +295,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(system, 'Internal error: $message', reason: message),
       message,
     ),
-    bridge.ErrorKind.cancelled => told(canceled(), 'Operation canceled'),
+    bridge.ErrorKind.canceled => told(canceled(), 'Operation canceled'),
     bridge.ErrorKind.runtimeInitFailed => payloadOnly(
       core(system, 'Runtime initialization failed: $message', reason: message),
       message,
@@ -316,7 +316,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
 /// The authored text inside a bridge `SkotiqError` ([SkotiqError.reason]).
 ///
 /// Returns null when [error] is not a bridge error, and for the kinds that
-/// carry no sentence of their own (`cancelled`, `noImageAvailable`, a device
+/// carry no sentence of their own (`canceled`, `noImageAvailable`, a device
 /// timeout): the caller renders those itself.
 String? bridgeErrorMessage(Object error) =>
     error is bridge.SkotiqError ? skotiqErrorFromBridge(error).reason : null;
@@ -330,7 +330,7 @@ Future<String> bridgeJsonReply(Future<String> Function() call) async {
   try {
     return await call();
   } on bridge.SkotiqError catch (e, stack) {
-    if (e.kind == bridge.ErrorKind.cancelled) rethrow;
+    if (e.kind == bridge.ErrorKind.canceled) rethrow;
     Error.throwWithStackTrace(e.message, stack);
   }
 }

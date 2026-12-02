@@ -1,6 +1,6 @@
 // Component C8 — guards for the HiPS survey attribution badge.
 //
-// The badge must display the survey's licence-required credit (parsed from the
+// The badge must display the survey's license-required credit (parsed from the
 // `properties` document into [HipsProperties.obsCopyright], else
 // [HipsProperties.creator]) whenever HiPS imagery is visible, and show nothing
 // otherwise. These tests pin:

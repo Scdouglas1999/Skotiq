@@ -2,7 +2,7 @@
 //
 // The stop pipeline has THREE reclassifying producers that converge on the same
 // `sequenceStopped` category (the sequencer `Error` carrying the "Sequence
-// cancelled" notice, the `Stopped` lifecycle event that follows it, and the
+// canceled" notice, the `Stopped` lifecycle event that follows it, and the
 // dashboard bridge re-entering with the same stop). Each reaches the router,
 // which is the one place they all converge, so that is where the repetition is
 // collapsed — for every transport, not just the phone push.
@@ -90,13 +90,13 @@ void main() {
 
       // Producer 1: the sequencer `Error` carrying the cancellation notice.
       events.add(
-        _sequencer('Error', data: {'message': kSequenceCancelledNotice}),
+        _sequencer('Error', data: {'message': kSequenceCanceledNotice}),
       );
       // Producer 2: the `Stopped` lifecycle event that follows it.
       events.add(_sequencer('Stopped'));
       // Producer 3: the dashboard bridge re-entering with the same stop.
       events.add(
-        _sequencer('Error', data: {'message': kSequenceCancelledNotice}),
+        _sequencer('Error', data: {'message': kSequenceCanceledNotice}),
       );
 
       await _settle();

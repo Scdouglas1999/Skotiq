@@ -41,7 +41,7 @@ void main() {
     expect(find.textContaining('Generalized ESD'), findsOneWidget);
   });
 
-  testWidgets('tapping a preset reports the materialised settings',
+  testWidgets('tapping a preset reports the materialized settings',
       (tester) async {
     IntegrationSettings? reported;
     await tester.pumpWidget(_harness(

@@ -250,16 +250,16 @@ extension CameraDeviceHandlers on DeviceHandlers {
     } catch (error, stackTrace) {
       final canceled = switch (error) {
         bridge_error.SkotiqError(:final kind) =>
-          kind == bridge_error.ErrorKind.exposureCancelled ||
-              kind == bridge_error.ErrorKind.cancelled,
+          kind == bridge_error.ErrorKind.exposureCanceled ||
+              kind == bridge_error.ErrorKind.canceled,
         SkotiqError(:final kind) => kind == SkotiqErrorKind.canceled,
-        ServerError(:final code) => code == 'exposure_cancelled',
+        ServerError(:final code) => code == 'exposure_canceled',
         _ => false,
       };
       if (canceled) {
         throw HandlerFailure(
-          code: 'exposure_cancelled',
-          message: 'Exposure cancelled',
+          code: 'exposure_canceled',
+          message: 'Exposure canceled',
           statusCode: HttpStatus.conflict,
           details: {'deviceId': deviceId},
           cause: error,

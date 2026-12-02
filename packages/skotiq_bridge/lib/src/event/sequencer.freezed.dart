@@ -3505,7 +3505,7 @@ class SequencerEvent_NodeCompleted extends SequencerEvent {
   
 
  final  String nodeId;
-/// Completion status: "success", "failed", "cancelled", or "skipped"
+/// Completion status: "success", "failed", "canceled", or "skipped"
  final  String status;
 
 /// Create a copy of SequencerEvent
@@ -6008,11 +6008,11 @@ extension SequencerStopPatterns on SequencerStop {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SequencerStop_Cancelled value)?  cancelled,TResult Function( SequencerStop_Operator value)?  operator_,TResult Function( SequencerStop_Autopilot value)?  autopilot,TResult Function( SequencerStop_System value)?  system,TResult Function( SequencerStop_Trigger value)?  trigger,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SequencerStop_Canceled value)?  canceled,TResult Function( SequencerStop_Operator value)?  operator_,TResult Function( SequencerStop_Autopilot value)?  autopilot,TResult Function( SequencerStop_System value)?  system,TResult Function( SequencerStop_Trigger value)?  trigger,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case SequencerStop_Cancelled() when cancelled != null:
-return cancelled(_that);case SequencerStop_Operator() when operator_ != null:
+case SequencerStop_Canceled() when canceled != null:
+return canceled(_that);case SequencerStop_Operator() when operator_ != null:
 return operator_(_that);case SequencerStop_Autopilot() when autopilot != null:
 return autopilot(_that);case SequencerStop_System() when system != null:
 return system(_that);case SequencerStop_Trigger() when trigger != null:
@@ -6034,11 +6034,11 @@ return trigger(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SequencerStop_Cancelled value)  cancelled,required TResult Function( SequencerStop_Operator value)  operator_,required TResult Function( SequencerStop_Autopilot value)  autopilot,required TResult Function( SequencerStop_System value)  system,required TResult Function( SequencerStop_Trigger value)  trigger,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SequencerStop_Canceled value)  canceled,required TResult Function( SequencerStop_Operator value)  operator_,required TResult Function( SequencerStop_Autopilot value)  autopilot,required TResult Function( SequencerStop_System value)  system,required TResult Function( SequencerStop_Trigger value)  trigger,}){
 final _that = this;
 switch (_that) {
-case SequencerStop_Cancelled():
-return cancelled(_that);case SequencerStop_Operator():
+case SequencerStop_Canceled():
+return canceled(_that);case SequencerStop_Operator():
 return operator_(_that);case SequencerStop_Autopilot():
 return autopilot(_that);case SequencerStop_System():
 return system(_that);case SequencerStop_Trigger():
@@ -6056,11 +6056,11 @@ return trigger(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SequencerStop_Cancelled value)?  cancelled,TResult? Function( SequencerStop_Operator value)?  operator_,TResult? Function( SequencerStop_Autopilot value)?  autopilot,TResult? Function( SequencerStop_System value)?  system,TResult? Function( SequencerStop_Trigger value)?  trigger,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SequencerStop_Canceled value)?  canceled,TResult? Function( SequencerStop_Operator value)?  operator_,TResult? Function( SequencerStop_Autopilot value)?  autopilot,TResult? Function( SequencerStop_System value)?  system,TResult? Function( SequencerStop_Trigger value)?  trigger,}){
 final _that = this;
 switch (_that) {
-case SequencerStop_Cancelled() when cancelled != null:
-return cancelled(_that);case SequencerStop_Operator() when operator_ != null:
+case SequencerStop_Canceled() when canceled != null:
+return canceled(_that);case SequencerStop_Operator() when operator_ != null:
 return operator_(_that);case SequencerStop_Autopilot() when autopilot != null:
 return autopilot(_that);case SequencerStop_System() when system != null:
 return system(_that);case SequencerStop_Trigger() when trigger != null:
@@ -6081,10 +6081,10 @@ return trigger(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  cancelled,TResult Function()?  operator_,TResult Function()?  autopilot,TResult Function( String origin)?  system,TResult Function( String triggerId,  String triggerName,  SequencerNightEnd? nightEnd)?  trigger,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  canceled,TResult Function()?  operator_,TResult Function()?  autopilot,TResult Function( String origin)?  system,TResult Function( String triggerId,  String triggerName,  SequencerNightEnd? nightEnd)?  trigger,required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case SequencerStop_Cancelled() when cancelled != null:
-return cancelled();case SequencerStop_Operator() when operator_ != null:
+case SequencerStop_Canceled() when canceled != null:
+return canceled();case SequencerStop_Operator() when operator_ != null:
 return operator_();case SequencerStop_Autopilot() when autopilot != null:
 return autopilot();case SequencerStop_System() when system != null:
 return system(_that.origin);case SequencerStop_Trigger() when trigger != null:
@@ -6106,10 +6106,10 @@ return trigger(_that.triggerId,_that.triggerName,_that.nightEnd);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  cancelled,required TResult Function()  operator_,required TResult Function()  autopilot,required TResult Function( String origin)  system,required TResult Function( String triggerId,  String triggerName,  SequencerNightEnd? nightEnd)  trigger,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  canceled,required TResult Function()  operator_,required TResult Function()  autopilot,required TResult Function( String origin)  system,required TResult Function( String triggerId,  String triggerName,  SequencerNightEnd? nightEnd)  trigger,}) {final _that = this;
 switch (_that) {
-case SequencerStop_Cancelled():
-return cancelled();case SequencerStop_Operator():
+case SequencerStop_Canceled():
+return canceled();case SequencerStop_Operator():
 return operator_();case SequencerStop_Autopilot():
 return autopilot();case SequencerStop_System():
 return system(_that.origin);case SequencerStop_Trigger():
@@ -6127,10 +6127,10 @@ return trigger(_that.triggerId,_that.triggerName,_that.nightEnd);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  cancelled,TResult? Function()?  operator_,TResult? Function()?  autopilot,TResult? Function( String origin)?  system,TResult? Function( String triggerId,  String triggerName,  SequencerNightEnd? nightEnd)?  trigger,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  canceled,TResult? Function()?  operator_,TResult? Function()?  autopilot,TResult? Function( String origin)?  system,TResult? Function( String triggerId,  String triggerName,  SequencerNightEnd? nightEnd)?  trigger,}) {final _that = this;
 switch (_that) {
-case SequencerStop_Cancelled() when cancelled != null:
-return cancelled();case SequencerStop_Operator() when operator_ != null:
+case SequencerStop_Canceled() when canceled != null:
+return canceled();case SequencerStop_Operator() when operator_ != null:
 return operator_();case SequencerStop_Autopilot() when autopilot != null:
 return autopilot();case SequencerStop_System() when system != null:
 return system(_that.origin);case SequencerStop_Trigger() when trigger != null:
@@ -6145,8 +6145,8 @@ return trigger(_that.triggerId,_that.triggerName,_that.nightEnd);case _:
 /// @nodoc
 
 
-class SequencerStop_Cancelled extends SequencerStop {
-  const SequencerStop_Cancelled(): super._();
+class SequencerStop_Canceled extends SequencerStop {
+  const SequencerStop_Canceled(): super._();
   
 
 
@@ -6156,7 +6156,7 @@ class SequencerStop_Cancelled extends SequencerStop {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SequencerStop_Cancelled);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SequencerStop_Canceled);
 }
 
 
@@ -6165,7 +6165,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'SequencerStop.cancelled()';
+  return 'SequencerStop.canceled()';
 }
 
 

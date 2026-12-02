@@ -170,29 +170,28 @@ abstract class JobProgressSink {
 }
 
 /// Cooperative cancellation token handed to the work callback. The work
-/// must poll [isCancelled] (or race against [whenCancelled]) and abort
+/// must poll [isCanceled] (or race against [whenCanceled]) and abort
 /// promptly when the flag is set; the manager cannot interrupt
 /// blocking FFI/HTTP calls on its own.
 abstract class JobCancellation {
-  bool get isCancelled;
+  bool get isCanceled;
 
   /// Future that completes when cancellation is requested. The work can
-  /// `Future.any([work, cancellation.whenCancelled])` to surface a
-  /// `JobCancelled` exception promptly.
-  Future<void> get whenCancelled;
+  /// `Future.any([work, cancellation.whenCanceled])` to surface a
+  /// `JobCanceled` exception promptly.
+  Future<void> get whenCanceled;
 }
 
 /// Exception the work callback throws to signal cooperative cancellation.
-/// Manager catches this and transitions the job to `cancelled` rather
+/// Manager catches this and transitions the job to `canceled` rather
 /// than `failed`.
-class JobCancelledException implements Exception {
+class JobCanceledException implements Exception {
   final String? reason;
-  const JobCancelledException([this.reason]);
+  const JobCanceledException([this.reason]);
 
   @override
-  String toString() => reason == null
-      ? 'JobCancelledException'
-      : 'JobCancelledException($reason)';
+  String toString() =>
+      reason == null ? 'JobCanceledException' : 'JobCanceledException($reason)';
 }
 
 /// Thrown by the work callback when the operation ran to its end and did not
@@ -231,17 +230,17 @@ class _JobProgressSink implements JobProgressSink {
 
 class _JobCancellation implements JobCancellation {
   final Completer<void> _completer = Completer<void>();
-  bool _cancelled = false;
+  bool _canceled = false;
 
   @override
-  bool get isCancelled => _cancelled;
+  bool get isCanceled => _canceled;
 
   @override
-  Future<void> get whenCancelled => _completer.future;
+  Future<void> get whenCanceled => _completer.future;
 
   void cancel() {
-    if (_cancelled) return;
-    _cancelled = true;
+    if (_canceled) return;
+    _canceled = true;
     if (!_completer.isCompleted) {
       _completer.complete();
     }
@@ -265,7 +264,7 @@ class JobManager {
 
   /// Sink the manager calls every time a [Job] mutates. Wired by the
   /// server to [HeadlessApiServer.broadcastEvent] so JobStarted /
-  /// JobProgress / JobCompleted / JobFailed / JobCancelled events fan out
+  /// JobProgress / JobCompleted / JobFailed / JobCanceled events fan out
   /// to every WebSocket subscriber.
   final void Function(SkotiqEvent event) _emitEvent;
 
@@ -300,8 +299,8 @@ class JobManager {
   ///   * a [JobCancellation] it must poll to honor client-side cancel.
   ///
   /// Returning a non-null map transitions the job to `succeeded` with
-  /// that map as `result`. Throwing [JobCancelledException] transitions
-  /// to `cancelled`, and [JobFailedException] to `failed` with its code,
+  /// that map as `result`. Throwing [JobCanceledException] transitions
+  /// to `canceled`, and [JobFailedException] to `failed` with its code,
   /// message and details. Any other exception transitions to `failed` with
   /// `error: {code: 'job_failed', message: e.toString()}`.
   Job start({
@@ -352,8 +351,8 @@ class JobManager {
     // The job may have been canceled between start() and this microtask
     // (e.g. a fast `POST /jobs/{id}/cancel`). Honor the cancellation
     // before invoking work.
-    if (cancellation.isCancelled) {
-      _transitionCancelled(jobId, reason: 'cancelled_before_start');
+    if (cancellation.isCanceled) {
+      _transitionCanceled(jobId, reason: 'cancelled_before_start');
       return;
     }
 
@@ -376,16 +375,16 @@ class JobManager {
       // The work may finish AFTER cancellation was requested. If so,
       // honor the cancellation rather than reporting success — the user
       // explicitly asked for the operation to stop.
-      if (cancellation.isCancelled) {
-        _transitionCancelled(jobId, reason: 'cancelled_during_completion');
+      if (cancellation.isCanceled) {
+        _transitionCanceled(jobId, reason: 'cancelled_during_completion');
         return;
       }
       _transitionSucceeded(jobId, result);
-    } on JobCancelledException catch (e) {
-      _transitionCancelled(jobId, reason: e.reason);
+    } on JobCanceledException catch (e) {
+      _transitionCanceled(jobId, reason: e.reason);
     } on JobFailedException catch (e) {
-      if (cancellation.isCancelled) {
-        _transitionCancelled(jobId, reason: 'cancelled_during_completion');
+      if (cancellation.isCanceled) {
+        _transitionCanceled(jobId, reason: 'cancelled_during_completion');
         return;
       }
       _transitionFailed(
@@ -464,11 +463,11 @@ class JobManager {
     _changes.add(updated);
   }
 
-  void _transitionCancelled(String jobId, {String? reason}) {
+  void _transitionCanceled(String jobId, {String? reason}) {
     final job = _jobs[jobId];
     if (job == null || job.state.isTerminal) return;
     final updated = job._copyWith(
-      state: JobState.cancelled,
+      state: JobState.canceled,
       updatedAt: _now(),
       error: {'code': 'job_cancelled', 'message': reason ?? 'Job was canceled'},
     );
@@ -502,7 +501,7 @@ class JobManager {
   int get length => _jobs.length;
 
   /// Request cooperative cancellation. Returns the current snapshot when
-  /// the request was honored (the work will see [JobCancellation.isCancelled]
+  /// the request was honored (the work will see [JobCancellation.isCanceled]
   /// on its next poll), null when the job is unknown, and throws
   /// [StateError] when the job is already terminal — the caller surfaces
   /// that as 409.
@@ -534,7 +533,7 @@ class JobManager {
     // body reflects the post-cancel state; running jobs continue until
     // the work polls the cancellation flag and exits cooperatively.
     if (job.state == JobState.queued) {
-      _transitionCancelled(jobId, reason: 'cancelled_before_start');
+      _transitionCanceled(jobId, reason: 'cancelled_before_start');
     }
     return _jobs[jobId];
   }

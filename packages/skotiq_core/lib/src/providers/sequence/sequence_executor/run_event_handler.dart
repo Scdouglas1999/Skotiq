@@ -373,7 +373,7 @@ class RunEventHandler {
     }
     // A cancellation is a stop whose cause comes from the run's authorship
     // rows, not an error.
-    if (event.kind == SequencerErrorKind.cancelled) {
+    if (event.kind == SequencerErrorKind.canceled) {
       final stopped = sequenceStoppedMessage(
         _ref.read(sequenceStopEvidenceProvider),
       );

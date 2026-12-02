@@ -1827,7 +1827,7 @@ struct EscalationFixture {
     runtime: super::RunConfigStore,
     run_state: super::RunCell,
     current: Arc<super::StdRwLock<Option<crate::recovery::RecoveryContext>>>,
-    is_cancelled: Arc<AtomicBool>,
+    is_canceled: Arc<AtomicBool>,
     gave_up: Arc<AtomicBool>,
     rx: super::broadcast::Receiver<super::ExecutorEvent>,
 }
@@ -1850,7 +1850,7 @@ fn escalation_fixture(policy: super::UnattendedEndPolicy) -> EscalationFixture {
         runtime: super::RunConfigStore::new(rc),
         run_state: super::RunCell::starting_in(tx, super::ExecutorState::Recovering),
         current: Arc::new(super::StdRwLock::new(None)),
-        is_cancelled: Arc::new(AtomicBool::new(false)),
+        is_canceled: Arc::new(AtomicBool::new(false)),
         gave_up: Arc::new(AtomicBool::new(false)),
         rx,
     }
@@ -1873,7 +1873,7 @@ async fn scenario7_attended_escalation_restores_tracking_before_pausing() {
         runtime,
         run_state,
         current,
-        is_cancelled,
+        is_canceled,
         gave_up,
         mut rx,
     } = escalation_fixture(super::UnattendedEndPolicy::HoldForOperator);
@@ -1907,7 +1907,7 @@ async fn scenario7_attended_escalation_restores_tracking_before_pausing() {
         run_state: &run_state,
         runtime_config: &runtime,
         current_recovery: &current,
-        is_cancelled: &is_cancelled,
+        is_canceled: &is_canceled,
         gave_up: &gave_up,
         mount_id: Some("mount-1"),
         cover_id: Some("cover-1"),
@@ -1957,7 +1957,7 @@ async fn scenario7_attended_escalation_restores_tracking_before_pausing() {
     // (4) Final state is a resumable Paused (tracking already restored), NOT
     // Failed, and the run was not canceled/given-up.
     assert_eq!(run_state.get(), super::ExecutorState::Paused);
-    assert!(!is_cancelled.load(Ordering::Relaxed));
+    assert!(!is_canceled.load(Ordering::Relaxed));
     assert!(!gave_up.load(Ordering::Relaxed));
 }
 
@@ -1974,7 +1974,7 @@ async fn scenario7b_park_and_close_policy_safe_abandons_no_resumable_paused() {
         runtime,
         run_state,
         current,
-        is_cancelled,
+        is_canceled,
         gave_up,
         mut rx,
     } = escalation_fixture(super::UnattendedEndPolicy::ParkAndClose);
@@ -1994,7 +1994,7 @@ async fn scenario7b_park_and_close_policy_safe_abandons_no_resumable_paused() {
         run_state: &run_state,
         runtime_config: &runtime,
         current_recovery: &current,
-        is_cancelled: &is_cancelled,
+        is_canceled: &is_canceled,
         gave_up: &gave_up,
         mount_id: Some("mount-1"),
         cover_id: Some("cover-1"),
@@ -2043,7 +2043,7 @@ async fn scenario7b_park_and_close_policy_safe_abandons_no_resumable_paused() {
         "the park-and-close policy must FAIL the run, never leave a resumable Paused"
     );
     assert!(
-        is_cancelled.load(Ordering::Relaxed),
+        is_canceled.load(Ordering::Relaxed),
         "the park-and-close policy must cancel the node tree"
     );
     assert!(
@@ -2082,7 +2082,7 @@ async fn scenario7c_default_policy_never_parks_on_a_reject_storm() {
         runtime,
         run_state,
         current,
-        is_cancelled,
+        is_canceled,
         gave_up,
         mut rx,
     } = escalation_fixture(super::UnattendedEndPolicy::default());
@@ -2102,7 +2102,7 @@ async fn scenario7c_default_policy_never_parks_on_a_reject_storm() {
         run_state: &run_state,
         runtime_config: &runtime,
         current_recovery: &current,
-        is_cancelled: &is_cancelled,
+        is_canceled: &is_canceled,
         gave_up: &gave_up,
         mount_id: Some("mount-1"),
         cover_id: Some("cover-1"),
@@ -2152,7 +2152,7 @@ async fn scenario7c_default_policy_never_parks_on_a_reject_storm() {
         "the default policy leaves a run the operator can resume"
     );
     assert!(
-        !is_cancelled.load(Ordering::Relaxed),
+        !is_canceled.load(Ordering::Relaxed),
         "holding must not cancel the node tree"
     );
     assert!(!gave_up.load(Ordering::Relaxed), "holding is not a give-up");
@@ -3225,7 +3225,7 @@ async fn dawn_ends_the_run_without_parking_when_the_operator_turned_parking_off(
     let state = wait_for_state(&executor, std::time::Duration::from_secs(15), |s| {
         matches!(
             s,
-            super::ExecutorState::Cancelled
+            super::ExecutorState::Canceled
                 | super::ExecutorState::Completed
                 | super::ExecutorState::Failed
         )
@@ -3241,7 +3241,7 @@ async fn dawn_ends_the_run_without_parking_when_the_operator_turned_parking_off(
     );
     assert_eq!(
         state,
-        super::ExecutorState::Cancelled,
+        super::ExecutorState::Canceled,
         "dawn must still end the run; fired={fired:?}"
     );
     assert!(
@@ -3350,7 +3350,7 @@ async fn one_failed_download_is_retried_and_the_run_completes() {
             s,
             super::ExecutorState::Completed
                 | super::ExecutorState::Failed
-                | super::ExecutorState::Cancelled
+                | super::ExecutorState::Canceled
         )
     })
     .await;
@@ -3399,7 +3399,7 @@ async fn zero_camera_retries_fails_the_run_on_the_first_failed_download() {
             s,
             super::ExecutorState::Completed
                 | super::ExecutorState::Failed
-                | super::ExecutorState::Cancelled
+                | super::ExecutorState::Canceled
         )
     })
     .await;
@@ -4187,13 +4187,13 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
     let state = wait_for_state(&executor, std::time::Duration::from_secs(10), |s| {
         matches!(
             s,
-            super::ExecutorState::Cancelled
+            super::ExecutorState::Canceled
                 | super::ExecutorState::Completed
                 | super::ExecutorState::Failed
         )
     })
     .await;
-    assert_eq!(state, super::ExecutorState::Cancelled);
+    assert_eq!(state, super::ExecutorState::Canceled);
 
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {

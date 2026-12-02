@@ -23,7 +23,7 @@ pub async fn execute_open_cover(
 
     tracing::info!("Opening cover...");
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -70,7 +70,7 @@ pub async fn execute_close_cover(
 
     tracing::info!("Closing cover...");
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -120,7 +120,7 @@ pub async fn execute_calibrator_on(
         config.brightness
     );
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -190,7 +190,7 @@ pub async fn execute_calibrator_off(
 
     tracing::info!("Turning calibrator off...");
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -259,7 +259,7 @@ pub(crate) async fn wait_for_cover_state(
                     error
                 );
             }
-            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
+            return Err(DeviceError::Canceled("Operation canceled".to_string()));
         }
 
         match ctx
@@ -351,7 +351,7 @@ pub(crate) async fn wait_for_calibrator_state(
                     error
                 );
             }
-            return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
+            return Err(DeviceError::Canceled("Operation canceled".to_string()));
         }
 
         match ctx

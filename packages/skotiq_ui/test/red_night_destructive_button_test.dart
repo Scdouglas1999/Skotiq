@@ -26,7 +26,7 @@ void main() {
     return container.decoration! as BoxDecoration;
   }
 
-  Finder buttonLabelled(String label) =>
+  Finder buttonLabeled(String label) =>
       find.ancestor(of: find.text(label), matching: find.byType(SkotiqButton));
 
   Widget pair() => Row(
@@ -47,8 +47,8 @@ void main() {
     await tester.pumpWidget(wrap(SkotiqTheme.redNight, pair()));
     await tester.pump();
 
-    final destructive = decorationOf(tester, buttonLabelled('Delete'));
-    final primary = decorationOf(tester, buttonLabelled('Save'));
+    final destructive = decorationOf(tester, buttonLabeled('Delete'));
+    final primary = decorationOf(tester, buttonLabeled('Save'));
 
     expect(
       destructive.color!.a,
@@ -89,11 +89,11 @@ void main() {
     await tester.pump();
 
     final destructive =
-        decorationOf(tester, buttonLabelled('Delete')).border! as Border;
+        decorationOf(tester, buttonLabeled('Delete')).border! as Border;
     final outline =
-        decorationOf(tester, buttonLabelled('Browse')).border! as Border;
+        decorationOf(tester, buttonLabeled('Browse')).border! as Border;
     final primary =
-        decorationOf(tester, buttonLabelled('Save')).border! as Border;
+        decorationOf(tester, buttonLabeled('Save')).border! as Border;
 
     expect(
       destructive.top.color,
@@ -151,23 +151,23 @@ void main() {
     await tester.pumpWidget(wrap(SkotiqTheme.redNight, pair()));
     await tester.pump();
 
-    final target = tester.getCenter(buttonLabelled('Delete'));
+    final target = tester.getCenter(buttonLabeled('Delete'));
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(gesture.removePointer);
     await gesture.addPointer(location: Offset.zero);
     await gesture.moveTo(target);
     await tester.pump();
 
-    final hovered = decorationOf(tester, buttonLabelled('Delete'));
+    final hovered = decorationOf(tester, buttonLabeled('Delete'));
     expect(
       hovered.color!.a,
       lessThan(SkotiqColors.redNight.primary.a),
       reason: 'hover washes the interior; it does not fill it',
     );
 
-    await tester.press(buttonLabelled('Delete'));
+    await tester.press(buttonLabeled('Delete'));
     await tester.pump();
-    final pressed = decorationOf(tester, buttonLabelled('Delete'));
+    final pressed = decorationOf(tester, buttonLabeled('Delete'));
     expect(pressed.color!.a, lessThan(SkotiqColors.redNight.primary.a));
   });
 
@@ -184,8 +184,8 @@ void main() {
       await tester.pumpWidget(wrap(entry.value, pair()));
       await tester.pump();
 
-      final destructive = decorationOf(tester, buttonLabelled('Delete'));
-      final primary = decorationOf(tester, buttonLabelled('Save'));
+      final destructive = decorationOf(tester, buttonLabeled('Delete'));
+      final primary = decorationOf(tester, buttonLabeled('Save'));
 
       expect(
         destructive.color!.a,

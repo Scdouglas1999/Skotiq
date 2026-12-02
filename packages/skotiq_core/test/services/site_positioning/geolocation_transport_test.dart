@@ -264,7 +264,7 @@ void main() {
     final fix = attempt.fix;
     expect(fix, isNotNull);
     expect(fix!.source, PositioningSource.wifiScan);
-    expect(fix.accuracyMetres, 40);
+    expect(fix.accuracyMeters, 40);
     expect(fix.accessPointsUsed, 2);
     expect(
       fix.explanation,
@@ -305,7 +305,7 @@ void main() {
       );
 
       expect(attempt.fix!.source, PositioningSource.platformService);
-      expect(attempt.fix!.accuracyMetres, 12.4);
+      expect(attempt.fix!.accuracyMeters, 12.4);
       expect(scans, 0, reason: 'a 12 m fix still scanned for Wi-Fi networks');
       expect(requests, 0, reason: 'a 12 m fix still made a network request');
     },
@@ -411,7 +411,7 @@ void main() {
 
       expect(hosts, ['www.googleapis.com', 'api.beacondb.net']);
       expect(attempt.fix!.provider, WifiPositioningProvider.beaconDbName);
-      expect(attempt.fix!.accuracyMetres, 55);
+      expect(attempt.fix!.accuracyMeters, 55);
     },
   );
 
@@ -685,7 +685,7 @@ void main() {
     );
 
     expect(attempt.fix!.source, PositioningSource.wifiScan);
-    expect(attempt.fix!.accuracyMetres, 60);
+    expect(attempt.fix!.accuracyMeters, 60);
   });
 
   test('an IP fix states the mechanism instead of inventing a radius', () async {
@@ -708,7 +708,7 @@ void main() {
       allowIp: true,
     );
 
-    expect(attempt.fix!.accuracyMetres, isNull);
+    expect(attempt.fix!.accuracyMeters, isNull);
     expect(
       attempt.fix!.explanation,
       'Approximate only: from your internet address (ipinfo.io). City level '

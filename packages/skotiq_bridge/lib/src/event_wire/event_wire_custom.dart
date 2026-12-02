@@ -65,7 +65,7 @@ SequencerNotice? _noticeNamed(Object? name, Map<String, Object?> fields) =>
     };
 
 Map<String, Object?> _encodeStop(SequencerStop stop) => switch (stop) {
-  SequencerStop_Cancelled() => const {'by': 'cancelled'},
+  SequencerStop_Canceled() => const {'by': 'canceled'},
   SequencerStop_Operator() => const {'by': 'operator'},
   SequencerStop_Autopilot() => const {'by': 'autopilot'},
   SequencerStop_System(:final origin) => {'by': 'system', 'origin': origin},
@@ -83,7 +83,7 @@ Map<String, Object?> _encodeStop(SequencerStop stop) => switch (stop) {
 };
 
 SequencerStop? _decodeStop(Map<String, Object?> d) => switch (d['by']) {
-  'cancelled' => const SequencerStop.cancelled(),
+  'canceled' => const SequencerStop.canceled(),
   'operator' => const SequencerStop.operator_(),
   'autopilot' => const SequencerStop.autopilot(),
   'system' => SequencerStop.system(origin: wireString(d, 'origin')),

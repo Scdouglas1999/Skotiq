@@ -20,10 +20,10 @@ import 'package:skotiq_app/widgets/image_preview/overlay_painters.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-/// Captures the colour of every mark a painter puts on the canvas.
+/// Captures the color of every mark a painter puts on the canvas.
 ///
 /// A real [ui.Canvas] keeps no record of the paints it was handed, and a golden
-/// would answer "did the pixels change", not "is this colour red-dominant".
+/// would answer "did the pixels change", not "is this color red-dominant".
 class _RecordingCanvas implements Canvas {
   final List<Color> painted = [];
 
@@ -62,8 +62,8 @@ double _redShare(Color c) {
   return total == 0 ? 1.0 : c.r / total;
 }
 
-/// True for greys, black and white: no hue to remap, so an achromatic mark is
-/// not a series colour. The tile grid lines and the compass rose's backing
+/// True for grays, black and white: no hue to remap, so an achromatic mark is
+/// not a series color. The tile grid lines and the compass rose's backing
 /// disc, border and label shadows are all achromatic by design — they are
 /// legibility chrome over an arbitrary image, not an encoded measurement.
 bool _isAchromatic(Color c) => c.r == c.g && c.g == c.b;
@@ -92,7 +92,7 @@ void _expectEveryHueIsRed(_RecordingCanvas canvas, String what) {
 /// so it is excluded.
 ///
 /// The comparison is epsilon-based, not exact. `Paint.color` round-trips its
-/// channels through float32, so a colour that came off a const `Color` arrives
+/// channels through float32, so a color that came off a const `Color` arrives
 /// here a few ulps off and an `==` on the channels never fires — a check that
 /// looks like this one but uses exact equality passes on RAW code and proves
 /// nothing.

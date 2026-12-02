@@ -179,7 +179,7 @@ pub struct BacklashCalibrationPlan {
 /// The executor's error channel is a `String`, so the bridge needs something
 /// stable to key on in order to report a cancellation as a cancellation rather
 /// than as a failed run — the wizard shows those differently, and it should.
-pub const BACKLASH_CALIBRATION_CANCELLED: &str = "Backlash calibration cancelled";
+pub const BACKLASH_CALIBRATION_CANCELED: &str = "Backlash calibration canceled";
 
 /// Focuser move time the estimate assumes, per point, for the run-up plus the
 /// approach. Deliberately rough — it is an estimate offered as one, and the
@@ -510,7 +510,7 @@ async fn run_both_scans(
             96.0,
             serde_json::json!({
                 "type": "focuser_backlash_progress",
-                "phase": "analysing",
+                "phase": "analyzing",
             })
             .to_string(),
         );
@@ -629,7 +629,7 @@ async fn scan_one_direction(
 
     for (index, &position) in positions.iter().enumerate() {
         if ctx.cancellation_token.load(Ordering::Relaxed) {
-            return Err(BACKLASH_CALIBRATION_CANCELLED.to_string());
+            return Err(BACKLASH_CALIBRATION_CANCELED.to_string());
         }
 
         // The whole point of the run: every sample is reached from the same
@@ -648,7 +648,7 @@ async fn scan_one_direction(
             wait_for_focuser_idle(focuser_id, ctx, Duration::from_secs(120))
                 .await
                 .map_err(|error| match error {
-                    DeviceError::Cancelled(_) => BACKLASH_CALIBRATION_CANCELLED.to_string(),
+                    DeviceError::Canceled(_) => BACKLASH_CALIBRATION_CANCELED.to_string(),
                     other => other.to_string(),
                 })?;
         }
@@ -657,7 +657,7 @@ async fn scan_one_direction(
         let mut samples = Vec::with_capacity(config.exposures_per_point as usize);
         for _ in 0..config.exposures_per_point {
             if ctx.cancellation_token.load(Ordering::Relaxed) {
-                return Err(BACKLASH_CALIBRATION_CANCELLED.to_string());
+                return Err(BACKLASH_CALIBRATION_CANCELED.to_string());
             }
             let exposure = take_frame(
                 ctx,
@@ -878,7 +878,7 @@ async fn settle_after_move(
     let mut remaining = config.focuser_settle_time_ms;
     while remaining > 0 {
         if ctx.cancellation_token.load(Ordering::Relaxed) {
-            return Err(BACKLASH_CALIBRATION_CANCELLED.to_string());
+            return Err(BACKLASH_CALIBRATION_CANCELED.to_string());
         }
         let chunk = remaining.min(100);
         sleep(Duration::from_millis(chunk)).await;
@@ -1246,7 +1246,7 @@ mod tests {
                 reversal_budget_steps: 130,
                 clearance_steps: 40,
             });
-        let json = serde_json::to_value(&outcome).expect("the outcome must serialise");
+        let json = serde_json::to_value(&outcome).expect("the outcome must serialize");
 
         assert_eq!(json["outcome"], "refused");
         assert_eq!(json["refusal"]["code"], "exceeds_reversal_budget");

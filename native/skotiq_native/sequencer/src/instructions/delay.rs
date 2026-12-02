@@ -18,10 +18,10 @@ pub async fn execute_delay(
     let total_steps = (config.seconds * 10.0) as u64;
     for step in 0..total_steps {
         if !ctx.wait_while_paused().await {
-            return InstructionResult::cancelled("Delay cancelled");
+            return InstructionResult::canceled("Delay canceled");
         }
-        if ctx.is_cancelled.load(Ordering::Relaxed) {
-            return InstructionResult::cancelled("Delay cancelled");
+        if ctx.is_canceled.load(Ordering::Relaxed) {
+            return InstructionResult::canceled("Delay canceled");
         }
 
         // Emit progress every second (10 steps)

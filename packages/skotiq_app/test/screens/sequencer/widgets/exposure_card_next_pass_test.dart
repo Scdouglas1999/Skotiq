@@ -192,7 +192,7 @@ void main() {
     await tester.pump();
     _pump(
       container,
-      _seq('NodeCompleted', {'node_id': node.id, 'status': 'cancelled'}),
+      _seq('NodeCompleted', {'node_id': node.id, 'status': 'canceled'}),
     );
     await tester.pump();
     expect(_card(tester), (header: '2 / 4 frames', completed: 2, current: 0));

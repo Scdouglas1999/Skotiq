@@ -223,10 +223,10 @@ class DeepStarCatalogManager {
   ///
   /// Tiles already present with a matching SHA-256 are skipped. Returns true
   /// when every tile is installed and verified; false when stopped early via
-  /// [isCancelled] (already-downloaded tiles are kept for resume).
+  /// [isCanceled] (already-downloaded tiles are kept for resume).
   Future<bool> download({
     void Function(DeepStarDownloadProgress progress)? onProgress,
-    Future<bool> Function()? isCancelled,
+    Future<bool> Function()? isCanceled,
   }) async {
     final dir = Directory(directory);
     if (!await dir.exists()) await dir.create(recursive: true);
@@ -253,7 +253,7 @@ class DeepStarCatalogManager {
     final client = _clientFactory();
     try {
       for (final t in manifest.tiles) {
-        if (isCancelled != null && await isCancelled()) {
+        if (isCanceled != null && await isCanceled()) {
           _deepStarCatalogManagerLog.info(
             '[DeepStar] download paused/canceled',
           );

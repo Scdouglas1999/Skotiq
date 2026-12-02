@@ -2,7 +2,7 @@
 // fixtures (component C-FIX).
 //
 // This is the single, load-bearing entry point an offline test imports to drive
-// the framing GPU/HiPS tile layer against *real* DSS2-colour survey imagery
+// the framing GPU/HiPS tile layer against *real* DSS2-color survey imagery
 // without any network access. It answers, in pure Dart:
 //
 //   * which sky field the fixtures cover ([fieldRaDeg]/[fieldDecDeg], [fieldName]);
@@ -60,16 +60,16 @@ import 'package:skotiq_core/services.dart';
 /// Human-readable name of the fixture field.
 const String fieldName = 'M31 (Andromeda Galaxy)';
 
-/// Fixture field centre right ascension, in degrees (ICRS/J2000).
+/// Fixture field center right ascension, in degrees (ICRS/J2000).
 const double fieldRaDeg = 10.6847;
 
-/// Fixture field centre declination, in degrees (ICRS/J2000).
+/// Fixture field center declination, in degrees (ICRS/J2000).
 const double fieldDecDeg = 41.2687;
 
-/// Fixture field centre right ascension, in hours (`fieldRaDeg / 15`).
+/// Fixture field center right ascension, in hours (`fieldRaDeg / 15`).
 const double fieldRaHours = fieldRaDeg / 15.0;
 
-/// Canonical CDS HiPS id of the committed survey (DSS2 colour) — identical to
+/// Canonical CDS HiPS id of the committed survey (DSS2 color) — identical to
 /// the id the framing survey-image cutout path uses, so the tile layer streams
 /// the same survey content.
 const String surveyHipsId = 'CDS/P/DSS2/color';
@@ -82,7 +82,7 @@ const String surveyBaseUrl = 'https://alasky.cds.unistra.fr/DSS/DSSColor';
 /// Tile edge length in pixels of the committed JPEG tiles (`hips_tile_width`).
 const int surveyTileWidth = 512;
 
-/// The committed tile encoding for this survey (DSS2 colour publishes JPEG).
+/// The committed tile encoding for this survey (DSS2 color publishes JPEG).
 const HipsTileFormat surveyTileFormat = HipsTileFormat.jpeg;
 
 /// Maximum Norder the survey publishes (`hips_order`).
@@ -211,7 +211,7 @@ Directory fixtureRootDir() {
 String manifestPath() =>
     '${fixtureRootDir().path}/Norder6/Dir0/tiles_manifest.json';
 
-/// Absolute path to the committed real DSS2-colour `properties` document.
+/// Absolute path to the committed real DSS2-color `properties` document.
 String propertiesPath() => '${fixtureRootDir().path}/dss2color_properties.txt';
 
 /// Absolute path to the committed Allsky (Norder3) whole-sky preview JPEG.
@@ -460,7 +460,7 @@ Directory _repoRoot() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('HiPS fixtures (C-FIX): committed real DSS2-colour data for $fieldName',
+  group('HiPS fixtures (C-FIX): committed real DSS2-color data for $fieldName',
       () {
     test('fixture root + manifest resolve and the descriptor is consistent',
         () {
@@ -536,7 +536,7 @@ void main() {
       expect(props.frame, HipsFrame.equatorial);
       expect(props.tileFormats, contains(HipsTileFormat.jpeg));
       expect(props.preferredFormat, surveyTileFormat);
-      // The committed DSS2-colour attribution survives the round-trip.
+      // The committed DSS2-color attribution survives the round-trip.
       expect(props.obsCopyright, isNotNull);
       expect(props.obsCopyright, contains('Digitized Sky Survey - STScI/NASA'));
       expect(
@@ -683,7 +683,7 @@ void main() {
         allskyOrder: allskyOrder,
       );
 
-      // Rasterise the painter directly (a Picture.toImage is deterministic and
+      // Rasterize the painter directly (a Picture.toImage is deterministic and
       // does not hang the golden comparator on an offscreen drawVertices tree,
       // matching the C8 golden's approach).
       final recorder = ui.PictureRecorder();

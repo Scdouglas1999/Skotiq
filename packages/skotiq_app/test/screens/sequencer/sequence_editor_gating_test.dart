@@ -77,7 +77,7 @@ void main() {
   group('withSequenceMutation helper', () {
     testWidgets('catches SequenceLockedException and shows a snackbar',
         (tester) async {
-      // The helper centralises the user-facing snackbar on lock so every
+      // The helper centralizes the user-facing snackbar on lock so every
       // mutation call site has the same fallback. Without it, the
       // exception bubbles to the framework and red-overlays.
       late BuildContext capturedContext;
@@ -268,7 +268,7 @@ void main() {
         ),
       );
 
-      final futureCancelled = showValidationIssueDialog(
+      final futureCanceled = showValidationIssueDialog(
         capturedContext,
         issues: issues,
         operationName: 'save sequence',
@@ -277,7 +277,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(await futureCancelled, isFalse);
+      expect(await futureCanceled, isFalse);
     });
   });
 

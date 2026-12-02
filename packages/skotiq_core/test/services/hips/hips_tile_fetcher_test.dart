@@ -25,7 +25,7 @@ obs_copyright_url = https://archive.stsci.edu/dss/
 ''';
 
 /// Builds a deterministic encoded PNG of [size]x[size] pixels filled with a
-/// recognisable colour, flowing through the same `image` -> bytes ->
+/// recognizable color, flowing through the same `image` -> bytes ->
 /// `instantiateImageCodec` path the production decode uses.
 Uint8List _encodePng(int size, {int r = 200, int g = 120, int b = 40}) {
   final image = img.Image(width: size, height: size);
@@ -392,7 +392,7 @@ void main() {
   });
 
   group('cancellation', () {
-    test('a pre-canceled token throws HipsFetchCancelledException before any '
+    test('a pre-canceled token throws HipsFetchCanceledException before any '
         'socket is opened', () async {
       var hit = false;
       final client = MockClient((request) async {
@@ -407,13 +407,13 @@ void main() {
 
       await expectLater(
         fetcher.fetchTile(id, baseUrl, HipsTileFormat.png, token: token),
-        throwsA(isA<HipsFetchCancelledException>()),
+        throwsA(isA<HipsFetchCanceledException>()),
       );
       expect(hit, isFalse, reason: 'no request should be issued');
     });
 
     test('canceling an in-flight request aborts it with '
-        'HipsFetchCancelledException', () async {
+        'HipsFetchCanceledException', () async {
       final gate = Completer<void>();
       final client = MockClient.streaming((request, bodyStream) async {
         // Hang until released; cancellation should win the race first.
@@ -439,20 +439,20 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       token.cancel();
 
-      await expectLater(future, throwsA(isA<HipsFetchCancelledException>()));
+      await expectLater(future, throwsA(isA<HipsFetchCanceledException>()));
 
       // Release the hung mock so it does not leak; ignore its outcome.
       gate.complete();
     });
 
-    test('isCancelled reflects cancel(); cancel() is idempotent', () {
+    test('isCanceled reflects cancel(); cancel() is idempotent', () {
       final token = HipsFetchToken();
-      expect(token.isCancelled, isFalse);
+      expect(token.isCanceled, isFalse);
       token.cancel();
-      expect(token.isCancelled, isTrue);
+      expect(token.isCanceled, isTrue);
       // Second call is a no-op and must not throw.
       token.cancel();
-      expect(token.isCancelled, isTrue);
+      expect(token.isCanceled, isTrue);
     });
 
     test('a completed request does not leave the token armed (later cancel is '
@@ -473,10 +473,10 @@ void main() {
       );
       addTearDown(image.dispose);
 
-      // Cancelling after completion must not throw, must not affect the
-      // already-returned image, and must flip isCancelled.
+      // Canceling after completion must not throw, must not affect the
+      // already-returned image, and must flip isCanceled.
       token.cancel();
-      expect(token.isCancelled, isTrue);
+      expect(token.isCanceled, isTrue);
       expect(image.width, 16);
     });
   });

@@ -2,7 +2,7 @@
 //
 // The model gained an `explicitTransports` field. We need to make sure:
 //   * Default construction = null (legacy nodes inherit the matrix rule).
-//   * copyWith honours both "set to value" and "clear via flag".
+//   * copyWith honors both "set to value" and "clear via flag".
 //   * The Equatable props correctly include the new field (so the
 //     sequence editor's dirty-check fires when only this changes).
 

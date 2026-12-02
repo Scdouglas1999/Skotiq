@@ -6,7 +6,7 @@
 // appended after the label text (copy resolved from `helpFor`) and exposed to
 // the accessibility tree via the affordance's Semantics label. When omitted,
 // the row renders exactly as before — no help icon at all. These tests lock in
-// both behaviours so a regression in the help wiring (or an accidental
+// both behaviors so a regression in the help wiring (or an accidental
 // help icon on a help-less row) surfaces immediately.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

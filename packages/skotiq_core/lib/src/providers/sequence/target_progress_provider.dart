@@ -129,7 +129,7 @@ final targetExecutionProgressProvider =
             if (status == NodeStatus.success) {
               completedFrames += frames;
               completedIntegrationSecs += node.integrationSecsPerPass;
-            } else if (status == NodeStatus.cancelled) {
+            } else if (status == NodeStatus.canceled) {
               // Stopped part way: the frames it took are on disk. Its progress
               // percent is not a count (the budget report after each burst
               // resets it to 0), the per-node tally is.

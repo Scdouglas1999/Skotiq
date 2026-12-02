@@ -96,7 +96,7 @@ PlanStepStatus _statusOf(NodeStatus? status) => switch (status) {
       NodeStatus.running => PlanStepStatus.active,
       NodeStatus.failure => PlanStepStatus.failed,
       NodeStatus.skipped => PlanStepStatus.skipped,
-      NodeStatus.cancelled => PlanStepStatus.stopped,
+      NodeStatus.canceled => PlanStepStatus.stopped,
       NodeStatus.pending || null => PlanStepStatus.pending,
     };
 

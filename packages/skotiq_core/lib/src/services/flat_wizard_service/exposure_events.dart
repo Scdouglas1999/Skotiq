@@ -13,7 +13,7 @@ extension _FlatWizardExposureEvents on FlatWizardService {
     final kind = switch (imagingEventOf(event)) {
       ImagingEvent_ExposureFailed() ||
       ImagingEvent_ExposureFailedOld() => _ExposureEventKind.failed,
-      ImagingEvent_ExposureCancelled() => _ExposureEventKind.cancelled,
+      ImagingEvent_ExposureCanceled() => _ExposureEventKind.canceled,
       ImagingEvent_ExposureComplete(:final success) =>
         success ? _ExposureEventKind.completedOk : _ExposureEventKind.failed,
       ImagingEvent_ExposureCompleted() ||

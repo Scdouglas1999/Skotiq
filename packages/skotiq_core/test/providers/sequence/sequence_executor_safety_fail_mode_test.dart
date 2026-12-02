@@ -4,7 +4,7 @@
 // device on the rig, and the in-sequencer `WeatherUnsafe` trigger is ALWAYS
 // armed. So pushing `fail_closed` on a rig where the operator has weather
 // safety switched off parks the mount and aborts the sequence within ~100 ms of
-// start, reporting only "Sequence cancelled".
+// start, reporting only "Sequence canceled".
 //
 // Pushing `settings.safetyFailMode` raw from any call site does exactly that:
 // the "Recover Sequence?" -> Resume button then aborts instantly on every rig

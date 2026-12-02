@@ -1,4 +1,4 @@
-// Tapping a star hands out the star the chart LABELLED.
+// Tapping a star hands out the star the chart LABELED.
 //
 // The sky draws "Capella"; a strictly-nearest hit test opens the object panel
 // headed "HYG118360" at "mag 1.0". HYG lists the Capella system as two rows
@@ -29,7 +29,7 @@ const _capellaAb = Star(
   magnitude: 0.96,
 );
 
-Future<Star?> _tapCentreAt(WidgetTester tester, double fovDegrees) async {
+Future<Star?> _tapCenterAt(WidgetTester tester, double fovDegrees) async {
   CelestialObject? tapped;
   final container = ProviderContainer(
     overrides: [
@@ -79,7 +79,7 @@ void main() {
     tester,
   ) async {
     // The audited framing: a 2-degree imaging field, where 9 arcsec is ~1 px.
-    final tapped = await _tapCentreAt(tester, 2.0);
+    final tapped = await _tapCenterAt(tester, 2.0);
 
     expect(tapped, isNotNull);
     expect(tapped!.name, 'Capella');
@@ -93,7 +93,7 @@ void main() {
   testWidgets('at a wide field the same tap still returns the labeled star', (
     tester,
   ) async {
-    final tapped = await _tapCentreAt(tester, 60.0);
+    final tapped = await _tapCenterAt(tester, 60.0);
     expect(tapped!.name, 'Capella');
   });
 
@@ -103,7 +103,7 @@ void main() {
     // At a 0.05-degree field the 9-arcsec pair is ~50 px apart on screen, so a
     // tap really can address one component rather than the other and the merge
     // must not fire.
-    final tapped = await _tapCentreAt(tester, 0.05);
+    final tapped = await _tapCenterAt(tester, 0.05);
     expect(tapped!.name, 'Capella B');
   });
 }

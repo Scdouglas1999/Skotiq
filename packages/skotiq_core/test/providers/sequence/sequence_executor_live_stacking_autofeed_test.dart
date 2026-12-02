@@ -294,7 +294,7 @@ void main() {
     await eventController.close();
   });
 
-  // Drain the serialised feed chain + microtasks the auto-feed schedules.
+  // Drain the serialized feed chain + microtasks the auto-feed schedules.
   // Awaits the executor's real feed-chain tail rather than a wall-clock
   // margin, which races a slow runner and lets a still-running feed outlive
   // the test body ("failed after completion"). The trailing zero-delay turns

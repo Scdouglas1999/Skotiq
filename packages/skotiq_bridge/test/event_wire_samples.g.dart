@@ -44,7 +44,7 @@ final List<EventPayload> eventWireSamples = [
       deviceType: 'deviceType13',
       deviceId: 'deviceId14',
       message: 'message15',
-      kind: ErrorKind.exposureCancelled,
+      kind: ErrorKind.exposureCanceled,
     ),
   ),
   EventPayload.equipment(
@@ -428,7 +428,7 @@ final List<EventPayload> eventWireSamples = [
     ),
   ),
   EventPayload.imaging(ImagingEvent.exposureFailed(error: 'error179')),
-  EventPayload.imaging(const ImagingEvent.exposureCancelled()),
+  EventPayload.imaging(const ImagingEvent.exposureCanceled()),
   EventPayload.imaging(const ImagingEvent.downloadStarted()),
   EventPayload.imaging(const ImagingEvent.downloadCompleted()),
   EventPayload.imaging(ImagingEvent.imageReady(width: 180, height: 181)),
@@ -852,7 +852,7 @@ final List<EventPayload> eventWireSamples = [
         source: 'source448',
         problem: 'problem449',
       ),
-      stop: const SequencerStop.cancelled(),
+      stop: const SequencerStop.canceled(),
     ),
   ),
   EventPayload.sequencer(

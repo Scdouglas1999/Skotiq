@@ -394,7 +394,7 @@ async fn overlapped_health_check_does_not_count_until_the_download_ends() {
 }
 
 /// An Alpaca imagearray that does not complete holds the operation guard,
-/// including after the transfer fails or the download is cancelled.
+/// including after the transfer fails or the download is canceled.
 #[tokio::test]
 async fn alpaca_imagearray_holds_the_operation_guard() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};

@@ -372,10 +372,10 @@ class _WeightSumIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sum = node.weightsSum;
-    final normalised = node.weightsNormalised;
-    final color = normalised ? colors.success : colors.warning;
+    final normalized = node.weightsNormalized;
+    final color = normalized ? colors.success : colors.warning;
     final icon =
-        normalised ? LucideIcons.checkCircle2 : LucideIcons.alertTriangle;
+        normalized ? LucideIcons.checkCircle2 : LucideIcons.alertTriangle;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: SkotiqDecorations.iconChip(
@@ -388,7 +388,7 @@ class _WeightSumIndicator extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              normalised
+              normalized
                   ? 'Weights normalized (sum ${sum.toStringAsFixed(2)})'
                   : 'Weights do not sum to ~1.0 (sum ${sum.toStringAsFixed(2)}): '
                       'the scheduler still works, but the ranking will be biased.',
@@ -402,11 +402,11 @@ class _WeightSumIndicator extends StatelessWidget {
             label: 'Normalize',
             variant: ButtonVariant.ghost,
             size: ButtonSize.small,
-            onPressed: normalised
+            onPressed: normalized
                 ? null
                 : () => ref
                     .read(currentSequenceProvider.notifier)
-                    .updateNode(node.normalisedWeights()),
+                    .updateNode(node.normalizedWeights()),
           ),
         ],
       ),

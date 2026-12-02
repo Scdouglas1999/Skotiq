@@ -34,7 +34,7 @@ extension _DefaultScienceBackendHelpers on DefaultScienceBackend {
         );
         return fallback;
       }
-      final center = projection.imageCentre;
+      final center = projection.imageCenter;
       final cone = await _catalog().coneSearch(
         raDegrees: center.raDegrees,
         decDegrees: center.decDegrees,

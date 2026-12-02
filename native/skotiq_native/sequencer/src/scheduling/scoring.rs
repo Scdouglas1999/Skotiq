@@ -812,7 +812,7 @@ mod tests {
             min_moon_separation_deg: None,
         };
         // A target near the sun → currently below horizon → unrunnable
-        let sun_neighbour = TargetInput {
+        let sun_neighbor = TargetInput {
             id: "behind_sun".into(),
             name: "Behind Sun".into(),
             ra_deg: 300.0,
@@ -825,7 +825,7 @@ mod tests {
             floor: None,
             min_moon_separation_deg: None,
         };
-        let best = pick_best(&[sun_neighbour, m42.clone()], &observer, &weights, 30.0)
+        let best = pick_best(&[sun_neighbor, m42.clone()], &observer, &weights, 30.0)
             .expect("expected a runnable target");
         assert_eq!(best.target_id, "m42");
         assert!(best.runnable);

@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
-/// The HYG catalogue's first data row (id 0) is the SUN, carried as a
-/// placeholder at RA 0h / Dec 0 with magnitude -26.7 because the catalogue's
+/// The HYG catalog's first data row (id 0) is the SUN, carried as a
+/// placeholder at RA 0h / Dec 0 with magnitude -26.7 because the catalog's
 /// cartesian coordinates are heliocentric. It is not a sky position.
 ///
-/// Left in the loaded set it drew a huge blob labelled "Sol" in the middle of
+/// Left in the loaded set it drew a huge blob labeled "Sol" in the middle of
 /// Pisces, and — being by far the brightest entry in a magnitude-sorted index —
 /// it was the first result of every brightest-in-view query whose region
 /// touched RA 0h / Dec 0. The real Sun is drawn separately from its ephemeris.

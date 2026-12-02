@@ -260,7 +260,7 @@ impl DepthLockService {
                 self.stats.dropped.fetch_add(1, Ordering::Relaxed);
                 let reason = format!(
                     "DepthLock analysis queue is full ({QUEUE_CAPACITY} jobs); this frame was not \
-                     analysed. It is still saved and can be ingested later."
+                     analyzed. It is still saved and can be ingested later."
                 );
                 tracing::warn!("{reason} ({source})");
                 self.publish(
@@ -323,7 +323,7 @@ impl DepthLockService {
         let light = match IngestedLight::read(path) {
             Ok(light) => light,
             Err(e) => {
-                // Not a light (a dark, a flat, a colour frame) or unreadable;
+                // Not a light (a dark, a flat, a color frame) or unreadable;
                 // nothing here is a goal's business, but say so once.
                 tracing::debug!("DepthLock: skipping {path}: {e}");
                 return;

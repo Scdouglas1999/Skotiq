@@ -519,7 +519,7 @@ pub fn solve(image: &OpImage, params: &Value, ctx: &OpContext) -> Result<ColorSo
             "the master's plate solve has no inverse, so catalog stars cannot be placed on it",
         ));
     }
-    let (centre_ra, centre_dec) = wcs.pixel_to_world(
+    let (center_ra, center_dec) = wcs.pixel_to_world(
         (image.width() as f64 - 1.0) * 0.5,
         (image.height() as f64 - 1.0) * 0.5,
     );
@@ -534,7 +534,7 @@ pub fn solve(image: &OpImage, params: &Value, ctx: &OpContext) -> Result<ColorSo
     let radius_deg = half_diagonal * FIELD_RADIUS_MARGIN;
 
     let catalog_stars = catalog
-        .cone_search(centre_ra, centre_dec, radius_deg, settings.mag_limit)
+        .cone_search(center_ra, center_dec, radius_deg, settings.mag_limit)
         .map_err(|error| match error {
             CatalogError::Unavailable { reason } => OpError::Unavailable {
                 op_id: OP_ID,
@@ -548,7 +548,7 @@ pub fn solve(image: &OpImage, params: &Value, ctx: &OpContext) -> Result<ColorSo
             op_id: OP_ID,
             op_version: OP_VERSION,
             reason: format!(
-                "the installed photometric catalog holds no color-indexed star within {radius_deg:.3} deg of ({centre_ra:.4}, {centre_dec:.4}) to V={}",
+                "the installed photometric catalog holds no color-indexed star within {radius_deg:.3} deg of ({center_ra:.4}, {center_dec:.4}) to V={}",
                 settings.mag_limit
             ),
         });
@@ -648,7 +648,7 @@ fn solve_average_star(image: &OpImage, ctx: &OpContext) -> Result<ColorSolve, Op
         )));
     }
     let mut keep = vec![true; ratios.len()];
-    let mut centre = (0.0, 0.0);
+    let mut center = (0.0, 0.0);
     let mut spread = (0.0, 0.0);
     for _ in 0..AVERAGE_STAR_CLIP_ITERATIONS {
         let kept: Vec<(f64, f64)> = ratios
@@ -658,7 +658,7 @@ fn solve_average_star(image: &OpImage, ctx: &OpContext) -> Result<ColorSolve, Op
             .collect();
         let (mid_r, sigma_r) = median_and_sigma(kept.iter().map(|r| r.0));
         let (mid_b, sigma_b) = median_and_sigma(kept.iter().map(|r| r.1));
-        centre = (mid_r, mid_b);
+        center = (mid_r, mid_b);
         spread = (sigma_r, sigma_b);
         let next: Vec<bool> = ratios
             .iter()
@@ -674,7 +674,7 @@ fn solve_average_star(image: &OpImage, ctx: &OpContext) -> Result<ColorSolve, Op
     }
     let matched = keep.iter().filter(|k| **k).count();
     Ok(ColorSolve {
-        channel_scale: vec![10f64.powf(-centre.0), 1.0, 10f64.powf(-centre.1)],
+        channel_scale: vec![10f64.powf(-center.0), 1.0, 10f64.powf(-center.1)],
         white_ref_bv: f64::NAN,
         matched,
         residual: spread.0.max(spread.1),
@@ -754,12 +754,12 @@ fn clipped_median(values: &mut Vec<f64>) -> f64 {
     if values.is_empty() {
         return f64::NAN;
     }
-    let (centre, sigma) = median_and_sigma(values.iter().copied());
+    let (center, sigma) = median_and_sigma(values.iter().copied());
     if sigma > 0.0 {
-        values.retain(|v| (v - centre).abs() <= 3.0 * sigma);
+        values.retain(|v| (v - center).abs() <= 3.0 * sigma);
     }
     if values.is_empty() {
-        centre
+        center
     } else {
         median_in_place(values)
     }

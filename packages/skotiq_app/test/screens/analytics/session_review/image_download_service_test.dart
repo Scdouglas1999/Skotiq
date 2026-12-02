@@ -95,7 +95,7 @@ void main() {
       temporaryDirectory: () async => tmp,
       pathPicker: FakePathPicker.exportTo(null),
     );
-    expect(outcome.status, FileDownloadStatus.cancelled);
+    expect(outcome.status, FileDownloadStatus.canceled);
     final staging = Directory('${tmp.path}/skotiq-dl');
     expect(
       staging.existsSync() ? staging.listSync().isEmpty : true,

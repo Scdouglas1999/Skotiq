@@ -466,7 +466,7 @@ async fn test_weather_unsafe_trigger() {
 /// whose hardware safety device reports SAFE (or has no device), but it
 /// must never suppress a hardware-unsafe reading.
 #[tokio::test]
-async fn test_weather_unsafe_trigger_honours_dart_verdict() {
+async fn test_weather_unsafe_trigger_honors_dart_verdict() {
     let mut trigger = Trigger::new(
         "test",
         "Test Weather Verdict",

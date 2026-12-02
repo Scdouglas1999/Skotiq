@@ -247,7 +247,7 @@ void main() {
           },
         );
         // The old fallback handed this the full control grant — the widest
-        // non-admin reach there is — for a misspelt request that had asked for
+        // non-admin reach there is — for a misspelled request that had asked for
         // less than that.
         expect(verify.statusCode, HttpStatus.badRequest);
         expect(verify.body['error'], 'invalid_requested_scope');

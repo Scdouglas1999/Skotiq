@@ -24,7 +24,7 @@ import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 ///
 /// `A`, `B` and `C` are one run: same length, same count, differing only by
 /// filter. Every other name is a delay, so it can never join the run and the
-/// block always has real neighbours to move past.
+/// block always has real neighbors to move past.
 ({Sequence sequence, String parentId, Map<String, String> ids}) _tree(
   List<String> names,
 ) {

@@ -1,5 +1,5 @@
 // Stepped migration test for the v38 -> v39 step (OSC / Color Stacking, C11):
-// `stacked_results` gains two colour-provenance columns — `is_color`
+// `stacked_results` gains two color-provenance columns — `is_color`
 // (0/1 boolean) and `channels` (1=mono, 3=RGB) — added in place via guarded
 // ALTER TABLE statements. Existing rows must backfill to mono and survive the
 // upgrade.
@@ -14,11 +14,11 @@
 //      database.dart.
 //   4. Assert the columns now exist (NOT NULL with mono defaults), the seeded
 //      row backfilled to is_color=0 / channels=1, and a fresh insert through
-//      the DAO can persist a colour stack.
+//      the DAO can persist a color stack.
 //
 // We deliberately do NOT import `package:drift/drift.dart` wholesale to avoid
 // the `isNull` symbol collision with flutter_test; `Variable` is imported
-// explicitly for the DAO-backed colour-insert assertion.
+// explicitly for the DAO-backed color-insert assertion.
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Variable;
@@ -40,7 +40,7 @@ void main() {
       final setupDb = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
       try {
         await setupDb.customStatement('DROP TABLE stacked_results');
-        // v38 shape: the v39 colour columns are absent.
+        // v38 shape: the v39 color columns are absent.
         await setupDb.customStatement(
           'CREATE TABLE stacked_results('
           'id INTEGER PRIMARY KEY AUTOINCREMENT,'
@@ -58,7 +58,7 @@ void main() {
           'exported_image_path TEXT,'
           'created_at INTEGER NOT NULL)',
         );
-        // Seed a pre-v39 mono row (no colour columns to populate).
+        // Seed a pre-v39 mono row (no color columns to populate).
         await setupDb.customStatement(
           'INSERT INTO stacked_results('
           'session_id, target_id, target_name, width, height, '

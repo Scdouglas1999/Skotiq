@@ -66,13 +66,13 @@ class AlignedTicker {
 
   Timer? _timer;
   DateTime? _due;
-  bool _cancelled = false;
+  bool _canceled = false;
 
   /// Whether ticks are still being delivered.
-  bool get isActive => !_cancelled;
+  bool get isActive => !_canceled;
 
   void _schedule() {
-    if (_cancelled) {
+    if (_canceled) {
       return;
     }
     final now = _now();
@@ -86,7 +86,7 @@ class AlignedTicker {
     }
     _due = due;
     _timer = Timer(due.difference(now), () {
-      if (_cancelled) {
+      if (_canceled) {
         return;
       }
       _onTick();
@@ -96,7 +96,7 @@ class AlignedTicker {
 
   /// Stops the ticker. Safe to call more than once.
   void cancel() {
-    _cancelled = true;
+    _canceled = true;
     _timer?.cancel();
     _timer = null;
   }

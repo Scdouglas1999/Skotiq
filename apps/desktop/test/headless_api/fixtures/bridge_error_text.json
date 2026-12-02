@@ -528,10 +528,10 @@
       "describeBackendError": "No image is available yet — capture an exposure first"
     }
   },
-  "exposureCancelled": {
+  "exposureCanceled": {
     "core": {
       "category": "system",
-      "message": "Operation cancelled",
+      "message": "Operation canceled",
       "userMessage": "Exposure canceled",
       "reason": null,
       "isRecoverable": false,
@@ -643,10 +643,10 @@
       "describeBackendError": "bug"
     }
   },
-  "cancelled": {
+  "canceled": {
     "core": {
       "category": "system",
-      "message": "Operation cancelled",
+      "message": "Operation canceled",
       "userMessage": "Operation canceled",
       "reason": null,
       "isRecoverable": false,

@@ -3,7 +3,7 @@
 //
 // The panel is 320px wide including its 44px icon strip, which leaves 244 for
 // the content and 216 inside a section card. A Row of Expanded children that
-// ellipsises every label is a perfectly valid layout, so nothing fails and
+// ellipsizes every label is a perfectly valid layout, so nothing fails and
 // nothing logs; only the operator notices.
 
 import 'package:flutter/material.dart';
@@ -73,7 +73,7 @@ void main() {
         expect(
           truncated,
           isFalse,
-          reason: '"$text" is ellipsised at ${width.toInt()} px',
+          reason: '"$text" is ellipsized at ${width.toInt()} px',
         );
       }
     });

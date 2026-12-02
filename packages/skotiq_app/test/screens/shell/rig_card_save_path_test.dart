@@ -12,7 +12,7 @@ class _MockNetworkBackend extends MockLinkedBackend {}
 String _basename(String path) => path.split('/').last;
 
 /// These cases pin the English wording, so they resolve against the `en`
-/// catalogue the chip now reads from.
+/// catalog the chip now reads from.
 final _en = SkotiqLocalizations(const Locale('en'));
 
 void main() {

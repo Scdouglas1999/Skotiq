@@ -1,8 +1,8 @@
 // The wizard's sky preview must draw the plan it is previewing, including
 // panels on the far side of the RA 0h seam.
 //
-// The planner places each panel from `(panelRa - centreRa) * 15` degrees. RA is
-// circular, so a mosaic centred at 0.0h puts its western column at ~23.9h and
+// The planner places each panel from `(panelRa - centerRa) * 15` degrees. RA is
+// circular, so a mosaic centered at 0.0h puts its western column at ~23.9h and
 // that subtraction reads 358.5 degrees instead of -1.5: the whole column is
 // positioned a full sky away and lands off the canvas, leaving the user framing
 // a mosaic whose panels they can neither see nor toggle.
@@ -66,7 +66,7 @@ Future<void> _pumpMosaicAt(
   await tester.pumpAndSettle();
 }
 
-/// Panels whose centre falls inside the planner canvas — i.e. the ones the user
+/// Panels whose center falls inside the planner canvas — i.e. the ones the user
 /// can actually see and tap.
 int _panelsInsidePlanner(WidgetTester tester, {required int rows, int? cols}) {
   final plannerRect =

@@ -750,18 +750,18 @@ class DepthLockRegionPainter extends CustomPainter {
     const double gap = 4;
     final double ux = dx / length;
     final double uy = dy / length;
-    double travelled = 0;
-    while (travelled < length) {
-      final double segment = math.min(dash, length - travelled);
+    double traveled = 0;
+    while (traveled < length) {
+      final double segment = math.min(dash, length - traveled);
       canvas.drawLine(
-        Offset(start.dx + ux * travelled, start.dy + uy * travelled),
+        Offset(start.dx + ux * traveled, start.dy + uy * traveled),
         Offset(
-          start.dx + ux * (travelled + segment),
-          start.dy + uy * (travelled + segment),
+          start.dx + ux * (traveled + segment),
+          start.dy + uy * (traveled + segment),
         ),
         paint,
       );
-      travelled += dash + gap;
+      traveled += dash + gap;
     }
   }
 

@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(onboardingNoticeKey), findsOneWidget);
     // The band takes real space in the column between the body and the footer,
-    // so the two can never share a pixel. The wizard block is centred and sized
+    // so the two can never share a pixel. The wizard block is centered and sized
     // to its content, so the footer moves DOWN to make room rather than being
     // covered — measure it where it is now, and check below that dismissing
     // puts it back exactly where it started.

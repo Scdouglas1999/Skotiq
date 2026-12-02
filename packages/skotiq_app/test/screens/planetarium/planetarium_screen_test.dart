@@ -71,7 +71,7 @@ void main() {
       expect(displayName, 'M31',
           reason: 'Messier objects must surface their M-number, not the '
               'NGC fallback, because that is the label most observers '
-              'recognise.');
+              'recognize.');
       expect(catalogTag, 'M',
           reason: 'Catalog tag drives the badge color in ObjectInfoPopup; '
               'Messier objects must tag as "M".');
@@ -207,7 +207,7 @@ void main() {
               'for the same reason as +90.');
 
       // RA wraps at 24h. setCenter clamps rather than wraps — the documented
-      // behaviour in planetarium_providers.
+      // behavior in planetarium_providers.
       // Pushing RA = 30h should land on 24h, and pushing -5h should
       // land on 0h. We pin both ends so a future "wrap instead of
       // clamp" refactor is a deliberate decision, not a silent change.
@@ -342,7 +342,7 @@ void main() {
       // Andromeda Galaxy is in the well-known-names map keyed to M31 /
       // NGC224. The search code adds the normalized ids of every matching
       // well-known entry to
-      // wellKnownIds and then matches any DSO whose normalised id is in
+      // wellKnownIds and then matches any DSO whose normalized id is in
       // that set.
       final container = buildContainer([
         fixtureAndromeda,

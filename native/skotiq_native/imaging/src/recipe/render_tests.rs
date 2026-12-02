@@ -414,7 +414,7 @@ fn a_crop_moves_the_reference_pixel_with_the_image() {
 }
 
 #[test]
-fn stopping_after_a_step_materialises_that_stage() {
+fn stopping_after_a_step_materializes_that_stage() {
     let base = base_image();
     let recipe = recipe_of(vec![scale_step(2.0), scale_step(3.0), scale_step(5.0)]);
     let mut cache = RenderCache::unbounded();
@@ -463,13 +463,13 @@ fn a_cancel_raised_before_the_render_stops_it_immediately() {
     ctx.request_cancel();
     assert_eq!(
         render_full(&recipe, &base, &test_registry(), &mut cache, &ctx)
-            .expect_err("the render is cancelled"),
-        RecipeError::Cancelled
+            .expect_err("the render is canceled"),
+        RecipeError::Canceled
     );
 }
 
 #[test]
-fn a_cancel_raised_inside_an_operation_surfaces_as_cancelled() {
+fn a_cancel_raised_inside_an_operation_surfaces_as_canceled() {
     let base = base_image();
     let recipe = recipe_of(vec![RecipeStep::new("test_self_cancel", 1)]);
     let mut cache = RenderCache::unbounded();
@@ -481,8 +481,8 @@ fn a_cancel_raised_inside_an_operation_surfaces_as_cancelled() {
             &mut cache,
             &OpContext::new()
         )
-        .expect_err("the render is cancelled"),
-        RecipeError::Cancelled
+        .expect_err("the render is canceled"),
+        RecipeError::Canceled
     );
 }
 
@@ -504,12 +504,12 @@ fn a_cancel_between_steps_stops_the_remaining_ones() {
         .register(Arc::new(scale))
         .expect("test_scale@1 registers");
     registry
-        .register(Arc::new(crate::recipe::testkit::SelfCancellingOp))
+        .register(Arc::new(crate::recipe::testkit::SelfCancelingOp))
         .expect("test_self_cancel@1 registers");
     assert_eq!(
         render_full(&recipe, &base, &registry, &mut cache, &OpContext::new())
-            .expect_err("the render is cancelled"),
-        RecipeError::Cancelled
+            .expect_err("the render is canceled"),
+        RecipeError::Canceled
     );
     assert_eq!(applications.load(Ordering::Relaxed), 0);
 }

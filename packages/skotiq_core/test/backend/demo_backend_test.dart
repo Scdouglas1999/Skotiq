@@ -315,7 +315,7 @@ void main() {
     expect(a.starCount, c.starCount);
   });
 
-  test('an abort ends the exposure with an error and a cancelled event', () {
+  test('an abort ends the exposure with an error and a canceled event', () {
     fakeAsync((async) {
       final (:backend, :events) = _demo(async, scratch);
       _connect(async, backend, DeviceType.camera, DemoDeviceIds.camera);
@@ -331,7 +331,7 @@ void main() {
       backend.cameraAbortExposure(DemoDeviceIds.camera);
       async.flushMicrotasks();
       expect(error, isA<SkotiqException>());
-      expect(events.last.eventType, 'ExposureCancelled');
+      expect(events.last.eventType, 'ExposureCanceled');
       async.elapse(const Duration(seconds: 40));
       expect(
         events.map((e) => e.eventType),

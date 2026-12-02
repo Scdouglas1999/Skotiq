@@ -5,7 +5,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 void main() {
-  // Owner, live night 2026-10-17: while looping, the image box greyed out for
+  // Owner, live night 2026-10-17: while looping, the image box grayed out for
   // every exposure, so no frame of the loop could be seen.
   testWidgets(
       'exposure progress leaves the frame on screen visible and '

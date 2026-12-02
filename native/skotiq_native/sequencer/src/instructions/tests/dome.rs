@@ -482,7 +482,7 @@ async fn calibrator_on_canceled_while_waiting_is_a_cancellation() {
     assert_eq!(result.status, NodeStatus::Failure, "{:?}", result.message);
     assert_eq!(
         result.setback(),
-        Some(crate::instructions::Setback::Cancelled),
+        Some(crate::instructions::Setback::Canceled),
         "got {:?}",
         result.message
     );

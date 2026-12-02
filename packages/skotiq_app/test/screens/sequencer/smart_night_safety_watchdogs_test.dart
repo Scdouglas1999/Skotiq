@@ -198,7 +198,7 @@ void main() {
       expect(find.text('Safety & watchdogs'), findsOneWidget);
       expect(find.byIcon(LucideIcons.shieldAlert), findsOneWidget);
 
-      // The callout copy must state the parallel / by-condition behaviour.
+      // The callout copy must state the parallel / by-condition behavior.
       // Locate the specific RichText whose spans describe the meridian flip
       // (the section also renders header/subtitle Text widgets).
       final calloutTexts = tester

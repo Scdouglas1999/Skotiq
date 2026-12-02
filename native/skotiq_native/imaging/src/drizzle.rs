@@ -1016,16 +1016,16 @@ mod tests {
         let m = out.master.as_f32().unwrap();
 
         let target = n - 1; // row 0, col N-1  -> flat index N-1
-        let neighbour = n - 2; // the next cell along the rotated axis
+        let neighbor = n - 2; // the next cell along the rotated axis
         assert!(
             (m[target] as f64 - 100.0).abs() < 1e-3,
             "flux must land in cell {target}, got {}",
             m[target]
         );
         assert!(
-            (m[neighbour] as f64).abs() < 1e-3,
-            "cell {neighbour} must be empty, got {}",
-            m[neighbour]
+            (m[neighbor] as f64).abs() < 1e-3,
+            "cell {neighbor} must be empty, got {}",
+            m[neighbor]
         );
     }
 

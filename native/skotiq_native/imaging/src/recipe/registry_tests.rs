@@ -108,7 +108,7 @@ fn the_debug_form_lists_what_is_registered() {
 }
 
 #[test]
-fn an_operation_that_refuses_a_mono_image_says_so_in_the_catalogue() {
+fn an_operation_that_refuses_a_mono_image_says_so_in_the_catalog() {
     let registry = OpRegistry::builtin().expect("the builtin list registers cleanly");
     let mono =
         OpImage::new(16, 16, 1, vec![0.25_f32; 256], wcs_header(16, 16, 1)).expect("mono image");

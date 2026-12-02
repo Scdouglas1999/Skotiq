@@ -249,12 +249,12 @@ async fn a_run_that_starts_inside_the_window_holds_at_once() {
     };
     let ctx = ec.to_instruction_context("hold-node").await;
     let cancel = ctx.cancellation_token.clone();
-    let canceller = tokio::spawn(async move {
+    let canceler = tokio::spawn(async move {
         sleep(Duration::from_secs(30)).await;
         cancel.store(true, Ordering::SeqCst);
     });
     let gate = wait_for_meridian_flip_window_at(&ctx, 1.0, &control, &move || hour_angle()).await;
-    canceller.await.unwrap();
+    canceler.await.unwrap();
     assert!(gate.is_some());
     assert_eq!(*ops.tracking_commands.lock().unwrap(), vec![false]);
 }
@@ -357,7 +357,7 @@ async fn no_hold_when_it_is_off_or_the_frame_ends_first_or_the_flip_is_due() {
 /// the cancel, the run's move and hold flag are cleared, and tracking is left
 /// off rather than driven towards the tripod with nobody watching.
 #[tokio::test(start_paused = true)]
-async fn a_run_cancelled_during_the_hold_ends_it_cleanly() {
+async fn a_run_canceled_during_the_hold_ends_it_cleanly() {
     let Rig { ec, ops, manager } = rig(PAUSE_BEFORE_MIN, -21.0).await;
     let trigger_state = manager.state();
     let hour_angle = hour_angle_from(-21.0);
@@ -370,15 +370,15 @@ async fn a_run_cancelled_during_the_hold_ends_it_cleanly() {
     };
     let ctx = ec.to_instruction_context("hold-node").await;
     let cancel = ctx.cancellation_token.clone();
-    let canceller = tokio::spawn(async move {
+    let canceler = tokio::spawn(async move {
         sleep(Duration::from_secs(10 * 60)).await;
         cancel.store(true, Ordering::SeqCst);
     });
     let gate = wait_for_meridian_flip_window_at(&ctx, 90.0, &control, &move || hour_angle()).await;
-    canceller.await.unwrap();
+    canceler.await.unwrap();
 
-    let result = gate.expect("a cancelled hold ends the instruction");
-    assert_eq!(result.status, NodeStatus::Cancelled);
+    let result = gate.expect("a canceled hold ends the instruction");
+    assert_eq!(result.status, NodeStatus::Canceled);
     assert_eq!(*ops.tracking_commands.lock().unwrap(), vec![false]);
     let state = trigger_state.read().await;
     assert!(!state.run.is_held_by_run());

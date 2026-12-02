@@ -33,7 +33,7 @@ import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 // `overrideWith`, but bypass their constructors (which would touch real
 // Riverpod dependencies via the production `Ref`) by passing a fresh
 // ProviderContainer-built ref. We don't need any of the notifier's
-// production behaviour — only the initial state value.
+// production behavior — only the initial state value.
 class _StubCameraNotifier extends CameraStateNotifier {
   _StubCameraNotifier(super.ref, CameraStateSnapshot initial) {
     state = initial;

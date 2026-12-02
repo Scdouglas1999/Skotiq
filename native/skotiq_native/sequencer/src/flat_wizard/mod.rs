@@ -199,8 +199,8 @@ impl<'a> Wizard for FlatWizardRun<'a> {
                     frames: Vec::new(),
                 }
             }
-            (WizardRunStatus::Cancelled, _) => {
-                InstructionResult::cancelled("Flat wizard cancelled")
+            (WizardRunStatus::Canceled, _) => {
+                InstructionResult::canceled("Flat wizard canceled")
             }
             (WizardRunStatus::Failed(msg), _) => {
                 let result = InstructionResult::failure(msg);
@@ -303,7 +303,7 @@ impl<'a> FlatWizardRun<'a> {
         };
 
         if ctx.cancellation_token.load(Ordering::Relaxed) {
-            return WizardStepOutcome::Cancelled;
+            return WizardStepOutcome::Canceled;
         }
 
         let target_adu = self.config.target_adu;
@@ -391,7 +391,7 @@ impl<'a> FlatWizardRun<'a> {
                     self.converged = Some((test_exposure, median_adu, self.current_brightness));
                     return WizardStepOutcome::Done;
                 }
-                NodeStatus::Cancelled => return WizardStepOutcome::Cancelled,
+                NodeStatus::Canceled => return WizardStepOutcome::Canceled,
                 _ => {
                     return WizardStepOutcome::Failed(
                         capture_result

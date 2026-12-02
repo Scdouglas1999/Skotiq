@@ -81,7 +81,7 @@ void main() {
       isNull,
       reason: 'a blank field cannot sit above a stored value',
     );
-    // Untouched neighbours keep their values.
+    // Untouched neighbors keep their values.
     expect(container.read(onboardingDraftProvider).defaultOffset, 50);
   });
 

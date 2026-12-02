@@ -131,7 +131,7 @@ pub struct SequenceExecutor {
     /// terminal event emission are finished. Every stop request waits on it
     /// before a stop is confirmed.
     run_completion_rx: Option<watch::Receiver<bool>>,
-    is_cancelled: Arc<AtomicBool>,
+    is_canceled: Arc<AtomicBool>,
     root_node: Option<Box<dyn Node>>,
     /// Set by `set_device_ops()`; a sequence cannot start without it.
     device_ops: Option<SharedDeviceOps>,
@@ -194,7 +194,7 @@ impl SequenceExecutor {
             }),
             sequence: None,
             run_completion_rx: None,
-            is_cancelled: Arc::new(AtomicBool::new(false)),
+            is_canceled: Arc::new(AtomicBool::new(false)),
             root_node: None,
             device_ops: None,
             save_path: None,

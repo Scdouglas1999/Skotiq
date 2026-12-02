@@ -155,7 +155,7 @@ Future<void> _openObservingListDialog(WidgetTester tester) async {
 
 /// Taps a planner tab by its label.
 ///
-/// The strip is horizontally scrollable (05 §4 keeps its overflow behaviour),
+/// The strip is horizontally scrollable (05 §4 keeps its overflow behavior),
 /// and inside `PageHeader` it is handed only a share of the header's free
 /// width, so a tab near the end can be scrolled out of view. Bring it in before
 /// tapping, or the gesture lands on the clip and the selection never changes.
@@ -1487,7 +1487,7 @@ void main() {
 
     // A bare "Peak 63°" chip beside the chart's transit altitude looked like
     // the app contradicting itself. 06 SS Plan removes the chip row entirely:
-    // the detail column states the altitude ONCE, as a labelled Readout, so
+    // the detail column states the altitude ONCE, as a labeled Readout, so
     // there is no second number to disagree with.
     expect(find.text('Peak 63°'), findsNothing);
     expect(find.textContaining('Peak in dark'), findsNothing,
@@ -1720,7 +1720,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     // Magnitude / Size / Alt / Moon all use a centered dialog. "Type" was the
-    // one chip that threw a bottom sheet, so two neighbouring chips opened
+    // one chip that threw a bottom sheet, so two neighboring chips opened
     // their panels at opposite ends of the window.
     expect(find.text('Object types'), findsOneWidget);
     expect(find.byType(SkotiqDialog), findsOneWidget);

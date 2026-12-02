@@ -5,7 +5,7 @@
 // eviction bound is the memory guarantee for an unbounded set of paired tokens.
 //
 // Each test drives the production limiter directly with an injected clock so it
-// is deterministic, and asserts behaviour that FAILS if the production formula
+// is deterministic, and asserts behavior that FAILS if the production formula
 // or eviction policy regresses (no tautologies).
 
 import 'package:flutter_test/flutter_test.dart';

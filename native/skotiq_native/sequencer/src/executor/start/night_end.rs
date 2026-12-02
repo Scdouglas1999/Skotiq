@@ -192,7 +192,7 @@ async fn run_steps(
     let node_map: HashMap<&str, &NodeDefinition> =
         sequence.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
     let mut context = base.clone();
-    context.is_cancelled = Arc::new(AtomicBool::new(false));
+    context.is_canceled = Arc::new(AtomicBool::new(false));
     context.is_paused = Arc::new(AtomicBool::new(false));
     context.run_control = None;
     context.skip_to_next_target = Arc::new(AtomicBool::new(false));

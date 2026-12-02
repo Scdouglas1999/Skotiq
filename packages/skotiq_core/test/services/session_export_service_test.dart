@@ -453,7 +453,7 @@ void main() {
       await frame('light', false, 2);
       // Calibration frames are not the night's subject and are never graded
       // against it; counting them would move the rate for a reason no
-      // operator would recognise.
+      // operator would recognize.
       await frame('dark', true, 3);
       await frame('flat', false, 4);
 

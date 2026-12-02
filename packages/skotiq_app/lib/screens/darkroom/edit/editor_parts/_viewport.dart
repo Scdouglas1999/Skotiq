@@ -137,12 +137,12 @@ class _DarkroomZoom {
   void oneToOne(DarkroomPreviewImage? preview) {
     final scale = preview?.scaleFromMaster;
     if (scale == null) return;
-    scaleAboutCentre(1.0 / scale);
+    scaleAboutCenter(1.0 / scale);
   }
 
-  void zoomBy(double factor) => scaleAboutCentre(viewerScale * factor);
+  void zoomBy(double factor) => scaleAboutCenter(viewerScale * factor);
 
-  void scaleAboutCentre(double target) {
+  void scaleAboutCenter(double target) {
     if (box.width <= 0 || box.height <= 0) return;
     final current = viewerScale;
     if (current <= 0) return;
@@ -182,7 +182,7 @@ String _darkroomNoRenderReason(DarkroomViewState state) {
   if (state.renderError != null) {
     return 'the render did not finish, so there are no pixels to zoom';
   }
-  if (state.cancelledPhase != null) {
+  if (state.canceledPhase != null) {
     return 'the render was stopped, so there are no pixels to zoom';
   }
   return 'nothing has rendered over this master yet';
@@ -603,11 +603,11 @@ class _DarkroomViewportState extends ConsumerState<_DarkroomViewport> {
           ),
         );
       }
-      if (state.cancelledPhase != null) {
+      if (state.canceledPhase != null) {
         return EmptyState(
           icon: SkotiqIcons.stopCircle,
           title: 'The render was stopped',
-          body: 'It stopped during ${state.cancelledPhase}, so there are no '
+          body: 'It stopped during ${state.canceledPhase}, so there are no '
               'pixels to show yet.',
           action: SkotiqButton(
             label: 'Render again',

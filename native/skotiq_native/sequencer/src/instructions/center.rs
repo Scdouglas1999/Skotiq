@@ -114,7 +114,7 @@ async fn centering_slew_wait(
     bounds: SlewWaitBounds,
 ) -> Result<(), InstructionResult> {
     let outcome = wait_for_slew(&ctx.run.device_ops, mount_id, bounds, &|| {
-        ctx.check_cancelled()
+        ctx.check_canceled()
     })
     .await;
     slew_wait_result(outcome, bounds)
@@ -135,12 +135,12 @@ fn slew_wait_result(
             if let Err(error) = abort {
                 match phase {
                     SlewPhase::Starting => tracing::warn!(
-                        "Centering: abort-slew failed while cancelling before the correction \
+                        "Centering: abort-slew failed while canceling before the correction \
                          slew started ({}); the mount may still be moving",
                         error
                     ),
                     SlewPhase::Moving => tracing::warn!(
-                        "Centering: abort-slew failed while cancelling the in-progress \
+                        "Centering: abort-slew failed while canceling the in-progress \
                          slew ({}); the mount may still be moving",
                         error
                     ),
@@ -448,22 +448,22 @@ async fn center(
                     error
                 );
             }
-            InstructionResult::cancelled("Center cancelled")
+            InstructionResult::canceled("Center canceled")
         }
         CenterEnd::Stopped(CenterStop::CorrectionSlewCommand { abort }) => {
             if let Err(error) = abort {
                 tracing::warn!(
-                    "Center: abort-slew failed while cancelling the correction slew ({}); \
+                    "Center: abort-slew failed while canceling the correction slew ({}); \
                      the mount may still be moving",
                     error
                 );
             }
-            InstructionResult::cancelled("Center cancelled")
+            InstructionResult::canceled("Center canceled")
         }
         CenterEnd::Stopped(CenterStop::Attempt) => ctx
-            .check_cancelled()
-            .unwrap_or_else(|| InstructionResult::cancelled("Center cancelled")),
-        CenterEnd::Stopped(_) => InstructionResult::cancelled("Center cancelled"),
+            .check_canceled()
+            .unwrap_or_else(|| InstructionResult::canceled("Center canceled")),
+        CenterEnd::Stopped(_) => InstructionResult::canceled("Center canceled"),
         CenterEnd::FrameFailed(failure) => {
             InstructionResult::failure(format!("Failed to capture image: {failure}"))
                 .caused_by(&failure.error)
@@ -618,7 +618,7 @@ async fn center_attempts(
     let mut last_miss = None;
 
     for attempt in 1..=policy.max_attempts {
-        if ctx.check_cancelled().is_some() {
+        if ctx.check_canceled().is_some() {
             return CenterEnd::Stopped(CenterStop::Attempt);
         }
         if let CenterSettle::BeforeEveryFrame { min } = settle {
@@ -772,7 +772,7 @@ async fn center_attempts(
         // set-coords), not when the mount stops; a frame taken before it stops
         // trails, the solve mis-corrects and the attempts burn out.
         match wait_for_slew(&ctx.run.device_ops, mount_id, correction_slew, &|| {
-            ctx.check_cancelled()
+            ctx.check_canceled()
         })
         .await
         {
@@ -803,13 +803,13 @@ async fn settle_before_frame(
     min: Duration,
 ) -> Result<(), ()> {
     let max = crate::tracking_check::settle_bound(min);
-    let cancelled = || ctx.cancellation_token.load(Ordering::Relaxed);
+    let canceled = || ctx.cancellation_token.load(Ordering::Relaxed);
     match crate::tracking_check::wait_until_mount_settled(
         &ctx.run.device_ops,
         mount_id,
         min,
         max,
-        &cancelled,
+        &canceled,
     )
     .await
     {
@@ -825,7 +825,7 @@ async fn settle_before_frame(
             );
             Ok(())
         }
-        crate::tracking_check::SettleOutcome::Cancelled => Err(()),
+        crate::tracking_check::SettleOutcome::Canceled => Err(()),
     }
 }
 

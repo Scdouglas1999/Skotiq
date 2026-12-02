@@ -611,7 +611,7 @@ pub async fn run_secondary_loop(
                 // budget? No — re-take it so `frame_count` means "good subs".
                 frame_index = frame_index.saturating_sub(1);
             }
-            Ok(SecondaryFrameOutcome::Cancelled) => {
+            Ok(SecondaryFrameOutcome::Canceled) => {
                 state.frames_aborted.fetch_add(1, Ordering::Relaxed);
                 break;
             }
@@ -662,7 +662,7 @@ async fn barrier_or_cancel_wait(cancel: &AtomicBool) {
 enum SecondaryFrameOutcome {
     Saved,
     Aborted,
-    Cancelled,
+    Canceled,
 }
 
 /// Capture + save one secondary frame. Honors the dither-abort policy: if a
@@ -678,7 +678,7 @@ async fn capture_secondary_frame(
     frame_index: u32,
 ) -> Result<SecondaryFrameOutcome, String> {
     if cancel.load(Ordering::Acquire) {
-        return Ok(SecondaryFrameOutcome::Cancelled);
+        return Ok(SecondaryFrameOutcome::Canceled);
     }
     // If a dither got announced between the gate check and here (race), and the
     // policy says abort, bail before even starting.
@@ -718,7 +718,7 @@ async fn capture_secondary_frame(
             abort,
         }) => {
             abort.map_err(|e| format!("failed to abort exposure while stopping: {e}"))?;
-            return Ok(SecondaryFrameOutcome::Cancelled);
+            return Ok(SecondaryFrameOutcome::Canceled);
         }
         // Cut the sub short so the primary can dither. Best-effort abort; the
         // frame is Aborted regardless.

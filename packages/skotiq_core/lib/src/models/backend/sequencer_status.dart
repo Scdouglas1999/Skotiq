@@ -11,7 +11,7 @@ enum NativeRunState {
   running,
   paused,
   stopping,
-  cancelled,
+  canceled,
   completed,
   failed,
   recovering,
@@ -31,7 +31,7 @@ enum NativeRunState {
   /// The run is over and no longer drives the rig. An unknown state is not:
   /// a state added later keeps a caller waiting rather than tearing down.
   bool get isTerminal => switch (this) {
-    idle || completed || failed || cancelled => true,
+    idle || completed || failed || canceled => true,
     _ => false,
   };
 

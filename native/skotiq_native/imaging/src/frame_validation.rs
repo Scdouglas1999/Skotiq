@@ -1119,7 +1119,7 @@ mod tests {
     }
 
     #[test]
-    fn test_every_recognised_container_is_recognised_without_a_declared_ceiling() {
+    fn test_every_recognized_container_is_recognized_without_a_declared_ceiling() {
         // RIGHT_JUSTIFIED_FULL_SCALES is a claim about hardware we support, and
         // only two of its four entries were held by anything: deleting 255 or
         // 1023 from the table left the entire suite green. All four are real —
@@ -1177,7 +1177,7 @@ mod tests {
                     .warnings
                     .iter()
                     .any(|w| w.to_lowercase().contains("saturated")),
-                "the FITS-save validator must recognise the same {full_scale}-ADU \
+                "the FITS-save validator must recognize the same {full_scale}-ADU \
                  clip: {:?} / {:?}",
                 basic.errors,
                 basic.warnings

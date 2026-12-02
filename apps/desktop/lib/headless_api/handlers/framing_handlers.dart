@@ -101,9 +101,9 @@ class FramingHandlers implements RouteSource {
         final workFuture = runCentering();
         final raced = await Future.any<dynamic>([
           workFuture,
-          cancellation.whenCancelled.then((_) => _CenteringCancelled.instance),
+          cancellation.whenCanceled.then((_) => _CenteringCanceled.instance),
         ]);
-        if (raced is _CenteringCancelled) {
+        if (raced is _CenteringCanceled) {
           await run.cancel();
           try {
             await workFuture;
@@ -113,7 +113,7 @@ class FramingHandlers implements RouteSource {
               source: 'FramingHandlers',
             );
           }
-          throw const JobCancelledException(
+          throw const JobCanceledException(
             'Center-on-target cancellation requested by client',
           );
         }
@@ -359,7 +359,7 @@ class FramingHandlers implements RouteSource {
 /// Sentinel marking the cancellation branch of a Future.any race against
 /// the multi-step centering loop. Library-private — see the analogous
 /// sentinels in imaging_handlers / device_handlers.
-class _CenteringCancelled {
-  const _CenteringCancelled._();
-  static const _CenteringCancelled instance = _CenteringCancelled._();
+class _CenteringCanceled {
+  const _CenteringCanceled._();
+  static const _CenteringCanceled instance = _CenteringCanceled._();
 }

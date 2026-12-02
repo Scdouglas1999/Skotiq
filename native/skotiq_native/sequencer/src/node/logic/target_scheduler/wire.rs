@@ -202,7 +202,7 @@ impl TargetSchedulerConfig {
     /// True when the weights sum to ~1.0 (validator warning rule). Returns
     /// `true` for sums in `[0.95, 1.05]` to leave headroom for floating-point
     /// rounding from UI sliders.
-    pub fn weights_normalised(&self) -> bool {
+    pub fn weights_normalized(&self) -> bool {
         let sum = self.weights().sum();
         (0.95..=1.05).contains(&sum)
     }

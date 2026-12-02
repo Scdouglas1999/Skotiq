@@ -14,7 +14,7 @@ import 'path_picker_port.dart';
 /// endpoints (full-res images, log files, calibration darks) and the
 /// destination handling is identical for all of them — stream to a private
 /// temp file, then share sheet on mobile / save picker on desktop.
-enum FileDownloadStatus { saved, shared, cancelled, failed }
+enum FileDownloadStatus { saved, shared, canceled, failed }
 
 class FileDownloadOutcome {
   final FileDownloadStatus status;
@@ -30,7 +30,7 @@ class FileDownloadOutcome {
   const FileDownloadOutcome.saved(String path)
       : this._(FileDownloadStatus.saved, savedPath: path);
   const FileDownloadOutcome.shared() : this._(FileDownloadStatus.shared);
-  const FileDownloadOutcome.cancelled() : this._(FileDownloadStatus.cancelled);
+  const FileDownloadOutcome.canceled() : this._(FileDownloadStatus.canceled);
   const FileDownloadOutcome.failed(String reason)
       : this._(FileDownloadStatus.failed, error: reason);
 
@@ -105,7 +105,7 @@ Future<FileDownloadOutcome> downloadFileToDevice({
       // The temp file stays until the OS reclaims it; share targets may still
       // be reading it as this returns, so we deliberately do NOT delete here.
       if (result.status == ShareResultStatus.dismissed) {
-        return const FileDownloadOutcome.cancelled();
+        return const FileDownloadOutcome.canceled();
       }
       return const FileDownloadOutcome.shared();
     }
@@ -118,7 +118,7 @@ Future<FileDownloadOutcome> downloadFileToDevice({
     final target = await pathPicker.chooseExportTarget(suggestedName: safeName);
     if (target == null) {
       await _deleteQuietly(tempPath);
-      return const FileDownloadOutcome.cancelled();
+      return const FileDownloadOutcome.canceled();
     }
     await File(tempPath).copy(target.path);
     await _deleteQuietly(tempPath);

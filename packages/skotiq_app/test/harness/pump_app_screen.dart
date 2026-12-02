@@ -2,7 +2,7 @@
 //
 // Mirrors the production override surface from apps/desktop/lib/main.dart so
 // a test pumping (say) NightControlScreen sees the same provider graph the
-// shipped desktop GUI initialises. The harness wires:
+// shipped desktop GUI initializes. The harness wires:
 //
 //   - backendProvider       -> MockBackend via TestBackendNotifier
 //   - databaseProvider      -> in-memory SkotiqDatabase
@@ -83,7 +83,7 @@ class HarnessHandle {
   });
 
   /// Release graph-owned timers before Flutter checks the test's fake clock.
-  /// Drift schedules a zero-delay callback when its last query is cancelled.
+  /// Drift schedules a zero-delay callback when its last query is canceled.
   Future<void> unmount(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();

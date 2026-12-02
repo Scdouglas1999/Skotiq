@@ -714,7 +714,7 @@ impl TriggerState {
     /// clears the slot (used when the science pipeline loses lock).
     /// NaN / infinite values are dropped via `is_finite` rather than stored.
     pub fn update_transparency(&mut self, transparency: Option<f64>) {
-        let sanitised = transparency.filter(|v| v.is_finite()).map(|v| {
+        let sanitized = transparency.filter(|v| v.is_finite()).map(|v| {
             if !(0.0..=1.5).contains(&v) {
                 tracing::warn!("update_transparency: {:.3} out of [0,1.5]; clamping", v);
                 v.clamp(0.0, 1.5)
@@ -722,7 +722,7 @@ impl TriggerState {
                 v
             }
         });
-        self.telemetry.current_transparency = sanitised;
+        self.telemetry.current_transparency = sanitized;
     }
 
     pub fn set_mount_tracking_expected(&mut self, expected: bool) {

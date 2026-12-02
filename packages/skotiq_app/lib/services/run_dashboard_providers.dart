@@ -315,7 +315,7 @@ bool _isAtLeastError(sk_events.SkotiqEvent event) =>
 bool _isRunCancellation(sk_events.SkotiqEvent event) =>
     switch (_sequencerEvent(event)) {
       sk_events.SequencerEvent_Error(
-        kind: sk_events.SequencerErrorKind.cancelled,
+        kind: sk_events.SequencerErrorKind.canceled,
       ) =>
         true,
       _ => false,
@@ -325,7 +325,7 @@ bool _isRunCancellation(sk_events.SkotiqEvent event) =>
 bool _isCancellationRow(sk_events.SkotiqEvent event) =>
     switch (_sequencerEvent(event)) {
       sk_events.SequencerEvent_DecisionLogged(
-        stop: sk_events.SequencerStop_Cancelled(),
+        stop: sk_events.SequencerStop_Canceled(),
       ) =>
         true,
       _ => false,
@@ -343,7 +343,7 @@ sk_events.SequencerEvent? _sequencerEvent(sk_events.SkotiqEvent event) =>
 /// and the cancel-notice lifecycle decision are NOT evidence — every
 /// cancellation path emits them, including a weather/dome ParkAndAbort with
 /// nobody present (the trigger monitor cancels through the same
-/// is_cancelled machinery), so claiming "Stopped by request" off them invents
+/// is_canceled machinery), so claiming "Stopped by request" off them invents
 /// an operator action nobody took.
 bool _isOperatorStopEvidence(sk_events.SkotiqEvent event) =>
     _stopDecision(event)?.author == SequenceStopAuthor.operatorPress;

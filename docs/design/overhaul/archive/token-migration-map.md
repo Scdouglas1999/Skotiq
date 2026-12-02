@@ -132,7 +132,7 @@ standard roles. Map raw Material colors as follows:
 | `Colors.blue`          | 3     | `colors.info` (or `SkotiqChartColors.seriesBlue` in charts) |
 | `Colors.blueAccent`    | 4     | `colors.info`                              |
 | `Colors.lightBlue`     | 3     | `colors.info` / `SkotiqChartColors.seriesBlue` |
-| `Colors.grey`          | 2     | `colors.textMuted` / `colors.border`       |
+| `Colors.gray`          | 2     | `colors.textMuted` / `colors.border`       |
 
 Data-series / domain hues already have homes — do **not** map them to generic
 semantics:

@@ -109,16 +109,16 @@ void main() {
         final download = CatalogManager.instance.install(
           catalog,
           onProgress: progress.add,
-          isCancelled: () async => cancelRequested,
+          isCanceled: () async => cancelRequested,
         );
         unawaited(download.then((_) {}, onError: (_) {}));
 
         await Future<void>.delayed(const Duration(milliseconds: 200));
         cancelRequested = true;
 
-        await expectLater(bounded(download), throwsA(isA<CatalogCancelled>()));
+        await expectLater(bounded(download), throwsA(isA<CatalogCanceled>()));
         expect(
-          progress.any((p) => p.cancelled),
+          progress.any((p) => p.canceled),
           isTrue,
           reason: 'the UI must be told the cancel took effect',
         );
@@ -134,14 +134,14 @@ void main() {
     var cancelRequested = false;
     final download = CatalogManager.instance.install(
       SkyCatalog.annotation,
-      isCancelled: () async => cancelRequested,
+      isCanceled: () async => cancelRequested,
     );
     unawaited(download.then((_) {}, onError: (_) {}));
     await Future<void>.delayed(const Duration(milliseconds: 100));
     cancelRequested = true;
 
     final started = DateTime.now();
-    await expectLater(bounded(download), throwsA(isA<CatalogCancelled>()));
+    await expectLater(bounded(download), throwsA(isA<CatalogCanceled>()));
     expect(
       DateTime.now().difference(started),
       lessThan(const Duration(seconds: 2)),

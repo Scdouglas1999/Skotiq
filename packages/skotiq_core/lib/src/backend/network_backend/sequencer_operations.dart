@@ -89,7 +89,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     );
     return PlateSolverInfo(
       path: version.path,
-      flavour: version.flavour,
+      flavor: version.flavor,
       versionLine: version.versionLine,
     );
   }

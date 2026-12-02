@@ -36,7 +36,7 @@ fn driver_faults_stay_operation_failed() {
     for raw in [
         "SDK error: Failed to call method StartExposure",
         "Device not connected: native:zwo:0",
-        "Exposure cancelled",
+        "Exposure canceled",
         // Near-miss: a driver's text that reads like a validation rejection
         // is still a driver fault.
         "wrapped: Image validation failed: something",

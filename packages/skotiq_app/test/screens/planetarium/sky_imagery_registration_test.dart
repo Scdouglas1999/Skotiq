@@ -18,7 +18,7 @@
 // honest way available: render the real painter and observe where it actually
 // draws. A single variable star is the probe because `_drawVariableStars`
 // emits a `drawCircle` at the raw projected offset (no rounding, no glyph
-// atlas), so the comparison is exact rather than raster-quantised. This is the
+// atlas), so the comparison is exact rather than raster-quantized. This is the
 // same technique `skotiq_planetarium/test/fov_overlay_projection_test.dart`
 // uses to pin the projector itself.
 
@@ -144,9 +144,9 @@ void main() {
     return resolved!;
   }
 
-  /// The HEALPix cell at the centre of the view, at the order the LOD rule
+  /// The HEALPix cell at the center of the view, at the order the LOD rule
   /// picks for this pose — i.e. exactly the tile the layer would draw there.
-  ({HealpixNested healpix, int npix, int norder}) centreTile(
+  ({HealpixNested healpix, int npix, int norder}) centerTile(
     PlanetariumSkyProjection projection,
   ) {
     final norder = HipsTileSelection.selectNorder(
@@ -227,7 +227,7 @@ void main() {
     poses.forEach((name, viewState) {
       test('$name: every mesh vertex matches the painter to 1e-9 px', () {
         final projection = projectionFor(viewState);
-        final tile = centreTile(projection);
+        final tile = centerTile(projection);
 
         final mesh = PlanetariumSkyTiles.buildMesh(
           healpix: tile.healpix,
@@ -287,7 +287,7 @@ void main() {
 
     test('M42 itself lands on the same pixel in mesh space and star space', () {
       // The motivating case, stated as a single explicit fact rather than a
-      // loop: at the 1.5° field where the catalogue supplies ~15 stars, the
+      // loop: at the 1.5° field where the catalog supplies ~15 stars, the
       // tile the layer draws over M42 is anchored to M42's own pixel.
       const m42Ra = 5.58806;
       const m42Dec = -5.39111;
@@ -303,7 +303,7 @@ void main() {
 
       expect(projected.dx, closeTo(painted.dx, 1e-9));
       expect(projected.dy, closeTo(painted.dy, 1e-9));
-      // And it is the view centre, so the imagery is centred on the target.
+      // And it is the view center, so the imagery is centered on the target.
       expect(painted.dx, closeTo(size.width / 2, 1e-6));
       expect(painted.dy, closeTo(size.height / 2, 1e-6));
     });
@@ -318,7 +318,7 @@ void main() {
 
     test('mirrors the core mesh lattice: 5x5 row-major, u=col, v=row', () {
       final projection = projectionFor(viewState);
-      final tile = centreTile(projection);
+      final tile = centerTile(projection);
       final mesh = PlanetariumSkyTiles.buildMesh(
         healpix: tile.healpix,
         npix: tile.npix,
@@ -346,7 +346,7 @@ void main() {
       // mesh corners equal HealpixNested.boundaries pins that this rebuild did
       // not drift.
       final projection = projectionFor(viewState);
-      final tile = centreTile(projection);
+      final tile = centerTile(projection);
       final mesh = PlanetariumSkyTiles.buildMesh(
         healpix: tile.healpix,
         npix: tile.npix,
@@ -384,7 +384,7 @@ void main() {
       const wide = SkyViewState(centerRA: 5, centerDec: 0, fieldOfView: 8);
       final projection = projectionFor(wide);
       final healpix = HealpixNested(2);
-      // The cell antipodal to the view centre.
+      // The cell antipodal to the view center.
       final antipodalNpix = healpix.ang2pixNest((5 + 12) % 24 * 15, 0);
       expect(
         PlanetariumSkyTiles.buildMesh(
@@ -623,7 +623,7 @@ Future<ui.Image> _solidImage() {
 }
 
 /// A [Canvas] that records the circles drawn on it and swallows everything
-/// else, so a painter's exact geometry can be read back without rasterising.
+/// else, so a painter's exact geometry can be read back without rasterizing.
 class _CircleRecordingCanvas implements Canvas {
   final List<({Offset center, double radius})> circles = [];
 

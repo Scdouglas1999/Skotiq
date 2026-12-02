@@ -30,7 +30,7 @@ Future<void> _pump() async {
 enum _AbortMode { settle, noSettle, throwError }
 
 /// Hand-driven camera that never auto-completes an exposure. `cameraAbort`
-/// behaves per [abortMode]: emit a terminal ExposureCancelled (settle), emit
+/// behaves per [abortMode]: emit a terminal ExposureCanceled (settle), emit
 /// nothing (settle times out), or throw (abort failed).
 class _StallBackend extends Mock implements SkotiqBackend {
   _StallBackend({this.abortMode = _AbortMode.settle});
@@ -86,7 +86,7 @@ class _StallBackend extends Mock implements SkotiqBackend {
               timestamp: ++_seq,
               severity: EventSeverity.info,
               category: EventCategory.imaging,
-              eventType: 'ExposureCancelled',
+              eventType: 'ExposureCanceled',
               data: const {},
               deviceId: deviceId,
             ),
@@ -314,7 +314,7 @@ void main() {
 
         expect(
           capture.outcome,
-          anyOf(FlatFrameOutcome.cancelled, FlatFrameOutcome.timedOut),
+          anyOf(FlatFrameOutcome.canceled, FlatFrameOutcome.timedOut),
         );
         expect(
           backend.abortCalls.length,

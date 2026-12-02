@@ -5,7 +5,7 @@
 //   * `RecoveryActionType.continueExecution` was written as 'continue' by the
 //     DB codec and 'continueExecution' by the file codec, and neither reader
 //     accepted the other's token.
-//   * An unrecognised recovery token decoded to `continueExecution` on one
+//   * An unrecognized recovery token decoded to `continueExecution` on one
 //     side and `retry` on the other.
 //   * The DB reader hand-listed the meridian trigger methods and silently
 //     mapped anything it had missed — including `onTrackingLimitHit`, which
@@ -71,7 +71,7 @@ void main() {
 
     test('the unknown-token fallback stays per-format', () {
       // Deliberately divergent and documented: changing what a corrupt node
-      // does unattended is a behaviour change, not a cleanup.
+      // does unattended is a behavior change, not a cleanup.
       expect(
         recoveryActionFromWire(
           'not-an-action',

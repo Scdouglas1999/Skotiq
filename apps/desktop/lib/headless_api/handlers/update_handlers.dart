@@ -91,8 +91,8 @@ class UpdateHandlers {
         final outcome = await controller.checkForUpdates(
           channelOverride: channelOverride,
         );
-        if (cancellation.isCancelled) {
-          throw const JobCancelledException('check_cancelled');
+        if (cancellation.isCanceled) {
+          throw const JobCanceledException('check_cancelled');
         }
         return outcome.toJson();
       },
@@ -126,8 +126,8 @@ class UpdateHandlers {
       work: (sink, cancellation) async {
         sink.update(0, 'Downloading update');
         await controller.downloadAndStage(jobId: job.jobId);
-        if (cancellation.isCancelled) {
-          throw const JobCancelledException('download_cancelled');
+        if (cancellation.isCanceled) {
+          throw const JobCanceledException('download_cancelled');
         }
         return {'status': 'downloaded'};
       },
@@ -186,21 +186,21 @@ class UpdateHandlers {
 
     // Cancel any matching jobs so the caller's polling loop terminates
     // promptly.
-    final cancelled = <String>[];
+    final canceled = <String>[];
     for (final job in jobManager.list()) {
       if (job.kind == JobOperation.updateCheck ||
           job.kind == JobOperation.updateDownload) {
         if (!job.state.isTerminal) {
           try {
             jobManager.cancel(job.jobId);
-            cancelled.add(job.jobId);
+            canceled.add(job.jobId);
           } on StateError {
             // Raced terminal — fine, the job already completed.
           }
         }
       }
     }
-    return jsonOk({'aborted': true, 'cancelledJobs': cancelled});
+    return jsonOk({'aborted': true, 'cancelledJobs': canceled});
   }
 
   /// `POST /api/system/update/rollback` — admin-only rollback of the

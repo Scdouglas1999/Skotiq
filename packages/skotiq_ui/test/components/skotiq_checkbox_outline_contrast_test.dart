@@ -17,7 +17,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// widget: red night 1.03:1 on `surfaceElevated` (the delivery destination
 /// editor's dialog surface — the unchecked "Stage exports" box rendered as a
 /// label with nothing beside it), and dark 1.17:1 on the same level. `border`
-/// is the palette's DIVIDER weight; it is the correct colour for a card edge
+/// is the palette's DIVIDER weight; it is the correct color for a card edge
 /// and much too quiet for a control.
 void main() {
   /// WCAG 2.x contrast ratio — [Color.computeLuminance] is the standard's own
@@ -42,7 +42,7 @@ void main() {
     c.surfaceOverlay,
   ];
 
-  /// The colour the widget actually paints around an unchecked box.
+  /// The color the widget actually paints around an unchecked box.
   Future<Color> outlineColor(
     WidgetTester tester,
     ThemeData theme, {

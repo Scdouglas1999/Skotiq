@@ -119,7 +119,7 @@ pub enum ImagingEvent {
     ExposureFailed {
         error: String,
     },
-    ExposureCancelled,
+    ExposureCanceled,
 
     DownloadStarted,
     DownloadCompleted,

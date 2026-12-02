@@ -6,16 +6,16 @@ typedef DownloadProgressCallback =
     void Function(int downloadedBytes, int totalBytes, double progress);
 
 class CancelToken {
-  bool _isCancelled = false;
-  final Completer<void> _cancelled = Completer<void>();
+  bool _isCanceled = false;
+  final Completer<void> _canceled = Completer<void>();
 
-  bool get isCancelled => _isCancelled;
-  Future<void> get whenCancelled => _cancelled.future;
+  bool get isCanceled => _isCanceled;
+  Future<void> get whenCanceled => _canceled.future;
 
   void cancel() {
-    if (_isCancelled) return;
-    _isCancelled = true;
-    _cancelled.complete();
+    if (_isCanceled) return;
+    _isCanceled = true;
+    _canceled.complete();
   }
 }
 
@@ -74,7 +74,7 @@ class UpdateDownloader {
       request.headers['Range'] = 'bytes=$existingBytes-';
     }
 
-    if (cancelToken?.isCancelled == true) throw DownloadCancelledException();
+    if (cancelToken?.isCanceled == true) throw DownloadCanceledException();
     final streamedResponse = await _client
         .send(request)
         .timeout(
@@ -166,14 +166,12 @@ class UpdateDownloader {
     Future<bool> nextChunk() {
       final token = cancelToken;
       if (token == null) return chunks.moveNext();
-      if (token.isCancelled) {
-        return Future<bool>.error(DownloadCancelledException());
+      if (token.isCanceled) {
+        return Future<bool>.error(DownloadCanceledException());
       }
       return Future.any<bool>([
         chunks.moveNext(),
-        token.whenCancelled.then<bool>(
-          (_) => throw DownloadCancelledException(),
-        ),
+        token.whenCanceled.then<bool>((_) => throw DownloadCanceledException()),
       ]);
     }
 
@@ -188,7 +186,7 @@ class UpdateDownloader {
       ),
     );
 
-    var cancelled = false;
+    var canceled = false;
     try {
       while (await moveNextOrCancel()) {
         final chunk = chunks.current;
@@ -200,8 +198,8 @@ class UpdateDownloader {
           onProgress(downloadedBytes, totalBytes, progress.clamp(0.0, 1.0));
         }
       }
-    } on DownloadCancelledException {
-      cancelled = true;
+    } on DownloadCanceledException {
+      canceled = true;
       rethrow;
     } finally {
       // A hostile or broken server can leave StreamIterator.cancel() waiting
@@ -212,7 +210,7 @@ class UpdateDownloader {
       await sink.close();
       // Close the file before deleting it; Windows will reject deletion of an
       // archive while the IOSink still owns the handle.
-      if (cancelled && await destination.exists()) {
+      if (canceled && await destination.exists()) {
         await destination.delete();
       }
     }
@@ -257,7 +255,7 @@ class DownloadException implements Exception {
   String toString() => 'DownloadException: $message (status: $statusCode)';
 }
 
-class DownloadCancelledException implements Exception {
+class DownloadCanceledException implements Exception {
   @override
   String toString() => 'Download was canceled';
 }

@@ -103,7 +103,7 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
         context.showSuccessSnackBar(
             'Autofocus complete! Position: ${result.bestPosition}, HFR: ${result.bestHfr.toStringAsFixed(2)}');
       }
-    } on AutofocusCancelledException {
+    } on AutofocusCanceledException {
       if (mounted && _isCurrentService(service)) {
         context.showInfoSnackBar('Autofocus canceled');
       }

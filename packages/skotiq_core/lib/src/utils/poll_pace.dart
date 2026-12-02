@@ -38,7 +38,7 @@ final class _PacedTimer implements Timer {
   final void Function() _onTick;
   late Timer _next;
   int _tick = 0;
-  bool _cancelled = false;
+  bool _canceled = false;
 
   void _schedule() {
     _next = Timer(PollPace.stretch(_base), () {
@@ -47,19 +47,19 @@ final class _PacedTimer implements Timer {
         _onTick();
       } finally {
         // Like Timer.periodic, a tick that throws does not end the timer.
-        if (!_cancelled) _schedule();
+        if (!_canceled) _schedule();
       }
     });
   }
 
   @override
   void cancel() {
-    _cancelled = true;
+    _canceled = true;
     _next.cancel();
   }
 
   @override
-  bool get isActive => !_cancelled;
+  bool get isActive => !_canceled;
 
   @override
   int get tick => _tick;

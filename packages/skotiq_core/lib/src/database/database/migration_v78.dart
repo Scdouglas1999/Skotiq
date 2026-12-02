@@ -10,7 +10,11 @@ extension _SkotiqDatabaseMigrationV78 on SkotiqDatabase {
     if (from >= 78) return;
     if (from == 77 && await _tableExists('darkroom_jobs')) {
       await m.alterTable(
-        TableMigration(darkroomJobs, newColumns: [darkroomJobs.payloadJson]),
+        TableMigration(
+          darkroomJobs,
+          newColumns: [darkroomJobs.payloadJson],
+          columnTransformer: _darkroomJobStateInV80,
+        ),
       );
     }
     if (!await _tableExists('darkroom_state')) return;

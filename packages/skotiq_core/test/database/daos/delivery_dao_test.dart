@@ -1,4 +1,4 @@
-// Behaviour tests for the v58 delivery DAOs — DeliveryTargetsDao (where the
+// Behavior tests for the v58 delivery DAOs — DeliveryTargetsDao (where the
 // night's artifacts go) and DeliveryJournalDao (what happened to each file).
 //
 // Covers: the per-destination content selection and its canonical byte form,
@@ -377,7 +377,7 @@ void main() {
       );
 
       // What a re-queued job's second pass does to every file it selected,
-      // and what a paired desktop's acknowledgement lands in the middle of.
+      // and what a paired desktop's acknowledgment lands in the middle of.
       final again = await journal.recordAttempt(
         targetId: targetId,
         jobId: jobId,
@@ -438,7 +438,7 @@ void main() {
           now: DateTime.utc(2026, 8, 16, 6, 12),
         );
 
-        // The sweep took its work list before the desktop's acknowledgement
+        // The sweep took its work list before the desktop's acknowledgment
         // landed, and writes the outcome of the attempt it had already started.
         // It goes straight to the outcome writer, so the guard on recordAttempt
         // never sees it.

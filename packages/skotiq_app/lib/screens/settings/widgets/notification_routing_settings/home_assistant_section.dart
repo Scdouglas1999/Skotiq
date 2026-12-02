@@ -170,6 +170,10 @@ class _RemoteHomeAssistantSection extends ConsumerWidget {
                 NotificationsRows.publishHomeAssistantUsesImaging.subtitle,
             trailing: const AdminOnlyNotice(),
             stackWhenNarrow: true,
+            standsInFor: const [
+              ..._hostHomeAssistantRows,
+              ..._hostBrokerRows,
+            ],
           ),
         ],
       );

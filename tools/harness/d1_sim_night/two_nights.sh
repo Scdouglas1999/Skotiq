@@ -127,7 +127,7 @@ run_night() {
     S=$(api "$B/api/sequencer/status" 2>/dev/null)
     STATE=$(echo "$S" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state",""))' 2>/dev/null)
     [ "$STATE" != "$LAST" ] && { say "  night $N state -> $STATE ($((i*2))s)"; LAST=$STATE; }
-    case "$STATE" in completed|failed|cancelled) break;; esac
+    case "$STATE" in completed|failed|canceled) break;; esac
   done
   [ "$STATE" = "completed" ] && ok "night $N terminal=completed" || bad "night $N terminal=$STATE"
 }
@@ -153,7 +153,7 @@ assert_night() {
     JOB=$(Q "SELECT id FROM darkroom_jobs WHERE session_id=$SID ORDER BY id DESC LIMIT 1;")
     if [ -n "$JOB" ]; then
       JOBSTATE=$(Q "SELECT state FROM darkroom_jobs WHERE id=$JOB;")
-      case "$JOBSTATE" in done|failed|cancelled) break;; esac
+      case "$JOBSTATE" in done|failed|canceled) break;; esac
     fi
     sleep 2
   done

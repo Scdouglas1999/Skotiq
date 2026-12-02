@@ -184,7 +184,7 @@ final framingHipsPropertiesProvider = FutureProvider.autoDispose
       ref.onDispose(token.cancel);
       try {
         return await fetcher.fetchProperties(address.baseUrl, token: token);
-      } on HipsFetchCancelledException {
+      } on HipsFetchCanceledException {
         // Expected when the provider is disposed (survey switch / screen left);
         // rethrow so the future completes as canceled rather than as a bogus
         // success, and so a stale listener does not see a fabricated value.

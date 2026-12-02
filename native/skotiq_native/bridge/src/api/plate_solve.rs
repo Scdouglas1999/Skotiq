@@ -149,7 +149,7 @@ pub struct PlateSolverInfo {
     /// Absolute path of the verified binary.
     pub path: String,
     /// `"ASTAP"`, `"Astrometry.net"`, or `"Unknown"`.
-    pub flavour: String,
+    pub flavor: String,
     /// First non-empty line of the binary's `--help` output, useful for
     /// surfacing the build version in the settings UI.
     pub version_line: String,
@@ -208,7 +208,7 @@ pub fn api_platesolve_verify(executable_path: String) -> Result<PlateSolverInfo,
     match skotiq_platesolve::verify_solver(path) {
         Ok(info) => Ok(PlateSolverInfo {
             path: info.path.to_string_lossy().to_string(),
-            flavour: info.flavour,
+            flavor: info.flavor,
             version_line: info.version_line,
         }),
         Err(e) => Err(SkotiqError::operation_failed(e.to_string())),

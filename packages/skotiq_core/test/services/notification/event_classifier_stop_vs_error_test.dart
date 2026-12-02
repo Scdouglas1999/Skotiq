@@ -61,8 +61,8 @@ void main() {
   test('a cancellation arriving as an Error classifies as stopped', () {
     final classified = NotificationEventClassifier.classify(
       _sequencerWithData('Error', const {
-        'message': 'Sequence cancelled',
-        'kind': 'cancelled',
+        'message': 'Sequence canceled',
+        'kind': 'canceled',
       }),
     );
     expect(classified?.category, NotificationCategory.sequenceStopped);
@@ -80,19 +80,19 @@ void main() {
     expect(decision?.author, SequenceStopAuthor.autopilot);
   });
 
-  test('a fault whose text contains "cancelled" is not read as a stop', () {
+  test('a fault whose text contains "canceled" is not read as a stop', () {
     expect(
       NotificationEventClassifier.classify(
         _sequencerWithData('Error', const {
           'kind': 'step_failed',
-          'message': 'Temperature compensation cancelled',
+          'message': 'Temperature compensation canceled',
         }),
       ),
       isNull,
     );
     final ended = NotificationEventClassifier.classify(
       _sequencerWithData('SequenceFailed', const {
-        'error': 'Temperature compensation cancelled',
+        'error': 'Temperature compensation canceled',
       }),
     );
     expect(ended?.category, NotificationCategory.sequenceFailed);

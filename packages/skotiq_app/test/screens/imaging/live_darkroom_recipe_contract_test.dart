@@ -1,8 +1,8 @@
-// The Live Darkroom recipe against the engine's operation catalogue
+// The Live Darkroom recipe against the engine's operation catalog
 // (test_fixtures/darkroom_ops/catalog.json, held to the engine by
 // processing/src/darkroom/catalog_fixture_tests.rs): every op and parameter
 // it sends exists at that version, and each value it bounds stops at the
-// bounds the catalogue it is given publishes.
+// bounds the catalog it is given publishes.
 
 import 'dart:convert';
 
@@ -66,7 +66,7 @@ void main() {
   List<Map<String, dynamic>> steps(LiveDarkroomRecipeSettings settings) =>
       settings.toRecipeSteps(isColor: true, catalog: published);
 
-  test('every op and parameter exists in the catalogue at its version', () {
+  test('every op and parameter exists in the catalog at its version', () {
     for (final step in steps(_everyStep)) {
       final opId = step['opId'] as String;
       expect(ops, contains(opId));
@@ -100,7 +100,7 @@ void main() {
   });
 
   for (final (bound, value) in [('max', 1e9), ('min', -1e9)]) {
-    test('each clamped parameter stops at the catalogue $bound', () {
+    test('each clamped parameter stops at the catalog $bound', () {
       final drift = <String>{};
       for (final step in steps(_everyValue(value))) {
         final opId = step['opId'] as String;

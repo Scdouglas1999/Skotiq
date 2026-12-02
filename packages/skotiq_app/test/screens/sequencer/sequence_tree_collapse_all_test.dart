@@ -1,4 +1,4 @@
-// Collapse-all was reported to paint a solid grey block over the rest of the
+// Collapse-all was reported to paint a solid gray block over the rest of the
 // tree. These tests pin what the widget layer must do: after Collapse all,
 // every container header and every top-level sibling is still rendered, still
 // hit-testable (nothing is covering them), and the hidden children are gone —
@@ -111,7 +111,7 @@ void main() {
       expect(find.text('Inner one'), findsNothing);
       expect(find.text('Inner two'), findsNothing);
       expect(find.text('Photometry'), findsNothing);
-      // …but the top-level rows are still rendered, not replaced by a grey
+      // …but the top-level rows are still rendered, not replaced by a gray
       // ErrorWidget block.
       expect(find.text('M42'), findsWidgets);
       expect(find.text('Tail'), findsOneWidget);

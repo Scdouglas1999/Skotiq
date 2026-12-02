@@ -109,7 +109,7 @@ class TargetSchedulerNode extends SequenceNode {
   /// True when the five weights sum to approximately 1.0 (lenient ±5% band
   /// so floating-point rounding from UI sliders doesn't trip the warning).
   /// Used by the validator's [TargetSchedulerWeightsRule].
-  bool get weightsNormalised {
+  bool get weightsNormalized {
     final sum =
         altitudeWeight +
         moonDistanceWeight +
@@ -131,7 +131,7 @@ class TargetSchedulerNode extends SequenceNode {
   /// Return a copy whose weights sum to exactly 1.0. Used by the
   /// properties-editor "Normalize" button so users don't have to nudge five
   /// sliders by hand.
-  TargetSchedulerNode normalisedWeights() {
+  TargetSchedulerNode normalizedWeights() {
     final sum = weightsSum;
     if (sum <= 0) return this;
     return copyWith(

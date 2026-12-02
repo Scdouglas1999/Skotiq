@@ -263,7 +263,7 @@ fn a_raised_cancel_flag_aborts_the_operation() {
             &json!({ "blackPoint": 0.0, "whitePoint": 1.0 }),
             &ctx
         ),
-        Err(OpError::Cancelled)
+        Err(OpError::Canceled)
     ));
 }
 
@@ -284,7 +284,7 @@ fn an_unknown_parameter_is_rejected() {
 }
 
 #[test]
-fn the_normalisation_points_are_required() {
+fn the_normalization_points_are_required() {
     assert_eq!(
         StretchV1.validate_params(&json!({ "d": 2.0 })),
         Err(OpError::MissingParam {

@@ -1,7 +1,7 @@
 // The v42 -> v44 HYG rename.
 //
 // The expected star-catalog filename is hyg_v44.csv, but installs made before
-// the rename still have hyg_v42.csv on disk. A legacy name honoured only by the
+// the rename still have hyg_v42.csv on disk. A legacy name honored only by the
 // delete path leaves an upgraded install silently reporting "not installed" and
 // drops the planetarium to the 79-star fallback list.
 import 'dart:io';

@@ -646,7 +646,7 @@ fn refuse_unevaluable_trigger(
         let _ = event_tx.send(crate::executor::ExecutorEvent::InstructionFailed {
             node_name: target_label.to_string(),
             message: reason,
-            cancelled: false,
+            canceled: false,
         });
     }
     NodeStatus::Failure
@@ -683,9 +683,9 @@ async fn wait_for_trigger(
     let poll = std::time::Duration::from_secs(u64::from(poll_secs));
 
     loop {
-        if context.is_cancelled.load(Ordering::Relaxed) {
+        if context.is_canceled.load(Ordering::Relaxed) {
             tracing::info!("Canceled while waiting for start_when on {}", target_label);
-            return NodeStatus::Cancelled;
+            return NodeStatus::Canceled;
         }
         if context.is_skip_to_next_target_requested() {
             tracing::info!(
@@ -1357,8 +1357,8 @@ mod tests {
         ctx.run.rig.latitude = Some(40.0);
         ctx.run.rig.longitude = Some(-74.0);
 
-        let cancel = ctx.is_cancelled.clone();
-        let canceller = tokio::spawn(async move {
+        let cancel = ctx.is_canceled.clone();
+        let canceler = tokio::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(50)).await;
             cancel.store(true, std::sync::atomic::Ordering::Relaxed);
         });
@@ -1366,17 +1366,17 @@ mod tests {
         // Trigger that's far in the (mock) future.
         let trigger = TargetTrigger::TimeAfter(clock.now_utc().timestamp() + 86_400);
         let status = wait_for_trigger(&cfg, &ctx, &"tgt".to_string(), &trigger, 1).await;
-        canceller.await.unwrap();
-        assert_eq!(status, NodeStatus::Cancelled);
+        canceler.await.unwrap();
+        assert_eq!(status, NodeStatus::Canceled);
     }
 
     // Operator Pause honored in the end_when / budget walkers
 
     /// A paused TargetHeader carrying an `end_when` trigger must NOT execute its
-    /// children, and must unwind to Cancelled when the sequence is canceled while
+    /// children, and must unwind to Canceled when the sequence is canceled while
     /// paused. This exercises the `execute_children_with_end_when` walker
     /// (end_when set, not satisfied at entry): a walker that checks only
-    /// `is_cancelled` / `is_skip_to_next_target_requested` keeps exposing and slewing on an
+    /// `is_canceled` / `is_skip_to_next_target_requested` keeps exposing and slewing on an
     /// autopilot/scheduler-built target — which always carries an end_when — while
     /// the UI shows "Paused".
     ///
@@ -1384,7 +1384,7 @@ mod tests {
     /// `current_child == Some(0)` immediately BEFORE executing the first child,
     /// i.e. only AFTER it clears the pause boundary. While paused, no such update
     /// fires, so the walker parks at the boundary and the later cancel makes it
-    /// return Cancelled.
+    /// return Canceled.
     #[tokio::test(start_paused = true)]
     async fn paused_target_header_with_end_when_does_not_run_children_and_cancels() {
         use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -1430,7 +1430,7 @@ mod tests {
         // Operator Pause BEFORE execution begins.
         ctx.is_paused.store(true, Ordering::Relaxed);
 
-        let cancel = ctx.is_cancelled.clone();
+        let cancel = ctx.is_canceled.clone();
         let is_paused = ctx.is_paused.clone();
         let resume_notify = ctx.resume_notify.clone();
         let steps_for_controller = child_steps.clone();
@@ -1453,7 +1453,7 @@ mod tests {
             {
                 observed_flag.store(true, Ordering::SeqCst);
             }
-            // Cancel while paused — the walker must unwind to Cancelled.
+            // Cancel while paused — the walker must unwind to Canceled.
             cancel.store(true, Ordering::Relaxed);
             resume_notify.notify_waiters();
         };
@@ -1481,15 +1481,15 @@ mod tests {
         );
         assert_eq!(
             status,
-            NodeStatus::Cancelled,
+            NodeStatus::Canceled,
             "cancel-while-paused must unwind the end_when walker \
-             to Cancelled"
+             to Canceled"
         );
     }
 
     /// guard for the budget walker: a paused TargetHeader
     /// carrying an integration budget must NOT execute its children and must
-    /// unwind to Cancelled on cancel-while-paused. Exercises
+    /// unwind to Canceled on cancel-while-paused. Exercises
     /// `execute_children_with_budget`, which had the identical pause hole.
     #[tokio::test(start_paused = true)]
     async fn paused_target_header_with_budget_does_not_run_children_and_cancels() {
@@ -1526,7 +1526,7 @@ mod tests {
 
         ctx.is_paused.store(true, Ordering::Relaxed);
 
-        let cancel = ctx.is_cancelled.clone();
+        let cancel = ctx.is_canceled.clone();
         let is_paused = ctx.is_paused.clone();
         let resume_notify = ctx.resume_notify.clone();
         let steps_for_controller = child_steps.clone();
@@ -1567,8 +1567,8 @@ mod tests {
         );
         assert_eq!(
             status,
-            NodeStatus::Cancelled,
-            "cancel-while-paused must unwind the budget walker to Cancelled"
+            NodeStatus::Canceled,
+            "cancel-while-paused must unwind the budget walker to Canceled"
         );
     }
 

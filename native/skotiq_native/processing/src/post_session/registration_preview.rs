@@ -521,7 +521,7 @@ pub(crate) fn registration_preview(args_json: &str) -> Result<RegistrationPrevie
             .par_iter()
             .zip(known.into_par_iter())
             .map(|((_, light), known)| {
-                if cancel.is_cancelled() {
+                if cancel.is_canceled() {
                     return None;
                 }
                 let outcome = match (known, &reference) {
@@ -563,7 +563,7 @@ pub(crate) fn registration_preview(args_json: &str) -> Result<RegistrationPrevie
             included: false,
             reason: None,
         };
-        match outcome.expect("every light ran unless cancelled") {
+        match outcome.expect("every light ran unless canceled") {
             Err(reason) => {
                 frame.failure = Some(reason.clone());
                 frame.reason = Some(reason);

@@ -108,7 +108,7 @@ typedef struct {
     int frame_info_flags; /* which FrameInfoV3 fields the model fills */
     int auto_frames;      /* deliver a frame after each Trigger(1) */
     int deliver_ms;       /* delay before the frame arrives */
-    int cancel_ms;        /* delay before a cancelled frame arrives (cancel mode 1) */
+    int cancel_ms;        /* delay before a canceled frame arrives (cancel mode 1) */
     Persist p;
 } Camera;
 

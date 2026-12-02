@@ -47,7 +47,7 @@ void main() {
     };
 
     /// A 256×256 PNG painted entirely with a RainViewer heavy-rain anchor
-    /// colour (intensity 1.0), so any sampled cell decodes to ~1.0.
+    /// color (intensity 1.0), so any sampled cell decodes to ~1.0.
     Uint8List heavyRainTilePng() {
       final stop = RadarColormaps.rainViewerScheme2.stops.last;
       final image = img.Image(width: 256, height: 256, numChannels: 4);

@@ -228,7 +228,7 @@ class _FocusModelCurveCardState extends ConsumerState<FocusModelCurveCard> {
         },
       ).then<void>((_) {
         if (messenger.mounted) messenger.showInfoSnackBar('Autofocus complete');
-      }).onError<AutofocusCancelledException>((_, __) {
+      }).onError<AutofocusCanceledException>((_, __) {
         if (messenger.mounted) messenger.showInfoSnackBar('Autofocus canceled');
       }).catchError((Object e) {
         if (messenger.mounted) {

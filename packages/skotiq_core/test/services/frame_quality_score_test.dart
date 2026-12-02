@@ -19,7 +19,7 @@ void main() {
   group('computeFrameQualityScore', () {
     test('the live-rig frame scores from its own measurements', () {
       // The first frame of that run. With HFR and star count present the score
-      // is those two components renormalised — a real number, not the fallback.
+      // is those two components renormalized — a real number, not the fallback.
       final score = computeFrameQualityScore(hfr: 2.2388, starCount: 35);
 
       expect(score.isNaN, isFalse);

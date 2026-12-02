@@ -108,7 +108,7 @@ ExposureNodeFrames? exposureNodeFrames({
     NodeStatus.running ||
     NodeStatus.failure ||
     NodeStatus.skipped ||
-    NodeStatus.cancelled => ExposureNodeFrames(captured: 0, planned: planned),
+    NodeStatus.canceled => ExposureNodeFrames(captured: 0, planned: planned),
     NodeStatus.pending || null => null,
   };
 }

@@ -1,5 +1,5 @@
 {
-  "cancelled": false,
+  "canceled": false,
   "completed": false,
   "failed": false,
   "idle": false,

@@ -184,7 +184,7 @@ void main() {
 
   group('JobManager (cancellation)', () {
     test(
-      'cancel() flips cancellation.isCancelled and work surfaces it',
+      'cancel() flips cancellation.isCanceled and work surfaces it',
       () async {
         final recorder = _EventRecorder();
         final manager = JobManager(emitEvent: recorder.record);
@@ -193,22 +193,22 @@ void main() {
         final job = manager.start(
           operation: JobOperation.plateSolve,
           work: (sink, cancellation) async {
-            await cancellation.whenCancelled;
-            throw const JobCancelledException('client asked');
+            await cancellation.whenCanceled;
+            throw const JobCanceledException('client asked');
           },
         );
         await _pumpUntil(
           () => manager.get(job.jobId)?.state == JobState.running,
         );
 
-        final cancelled = manager.cancel(job.jobId);
-        expect(cancelled, isNotNull);
+        final canceled = manager.cancel(job.jobId);
+        expect(canceled, isNotNull);
 
         await _pumpUntil(
-          () => manager.get(job.jobId)?.state == JobState.cancelled,
+          () => manager.get(job.jobId)?.state == JobState.canceled,
         );
         final terminal = manager.get(job.jobId)!;
-        expect(terminal.state, JobState.cancelled);
+        expect(terminal.state, JobState.canceled);
         expect(terminal.error!['code'], 'job_cancelled');
         expect(recorder.ofType('JobCancelled'), hasLength(1));
       },
@@ -228,9 +228,9 @@ void main() {
       expect(job.state, JobState.queued);
       final result = manager.cancel(job.jobId);
       expect(result, isNotNull);
-      expect(result!.state, JobState.cancelled);
+      expect(result!.state, JobState.canceled);
       await _pumpUntil(
-        () => manager.get(job.jobId)?.state == JobState.cancelled,
+        () => manager.get(job.jobId)?.state == JobState.canceled,
       );
     });
 

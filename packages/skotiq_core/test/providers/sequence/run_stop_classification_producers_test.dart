@@ -1,6 +1,6 @@
 // The two-implementations trap, on the stop path.
 //
-// Every stop reaches Dart as a sequencer `Error` of kind `cancelled`. FIVE
+// Every stop reaches Dart as a sequencer `Error` of kind `canceled`. FIVE
 // producers can turn that into an error message:
 //
 //   1. NotificationEventClassifier          -> "Sequence failed" toast + push
@@ -13,7 +13,7 @@
 // Producers 2 and 2b are the pair that hides a partial fix: correcting the
 // executor's handler alone leaves the DeviceService-driven pump — subscribed
 // from app start, handling the identical event — writing "Error: Sequence
-// cancelled" into the same provider the target rollup reads.
+// canceled" into the same provider the target rollup reads.
 //
 // This file drives 2b and 2 with the same wire rows, so a fix to one producer
 // that misses the other fails here.
@@ -56,8 +56,8 @@ SkotiqEvent _sequencerError(String message) => _sequencerEvent('Error', {
 
 /// A stopped run's cancellation, as the host sends it.
 SkotiqEvent _cancellation() => _sequencerEvent('Error', {
-  'message': kSequenceCancelledNotice,
-  'kind': 'cancelled',
+  'message': kSequenceCanceledNotice,
+  'kind': 'canceled',
 }, severity: EventSeverity.error);
 
 /// The row the trigger monitor writes when a trigger ends the run, exactly as
@@ -84,7 +84,7 @@ void main() {
     setUp(() => container = ProviderContainer());
     tearDown(() => container.dispose());
 
-    test('an operator stop does not become "Error: Sequence cancelled"', () {
+    test('an operator stop does not become "Error: Sequence canceled"', () {
       applySequencerEventToSequenceProviders(
         container.read,
         _operatorStopDecision(),
@@ -122,9 +122,9 @@ void main() {
         container.read,
         _sequencerEvent('DecisionLogged', {
           'category': 'system_event',
-          'summary': kSequenceCancelledNotice,
-          'details_json': '{"phase":"cancelled"}',
-          'stop': {'by': 'cancelled'},
+          'summary': kSequenceCanceledNotice,
+          'details_json': '{"phase":"canceled"}',
+          'stop': {'by': 'canceled'},
         }),
       );
       applySequencerEventToSequenceProviders(container.read, _cancellation());
@@ -183,12 +183,12 @@ void main() {
     test('a real fault is still reported as an error', () {
       applySequencerEventToSequenceProviders(
         container.read,
-        _sequencerError('Temperature compensation cancelled'),
+        _sequencerError('Temperature compensation canceled'),
       );
 
       expect(
         container.read(sequenceProgressProvider).message,
-        'Error: Temperature compensation cancelled',
+        'Error: Temperature compensation canceled',
       );
     });
   });
@@ -232,7 +232,7 @@ void main() {
       await db.close();
     });
 
-    test('an operator stop does not become "Error: Sequence cancelled"', () {
+    test('an operator stop does not become "Error: Sequence canceled"', () {
       executor.handleSequencerEventForTest(_operatorStopDecision());
       executor.handleSequencerEventForTest(_cancellation());
 
@@ -256,12 +256,12 @@ void main() {
 
     test('a real fault is still reported as an error', () {
       executor.handleSequencerEventForTest(
-        _sequencerError('Temperature compensation cancelled'),
+        _sequencerError('Temperature compensation canceled'),
       );
 
       expect(
         container.read(sequenceProgressProvider).message,
-        'Error: Temperature compensation cancelled',
+        'Error: Temperature compensation canceled',
       );
     });
   });

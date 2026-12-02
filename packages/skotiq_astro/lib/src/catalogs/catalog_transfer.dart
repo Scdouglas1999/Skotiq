@@ -20,7 +20,7 @@ Stream<List<int>> guardCatalogTransfer(
   Stream<List<int>> body, {
   required Duration idleTimeout,
   required Duration cancelPollInterval,
-  Future<bool> Function()? isCancelled,
+  Future<bool> Function()? isCanceled,
 }) {
   final bounded = body.timeout(
     idleTimeout,
@@ -29,7 +29,7 @@ Stream<List<int>> guardCatalogTransfer(
       sink.close();
     },
   );
-  if (isCancelled == null) return bounded;
+  if (isCanceled == null) return bounded;
 
   final controller = StreamController<List<int>>();
   StreamSubscription<List<int>>? subscription;
@@ -60,11 +60,11 @@ Stream<List<int>> guardCatalogTransfer(
       if (settled || polling) return;
       polling = true;
       try {
-        final cancelled = await isCancelled();
-        if (settled || !cancelled) return;
+        final canceled = await isCanceled();
+        if (settled || !canceled) return;
         settle();
         await subscription?.cancel();
-        controller.addError(const CatalogCancelled());
+        controller.addError(const CatalogCanceled());
         await controller.close();
       } catch (error, stack) {
         // A token that throws must fail the download, not become an
@@ -102,7 +102,7 @@ Future<http.StreamedResponse> sendCatalogRequest(
   http.BaseRequest request, {
   required Duration timeout,
   required Duration cancelPollInterval,
-  Future<bool> Function()? isCancelled,
+  Future<bool> Function()? isCanceled,
 }) {
   final response = client
       .send(request)
@@ -113,7 +113,7 @@ Future<http.StreamedResponse> sendCatalogRequest(
           waitingFor: 'response headers',
         ),
       );
-  if (isCancelled == null) return response;
+  if (isCanceled == null) return response;
 
   final result = Completer<http.StreamedResponse>();
   var polling = false;
@@ -121,8 +121,8 @@ Future<http.StreamedResponse> sendCatalogRequest(
     if (result.isCompleted || polling) return;
     polling = true;
     try {
-      if (await isCancelled() && !result.isCompleted) {
-        result.completeError(const CatalogCancelled());
+      if (await isCanceled() && !result.isCompleted) {
+        result.completeError(const CatalogCanceled());
       }
     } catch (error, stack) {
       if (!result.isCompleted) result.completeError(error, stack);

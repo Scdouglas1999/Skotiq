@@ -518,7 +518,7 @@ void main() {
         expect(cfg['swap_on_conditions_below'], 80.0);
         // recompute cadence already defaults to 5 (self-driving, ON).
         expect(cfg['recompute_every_n_exposures'], 5);
-        // The horizon is serialised as the Rust samples-only shape.
+        // The horizon is serialized as the Rust samples-only shape.
         final horizon = cfg['horizon_profile'] as Map<String, dynamic>;
         final samples = (horizon['samples'] as List)
             .cast<Map<String, dynamic>>();

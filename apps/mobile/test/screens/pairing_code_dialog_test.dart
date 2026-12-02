@@ -6,7 +6,7 @@
 // failed) no way to tell whether the app is broken, busy, or ignoring them.
 //
 // A wrong-but-non-empty code surfaces the host's "The pairing code is not
-// recognised." in the connect screen's error box, so only the empty case is
+// recognized." in the connect screen's error box, so only the empty case is
 // pinned here — plus the happy path, so "always show an error" would not
 // pass.
 import 'dart:async';

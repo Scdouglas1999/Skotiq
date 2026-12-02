@@ -1,5 +1,5 @@
 // Cover for SequenceNode subclasses with non-trivial copyWith semantics,
-// configuration round-trips, or special-case behaviour.
+// configuration round-trips, or special-case behavior.
 //
 // Covered here:
 //   * TargetHeaderNode (4 nullable fields use plain keep-or-replace;
@@ -478,7 +478,7 @@ void main() {
     });
 
     test('to_rust_trigger_config_emits_unit_string_for_unit_variants', () {
-      // Some trigger types serialise as a BARE STRING (Rust unit variants),
+      // Some trigger types serialize as a BARE STRING (Rust unit variants),
       // others as `{"Variant": {payload}}`. The dispatcher's switch returns
       // dynamic to accommodate both shapes.
       final n = RecoveryNode(triggerType: TriggerType.weatherUnsafe);
@@ -839,21 +839,21 @@ void main() {
       expect(n.requiredDevices, isEmpty);
     });
 
-    test('weights_normalised_band_is_lenient_around_one', () {
+    test('weights_normalized_band_is_lenient_around_one', () {
       final n = TargetSchedulerNode();
       // Defaults sum to 1.00 exactly.
       expect(n.weightsSum, equals(1.00));
-      expect(n.weightsNormalised, isTrue);
+      expect(n.weightsNormalized, isTrue);
       // 0.95 still inside the band
       final lo = n.copyWith(altitudeWeight: 0.20);
       expect(lo.weightsSum, closeTo(0.95, 1e-9));
-      expect(lo.weightsNormalised, isTrue);
+      expect(lo.weightsNormalized, isTrue);
       // 0.90 outside the band
       final out = n.copyWith(altitudeWeight: 0.15);
-      expect(out.weightsNormalised, isFalse);
+      expect(out.weightsNormalized, isFalse);
     });
 
-    test('normalised_weights_returns_sum_of_one', () {
+    test('normalized_weights_returns_sum_of_one', () {
       final n = TargetSchedulerNode(
         altitudeWeight: 2.0,
         moonDistanceWeight: 2.0,
@@ -861,7 +861,7 @@ void main() {
         darknessWeight: 1.0,
         airmassWeight: 4.0,
       );
-      final normed = n.normalisedWeights();
+      final normed = n.normalizedWeights();
       expect(normed.weightsSum, closeTo(1.0, 1e-9));
     });
 
@@ -1187,8 +1187,8 @@ void main() {
     test('from_storage_key_unknown_defaults_to_broadcast_only', () {
       // from_storage_key falls back to broadcastOnly for unknown / null
       // keys, which hides storage-format corruption. The test pins the
-      // current behaviour; tightening it to a FormatException (as
-      // FilterBudgetEntry does) is a deliberate behaviour change.
+      // current behavior; tightening it to a FormatException (as
+      // FilterBudgetEntry does) is a deliberate behavior change.
       expect(
         LiveStackingMode.fromStorageKey('bogus'),
         equals(LiveStackingMode.broadcastOnly),
@@ -1264,7 +1264,7 @@ void main() {
       );
     });
 
-    test('is_photometric_filter_recognises_standard_bands', () {
+    test('is_photometric_filter_recognizes_standard_bands', () {
       expect(sample().isPhotometricFilter, isTrue);
       expect(sample().copyWith(filter: 'Bogus').isPhotometricFilter, isFalse);
     });
@@ -1279,7 +1279,7 @@ void main() {
 
     test('to_rust_config_json_uses_snake_case_and_pascal_binning', () {
       // Mirrors the Rust SciencePhotometryConfig shape: snake_case keys,
-      // BinningMode as a PascalCase string, references serialised as a
+      // BinningMode as a PascalCase string, references serialized as a
       // List<String> — the same BinningMode mapping FilterPlan uses.
       final json = sample().toRustConfigJson();
       expect(json['target_designation'], equals('V0376 Per'));

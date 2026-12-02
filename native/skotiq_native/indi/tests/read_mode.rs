@@ -3,7 +3,7 @@
 //! A scripted server replays the definitions INDI's CCD simulator (2.2.5)
 //! sends once connected (`tests/drivers/ccd_simulator.after.xml`) plus the
 //! read-mode switch Moravian's driver defines (`indi-mi/mi_ccd.cpp`: elements
-//! `READ_MODE_n` labelled with the camera's mode names; here the last one
+//! `READ_MODE_n` labeled with the camera's mode names; here the last one
 //! without a label), and answers a write the way a driver does: with the
 //! switch set to the mode asked for.
 

@@ -8,7 +8,7 @@
 //   * the default pane (first catalog section) renders,
 //   * the grouped sidebar shows all 7 group headers,
 //   * expanding a group + selecting a section swaps the detail pane,
-//   * form validation / persistence / horizon reset / theme toggle behaviours
+//   * form validation / persistence / horizon reset / theme toggle behaviors
 //     reached through the (already-expanded) General group,
 //   * deep-linking by key (including merged-away keys) opens the right pane,
 //   * an unknown key falls back gracefully,

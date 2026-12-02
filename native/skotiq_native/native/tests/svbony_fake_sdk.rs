@@ -37,7 +37,7 @@ fn run_scenario(name: &str, env: &[(&str, &str)]) {
 }
 
 #[test]
-fn a_cooled_color_camera_takes_triggered_frames_labelled_as_taken() {
+fn a_cooled_color_camera_takes_triggered_frames_labeled_as_taken() {
     run_scenario("cooled_color_camera", &[]);
 }
 
@@ -206,13 +206,13 @@ mod scenario {
         ));
         assert_eq!(fake.triggers(), triggers);
 
-        // Shorter than the camera exposes: labelled with what it exposed.
+        // Shorter than the camera exposes: labeled with what it exposed.
         let frame = take(&mut camera, exposure(0.0, 1, None))
             .await
             .expect("bias");
         assert_eq!(frame.metadata.exposure_time, 0.000032);
 
-        // A subframe is aligned the way the SDK requires and labelled as read.
+        // A subframe is aligned the way the SDK requires and labeled as read.
         let subframe = SubFrame {
             start_x: 3,
             start_y: 3,

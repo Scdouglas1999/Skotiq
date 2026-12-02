@@ -432,14 +432,14 @@ void main() {
       expect(back.windWeight, equals(0.10));
     });
 
-    test('sum_and_is_normalised', () {
+    test('sum_and_is_normalized', () {
       expect(sample.sum, closeTo(1.0, 1e-9));
-      expect(sample.isNormalised, isTrue);
+      expect(sample.isNormalized, isTrue);
       expect(
         const ConditionsScoreWeights(
           transparencyWeight: 0.5,
           seeingWeight: 0.5,
-        ).isNormalised,
+        ).isNormalized,
         isFalse,
       );
     });
@@ -469,9 +469,9 @@ void main() {
     );
 
     test('to_json_uses_snake_case_and_unix_secs_for_generated_at', () {
-      // `generatedAt` is serialised as `generated_unix_secs` (an int
+      // `generatedAt` is serialized as `generated_unix_secs` (an int
       // seconds-since-epoch), NOT ISO 8601. This is a wire-protocol
-      // contract — the Rust side (de)serialises the field as i64 via
+      // contract — the Rust side (de)serializes the field as i64 via
       // `serde_with`.
       final json = sample.toJson();
       expect(json['score'], equals(82.5));
@@ -505,7 +505,7 @@ void main() {
 
     test('from_json_parses_unix_secs_as_utc_datetime', () {
       // The fromJson does ` * 1000` and isUtc: true. Verify the
-      // bit-exact behaviour because freezed's default JsonConverter
+      // bit-exact behavior because freezed's default JsonConverter
       // would NOT produce this — the conversion must keep a custom
       // converter.
       final back = ConditionsScore.fromJson(const {
@@ -567,7 +567,7 @@ void main() {
     );
 
     test('to_json_shape_uses_snake_case_and_unix_secs', () {
-      // `lastSwapAt` is serialised as `last_swap_unix_secs` (int seconds,
+      // `lastSwapAt` is serialized as `last_swap_unix_secs` (int seconds,
       // UTC-anchored). When null the field is null in JSON, not omitted.
       final json = sample.toJson();
       expect(json['current_target_id'], equals('t1'));
@@ -602,7 +602,7 @@ void main() {
       expect(back.configuredHysteresisSecs, equals(180.0));
     });
 
-    test('null_last_swap_serialises_as_null_field', () {
+    test('null_last_swap_serializes_as_null_field', () {
       const empty = AdaptiveSwapRuntimeState();
       final json = empty.toJson();
       expect(json['last_swap_unix_secs'], isNull);
@@ -711,7 +711,7 @@ void main() {
           'dither_every': 5,
           // The DepthLock binding travels with the plan and is null until a
           // goal is attached; the key is always written so the Rust side's
-          // Option<DepthGoalBinding> deserialises from a complete object.
+          // Option<DepthGoalBinding> deserializes from a complete object.
           'depth_goal': null,
         }),
       );

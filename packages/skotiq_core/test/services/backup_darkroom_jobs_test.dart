@@ -341,6 +341,69 @@ void main() {
     expect(builds.single.job['target'], 'NGC891');
     expect((await mine.readNightEndRuns()).single['id'], 'night-1');
   });
+
+  test('a backup from 9.6 or older brings a canceled build and the safety '
+      'acknowledgment back in their schema 80 spelling', () async {
+    final archive =
+        jsonDecode(
+              File(
+                'test/fixtures/backups/backup_3_0.skbackup',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    // As 9.6.0 wrote them: a stopped build's row reads `cancelled`, and the
+    // acknowledgment sits under its old key.
+    (archive['tables'] as Map)['darkroom_jobs'] = [
+      {
+        'id': 1,
+        'session_id': null,
+        'kind': 'build',
+        'state': 'cancelled',
+        'progress': 0.0,
+        'note': null,
+        'error_text': null,
+        'attempts': 0,
+        'created_at': 1761184800,
+        'started_at': 1761184800,
+        'finished_at': 1761188400,
+        'payload_json': jsonEncode(
+          _job('M42', DarkroomJobStage.stopped, 23).toJson(),
+        ),
+      },
+    ];
+    const ack = '{"reason":"clouds passing","durationMinutes":30}';
+    (archive['settings'] as Map)['safety_last_acknowledgement'] = ack;
+    final file = File('${dir.path}/v9_6.skbackup')
+      ..writeAsStringSync(jsonEncode(archive));
+
+    final merged = SkotiqDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(merged.close);
+    final result = await service(merged).restoreBackup(filePath: file.path);
+    expect(result.success, isTrue, reason: result.errorMessage);
+    final replaced = await replacedDatabase(dir, file.path, logger);
+    addTearDown(replaced.close);
+
+    for (final db in [merged, replaced]) {
+      final states = [
+        for (final row
+            in await db
+                .customSelect(
+                  "SELECT state FROM darkroom_jobs WHERE kind = 'build'",
+                )
+                .get())
+          row.read<String>('state'),
+      ];
+      expect(states, ['canceled']);
+    }
+    expect(
+      await replaced.settingsDao.getSetting('safety_last_acknowledgment'),
+      ack,
+    );
+    expect(
+      await replaced.settingsDao.getSetting('safety_last_acknowledgement'),
+      isNull,
+    );
+  });
 }
 
 Future<void> _endsTheRestoredRun(SkotiqDatabase db, String reason) async {

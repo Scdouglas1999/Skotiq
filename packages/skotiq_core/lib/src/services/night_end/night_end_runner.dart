@@ -270,7 +270,7 @@ class NightEndRunner {
                 [summary, ...report.problems].whereType<String>().join(' '),
               ),
       EonPhase.skipped => NightEndStep(NightEndStepState.skipped, summary),
-      EonPhase.cancelled => NightEndStep(
+      EonPhase.canceled => NightEndStep(
         NightEndStepState.skipped,
         summary ?? 'Stopped.',
       ),

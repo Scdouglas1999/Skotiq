@@ -90,8 +90,8 @@ Future<void> _dragImageRect(
   final Offset begin = screen(from);
   final Offset end = screen(to);
   final gesture = await tester.startGesture(begin);
-  // Several steps, not one: the pan recogniser only accepts the gesture once
-  // it has travelled past the platform's pan slop, and a single jump to the
+  // Several steps, not one: the pan recognizer only accepts the gesture once
+  // it has traveled past the platform's pan slop, and a single jump to the
   // halfway point is below that slop at a small display scale — which would
   // deliver a start and an end with no updates in between.
   for (var step = 1; step <= 4; step++) {
@@ -474,7 +474,7 @@ void _editingTests() {
     await tester.tap(find.widgetWithText(SkotiqButton, 'Use these'));
     await tester.pump();
     expect(container.read(depthLockRegionCommitProvider), 1);
-    // The boxes survive the commit: the editor may yet be cancelled.
+    // The boxes survive the commit: the editor may yet be canceled.
     expect(container.read(depthLockRegionDraftProvider).isEmpty, isFalse);
   });
 

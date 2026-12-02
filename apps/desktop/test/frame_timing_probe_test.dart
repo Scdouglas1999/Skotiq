@@ -59,7 +59,7 @@ void main() {
     test('reports build and raster averages separately', () {
       // Averages 2.0 ms build / 8.0 ms raster. Keeping the two apart is what
       // distinguishes "the UI thread is rebuilding constantly" from "the
-      // rasteriser is slow", which have different causes and different fixes.
+      // rasterizer is slow", which have different causes and different fixes.
       final frames = [
         _frame(buildMicros: 1000, rasterMicros: 6000),
         _frame(buildMicros: 3000, rasterMicros: 10000),

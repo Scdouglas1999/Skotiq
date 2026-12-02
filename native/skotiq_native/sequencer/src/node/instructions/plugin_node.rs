@@ -30,7 +30,7 @@
 //! fails loudly, removes the pending entry (so a late reply doesn't get
 //! lost on a closed sender), and surfaces an `ExecutorEvent::Error` so the
 //! dashboard sees the cause. Stop or Skip ends the wait at once: the step
-//! returns Cancelled and its pending entry is removed.
+//! returns Canceled and its pending entry is removed.
 //!
 //! ## Why oneshots and not a broadcast
 //!
@@ -210,12 +210,12 @@ async fn dispatch(
 
     // The reply, unless the run's Stop or the operator's Skip ends the step
     // first.
-    let cancel = context.is_cancelled.clone();
+    let cancel = context.is_canceled.clone();
     let reply_result = tokio::select! {
         reply = tokio::time::timeout(Duration::from_secs(u64::from(effective_timeout_secs)), rx) => {
             Some(reply)
         }
-        () = until_cancelled(&cancel) => None,
+        () = until_canceled(&cancel) => None,
     };
 
     context.nodes.plugin_replies.write().await.remove(node_id);
@@ -227,7 +227,7 @@ async fn dispatch(
             plugin_id,
             node_type_id,
         );
-        return NodeStatus::Cancelled;
+        return NodeStatus::Canceled;
     };
 
     match reply_result {
@@ -363,7 +363,7 @@ pub(crate) async fn deliver_plugin_reply(
     }
 }
 
-async fn until_cancelled(cancel: &AtomicBool) {
+async fn until_canceled(cancel: &AtomicBool) {
     while !cancel.load(Ordering::Relaxed) {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
@@ -570,7 +570,7 @@ mod tests {
         let (event_tx, mut event_rx) = broadcast::channel(16);
         let mut ctx = ExecutionContext::new_for_test("plugin_node_stop".to_string());
         ctx.run.event_tx = Some(event_tx);
-        let cancel = ctx.is_cancelled.clone();
+        let cancel = ctx.is_canceled.clone();
         let pending = ctx.nodes.plugin_replies.clone();
         let node_type = NodeType::PluginNode {
             plugin_id: "com.example.hang".to_string(),
@@ -588,7 +588,7 @@ mod tests {
         cancel.store(true, std::sync::atomic::Ordering::Relaxed);
 
         let status = task.await.expect("task must not panic");
-        assert_eq!(status, NodeStatus::Cancelled);
+        assert_eq!(status, NodeStatus::Canceled);
         assert!(
             started.elapsed() < Duration::from_secs(5),
             "ended after {:?}",
@@ -646,15 +646,15 @@ mod tests {
         };
 
         let mut first_ctx = ctx.clone();
-        first_ctx.is_cancelled = std::sync::Arc::new(AtomicBool::new(false));
-        let first_cancel = first_ctx.is_cancelled.clone();
+        first_ctx.is_canceled = std::sync::Arc::new(AtomicBool::new(false));
+        let first_cancel = first_ctx.is_canceled.clone();
         let node = node_type.clone();
         let first = tokio::spawn(async move {
             crate::node::runtime::run_instruction("plugin", &node, &mut first_ctx).await
         });
         let first_request = request_of(event_rx.recv().await.expect("first request"));
         first_cancel.store(true, Ordering::Relaxed);
-        assert_eq!(first.await.expect("first visit"), NodeStatus::Cancelled);
+        assert_eq!(first.await.expect("first visit"), NodeStatus::Canceled);
 
         let mut second_ctx = ctx.clone();
         let node = node_type.clone();

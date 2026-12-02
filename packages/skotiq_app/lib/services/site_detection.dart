@@ -206,7 +206,7 @@ Future<SiteDetected?> _store(
 /// none. A GPS height is above the ellipsoid, within a few tens of meters of
 /// sea level: close enough for refraction, and better than 0 m.
 double? siteElevationFromFix(PositioningResult? fix) {
-  final altitude = fix?.altitudeMetres;
+  final altitude = fix?.altitudeMeters;
   if (altitude == null || !altitude.isFinite) return null;
   return altitude.roundToDouble();
 }

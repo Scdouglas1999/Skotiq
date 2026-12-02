@@ -10,7 +10,7 @@
 // disk to cause the same failure again. An undamaged database that never opens
 // again.
 //
-// Tested the way the rest of this directory tests open-time behaviour: put the
+// Tested the way the rest of this directory tests open-time behavior: put the
 // file and the marker into the state the crash leaves, open, and read what the
 // open did.
 import 'dart:io';

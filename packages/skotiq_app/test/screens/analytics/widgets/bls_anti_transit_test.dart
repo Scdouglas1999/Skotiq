@@ -1,7 +1,7 @@
 // "Box Least Squares (Transit Search)" reported negative transit depths.
 //
 // The BLS statistic SR = s^2 / (r(1-r)) is sign-blind, so the box it picks can
-// be BRIGHTER than the out-of-box baseline — an anti-transit. Labelled "Depth:
+// be BRIGHTER than the out-of-box baseline — an anti-transit. Labeled "Depth:
 // -53.6 mmag" under a "Transit Search" heading, a brightening (the usual
 // outcome on pure noise) read as the session's transit result.
 import 'package:flutter/material.dart';

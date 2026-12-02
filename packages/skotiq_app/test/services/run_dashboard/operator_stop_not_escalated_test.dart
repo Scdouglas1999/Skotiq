@@ -1,17 +1,17 @@
 // The run-dashboard critical-event bridge must not escalate an operator Stop.
 //
-// The native executor ends a cancelled run with
-// `SequencerEvent.Error(message: "Sequence cancelled")`, and that payload
+// The native executor ends a canceled run with
+// `SequencerEvent.Error(message: "Sequence canceled")`, and that payload
 // variant is on the `isCriticalEvent` allow-list — so one press of Stop produces
-// a red "Critical · Sequencer / Sequence cancelled" toast, a full-width red
+// a red "Critical · Sequencer / Sequence canceled" toast, a full-width red
 // Dashboard banner "Sequencer — Sequencer error" and a RECENT EVENTS row
-// "Sequencer error — Sequence cancelled", while the Session Report opened next
+// "Sequencer error — Sequence canceled", while the Session Report opened next
 // is titled "New Sequence — Stopped (resumable)" and lists no errors at all.
 // This bridge produces all three surfaces, so it is where the classification
 // belongs.
 //
 // The counter-case is pinned too: a fault whose text merely CONTAINS
-// "cancelled" must still page the operator.
+// "canceled" must still page the operator.
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,8 +62,8 @@ bridge_event.SkotiqEvent _cancellation(int id) => bridge_event.SkotiqEvent(
       category: bridge_event.EventCategory.sequencer,
       payload: const bridge_event.EventPayload.sequencer(
         bridge_event.SequencerEvent.error(
-          message: kSequenceCancelledNotice,
-          kind: bridge_event.SequencerErrorKind.cancelled,
+          message: kSequenceCanceledNotice,
+          kind: bridge_event.SequencerErrorKind.canceled,
         ),
       ),
     );
@@ -139,14 +139,13 @@ void main() {
     expect(recent.first.severity, RunDashboardEventSeverity.info);
   });
 
-  test('a real fault containing the word "cancelled" still escalates',
-      () async {
+  test('a real fault containing the word "canceled" still escalates', () async {
     final container = makeContainer();
     await container.read(appSettingsProvider.future);
     container.read(runCriticalAlertSoundProvider);
 
     container.read(eventHistoryProvider.notifier).addEvent(
-          _sequencerError(1, 'Temperature compensation cancelled'),
+          _sequencerError(1, 'Temperature compensation canceled'),
         );
     await Future<void>.delayed(Duration.zero);
 

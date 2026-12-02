@@ -163,7 +163,7 @@ void main() {
         ),
         verifyInfo: const PlateSolverInfo(
           path: r'C:\Program Files\astap\astap.exe',
-          flavour: 'ASTAP',
+          flavor: 'ASTAP',
           versionLine: 'ASTAP version 2024.05.10',
         ),
       );
@@ -239,7 +239,7 @@ void main() {
         ),
         astrometryVerifyInfo: const PlateSolverInfo(
           path: '/usr/bin/solve-field',
-          flavour: 'Astrometry.net',
+          flavor: 'Astrometry.net',
           versionLine: 'Revision 0.95',
         ),
       );

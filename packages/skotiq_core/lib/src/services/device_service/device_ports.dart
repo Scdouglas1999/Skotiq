@@ -111,7 +111,7 @@ abstract interface class AutofocusOverlaySink {
   void onAutofocusFailed(String error);
   void onAutofocusCancellationRequested();
   void onAutofocusCancelFailed();
-  void onAutofocusCancelled();
+  void onAutofocusCanceled();
 }
 
 /// The session's autofocus flag.

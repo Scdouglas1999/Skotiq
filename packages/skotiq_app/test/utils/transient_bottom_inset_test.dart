@@ -1,7 +1,7 @@
 // A floating snackbar anchors to the bottom of the Scaffold, which on the
 // Imaging screen is exactly where Snapshot / Loop live — the audit measured an
 // opaque amber bar covering the lower half of both buttons. Screens that own a
-// bottom bar declare its height and the snackbar helpers must honour it.
+// bottom bar declare its height and the snackbar helpers must honor it.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/utils/snackbar_helper.dart';
@@ -41,7 +41,7 @@ Future<Rect> _showAndMeasure(
   captured.showErrorSnackBar('Failed to save FITS file');
   await tester.pumpAndSettle();
   expect(find.text('Failed to save FITS file'), findsOneWidget);
-  // Measure the CONTENT rect: for floating behaviour the margin is applied
+  // Measure the CONTENT rect: for floating behavior the margin is applied
   // inside the SnackBar, so the SnackBar widget's own rect always spans to the
   // screen edge and would hide the very thing under test.
   return tester.getRect(find.text('Failed to save FITS file'));

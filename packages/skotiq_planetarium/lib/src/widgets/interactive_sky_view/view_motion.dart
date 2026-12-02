@@ -280,14 +280,14 @@ extension _SkyViewMotion on _InteractiveSkyViewState {
       }
       final err = point - landed;
       if (err.distance < 0.25) return;
-      final recentred = projector.unproject(projector.screenCenter - err);
-      if (recentred == null) return;
+      final recentered = projector.unproject(projector.screenCenter - err);
+      if (recentered == null) return;
       if (state.viewMode == SkyViewMode.horizontal) {
         final site = ref.read(observerLocationProvider).site;
         if (site == null) return;
         final (alt, az) = AstronomyCalculations.equatorialToHorizontal(
-          raDeg: recentred.ra * 15,
-          decDeg: recentred.dec,
+          raDeg: recentered.ra * 15,
+          decDeg: recentered.dec,
           latitudeDeg: site.latitude,
           lstHours: AstronomyCalculations.localSiderealTime(
             ref.read(observationTimeProvider).time,
@@ -296,7 +296,7 @@ extension _SkyViewMotion on _InteractiveSkyViewState {
         );
         notifier.setHorizontalCenter(az, alt);
       } else {
-        notifier.setCenter(recentred.ra, recentred.dec);
+        notifier.setCenter(recentered.ra, recentered.dec);
       }
     }
   }

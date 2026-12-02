@@ -1480,7 +1480,7 @@ mod tests {
         assert!(
             interior < 2.0,
             "interior local residual {interior} should be ~0 (frame and reference \
-             share a noise realisation here, so only interpolation error remains)"
+             share a noise realization here, so only interpolation error remains)"
         );
     }
 

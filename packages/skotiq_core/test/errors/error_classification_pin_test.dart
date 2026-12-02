@@ -210,8 +210,8 @@ void main() {
         false,
       ),
       (
-        ImagingException.cancelled(),
-        'SkotiqException(imaging): Exposure cancelled',
+        ImagingException.canceled(),
+        'SkotiqException(imaging): Exposure canceled',
         'Exposure was canceled',
         'imaging',
         false,
@@ -350,14 +350,14 @@ void main() {
       expect(
         skotiqErrorFromBridge(
           const bridge.SkotiqError(
-            kind: bridge.ErrorKind.cancelled,
+            kind: bridge.ErrorKind.canceled,
             message: '',
             retryable: false,
           ),
         ).isCancellation,
         isTrue,
       );
-      expect(ImagingException.cancelled().isCancellation, isTrue);
+      expect(ImagingException.canceled().isCancellation, isTrue);
       expect(SkotiqError.fromString('Move canceled').isCancellation, isTrue);
       expect(SkotiqError.fromString('Move failed').isCancellation, isFalse);
     });
@@ -504,7 +504,7 @@ void main() {
       ),
       (
         const bridge.SkotiqError(
-          kind: bridge.ErrorKind.exposureCancelled,
+          kind: bridge.ErrorKind.exposureCanceled,
           message: '',
           retryable: false,
         ),
@@ -545,7 +545,7 @@ void main() {
       ),
       (
         const bridge.SkotiqError(
-          kind: bridge.ErrorKind.cancelled,
+          kind: bridge.ErrorKind.canceled,
           message: '',
           retryable: false,
         ),

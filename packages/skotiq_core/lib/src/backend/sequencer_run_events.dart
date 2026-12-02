@@ -45,7 +45,7 @@ extension SequencerRunEnd on SequencerEvent {
 const Set<String> knownNodeStatuses = {
   'success',
   'skipped',
-  'cancelled',
+  'canceled',
   'failed',
   'failure',
 };
@@ -60,7 +60,7 @@ extension NodeVerdict on SequencerEvent_NodeCompleted {
     '' => null,
     'success' => NodeStatus.success,
     'skipped' => NodeStatus.skipped,
-    'cancelled' => NodeStatus.cancelled,
+    'canceled' => NodeStatus.canceled,
     _ => NodeStatus.failure,
   };
 }

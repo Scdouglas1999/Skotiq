@@ -17,7 +17,7 @@ pub(super) async fn run_recovery_driver(
     instruction_shared.recovery_request_tx = None;
     let run_state = run.control.state.clone();
     let event_tx = run_state.events().clone();
-    let is_cancelled = run.control.is_cancelled.clone();
+    let is_canceled = run.control.is_canceled.clone();
     let is_paused = run.control.is_paused.clone();
     let active_run_id = run.decisions.run_id.clone();
     let decision_tx = run.decisions.tx.clone();
@@ -38,7 +38,7 @@ pub(super) async fn run_recovery_driver(
         // Don't enter recovery if the executor has already
         // been told to stop — the operator's Stop overrides
         // every other state machine.
-        if is_cancelled.load(Ordering::Relaxed) {
+        if is_canceled.load(Ordering::Relaxed) {
             tracing::info!(
                 "[RECOVERY] Ignoring recovery request ({:?}) — sequence is canceling",
                 cause
@@ -195,12 +195,12 @@ pub(super) async fn run_recovery_driver(
         // Set when the run was canceled under the ladder (an operator Stop, a
         // safety trigger's park-and-abort). That is not recovery running out,
         // and whoever canceled owns how the run ends.
-        let mut cancelled_under_recovery = false;
+        let mut canceled_under_recovery = false;
         let mut handed_to_flip = false;
         loop {
-            if is_cancelled.load(Ordering::Relaxed) {
+            if is_canceled.load(Ordering::Relaxed) {
                 tracing::info!("[RECOVERY] Sequence canceled mid-recovery — exiting loop");
-                cancelled_under_recovery = true;
+                canceled_under_recovery = true;
                 aborted_by_user = false;
                 recovered = false;
                 ctx.phase = crate::recovery::RecoveryPhase::GaveUp;
@@ -274,7 +274,7 @@ pub(super) async fn run_recovery_driver(
                         ended = true;
                         break;
                     }
-                    if is_cancelled.load(Ordering::Relaxed) {
+                    if is_canceled.load(Ordering::Relaxed) {
                         ended = true;
                         break;
                     }
@@ -378,9 +378,9 @@ pub(super) async fn run_recovery_driver(
                     });
                     break;
                 }
-                crate::recovery::AttemptOutcome::Cancelled => {
+                crate::recovery::AttemptOutcome::Canceled => {
                     tracing::info!("[RECOVERY] Attempt canceled — exiting loop");
-                    cancelled_under_recovery = true;
+                    canceled_under_recovery = true;
                     aborted_by_user = false;
                     recovered = false;
                     ctx.phase = crate::recovery::RecoveryPhase::GaveUp;
@@ -454,7 +454,7 @@ pub(super) async fn run_recovery_driver(
                 ExecutorState::Recovering,
                 ExecutorState::Running,
                 message,
-                || !is_cancelled.load(Ordering::Relaxed),
+                || !is_canceled.load(Ordering::Relaxed),
             );
             tracing::warn!("[RECOVERY] {}", message);
             let _ = event_tx.send(ExecutorEvent::Warning {
@@ -463,7 +463,7 @@ pub(super) async fn run_recovery_driver(
             let _ = event_tx.send(ExecutorEvent::RecoveryCompleted {
                 context: Box::new(ctx.clone()),
             });
-        } else if cancelled_under_recovery && !recovered && paused_for_operator.is_none() {
+        } else if canceled_under_recovery && !recovered && paused_for_operator.is_none() {
             // No give-up message, no give-up sweep, no Failed stamp: reporting
             // "Recovery could not fix" for a run that was stopped, or parked
             // by the weather rule, would blame the wrong thing, and under the
@@ -488,7 +488,7 @@ pub(super) async fn run_recovery_driver(
                 run_state: &run_state,
                 runtime_config: &runtime,
                 current_recovery: &current,
-                is_cancelled: &is_cancelled,
+                is_canceled: &is_canceled,
                 gave_up: &gave_up,
                 mount_id: mount_id.as_deref(),
                 cover_id: cover_id.as_deref(),
@@ -522,7 +522,7 @@ pub(super) async fn run_recovery_driver(
                     held_secs: ctx.elapsed_secs(clock.now_utc()),
                     shared: &instruction_shared,
                     trigger_mgr: &trigger_mgr,
-                    is_cancelled: &is_cancelled,
+                    is_canceled: &is_canceled,
                     event_tx: &event_tx,
                 })
                 .await;
@@ -736,10 +736,10 @@ pub(super) async fn run_recovery_driver(
             // Transition to Failed and emit the gave-up
             // event. Leave `is_paused` set — the node tree
             // is going to be canceled by the outer logic
-            // anyway, but the explicit Cancelled signal
+            // anyway, but the explicit Canceled signal
             // ensures any active instruction returns
             // promptly.
-            is_cancelled.store(true, Ordering::Relaxed);
+            is_canceled.store(true, Ordering::Relaxed);
             run_state.transition_with_message(
                 ExecutorState::Failed,
                 format!(
@@ -758,7 +758,7 @@ pub(super) async fn run_recovery_driver(
                 aborted_by_user,
             });
             // Loop body exit — the outer trigger_monitor
-            // task observed Cancelled and will end the
+            // task observed Canceled and will end the
             // sequence on its next tick.
         }
 
@@ -776,7 +776,7 @@ struct WeatherHoldExit<'a> {
     held_secs: f64,
     shared: &'a crate::instructions::RunShared,
     trigger_mgr: &'a Arc<RwLock<TriggerManager>>,
-    is_cancelled: &'a Arc<AtomicBool>,
+    is_canceled: &'a Arc<AtomicBool>,
     event_tx: &'a broadcast::Sender<ExecutorEvent>,
 }
 
@@ -807,7 +807,7 @@ async fn prepare_imaging_after_weather_hold(exit: WeatherHoldExit<'_>) {
             exit.held_secs / 60.0
         );
         let mut claim =
-            TriggerCameraClaim::acquire(&state, exit.is_cancelled, &RecoveryAction::Recenter).await;
+            TriggerCameraClaim::acquire(&state, exit.is_canceled, &RecoveryAction::Recenter).await;
         let ctx = crate::instructions::InstructionContext {
             cursor: crate::instructions::RunCursor::aimed_at(
                 target_name,
@@ -817,7 +817,7 @@ async fn prepare_imaging_after_weather_hold(exit: WeatherHoldExit<'_>) {
             ),
             ..crate::instructions::InstructionContext::new(
                 exit.shared.for_step(),
-                exit.is_cancelled.clone(),
+                exit.is_canceled.clone(),
             )
         };
         let config = ctx.run.recenter_config();
@@ -984,7 +984,7 @@ mod tests {
         calls: Vec<String>,
         state: ExecutorState,
         gave_up: bool,
-        is_cancelled: bool,
+        is_canceled: bool,
         history: Vec<RecoveryHistoryEntry>,
         errors: Vec<String>,
         gave_up_event_aborted: Option<bool>,
@@ -1019,11 +1019,11 @@ mod tests {
         let signals = Arc::new(crate::recovery::RecoverySignals::new());
         let state = RunCell::starting_in(event_tx, ExecutorState::Running);
         let gave_up = Arc::new(AtomicBool::new(false));
-        let is_cancelled = Arc::new(AtomicBool::new(false));
+        let is_canceled = Arc::new(AtomicBool::new(false));
         let history = Arc::new(StdRwLock::new(Vec::new()));
 
         let mut run = Run::detached(ops.clone(), state.clone());
-        run.control.is_cancelled = is_cancelled.clone();
+        run.control.is_canceled = is_canceled.clone();
         run.decisions.tx = decision_tx;
         run.config = RunConfigStore::new(runtime);
         run.recovery.signals = signals.clone();
@@ -1093,7 +1093,7 @@ mod tests {
             calls: ops.calls(),
             state: final_state,
             gave_up: gave_up.load(Ordering::Relaxed),
-            is_cancelled: is_cancelled.load(Ordering::Relaxed),
+            is_canceled: is_canceled.load(Ordering::Relaxed),
             history,
             errors,
             gave_up_event_aborted,
@@ -1122,7 +1122,7 @@ mod tests {
         );
         assert_eq!(r.state, ExecutorState::Failed);
         assert!(r.gave_up, "a real give-up must be reported as one");
-        assert!(r.is_cancelled, "the node tree must be stopped");
+        assert!(r.is_canceled, "the node tree must be stopped");
         assert_eq!(r.gave_up_event_aborted, Some(false));
         assert!(
             r.errors
@@ -1184,7 +1184,7 @@ mod tests {
         calls: Vec<String>,
         state: ExecutorState,
         is_paused: bool,
-        is_cancelled: bool,
+        is_canceled: bool,
         gave_up: bool,
         errors: Vec<String>,
         warnings: Vec<String>,
@@ -1257,11 +1257,11 @@ mod tests {
         let (request_tx, request_rx) = mpsc::channel(4);
         let state = RunCell::starting_in(event_tx, ExecutorState::Running);
         let gave_up = Arc::new(AtomicBool::new(false));
-        let is_cancelled = Arc::new(AtomicBool::new(false));
+        let is_canceled = Arc::new(AtomicBool::new(false));
         let is_paused = Arc::new(AtomicBool::new(false));
 
         let mut run = Run::detached(ops.clone(), state.clone());
-        run.control.is_cancelled = is_cancelled.clone();
+        run.control.is_canceled = is_canceled.clone();
         run.control.is_paused = is_paused.clone();
         run.decisions.tx = decision_tx;
         run.config = RunConfigStore::new(runtime);
@@ -1320,7 +1320,7 @@ mod tests {
             calls: ops.calls(),
             state: final_state,
             is_paused: is_paused.load(Ordering::Relaxed),
-            is_cancelled: is_cancelled.load(Ordering::Relaxed),
+            is_canceled: is_canceled.load(Ordering::Relaxed),
             gave_up: gave_up.load(Ordering::Relaxed),
             errors,
             warnings,
@@ -1340,7 +1340,7 @@ mod tests {
 
         assert_eq!(r.state, ExecutorState::Running);
         assert!(!r.is_paused, "the node tree must be released");
-        assert!(!r.is_cancelled, "the run must go on");
+        assert!(!r.is_canceled, "the run must go on");
         assert!(!r.gave_up);
         assert!(r.errors.is_empty(), "{:?}", r.errors);
         assert!(moved_hardware(&r.calls).is_empty(), "{:?}", r.calls);
@@ -1380,7 +1380,7 @@ mod tests {
         let r = guide_star_give_up(true, false, false).await;
 
         assert_eq!(r.state, ExecutorState::Failed);
-        assert!(r.is_cancelled);
+        assert!(r.is_canceled);
         assert!(r.gave_up);
         assert!(moved_hardware(&r.calls).is_empty(), "{:?}", r.calls);
         assert!(
@@ -1414,7 +1414,7 @@ mod tests {
         let r = guide_star_give_up(false, false, true).await;
         assert_eq!(r.state, ExecutorState::Running);
         assert!(r.is_paused, "exposures must stay held until the flip");
-        assert!(!r.is_cancelled);
+        assert!(!r.is_canceled);
         assert!(!r.gave_up);
         assert_eq!(
             r.trigger_state.run.hold(),
@@ -1463,7 +1463,7 @@ mod tests {
     /// ends the ladder there: no further attempt starts the guider on a rig
     /// that is being put away.
     #[tokio::test]
-    async fn a_run_cancelled_during_the_retry_wait_makes_no_further_attempt() {
+    async fn a_run_canceled_during_the_retry_wait_makes_no_further_attempt() {
         let ops = Arc::new(ScriptedDeviceOps::new());
         ops.guiding.store(false, Ordering::SeqCst);
         ops.guider_start_fails.store(true, Ordering::SeqCst);
@@ -1478,9 +1478,9 @@ mod tests {
         let (event_tx, mut event_rx) = broadcast::channel(64);
         let (request_tx, request_rx) = mpsc::channel(4);
         let state = RunCell::starting_in(event_tx, ExecutorState::Running);
-        let is_cancelled = Arc::new(AtomicBool::new(false));
+        let is_canceled = Arc::new(AtomicBool::new(false));
         let mut run = Run::detached(ops.clone(), state.clone());
-        run.control.is_cancelled = is_cancelled.clone();
+        run.control.is_canceled = is_canceled.clone();
         run.config = RunConfigStore::new(runtime);
         run.rig.mount_id = Some("mount-1".to_string());
         let current = run.recovery.current.clone();
@@ -1507,7 +1507,7 @@ mod tests {
             .await
             .expect("the first attempt never failed");
         let starts_before_cancel = ops.call_count("guider_start");
-        is_cancelled.store(true, Ordering::Relaxed);
+        is_canceled.store(true, Ordering::Relaxed);
         drop(request_tx);
         tokio::time::timeout(std::time::Duration::from_secs(10), async {
             while current.read().is_some() {

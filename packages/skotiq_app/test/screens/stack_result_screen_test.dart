@@ -25,7 +25,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 /// A stretch-engine seam that records the channel count it was asked to
-/// auto-stretch and returns a constant RGBA buffer, so the colour vs mono branch
+/// auto-stretch and returns a constant RGBA buffer, so the color vs mono branch
 /// is observable without touching native code.
 class _RecordingStretchSeam extends Fake implements StackingEngineSeam {
   int? lastChannels;
@@ -178,7 +178,7 @@ Future<_FakeStackAndShareNotifier> _pumpDialog(
       overrides: [
         inMemoryDatabaseOverride(),
         // No connected camera in these tests, so the dialog shows the manual
-        // OSC controls directly (no auto-detected colour summary). Overriding
+        // OSC controls directly (no auto-detected color summary). Overriding
         // keeps the pump hermetic — no backend / native query.
         connectedCameraIdProvider.overrideWithValue(null),
         stackAndShareProvider.overrideWith((ref) {
@@ -364,7 +364,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      // The colour buffer was routed through the 3-channel STF branch, not the
+      // The color buffer was routed through the 3-channel STF branch, not the
       // mono `apiAutoStretchImage` path.
       expect(seam.lastChannels, 3);
     });
@@ -431,7 +431,7 @@ void main() {
       expect(find.byType(SkotiqTextField), findsOneWidget);
 
       // OSC defaults to 'auto' (non-mono), so the Bayer-pattern and
-      // demosaic-quality dropdowns are revealed (no live colour camera, so the
+      // demosaic-quality dropdowns are revealed (no live color camera, so the
       // manual controls are shown directly rather than behind the auto-detected
       // override expander).
       expect(find.text('Bayer pattern'), findsOneWidget);

@@ -111,7 +111,7 @@ void main() {
       fix: PositioningResult(
         latitude: 35.1983,
         longitude: -111.6513,
-        accuracyMetres: 40,
+        accuracyMeters: 40,
         source: PositioningSource.wifiScan,
         provider: 'beaconDB',
         accessPointsUsed: 9,
@@ -233,7 +233,7 @@ void main() {
             fix: PositioningResult(
               latitude: 47.6242,
               longitude: -122.3321,
-              accuracyMetres: 18,
+              accuracyMeters: 18,
               source: PositioningSource.platformService,
               provider: 'Windows Location Services',
             ),
@@ -262,8 +262,8 @@ void main() {
             fix: PositioningResult(
               latitude: 35.1983,
               longitude: -79.8766,
-              accuracyMetres: 6,
-              altitudeMetres: 187.6,
+              accuracyMeters: 6,
+              altitudeMeters: 187.6,
               source: PositioningSource.platformService,
               provider: 'Android location',
             ),
@@ -655,7 +655,7 @@ void main() {
 
       // The Timezone row owns the last dropdown on the page (Bortle owns the
       // first). Driving the real control is the point: it proves the value the
-      // picker emits is one the clock can honour.
+      // picker emits is one the clock can honor.
       final picker = find.byType(SkotiqDropdown).last;
       await tester.ensureVisible(picker);
       await tester.pumpAndSettle();

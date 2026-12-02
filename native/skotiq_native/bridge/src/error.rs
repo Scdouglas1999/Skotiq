@@ -51,7 +51,7 @@ pub enum ErrorKind {
     /// No image has been captured yet.
     NoImageAvailable,
     /// The exposure was canceled.
-    ExposureCancelled,
+    ExposureCanceled,
     /// The camera delivered an exposure that validation rejected.
     ExposureFailed,
     /// A file could not be read or written.
@@ -61,7 +61,7 @@ pub enum ErrorKind {
     /// A fault inside Skotiq.
     Internal,
     /// The operation was canceled.
-    Cancelled,
+    Canceled,
     /// The async runtime did not start.
     RuntimeInitFailed,
     /// PHD2 answered `get_lock_position` without a numeric x and y.
@@ -217,12 +217,12 @@ impl SkotiqError {
         Self::new(ErrorKind::NoImageAvailable, "")
     }
 
-    pub fn exposure_cancelled() -> Self {
-        Self::new(ErrorKind::ExposureCancelled, "")
+    pub fn exposure_canceled() -> Self {
+        Self::new(ErrorKind::ExposureCanceled, "")
     }
 
-    pub fn cancelled() -> Self {
-        Self::new(ErrorKind::Cancelled, "")
+    pub fn canceled() -> Self {
+        Self::new(ErrorKind::Canceled, "")
     }
 
     /// `paused_by` in the words its origin gave ("weather turned unsafe").
@@ -322,12 +322,12 @@ impl fmt::Display for SkotiqError {
             | K::LiveStackUnreadable
             | K::LiveStackTooFewReferenceStars => write!(f, "Image error: {m}"),
             K::NoImageAvailable => write!(f, "No image available"),
-            K::ExposureCancelled => write!(f, "Exposure cancelled"),
+            K::ExposureCanceled => write!(f, "Exposure canceled"),
             K::ExposureFailed => write!(f, "Exposure failed: {id} - {m}"),
             K::Io => write!(f, "File I/O error: {m}"),
             K::Serialization => write!(f, "Serialization error: {m}"),
             K::Internal => write!(f, "Internal error: {m}"),
-            K::Cancelled => write!(f, "Operation cancelled"),
+            K::Canceled => write!(f, "Operation canceled"),
             K::RuntimeInitFailed => write!(f, "Runtime initialization failed: {m}"),
             K::OperationFailed
             | K::NoLockPosition
@@ -366,7 +366,7 @@ impl From<tokio::time::error::Elapsed> for SkotiqError {
 impl From<tokio::task::JoinError> for SkotiqError {
     fn from(e: tokio::task::JoinError) -> Self {
         if e.is_cancelled() {
-            SkotiqError::cancelled()
+            SkotiqError::canceled()
         } else if e.is_panic() {
             SkotiqError::internal("Task panicked".to_string())
         } else {
@@ -394,7 +394,7 @@ impl From<skotiq_processing::json_call::JsonCallError> for SkotiqError {
             JsonCallError::Args(m) => SkotiqError::invalid_input(m),
             JsonCallError::Failed(m) => SkotiqError::operation_failed(m),
             JsonCallError::Encode(m) => SkotiqError::serialization_error(m),
-            JsonCallError::Cancelled(outcome) => SkotiqError::new(ErrorKind::Cancelled, outcome),
+            JsonCallError::Canceled(outcome) => SkotiqError::new(ErrorKind::Canceled, outcome),
         }
     }
 }
@@ -493,7 +493,7 @@ mod tests {
                 "Image error: off",
             ),
             (SkotiqError::no_image_available(), "No image available"),
-            (SkotiqError::exposure_cancelled(), "Exposure cancelled"),
+            (SkotiqError::exposure_canceled(), "Exposure canceled"),
             (
                 SkotiqError::exposure_failed("cam", "saturated"),
                 "Exposure failed: cam - saturated",
@@ -504,7 +504,7 @@ mod tests {
                 "Serialization error: json",
             ),
             (SkotiqError::internal("bug".into()), "Internal error: bug"),
-            (SkotiqError::cancelled(), "Operation cancelled"),
+            (SkotiqError::canceled(), "Operation canceled"),
             (
                 SkotiqError::runtime_init_failed("tokio".into()),
                 "Runtime initialization failed: tokio",

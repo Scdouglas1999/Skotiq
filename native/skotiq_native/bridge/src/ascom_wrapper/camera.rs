@@ -295,7 +295,7 @@ impl Worker {
         // unreadable SensorType reads monochrome, because debayering a mono
         // frame is a no-op while a wrong debayer is not.
         let sensor_type = sensor_config.sensor_type.unwrap_or(0);
-        let is_color = skotiq_device::ascom::sensor_type::is_colour_sensor(sensor_type);
+        let is_color = skotiq_device::ascom::sensor_type::is_color_sensor(sensor_type);
         self.bayer_pattern = skotiq_device::ascom::sensor_type::bayer_pattern_from_sensor(
             sensor_type,
             sensor_config.bayer_offset_x,

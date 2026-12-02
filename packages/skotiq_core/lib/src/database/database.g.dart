@@ -18919,7 +18919,7 @@ class DarkroomJobs extends Table with TableInfo<DarkroomJobs, DarkroomJobRow> {
   @override
   List<String> get customConstraints => const [
     'CHECK(kind IN (\'dawn\', \'manual\', \'delivery\', \'build\', \'night_end\'))',
-    'CHECK(state IN (\'queued\', \'running\', \'cancelled\', \'done\', \'failed\'))',
+    'CHECK(state IN (\'queued\', \'running\', \'canceled\', \'done\', \'failed\'))',
     'CHECK(progress >= 0.0 AND progress <= 1.0)',
     'CHECK(attempts >= 0)',
   ];
@@ -48326,7 +48326,7 @@ class SkyTileRow extends DataClass implements Insertable<SkyTileRow> {
   /// tiles folded by this build).
   final int healpixOrder;
 
-  /// Channel count of the accumulator (1 = mono, 3 = colour).
+  /// Channel count of the accumulator (1 = mono, 3 = color).
   final int channels;
 
   /// Tile-center sky coordinates, degrees, for spatial lookup without reopening
@@ -52389,13 +52389,13 @@ class TransientDetectionRow extends DataClass
   final String? catalogMatch;
 
   /// Cross-match confidence in [0, 1]: how strongly the residual is believed to
-  /// be a real astrophysical change versus a subtraction artefact.
+  /// be a real astrophysical change versus a subtraction artifact.
   final double confidence;
 
   /// Whether a human has triaged this detection.
   final bool reviewed;
 
-  /// Whether a human dismissed it as an artefact (kept, not deleted, so the
+  /// Whether a human dismissed it as an artifact (kept, not deleted, so the
   /// difference pipeline does not re-surface the same residual every night).
   final bool dismissed;
   const TransientDetectionRow({

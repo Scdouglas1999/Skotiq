@@ -362,7 +362,7 @@ async fn measure_through(
             crate::instructions::execute_polar_alignment(&config, &ctx, |_| {}, |_| {}).await
         }
     };
-    assert_eq!(result.status, NodeStatus::Cancelled, "{:?}", result.message);
+    assert_eq!(result.status, NodeStatus::Canceled, "{:?}", result.message);
     let updates = rig.updates.lock().unwrap();
     updates.last().cloned().expect("an adjustment measurement")
 }
@@ -465,7 +465,7 @@ async fn every_frame_states_exposing_downloading_and_solving_with_times() {
     };
     let report = Recorded::default();
     let result = perform_polar_alignment(&config, &ctx, &report).await;
-    assert_eq!(result.status, NodeStatus::Cancelled, "{:?}", result.message);
+    assert_eq!(result.status, NodeStatus::Canceled, "{:?}", result.message);
 
     let statuses = report.0.lock().unwrap().clone();
     let of = |step: PolarAlignStep, point: i32, iteration: u32| -> Vec<PolarAlignStatus> {

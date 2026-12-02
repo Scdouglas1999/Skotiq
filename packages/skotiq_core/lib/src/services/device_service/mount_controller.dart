@@ -112,7 +112,7 @@ class MountController {
         readStatus: () => _backend.getMountStatus(deviceId),
         targetRa: ra,
         targetDec: dec,
-        isCancelled: () =>
+        isCanceled: () =>
             _disposed ||
             generation != _slewWatchGeneration ||
             _ports.mount.deviceId != deviceId,
@@ -296,7 +296,7 @@ class MountController {
       final watcher = _ports.homeWatchers(
         readStatus: () => _backend.getMountStatus(deviceId),
         // Abort slew clears the homing flag; that is the operator stopping it.
-        isCancelled: () => !_ports.mount.isHoming,
+        isCanceled: () => !_ports.mount.isHoming,
       );
       final MountHomeOutcome outcome;
       try {

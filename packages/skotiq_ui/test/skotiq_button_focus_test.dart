@@ -279,7 +279,7 @@ void main() {
         final (bytes, width) = await capture(tester, boundaryKey);
 
         // A point just inside the button's own border, clear of the glyphs:
-        // 3px in from the left edge, vertically centred.
+        // 3px in from the left edge, vertically centered.
         final insideX = (buttonRect.left - boundaryRect.left + 3).round();
         final midY = (buttonRect.center.dy - boundaryRect.top).round();
         expect(

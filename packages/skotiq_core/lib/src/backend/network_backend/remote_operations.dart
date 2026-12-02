@@ -146,7 +146,7 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
     final jobId = job.jobId;
     if (job.state == 'cancelled') {
       throw ImagingException(
-        message: '$operation cancelled',
+        message: '$operation canceled',
         userMessage: 'The operation was canceled.',
       );
     }

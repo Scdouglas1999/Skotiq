@@ -200,7 +200,7 @@ _Surface _surfaceFor(FocuserBacklashCalibrationState state) {
       return _Surface.intro;
     case FocuserBacklashPhase.scanningFromBelow:
     case FocuserBacklashPhase.scanningFromAbove:
-    case FocuserBacklashPhase.analysing:
+    case FocuserBacklashPhase.analyzing:
       return _Surface.progress;
     case FocuserBacklashPhase.complete:
       return _Surface.result;
@@ -465,13 +465,13 @@ class _ProgressPanel extends StatelessWidget {
   static const _steps = <FocuserBacklashPhase>[
     FocuserBacklashPhase.scanningFromBelow,
     FocuserBacklashPhase.scanningFromAbove,
-    FocuserBacklashPhase.analysing,
+    FocuserBacklashPhase.analyzing,
   ];
 
   static String _labelFor(FocuserBacklashPhase phase) => switch (phase) {
         FocuserBacklashPhase.scanningFromBelow => 'Scanning from below',
         FocuserBacklashPhase.scanningFromAbove => 'Scanning from above',
-        FocuserBacklashPhase.analysing => 'Fitting both curves',
+        FocuserBacklashPhase.analyzing => 'Fitting both curves',
         _ => '',
       };
 

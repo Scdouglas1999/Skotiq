@@ -12,12 +12,14 @@ enum JobState {
   running,
   succeeded,
   failed,
-  cancelled;
+  canceled;
 
-  String get wireName => name;
+  /// The update routes run as jobs, and a host or phone on 9.6 or older reads
+  /// a canceled job as `cancelled`, so the wire keeps that spelling.
+  String get wireName => this == canceled ? 'cancelled' : name;
 
   bool get isTerminal =>
-      this == succeeded || this == failed || this == cancelled;
+      this == succeeded || this == failed || this == canceled;
 
   /// The state [wire] names, or null for one this build does not know.
   static JobState? fromWire(String wire) {

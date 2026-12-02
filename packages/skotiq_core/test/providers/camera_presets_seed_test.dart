@@ -233,7 +233,7 @@ void main() {
     expect(container.read(selectedPresetIdProvider), kUnityGainPresetId);
   });
 
-  // Connect-edge wiring: the production runtime behaviour is the
+  // Connect-edge wiring: the production runtime behavior is the
   // `cameraPresetsSeedOnConnectProvider` listener, NOT a direct call to
   // seedFromRecommended. These tests drive a disconnected -> connected
   // transition through cameraStateProvider with that provider read (exactly as

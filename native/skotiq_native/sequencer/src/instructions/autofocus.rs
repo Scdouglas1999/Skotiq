@@ -408,7 +408,7 @@ fn focus_not_found_when_missed(
     focuser_before: Option<i32>,
 ) -> InstructionResult {
     if result.status == NodeStatus::Failure
-        && matches!(result.setback(), None | Some(Setback::Cancelled))
+        && matches!(result.setback(), None | Some(Setback::Canceled))
     {
         result.setback = Some(Setback::FocusNotFound { focuser_before });
     }
@@ -744,7 +744,7 @@ pub(crate) async fn execute_autofocus_attempts(
     let mut recenters = 0;
     loop {
         if !pause.wait_while_paused(&ctx.cancellation_token).await {
-            return InstructionResult::cancelled("Autofocus cancelled while paused");
+            return InstructionResult::canceled("Autofocus canceled while paused");
         }
         let result =
             execute_autofocus_sweep_around(config, ctx, progress_callback, pause, sweep_center)
@@ -1169,7 +1169,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
         config.step_size
     );
 
-    if let Some(result) = ctx.check_cancelled() {
+    if let Some(result) = ctx.check_canceled() {
         return result;
     }
 
@@ -1331,7 +1331,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
                 ));
             }
 
-            if let Some(result) = ctx.check_cancelled() {
+            if let Some(result) = ctx.check_canceled() {
                 return result;
             }
 
@@ -1342,7 +1342,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
             if pause.is_paused() {
                 let paused_at = tokio::time::Instant::now();
                 if !pause.wait_while_paused(&ctx.cancellation_token).await {
-                    return InstructionResult::cancelled("Autofocus cancelled while paused");
+                    return InstructionResult::canceled("Autofocus canceled while paused");
                 }
                 paused_duration += paused_at.elapsed();
             }
@@ -1393,7 +1393,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
 
             let mut measurements = Vec::with_capacity(config.exposures_per_point as usize);
             for sample in 0..config.exposures_per_point {
-                if let Some(result) = ctx.check_cancelled() {
+                if let Some(result) = ctx.check_canceled() {
                     return result;
                 }
                 // A failed frame is taken again under the run's camera retries,
@@ -1427,10 +1427,10 @@ pub(crate) async fn execute_autofocus_sweep_around(
                         ))
                         .caused_by(&failure.error)
                     }
-                    Err(FrameEnd::Cancelled | FrameEnd::Stopped { .. }) => {
+                    Err(FrameEnd::Canceled | FrameEnd::Stopped { .. }) => {
                         return ctx
-                            .check_cancelled()
-                            .unwrap_or_else(|| InstructionResult::cancelled("Operation cancelled"))
+                            .check_canceled()
+                            .unwrap_or_else(|| InstructionResult::canceled("Operation canceled"))
                     }
                 };
                 let detected = ctx.run.device_ops.detected_stars(&image_data).await;
@@ -1885,7 +1885,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
         }
     };
 
-    if matches!(result.status, NodeStatus::Failure | NodeStatus::Cancelled) {
+    if matches!(result.status, NodeStatus::Failure | NodeStatus::Canceled) {
         // The origin goes back on the same face of the backlash a landing
         // uses. A failed run ends at or above the sweep, so a plain return
         // arrived moving down: on a focuser with backlash that is the full
@@ -2042,14 +2042,14 @@ pub(crate) async fn wait_for_autofocus_settle(
 ) -> Option<InstructionResult> {
     let mut remaining = config.focuser_settle_time_ms;
     while remaining > 0 {
-        if let Some(result) = ctx.check_cancelled() {
+        if let Some(result) = ctx.check_canceled() {
             return Some(result);
         }
         let chunk = remaining.min(100);
         sleep(Duration::from_millis(chunk)).await;
         remaining -= chunk;
     }
-    ctx.check_cancelled()
+    ctx.check_canceled()
 }
 
 /// Enhanced HFR measurement with star crops for UI display

@@ -1,4 +1,4 @@
-// Behaviour tests for the v58 DarkroomJobsDao — the durable dawn-job queue.
+// Behavior tests for the v58 DarkroomJobsDao — the durable dawn-job queue.
 // Covers enqueue defaults, the typed state machine (every legal move, and a
 // refusal for every illegal one), progress reporting only while an executor
 // holds the job, attempt counting, the session scope, and the cascade that
@@ -88,21 +88,18 @@ void main() {
 
   test('cancellation is legal from queued and from running', () async {
     final queuedId = await dao.enqueue();
-    final cancelledQueued = await dao.markCancelled(
+    final canceledQueued = await dao.markCanceled(
       queuedId,
       reason: 'Operator stopped the queue',
     );
-    expect(cancelledQueued.state, DarkroomJobState.cancelled);
-    expect(cancelledQueued.errorText, 'Operator stopped the queue');
+    expect(canceledQueued.state, DarkroomJobState.canceled);
+    expect(canceledQueued.errorText, 'Operator stopped the queue');
 
     final runningId = await dao.enqueue();
     await dao.markRunning(runningId);
-    final cancelledRunning = await dao.markCancelled(
-      runningId,
-      reason: 'Safing',
-    );
-    expect(cancelledRunning.state, DarkroomJobState.cancelled);
-    expect(cancelledRunning.startedAt, isNotNull);
+    final canceledRunning = await dao.markCanceled(runningId, reason: 'Safing');
+    expect(canceledRunning.state, DarkroomJobState.canceled);
+    expect(canceledRunning.startedAt, isNotNull);
   });
 
   test('illegal transitions are refused, naming both ends', () async {
@@ -135,7 +132,7 @@ void main() {
       () => dao.markRunning(id),
       () => dao.markDone(id),
       () => dao.markFailed(id, 'late'),
-      () => dao.markCancelled(id),
+      () => dao.markCanceled(id),
     ]) {
       await expectLater(move(), throwsA(isA<DarkroomJobTransitionException>()));
     }

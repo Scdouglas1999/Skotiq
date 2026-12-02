@@ -5,7 +5,7 @@
 // camera range (8/10/12/14/16-bit or an explicit max-ADU), never a hardcoded
 // 16-bit range; gain/offset are the profile/live values (null == camera
 // default, not zero), clamped to the capability range and dropped when the
-// camera cannot set them; binning honours the profile, the max-bin, and the
+// camera cannot set them; binning honors the profile, the max-bin, and the
 // asymmetric-bin capability; and a remote NetworkBackend is host-authoritative.
 
 import 'package:flutter_test/flutter_test.dart';

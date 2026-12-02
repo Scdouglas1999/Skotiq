@@ -39,7 +39,7 @@ class MountHomeException implements Exception {
 class MountHomeWatcher {
   MountHomeWatcher({
     required this.readStatus,
-    this.isCancelled,
+    this.isCanceled,
     this.motionStartWindow = defaultMotionStartWindow,
     this.completionTimeout = defaultCompletionTimeout,
     this.pollInterval = defaultPollInterval,
@@ -78,13 +78,13 @@ class MountHomeWatcher {
       "The mount's driver accepted Home but the mount didn't move.";
   static const String stoppedShortMessage =
       'The mount stopped but does not report being at home.';
-  static const String cancelledMessage =
+  static const String canceledMessage =
       'Homing was stopped before the mount reached home.';
 
   final Future<MountStatus> Function() readStatus;
 
   /// Returns true once the operator has stopped the home (Abort slew).
-  final bool Function()? isCancelled;
+  final bool Function()? isCanceled;
 
   final Duration motionStartWindow;
   final Duration completionTimeout;
@@ -137,9 +137,9 @@ class MountHomeWatcher {
     final clock = _stopwatch()..start();
     var moved = false;
     while (true) {
-      _throwIfCancelled();
+      _throwIfCanceled();
       final status = await readStatus();
-      _throwIfCancelled();
+      _throwIfCanceled();
 
       // A mount already sitting at home has nowhere to go: its driver
       // returns from FindHome without moving and still reports AtHome.
@@ -178,10 +178,10 @@ class MountHomeWatcher {
     }
   }
 
-  void _throwIfCancelled() {
-    final cancelled = isCancelled;
-    if (cancelled != null && cancelled()) {
-      throw const MountHomeException(cancelledMessage);
+  void _throwIfCanceled() {
+    final canceled = isCanceled;
+    if (canceled != null && canceled()) {
+      throw const MountHomeException(canceledMessage);
     }
   }
 }
@@ -190,5 +190,5 @@ class MountHomeWatcher {
 typedef MountHomeWatcherFactory =
     MountHomeWatcher Function({
       required Future<MountStatus> Function() readStatus,
-      bool Function()? isCancelled,
+      bool Function()? isCanceled,
     });

@@ -65,7 +65,7 @@ void main() {
     });
 
     test('accent ink is chosen by accent luminance, not hardcoded', () {
-      // A user accent can be any colour, so neither ink is safe as a blanket
+      // A user accent can be any color, so neither ink is safe as a blanket
       // default: white on this light emerald is 2.54:1 while dark ink is
       // 7.72:1, and on a dark navy the ratios invert (10.36:1 vs 1.89:1).
       const lightAccent = Color(0xFF10B981); // luminance 0.364 -> dark ink

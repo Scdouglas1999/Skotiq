@@ -172,9 +172,9 @@ native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	
 native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	sky_below_the_bias_is_kept_and_the_pedestal_stated	rust_let_underscore	1	V0779	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	a_manual_capture_frame_solves_at_the_mounts_pointing	rust_let_underscore	1	V0631	let _ = crate::solver::preference::save(&previous);
 native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	detach_sim_camera	rust_let_underscore	1	V0631	let _ = api_clear_device_image(device_id.to_string()).await;
-native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalogue_sky	rust_let_underscore	1	V0631	let _ = crate::solver::preference::save(&previous);
+native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalog_sky	rust_let_underscore	1	V0631	let _ = crate::solver::preference::save(&previous);
 native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	a_manual_capture_frame_solves_at_the_mounts_pointing	unwrap_or_default	1	V0631	let previous = crate::solver::preference::load().unwrap_or_default();
-native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalogue_sky	unwrap_or_default	1	V0631	let previous = crate::solver::preference::load().unwrap_or_default();
+native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalog_sky	unwrap_or_default	1	V0631	let previous = crate::solver::preference::load().unwrap_or_default();
 native/skotiq_native/bridge/src/api/imaging/stars.rs	detect_stars_in_file_blocking	unwrap_or_default	1	V0047	let config = config.unwrap_or_default();
 native/skotiq_native/bridge/src/api/imaging/stars.rs	detect_stars_in_file_blocking	unwrap_or_literal	1	V0047	max_sharpness: config.max_sharpness.unwrap_or(0.95),
 native/skotiq_native/bridge/src/api/imaging/stars.rs	detect_stars_in_file_blocking	unwrap_or_literal	1	V0047	min_hfr: config.min_hfr.unwrap_or(1.0),
@@ -299,9 +299,9 @@ native/skotiq_native/bridge/src/device_manager/ops/backstop_tests.rs	a_wheel_mov
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	partially_readable_offsets_leave_the_pattern_unknown	unimplemented_behavior	1	V0779	offset_y: Err("BayerOffsetY not implemented".to_string()),
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	unreadable	unimplemented_behavior	1	V0268	offset_x: Err("BayerOffsetX not implemented".to_string()),
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	unreadable	unimplemented_behavior	1	V0779	offset_y: Err("BayerOffsetY not implemented".to_string()),
-native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalogue_field	rust_let_underscore	1	V0667	let _ = crate::solver::preference::save(&previous);
+native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalog_field	rust_let_underscore	1	V0667	let _ = crate::solver::preference::save(&previous);
 native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_simulator_frame_solves_at_the_mounts_pointing	rust_let_underscore	1	V0779	let _ = crate::solver::preference::save(&previous);
-native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalogue_field	unwrap_or_default	1	V0666	let previous = crate::solver::preference::load().unwrap_or_default();
+native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalog_field	unwrap_or_default	1	V0666	let previous = crate::solver::preference::load().unwrap_or_default();
 native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_simulator_frame_solves_at_the_mounts_pointing	unwrap_or_default	1	V0779	let previous = crate::solver::preference::load().unwrap_or_default();
 native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	-	unwrap_or_literal	1	V0665	//! carries no setpoint, and substituting one (`target_temp.unwrap_or(-10.0)`)
 native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	-	unwrap_or_literal	1	V0664	//! companion `unwrap_or(0)` policy below.
@@ -439,7 +439,7 @@ native/skotiq_native/frame_codec/src/raw_exif.rs	camera_record	unwrap_or_default
 native/skotiq_native/frame_codec/src/raw_exif.rs	record_in_tiff	unwrap_or_default	1	R9-039	.unwrap_or_default();
 native/skotiq_native/frame_codec/src/raw_exif.rs	record_in_tiff	unwrap_or_default	1	R9-039	let model = tiff.text(r, &ifd0, MODEL).unwrap_or_default();
 native/skotiq_native/frame_codec/src/wcs_sip.rs	pathological_sip_order_does_not_panic	rust_let_underscore	1	V0164	let _ = wcs.world_to_pixel(ra, dec).expect("on-sky, no panic");
-native/skotiq_native/frame_codec/src/wcs_sip.rs	from_header	unwrap_or_literal	1	U2-01	let centre = |axis: &str| header.get_int(axis).unwrap_or(0) as f64 / 2.0 + 0.5;
+native/skotiq_native/frame_codec/src/wcs_sip.rs	from_header	unwrap_or_literal	1	U2-01	let center = |axis: &str| header.get_int(axis).unwrap_or(0) as f64 / 2.0 + 0.5;
 native/skotiq_native/frame_codec/src/wcs_sip.rs	from_header	unwrap_or_literal	1	U2-01	let order = |key: &str| header.get_int(key).unwrap_or(0).max(0) as u32;
 native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	.unwrap_or(0.0)
 native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	Some(cd.map(|v| v.unwrap_or(0.0)))
@@ -799,7 +799,7 @@ native/skotiq_native/platesolve/src/lib.rs	cleanup_keeps_files_that_were_there_b
 native/skotiq_native/platesolve/src/lib.rs	cleanup_keeps_files_that_were_there_before_the_solve	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/platesolve/src/lib.rs	cleanup_keeps_files_that_were_there_before_the_solve	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
 native/skotiq_native/platesolve/src/lib.rs	detect_astap_catalog_finds_v17_next_to_exe	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(&temp);
-native/skotiq_native/platesolve/src/lib.rs	detect_astap_catalog_honours_configured_override	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(&temp);
+native/skotiq_native/platesolve/src/lib.rs	detect_astap_catalog_honors_configured_override	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(&temp);
 native/skotiq_native/platesolve/src/lib.rs	explicit_astrometry_choice_does_not_run_available_astap	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/platesolve/src/lib.rs	explicit_astrometry_choice_does_not_run_available_astap	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
 native/skotiq_native/platesolve/src/lib.rs	in_place_fallback_reclaims_only_this_solve_s_artifacts	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
@@ -814,7 +814,7 @@ native/skotiq_native/platesolve/src/lib.rs	parse_wcs_file_rejects_malformed_cd_m
 native/skotiq_native/platesolve/src/lib.rs	parse_wcs_file_rejects_malformed_crval1	rust_let_underscore	1	V0057	let _ = std::fs::remove_file(path);
 native/skotiq_native/platesolve/src/lib.rs	parse_wcs_file_rejects_missing_required_keyword	rust_let_underscore	1	V0057	let _ = std::fs::remove_file(path);
 native/skotiq_native/platesolve/src/lib.rs	parse_wcs_file_succeeds_on_well_formed_input	rust_let_underscore	1	V0057	let _ = std::fs::remove_file(path);
-native/skotiq_native/platesolve/src/lib.rs	parse_wcs_populates_field_size_and_centres_crpix	rust_let_underscore	1	V0057	let _ = std::fs::remove_file(&path);
+native/skotiq_native/platesolve/src/lib.rs	parse_wcs_populates_field_size_and_centers_crpix	rust_let_underscore	1	V0057	let _ = std::fs::remove_file(&path);
 native/skotiq_native/platesolve/src/lib.rs	reclaim_new_artifacts	rust_let_underscore	1	V0057	let _ = fs::remove_file(entry.path());
 native/skotiq_native/platesolve/src/lib.rs	reclaim_only_touches_known_solver_extensions	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
 native/skotiq_native/platesolve/src/lib.rs	reclaim_spares_files_that_merely_share_the_stem_as_a_prefix	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
@@ -832,7 +832,7 @@ native/skotiq_native/platesolve/src/lib.rs	-	unwrap_or_literal	1	V0057	//! * `ou
 native/skotiq_native/platesolve/src/lib.rs	a_catalog_beside_a_discovered_exe_is_found	unwrap_or_literal	1	V0057	.unwrap_or(0)
 native/skotiq_native/platesolve/src/lib.rs	an_empty_configured_catalog_folder_is_not_covered_by_the_exe_folder	unwrap_or_literal	1	V0057	.unwrap_or(0)
 native/skotiq_native/platesolve/src/lib.rs	detect_astap_catalog_finds_v17_next_to_exe	unwrap_or_literal	1	V0057	.unwrap_or(0)
-native/skotiq_native/platesolve/src/lib.rs	detect_astap_catalog_honours_configured_override	unwrap_or_literal	1	V0057	.unwrap_or(0)
+native/skotiq_native/platesolve/src/lib.rs	detect_astap_catalog_honors_configured_override	unwrap_or_literal	1	V0057	.unwrap_or(0)
 native/skotiq_native/platesolve/src/lib.rs	parse_astap_ini_inner	unwrap_or_literal	1	V0057	let crota = crota.unwrap_or(0.0);
 native/skotiq_native/platesolve/src/lib.rs	reclaim_new_artifacts	unwrap_or_literal	1	V0057	.unwrap_or(false)
 native/skotiq_native/platesolve/src/lib.rs	solve	unwrap_or_literal	1	V0057	let exit_code = status.code().unwrap_or(-1);
@@ -1186,7 +1186,7 @@ native/skotiq_native/sequencer/src/node/instructions/expose.rs	frame_numbers_con
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	only_lights_count_toward_the_targets_integration_goal	rust_let_underscore	1	R9-088	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	the_default_save_path_is_a_folder_for_the_target	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&root);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_different_cameras_still_run_in_parallel	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&dir);
-native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_one_camera_serialise_their_exposures	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_one_camera_serialize_their_exposures	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	MeetingCameras	simulated_runtime_path	1	V0913	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_different_cameras_still_run_in_parallel	simulated_runtime_path	1	V0913	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	exposure_with_an_absolute_save_to_runs_without_a_base_path	unwrap_or_default	1	V0079	.unwrap_or_default();
@@ -1855,7 +1855,7 @@ packages/skotiq_core/lib/src/database/daos/dark_library_dao.dart	getStats	litera
 packages/skotiq_core/lib/src/database/daos/dark_library_dao.dart	getStats	literal_null_coalesce	1	V0012	final masterCount = masterResult.read(totalExp) ?? 0;
 packages/skotiq_core/lib/src/database/daos/dark_library_dao.dart	getStats	literal_null_coalesce	1	V0012	final totalEntries = totalResult.read(totalExp) ?? 0;
 packages/skotiq_core/lib/src/database/daos/darkroom_jobs_dao.dart	enqueue	guessed_now_timestamp	1	U2-05	final at = toEpochSeconds(createdAt ?? DateTime.now());
-packages/skotiq_core/lib/src/database/daos/darkroom_jobs_dao.dart	markCancelled	guessed_now_timestamp	1	U2-05	final at = toEpochSeconds(now ?? DateTime.now());
+packages/skotiq_core/lib/src/database/daos/darkroom_jobs_dao.dart	markCanceled	guessed_now_timestamp	1	U2-05	final at = toEpochSeconds(now ?? DateTime.now());
 packages/skotiq_core/lib/src/database/daos/darkroom_jobs_dao.dart	markDone	guessed_now_timestamp	1	U2-05	final at = toEpochSeconds(now ?? DateTime.now());
 packages/skotiq_core/lib/src/database/daos/darkroom_jobs_dao.dart	markFailed	guessed_now_timestamp	1	U2-05	final at = toEpochSeconds(now ?? DateTime.now());
 packages/skotiq_core/lib/src/database/daos/darkroom_jobs_dao.dart	markRunning	guessed_now_timestamp	1	U2-05	final at = toEpochSeconds(now ?? DateTime.now());
@@ -2354,7 +2354,7 @@ packages/skotiq_core/lib/src/providers/filter_offset_provider.dart	getOffset	lit
 packages/skotiq_core/lib/src/providers/flat_wizard/flat_wizard_run.dart	runCapture	literal_null_coalesce	1	U2-19	? (ref.read(appSettingsProvider).valueOrNull?.imageOutputPath ?? '')
 packages/skotiq_core/lib/src/providers/flat_wizard/flat_wizard_run.dart	runCapture	literal_null_coalesce	1	V0886	final historyGain = config.gain ?? cameraState.gain ?? 0;
 packages/skotiq_core/lib/src/providers/flat_wizard/flat_wizard_run.dart	runCapture	literal_null_coalesce	1	R9-105	offset: config.offset ?? cameraState.offset ?? 0,
-packages/skotiq_core/lib/src/providers/flat_wizard/flat_wizard_settings_ops.dart	cancelRequested	literal_null_coalesce	1	V0361	bool get cancelRequested => _cancelToken?.isCancelled ?? false;
+packages/skotiq_core/lib/src/providers/flat_wizard/flat_wizard_settings_ops.dart	cancelRequested	literal_null_coalesce	1	V0361	bool get cancelRequested => _cancelToken?.isCanceled ?? false;
 packages/skotiq_core/lib/src/providers/flat_wizard_provider.dart	-	literal_null_coalesce	1	U2-19	ref.watch(appSettingsProvider).valueOrNull?.imageOutputPath ?? '';
 packages/skotiq_core/lib/src/providers/focus_model_profile_data_provider.dart	parseRemoteFocusProfileData	literal_null_coalesce	1	V0241	dataResponse['profileId'] ?? modelResponse['profileId'] ?? '';
 packages/skotiq_core/lib/src/providers/focuser_backlash_provider.dart	-	literal_null_coalesce	1	V0814	(s) => s.valueOrNull?.focuserBacklashCalibrationJson ?? '',
@@ -2730,12 +2730,12 @@ packages/skotiq_core/lib/src/services/equipment_health_service.dart	_median	lite
 packages/skotiq_core/lib/src/services/equipment_health_service.dart	buildSnapshots	literal_null_coalesce	1	V0102	device.lastSuccessfulCommunication?.millisecondsSinceEpoch ?? 0,
 packages/skotiq_core/lib/src/services/equipment_health_service.dart	buildSnapshots	literal_null_coalesce	1	V0102	disconnectCountLast24h: perDeviceCounts[id] ?? 0,
 packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateFilter	literal_null_coalesce	6	V0025	adu: lastAdu ?? 0,
-packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateFilter	literal_null_coalesce	2	V0025	if (cancelToken?.isCancelled ?? false) {
+packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateFilter	literal_null_coalesce	2	V0025	if (cancelToken?.isCanceled ?? false) {
 packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateFilterWithRateTracking	literal_null_coalesce	6	V0025	adu: lastAdu ?? 0,
-packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateFilterWithRateTracking	literal_null_coalesce	2	V0025	if (cancelToken?.isCancelled ?? false) {
+packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateFilterWithRateTracking	literal_null_coalesce	2	V0025	if (cancelToken?.isCanceled ?? false) {
 packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateFilterWithRateTracking	literal_null_coalesce	1	V0025	onProgress?.call(iteration, exposure, lastAdu ?? 0, 'Testing exposure');
-packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateMultipleFilters	literal_null_coalesce	1	V0025	if (cancelToken?.isCancelled ?? false) break;
-packages/skotiq_core/lib/src/services/flat_wizard_service.dart	exposeAndAwait	literal_null_coalesce	2	V0025	if (cancelToken?.isCancelled ?? false) {
+packages/skotiq_core/lib/src/services/flat_wizard_service.dart	calibrateMultipleFilters	literal_null_coalesce	1	V0025	if (cancelToken?.isCanceled ?? false) break;
+packages/skotiq_core/lib/src/services/flat_wizard_service.dart	exposeAndAwait	literal_null_coalesce	2	V0025	if (cancelToken?.isCanceled ?? false) {
 packages/skotiq_core/lib/src/services/flat_wizard_service.dart	resolveCaptureConfig	literal_null_coalesce	1	V0025	final canAsymmetricBin = caps?.canAsymmetricBin ?? false;
 packages/skotiq_core/lib/src/services/focus_model_service.dart	FilterOffset.fromJson	literal_null_coalesce	1	V0121	confidenceReason: json['confidenceReason'] as String? ?? '',
 packages/skotiq_core/lib/src/services/focus_model_service.dart	FilterOffset.fromJson	literal_null_coalesce	1	V0121	temperatureCorrected: json['temperatureCorrected'] as bool? ?? false,
@@ -2745,7 +2745,7 @@ packages/skotiq_core/lib/src/services/hips/hips_tile_loader.dart	hasPendingRecom
 packages/skotiq_core/lib/src/services/hips/hips_tile_loader.dart	requestTiles	literal_null_coalesce	1	V0121	!(_pendingTimer?.isActive ?? false)) {
 packages/skotiq_core/lib/src/services/home_assistant/ha_mqtt_session_client.dart	_handleDrop	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/home_assistant/ha_mqtt_session_client.dart	disconnect	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/services/imaging_service.dart	histogram256FromRawU16	literal_null_coalesce	1	R9-128	if (isCancelled?.call() ?? false) return null;
+packages/skotiq_core/lib/src/services/imaging_service.dart	histogram256FromRawU16	literal_null_coalesce	1	R9-128	if (isCanceled?.call() ?? false) return null;
 packages/skotiq_core/lib/src/services/imaging_service/exposure_state.dart	_withLiveFilter	empty_catch	1	V0472	} catch (_) {
 packages/skotiq_core/lib/src/services/import/astrobin_importer.dart	_parseIntegration	literal_null_coalesce	1	V0102	? (double.tryParse(hm.group(2)!) ?? 0)
 packages/skotiq_core/lib/src/services/import/astrobin_importer.dart	_parseIntegration	literal_null_coalesce	1	V0102	final h = double.tryParse(colon.group(1)!) ?? 0;

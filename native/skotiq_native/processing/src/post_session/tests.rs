@@ -4,7 +4,7 @@ use crate::post_session::calibration_report::{
     read_fold_calibration_log, AppliedMaster, CalibrationReport, FoldCalibration, MatchQuality,
     DARK_MAX_AGE_DAYS, DARK_MAX_EXPOSURE_FRACTION, DARK_MAX_TEMP_DELTA_C, FLAT_MAX_AGE_DAYS,
 };
-use crate::post_session::cancel::{check_stage, CancelledOutcome, PostSessionCancelResult, RUNS};
+use crate::post_session::cancel::{check_stage, CanceledOutcome, PostSessionCancelResult, RUNS};
 use crate::post_session::entrypoints::{
     build_master_flat, integrate_session, master_accumulate, post_session_cancel, save_fits_master,
 };
@@ -1769,9 +1769,9 @@ fn temperature_threshold_is_the_documented_constant_and_flats_have_none() {
 }
 
 /// Decode the `Err` payload of a canceled run.
-fn decode_cancelled(err: &str) -> CancelledOutcome {
+fn decode_canceled(err: &str) -> CanceledOutcome {
     serde_json::from_str(err)
-        .unwrap_or_else(|e| panic!("cancelled runs must return a typed outcome, got '{err}': {e}"))
+        .unwrap_or_else(|e| panic!("canceled runs must return a typed outcome, got '{err}': {e}"))
 }
 
 /// Canceling a run id before the run starts must stop it at its first check and
@@ -1803,13 +1803,13 @@ fn a_pre_armed_cancellation_stops_the_run_and_writes_no_master() {
     });
     let err = integrate_session(args.to_string())
         .expect_err("a pre-armed cancellation must stop the run");
-    let outcome = decode_cancelled(&err);
-    assert_eq!(outcome.kind, "cancelled");
+    let outcome = decode_canceled(&err);
+    assert_eq!(outcome.kind, "canceled");
     assert_eq!(outcome.run_id, run_id);
     assert_eq!(outcome.stage, "calibrating");
     assert!(
         !master_path.exists(),
-        "a cancelled run must leave no master on disk"
+        "a canceled run must leave no master on disk"
     );
 
     // The token released the id, so the flag is gone rather than latched.
@@ -1825,7 +1825,7 @@ fn a_pre_armed_cancellation_stops_the_run_and_writes_no_master() {
 /// reported `framesTotal` proves the check that fired was a per-frame one, not a
 /// stage boundary (which reports no frame counts).
 #[test]
-fn cancelling_a_live_run_stops_it_inside_a_per_frame_loop() {
+fn canceling_a_live_run_stops_it_inside_a_per_frame_loop() {
     let dir = temp_dir("cancel_live_run");
     let size = 192u32;
     let stars = base_stars(size as f64);
@@ -1872,9 +1872,9 @@ fn cancelling_a_live_run_stops_it_inside_a_per_frame_loop() {
         }
     });
 
-    let err = integrate_session(args).expect_err("a cancelled run must not report success");
-    let outcome = decode_cancelled(&err);
-    assert_eq!(outcome.kind, "cancelled");
+    let err = integrate_session(args).expect_err("a canceled run must not report success");
+    let outcome = decode_canceled(&err);
+    assert_eq!(outcome.kind, "canceled");
     assert_eq!(outcome.run_id, RUN_ID);
     assert_eq!(outcome.stage, "calibrating");
     assert_eq!(outcome.frames_done, Some(1));
@@ -1885,7 +1885,7 @@ fn cancelling_a_live_run_stops_it_inside_a_per_frame_loop() {
     );
     assert!(
         !master_path.exists(),
-        "a cancelled run must leave no master on disk"
+        "a canceled run must leave no master on disk"
     );
 }
 
@@ -1929,7 +1929,7 @@ fn a_live_run_owns_its_id() {
     let token = RUNS.register("owned-run").expect("register");
     assert!(
         RUNS.register("owned-run").is_err(),
-        "two runs sharing one id could not be cancelled independently"
+        "two runs sharing one id could not be canceled independently"
     );
     assert!(
         post_session_cancel(serde_json::json!({ "op": "clear", "runId": "owned-run" }).to_string())
@@ -1938,10 +1938,10 @@ fn a_live_run_owns_its_id() {
     );
 
     post_session_cancel(serde_json::json!({ "runId": "owned-run" }).to_string()).expect("cancel");
-    assert!(token.is_cancelled());
+    assert!(token.is_canceled());
     let err = check_stage(&token, "registering", Some(3), Some(9))
-        .expect_err("a cancelled token must stop the caller");
-    let outcome = decode_cancelled(&err);
+        .expect_err("a canceled token must stop the caller");
+    let outcome = decode_canceled(&err);
     assert_eq!(outcome.stage, "registering");
     assert_eq!(outcome.frames_done, Some(3));
     assert_eq!(outcome.frames_total, Some(9));
@@ -1949,7 +1949,7 @@ fn a_live_run_owns_its_id() {
     drop(token);
     // Dropping the token releases the id for reuse.
     let reused = RUNS.register("owned-run").expect("id is free again");
-    assert!(!reused.is_cancelled(), "a fresh run starts uncancelled");
+    assert!(!reused.is_canceled(), "a fresh run starts uncanceled");
 }
 
 /// Cancels for runs that never start (safing fires for a queued job, or races
@@ -1966,7 +1966,7 @@ fn late_cancels_for_runs_that_never_start_do_not_block_a_new_run() {
     let fresh = RUNS
         .register("post-session-flood-fresh")
         .expect("a new run is not refused by the cancel registry");
-    assert!(!fresh.is_cancelled());
+    assert!(!fresh.is_canceled());
     for id in flood.iter().skip(32) {
         post_session_cancel(serde_json::json!({ "runId": id }).to_string())
             .expect("a late cancel is still accepted once the registry is full");
@@ -1981,10 +1981,10 @@ fn late_cancels_for_runs_that_never_start_do_not_block_a_new_run() {
 /// A run with no run id is simply not cancelable, and says so rather than
 /// pretending a handle exists.
 #[test]
-fn a_run_without_a_run_id_is_not_cancellable() {
+fn a_run_without_a_run_id_is_not_cancelable() {
     let token = RUNS.register("").expect("an id-less run still runs");
     assert_eq!(token.id(), "");
-    assert!(!token.is_cancelled());
+    assert!(!token.is_canceled());
     assert!(check_stage(&token, "calibrating", None, None).is_ok());
 }
 

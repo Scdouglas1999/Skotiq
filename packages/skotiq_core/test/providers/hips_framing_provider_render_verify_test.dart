@@ -88,7 +88,7 @@ hips_frame        = equatorial
 
     // Keep the autoDispose pipeline alive for the test, mirroring a mounted
     // widget that watches the snapshot (otherwise the loader's pending recompute
-    // timer is cancelled when the synchronous read returns).
+    // timer is canceled when the synchronous read returns).
     final sub = container.listen<HipsResidentSnapshot>(
       hipsResidentTilesProvider,
       (_, __) {},

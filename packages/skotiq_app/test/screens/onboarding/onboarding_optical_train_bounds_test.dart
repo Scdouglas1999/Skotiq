@@ -8,7 +8,7 @@
 // image scale, so this is not cosmetic.
 //
 // The bounds themselves live in OpticalTrainLimits (skotiq_core) and are
-// unit-tested there. What is pinned here is that the STEP honours them: the
+// unit-tested there. What is pinned here is that the STEP honors them: the
 // offending field turns red with the same numbers, and no derived value is
 // rendered from rejected inputs.
 //

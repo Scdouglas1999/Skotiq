@@ -463,7 +463,7 @@ class ConversationalBuilderService {
     // by SequenceFileService.parseFromMap (which expects 'nodes' map
     // + nodeType strings). We rebuild via SequenceImportExportShape
     // below.
-    return _serialiseSequence(sequence);
+    return _serializeSequence(sequence);
   }
 
   LlmUsage? _accumulate(LlmUsage? running, LlmUsage? next) {
@@ -530,7 +530,7 @@ String extractJsonObject(String raw) {
 /// Round-trip helper used by the refinement path. We use [SequenceFileService]'s
 /// public `parseFromMap` on the way *in*; on the way *out* we reproduce the
 /// same shape inline so we don't have to expose private internals.
-Map<String, dynamic> _serialiseSequence(Sequence sequence) {
+Map<String, dynamic> _serializeSequence(Sequence sequence) {
   // Shape mirrors the export used by SequenceFileService. We only need
   // the fields necessary for the LLM to recognize the prior sequence —
   // not a 1:1 round-trip with the on-disk schema. We include enough

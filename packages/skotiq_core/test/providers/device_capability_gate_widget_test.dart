@@ -13,7 +13,7 @@ import 'package:skotiq_core/src/providers/equipment/device_capability_provider.d
 import '../harness/in_memory_database.dart';
 
 /// Test widget: shows a button that's gated on `canPark`. Mirrors the
-/// pattern in mount_tab.dart so the gate's behaviour is exercised end-to-end
+/// pattern in mount_tab.dart so the gate's behavior is exercised end-to-end
 /// in a widget tree.
 class _CapabilityGatedButton extends ConsumerWidget {
   final String deviceId;

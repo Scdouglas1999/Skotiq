@@ -52,7 +52,7 @@ const WIRE_EVENTS = Object.freeze({
     exposureProgress: 'ExposureProgress',
     exposureCompleted: 'ExposureCompleted',
     exposureFailed: 'ExposureFailed',
-    exposureCancelled: 'ExposureCancelled',
+    exposureCanceled: 'ExposureCanceled',
     downloadStarted: 'DownloadStarted',
     downloadCompleted: 'DownloadCompleted',
     imageReady: 'ImageReady',

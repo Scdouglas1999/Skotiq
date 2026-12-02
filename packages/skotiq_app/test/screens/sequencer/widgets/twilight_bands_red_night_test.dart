@@ -71,7 +71,7 @@ Sequence _dayLongSequence() {
   );
 }
 
-/// Every solid colour the timeline actually hands to a [Container].
+/// Every solid color the timeline actually hands to a [Container].
 List<Color> _paintedColors(WidgetTester tester) => tester
     .widgetList<Container>(find.byType(Container))
     .map((c) => c.color)

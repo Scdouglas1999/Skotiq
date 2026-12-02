@@ -50,7 +50,7 @@ void main() {
   });
 
   /// Pump the hub with a picker that records how it was asked and answers
-  /// [chosenPath] (null = the operator cancelled).
+  /// [chosenPath] (null = the operator canceled).
   Future<Map<String, Object?>> pumpAndExport(
     WidgetTester tester, {
     required String? chosenPath,

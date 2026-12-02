@@ -724,7 +724,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     }
     final String? ended = switch (job.knownState) {
       JobState.succeeded => null,
-      JobState.cancelled => 'The host stopped adding the earlier frames.',
+      JobState.canceled => 'The host stopped adding the earlier frames.',
       _ =>
         'The host could not add the earlier frames: '
             '${job.error?['message'] ?? 'its job ended ${job.state}'}',
@@ -734,16 +734,16 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     if (current()) state = state.copyWith(errorMessage: ended);
   }
 
-  static bool _notCancelled() => false;
+  static bool _notCanceled() => false;
 
   /// Add [framePaths] to the running session in order, each as
   /// [addFrameFromFile] adds one, reporting the count examined so far to
-  /// [onFrame]. A Stop, a host change or [cancelled] ends it after the frame
+  /// [onFrame]. A Stop, a host change or [canceled] ends it after the frame
   /// in flight. Returns how many frames joined the stack.
   Future<int> addFrames(
     List<String> framePaths, {
     void Function(int framesDone)? onFrame,
-    bool Function() cancelled = _notCancelled,
+    bool Function() canceled = _notCanceled,
   }) async {
     final generation = _sessionGeneration;
     final authority = _sessionAuthority;
@@ -753,7 +753,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       if (authority == null ||
           !_isCurrentSession(generation, authority) ||
           state.status != LiveStackingStatus.running ||
-          cancelled()) {
+          canceled()) {
         break;
       }
       if (await addFrameFromFile(path) != null) added++;

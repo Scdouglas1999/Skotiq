@@ -304,7 +304,7 @@ class NotificationEventClassifier {
         );
       case typed.SequencerEvent_Error(:final message, :final kind):
         // A stopped run's cancellation; `Stopped` follows separately.
-        if (kind == typed.SequencerErrorKind.cancelled) {
+        if (kind == typed.SequencerErrorKind.canceled) {
           Log.debug(
             '[$kStopClassificationLogTag] event_classifier: sequencer Error '
             'carrying the cancellation notice -> sequenceStopped',
@@ -493,7 +493,7 @@ class NotificationEventClassifier {
     typed.ImagingEvent_ExposureStarted() ||
     typed.ImagingEvent_ExposureStartedWithFrame() ||
     typed.ImagingEvent_ExposureProgress() ||
-    typed.ImagingEvent_ExposureCancelled() ||
+    typed.ImagingEvent_ExposureCanceled() ||
     typed.ImagingEvent_DownloadStarted() ||
     typed.ImagingEvent_DownloadCompleted() ||
     typed.ImagingEvent_ImageReady() ||

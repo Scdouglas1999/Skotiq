@@ -1,5 +1,5 @@
 // Component C10 support — shared helpers for the app-level HiPS framing tile
-// tests, all anchored on the committed real DSS2-colour C-FIX fixtures.
+// tests, all anchored on the committed real DSS2-color C-FIX fixtures.
 //
 // This is the single place the C10 tests reach for:
 //   * decoding committed JPEG fixture bytes into a `ui.Image` through the EXACT
@@ -15,7 +15,7 @@
 //     fixtures (only a subset of any selection's tiles were bundled).
 //
 // Everything here is pure Dart + `dart:ui` + `dart:io` file reads; it imports no
-// Flutter widget layer beyond the test binding the callers already initialise.
+// Flutter widget layer beyond the test binding the callers already initialize.
 
 import 'dart:async';
 import 'dart:typed_data';
@@ -108,8 +108,8 @@ HipsProperties fixtureProperties() =>
 ///
 /// It extends the real fetcher (so the production type flows through the C6
 /// loader and C7 provider unchanged) and overrides only the three fetch methods
-/// to read committed bytes. Cancellation is honoured exactly like the real
-/// fetcher: a cancelled token throws [HipsFetchCancelledException] before any
+/// to read committed bytes. Cancellation is honored exactly like the real
+/// fetcher: a canceled token throws [HipsFetchCanceledException] before any
 /// work, so the loader's supersede-on-pan path is exercised faithfully.
 ///
 /// A tile / Allsky id with no committed bytes surfaces a [HipsFetchHttpException]
@@ -118,7 +118,7 @@ HipsProperties fixtureProperties() =>
 class FixtureTileFetcher extends HipsTileFetcher {
   /// Tile ids whose fetch should be delayed until [releaseDelayed] is called,
   /// so a test can hold a generation's fetches in flight to exercise cancel /
-  /// supersede / never-blank-while-streaming behaviour deterministically.
+  /// supersede / never-blank-while-streaming behavior deterministically.
   final Set<HipsTileId> _heldTiles = <HipsTileId>{};
   final List<Completer<void>> _heldGates = <Completer<void>>[];
 
@@ -152,8 +152,8 @@ class FixtureTileFetcher extends HipsTileFetcher {
     String baseUrl, {
     HipsFetchToken? token,
   }) async {
-    if (token != null && token.isCancelled) {
-      throw HipsFetchCancelledException('$baseUrl/properties');
+    if (token != null && token.isCanceled) {
+      throw HipsFetchCanceledException('$baseUrl/properties');
     }
     propertiesFetchCount++;
     return fixtureProperties();
@@ -167,8 +167,8 @@ class FixtureTileFetcher extends HipsTileFetcher {
     HipsFetchToken? token,
   }) async {
     final url = HipsTileId.allskyUrl(baseUrl, order, format);
-    if (token != null && token.isCancelled) {
-      throw HipsFetchCancelledException(url);
+    if (token != null && token.isCanceled) {
+      throw HipsFetchCanceledException(url);
     }
     allskyFetchCounts[order] = (allskyFetchCounts[order] ?? 0) + 1;
     // The committed Allsky is at the survey min order; other orders 404.
@@ -190,8 +190,8 @@ class FixtureTileFetcher extends HipsTileFetcher {
     HipsFetchToken? token,
   }) async {
     final url = id.tileUrl(baseUrl, format);
-    if (token != null && token.isCancelled) {
-      throw HipsFetchCancelledException(url);
+    if (token != null && token.isCanceled) {
+      throw HipsFetchCanceledException(url);
     }
     tileFetchCounts[id] = (tileFetchCounts[id] ?? 0) + 1;
 
@@ -201,8 +201,8 @@ class FixtureTileFetcher extends HipsTileFetcher {
       await gate.future;
       // Re-check cancellation after the hold: a superseded generation cancels
       // the token while we waited, and must surface as a cancellation.
-      if (token != null && token.isCancelled) {
-        throw HipsFetchCancelledException(url);
+      if (token != null && token.isCanceled) {
+        throw HipsFetchCanceledException(url);
       }
     }
 
@@ -226,7 +226,7 @@ class FixtureTileFetcher extends HipsTileFetcher {
 class ManualLoaderClock implements HipsLoaderClock {
   final List<_ManualTimer> _pending = <_ManualTimer>[];
 
-  /// Number of currently-pending (scheduled, not yet fired/cancelled) timers.
+  /// Number of currently-pending (scheduled, not yet fired/canceled) timers.
   int get pendingCount => _pending.where((t) => t.isActive).length;
 
   @override

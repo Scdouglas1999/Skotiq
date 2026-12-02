@@ -392,10 +392,10 @@ class HealpixNested {
   List<Vector3> boundaryVectors(int ipix) =>
       boundaries(ipix).map(angToVec).toList(growable: false);
 
-  /// Compass directions of the eight [neighboursNest] slots, in result
+  /// Compass directions of the eight [neighborsNest] slots, in result
   /// order. Index 0 = West, then NW, N, NE, E, SE, S, SW (counter-clockwise
   /// from West). This is the canonical HEALPix `neighbors` ordering.
-  static const List<String> neighbourDirections = [
+  static const List<String> neighborDirections = [
     'W',
     'NW',
     'N',
@@ -407,11 +407,11 @@ class HealpixNested {
   ];
 
   /// In-face step in x for each of the eight directions, matching
-  /// [neighbourDirections].
+  /// [neighborDirections].
   static const List<int> _xOffset = [-1, -1, 0, 1, 1, 1, 0, -1];
 
   /// In-face step in y for each of the eight directions, matching
-  /// [neighbourDirections].
+  /// [neighborDirections].
   static const List<int> _yOffset = [0, 1, 1, 1, 0, -1, -1, -1];
 
   /// Face-transition table from the HEALPix C++ `Healpix_Base::neighbors`.
@@ -449,7 +449,7 @@ class HealpixNested {
   ];
 
   /// Returns the (up to 8) NESTED indices of the pixels adjacent to [ipix],
-  /// ordered by [neighbourDirections] (`[W, NW, N, NE, E, SE, S, SW]`).
+  /// ordered by [neighborDirections] (`[W, NW, N, NE, E, SE, S, SW]`).
   ///
   /// At the eight base-face "diagonal" corners a pixel has only seven
   /// neighbors; the missing slot is reported as `-1`. Callers enumerating
@@ -457,7 +457,7 @@ class HealpixNested {
   /// HEALPix C++ `Healpix_Base::neighbors` NESTED algorithm, including the
   /// face-transition `_faceArray`/`_swapArray` tables, so it is exact across
   /// every face seam and pole.
-  List<int> neighboursNest(int ipix) {
+  List<int> neighborsNest(int ipix) {
     _checkPix(ipix);
     final xyf = nestToXyf(ipix);
     final ix = xyf.x.toInt();
@@ -525,7 +525,7 @@ class HealpixNested {
   /// (plus a small margin) to get the candidate tile set at this order.
   ///
   /// Implementation strategy: a robust flood fill from the center pixel over
-  /// the [neighboursNest] graph. A pixel is kept when, in inclusive mode,
+  /// the [neighborsNest] graph. A pixel is kept when, in inclusive mode,
   /// any of its four corners *or* its center falls within the cap, or the
   /// cap center falls within the pixel — and pruned otherwise. This is exact
   /// for the visible-set use (no false negatives that would drop a visible
@@ -580,7 +580,7 @@ class HealpixNested {
         accepted.add(pix);
       }
 
-      for (final nb in neighboursNest(pix)) {
+      for (final nb in neighborsNest(pix)) {
         if (nb >= 0 && visited.add(nb)) {
           queue.add(nb);
         }

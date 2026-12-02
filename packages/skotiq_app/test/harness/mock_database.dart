@@ -4,7 +4,7 @@
 // existing helper at packages/skotiq_core/test/mocks/mock_database.dart:
 // files under `test/` are not exportable across packages (Dart's test-layout
 // convention). The package boundary forces this duplication — keep both
-// helpers thin and behaviourally identical so tests work the same on either
+// helpers thin and behaviorally identical so tests work the same on either
 // side of the boundary.
 
 import 'package:drift/native.dart';

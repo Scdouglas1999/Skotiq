@@ -22,14 +22,14 @@ void main() {
   });
 
   group('formatPanelProgress', () {
-    test('pluralises the unit', () {
+    test('pluralizes the unit', () {
       expect(formatPanelProgress(uploaded: 7, total: 12), '7 of 12 panels');
       expect(formatPanelProgress(uploaded: 0, total: 1), '0 of 1 panel');
     });
   });
 
   group('formatRigCount', () {
-    test('pluralises rigs', () {
+    test('pluralizes rigs', () {
       expect(formatRigCount(1), '1 rig');
       expect(formatRigCount(4), '4 rigs');
     });

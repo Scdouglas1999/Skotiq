@@ -40,12 +40,12 @@ void main() {
   test('a solver version reads back what the host wrote', () {
     final json = const PlateSolverVersion(
       path: '/opt/astap/astap',
-      flavour: 'ASTAP',
+      flavor: 'ASTAP',
       versionLine: 'ASTAP 2024.05',
     ).toJson();
     expect(json, {
       'path': '/opt/astap/astap',
-      'flavour': 'ASTAP',
+      'flavor': 'ASTAP',
       'versionLine': 'ASTAP 2024.05',
     });
     expect(PlateSolverVersion.fromJson(json).versionLine, 'ASTAP 2024.05');

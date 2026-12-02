@@ -16,7 +16,7 @@ const Set<String> _kNoRunInFlightStates = {
   'idle',
   'completed',
   'failed',
-  'cancelled',
+  'canceled',
   'stopped',
   'error',
 };
@@ -390,7 +390,7 @@ extension _SequencerLifecycle on SequencerHandlers {
   /// changes nothing, so stop answers 200 with `wasRunning: false`. Pause and
   /// resume DO change something. Posted at a canceled run, the pause reached
   /// the executor and its `paused` landed in the host's `SequenceProgress`,
-  /// so `/api/sequencer/status` went on reporting `cancelled` while
+  /// so `/api/sequencer/status` went on reporting `canceled` while
   /// `/api/run-watch/snapshot` reported `progress.state: paused` — and the
   /// phone rendered a paused night that survived every reload (measured: a
   /// resume posted the same way repainted the badge a green `running` over a

@@ -284,12 +284,12 @@ class HostSessionLog {
     final previousOnError = FlutterError.onError;
     FlutterError.onError = (FlutterErrorDetails details) {
       previousOnError?.call(details);
-      noteError(summariseError(details.exception, details.stack));
+      noteError(summarizeError(details.exception, details.stack));
     };
 
     final previousPlatformOnError = PlatformDispatcher.instance.onError;
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-      noteError(summariseError(error, stack));
+      noteError(summarizeError(error, stack));
       // Unhandled unless an earlier handler says it handled it.
       return previousPlatformOnError != null &&
           previousPlatformOnError(error, stack);
@@ -324,7 +324,7 @@ class HostSessionLog {
 }
 
 /// The first line of [error] and the first frame of [stack].
-String summariseError(Object error, StackTrace? stack) {
+String summarizeError(Object error, StackTrace? stack) {
   final text = error.toString().split('\n').first.trim();
   if (stack == null) return text;
   final frame = stack

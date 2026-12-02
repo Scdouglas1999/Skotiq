@@ -57,7 +57,7 @@ class DarkroomPassBanner extends StatelessWidget {
       case DarkroomJobState.failed:
         lead = 'The Darkroom pass for this night failed.';
         tone = BannerTone.error;
-      case DarkroomJobState.cancelled:
+      case DarkroomJobState.canceled:
         lead = 'The Darkroom pass for this night was stopped.';
         tone = BannerTone.warning;
       case DarkroomJobState.queued:

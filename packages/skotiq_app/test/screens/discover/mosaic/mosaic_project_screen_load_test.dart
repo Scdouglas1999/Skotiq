@@ -26,7 +26,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// Counts how many distinct `mosaicProjectControllerProvider` family instances
-/// the container ever initialised. One screen visit must produce exactly one.
+/// the container ever initialized. One screen visit must produce exactly one.
 class _ControllerCountingObserver extends ProviderObserver {
   final List<Object?> arguments = [];
 

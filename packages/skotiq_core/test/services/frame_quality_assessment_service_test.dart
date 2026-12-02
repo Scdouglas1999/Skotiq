@@ -470,7 +470,7 @@ void main() {
 
   group('Backward compatibility', () {
     test('default constructor still works without arguments', () {
-      // The renamed field is the only behaviour change exposed in the
+      // The renamed field is the only behavior change exposed in the
       // public API. `const FrameQualityAssessmentService()` is widely
       // used in call sites (analytics thumbnail strip) — make sure it
       // still resolves to the advisory default.

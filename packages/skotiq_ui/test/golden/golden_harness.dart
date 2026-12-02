@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// These tests are NOT `matchesGoldenFile` pixel-diff guards — they are a
 /// review harness. They render a real design-system surface under a real
 /// Skotiq theme (with the actual bundled fonts loaded so text is legible,
-/// not Ahem boxes) and write the rasterised frame as a PNG into
+/// not Ahem boxes) and write the rasterized frame as a PNG into
 /// `docs/design/goldens/` so the lead engineer can eyeball the rendered design
 /// language. The absolute output path is printed for each capture.
 ///
@@ -131,7 +131,7 @@ abstract final class GoldenHarness {
   ///
   /// Under [capturesToRepo] this is the committed `docs/design/goldens/`;
   /// otherwise it is a throwaway temp directory. The capture pipeline — render,
-  /// rasterise, PNG-encode, write, assert — runs identically either way, so the
+  /// rasterize, PNG-encode, write, assert — runs identically either way, so the
   /// tests keep proving a real non-empty image was produced without dirtying
   /// tracked files.
   static Directory goldensDir() {

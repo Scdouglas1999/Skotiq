@@ -46,7 +46,7 @@ impl ChildBoundaries for NoBoundaries {}
 
 /// Execute the children of `node` sequentially.
 ///
-/// Returns Cancelled / Skipped / Failure on the first child that produces
+/// Returns Canceled / Skipped / Failure on the first child that produces
 /// one (short-circuiting); returns Success only when every child finished
 /// Success or Skipped. When a SkipToNode request is active, children whose
 /// subtree does not contain the target are marked Skipped.
@@ -73,9 +73,9 @@ pub(crate) async fn walk_children(
     let node_id = node.id().clone();
 
     for i in 0..total {
-        if context.is_cancelled().await {
+        if context.is_canceled().await {
             tracing::debug!("Execution canceled before child {}", i);
-            return NodeStatus::Cancelled;
+            return NodeStatus::Canceled;
         }
         // Honor an operator Pause / recovery freeze at the instruction
         // boundary: block here until resumed, and unwind if the sequence is
@@ -83,7 +83,7 @@ pub(crate) async fn walk_children(
         // rig keeps slewing and exposing.
         if !context.wait_while_paused().await {
             tracing::debug!("Execution canceled while paused before child {}", i);
-            return NodeStatus::Cancelled;
+            return NodeStatus::Canceled;
         }
         if context.is_skip_to_next_target_requested() {
             tracing::info!(
@@ -158,7 +158,7 @@ pub(crate) async fn walk_children(
         if result == NodeStatus::Skipped && context.is_skip_to_next_target_requested() {
             return NodeStatus::Skipped;
         }
-        if result == NodeStatus::Failure || result == NodeStatus::Cancelled {
+        if result == NodeStatus::Failure || result == NodeStatus::Canceled {
             return result;
         }
         if let Some(status) = boundaries.after_child(node, context, i, total).await {

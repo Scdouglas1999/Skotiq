@@ -2,7 +2,7 @@
 //!
 //! A run that dies does not report one problem, it reports a cascade. The
 //! executor cancels the node tree, every device operation still in flight
-//! returns "cancelled", and each of those cancellations arrives as a failure
+//! returns "canceled", and each of those cancellations arrives as a failure
 //! of its own — after the fault that started it. Picking the most recent one
 //! therefore picks the cleanup, never the cause.
 //!
@@ -20,7 +20,7 @@ use tokio::sync::broadcast;
 enum Authority {
     /// The run was already ending and this operation was canceled by the
     /// teardown. Never a cause — an effect of one.
-    CancellationArtefact,
+    CancellationArtifact,
     /// A subsystem reported a real fault of its own: an instruction that failed
     /// for its own reasons, a grader that stopped the run, a flip that did not
     /// complete.
@@ -62,11 +62,11 @@ impl FailureChain {
             ExecutorEvent::InstructionFailed {
                 node_name,
                 message,
-                cancelled,
+                canceled,
             } => {
                 self.links.push(FailureLink::new(
                     format!("{}: {}", node_name, message),
-                    *cancelled,
+                    *canceled,
                 ));
             }
             ExecutorEvent::Error { message } => {
@@ -197,13 +197,13 @@ impl FailureCollector {
 impl FailureLink {
     /// A link from a complaint as the operator reads it. `stopped` is the
     /// producer's own word that its operation was stopped on request
-    /// ([`crate::instructions::Setback::Cancelled`]); an `Error` event is always
+    /// ([`crate::instructions::Setback::Canceled`]); an `Error` event is always
     /// a fault.
     fn new(message: String, stopped: bool) -> Self {
         FailureLink {
             message,
             authority: if stopped {
-                Authority::CancellationArtefact
+                Authority::CancellationArtifact
             } else {
                 Authority::Fault
             },
@@ -238,7 +238,7 @@ mod tests {
         context.run.event_tx = Some(event_tx);
         let ctx = context.to_instruction_context("filter").await;
         let stopped =
-            crate::device_ops::DeviceError::Cancelled("Abort requested during settle".to_string());
+            crate::device_ops::DeviceError::Canceled("Abort requested during settle".to_string());
         crate::instructions::InstructionResult::failure(format!("Filter change failed: {stopped}"))
             .caused_by(&stopped)
             .settle("Change Filter", &ctx)
@@ -257,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn the_cancelled_teardown_step_is_not_the_reason() {
+    fn the_canceled_teardown_step_is_not_the_reason() {
         let report = drain(
             vec![
                 ExecutorEvent::Error {
@@ -265,8 +265,8 @@ mod tests {
                 },
                 ExecutorEvent::InstructionFailed {
                     node_name: "Change Filter".to_string(),
-                    message: "Operation cancelled".to_string(),
-                    cancelled: true,
+                    message: "Operation canceled".to_string(),
+                    canceled: true,
                 },
             ],
             None,
@@ -275,13 +275,13 @@ mod tests {
         assert_eq!(
             report.cause.as_deref(),
             Some(REJECT_STORM),
-            "the reject storm is what ended the run; the filter change was cancelled BY the \
+            "the reject storm is what ended the run; the filter change was canceled BY the \
              teardown and reported one second later"
         );
         assert_eq!(
             report.cascade.len(),
             2,
-            "the cancelled step stays available underneath the cause"
+            "the canceled step stays available underneath the cause"
         );
         assert!(report.cascade[1].starts_with("Change Filter: "));
     }
@@ -304,7 +304,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Slew".to_string(),
                     message: "Slew refused: target below horizon".to_string(),
-                    cancelled: false,
+                    canceled: false,
                 },
             ],
             None,
@@ -324,12 +324,12 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Slew".to_string(),
                     message: "mount reported a limit".to_string(),
-                    cancelled: false,
+                    canceled: false,
                 },
                 ExecutorEvent::InstructionFailed {
                     node_name: "Center".to_string(),
                     message: "no solve".to_string(),
-                    cancelled: false,
+                    canceled: false,
                 },
             ],
             None,
@@ -369,16 +369,16 @@ mod tests {
     fn a_run_that_only_reported_cancellations_names_no_cause() {
         let report = drain(
             vec![
-                ExecutorEvent::Cancelled,
+                ExecutorEvent::Canceled,
                 ExecutorEvent::InstructionFailed {
                     node_name: "Autofocus".to_string(),
-                    message: "Operation cancelled".to_string(),
-                    cancelled: true,
+                    message: "Operation canceled".to_string(),
+                    canceled: true,
                 },
                 ExecutorEvent::InstructionFailed {
                     node_name: "Change Filter".to_string(),
                     message: "Abort requested during settle".to_string(),
-                    cancelled: true,
+                    canceled: true,
                 },
             ],
             None,
@@ -397,7 +397,7 @@ mod tests {
     fn a_fault_is_judged_by_its_producer_not_its_words() {
         let report = drain(
             vec![ExecutorEvent::Error {
-                message: "Saving frame 3/8 failed: Operation cancelled by the file system"
+                message: "Saving frame 3/8 failed: Operation canceled by the file system"
                     .to_string(),
             }],
             None,
@@ -428,8 +428,8 @@ mod tests {
         }
         tx.send(ExecutorEvent::InstructionFailed {
             node_name: "Change Filter".to_string(),
-            message: "Operation cancelled".to_string(),
-            cancelled: true,
+            message: "Operation canceled".to_string(),
+            canceled: true,
         })
         .expect("receiver is alive");
 
@@ -445,7 +445,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Take Exposure".to_string(),
                     message: "camera disconnected".to_string(),
-                    cancelled: false,
+                    canceled: false,
                 },
                 ExecutorEvent::NodeCompleted {
                     id: "expose".to_string(),

@@ -296,7 +296,7 @@ void main() {
       expect(outcome.subCount, 9);
     });
 
-    test('an integration cancelled while it runs ends cancelled', () async {
+    test('an integration canceled while it runs ends canceled', () async {
       final started = await _json(
         handlers.handleIntegrateProject(
           _post('/api/mosaic/projects/7/integrate', const {}),
@@ -308,7 +308,7 @@ void main() {
       workflow.integrated.complete(const []);
 
       final job = await _settled(jobs, jobId);
-      expect(job.state, JobState.cancelled);
+      expect(job.state, JobState.canceled);
       expect(job.result, isNull);
     });
 

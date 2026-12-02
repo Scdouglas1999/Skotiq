@@ -15,19 +15,19 @@ import '../../../../services/night_actions/night_action_controller.dart';
 import '../../../../services/night_session/night_session_events.dart';
 import '../../night_control_contracts.dart';
 
-enum NightAutofocusStatus { idle, running, done, failed, cancelled }
+enum NightAutofocusStatus { idle, running, done, failed, canceled }
 
 /// What the Focus tab calls a run.
 NightAutofocusStatus nightAutofocusStatus({
   required bool isRunning,
   required bool hasError,
   required bool hasResult,
-  required bool cancelled,
+  required bool canceled,
 }) {
   if (isRunning) return NightAutofocusStatus.running;
   if (hasError) return NightAutofocusStatus.failed;
   if (hasResult) return NightAutofocusStatus.done;
-  if (cancelled) return NightAutofocusStatus.cancelled;
+  if (canceled) return NightAutofocusStatus.canceled;
   return NightAutofocusStatus.idle;
 }
 
@@ -148,7 +148,7 @@ final nightFocusPanelProvider = Provider<NightFocusPanelVm>((ref) {
     isRunning: overlay.isRunning,
     hasError: overlay.hasError,
     hasResult: result != null,
-    cancelled: overlay.cancelled,
+    canceled: overlay.canceled,
   );
 
   final position = connected ? focuser.position : null;

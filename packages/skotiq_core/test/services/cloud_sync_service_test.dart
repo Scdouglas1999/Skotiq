@@ -22,7 +22,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
 
 /// In-memory [SyncTarget]: a flat map of path -> bytes plus a directory
-/// set. Records uploads so prune behaviour can be asserted.
+/// set. Records uploads so prune behavior can be asserted.
 class InMemorySyncTarget implements SyncTarget {
   final Map<String, List<int>> files = {};
   final Set<String> dirs = {};

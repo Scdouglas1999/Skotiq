@@ -1,6 +1,6 @@
 // "Already in this list" is an outcome, not an error.
 //
-// `ObservingListNotifier.addItem` funnelled every exception into
+// `ObservingListNotifier.addItem` funneled every exception into
 // `errorMessage: 'Failed to add item: $e'`, so the planner dialog showed the raw
 // `Bad state: …` text in red for a harmless duplicate. The notifier now reports
 // the duplicate as a neutral statusMessage with NO errorMessage, which is how

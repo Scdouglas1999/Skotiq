@@ -466,7 +466,7 @@ pub async fn api_perform_meridian_flip(
             ExecutorState::Idle
             | ExecutorState::Completed
             | ExecutorState::Failed
-            | ExecutorState::Cancelled => {}
+            | ExecutorState::Canceled => {}
             ExecutorState::Running
             | ExecutorState::Paused
             | ExecutorState::Stopping
@@ -797,7 +797,7 @@ mod run_lifecycle_tests {
         assert_eq!(started, vec![("M 31 mosaic".to_string(), false)]);
     }
 
-    /// A run that is stopped turns Cancelled and the event bridge announces
+    /// A run that is stopped turns Canceled and the event bridge announces
     /// that as Stopped. The Stop command announced a second Stopped of its
     /// own, which every client on the wire received.
     #[tokio::test]

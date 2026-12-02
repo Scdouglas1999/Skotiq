@@ -6,7 +6,7 @@
 // the real site once one is configured — its two paths also disagree about the
 // documented 0/0 "not set" sentinel, so an unconfigured rig yields either LA's or
 // Greenwich's sidereal time. The chip renders that as a crisp "LST 21:14" in the
-// accent colour, indistinguishable from a real reading, and LST is precisely what
+// accent color, indistinguishable from a real reading, and LST is precisely what
 // an imager reads to decide what is transiting.
 //
 // The pill renders the LABEL and the VALUE separately now (muted "LST", mono
@@ -72,7 +72,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
 
-    // The readout is still LABELLED — an unlabelled em dash beside the clock
+    // The readout is still LABELED — an unlabeled em dash beside the clock
     // would be an unknown with nothing saying what is unknown.
     expect(
       find.descendant(of: find.byType(ShellClock), matching: find.text('LST')),
@@ -99,7 +99,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    // Dispose so the clock timer is cancelled before the binding's timer check.
+    // Dispose so the clock timer is canceled before the binding's timer check.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });

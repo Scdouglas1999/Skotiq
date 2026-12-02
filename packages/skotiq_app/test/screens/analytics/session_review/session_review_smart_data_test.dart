@@ -454,7 +454,7 @@ void main() {
   group('reviewedMaster is scoped to the session under review', () {
     /// Insert a finalized master that folded [imageIds] (empty = another
     /// session's subs), with a null target_id like the real pipeline writes for
-    /// an un-catalogued session.
+    /// an un-cataloged session.
     Future<int> insertMasterFolding(
       String name,
       List<int> imageIds,

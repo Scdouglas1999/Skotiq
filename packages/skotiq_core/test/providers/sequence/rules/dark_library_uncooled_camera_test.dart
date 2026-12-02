@@ -3,7 +3,7 @@
 ///
 /// The simulated (and any uncooled) camera sits at ambient and reports it
 /// everywhere in the app; the profile's -10 C setpoint is a number nothing will
-/// ever honour. Darks captured to satisfy that requirement could never match a
+/// ever honor. Darks captured to satisfy that requirement could never match a
 /// light frame, so the warning sent the operator off to spend an hour producing
 /// calibration data that was useless by construction.
 library;

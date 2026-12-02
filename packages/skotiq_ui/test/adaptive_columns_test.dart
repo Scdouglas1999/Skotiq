@@ -1,7 +1,7 @@
 // AdaptiveColumns is the layout that answers "do these actually fit?" with a
 // measurement instead of a breakpoint. The Imaging side panel proved why: a
 // fixed two-column Row is a perfectly valid layout whose children quietly
-// ellipsise, so "Unpark" and "Start tracking" shipped as "U…" and "St…" with
+// ellipsize, so "Unpark" and "Start tracking" shipped as "U…" and "St…" with
 // nothing in the app reporting a problem.
 
 import 'package:flutter/material.dart';

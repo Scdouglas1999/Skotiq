@@ -347,7 +347,7 @@ class _NameRegionSheetState extends ConsumerState<NameRegionSheet> {
   /// [CoordinateParser] is the app's one RA/Dec reader — the same one Framing
   /// and the mount's slew box use — so `05h 35m 16s`, `5.588`, `83.82` and
   /// `83.82°` all mean the same place here that they mean everywhere else.
-  ({double raDeg, double decDeg})? _parsedCentre() {
+  ({double raDeg, double decDeg})? _parsedCenter() {
     final raHours = CoordinateParser.parseRa(_raController.text);
     final decDeg = CoordinateParser.parseDec(_decController.text);
     if (raHours == null || decDeg == null) return null;
@@ -360,13 +360,13 @@ class _NameRegionSheetState extends ConsumerState<NameRegionSheet> {
     return ListenableBuilder(
       listenable: Listenable.merge([_raController, _decController]),
       builder: (context, _) {
-        final centre = _parsedCentre();
-        final text = centre == null
+        final center = _parsedCenter();
+        final text = center == null
             ? 'Enter a position in either convention. Sexagesimal or decimal.'
-            : 'Reads as ${CoordinateFormat.raReadout(centre.raDeg / 15.0)} '
-                '${CoordinateFormat.decReadout(centre.decDeg)} '
-                '(${centre.raDeg.toStringAsFixed(3)}°, '
-                '${centre.decDeg.toStringAsFixed(3)}°)';
+            : 'Reads as ${CoordinateFormat.raReadout(center.raDeg / 15.0)} '
+                '${CoordinateFormat.decReadout(center.decDeg)} '
+                '(${center.raDeg.toStringAsFixed(3)}°, '
+                '${center.decDeg.toStringAsFixed(3)}°)';
         return Padding(
           padding: const EdgeInsets.only(top: SkotiqTokens.spaceXs),
           child: Align(
@@ -374,7 +374,7 @@ class _NameRegionSheetState extends ConsumerState<NameRegionSheet> {
             child: Text(
               text,
               style: SkotiqTypography.captionSm.copyWith(
-                color: centre == null ? colors.textMuted : colors.textSecondary,
+                color: center == null ? colors.textMuted : colors.textSecondary,
               ),
             ),
           ),
@@ -409,9 +409,9 @@ class _NameRegionSheetState extends ConsumerState<NameRegionSheet> {
       radiusDeg = 0.5;
       kind = 'target';
     } else {
-      final centre = _parsedCentre();
+      final center = _parsedCenter();
       final radius = double.tryParse(_radiusController.text.trim());
-      if (centre == null ||
+      if (center == null ||
           radius == null ||
           !radius.isFinite ||
           radius <= 0 ||
@@ -423,8 +423,8 @@ class _NameRegionSheetState extends ConsumerState<NameRegionSheet> {
         });
         return;
       }
-      raDeg = centre.raDeg;
-      decDeg = centre.decDeg;
+      raDeg = center.raDeg;
+      decDeg = center.decDeg;
       radiusDeg = radius;
       kind = 'custom';
     }

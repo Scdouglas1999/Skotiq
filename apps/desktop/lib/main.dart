@@ -388,7 +388,7 @@ void main(List<String> args) async {
   }
   final (shouldMinimize, _) = await (
     shouldStartMinimized(container),
-    host == null ? initialiseCatalogManager(logger) : Future<void>.value(),
+    host == null ? initializeCatalogManager(logger) : Future<void>.value(),
   ).wait;
   startupTimeline.mark('host core steps');
 

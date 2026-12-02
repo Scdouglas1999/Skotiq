@@ -338,7 +338,7 @@ fn date_obs_accepts_fractional_and_whole_seconds() {
 }
 
 #[test]
-fn light_settings_reads_the_acquisition_and_refuses_processed_or_colour_frames() {
+fn light_settings_reads_the_acquisition_and_refuses_processed_or_color_frames() {
     let settings = light_settings(&light_header()).unwrap();
     assert_eq!(
         settings,
@@ -358,9 +358,9 @@ fn light_settings_reads_the_acquisition_and_refuses_processed_or_colour_frames()
     let mut calibrated = light_header();
     calibrated.set_string("CALSTAT", "calibrated by Skotiq");
     assert!(light_settings(&calibrated).is_err());
-    let mut colour = light_header();
-    colour.set_string("BAYERPAT", "RGGB");
-    assert!(light_settings(&colour).is_err());
+    let mut color = light_header();
+    color.set_string("BAYERPAT", "RGGB");
+    assert!(light_settings(&color).is_err());
     let mut dark = light_header();
     dark.set_string("IMAGETYP", "Dark");
     assert!(light_settings(&dark).is_err());

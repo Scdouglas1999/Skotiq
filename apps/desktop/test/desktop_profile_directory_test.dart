@@ -7,7 +7,7 @@
 // scratch or harness run mutates the operator's own settings.
 //
 // These tests pin the resolver against the same override every other store
-// honours, and against the default that existing installs depend on.
+// honors, and against the default that existing installs depend on.
 
 import 'dart:io';
 

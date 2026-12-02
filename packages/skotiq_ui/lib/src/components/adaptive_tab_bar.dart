@@ -212,9 +212,9 @@ class _AdaptiveTabBarState extends State<AdaptiveTabBar> {
   }
 
   /// Whether the three widest tabs, with their labels, fit in [width].
-  bool _threeLabelledTabsFit(BuildContext context, double width) {
+  bool _threeLabeledTabsFit(BuildContext context, double width) {
     final widths = <double>[
-      for (final tab in widget.tabs) _labelledTabWidth(context, tab),
+      for (final tab in widget.tabs) _labeledTabWidth(context, tab),
     ]..sort((a, b) => b.compareTo(a));
     final shown = widths.take(3).toList();
     final needed =
@@ -224,7 +224,7 @@ class _AdaptiveTabBarState extends State<AdaptiveTabBar> {
     return needed <= width;
   }
 
-  double _labelledTabWidth(BuildContext context, AdaptiveTab tab) {
+  double _labeledTabWidth(BuildContext context, AdaptiveTab tab) {
     final label = measureTextWidth(
       context,
       text: tab.label,
@@ -264,7 +264,7 @@ class _AdaptiveTabBarState extends State<AdaptiveTabBar> {
             : MediaQuery.sizeOf(context).width;
         final collapseLabels =
             widget.collapseLabelsWhenTight &&
-            !_threeLabelledTabsFit(context, availableWidth);
+            !_threeLabeledTabsFit(context, availableWidth);
 
         // Recheck after layout so the affordance is right on the very first
         // frame (the controller has no clients until then).

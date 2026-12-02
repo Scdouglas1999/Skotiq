@@ -164,7 +164,7 @@ void main() {
       await tester.pump();
       expect(taps, 0, reason: 'a disabled control must not fire');
 
-      // The disabled control carries the reason, not just a grey label.
+      // The disabled control carries the reason, not just a gray label.
       final tooltip = tester.widget<Tooltip>(
         find.descendant(of: button, matching: find.byType(Tooltip)).first,
       );

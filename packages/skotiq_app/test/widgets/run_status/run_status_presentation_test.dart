@@ -60,21 +60,21 @@ void main() {
     );
   });
 
-  // A substring test on "cancelled" inside `isStoredRunStopNotice` drops a
+  // A substring test on "canceled" inside `isStoredRunStopNotice` drops a
   // REAL fault whose text contains that word when Stop is pressed, leaving the
   // Session Report with no Errors section at all. These four inputs are each
   // shaped like a message the stack really emits.
   group('a stop drops the notice and NOTHING else', () {
     const realFaults = <String>[
-      'Temperature compensation cancelled',
-      'Cancelled: Target',
+      'Temperature compensation canceled',
+      'Canceled: Target',
       'focuser move was canceled by the driver',
       'slew canceled by the mount (limit switch)',
     ];
 
     test('real faults survive an operator stop', () {
       final kept = runErrorMessagesFor(SequenceRunStatus.stoppedResumable, [
-        'Sequence cancelled',
+        'Sequence canceled',
         ...realFaults,
       ]);
       expect(kept, realFaults);
@@ -83,7 +83,7 @@ void main() {
     test('the notice itself is dropped, in either spelling', () {
       expect(
         runErrorMessagesFor(SequenceRunStatus.stoppedResumable, const [
-          'Sequence cancelled',
+          'Sequence canceled',
           'Sequence canceled',
           'Stopped by request',
         ]),
@@ -92,7 +92,7 @@ void main() {
     });
 
     test('a run that failed on its own keeps every message', () {
-      const messages = ['Sequence cancelled', 'Camera disconnected'];
+      const messages = ['Sequence canceled', 'Camera disconnected'];
       expect(runErrorMessagesFor(SequenceRunStatus.failed, messages), messages);
     });
   });

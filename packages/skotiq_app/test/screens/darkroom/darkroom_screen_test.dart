@@ -935,7 +935,7 @@ void main() {
     await drain(tester);
   });
 
-  testWidgets('a phone reflows into segments instead of miniaturising', (
+  testWidgets('a phone reflows into segments instead of miniaturizing', (
     tester,
   ) async {
     final id = await seedRecipe([_step('background_extract')]);
@@ -1092,7 +1092,7 @@ void main() {
 
   testWidgets('the catalog note is absent from a stack with no color step',
       (tester) async {
-    // The resolver is bound to an empty catalogue, so the photometry note is
+    // The resolver is bound to an empty catalog, so the photometry note is
     // set on every recipe. It is about `color_calibrate` and nothing else.
     final id = await seedRecipe([_step('background_extract')]);
     await pump(tester, DarkroomScope.recipe(id));

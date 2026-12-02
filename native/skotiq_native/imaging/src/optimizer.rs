@@ -858,7 +858,7 @@ mod tests {
             // The reason must never libel equal-weight subs as "low-weight".
             assert!(
                 !rec.reason.contains("low-weight"),
-                "equal-weight subs must not be labelled low-weight: {}",
+                "equal-weight subs must not be labeled low-weight: {}",
                 rec.reason
             );
         }

@@ -1,0 +1,65 @@
+# British spellings tools/production/american_spelling_audit.dart keeps.
+# <path glob> | <word, lowercase, or *> | <reason>
+# An entry that keeps nothing fails the audit: remove it.
+
+# The audit's own word list and self-test.
+tools/production/american_spelling_audit.dart | * | the British words it looks for
+
+# Names Skotiq does not own.
+native/skotiq_native/native/src/vendor/atik/** | colour | Atik SDK symbols: ARTEMIS_COLOUR_*, ARTEMISCOLOURTYPE, ArtemisColourProperties
+native/skotiq_native/native/tests/fake_sdk/atik.rs | colour | the Atik SDK symbols the fake SDK exports
+native/skotiq_native/frame_codec/vendor/** | * | LibRaw source
+native/skotiq_native/indi/src/camera_driver.rs | colour | a word INDI camera driver names carry
+native/skotiq_native/bridge/src/error.rs | cancelled | tokio JoinError::is_cancelled
+native/skotiq_native/bridge/src/solver/ladder.rs | cancelled | tokio JoinError::is_cancelled
+packages/skotiq_app/lib/screens/planetarium/finder_chart_service.dart | grey | PdfColors names from the pdf package
+packages/skotiq_app/lib/services/observation_report_service.dart | grey | PdfColors names from the pdf package
+packages/skotiq_app/test/screens/sequencer/widgets/sequence_tree_queue_drop_test.dart | grey | Flutter Colors.grey
+tools/production/ui_consistency_audit.dart | grey | matches the Flutter Colors.grey name
+tools/production/narrative_comment_audit.dart | colour | sample comment the audit tests itself against
+packages/skotiq_core/test/services/hips/healpix_reference.json | neighbours | astropy_healpix reference output
+packages/skotiq_core/test/services/hips/healpix_reference_test.dart | neighbours | reads the astropy_healpix field
+tools/catalog_prep/nebula_light/sources/provenance.json | * | external catalog citations and license text
+native/skotiq_native/alpaca/tests/omnisim_observatory.rs | cancelled | the ASCOM OmniSim error text
+packages/skotiq_core/test/providers/sequence/sequence_executor_meridian_flip_outcome_test.dart | recentre | asserts the warning never uses the British spelling
+
+# Filter names people type.
+native/skotiq_native/frame/src/filter_name.rs | sulphur | a filter name users type
+packages/skotiq_astro/lib/src/filters/filter_names.dart | sulphur | a filter name users type
+test_fixtures/filter_matching_cases.json | sulphur | a filter name users type
+
+# Saved data from 9.6 and older, read and carried forward.
+native/skotiq_native/sequencer/src/lib.rs | cancelled | serde alias: run checkpoints from 9.6 and older
+native/skotiq_native/sequencer/src/executor/types.rs | cancelled | serde alias and its test: run checkpoints from 9.6 and older
+native/skotiq_native/sequencer/src/checkpoint.rs | cancelled | asserts a re-saved 9.6 checkpoint drops the old spelling
+test_fixtures/checkpoint/v9_6_0_canceled_run.json | cancelled | a run checkpoint as 9.6.0 wrote it
+packages/skotiq_core/drift_schemas/drift_schema_v7*.json | cancelled | schema dumps of shipped databases
+packages/skotiq_core/test/database/generated_schemas/schema_v7*.dart | cancelled | schemas of shipped databases
+packages/skotiq_core/test/database/schema/fixtures/base_*.json | cancelled | schema of a shipped database
+packages/skotiq_core/lib/src/database/stored_spelling_v80.dart | * | the stored spellings schema 80 renames
+packages/skotiq_core/test/database/migration_v79_to_v80_test.dart | * | rows as 9.6.0 stored them
+packages/skotiq_core/test/services/backup_darkroom_jobs_test.dart | * | a backup as 9.6.0 wrote it
+packages/skotiq_core/lib/src/models/sequence/run_stop_classification.dart | cancelled | stop notices stored by 9.6 and older
+packages/skotiq_core/lib/src/errors/skotiq_error.dart | cancelled | cancel messages in either spelling
+
+# Job wire values a host or phone on 9.6 or older reads (the update routes run as jobs).
+packages/skotiq_remote_protocol/lib/src/wire/models/jobs.dart | cancelled | job state on the wire
+apps/desktop/lib/headless_api/job_manager.dart | cancelled | job error codes and the JobCancelled event
+apps/desktop/lib/headless_api/handlers/update_handlers.dart | cancelled | update job error codes and cancelledJobs
+apps/desktop/web_dashboard/js/api.js | cancelled | job state and error code on the wire
+apps/desktop/web_dashboard/js/app.js | cancelled | job error code on the wire
+packages/skotiq_core/lib/src/backend/network_backend/host_updates.dart | cancelled | cancelledJobs on the wire
+packages/skotiq_core/lib/src/backend/network_backend/remote_operations.dart | cancelled | job state on the wire
+packages/skotiq_core/lib/src/services/stack_and_share_runner.dart | cancelled | job error code on the wire
+tools/ota_rehearsal/rehearse_linux.py | cancelled | update job state on the wire
+apps/desktop/test/headless_api/** | cancelled | job states, codes and events on the wire
+apps/desktop/web_dashboard/test/api_contract_test.js | cancelled | job state and error code on the wire
+apps/mobile/test/services/mobile_event_notifier_test.dart | cancelled | the JobCancelled event and job state
+packages/skotiq_app/test/screens/settings/host_catalogs_section_actions_test.dart | cancelled | job state on the wire
+packages/skotiq_core/test/services/host_centering_runner_test.dart | cancelled | job state on the wire
+packages/skotiq_updater/lib/src/services/update_controller.dart | cancelling | update state on the wire
+packages/skotiq_app/lib/screens/settings/widgets/update_settings.dart | cancelling | update state on the wire
+
+# Shipped release notes.
+docs/CHANGELOG.md | * | entries of shipped releases
+docs/release/v*.md | * | notes of shipped releases

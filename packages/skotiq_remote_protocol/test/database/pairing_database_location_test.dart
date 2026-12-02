@@ -1,11 +1,11 @@
 // Paired devices are long-lived remote credentials, so the pairing store must
-// honour SKOTIQ_DATABASE_DIR like every other store: resolving straight to
+// honor SKOTIQ_DATABASE_DIR like every other store: resolving straight to
 // getApplicationDocumentsDirectory()/Skotiq/pairing.db means a scratch
 // profile with its own empty database still trusts every device the real
 // install ever paired, and moving the data directory leaves the credentials
 // behind.
 //
-// These tests pin the resolver against the same override skotiq.db honours,
+// These tests pin the resolver against the same override skotiq.db honors,
 // and the one-time carry-forward that keeps an existing headless daemon's
 // pairings.
 

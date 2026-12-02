@@ -106,7 +106,7 @@ class UnixSecsDateTimeConverter implements JsonConverter<DateTime, int> {
 /// Wire format: integer seconds, or `null`. Mirrors
 /// `AdaptiveSwapRuntimeState.lastSwapAt` semantics — when null, the JSON
 /// field is present with value `null` (not omitted). Phase 1's
-/// `null_last_swap_serialises_as_null_field` contract test pins this.
+/// `null_last_swap_serializes_as_null_field` contract test pins this.
 class NullableUnixSecsDateTimeConverter
     implements JsonConverter<DateTime?, int?> {
   const NullableUnixSecsDateTimeConverter();

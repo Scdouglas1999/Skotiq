@@ -31,7 +31,7 @@ PsfFieldTileRow _tile(int index) => PsfFieldTileRow(
   capturedImageId: 1,
   sessionId: _sessionId,
   // Tile position is carried by the row/col grid indices; the row has no
-  // pixel-space centre.
+  // pixel-space center.
   tileRow: index ~/ 3,
   tileCol: index % 3,
   starCount: 25,

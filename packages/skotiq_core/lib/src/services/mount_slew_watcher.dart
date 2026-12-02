@@ -84,7 +84,7 @@ class MountSlewWatcher {
     required this.readStatus,
     required this.targetRa,
     required this.targetDec,
-    this.isCancelled,
+    this.isCanceled,
     this.onProgress,
     this.startGrace = defaultStartGrace,
     this.motionStartWindow = defaultMotionStartWindow,
@@ -137,7 +137,7 @@ class MountSlewWatcher {
   /// untracked mount drifts with the sky by about 0.002 degrees per read.
   static const double stillThresholdDegrees = 0.01;
 
-  static const String cancelledMessage =
+  static const String canceledMessage =
       'The slew was stopped before the mount reached the target.';
   static const String didNotMoveMessage =
       "The mount's driver accepted the slew but the mount didn't move.";
@@ -149,7 +149,7 @@ class MountSlewWatcher {
   final double targetDec;
 
   /// Returns true once the slew should no longer be watched (Abort slew).
-  final bool Function()? isCancelled;
+  final bool Function()? isCanceled;
 
   final void Function(MountSlewProgress progress)? onProgress;
 
@@ -192,7 +192,7 @@ class MountSlewWatcher {
     double? initial;
     double? previous;
     while (true) {
-      _throwIfCancelled();
+      _throwIfCanceled();
       final MountStatus status;
       try {
         status = await readStatus();
@@ -208,7 +208,7 @@ class MountSlewWatcher {
         await _delay(pollInterval);
         continue;
       }
-      _throwIfCancelled();
+      _throwIfCanceled();
 
       final remaining = remainingDegrees(status);
       final start = initial ??= remaining;
@@ -270,10 +270,10 @@ class MountSlewWatcher {
     }
   }
 
-  void _throwIfCancelled() {
-    final cancelled = isCancelled;
-    if (cancelled != null && cancelled()) {
-      throw const MountSlewException(cancelledMessage);
+  void _throwIfCanceled() {
+    final canceled = isCanceled;
+    if (canceled != null && canceled()) {
+      throw const MountSlewException(canceledMessage);
     }
   }
 }
@@ -290,6 +290,6 @@ typedef MountSlewWatcherFactory =
       required Future<MountStatus> Function() readStatus,
       required double targetRa,
       required double targetDec,
-      bool Function()? isCancelled,
+      bool Function()? isCanceled,
       void Function(MountSlewProgress progress)? onProgress,
     });

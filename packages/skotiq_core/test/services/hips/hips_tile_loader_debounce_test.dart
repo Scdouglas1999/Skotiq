@@ -12,7 +12,7 @@
 //     both need it; an in-flight request is shared, not re-issued, and a resident
 //     (cached) tile is never re-fetched.
 //   * CANCEL: when a newer viewport supersedes a generation, that
-//     generation's [HipsFetchToken] is cancelled so its in-flight requests
+//     generation's [HipsFetchToken] is canceled so its in-flight requests
 //     abort and never thrash; its late completions do not surface as errors.
 //
 // Driving: a [_FakeClock] makes the debounce wall-clock-free; a [_CountingServer]
@@ -42,7 +42,7 @@ import 'package:skotiq_core/src/services/hips/hips_tile_loader.dart';
 class _FakeClock implements HipsLoaderClock {
   final List<_FakeTimer> _timers = <_FakeTimer>[];
 
-  /// Total timers ever scheduled (active + fired + cancelled), to prove how many
+  /// Total timers ever scheduled (active + fired + canceled), to prove how many
   /// recompute attempts the debounce actually armed across a burst.
   int scheduledCount = 0;
 
@@ -54,7 +54,7 @@ class _FakeClock implements HipsLoaderClock {
     return timer;
   }
 
-  /// Fires every currently-active (not cancelled, not yet fired) timer.
+  /// Fires every currently-active (not canceled, not yet fired) timer.
   void fireAll() {
     final pending = _timers.where((t) => t.isActive).toList();
     for (final t in pending) {
@@ -69,18 +69,18 @@ class _FakeClock implements HipsLoaderClock {
 class _FakeTimer implements HipsLoaderTimer {
   final void Function() _callback;
   bool fired = false;
-  bool _cancelled = false;
+  bool _canceled = false;
 
   _FakeTimer(this._callback);
 
   @override
-  void cancel() => _cancelled = true;
+  void cancel() => _canceled = true;
 
   @override
-  bool get isActive => !fired && !_cancelled;
+  bool get isActive => !fired && !_canceled;
 
   void fire() {
-    if (fired || _cancelled) return;
+    if (fired || _canceled) return;
     fired = true;
     _callback();
   }
@@ -106,7 +106,7 @@ class _CountingServer {
       hitsByUrl[url] = (hitsByUrl[url] ?? 0) + 1;
       final g = gate;
       // Properties is text and is not part of these tests; only image requests
-      // are gated so a held gate exercises tile/Allsky in-flight behaviour.
+      // are gated so a held gate exercises tile/Allsky in-flight behavior.
       if (g != null) {
         await g.future;
       }
@@ -203,7 +203,7 @@ void main() {
         }
 
         // Each update armed a timer, but only the trailing one is still active —
-        // the previous nine were cancelled and replaced (trailing debounce).
+        // the previous nine were canceled and replaced (trailing debounce).
         expect(clock.scheduledCount, 10);
         expect(clock.activeCount, 1);
         // Nothing has computed yet: no recompute ran during the burst.
@@ -352,7 +352,7 @@ void main() {
 
         // Generation 2 for an overlapping view (tiny pan keeps most tiles the
         // same). Tiles still in flight from gen 1 must NOT be re-issued — but note
-        // gen 2 supersedes gen 1, cancelling gen 1's token. We assert no tile URL
+        // gen 2 supersedes gen 1, canceling gen 1's token. We assert no tile URL
         // is requested more than once across both generations.
         loader.requestTiles(_viewport(pan: const ui.Offset(2, 0)));
         clock.fireAll();
@@ -394,7 +394,7 @@ void main() {
       expect(loader.generation, 1);
 
       // A fast jump to a far-away region supersedes generation 1; its token is
-      // cancelled so its in-flight requests abort.
+      // canceled so its in-flight requests abort.
       loader.requestTiles(_viewport(raHours: 18.0, decDegrees: 60.0));
       clock.fireAll();
       await _settle();

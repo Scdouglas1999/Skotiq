@@ -109,8 +109,8 @@ class NightAutofocusSection extends ConsumerWidget {
           l10n.text('nightPanelAfFailed'),
           MetricGridTone.bad,
         ),
-      NightAutofocusStatus.cancelled => (
-          l10n.text('nightPanelAfCancelled'),
+      NightAutofocusStatus.canceled => (
+          l10n.text('nightPanelAfCanceled'),
           MetricGridTone.warning,
         ),
       NightAutofocusStatus.idle => (null, null),

@@ -152,7 +152,7 @@ async fn a_focuser_wait_the_run_stops_is_a_cancellation() {
         .expect_err("a stopped wait does not succeed");
     let result = InstructionResult::failure(error.to_string()).caused_by(&error);
 
-    assert_eq!(result.setback(), Some(Setback::Cancelled), "{error}");
+    assert_eq!(result.setback(), Some(Setback::Canceled), "{error}");
 }
 
 #[tokio::test]
@@ -182,7 +182,7 @@ async fn autofocus_restores_the_filter_but_leaves_guiding_stopped_when_the_run_s
         .expect("test autofocus must admit");
     let result = execute_autofocus_admitted(&config, &ctx, None, guard).await;
 
-    assert_eq!(result.status, NodeStatus::Cancelled);
+    assert_eq!(result.status, NodeStatus::Canceled);
     assert_eq!(*ops.filter_moves.lock().unwrap(), vec![0, 1]);
     assert_eq!(ops.guider_stop_calls.load(Ordering::SeqCst), 1);
     assert_eq!(
@@ -1077,7 +1077,7 @@ fn the_two_autofocus_failure_costs_are_distinguishable() {
 }
 
 /// The hold the operator actually reads. The message he DID see for this
-/// failure was `Change Filter failed: Operation cancelled`, which named
+/// failure was `Change Filter failed: Operation canceled`, which named
 /// neither the cause nor the consequence nor what to do.
 #[test]
 fn the_unguided_hold_message_says_what_happened_and_what_did_not() {
@@ -1191,7 +1191,7 @@ async fn a_run_autofocus_reports_how_it_ended_on_the_event_channel() {
         .try_admit(AdmissionClass::Focus)
         .expect("test autofocus must admit");
     let result = execute_autofocus_admitted(&AutofocusConfig::default(), &ctx, None, guard).await;
-    assert_eq!(result.status, NodeStatus::Cancelled);
+    assert_eq!(result.status, NodeStatus::Canceled);
 
     // A sweep on starless frames fails.
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
@@ -1229,7 +1229,7 @@ async fn a_run_autofocus_reports_how_it_ended_on_the_event_channel() {
     assert_eq!(
         finished,
         vec![
-            (NodeStatus::Cancelled, result.message.clone()),
+            (NodeStatus::Canceled, result.message.clone()),
             (NodeStatus::Failure, failed.message.clone()),
         ],
         "each sweep ends with exactly one outcome, carrying its own reason"

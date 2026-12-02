@@ -120,7 +120,7 @@ void main() {
     final (h, _) = await harness();
     for (final end in <String>[
       'ExposureComplete',
-      'ExposureCancelled',
+      'ExposureCanceled',
       'ExposureFailed',
     ]) {
       await deliver(

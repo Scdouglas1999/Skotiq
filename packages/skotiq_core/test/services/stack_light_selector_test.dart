@@ -164,7 +164,7 @@ void main() {
         config: const StackAndShareConfig(minQualityScore: 50),
       );
 
-      // Lights-only, both gates honoured: exactly the 3 qualifying lights.
+      // Lights-only, both gates honored: exactly the 3 qualifying lights.
       expect(summary.selectedCount, 3);
       expect(summary.selected.map((s) => s.imageId).toSet(), {
         l1Id,

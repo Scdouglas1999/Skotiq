@@ -219,7 +219,7 @@ class Harness:
             if state != last:
                 self.say(f"  run state -> {state}")
                 last = state
-            if state in ("completed", "failed", "cancelled", "stopped"):
+            if state in ("completed", "failed", "canceled", "stopped"):
                 return state
         return last
 
@@ -241,7 +241,7 @@ class Harness:
             if phase == "capturing":
                 m = self.mount()
                 mount_samples.append(m)
-            if phase in ("finished", "failed", "skipped", "cancelled"):
+            if phase in ("finished", "failed", "skipped", "canceled"):
                 return body, phases, mount_samples
         return body, phases, mount_samples
 

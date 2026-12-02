@@ -167,7 +167,7 @@ void main() {
           exposure: 120,
         );
       }
-      // 10x L on night 2 — mixed case to confirm normalisation
+      // 10x L on night 2 — mixed case to confirm normalization
       for (var i = 0; i < 10; i++) {
         await insertLight(
           sessionId: n2,

@@ -578,7 +578,7 @@ void main() {
     await pumpUntil(() => service.waitingForCap);
     await service.cancel();
     final report = await done;
-    expect(report.phase, EonPhase.cancelled);
+    expect(report.phase, EonPhase.canceled);
     expect(rig.calls, isNot(contains('run')));
   });
 
@@ -593,7 +593,7 @@ void main() {
       await service.cancel();
       final report = await done;
       expect(rig.calls, contains('stopRun'));
-      expect(report.phase, EonPhase.cancelled);
+      expect(report.phase, EonPhase.canceled);
       expect(report.masters.where((m) => m.built), hasLength(3));
       expect(report.summary, contains('Stopped'));
       expect(report.summary, contains('Built 3 of 3 masters'));
@@ -820,7 +820,7 @@ void main() {
       expect(rig.wheelPosition, 7);
       await service.cancel();
       final report = await running;
-      expect(report.phase, EonPhase.cancelled, reason: report.summary);
+      expect(report.phase, EonPhase.canceled, reason: report.summary);
       expect(rig.wheelPosition, 4);
     });
 

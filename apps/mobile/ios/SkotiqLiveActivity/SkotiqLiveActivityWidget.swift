@@ -78,8 +78,8 @@ private extension SkotiqLiveActivityAttributes.ContentState {
         }
     }
 
-    /// Tint colour for the symbol/progress bar. Recovery and failure get
-    /// warning/error colours so the operator's eye is drawn immediately.
+    /// Tint color for the symbol/progress bar. Recovery and failure get
+    /// warning/error colors so the operator's eye is drawn immediately.
     var stateTint: Color {
         switch jobState.lowercased() {
         case "recovering": return SkotiqBrand.warning

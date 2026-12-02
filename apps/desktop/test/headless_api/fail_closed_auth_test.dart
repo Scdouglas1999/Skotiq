@@ -16,7 +16,7 @@ import 'package:skotiq_core/models.dart' show AppVersionInfo;
 /// headless server must NOT serve privileged endpoints unauthenticated, but the
 /// pairing/discovery/dashboard bootstrap surface must remain reachable so a
 /// fresh appliance can still be onboarded. The explicit
-/// `--allow-unauthenticated` opt-in restores the legacy fully-open behaviour.
+/// `--allow-unauthenticated` opt-in restores the legacy fully-open behavior.
 void main() {
   ProviderContainer makeContainer() => createHeadlessTestContainer(
     overrides: [
@@ -185,7 +185,7 @@ void main() {
         port: 0,
         container: container,
         bindLocalOnly: true,
-        // Explicit opt-in to the legacy fully-open behaviour with a persisted
+        // Explicit opt-in to the legacy fully-open behavior with a persisted
         // pairing token present.
         allowUnauthenticated: true,
         pairingService: pairingService,

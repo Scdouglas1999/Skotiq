@@ -228,11 +228,11 @@ void main() {
     await _pump();
     var state = container.read(autofocusOverlayProvider);
     expect(state.isVisible, isFalse);
-    expect(state.isRunning, isTrue, reason: 'hiding is not cancelling');
+    expect(state.isRunning, isTrue, reason: 'hiding is not canceling');
     expect(state.currentPoint, 2);
 
     events.add(
-      _finished({'status': 'Cancelled', 'message': null, 'result': null}),
+      _finished({'status': 'Canceled', 'message': null, 'result': null}),
     );
     await _pump();
     events.add(_progress(1, _sweep.sublist(0, 1)));

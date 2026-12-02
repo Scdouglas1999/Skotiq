@@ -108,7 +108,7 @@ mod tests {
             ExecutorState::Stopping,
             ExecutorState::Completed,
             ExecutorState::Failed,
-            ExecutorState::Cancelled,
+            ExecutorState::Canceled,
         ] {
             assert_eq!(
                 loss_step("camera", state, false),

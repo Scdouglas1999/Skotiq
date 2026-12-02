@@ -9,7 +9,7 @@
 // Two mechanisms, pinned separately:
 //
 //  1. the overlay was retired from `_animController.reverse().then(...)`, and a
-//     TickerFuture whose ticker is cancelled NEVER completes — so any second
+//     TickerFuture whose ticker is canceled NEVER completes — so any second
 //     hide (or a show that interrupts a hide) silently dropped the `hide()`
 //     call and left the portal mounted at zero opacity;
 //  2. the floating label published its own accessible node, so any overlay that

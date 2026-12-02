@@ -2,7 +2,7 @@
 //
 // These exercise the page against a real [PluginHost] seeded with the bundled
 // example plugins plus fake C4 (enablement) and C3 (last-fired / registration)
-// provider overrides, so the UI behaviour — rows, toggles, error styling,
+// provider overrides, so the UI behavior — rows, toggles, error styling,
 // configure dialogs, and the Discord test-send — is verified end-to-end
 // without touching the network.
 

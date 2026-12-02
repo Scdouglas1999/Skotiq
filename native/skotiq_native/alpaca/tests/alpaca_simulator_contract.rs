@@ -447,7 +447,7 @@ async fn an_alpaca_mount_reads_an_unknown_drive_rate_as_custom() {
     assert_eq!(status.tracking_rate.unwrap(), TrackingRate::Custom);
 }
 
-/// The sensor a camera describes carries its colour, Bayer order and full
+/// The sensor a camera describes carries its color, Bayer order and full
 /// scale, and a frame from a camera that does not report
 /// `LastExposureDuration` records the time it was started with and the read
 /// mode in force.

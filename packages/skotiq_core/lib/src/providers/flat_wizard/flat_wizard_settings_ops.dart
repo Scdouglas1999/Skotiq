@@ -533,7 +533,7 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
       return;
     }
     // Cooperative: flip the active run's token. The run's calibration and
-    // frame loops poll it and race [FlatCancelToken.whenCancelled], so an
+    // frame loops poll it and race [FlatCancelToken.whenCanceled], so an
     // in-flight exposure is aborted rather than waited out.
     _cancelToken?.cancel();
     if (_running) {
@@ -541,7 +541,7 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     }
   }
 
-  bool get cancelRequested => _cancelToken?.isCancelled ?? false;
+  bool get cancelRequested => _cancelToken?.isCanceled ?? false;
 
   void clearError() {
     state = state.copyWith(errorMessage: null);

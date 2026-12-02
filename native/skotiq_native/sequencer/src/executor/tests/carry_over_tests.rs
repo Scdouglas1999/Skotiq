@@ -103,7 +103,7 @@ async fn resume_with_choice(checkpoint_secs: f64, choice: Option<HashMap<String,
         state = executor.get_state().await;
         if matches!(
             state,
-            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
+            ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled
         ) {
             break;
         }

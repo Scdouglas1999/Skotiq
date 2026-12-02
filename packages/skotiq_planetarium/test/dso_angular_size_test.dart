@@ -3,7 +3,7 @@
 // Without it, M31 (178' x 63') at a 2.0 degree field, NGC 7000 (120' x 30') at
 // 7.2 degrees, and IC 5070 and NGC 6997 beside it are each a fixed ~6-10 px
 // marker: three identical dots where a galaxy and its two companions fill the
-// frame. The catalogue data is present and right — the details panel prints
+// frame. The catalog data is present and right — the details panel prints
 // "120.0' x 30.0'" for the same object — so the planetarium cannot answer the
 // one question it exists to answer: does this fit my field?
 //
@@ -21,7 +21,7 @@ import 'package:skotiq_planetarium/src/rendering/sky_renderer.dart';
 
 const _size = Size(400, 400);
 
-/// 1.0 degree x 0.33 degree, on the view centre. At the test's narrow field
+/// 1.0 degree x 0.33 degree, on the view center. At the test's narrow field
 /// (200 px per degree) that is 200 px long and ~67 px wide — an extent, not a
 /// marker.
 const _extendedDso = DeepSkyObject(
@@ -66,7 +66,7 @@ SkyCanvasPainter _painter({
   dsoPopinAnimationPhase: 1.0,
 );
 
-Future<ByteData> _rasterise(SkyCanvasPainter painter) async {
+Future<ByteData> _rasterize(SkyCanvasPainter painter) async {
   final recorder = ui.PictureRecorder();
   painter.paint(Canvas(recorder), _size);
   final picture = recorder.endRecording();
@@ -82,10 +82,10 @@ Future<ByteData> _rasterise(SkyCanvasPainter painter) async {
 
 /// Bounding box of the pixels the deep-sky pass added, in canvas pixels.
 Future<Rect> _inkExtent(double fieldOfView) async {
-  final withDso = await _rasterise(
+  final withDso = await _rasterize(
     _painter(dsos: const [_extendedDso], fieldOfView: fieldOfView),
   );
-  final without = await _rasterise(
+  final without = await _rasterize(
     _painter(dsos: const [], fieldOfView: fieldOfView),
   );
 

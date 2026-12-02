@@ -329,7 +329,7 @@ class CoImagingSessionService {
   }
 
   /// The (raDeg, decDeg) pointing DELTA this rig should add to the session
-  /// target's center so its optical center sits at `centre + offset`, making
+  /// target's center so its optical center sits at `center + offset`, making
   /// the hub's framing slot a real coverage tile that rejects walking /
   /// correlated noise.
   ///

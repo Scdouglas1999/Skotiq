@@ -675,7 +675,7 @@ class _AutoBackend extends Mock implements SkotiqBackend {
   final double Function(int count)? exposureMean;
 
   /// Called with the 1-based save attempt number; return true to make that
-  /// FITS write throw (modelling a disk/permission failure).
+  /// FITS write throw (modeling a disk/permission failure).
   final bool Function(int attempt)? failSaveAt;
 
   final StreamController<SkotiqEvent> _events =
@@ -775,7 +775,7 @@ class _RecordFlatCall {
 
 /// Auto-completing camera double that ALSO implements [NetworkBackend], so the
 /// wizard takes the remote history path (`recordFlat` on the master) instead of
-/// the local DAO. Capture behaviour mirrors [_AutoBackend]; real method
+/// the local DAO. Capture behavior mirrors [_AutoBackend]; real method
 /// overrides (not mocktail stubs) keep the whole capture loop deterministic.
 class _AutoNetworkBackend extends Mock
     implements

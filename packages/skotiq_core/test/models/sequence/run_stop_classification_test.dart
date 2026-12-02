@@ -1,6 +1,6 @@
 // A run's stored error text can carry the cancellation notice. Only that exact
 // notice is a stop; a genuine fault whose text merely contains the word
-// "cancelled" stays an error. The counter-inputs below are strings the stack
+// "canceled" stays an error. The counter-inputs below are strings the stack
 // really emits.
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +12,7 @@ void main() {
   group('isStoredRunStopNotice', () {
     test('every stop notice an older run row can carry', () {
       for (final notice in const [
-        'Sequence cancelled',
+        'Sequence canceled',
         'Sequence canceled',
         'Stopped by user',
         'stopped by the user',
@@ -30,30 +30,30 @@ void main() {
     });
   });
 
-  group('isSequenceCancelledNotice', () {
-    test('recognises the notice, in either spelling', () {
-      expect(isSequenceCancelledNotice(kSequenceCancelledNotice), isTrue);
-      expect(isSequenceCancelledNotice('Sequence cancelled'), isTrue);
-      expect(isSequenceCancelledNotice('Sequence canceled'), isTrue);
-      expect(isSequenceCancelledNotice('  sequence CANCELLED  '), isTrue);
+  group('isSequenceCanceledNotice', () {
+    test('recognizes the notice, in either spelling', () {
+      expect(isSequenceCanceledNotice(kSequenceCanceledNotice), isTrue);
+      expect(isSequenceCanceledNotice('Sequence canceled'), isTrue);
+      expect(isSequenceCanceledNotice('Sequence canceled'), isTrue);
+      expect(isSequenceCanceledNotice('  sequence CANCELED  '), isTrue);
     });
 
-    // A substring test on "cancelled" swallows every one of these, so a night
+    // A substring test on "canceled" swallows every one of these, so a night
     // with a real fault reports no errors at all.
-    test('a real fault whose text contains "cancelled" is NOT a stop', () {
+    test('a real fault whose text contains "canceled" is NOT a stop', () {
       const realFaults = <String>[
         // native/.../instructions/temperature_compensation.rs
-        'Temperature compensation cancelled',
+        'Temperature compensation canceled',
         // native/.../executor/preflight.rs documents this mid-run failure
-        'Cancelled: Target',
+        'Canceled: Target',
         'focuser move was canceled by the driver',
         'slew canceled by the mount (limit switch)',
-        'Autofocus cancelled: star lost',
-        'Sequence cancelled by the dome roof interlock',
+        'Autofocus canceled: star lost',
+        'Sequence canceled by the dome roof interlock',
       ];
       for (final fault in realFaults) {
         expect(
-          isSequenceCancelledNotice(fault),
+          isSequenceCanceledNotice(fault),
           isFalse,
           reason: 'a fault must survive: $fault',
         );
@@ -61,8 +61,8 @@ void main() {
     });
 
     test('an unrelated failure is not a stop', () {
-      expect(isSequenceCancelledNotice('Camera disconnected'), isFalse);
-      expect(isSequenceCancelledNotice(''), isFalse);
+      expect(isSequenceCanceledNotice('Camera disconnected'), isFalse);
+      expect(isSequenceCanceledNotice(''), isFalse);
     });
   });
 
@@ -121,7 +121,7 @@ void main() {
     });
 
     test('the cancellation row and a row with no stop name nobody', () {
-      expect(sequenceStopDecisionOf(const SequencerStop.cancelled()), isNull);
+      expect(sequenceStopDecisionOf(const SequencerStop.canceled()), isNull);
       expect(sequenceStopDecisionOf(null), isNull);
     });
   });

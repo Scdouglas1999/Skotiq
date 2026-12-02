@@ -225,7 +225,7 @@ class _RunCentering {
           when nodeId == _nodeId && _attempt > 0:
         // A stopped step did not fail to center, and a centered one was
         // recorded when it said so.
-        final failed = status != 'success' && status != 'cancelled';
+        final failed = status != 'success' && status != 'canceled';
         final record = NightSolveRecord(
           at: now(),
           kind: NightSolveKind.center,

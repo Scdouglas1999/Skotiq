@@ -1,4 +1,4 @@
-// These tests pin two behaviours:
+// These tests pin two behaviors:
 // the compact (auto-save) archive carries exactly the same content as the
 // human-readable one, and a table larger than one `_dumpTable` page still round
 // -trips row-for-row.

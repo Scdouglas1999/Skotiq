@@ -58,9 +58,9 @@ final currentImageIsCalibratedProvider = Provider<bool>((ref) {
 // Auto-disposal releases the buffer and cancels work when the HUD goes away.
 final _rawPreviewHistogramProvider = FutureProvider.autoDispose
     .family<List<int>?, Uint16List>((ref, raw) {
-      var cancelled = false;
-      ref.onDispose(() => cancelled = true);
-      return histogram256FromRawU16(raw, isCancelled: () => cancelled);
+      var canceled = false;
+      ref.onDispose(() => canceled = true);
+      return histogram256FromRawU16(raw, isCanceled: () => canceled);
     });
 
 /// Live preview counts together with the scale they describe. Raw pixels

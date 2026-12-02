@@ -70,8 +70,8 @@ final darkroomPassRecordsProvider =
     });
 
 /// Asks a native integration run to stop, and drops a stop that outlived it.
-class PassRunCanceller {
-  const PassRunCanceller();
+class PassRunCanceler {
+  const PassRunCanceler();
 
   /// Stop [runId] at its next stage boundary or sub; a run that has not
   /// reached the native side yet stops at its first check.
@@ -89,6 +89,6 @@ class PassRunCanceller {
   );
 }
 
-final passRunCancellerProvider = Provider<PassRunCanceller>(
-  (ref) => const PassRunCanceller(),
+final passRunCancelerProvider = Provider<PassRunCanceler>(
+  (ref) => const PassRunCanceler(),
 );

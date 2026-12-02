@@ -68,7 +68,7 @@ MountStatus Function(Duration) _laggingSlew({
 ({MountSlewWatcher watcher, _FakeStopwatch clock, List<MountSlewProgress> log})
 _watcher(
   MountStatus Function(Duration elapsed) statusAt, {
-  bool Function()? isCancelled,
+  bool Function()? isCanceled,
   ({double ra, double dec}) target = _to,
   bool Function(Duration elapsed)? failAt,
 }) {
@@ -83,7 +83,7 @@ _watcher(
     },
     targetRa: target.ra,
     targetDec: target.dec,
-    isCancelled: isCancelled,
+    isCanceled: isCanceled,
     onProgress: log.add,
     now: DateTime.utc(2026, 10, 21, 3),
     delay: (d) async => clock.now += d,
@@ -100,7 +100,7 @@ void main() {
     final arrived = await w.watcher.watch();
 
     // The first reads were idle at the start: the watcher kept going until
-    // the mount had travelled and stopped.
+    // the mount had traveled and stopped.
     expect(w.log.first.slewing, isFalse);
     expect(w.log.first.remainingDegrees, greaterThan(50));
     expect(w.clock.now, greaterThanOrEqualTo(const Duration(seconds: 21)));
@@ -209,7 +209,7 @@ void main() {
     // Aborted five seconds in, with the mount under way.
     final w = _watcher(
       _laggingSlew(),
-      isCancelled: () => clock.now >= const Duration(seconds: 5),
+      isCanceled: () => clock.now >= const Duration(seconds: 5),
     );
     clock = w.clock;
 
@@ -219,7 +219,7 @@ void main() {
         isA<MountSlewException>().having(
           (e) => e.message,
           'message',
-          MountSlewWatcher.cancelledMessage,
+          MountSlewWatcher.canceledMessage,
         ),
       ),
     );

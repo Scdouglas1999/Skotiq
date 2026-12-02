@@ -569,7 +569,7 @@ impl Trigger {
                 let verdict_unsafe = state.weather_verdict_counts_unsafe();
                 if hardware_unsafe || verdict_unsafe {
                     // Name the deciding input: this trigger's action is ParkAndAbort, so
-                    // firing ends the night and "Sequence cancelled" alone leaves the cause
+                    // firing ends the night and "Sequence canceled" alone leaves the cause
                     // readable only in the source. Logged at warn on the aborting edge, so
                     // it cannot flood a healthy run.
                     tracing::warn!(

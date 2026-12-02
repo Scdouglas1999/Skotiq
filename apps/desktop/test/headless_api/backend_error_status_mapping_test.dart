@@ -112,12 +112,12 @@ void main() {
         retryable: false,
       ),
       const bridge_error.SkotiqError(
-        kind: bridge_error.ErrorKind.exposureCancelled,
+        kind: bridge_error.ErrorKind.exposureCanceled,
         message: '',
         retryable: false,
       ),
       const bridge_error.SkotiqError(
-        kind: bridge_error.ErrorKind.cancelled,
+        kind: bridge_error.ErrorKind.canceled,
         message: '',
         retryable: false,
       ),
@@ -250,7 +250,7 @@ void main() {
         retryable: false,
       ): 400,
       const bridge_error.SkotiqError(
-        kind: bridge_error.ErrorKind.exposureCancelled,
+        kind: bridge_error.ErrorKind.exposureCanceled,
         message: '',
         retryable: false,
       ): 409,

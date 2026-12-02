@@ -86,7 +86,7 @@ void main() {
             .nodeStatus;
     expect(of('success'), NodeStatus.success);
     expect(of('skipped'), NodeStatus.skipped);
-    expect(of('cancelled'), NodeStatus.cancelled);
+    expect(of('canceled'), NodeStatus.canceled);
     expect(of('failed'), NodeStatus.failure);
     expect(of('something new'), NodeStatus.failure);
     expect(of(''), isNull, reason: 'no status is no verdict');

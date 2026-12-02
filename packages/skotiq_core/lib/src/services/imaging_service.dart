@@ -27,7 +27,7 @@ import '../backend/bridge_event_codec.dart'
     show eventMayBeFromCamera, imagingEventOf;
 import '../backend/bridge_events.dart'
     show
-        ImagingEvent_ExposureCancelled,
+        ImagingEvent_ExposureCanceled,
         ImagingEvent_ExposureComplete,
         ImagingEvent_ExposureFailed,
         ImagingEvent_ExposureFailedOld,
@@ -506,13 +506,13 @@ final currentImageProvider = StateProvider<CapturedImageData?>((ref) => null);
 /// Returns null when the consumer no longer needs this frame.
 Future<List<int>?> histogram256FromRawU16(
   Uint16List raw, {
-  bool Function()? isCancelled,
+  bool Function()? isCanceled,
 }) async {
   const batchSize = 64 * 1024;
   final bins = List<int>.filled(256, 0);
   for (var start = 0; start < raw.length; start += batchSize) {
     await Future<void>.delayed(Duration.zero);
-    if (isCancelled?.call() ?? false) return null;
+    if (isCanceled?.call() ?? false) return null;
     final end = start + batchSize < raw.length ? start + batchSize : raw.length;
     for (var i = start; i < end; i++) {
       bins[raw[i] >> 8]++;

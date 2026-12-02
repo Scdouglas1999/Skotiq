@@ -35,8 +35,8 @@ an editor "fix" them by appending a newline.
 
 `nan_crval1`: the literal `NaN` in a card is accepted by `f64::from_str`, so the
 parser reports such a header as a *successful* solve carrying a NaN position, and
-nothing downstream rejects it. That is pinned as current behaviour rather than
-fixed, because a fix is a behaviour change and needs a reproduction in the
+nothing downstream rejects it. That is pinned as current behavior rather than
+fixed, because a fix is a behavior change and needs a reproduction in the
 running app first.
 
 ## Adding or changing a case

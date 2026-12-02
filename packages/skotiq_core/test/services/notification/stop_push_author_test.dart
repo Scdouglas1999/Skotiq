@@ -60,7 +60,7 @@ SkotiqEvent _sequencer(
 
 SkotiqEvent get _cancelNotice => _sequencer(
   'Error',
-  data: const {'message': kSequenceCancelledNotice},
+  data: const {'message': kSequenceCanceledNotice},
   severity: EventSeverity.error,
 );
 
@@ -68,8 +68,8 @@ SkotiqEvent get _cancelDecision => _sequencer(
   'DecisionLogged',
   data: const {
     'category': 'system_event',
-    'summary': kSequenceCancelledNotice,
-    'details_json': '{"phase":"cancelled"}',
+    'summary': kSequenceCanceledNotice,
+    'details_json': '{"phase":"canceled"}',
     'sequence_run_id': _runId,
   },
 );

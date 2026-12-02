@@ -131,7 +131,7 @@ void main() {
     const h = 8;
     final pixels = gradient(w, h);
 
-    // A view with a non-zero offset: the encoder must honour the view bounds
+    // A view with a non-zero offset: the encoder must honor the view bounds
     // rather than the whole backing ByteBuffer.
     final backing = Uint8List(pixels.length + 64)
       ..setRange(64, 64 + pixels.length, pixels);

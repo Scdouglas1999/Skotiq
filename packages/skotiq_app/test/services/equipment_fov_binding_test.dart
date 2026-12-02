@@ -21,7 +21,7 @@ ProviderContainer _container() {
 }
 
 /// Lets the binding's deferred writes run (it defers to a microtask because
-/// Riverpod forbids mutating another provider during initialisation).
+/// Riverpod forbids mutating another provider during initialization).
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
 const _fullRig = OpticalConfig(
@@ -115,7 +115,7 @@ void main() {
   });
 
   test(
-    'optics changes preserve the framing rotation the user dialled in',
+    'optics changes preserve the framing rotation the user dialed in',
     () async {
       final container = _container();
       container.read(equipmentFovBindingProvider);

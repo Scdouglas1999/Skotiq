@@ -3,7 +3,7 @@
 //
 // The Darkroom FFI entry points are behind [DarkroomSeam], so every decision
 // the autopilot makes — which steps enter the draft, when the background fit is
-// retried, whether the colour step survives its full-resolution proof, what the
+// retried, whether the color step survives its full-resolution proof, what the
 // morning report says — runs here without the Rust library. The database is
 // real: job state transitions, recipe rows and the delivery journal are what the
 // pipeline is judged on.
@@ -511,7 +511,7 @@ void main() {
       drafts: DawnDraftBuilder(darkroom: darkroom),
       darkroom: darkroom,
       photometry: DawnPhotometryResolver(
-        coneSearch: (centre, radius, {maxMagnitude}) async => catalog,
+        coneSearch: (center, radius, {maxMagnitude}) async => catalog,
         readHeader: (_) async => FrameHeader(const {}),
       ),
       delivery: DeliveryService(
@@ -736,8 +736,8 @@ void main() {
 
       final draft = outcome.report!.masters.single.draft!;
       expect(draft.indexOfOp('color_calibrate'), 1);
-      // The proof render ran at full resolution, stopping at the colour step,
-      // with the catalogue attached.
+      // The proof render ran at full resolution, stopping at the color step,
+      // with the catalog attached.
       final proof = darkroom.previewContexts.single;
       expect(proof['level'], 0);
       expect(proof['stopAfter'], 1);
@@ -880,7 +880,7 @@ void main() {
     ]);
 
     // Pinning changes the pixels under the stretch — the registry measured with
-    // the colour step skipping — so the stretch is measured again over the
+    // the color step skipping — so the stretch is measured again over the
     // final stack, and the recipe carries that fit.
     expect(darkroom.previewContexts, hasLength(2));
     final remeasure = darkroom.previewContexts.last;
@@ -1457,9 +1457,9 @@ void main() {
 
     final outcome = await service.runJob(jobId);
 
-    expect(outcome.state, DarkroomJobState.cancelled);
+    expect(outcome.state, DarkroomJobState.canceled);
     final job = await DarkroomJobsDao(db).getById(jobId);
-    expect(job!.state, DarkroomJobState.cancelled);
+    expect(job!.state, DarkroomJobState.canceled);
     expect(job.errorText, contains('Stopped on request'));
     // Exactly one master was drafted before the stop; the second never began.
     expect(darkroom.exportArgs, hasLength(1));
@@ -1474,10 +1474,10 @@ void main() {
   test(
     'a canceled render is decoded by its payload kind, not its prose',
     () async {
-      darkroom.previewError = const DarkroomCancelledOutcome(
+      darkroom.previewError = const DarkroomCanceledOutcome(
         id: 'darkroom-job-1',
         phase: 'render',
-        payload: {'kind': 'cancelled'},
+        payload: {'kind': 'canceled'},
       );
       darkroom.draftSteps = [
         {
@@ -1500,7 +1500,7 @@ void main() {
 
       final outcome = await buildService().runDawnForSession(sessionId);
 
-      expect(outcome.state, DarkroomJobState.cancelled);
+      expect(outcome.state, DarkroomJobState.canceled);
       final job = await DarkroomJobsDao(db).getById(outcome.jobId);
       expect(job!.errorText, contains('render phase'));
     },
@@ -1602,15 +1602,15 @@ void main() {
 
       final outcome = await service.runJob(jobId);
 
-      expect(outcome.state, DarkroomJobState.cancelled);
+      expect(outcome.state, DarkroomJobState.canceled);
       expect(outcome.succeeded, isFalse);
       final job = await DarkroomJobsDao(db).getById(jobId);
-      expect(job!.state, DarkroomJobState.cancelled);
+      expect(job!.state, DarkroomJobState.canceled);
       expect(job.errorText, contains('Stopped on request during delivery'));
       expect(job.errorText, contains('still owed'));
 
       // The report on disk says the same thing the row does.
-      expect(outcome.report!.state, DarkroomJobState.cancelled.wire);
+      expect(outcome.report!.state, DarkroomJobState.canceled.wire);
       final delivery = outcome.report!.delivery!;
       expect(delivery.delivered, 1);
       expect(delivery.stoppedPending, greaterThan(0));
@@ -1798,7 +1798,7 @@ void main() {
       drafts: DawnDraftBuilder(darkroom: crashDarkroom),
       darkroom: crashDarkroom,
       photometry: DawnPhotometryResolver(
-        coneSearch: (centre, radius, {maxMagnitude}) async => const [],
+        coneSearch: (center, radius, {maxMagnitude}) async => const [],
         readHeader: (_) async => FrameHeader(const {}),
       ),
       delivery: DeliveryService(
@@ -1903,7 +1903,7 @@ void main() {
     expect(job.errorText, contains('during the delivery'));
   });
 
-  test('a delivery left queued by a dead process is cancelled at the next '
+  test('a delivery left queued by a dead process is canceled at the next '
       'start, and the drain never takes a delivery row', () async {
     final jobs = DarkroomJobsDao(db);
     final queuedId = await jobs.enqueue(
@@ -1917,7 +1917,7 @@ void main() {
 
     await recoverFromPreviousProcessExit(db);
     final job = await jobs.getById(queuedId);
-    expect(job!.state, DarkroomJobState.cancelled);
+    expect(job!.state, DarkroomJobState.canceled);
     expect(job.attempts, 0);
   });
 
@@ -2256,7 +2256,7 @@ void main() {
   // built a fresh Session Review state whose `_darkroomRunning` latch was
   // false, so "Process now" was offered over a session already being
   // processed. Two `manual` rows then ran concurrently (59 samples at 200 ms
-  // with two `running` rows) and Stop cancelled only the newer one while the
+  // with two `running` rows) and Stop canceled only the newer one while the
   // older ran on to done, delivery included. The guard is the durable row.
   test('a second pass over a session already being processed is refused, and '
       'the refusal names the live job', () async {
@@ -2415,8 +2415,8 @@ void main() {
       reason: 'Stopped from the Darkroom pass view',
     );
 
-    expect((await jobs.getById(first))!.state, DarkroomJobState.cancelled);
-    expect((await jobs.getById(second))!.state, DarkroomJobState.cancelled);
+    expect((await jobs.getById(first))!.state, DarkroomJobState.canceled);
+    expect((await jobs.getById(second))!.state, DarkroomJobState.canceled);
     expect((await jobs.getById(done))!.state, DarkroomJobState.done);
   });
 

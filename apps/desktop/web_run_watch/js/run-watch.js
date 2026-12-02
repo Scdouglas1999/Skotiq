@@ -996,7 +996,7 @@ function noteFrameEvent(evt) {
 /// `progress.state` is the executor's own `SequenceExecutionState`, an enum
 /// with no member for a canceled run: once a run is stopped it reads `idle`
 /// while `sequencer.state` — the field the same snapshot carries straight from
-/// `/api/sequencer/status` — reads `cancelled`. So: the executor block wins
+/// `/api/sequencer/status` — reads `canceled`. So: the executor block wins
 /// while it is describing a live run, and the moment it falls back to `idle`
 /// the sequencer status — which is the one that knows how the run ended — is
 /// what gets rendered.
@@ -1588,7 +1588,7 @@ function formatDurationSecs(secs) {
 const FEED_EVENT_NAMES = [
   WIRE_EVENTS.imaging.exposureStarted, WIRE_EVENTS.imaging.exposureComplete,
   WIRE_EVENTS.imaging.exposureCompleted, WIRE_EVENTS.imaging.exposureFailed,
-  WIRE_EVENTS.imaging.exposureCancelled, WIRE_EVENTS.imaging.imageSaved,
+  WIRE_EVENTS.imaging.exposureCanceled, WIRE_EVENTS.imaging.imageSaved,
   WIRE_EVENTS.equipment.focuserMoveStarted,
   WIRE_EVENTS.equipment.focuserMoveCompleted,
   WIRE_EVENTS.equipment.filterChanging, WIRE_EVENTS.equipment.filterChanged,

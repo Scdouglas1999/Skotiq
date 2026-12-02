@@ -3,7 +3,7 @@
 // A free 3:2 AspectRatio for the hero cutout renders ~1030px tall on a 1600x900
 // desktop window — taller than the viewport — so everything that says anything
 // (the coordinates, "Contributing frames", the deepening chart) sits below the
-// fold and the screen is flat background with one small grey glyph and no words.
+// fold and the screen is flat background with one small gray glyph and no words.
 // The parent Your Sky screen handles the same state with a sentence and a next
 // step.
 

@@ -1,4 +1,4 @@
-// Axis behaviour of the session charts.
+// Axis behavior of the session charts.
 //
 // Two defects were visible in the running app and are guarded here:
 //   * y-axis boundary labels drew on top of the outermost tick ("2.83" over

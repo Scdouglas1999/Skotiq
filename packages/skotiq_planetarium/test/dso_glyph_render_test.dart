@@ -3,11 +3,11 @@
 // Its failure mode is silent and total: stars, constellation lines, planets,
 // the Moon, the grid and every label draw correctly while not one deep-sky
 // glyph or label appears, at any zoom or sky position, even though the
-// catalogue query hands the painter dozens of objects including M42 and M31,
+// catalog query hands the painter dozens of objects including M42 and M31,
 // all inside the magnitude gate.
 //
 // The DSO pass draws its glyphs as a single batched `drawRawAtlas` call. The
-// per-object tint alpha, and the matching label colour's alpha, are BOTH
+// per-object tint alpha, and the matching label color's alpha, are BOTH
 // multiplied by the pop-in phase the host hands the painter, so a phase of 0
 // erases the whole layer — glyphs and labels together, which reads as two
 // faults.
@@ -36,11 +36,11 @@ import 'package:skotiq_planetarium/src/widgets/interactive_sky_view.dart';
 
 const _size = Size(400, 300);
 
-/// A bright, large deep-sky object sitting exactly on the default view centre
+/// A bright, large deep-sky object sitting exactly on the default view center
 /// (RA 0h, Dec 0) so it projects to the middle of the canvas. Deliberately
 /// unnamed beyond its designation, so its label stays short and the ink stays
 /// close to the object.
-const _centreDso = DeepSkyObject(
+const _centerDso = DeepSkyObject(
   id: 'test-dso',
   name: 'NGC 0000',
   coordinates: CelestialCoordinate(ra: 0, dec: 0),
@@ -64,7 +64,7 @@ const _dsoOnlyConfig = SkyRenderConfig(
   showGroundPlane: false,
 );
 
-Future<ByteData> _rasterise(SkyCanvasPainter painter) async {
+Future<ByteData> _rasterize(SkyCanvasPainter painter) async {
   final recorder = ui.PictureRecorder();
   painter.paint(Canvas(recorder), _size);
   final picture = recorder.endRecording();
@@ -126,16 +126,16 @@ SkyCanvasPainter _painter({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final canvasCentre = Offset(_size.width / 2, _size.height / 2);
+  final canvasCenter = Offset(_size.width / 2, _size.height / 2);
 
   group('SkyCanvasPainter deep-sky pass', () {
     test('a bright DSO paints ink at its projected position', () async {
-      final withDso = await _rasterise(_painter(dsos: const [_centreDso]));
-      final without = await _rasterise(_painter(dsos: const []));
+      final withDso = await _rasterize(_painter(dsos: const [_centerDso]));
+      final without = await _rasterize(_painter(dsos: const []));
 
-      final diff = _differences(withDso, without, at: canvasCentre, radius: 60);
+      final diff = _differences(withDso, without, at: canvasCenter, radius: 60);
 
-      // The glyph is centred on the object and its label sits just off to the
+      // The glyph is centered on the object and its label sits just off to the
       // right, so the ink has to land on the object, not merely somewhere.
       expect(
         diff.near,
@@ -154,16 +154,16 @@ void main() {
       // alpha, which is what let a mis-seeded controller erase the layer. Pin
       // the mechanism so the two ends of the animation stay distinguishable.
       Future<int> inkFor(double? phase) async {
-        final withDso = await _rasterise(
-          _painter(dsos: const [_centreDso], dsoPopinAnimationPhase: phase),
+        final withDso = await _rasterize(
+          _painter(dsos: const [_centerDso], dsoPopinAnimationPhase: phase),
         );
-        final without = await _rasterise(
+        final without = await _rasterize(
           _painter(dsos: const [], dsoPopinAnimationPhase: phase),
         );
         return _differences(
           withDso,
           without,
-          at: canvasCentre,
+          at: canvasCenter,
           radius: 60,
         ).total;
       }
@@ -226,7 +226,7 @@ void main() {
     testWidgets('a freshly mounted sky view renders its DSOs', (tester) async {
       // The view has never been zoomed, so no pop-in has ever run — exactly the
       // state the app launches in. The DSO layer must draw anyway.
-      final withDso = await pumpSkyView(tester, const [_centreDso]);
+      final withDso = await pumpSkyView(tester, const [_centerDso]);
       final dsoPainter = _baseDsoPainter(tester);
       await teardown(tester, withDso);
 
@@ -234,13 +234,13 @@ void main() {
       final blankPainter = _baseDsoPainter(tester);
       await teardown(tester, empty);
 
-      // Rasterising goes through the real event loop (`Picture.toImage`), which
+      // Rasterizing goes through the real event loop (`Picture.toImage`), which
       // the widget tester's fake async zone does not pump.
       late ByteData painted;
       late ByteData blank;
       await tester.runAsync(() async {
-        painted = await _rasterise(dsoPainter);
-        blank = await _rasterise(blankPainter);
+        painted = await _rasterize(dsoPainter);
+        blank = await _rasterize(blankPainter);
       });
 
       final diff = _differences(

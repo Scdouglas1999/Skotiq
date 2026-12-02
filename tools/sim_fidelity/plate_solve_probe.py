@@ -20,7 +20,7 @@ with no hardware attached.
 
 Measured result (D05, 2026-08-09, this machine):
 
-    field    focal   solved centre error
+    field    focal   solved center error
     Orion    1000mm  0.5"
     Cygnus   1000mm  0.5"
     Sparse   1000mm  0.5"
@@ -291,8 +291,8 @@ def main():
     ap.add_argument('--prefix', default='d05', help='star database prefix')
     ap.add_argument('--focal', type=float, action='append',
                     help='focal length in mm (repeatable, default 1000/400/200/135)')
-    ap.add_argument('--ra', type=float, default=5.59, help='centre RA in hours')
-    ap.add_argument('--dec', type=float, default=-5.39, help='centre Dec in degrees')
+    ap.add_argument('--ra', type=float, default=5.59, help='center RA in hours')
+    ap.add_argument('--dec', type=float, default=-5.39, help='center Dec in degrees')
     ap.add_argument('--out', default='/tmp', help='where to write the frames')
     args = ap.parse_args()
 
@@ -330,7 +330,7 @@ def main():
         if got:
             err = math.hypot((got[0] - ra_deg) * math.cos(math.radians(args.dec)),
                              got[1] - args.dec) * 3600.0
-            print('%5.0fmm  %5.2f"/px  stars=%4d  SOLVED  centre error %.1f"'
+            print('%5.0fmm  %5.2f"/px  stars=%4d  SOLVED  center error %.1f"'
                   % (focal, scale, len(placed), err))
         else:
             failures += 1

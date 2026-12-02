@@ -58,7 +58,7 @@ void main() {
 
     final nodes = _buttons(
         tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
-    final labelled = {
+    final labeled = {
       for (final node in nodes)
         if (node.label.isNotEmpty) node.label: node,
     };
@@ -68,7 +68,7 @@ void main() {
       'Maximize window',
       'Close window',
     ]) {
-      final node = labelled[label];
+      final node = labeled[label];
       expect(node, isNotNull, reason: '$label publishes no button node');
       // hasEnabledState is the flag the bridge reads BEFORE isEnabled: without
       // it the control resolves no state at all and reads as unavailable, which

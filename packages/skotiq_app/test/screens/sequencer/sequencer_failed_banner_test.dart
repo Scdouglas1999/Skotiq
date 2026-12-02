@@ -1,7 +1,7 @@
 // The Sequencer screen's "Sequence failed" banner must name the fault that
-// ended the run, not the step the teardown cancelled after it.
+// ended the run, not the step the teardown canceled after it.
 //
-// The cascade keeps the teardown step ("Change Filter: Operation cancelled")
+// The cascade keeps the teardown step ("Change Filter: Operation canceled")
 // as its LAST entry; the native executor ships the real cause on
 // `SequenceFailed.error`, and Dart files it as `terminalCause`.
 
@@ -19,7 +19,7 @@ import '../../harness/pump_app_screen.dart';
 const _rejectStorm =
     'Image grading: 3 consecutive rejects (limit 3). Sequence paused for '
     'inspection.';
-const _teardown = 'Change Filter: Operation cancelled';
+const _teardown = 'Change Filter: Operation canceled';
 
 Sequence _seedSequence() {
   final exposure = ExposureNode(name: 'Lum', durationSecs: 120, count: 10);

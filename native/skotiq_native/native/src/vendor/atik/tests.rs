@@ -25,8 +25,8 @@ struct Fake {
     width: c_int,
     height: c_int,
     camera_flags: c_int,
-    colour: c_int,
-    colour_offset: (c_int, c_int),
+    color: c_int,
+    color_offset: (c_int, c_int),
     cooling_flags: c_int,
     cooling_levels: (c_int, c_int, c_int),
     setpoint: c_int,
@@ -64,8 +64,8 @@ impl Default for Fake {
             width: 32,
             height: 24,
             camera_flags: 0,
-            colour: ARTEMIS_COLOUR_NONE,
-            colour_offset: (0, 0),
+            color: ARTEMIS_COLOUR_NONE,
+            color_offset: (0, 0),
             cooling_flags: 0,
             cooling_levels: (51, 0, 255),
             setpoint: 0,
@@ -189,18 +189,18 @@ extern "C" fn properties(_handle: ArtemisHandle, props: *mut ArtemisProperties) 
     });
     0
 }
-extern "C" fn colour_properties(
+extern "C" fn color_properties(
     _handle: ArtemisHandle,
-    colour: *mut c_int,
+    color: *mut c_int,
     offset_x: *mut c_int,
     offset_y: *mut c_int,
     preview_x: *mut c_int,
     preview_y: *mut c_int,
 ) -> c_int {
     with(|f| {
-        put(colour, f.colour);
-        put(offset_x, f.colour_offset.0);
-        put(offset_y, f.colour_offset.1);
+        put(color, f.color);
+        put(offset_x, f.color_offset.0);
+        put(offset_y, f.color_offset.1);
         put(preview_x, 0);
         put(preview_y, 0);
     });
@@ -481,7 +481,7 @@ fn fake_sdk() -> AtikSdk {
         disconnect,
         is_connected,
         properties,
-        colour_properties,
+        color_properties,
         bin,
         get_max_bin,
         subframe,
@@ -809,8 +809,8 @@ fn a_camera_whose_driver_implements_artemis_set_gain_uses_it() {
 #[test]
 fn the_sdk_mosaic_offset_and_an_odd_subframe_origin_move_the_bayer_cell() {
     let _fake = install(Fake {
-        colour: ARTEMIS_COLOUR_RGGB,
-        colour_offset: (1, 0),
+        color: ARTEMIS_COLOUR_RGGB,
+        color_offset: (1, 0),
         ..Fake::default()
     });
     let sdk = fake_sdk();

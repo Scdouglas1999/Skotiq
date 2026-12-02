@@ -41,7 +41,7 @@ void main() {
     final dir = Directory('lib/screens/planner');
     expect(dir.existsSync(), isTrue, reason: 'run from packages/skotiq_app');
 
-    // "Foo tab" / "Foo Bar tab" — a capitalised proper name immediately before
+    // "Foo tab" / "Foo Bar tab" — a capitalized proper name immediately before
     // the word "tab" is a direction to a specific tab.
     final namedTab = RegExp(r'\b([A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)*) tab\b');
     // Words that read as "this tab"/"each tab" rather than a tab's name, plus

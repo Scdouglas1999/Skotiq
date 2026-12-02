@@ -583,7 +583,7 @@ fn preview_records_a_skipped_step_with_the_reason_it_could_not_run() {
 }
 
 #[test]
-fn preview_reports_the_channel_scales_a_colour_step_applied() {
+fn preview_reports_the_channel_scales_a_color_step_applied() {
     // The read-back the draft pins from. A pinned step reads no catalog and no
     // plate solve, so this exercises the whole path — entry point, engine, step
     // report — with nothing to fit and nothing to be flaky about.
@@ -610,13 +610,13 @@ fn preview_reports_the_channel_scales_a_colour_step_applied() {
     .expect("a pinned balance renders with no photometry");
 
     let report = parse(&preview.report_json);
-    let colour = &report["report"]["steps"][1];
-    assert_eq!(colour["opId"], json!("color_calibrate"));
-    assert_eq!(colour["outcome"], json!("applied"));
-    assert_eq!(colour["measured"]["source"], json!("pinned"));
-    assert_eq!(colour["measured"]["channelScale"], json!([1.5, 1.0, 0.8]));
+    let color = &report["report"]["steps"][1];
+    assert_eq!(color["opId"], json!("color_calibrate"));
+    assert_eq!(color["outcome"], json!("applied"));
+    assert_eq!(color["measured"]["source"], json!("pinned"));
+    assert_eq!(color["measured"]["channelScale"], json!([1.5, 1.0, 0.8]));
     assert_eq!(
-        colour["pinnedParams"],
+        color["pinnedParams"],
         json!({"channelScale": [1.5, 1.0, 0.8]}),
         "the step states the parameters that replay what it applied"
     );
@@ -676,7 +676,7 @@ fn preview_refuses_an_encoding_it_does_not_know() {
 }
 
 #[test]
-fn a_cancelled_preview_returns_the_typed_cancelled_shape() {
+fn a_canceled_preview_returns_the_typed_canceled_shape() {
     let dir = tempfile::tempdir().expect("temp dir");
     let master = write_master(dir.path(), "cancel.fits", 64, 64, 1);
     let render_id = "darkroom-test-cancel-preview";
@@ -696,16 +696,16 @@ fn a_cancelled_preview_returns_the_typed_cancelled_shape() {
     .expect_err("a pre-armed render stops at its first check");
 
     let outcome = parse(&error);
-    assert_eq!(outcome["kind"], json!("cancelled"));
+    assert_eq!(outcome["kind"], json!("canceled"));
     assert_eq!(outcome["renderId"], json!(render_id));
     assert!(outcome["phase"].is_string(), "outcome: {outcome}");
 }
 
 #[test]
-fn a_cancelled_export_writes_nothing_and_says_it_was_cancelled() {
+fn a_canceled_export_writes_nothing_and_says_it_was_canceled() {
     let dir = tempfile::tempdir().expect("temp dir");
     let master = write_master(dir.path(), "cancel-export.fits", 64, 64, 1);
-    let out = dir.path().join("cancelled.fits");
+    let out = dir.path().join("canceled.fits");
     let render_id = "darkroom-test-cancel-export";
     darkroom_cancel(json!({"renderId": render_id}).to_string()).expect("pre-arm");
 
@@ -723,8 +723,8 @@ fn a_cancelled_export_writes_nothing_and_says_it_was_cancelled() {
     .expect_err("a pre-armed export stops before it writes");
 
     let outcome = parse(&error);
-    assert_eq!(outcome["kind"], json!("cancelled"));
-    assert!(!out.exists(), "a cancelled export leaves no file behind");
+    assert_eq!(outcome["kind"], json!("canceled"));
+    assert!(!out.exists(), "a canceled export leaves no file behind");
 }
 
 #[test]
@@ -1441,7 +1441,7 @@ fn export_refuses_a_request_that_writes_nothing() {
 
 #[test]
 fn registry_publishes_every_registered_operation() {
-    let reply = parse(&darkroom_registry("{}".to_string()).expect("the catalogue must build"));
+    let reply = parse(&darkroom_registry("{}".to_string()).expect("the catalog must build"));
     let registry = OpRegistry::builtin().expect("the builtin registry must build");
 
     let ops = reply["ops"].as_array().expect("ops is a list");
@@ -1649,8 +1649,8 @@ fn the_published_schema_matches_each_operations_own_validation() {
 
 #[test]
 fn every_parameter_publishes_a_human_display_name() {
-    let reply = parse(&darkroom_registry("{}".to_string()).expect("the catalogue must build"));
-    let ops = reply["ops"].as_array().expect("the catalogue is an array");
+    let reply = parse(&darkroom_registry("{}".to_string()).expect("the catalog must build"));
+    let ops = reply["ops"].as_array().expect("the catalog is an array");
     let mut checked = 0usize;
     for op in ops {
         for param in op["params"].as_array().expect("params is an array") {
@@ -1677,8 +1677,8 @@ fn every_parameter_publishes_a_human_display_name() {
 
 #[test]
 fn the_stretch_states_the_unit_its_points_are_measured_in() {
-    let reply = parse(&darkroom_registry("{}".to_string()).expect("the catalogue must build"));
-    let ops = reply["ops"].as_array().expect("the catalogue is an array");
+    let reply = parse(&darkroom_registry("{}".to_string()).expect("the catalog must build"));
+    let ops = reply["ops"].as_array().expect("the catalog is an array");
     let stretch = ops
         .iter()
         .find(|op| op["id"] == json!("stretch"))
@@ -1995,8 +1995,8 @@ fn a_failed_step_is_reported_in_fields_beside_its_sentence() {
 
     // Any other refusal stays the engine's sentence.
     assert_eq!(
-        FailedStep::err(&recipe, &RecipeError::Cancelled),
-        "cancelled"
+        FailedStep::err(&recipe, &RecipeError::Canceled),
+        "canceled"
     );
 }
 

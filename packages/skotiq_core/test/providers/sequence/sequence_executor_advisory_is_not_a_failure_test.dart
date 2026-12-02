@@ -23,7 +23,7 @@ class _TestBackendNotifier extends BackendNotifier {
 /// A non-fatal advisory must not be reported as a failed run.
 ///
 /// The executor's preflight advisory — "The meridian-flip trigger is set to
-/// re-centre after a flip, but no plate solver (ASTAP or solve-field) was
+/// re-center after a flip, but no plate solver (ASTAP or solve-field) was
 /// found on this system…" — had no warning channel to travel on, so it was
 /// emitted as `ExecutorEvent::Error`. Live, on a three-frame DARKS run that
 /// finished `Completed` with `Frames accepted 3/3` and `Frames rejected 0`,
