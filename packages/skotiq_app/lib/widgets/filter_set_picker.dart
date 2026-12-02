@@ -408,28 +408,41 @@ class _FilterTick extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
-    return InkWell(
+    // The row is the checkbox: one checked node named for the filter, with
+    // the share field as its own node beside it.
+    return Semantics(
+      container: true,
+      checked: value,
+      enabled: true,
+      label: filter,
       onTap: () => onChanged(!value),
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: [
-            SkotiqCheckbox(
-              value: value,
-              onChanged: (on) => onChanged(on ?? false),
-            ),
-            const SizedBox(width: SkotiqTokens.spaceSm),
-            Expanded(
-              child: Text(
-                filter,
-                style: SkotiqTypography.body.copyWith(
-                  color: colors.textPrimary,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: SkotiqCheckbox(
+                  value: value,
+                  onChanged: (on) => onChanged(on ?? false),
                 ),
               ),
-            ),
-            if (share case final field?) field,
-          ],
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Text(
+                    filter,
+                    style: SkotiqTypography.body.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              if (share case final field?) field,
+            ],
+          ),
         ),
       ),
     );

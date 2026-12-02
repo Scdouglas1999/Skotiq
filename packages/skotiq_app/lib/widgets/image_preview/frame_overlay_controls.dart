@@ -211,6 +211,18 @@ class FrameViewButton extends StatelessWidget {
     final colors = context.skotiqColors;
     final on = selected == true;
     final enabled = onPressed != null;
+    // An on toggle keeps its outline under the pointer: the hover wash alone
+    // read as off right after the click that turned it on.
+    final shape = RoundedRectangleBorder(
+      borderRadius: SkotiqTokens.borderRadiusLg,
+      side: on
+          ? BorderSide(
+              color: colors.primary.withValues(
+                alpha: SkotiqTokens.opacitySelectedRing,
+              ),
+            )
+          : BorderSide.none,
+    );
     final button = Semantics(
       button: true,
       enabled: enabled,
@@ -223,18 +235,7 @@ class FrameViewButton extends StatelessWidget {
         color: on
             ? colors.primary.withValues(alpha: SkotiqTokens.opacityStrong)
             : colors.surface.withValues(alpha: 0.86),
-        // An on toggle keeps its outline under the pointer: the hover wash
-        // alone read as off right after the click that turned it on.
-        shape: RoundedRectangleBorder(
-          borderRadius: SkotiqTokens.borderRadiusLg,
-          side: on
-              ? BorderSide(
-                  color: colors.primary.withValues(
-                    alpha: SkotiqTokens.opacitySelectedRing,
-                  ),
-                )
-              : BorderSide.none,
-        ),
+        shape: shape,
         child: InkWell(
           onTap: onPressed,
           borderRadius: SkotiqTokens.borderRadiusLg,

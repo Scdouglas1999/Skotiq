@@ -410,51 +410,57 @@ class _DestinationTile extends StatelessWidget {
             : SkotiqIcons.folderOpen;
     return Padding(
       padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-        child: Container(
-          padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
-          decoration: BoxDecoration(
-            color: selected
-                ? colors.primary.withValues(alpha: 0.12)
-                : colors.surfaceElevated,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-            border: Border.all(
-              color: selected ? colors.primary : colors.border,
+      child: Semantics(
+        button: true,
+        enabled: true,
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
+          child: Container(
+            padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
+            decoration: BoxDecoration(
+              color: selected
+                  ? colors.primary.withValues(alpha: 0.12)
+                  : colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
+              border: Border.all(
+                color: selected ? colors.primary : colors.border,
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                selected ? LucideIcons.checkCircle2 : SkotiqIcons.circle,
-                size: SkotiqTokens.iconSm,
-                color: selected ? colors.primary : colors.textMuted,
-              ),
-              const SizedBox(width: SkotiqTokens.spaceMd),
-              Icon(icon,
-                  size: SkotiqTokens.iconSm, color: colors.textSecondary),
-              const SizedBox(width: SkotiqTokens.spaceSm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      destination.label,
-                      style: SkotiqTypography.bodyMedium
-                          .copyWith(color: colors.textPrimary),
-                    ),
-                    if (destination.subtitle != null)
-                      Text(
-                        destination.subtitle!,
-                        style: SkotiqTypography.caption
-                            .copyWith(color: colors.textMuted),
-                      ),
-                  ],
+            child: Row(
+              children: [
+                Icon(
+                  selected ? LucideIcons.checkCircle2 : SkotiqIcons.circle,
+                  size: SkotiqTokens.iconSm,
+                  color: selected ? colors.primary : colors.textMuted,
                 ),
-              ),
-              if (destination.isCurrent) _Badge(label: 'Open', colors: colors),
-            ],
+                const SizedBox(width: SkotiqTokens.spaceMd),
+                Icon(icon,
+                    size: SkotiqTokens.iconSm, color: colors.textSecondary),
+                const SizedBox(width: SkotiqTokens.spaceSm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        destination.label,
+                        style: SkotiqTypography.bodyMedium
+                            .copyWith(color: colors.textPrimary),
+                      ),
+                      if (destination.subtitle != null)
+                        Text(
+                          destination.subtitle!,
+                          style: SkotiqTypography.caption
+                              .copyWith(color: colors.textMuted),
+                        ),
+                    ],
+                  ),
+                ),
+                if (destination.isCurrent)
+                  _Badge(label: 'Open', colors: colors),
+              ],
+            ),
           ),
         ),
       ),
