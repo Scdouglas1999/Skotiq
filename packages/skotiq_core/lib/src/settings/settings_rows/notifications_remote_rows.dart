@@ -40,12 +40,14 @@ enum NotificationsRows with SettingsRowEntry {
     ),
   ),
   loading(
-    SettingsRowText(
+    SettingsRowText.status(
       'Loading',
       subtitle: 'The phone settings appear once they have loaded.',
     ),
   ),
-  couldNotLoadPhone(SettingsRowText('Could not load the phone settings')),
+  couldNotLoadPhone(
+    SettingsRowText.status('Could not load the phone settings'),
+  ),
   sharedEveryPhone(
     SettingsRowText(
       'Shared by every phone',
@@ -108,12 +110,14 @@ enum NotificationsRows with SettingsRowEntry {
     ),
   ),
   couldNotReadImaging(
-    SettingsRowText(
+    SettingsRowText.status(
       'Could not read the imaging computer',
       subtitle: 'Its alert settings show here once it answers.',
     ),
   ),
-  readingImagingComputer(SettingsRowText('Reading the imaging computer…')),
+  readingImagingComputer(
+    SettingsRowText.status('Reading the imaging computer…'),
+  ),
   whereAlertsGo(SettingsRowText('Where alerts go')),
   sendAlerts(
     SettingsRowText(
@@ -124,7 +128,9 @@ enum NotificationsRows with SettingsRowEntry {
   ),
   events(SettingsRowText('Events')),
   offNotSentAnywhere(SettingsRowText('Off, it is not sent anywhere.')),
-  couldNotLoadConfiguration(SettingsRowText('Could not load configuration')),
+  couldNotLoadConfiguration(
+    SettingsRowText.status('Could not load configuration'),
+  ),
   emailSmtp(SettingsRowText('Email (SMTP)')),
   password(
     SettingsRowText('Password', subtitle: 'Stored securely in the OS keyring.'),
@@ -201,9 +207,11 @@ enum NotificationsRows with SettingsRowEntry {
       subtitle: "Uses the imaging host's MQTT broker and its password.",
     ),
   ),
-  loadingHostConfiguration(SettingsRowText('Loading host configuration…')),
+  loadingHostConfiguration(
+    SettingsRowText.status('Loading host configuration…'),
+  ),
   hostConfigurationUnavailable(
-    SettingsRowText(
+    SettingsRowText.status(
       'Host configuration unavailable',
       subtitle: 'Reconnect to the imaging host and try again.',
     ),
@@ -275,7 +283,9 @@ enum IntegrationsRows with SettingsRowEntry {
   ),
   pluginsImagingComputer(SettingsRowText('Plugins on the imaging computer')),
   turningPluginsOff(SettingsRowText('Turning plugins on or off')),
-  readingImagingComputer(SettingsRowText('Reading the imaging computer…')),
+  readingImagingComputer(
+    SettingsRowText.status('Reading the imaging computer…'),
+  ),
   sendRunEventsDiscord(
     SettingsRowText(
       'Send run events to Discord, Pushover or email',
@@ -285,13 +295,13 @@ enum IntegrationsRows with SettingsRowEntry {
   notificationsEvents(SettingsRowText('Notifications & events')),
   plugins(SettingsRowText('Plugins')),
   noPlugins(
-    SettingsRowText(
+    SettingsRowText.status(
       'No plugins',
       subtitle: 'The imaging computer has no plugins built in.',
     ),
   ),
-  couldNotReadPlugins(SettingsRowText('Could not read the plugins')),
-  readingPlugins(SettingsRowText('Reading the plugins…')),
+  couldNotReadPlugins(SettingsRowText.status('Could not read the plugins')),
+  readingPlugins(SettingsRowText.status('Reading the plugins…')),
   baseUrl(SettingsRowText('Base URL')),
   longLivedAccessToken(SettingsRowText('Long-lived access token')),
   defaultTestWebhookUrl(SettingsRowText('Default / test webhook URL'));

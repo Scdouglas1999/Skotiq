@@ -57,6 +57,12 @@ class NotificationRoutingSettings extends ConsumerWidget {
               title: NotificationsRows.setUpImagingComputer.title,
               subtitle: NotificationsRows.setUpImagingComputer.subtitle,
               trailing: const SizedBox.shrink(),
+              // What a linked imaging computer's alerts show here.
+              standsInFor: const [
+                NotificationsRows.emailWebhookTelegramDiscord,
+                ..._hostHomeAssistantRows,
+                ..._hostBrokerRows,
+              ],
             )
           : switch (ref.watch(hostAdminAccessProvider)) {
               // The transports hold the host's credentials.
@@ -168,6 +174,12 @@ class NotificationRoutingSettings extends ConsumerWidget {
         ),
         SettingsSection(
           title: NotificationsRows.events.title,
+          // The fields of the editor each event's Edit opens.
+          standsInFor: const [
+            NotificationsRows.send,
+            NotificationsRows.mostPerHour,
+            NotificationsRows.wait,
+          ],
           children: [
             for (var i = 0; i < NotificationCategory.values.length; i++)
               _categoryRow(

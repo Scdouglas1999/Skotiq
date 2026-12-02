@@ -115,6 +115,15 @@ class _PluginRow extends ConsumerWidget {
     return SettingRow(
       title: plugin.name,
       stackWhenNarrow: true,
+      // The fields of the dialog its Configure button opens.
+      standsInFor: switch (plugin.id) {
+        kDiscordPluginId => const [IntegrationsRows.defaultTestWebhookUrl],
+        kHomeAssistantPluginId => const [
+            IntegrationsRows.baseUrl,
+            IntegrationsRows.longLivedAccessToken,
+          ],
+        _ => const [],
+      },
       // The plugin description is the row subtitle; the status pill (enabled /
       // error / last-fired), the optional Configure button, and the switch all
       // live in the trailing cluster.

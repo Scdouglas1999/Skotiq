@@ -5,6 +5,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/settings.dart' show EquipmentProfilesRows;
+import '../../../widgets/settings_search_highlight.dart';
 
 import '../../../tours/tour_target.dart';
 import '../../../widgets/profile_glyph.dart';
@@ -110,7 +111,7 @@ class ProfileSidebar extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildHeader(context, colors),
+          _buildHeader(context, colors, hasProfiles: profiles.isNotEmpty),
           Expanded(
             child: profiles.isEmpty
                 ? _buildEmptyState(context, colors)
@@ -140,7 +141,11 @@ class ProfileSidebar extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, SkotiqColors colors) {
+  Widget _buildHeader(
+    BuildContext context,
+    SkotiqColors colors, {
+    required bool hasProfiles,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         SkotiqTokens.spaceLg,
@@ -148,29 +153,35 @@ class ProfileSidebar extends ConsumerWidget {
         SkotiqTokens.spaceSm,
         SkotiqTokens.spaceSm,
       ),
-      child: SectionTitle(
-        icon: LucideIcons.layers,
+      // With no profile there is no editor yet; its sections come with the
+      // first profile.
+      child: SettingsSearchTarget(
         title: EquipmentProfilesRows.profiles.title,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (onImportProfiles != null)
+        standsInFor: hasProfiles ? const [] : _editorRows,
+        child: SectionTitle(
+          icon: LucideIcons.layers,
+          title: EquipmentProfilesRows.profiles.title,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onImportProfiles != null)
+                SkotiqIconButton(
+                  icon: LucideIcons.download,
+                  tooltip: 'Import profiles',
+                  onPressed: onImportProfiles,
+                ),
               SkotiqIconButton(
-                icon: LucideIcons.download,
-                tooltip: 'Import profiles',
-                onPressed: onImportProfiles,
+                // Spotlight target for the Equipment Setup tour's "Create a
+                // Profile" step.
+                key: tutorialTargets
+                    ? TourTarget.equipmentCreateProfileButton.key
+                    : null,
+                icon: LucideIcons.plus,
+                tooltip: 'Create a profile',
+                onPressed: onCreateProfile,
               ),
-            SkotiqIconButton(
-              // Spotlight target for the Equipment Setup tour's "Create a
-              // Profile" step.
-              key: tutorialTargets
-                  ? TourTarget.equipmentCreateProfileButton.key
-                  : null,
-              icon: LucideIcons.plus,
-              tooltip: 'Create a profile',
-              onPressed: onCreateProfile,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -758,3 +769,15 @@ class _ProfileCardState extends State<_ProfileCard>
     return '$typeName: $stateName';
   }
 }
+
+/// The profile editor's sections and fields.
+const _editorRows = [
+  EquipmentProfilesRows.profileIdentity,
+  EquipmentProfilesRows.opticalTrain,
+  EquipmentProfilesRows.focalLengthMm,
+  EquipmentProfilesRows.apertureMm,
+  EquipmentProfilesRows.reducerBarlowFactor,
+  EquipmentProfilesRows.storedProfile,
+  EquipmentProfilesRows.devices,
+  EquipmentProfilesRows.cameraDefaults,
+];

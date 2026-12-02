@@ -115,6 +115,17 @@ class _AdaptiveExposureSettingsState
                 SettingRow(
                   title: AdaptiveExposureRows.enableGlobalDefault.title,
                   subtitle: AdaptiveExposureRows.enableGlobalDefault.subtitle,
+                  // Its limits and the per-filter overrides show once it is on.
+                  standsInFor: enabled
+                      ? const []
+                      : const [
+                          AdaptiveExposureRows.referenceSkyBrightness,
+                          AdaptiveExposureRows.shortestExposure,
+                          AdaptiveExposureRows.longestExposure,
+                          AdaptiveExposureRows.perFilterOverrides,
+                          AdaptiveExposureRows.minS,
+                          AdaptiveExposureRows.maxS,
+                        ],
                   trailing: SettingsSwitch(
                     value: enabled,
                     onChanged: (v) async {
@@ -187,6 +198,11 @@ class _AdaptiveExposureSettingsState
             if (enabled) ...[
               SettingsSection(
                 title: AdaptiveExposureRows.perFilterOverrides.title,
+                // The fields of each filter's limits.
+                standsInFor: const [
+                  AdaptiveExposureRows.minS,
+                  AdaptiveExposureRows.maxS,
+                ],
                 children: [
                   Padding(
                     padding: EdgeInsets.all(

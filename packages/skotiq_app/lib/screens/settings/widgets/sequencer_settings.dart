@@ -128,6 +128,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         SettingRow(
           title: SequencerRows.triggerMethod.title,
           subtitle: flipSettings.triggerMethod.description,
+          // Each method shows its own rows.
+          standsInFor: _otherMethodRows(flipSettings.triggerMethod),
           trailing: settingsTrailingChoice<MeridianTriggerMethod>(
             value: flipSettings.triggerMethod,
             values: MeridianTriggerMethod.values,
@@ -675,3 +677,19 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
     );
   }
 }
+
+/// The rows of the trigger methods other than [method], which the page does
+/// not show while [method] is chosen.
+List<SequencerRows> _otherMethodRows(MeridianTriggerMethod method) => [
+      if (method != MeridianTriggerMethod.minutesPastMeridian)
+        SequencerRows.minutesPastMeridian,
+      if (method != MeridianTriggerMethod.minutesBeforeLimit)
+        SequencerRows.minutesBeforeLimit,
+      if (method != MeridianTriggerMethod.hourAngleThreshold)
+        SequencerRows.hourAngleThreshold,
+      if (method != MeridianTriggerMethod.minutesPastMeridian &&
+          method != MeridianTriggerMethod.hourAngleThreshold)
+        SequencerRows.stopTrackingBeforeMeridian,
+      if (method != MeridianTriggerMethod.onTrackingLimitHit)
+        SequencerRows.waitBeforeFlip,
+    ];

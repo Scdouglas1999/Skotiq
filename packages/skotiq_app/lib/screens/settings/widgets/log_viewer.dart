@@ -19,7 +19,11 @@ import '../../../services/path_picker_port.dart';
 import '../../../utils/exported_file_reveal.dart';
 import 'admin_only.dart';
 import 'settings_widgets.dart'
-    show SettingsControlBox, SettingsFormScope, settingsPagePaddingOf;
+    show
+        SettingsControlBox,
+        SettingsFormScope,
+        SettingsSearchTarget,
+        settingsPagePaddingOf;
 import '../../../utils/snackbar_helper.dart';
 import '../settings_authority.dart';
 
@@ -388,13 +392,18 @@ class _LogViewerState extends ConsumerState<LogViewer>
           size: ButtonSize.small,
           onPressed: _filteredLogs.isEmpty ? null : _copyAllToClipboard,
         ),
-        SkotiqButton(
-          label: _isExporting ? 'Exporting...' : 'Export',
-          icon: LucideIcons.download,
-          variant: ButtonVariant.secondary,
-          size: ButtonSize.small,
-          isLoading: _isExporting,
-          onPressed: _isActionBusy ? null : _exportLogs,
+        // Export asks which entries to write.
+        SettingsSearchTarget(
+          title: 'Export',
+          standsInFor: const [LogsRows.entriesScreen, LogsRows.fullHistory],
+          child: SkotiqButton(
+            label: _isExporting ? 'Exporting...' : 'Export',
+            icon: LucideIcons.download,
+            variant: ButtonVariant.secondary,
+            size: ButtonSize.small,
+            isLoading: _isExporting,
+            onPressed: _isActionBusy ? null : _exportLogs,
+          ),
         ),
         // Full-file download only exists for a remote host — locally the
         // files are already on this machine and Export covers the need.

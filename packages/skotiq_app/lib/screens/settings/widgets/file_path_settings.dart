@@ -474,6 +474,8 @@ class _BackupFolderRow extends ConsumerWidget {
       title: FilesStorageRows.backups.title,
       subtitle: subtitle,
       stackWhenNarrow: true,
+      // Change… opens the folder picker of that name.
+      standsInFor: const [FilesStorageRows.selectBackupFolder],
       trailing: Wrap(
         spacing: SkotiqTokens.spaceSm,
         runSpacing: SkotiqTokens.spaceXs,

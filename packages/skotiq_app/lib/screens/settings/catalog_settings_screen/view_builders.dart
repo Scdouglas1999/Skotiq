@@ -247,6 +247,9 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
       children: [
         SettingsSearchTarget(
           title: CatalogsRows.actions.title,
+          // Delete catalogs is here while catalogs are installed, and names
+          // the confirmation it opens.
+          standsInFor: const [CatalogsRows.deleteCatalogs],
           child: Text(
             CatalogsRows.actions.title,
             style: SkotiqTypography.sectionTitle
@@ -323,6 +326,11 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                       children: [
                         SettingsSearchTarget(
                           title: CatalogsRows.gladeGalaxyCatalog.title,
+                          // Its Delete button, while it is installed, and the
+                          // confirmation that opens.
+                          standsInFor: const [
+                            CatalogsRows.deleteAnnotationCatalog,
+                          ],
                           child: Text(
                             CatalogsRows.gladeGalaxyCatalog.title,
                             style: SkotiqTypography.sectionTitle

@@ -122,6 +122,11 @@ class IntegrationsSettings extends ConsumerWidget {
                   subtitle: IntegrationsRows.managedImagingHost.subtitle,
                   trailing: const Icon(LucideIcons.lock, size: 16),
                   stackWhenNarrow: true,
+                  // A linked imaging computer's plugins show here.
+                  standsInFor: const [
+                    IntegrationsRows.pluginsImagingComputer,
+                    IntegrationsRows.turningPluginsOff,
+                  ],
                 ),
               ],
             )

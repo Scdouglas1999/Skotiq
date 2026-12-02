@@ -115,6 +115,11 @@ class _DeliveryPageBody extends ConsumerWidget {
       children: [
         SettingsSection(
           title: DeliveryRows.deliveryDestinations.title,
+          // A paired desktop's pull shows in a section of its own once
+          // pairing has written one.
+          standsInFor: peers.isEmpty
+              ? const [DeliveryRows.pairedDesktopPulls, DeliveryRows.peerId]
+              : const [],
           children: [
             if (pushed.isEmpty && unreadable.isEmpty)
               const _NoDestinationsRow()
@@ -143,6 +148,8 @@ class _DeliveryPageBody extends ConsumerWidget {
         if (peers.isNotEmpty)
           SettingsSection(
             title: DeliveryRows.pairedDesktopPulls.title,
+            // The peer id is in each pull's editor.
+            standsInFor: const [DeliveryRows.peerId],
             children: [
               for (var i = 0; i < peers.length; i++)
                 _DestinationRow(

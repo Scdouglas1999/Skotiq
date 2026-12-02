@@ -19,7 +19,9 @@ import '../utils/count_label.dart';
 import 'device_lists.dart';
 import 'package:skotiq_core/utils.dart' show formatDeviceId;
 import 'package:skotiq_astro/skotiq_astro.dart';
-import 'package:skotiq_core/settings.dart' show EquipmentProfilesRows;
+import 'package:skotiq_core/settings.dart'
+    show EquipmentProfilesRows, SettingsRowEntry;
+import 'settings_search_highlight.dart';
 
 part 'profile_editor_dialog/profile_data_operations.dart';
 part 'profile_editor_dialog/shell_and_identity.dart';

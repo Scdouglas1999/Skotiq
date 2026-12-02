@@ -20,6 +20,8 @@ extension _AutofocusFilterSettingsBuilders on _AutofocusSettingsState {
             title: AutofocusRows.noFilterWheelConnected.title,
             subtitle: AutofocusRows.noFilterWheelConnected.subtitle,
             trailing: const SizedBox.shrink(),
+            // The autofocus filter is picked from the wheel's filters.
+            standsInFor: const [AutofocusRows.designatedAutofocusFilter],
           ),
         ],
       );
@@ -89,37 +91,40 @@ extension _AutofocusFilterSettingsBuilders on _AutofocusSettingsState {
           );
         }),
         // Autofocus filter selector
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: SkotiqColors.of(context).border),
+        SettingsSearchTarget(
+          title: AutofocusRows.designatedAutofocusFilter.title,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: SkotiqColors.of(context).border),
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Icon(LucideIcons.focus,
-                  size: 16, color: SkotiqColors.of(context).textSecondary),
-              const SizedBox(width: 10),
-              Text(
-                'Designated autofocus filter:',
-                style: SkotiqTypography.labelSm
-                    .copyWith(color: SkotiqColors.of(context).textPrimary),
-              ),
-              const SizedBox(width: 12),
-              SettingsDropdown(
-                value: settings.afAutofocusFilterName.isEmpty
-                    ? 'Current filter'
-                    : settings.afAutofocusFilterName,
-                items: ['Current filter', ...filterNames],
-                onChanged: (value) {
-                  return notifier.setAfAutofocusFilterName(
-                    value == 'Current filter' ? '' : value,
-                  );
-                },
-                width: 180,
-              ),
-            ],
+            child: Row(
+              children: [
+                Icon(LucideIcons.focus,
+                    size: 16, color: SkotiqColors.of(context).textSecondary),
+                const SizedBox(width: 10),
+                Text(
+                  AutofocusRows.designatedAutofocusFilter.title,
+                  style: SkotiqTypography.labelSm
+                      .copyWith(color: SkotiqColors.of(context).textPrimary),
+                ),
+                const SizedBox(width: 12),
+                SettingsDropdown(
+                  value: settings.afAutofocusFilterName.isEmpty
+                      ? 'Current filter'
+                      : settings.afAutofocusFilterName,
+                  items: ['Current filter', ...filterNames],
+                  onChanged: (value) {
+                    return notifier.setAfAutofocusFilterName(
+                      value == 'Current filter' ? '' : value,
+                    );
+                  },
+                  width: 180,
+                ),
+              ],
+            ),
           ),
         ),
       ],

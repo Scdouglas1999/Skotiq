@@ -42,6 +42,10 @@ class _SectionBlock extends StatelessWidget {
   final Widget child;
   final SkotiqColors colors;
 
+  /// Catalog texts of the fields in [child]; a Settings search for one lands
+  /// on this section's title.
+  final List<SettingsRowEntry> fields;
+
   const _SectionBlock({
     required this.title,
     required this.icon,
@@ -50,6 +54,7 @@ class _SectionBlock extends StatelessWidget {
     required this.summary,
     required this.child,
     required this.colors,
+    this.fields = const [],
   });
 
   @override
@@ -58,14 +63,19 @@ class _SectionBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SectionTitle(
-          icon: icon,
+        SettingsSearchTarget(
           title: title,
-          trailing: SkotiqIconButton(
-            icon: isExpanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-            tooltip: isExpanded ? 'Collapse $title' : 'Expand $title',
-            size: IconButtonSize.sm,
-            onPressed: onToggle,
+          standsInFor: fields,
+          child: SectionTitle(
+            icon: icon,
+            title: title,
+            trailing: SkotiqIconButton(
+              icon:
+                  isExpanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+              tooltip: isExpanded ? 'Collapse $title' : 'Expand $title',
+              size: IconButtonSize.sm,
+              onPressed: onToggle,
+            ),
           ),
         ),
         if (isExpanded)

@@ -315,6 +315,9 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     title: NotificationsRows.setImagingComputer.title,
                     subtitle: NotificationsRows.setImagingComputer.subtitle,
                     trailing: const SizedBox.shrink(),
+                    // Which events reach the phones is the imaging
+                    // computer's setting.
+                    standsInFor: const [NotificationsRows.sharedEveryPhone],
                   ),
                 ],
               )

@@ -4,6 +4,28 @@ part of '../notification_routing_settings.dart';
 // broker section because it reuses that broker connection — discovery
 // publishes retained HA config/state topics over the same host.
 
+/// The rows of the Home Assistant form a linked controller shows for the
+/// imaging host.
+const _hostHomeAssistantRows = [
+  NotificationsRows.homeAssistantImagingHost,
+  NotificationsRows.publishHomeAssistantUsesImaging,
+  NotificationsRows.runsImagingHost,
+  NotificationsRows.publishHomeAssistantAutoDiscover,
+  NotificationsRows.deviceNameBlankSkotiq,
+  NotificationsRows.allowControlHomeAssistantPermitPause,
+  NotificationsRows.discoveryPrefix,
+];
+
+/// The host broker rows of that form.
+const _hostBrokerRows = [
+  NotificationsRows.hostMqttBroker,
+  NotificationsRows.brokerPort,
+  NotificationsRows.brokerUsername,
+  NotificationsRows.brokerPassword,
+  NotificationsRows.stateTopic,
+  NotificationsRows.mqttClientId,
+];
+
 class _HomeAssistantSection extends ConsumerStatefulWidget {
   const _HomeAssistantSection();
 
@@ -63,6 +85,8 @@ class _HomeAssistantSectionState extends ConsumerState<_HomeAssistantSection> {
         }
         return SettingsSection(
           title: NotificationsRows.homeAssistant.title,
+          // A linked controller edits these as the host's.
+          standsInFor: _hostHomeAssistantRows,
           children: [
             SettingRow(
               title: NotificationsRows.publishHomeAssistant.title,

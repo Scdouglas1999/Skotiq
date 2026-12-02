@@ -116,9 +116,14 @@ enum PlateSolvingRows with SettingsRowEntry {
   clickReScan(SettingsRowText('Click re-scan')),
   solveParameters(SettingsRowText('Solve parameters')),
   loading(
-    SettingsRowText('Loading…', subtitle: 'Reading saved solve parameters'),
+    SettingsRowText.status(
+      'Loading…',
+      subtitle: 'Reading saved solve parameters',
+    ),
   ),
-  failedLoadSolveParameters(SettingsRowText('Failed to load solve parameters')),
+  failedLoadSolveParameters(
+    SettingsRowText.status('Failed to load solve parameters'),
+  ),
   timeout(
     SettingsRowText(
       'Timeout',
