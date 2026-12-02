@@ -16,6 +16,7 @@ import 'package:skotiq_core/utils.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'screens/settings/phone_alert_switches_section.dart';
 import 'screens/setup/first_run_setup_screen.dart';
 import 'screens/servers/saved_servers_screen.dart';
 import 'services/saved_servers_service.dart';
@@ -155,6 +156,9 @@ void main() async {
         launchRoleProvider.overrideWithValue(LaunchRole.mobile),
         ...appProviderOverrides(appVersion),
         phoneBarStatusProvider.overrideWithValue(const PhoneBatteryIndicator()),
+        phoneAlertSettingsSectionProvider.overrideWithValue(
+          const PhoneAlertSwitchesSection(),
+        ),
         androidNotificationsRequestProvider.overrideWithValue(
           Platform.isAndroid
               ? MobileNotificationService().requestAndroidNotificationPermission
