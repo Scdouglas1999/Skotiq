@@ -5,7 +5,6 @@
 // `test_fixtures/interpolation_catalog/catalog.json`, by
 // `tool/generate_interpolation_catalog.dart`.
 
-
 import 'package:flutter/foundation.dart';
 
 part 'interpolation_variables.g.dart';
