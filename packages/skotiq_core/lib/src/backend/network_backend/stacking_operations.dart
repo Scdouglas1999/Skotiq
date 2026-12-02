@@ -17,17 +17,19 @@ part of '../network_backend.dart';
 /// layer ([_get]/[_downloadBytes] throw on non-200) and handled above this
 /// mixin; we never turn a malformed 200 into that state.
 mixin _NetworkBackendStackingOperations on NetworkBackendTransport {
-  /// Liveness + counters.
+  /// Liveness, counters and the settings the host stacks with, which a
+  /// linked client shows in place of its own.
   ///
-  /// `active` must be a boolean and `frameCount` a non-negative integer. A
-  /// missing/malformed value throws — a protocol failure must not read as a
-  /// truthful-looking idle host (`active: false, frameCount: 0`).
-  Future<({bool active, int frameCount})> stackingStatus() async {
-    const endpoint = 'GET /api/stacking/status';
-    final response = await _get(StackingApi.status);
+  /// Every field is required. A missing or malformed value throws: a protocol
+  /// failure must not read as a truthful-looking idle host
+  /// (`active: false, frameCount: 0`).
+  Future<({bool active, int frameCount, LiveStackingConfig config})>
+  stackingStatus() async {
+    final status = LiveStackStatusBody.fromJson(await _get(StackingApi.status));
     return (
-      active: requiredBool(response, 'active', endpoint),
-      frameCount: requiredInt(response, 'frameCount', endpoint, min: 0),
+      active: status.active,
+      frameCount: status.frameCount,
+      config: LiveStackingConfig.fromWire(status.config),
     );
   }
 }

@@ -22,6 +22,7 @@ import 'package:skotiq_desktop/headless_api/route_table.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart';
 
 /// Records what the coordinator asks the stacker to do, without touching FFI.
 class _FakeStackingService extends LocalLiveStackingService {
@@ -323,6 +324,25 @@ void main() {
       );
     },
   );
+
+  test('the status carries the settings the host stacks with', () async {
+    const own = LiveStackingConfig(
+      sigmaClipThreshold: 2.25,
+      maxHfrPx: 3.5,
+      separateByFilter: false,
+    );
+    await container.read(liveStackingProvider.notifier).arm(config: own);
+
+    final status = await _json(
+      handlers.handleStatus(
+        Request('GET', Uri.parse('http://localhost/api/stacking/status')),
+      ),
+    );
+    final read = LiveStackingConfig.fromWire(
+      LiveStackConfigWire.fromJson(status['config'] as Map<String, dynamic>),
+    );
+    expect(read.toWireJson(), own.toWireJson());
+  });
 
   test(
     'a running stack that refuses a settings edit fails the request',
