@@ -17,7 +17,6 @@ import '../database/database.dart'
 import '../models/science/science_models.dart';
 import '../services/science/frame_grade_rules.dart';
 import '../services/science/science_settings.dart';
-export '../services/science/science_settings.dart';
 import '../services/science/photometric_catalog_service.dart';
 import '../services/science/science_camera_auto_config.dart';
 import 'async_scope.dart';

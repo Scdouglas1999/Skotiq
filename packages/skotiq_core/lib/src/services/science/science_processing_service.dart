@@ -16,6 +16,7 @@ import '../../providers/backend_provider.dart';
 import '../../providers/database_provider.dart';
 import '../local_imaging_records.dart';
 import '../../providers/science_provider.dart';
+import 'science_settings.dart';
 import '../../providers/science_status_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../utils/logging_service.dart';
