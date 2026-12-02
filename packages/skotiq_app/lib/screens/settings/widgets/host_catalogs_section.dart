@@ -409,7 +409,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
     );
   }
 
-  bool get _isInstalled => _installed.isNotEmpty;
+  bool get _hasCatalogFiles => _installed.isNotEmpty;
 
   /// The product name for an installed catalog.
   ///
@@ -481,7 +481,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
                 ),
                 if (!_adminOnlyRefused)
                   SkotiqButton(
-                    onPressed: (!_busy && _isInstalled)
+                    onPressed: (!_busy && _hasCatalogFiles)
                         ? () => _run(
                               actionLabel: 'Reload',
                               successMessage: 'Catalog loaders reloaded',
@@ -622,7 +622,8 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
   }
 
   Widget _installedTile(SkotiqColors colors, RemoteCatalogStatus c) {
-    final ok = c.isInstalled;
+    final page = CatalogPageStatus.host(c);
+    final ok = page.isInstalled;
     return SkotiqPanel(
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
       child: Column(
@@ -664,7 +665,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
           const SizedBox(height: 4),
           Text(
             '${c.version ?? '—'} · ${ByteFormat.size(c.sizeBytes)} · '
-            '${c.objectCount != null ? '${c.objectCount} objects · ' : ''}${c.status}',
+            '${c.objectCount != null ? '${c.objectCount} objects · ' : ''}${page.label}',
             style: SkotiqTypography.caption.copyWith(
               color: colors.textMuted,
             ),
@@ -680,9 +681,11 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
   }
 
   Widget _availableTile(SkotiqColors colors, RemoteAvailableCatalog a) {
-    final installed = _installed.any(
-      (c) => c.name.toLowerCase() == a.name.toLowerCase(),
-    );
+    final onHost = _installed
+        .where((c) => c.name.toLowerCase() == a.name.toLowerCase())
+        .map(CatalogPageStatus.host);
+    final installed = onHost.any((c) => c.isInstalled);
+    final needsRepair = !installed && onHost.any((c) => c.needsRepair);
     return SkotiqPanel(
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
       child: Row(
@@ -719,7 +722,11 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
             SkotiqButton(
               onPressed:
                   (_busy || installed) ? null : () => _downloadCatalog(a),
-              label: installed ? 'Installed' : 'Download',
+              label: installed
+                  ? 'Installed'
+                  : needsRepair
+                      ? 'Download again'
+                      : 'Download',
               icon: installed ? LucideIcons.check : LucideIcons.download,
               variant: installed ? ButtonVariant.ghost : ButtonVariant.primary,
               size: ButtonSize.small,

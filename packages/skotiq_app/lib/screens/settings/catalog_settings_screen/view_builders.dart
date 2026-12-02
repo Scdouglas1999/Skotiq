@@ -239,8 +239,11 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
 
   Widget _buildActionsSection(BuildContext context) {
     final colors = context.skotiqColors;
-    final hasInstalledCatalogs = (_starStatus?.hasDataFile ?? false) ||
-        (_dsoStatus?.hasDataFile ?? false);
+    // Files on disk can be deleted whether or not they are whole.
+    final hasInstalledCatalogs = [_starStatus, _dsoStatus].any(
+      (status) =>
+          status != null && CatalogPageStatus.thisMachine(status).hasFiles,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,7 +307,11 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
 
   Widget _buildAnnotationCatalogSection(BuildContext context) {
     final colors = context.skotiqColors;
-    final isInstalled = _annotationStatus?.hasDataFile ?? false;
+    final annotation = _annotationStatus;
+    final page =
+        annotation == null ? null : CatalogPageStatus.thisMachine(annotation);
+    final isInstalled = page != null && page.isInstalled;
+    final needsRepair = page != null && page.needsRepair;
 
     return SkotiqPanel(
       child: Column(
@@ -337,11 +344,12 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                                 .copyWith(color: colors.textPrimary),
                           ),
                         ),
-                        if (isInstalled)
+                        if (page != null && (isInstalled || needsRepair))
                           _buildBadge(
                             context: context,
-                            label: 'Installed',
-                            color: colors.success,
+                            label: page.label,
+                            color:
+                                isInstalled ? colors.success : colors.warning,
                           ),
                       ],
                     ),
@@ -383,6 +391,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
               color: colors.textSecondary.withValues(alpha: 0.7),
             ),
           ),
+          if (needsRepair) _buildRepairNote(context, page),
           if (isInstalled && _annotationStatus != null) ...[
             const SizedBox(height: 12),
             Divider(color: colors.border),
@@ -461,7 +470,9 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                     : () => _importCatalog(SkyCatalog.annotation),
               ),
             ),
-          ] else ...[
+          ],
+          if (page != null && page.hasFiles) ...[
+            if (!isInstalled) const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
               child: SkotiqButton(

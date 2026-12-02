@@ -12,7 +12,19 @@ enum CatalogInstallStatus {
   corrupted,
 
   /// No data file.
-  missing,
+  missing;
+
+  /// The one rule both machines' Catalogs pages use: installed means the data
+  /// file and its metadata are whole.
+  bool get isInstalled => this == installed;
+
+  /// Files are on disk but not whole; a fresh download replaces them.
+  bool get needsRepair => this == partial || this == corrupted;
+
+  /// The state a host's status word names. A word this build does not know
+  /// is not read as installed.
+  static CatalogInstallStatus fromWire(String word) =>
+      values.asNameMap()[word.toLowerCase()] ?? corrupted;
 }
 
 /// On-disk state of one catalog. SHA-256 verification is not part of it (it

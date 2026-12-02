@@ -20,7 +20,9 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
     String? latestVersion,
   }) {
     final colors = context.skotiqColors;
-    final isInstalled = status?.hasDataFile ?? false;
+    final page = status == null ? null : CatalogPageStatus.thisMachine(status);
+    final isInstalled = page != null && page.isInstalled;
+    final needsRepair = page != null && page.needsRepair;
     // Only a version the app can fetch that is newer than the installed one
     // earns the badge.
     final updateAvailable = isInstalled &&
@@ -53,11 +55,12 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
                                 .copyWith(color: colors.textPrimary),
                           ),
                         ),
-                        if (isInstalled)
+                        if (page != null && (isInstalled || needsRepair))
                           _buildBadge(
                             context: context,
-                            label: 'Installed',
-                            color: colors.success,
+                            label: page.label,
+                            color:
+                                isInstalled ? colors.success : colors.warning,
                           ),
                         if (updateAvailable)
                           _buildBadge(
@@ -112,6 +115,7 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
               color: colors.textSecondary.withValues(alpha: 0.7),
             ),
           ),
+          if (needsRepair) _buildRepairNote(context, page),
           if (isInstalled && status != null) ...[
             const SizedBox(height: 12),
             Divider(color: colors.border),
@@ -151,6 +155,30 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// What is wrong with a catalog that needs repair, and how to repair it.
+  Widget _buildRepairNote(BuildContext context, CatalogPageStatus page) {
+    final colors = context.skotiqColors;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final error in page.errors)
+            Text(
+              error,
+              style: SkotiqTypography.caption.copyWith(color: colors.error),
+            ),
+          Text(
+            'Download it again or import it from a file to replace it.',
+            style: SkotiqTypography.caption.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
         ],
       ),
     );
