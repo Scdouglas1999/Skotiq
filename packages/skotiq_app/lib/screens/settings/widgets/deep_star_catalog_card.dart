@@ -10,6 +10,7 @@ import 'package:skotiq_core/settings.dart' show CatalogsRows;
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/gated_action.dart';
+import 'settings_widgets.dart' show SettingsSearchTarget;
 
 final deepStarCatalogManagerProvider = Provider<DeepStarCatalogManager>(
   (ref) => DeepStarCatalogManager(),
@@ -214,10 +215,13 @@ class _DeepStarCatalogCardState extends ConsumerState<DeepStarCatalogCard> {
               Icon(SkotiqIcons.star, color: colors.primary, size: 22),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  CatalogsRows.deepStarTierTycho.title,
-                  style: SkotiqTypography.sectionTitle
-                      .copyWith(color: colors.textPrimary),
+                child: SettingsSearchTarget(
+                  title: CatalogsRows.deepStarTierTycho.title,
+                  child: Text(
+                    CatalogsRows.deepStarTierTycho.title,
+                    style: SkotiqTypography.sectionTitle
+                        .copyWith(color: colors.textPrimary),
+                  ),
                 ),
               ),
               if (hasCatalogData)

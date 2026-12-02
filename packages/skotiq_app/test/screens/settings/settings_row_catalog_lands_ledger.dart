@@ -61,17 +61,10 @@ const Map<String, Set<String>> kKnownCatalogMisses = {
   'image-grading': {
     'When an obstruction is confirmed',
   },
-  // Catalog card headings and confirmation dialogs, not rows.
+  // Confirmation dialogs, and the mirror field shown with a mirror set.
   'catalogs': {
     'Delete catalogs',
     'Delete annotation catalog',
-    'HYG star database',
-    'OpenNGC',
-    'Advanced',
-    'Actions',
-    'GLADE+ galaxy catalog',
-    'Deep-Star Tier (Tycho-2 / Gaia)',
-    'Minor Planets & Comets (MPC)',
     'Mirror address',
   },
   // Rows of the other meridian flip trigger methods.

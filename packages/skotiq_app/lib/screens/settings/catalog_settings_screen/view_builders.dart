@@ -103,10 +103,13 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         _buildActionsSection(context),
         const SizedBox(height: 32),
 
-        Text(
-          CatalogsRows.advanced.title,
-          style: SkotiqTypography.sectionTitle.copyWith(
-            color: colors.textPrimary,
+        SettingsSearchTarget(
+          title: CatalogsRows.advanced.title,
+          child: Text(
+            CatalogsRows.advanced.title,
+            style: SkotiqTypography.sectionTitle.copyWith(
+              color: colors.textPrimary,
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -259,10 +262,13 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          CatalogsRows.actions.title,
-          style:
-              SkotiqTypography.sectionTitle.copyWith(color: colors.textPrimary),
+        SettingsSearchTarget(
+          title: CatalogsRows.actions.title,
+          child: Text(
+            CatalogsRows.actions.title,
+            style: SkotiqTypography.sectionTitle
+                .copyWith(color: colors.textPrimary),
+          ),
         ),
         const SizedBox(height: 16),
         _narrow
@@ -332,10 +338,13 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          CatalogsRows.gladeGalaxyCatalog.title,
-                          style: SkotiqTypography.sectionTitle
-                              .copyWith(color: colors.textPrimary),
+                        SettingsSearchTarget(
+                          title: CatalogsRows.gladeGalaxyCatalog.title,
+                          child: Text(
+                            CatalogsRows.gladeGalaxyCatalog.title,
+                            style: SkotiqTypography.sectionTitle
+                                .copyWith(color: colors.textPrimary),
+                          ),
                         ),
                         if (isInstalled)
                           _buildBadge(
