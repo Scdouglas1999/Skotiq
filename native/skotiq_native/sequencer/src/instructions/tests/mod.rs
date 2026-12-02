@@ -156,6 +156,8 @@ struct ScriptedDomeRotatorOps {
     /// Status polls after a `guider_start` that still report not guiding, as
     /// PHD2 does while it loops, selects a star and starts guiding.
     guider_polls_before_lock: AtomicU32,
+    /// Every `guider_get_status` call.
+    guider_status_reads: AtomicU32,
     /// The guider's reported RMS, in guide-camera pixels.
     guider_rms_total: Mutex<f64>,
     /// The total RMS the guider shows, in arcseconds.
@@ -341,6 +343,7 @@ impl ScriptedDomeRotatorOps {
             no_guide_star: false,
             guider_resume_never_guides: false,
             guider_polls_before_lock: AtomicU32::new(0),
+            guider_status_reads: AtomicU32::new(0),
             guider_rms_total: Mutex::new(0.7),
             guider_pixel_scale: None,
             guider_shown_rms: None,
@@ -1167,6 +1170,7 @@ impl GuiderOps for ScriptedDomeRotatorOps {
         self.inner.guider_dither(p, sp, st, sto, ra).await
     }
     async fn guider_get_status(&self) -> DeviceResult<GuidingStatus> {
+        self.guider_status_reads.fetch_add(1, Ordering::SeqCst);
         let pending = self.guider_polls_before_lock.load(Ordering::SeqCst);
         if pending > 0 {
             self.guider_polls_before_lock
@@ -1203,7 +1207,16 @@ impl GuiderOps for ScriptedDomeRotatorOps {
         {
             self.guiding.store(true, Ordering::SeqCst);
         }
-        Ok(crate::GuiderStart::Settled)
+        // A guider answers settled only when it guides inside the bar it was
+        // asked for; otherwise it answers that it holds the star unsettled.
+        let rms = *self.guider_rms_total.lock().unwrap();
+        if self.guiding.load(Ordering::SeqCst) && rms > 0.0 && rms <= sp {
+            Ok(crate::GuiderStart::Settled)
+        } else {
+            Ok(crate::GuiderStart::HeldWithoutSettling {
+                rms_pixels: (rms > 0.0).then_some(rms),
+            })
+        }
     }
     async fn guider_select_fresh_star(&self) -> DeviceResult<()> {
         self.fresh_star_selections

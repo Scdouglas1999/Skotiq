@@ -1426,3 +1426,50 @@ async fn a_found_focus_without_an_autofocus_filter_names_the_wheels_filter() {
     let data = result.data.expect("a found focus carries its result");
     assert_eq!(data["filter_name"], wheel_filter.as_str());
 }
+
+/// The autofocus restart asked the guider to settle at the run's restart bar
+/// (3 px here), so guiding that holds 2.6 px is guiding restored, whether the
+/// guider answers settled or settles while it is watched.
+#[tokio::test(start_paused = true)]
+async fn the_guiding_restart_after_autofocus_is_judged_at_the_restart_bar() {
+    for locks_after_polls in [0, 3] {
+        let ops = Arc::new(
+            ScriptedDomeRotatorOps::new()
+                .with_guiding(false)
+                .with_guider_rms(2.6)
+                .with_guider_that_locks_after_polls(locks_after_polls),
+        );
+        let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
+        ctx.run
+            .trigger_state
+            .as_ref()
+            .expect("pointing_ctx wires a trigger state")
+            .write()
+            .await
+            .run_config
+            .edit(|config| config.dither.settle_pixels = 3.0);
+
+        let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+
+        assert_eq!(
+            autofocus_trigger_failure_cost(&result),
+            AutofocusTriggerFailureCost::SoftFramesOnly,
+            "locks after {locks_after_polls} polls: {:?}",
+            result.message
+        );
+    }
+}
+
+/// A guider that answers the restart settled is guiding: the cleanup does not
+/// read its status again and judge it by another bar.
+#[tokio::test(start_paused = true)]
+async fn a_guider_that_answers_settled_is_not_polled_again() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guiding(false));
+    let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
+    let reads_before = ops.guider_status_reads.load(Ordering::SeqCst);
+
+    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert_eq!(ops.guider_status_reads.load(Ordering::SeqCst), reads_before);
+}

@@ -896,20 +896,18 @@ pub(crate) async fn move_autofocus_filter(
     }
 }
 
-/// How long the autofocus cleanup watches a restarted guider, once the start
-/// has returned, for it to hold the star at the recovery bar.
+/// How long the autofocus cleanup watches a restarted guider that held its
+/// star without settling, for it to settle at the restart's bar.
 const GUIDING_RESUME_DEADLINE: Duration = Duration::from_secs(120);
 const GUIDING_RESUME_POLL_INTERVAL: Duration = Duration::from_secs(2);
 
 /// Restart the guider autofocus stopped, and prove it is guiding again.
 ///
-/// Proven means settled, by the bar the recovery ladder holds a re-acquired
-/// star to ([`crate::executor::guiding_is_settled`]), polled until a deadline.
-/// One status read straight after the resume was wrong both ways. PHD2's
-/// `guide` RPC answers before PHD2 is guiding, so a guider still selecting its
-/// star was called dead, which now holds the run. And PHD2 reports Guiding
-/// while it chases a star it has lost at tens of pixels, which was called
-/// restored and trailed every frame after it.
+/// A guider that answers the restart settled is guiding again. One that held
+/// its star without settling is polled until a deadline and must settle at the
+/// restart's bar, never stricter than the recovery ladder's
+/// ([`crate::executor::guiding_settled_for_restart`]): PHD2 reports Guiding
+/// while it chases a star it has lost at tens of pixels.
 pub(crate) async fn resume_guiding_after_autofocus(
     ctx: &InstructionContext,
     result: InstructionResult,
@@ -934,7 +932,12 @@ pub(crate) async fn resume_guiding_after_autofocus(
     )
     .await
     {
-        Ok(GuidingStarted::Settled) => {}
+        Ok(GuidingStarted::Settled) => {
+            if let Some(trigger_state) = &ctx.run.trigger_state {
+                trigger_state.write().await.set_guiding_enabled(true);
+            }
+            return result;
+        }
         Ok(GuidingStarted::HeldWithoutSettling { note }) => {
             if let Some(event_tx) = &ctx.run.event_tx {
                 let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message: note });
@@ -968,7 +971,7 @@ pub(crate) async fn resume_guiding_after_autofocus(
     loop {
         last_seen = ctx.run.device_ops.guider_get_status().await;
         if let Ok(status) = &last_seen {
-            if crate::executor::guiding_is_settled(status) {
+            if crate::executor::guiding_settled_for_restart(status, settle) {
                 if let Some(trigger_state) = &ctx.run.trigger_state {
                     trigger_state.write().await.set_guiding_enabled(true);
                 }
@@ -998,7 +1001,7 @@ pub(crate) async fn resume_guiding_after_autofocus(
             "guider reported guiding after the resume but never settled: RMS {:.1} px \
              against a {:.1} px limit after {} s",
             status.rms_total,
-            crate::executor::REACQUIRE_SETTLE_PIXELS,
+            settle.pixels.max(crate::executor::REACQUIRE_SETTLE_PIXELS),
             GUIDING_RESUME_DEADLINE.as_secs()
         ),
         Ok(_) => "guider accepted resume but did not report guiding".to_string(),
