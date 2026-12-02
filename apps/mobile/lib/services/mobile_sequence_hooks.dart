@@ -51,11 +51,13 @@ bool phoneAlertAllowed(
 /// notifications, and power management for mobile devices
 class MobileSequenceHooks {
   final Ref _ref;
-  final ImagingForegroundService _foregroundService =
-      ImagingForegroundService();
-  final MobileNotificationService _notificationService =
-      MobileNotificationService();
-  final PowerService _powerService = PowerService();
+  final ImagingForegroundService _foregroundService;
+  final MobileNotificationService _notificationService;
+  final PowerService _powerService;
+
+  /// Whether this phone runs Android, where the run keeps a foreground
+  /// service with an ongoing notification.
+  final bool _isAndroid;
   StreamSubscription<Map<String, dynamic>>? _pushNotificationSubscription;
   MobileEventNotifier? _eventNotifier;
   ProviderSubscription<SkotiqBackend>? _backendSubscription;
@@ -89,7 +91,17 @@ class MobileSequenceHooks {
   /// rather than silently proceeding with a half-initialized pipeline.
   Future<void> waitUntilInitialized() => _initializedCompleter.future;
 
-  MobileSequenceHooks(this._ref);
+  MobileSequenceHooks(
+    this._ref, {
+    @visibleForTesting ImagingForegroundService? foregroundService,
+    @visibleForTesting MobileNotificationService? notificationService,
+    @visibleForTesting PowerService? powerService,
+    @visibleForTesting bool? isAndroid,
+  }) : _foregroundService = foregroundService ?? ImagingForegroundService(),
+       _notificationService =
+           notificationService ?? MobileNotificationService(),
+       _powerService = powerService ?? PowerService(),
+       _isAndroid = isAndroid ?? Platform.isAndroid;
 
   Future<void> initialize() async {
     if (!Platform.isAndroid && !Platform.isIOS) {
@@ -485,7 +497,7 @@ class MobileSequenceHooks {
     await _powerService.startImagingSession();
 
     // Start foreground service (keeps app alive in background)
-    if (Platform.isAndroid) {
+    if (_isAndroid) {
       await _foregroundService.startService(
         targetName: name,
         totalExposures: totalExposures,
@@ -506,13 +518,20 @@ class MobileSequenceHooks {
     );
 
     await _powerService.stopImagingSession();
-    if (Platform.isAndroid) await _foregroundService.stopService();
+    if (_isAndroid) await _foregroundService.stopService();
     if (completed != null) {
       await _notificationService.notifySequenceComplete(
         completed.target,
         completed.frames,
       );
     }
+  }
+
+  /// Brings the imaging session in line with the run now, for tests.
+  @visibleForTesting
+  Future<void> syncImagingSessionForTesting() {
+    _syncImagingSession();
+    return _sessionWork;
   }
 
   /// The critical-battery callback, for tests.
