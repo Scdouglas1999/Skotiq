@@ -117,8 +117,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
 
   Widget _buildDownloadProgress(BuildContext context) {
     final colors = context.skotiqColors;
-    final isNetworkDownload =
-        CatalogManager.instance.activeDownloads.isNotEmpty;
+    final isNetworkDownload = _manager.activeDownloads.isNotEmpty;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -148,7 +147,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
               ),
               // Cancellation only applies to a real network download in flight
               // (imports are atomic and finish immediately).
-              if (CatalogManager.instance.activeDownloads.isNotEmpty)
+              if (_manager.activeDownloads.isNotEmpty)
                 SkotiqButton(
                   onPressed: _cancelRequested ? null : _requestCancelDownload,
                   icon: SkotiqIcons.close,
