@@ -1356,4 +1356,45 @@ void main() {
       );
     }
   });
+
+  test('sequencer flip, editor and start bodies', () {
+    expectRoundTrip(
+      const MeridianFlipRequest(
+        mountId: 'm',
+        cameraId: 'c',
+        targetName: 'M31',
+        targetRaHours: 0.7,
+        targetDecDegrees: 41.2,
+        pauseGuiding: false,
+        autoCenter: true,
+        refocusAfter: true,
+        resumeGuiding: false,
+        settleTimeSecs: 5,
+      ).toJson(),
+      MeridianFlipRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    for (final body in [
+      const EditorSequenceUpdate(
+        sequence: {'name': 'Plan'},
+        databaseId: 4,
+        isDirty: true,
+      ),
+      const EditorSequenceUpdate(open: false),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        EditorSequenceUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const SequencerStartRequest(
+        handoffDecisions: {4: 'resume'},
+        ignoreUnavailableHistory: true,
+      ).toJson(),
+      (b) => SequencerStartRequest.fromBody(b, decisions: {'resume'}),
+      (v) => v.toJson(),
+    );
+  });
 }

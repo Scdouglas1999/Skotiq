@@ -67,9 +67,6 @@ apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionR
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	narrowbandEnabled: optionalBool(configJson, 'narrowbandEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	optionalBool(configJson, 'movingObjectsEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleSaveFullSequence	literal_null_coalesce	1	V0036	final isTemplate = optionalBool(payload, 'isTemplate') ?? false;
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_checkpoint_handlers.dart	_handlePerformMeridianFlip	literal_null_coalesce	1	V0282	refocusAfter: optionalBool(payload, 'refocusAfter') ?? false,
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerPutEditorSequence	literal_null_coalesce	1	V0287	final isDirty = optionalBool(payload, 'isDirty') ?? false;
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerStart	literal_null_coalesce	1	R91-02	optionalBool(payload, 'ignoreUnavailableHistory') ?? false;
 apps/desktop/lib/headless_api/handlers/static_file_handlers.dart	handleRoot	literal_null_coalesce	1	V0226	final accept = request.headers['accept'] ?? '';
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryBool(query, 'prioritizeIncomplete') ?? false;
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryDouble(query, 'minScore', min: 0, max: 100) ?? 0.0;
@@ -3190,6 +3187,9 @@ packages/skotiq_remote_protocol/lib/src/rest/scheduler.dart	SchedulerTargetRemov
 packages/skotiq_remote_protocol/lib/src/rest/science.dart	AavsoExportRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalString('targetStarName', allowEmpty: true) ?? '',
 packages/skotiq_remote_protocol/lib/src/rest/science.dart	ScienceReprocessRequest.fromBody	literal_null_coalesce	1	V0036	force: body.optionalBool('force') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	BackupCreateRequest.fromBody	literal_null_coalesce	1	V0036	autoSave: body.optionalBool('autoSave') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	EditorSequenceUpdate.fromBody	literal_null_coalesce	1	V0287	final isDirty = body.optionalBool('isDirty') ?? false;
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	MeridianFlipRequest.fromBody	literal_null_coalesce	1	V0282	final refocusAfter = body.optionalBool('refocusAfter') ?? false;
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	SequencerStartRequest.fromBody	literal_null_coalesce	1	R91-02	body.optionalBool('ignoreUnavailableHistory') ?? false;
 packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	WeatherVerdictUpdate.fromBody	literal_null_coalesce	1	V0428	advisory: body.optionalBool('advisory') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalDouble('goalIntegrationSecs', min: 0) ?? 0.0,
 packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalDouble('totalIntegrationSecs', min: 0) ?? 0.0,

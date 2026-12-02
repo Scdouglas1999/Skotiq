@@ -383,6 +383,150 @@ class MeridianFlipRequest {
     'resumeGuiding': resumeGuiding,
     'settleTimeSecs': settleTimeSecs,
   };
+
+  /// Ids and the target name are trimmed; the mount and the target name must
+  /// not be blank, and a blank optional device id reads as absent. The
+  /// guiding, centering and settle options default to pause and resume
+  /// guiding, re-center, no refocus, 10 s.
+  factory MeridianFlipRequest.fromBody(RequestBody body) {
+    final mountId = body.requireString('mountId', maxLength: 512).trim();
+    final targetName = body.requireString('targetName', maxLength: 512).trim();
+    if (mountId.isEmpty || targetName.isEmpty) {
+      throw BadRequestError(
+        field: mountId.isEmpty ? 'mountId' : 'targetName',
+        expected: 'non-empty string',
+        message: 'Device and target identifiers must not be blank',
+      );
+    }
+    String? optionalDeviceId(String field) {
+      final value = body.optionalString(field, maxLength: 512)?.trim();
+      return value == null || value.isEmpty ? null : value;
+    }
+
+    final cameraId = optionalDeviceId('cameraId');
+    final focuserId = optionalDeviceId('focuserId');
+    final coverCalibratorId = optionalDeviceId('coverCalibratorId');
+    final targetRaHours = body.requireDouble('targetRaHours', min: 0, max: 24);
+    final targetDecDegrees = body.requireDouble(
+      'targetDecDegrees',
+      min: -90,
+      max: 90,
+    );
+    final pauseGuiding = body.optionalBool('pauseGuiding') ?? true;
+    final autoCenter = body.optionalBool('autoCenter') ?? true;
+    final refocusAfter = body.optionalBool('refocusAfter') ?? false;
+    final resumeGuiding = body.optionalBool('resumeGuiding') ?? true;
+    return MeridianFlipRequest(
+      mountId: mountId,
+      cameraId: cameraId,
+      focuserId: focuserId,
+      coverCalibratorId: coverCalibratorId,
+      targetName: targetName,
+      targetRaHours: targetRaHours,
+      targetDecDegrees: targetDecDegrees,
+      pauseGuiding: pauseGuiding,
+      autoCenter: autoCenter,
+      refocusAfter: refocusAfter,
+      resumeGuiding: resumeGuiding,
+      settleTimeSecs:
+          body.optionalDouble('settleTimeSecs', min: 0, max: 3600) ?? 10.0,
+    );
+  }
+}
+
+/// `SequencerApi.putEditorSequence`: the plan a client opens in the host's
+/// editor ([sequence], read by the host's sequence reader), or with [open]
+/// false a closed editor. A [databaseId] that is not a whole number is
+/// ignored.
+class EditorSequenceUpdate {
+  const EditorSequenceUpdate({
+    this.open = true,
+    this.isDirty = false,
+    this.sequence,
+    this.databaseId,
+  });
+
+  final bool open;
+  final bool isDirty;
+  final Map<String, dynamic>? sequence;
+  final int? databaseId;
+
+  Map<String, Object?> toJson() => {
+    'open': open,
+    'sequence': ?sequence,
+    'databaseId': ?databaseId,
+    'isDirty': isDirty,
+  };
+
+  factory EditorSequenceUpdate.fromBody(RequestBody body) {
+    final open = body.optionalBool('open') ?? true;
+    final isDirty = body.optionalBool('isDirty') ?? false;
+    if (!open) return EditorSequenceUpdate(open: false, isDirty: isDirty);
+    final raw = body.json['sequence'];
+    if (raw is! Map) {
+      throw BadRequestError(field: 'sequence', expected: 'object');
+    }
+    final databaseId = body.json['databaseId'];
+    return EditorSequenceUpdate(
+      isDirty: isDirty,
+      sequence: Map<String, dynamic>.from(raw),
+      databaseId: databaseId is int ? databaseId : null,
+    );
+  }
+}
+
+/// `SequencerApi.start` from a linked client: the operator's per-target
+/// carry-over choices ([handoffDecisions], target id to decision name) and
+/// whether to start once without the frame history that is unavailable.
+class SequencerStartRequest {
+  const SequencerStartRequest({
+    this.handoffDecisions = const {},
+    this.ignoreUnavailableHistory = false,
+  });
+
+  final Map<int, String> handoffDecisions;
+  final bool ignoreUnavailableHistory;
+
+  Map<String, Object?> toJson() => {
+    'handoffDecisions': {
+      for (final entry in handoffDecisions.entries) '${entry.key}': entry.value,
+    },
+    'ignoreUnavailableHistory': ignoreUnavailableHistory,
+  };
+
+  /// [decisions] are the decision names the host knows; each choice must
+  /// name a positive target id and one of them.
+  factory SequencerStartRequest.fromBody(
+    RequestBody body, {
+    required Set<String> decisions,
+  }) {
+    final ignoreHistory =
+        body.optionalBool('ignoreUnavailableHistory') ?? false;
+    final handoff = <int, String>{};
+    if (body.has('handoffDecisions')) {
+      final choices = body.requireObject('handoffDecisions');
+      for (final entry in choices.entries) {
+        final targetId = int.tryParse(entry.key);
+        final decision = entry.value;
+        if (targetId == null ||
+            targetId <= 0 ||
+            decision is! String ||
+            !decisions.contains(decision)) {
+          throw BadRequestError(
+            field: 'handoffDecisions',
+            expected: 'target_id_to_handoff_decision',
+            message:
+                'Each handoff choice must name a target and a valid decision.',
+          );
+        }
+        handoff[targetId] = decision;
+      }
+    }
+    return SequencerStartRequest(
+      handoffDecisions: handoff,
+      ignoreUnavailableHistory: ignoreHistory,
+    );
+  }
 }
 
 /// `SequencerApi.loadAndStart`: the saved sequence [sequenceId] to load and
