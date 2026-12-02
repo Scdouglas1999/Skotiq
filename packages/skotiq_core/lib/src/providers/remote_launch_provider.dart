@@ -126,21 +126,19 @@ RemoteLaunchFailure classifyRemoteLaunchFailure(
       (error.isTokenRejected || error.httpStatus == HttpStatus.unauthorized)) {
     return RemoteLaunchFailure.tokenRejected;
   }
-  final text = error?.toString().toLowerCase() ?? '';
-  if (error is SocketException ||
-      error is TimeoutException ||
-      error is HttpException ||
-      text.contains('connection refused') ||
-      text.contains('timed out') ||
-      text.contains('timeout') ||
-      text.contains('failed host lookup') ||
-      text.contains('no route to host') ||
-      text.contains('state=disconnected') ||
-      text.contains('state=connecting') ||
-      text.contains('state=reconnecting')) {
-    return RemoteLaunchFailure.unreachable;
-  }
-  return RemoteLaunchFailure.refused;
+  // A refused or unresolved address arrives as a SocketException; the
+  // backend's own failed connect is a connection error that can be tried
+  // again (a pinned identity that did not match cannot).
+  final unreachable = switch (error) {
+    SocketException() || TimeoutException() || HttpException() => true,
+    SkotiqError(:final isTimeout, :final category, :final isRecoverable) =>
+      isTimeout ||
+          (category == BackendErrorCategory.connection && isRecoverable),
+    _ => false,
+  };
+  return unreachable
+      ? RemoteLaunchFailure.unreachable
+      : RemoteLaunchFailure.refused;
 }
 
 /// Opens (and re-opens) a companion's session with its launch target and
