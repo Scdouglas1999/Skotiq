@@ -4,6 +4,9 @@ part of '../network_backend.dart';
 class HostCatalogs extends _HostDomain {
   HostCatalogs(super.link);
 
+  /// How long a client follows one catalog download on the host.
+  static const catalogDownloadTimeout = Duration(minutes: 30);
+
   /// POST /api/catalog/download. Returns the job handle; the actual
   /// download runs in the background and progress is broadcast as
   /// `catalog`-category events on the WS stream.
@@ -17,6 +20,42 @@ class HostCatalogs extends _HostDomain {
       fallbackOperation: JobOperation.catalogDownload.wire,
     );
   }
+
+  /// Follows the host's catalog download [jobId] to its end, handing every
+  /// snapshot before the end to [onUpdate].
+  Future<RemoteJob> followDownload(
+    String jobId, {
+    required void Function(RemoteJob snapshot) onUpdate,
+  }) => _link.followJob(
+    jobId,
+    timeout: catalogDownloadTimeout,
+    pollInterval: _defaultJobPollInterval,
+    onUpdate: onUpdate,
+  );
+
+  /// The catalog downloads the host is running or has queued, whoever
+  /// started them.
+  Future<List<RemoteJob>> runningDownloads() async {
+    final response = await _get(
+      JobApi.listJobs,
+      query: {'operation': JobOperation.catalogDownload.wire},
+    );
+    return _rowsFromJson(
+      response['jobs'],
+      RemoteJob.fromJson,
+    ).where((job) => !job.isTerminal).toList(growable: false);
+  }
+
+  /// The catalog [job] downloads, when the host's progress names it.
+  static String? downloadCatalogName(RemoteJob job) =>
+      switch (job.progressDetail?['catalog']) {
+        final String name when name.isNotEmpty => name,
+        _ => null,
+      };
+
+  /// Asks the host to stop the catalog download [jobId].
+  Future<void> cancelDownload(String jobId) =>
+      _post(JobApi.cancelJob, path: {'jobId': jobId});
 
   /// GET /api/catalog/status. Returns the on-disk state of every known
   /// catalog on the *server*. The mobile/desktop remote client surfaces
