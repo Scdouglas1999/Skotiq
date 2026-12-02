@@ -23,12 +23,20 @@ final class SettingsRowText {
     this.subtitle,
     this.titleIsKey = false,
     this.subtitleIsKey = false,
-  });
+  }) : searchable = true;
 
   /// [title] and [subtitle] are translation keys.
   const SettingsRowText.translated(this.title, {this.subtitle})
     : titleIsKey = true,
-      subtitleIsKey = subtitle != null;
+      subtitleIsKey = subtitle != null,
+      searchable = true;
+
+  /// A page's own state rather than a setting: loading, a failure to read, an
+  /// empty list. The page shows it; the search does not offer it.
+  const SettingsRowText.status(this.title, {this.subtitle})
+    : titleIsKey = false,
+      subtitleIsKey = false,
+      searchable = false;
 
   /// The text in English, or its translation key when [titleIsKey].
   final String title;
@@ -39,6 +47,9 @@ final class SettingsRowText {
   final bool titleIsKey;
 
   final bool subtitleIsKey;
+
+  /// Whether the Settings search offers this text.
+  final bool searchable;
 }
 
 /// A named entry of one section's catalog enum.
@@ -52,6 +63,8 @@ mixin SettingsRowEntry {
   bool get titleIsKey => text.titleIsKey;
 
   bool get subtitleIsKey => text.subtitleIsKey;
+
+  bool get searchable => text.searchable;
 }
 
 /// Settings section key -> the texts its page shows, in page order.

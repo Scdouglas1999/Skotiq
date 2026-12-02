@@ -15,11 +15,16 @@ class SettingsSection extends StatelessWidget {
   /// eyebrow on its baseline.
   final List<Widget> trailing;
 
+  /// Catalog texts a search for which lands on this heading: see
+  /// [SettingRow.standsInFor].
+  final List<SettingsRowEntry> standsInFor;
+
   const SettingsSection({
     super.key,
     required this.title,
     required this.children,
     this.trailing = const [],
+    this.standsInFor = const [],
   });
 
   @override
@@ -32,8 +37,12 @@ class SettingsSection extends StatelessWidget {
         // A search result can name this heading as well as a row: the
         // catalog lists section headings beside row titles, so "Dithering"
         // and "Meridian flip" are offered as results and must mark something.
-        _HighlightedRow(
-          active: SettingsRowHighlight.targets(context, title: title),
+        SettingsHighlightedRow(
+          active: SettingsRowHighlight.targets(
+            context,
+            title: title,
+            standsInFor: standsInFor,
+          ),
           child: Row(
             children: [
               Expanded(
@@ -79,155 +88,6 @@ class SettingsSection extends StatelessWidget {
   }
 }
 
-/// The row a settings search asked to be shown, published to every
-/// [SettingRow] under the detail pane.
-///
-/// The index knows which ROW title matched, so the row id is published rather
-/// than just the section: a section name alone opens a long page at the top
-/// with no indication of where the match is.
-class SettingsRowHighlight extends InheritedWidget {
-  const SettingsRowHighlight({
-    super.key,
-    required this.rowTitle,
-    required super.child,
-  });
-
-  /// Title of the row to reveal, or null when nothing is being sought.
-  final String? rowTitle;
-
-  static String? titleOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<SettingsRowHighlight>()
-      ?.rowTitle;
-
-  /// Is the row described by [title]/[subtitle] the one being sought?
-  ///
-  /// The subtitle counts because the search index holds each row's
-  /// description beside its title, so a short description can be the term
-  /// the operator recognized and tapped.
-  static bool targets(
-    BuildContext context, {
-    required String title,
-    String? subtitle,
-  }) {
-    final sought = titleOf(context);
-    if (sought == null) return false;
-    return sought == title || sought == subtitle;
-  }
-
-  @override
-  bool updateShouldNotify(SettingsRowHighlight oldWidget) =>
-      oldWidget.rowTitle != rowTitle;
-}
-
-/// Scrolls [child] into view and tints it while the row titled [title], or
-/// described by [subtitle], is the search target. For a page that lays out its
-/// own rows instead of using [SettingRow].
-class SettingsSearchTarget extends StatelessWidget {
-  const SettingsSearchTarget({
-    super.key,
-    required this.title,
-    this.subtitle,
-    required this.child,
-  });
-
-  final String title;
-  final String? subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => _HighlightedRow(
-        active: SettingsRowHighlight.targets(
-          context,
-          title: title,
-          subtitle: subtitle,
-        ),
-        child: child,
-      );
-}
-
-/// Scrolls its row into view and tints it while it is the search target.
-class _HighlightedRow extends StatefulWidget {
-  const _HighlightedRow({required this.active, required this.child});
-
-  final bool active;
-  final Widget child;
-
-  @override
-  State<_HighlightedRow> createState() => _HighlightedRowState();
-}
-
-class _HighlightedRowState extends State<_HighlightedRow> {
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active) _reveal();
-  }
-
-  @override
-  void didUpdateWidget(covariant _HighlightedRow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.active && !oldWidget.active) _reveal();
-  }
-
-  static const double _alignment = 0.15;
-
-  /// How long the row is held in view while the page above it settles.
-  static const Duration _settleWindow = Duration(seconds: 2);
-
-  /// After the frame that placed this row: the enclosing scroll view does not
-  /// exist yet during build, and a settings page mounted by a search result is
-  /// laid out in the same frame the target is chosen in. Content above the row
-  /// can still load after that (a card waiting on its provider), so for
-  /// [_settleWindow] every later frame puts the row back where it was revealed,
-  /// until the operator scrolls.
-  void _reveal() {
-    final started = Stopwatch()..start();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (Scrollable.maybeOf(context) == null) return;
-      Scrollable.ensureVisible(
-        context,
-        alignment: _alignment,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      ).then((_) => _holdInView(started));
-    });
-  }
-
-  /// [heldAt] is where the last pass left the scroll offset; any other offset
-  /// means the operator scrolled, and the row is theirs again.
-  void _holdInView(Stopwatch started, [double? heldAt]) {
-    if (!mounted || started.elapsed > _settleWindow) return;
-    final position = Scrollable.maybeOf(context)?.position;
-    final row = context.findRenderObject();
-    if (position == null || row == null || !row.attached) return;
-    if (heldAt != null && position.pixels != heldAt) return;
-    final viewport = RenderAbstractViewport.maybeOf(row);
-    if (viewport == null) return;
-    final wanted = viewport
-        .getOffsetToReveal(row, _alignment)
-        .offset
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
-    if ((wanted - position.pixels).abs() > 1) position.jumpTo(wanted);
-    final held = position.pixels;
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _holdInView(started, held),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
-      color: widget.active
-          ? colors.primary.withValues(alpha: 0.14)
-          : Colors.transparent,
-      child: widget.child,
-    );
-  }
-}
-
 /// A single row on a Settings page: title (+ optional description) on the
 /// left, its control right-aligned (06 §Settings).
 ///
@@ -260,6 +120,11 @@ class SettingRow extends StatelessWidget {
   /// that reflows is not the one the mockup shows.
   final int controlFlex;
 
+  /// Catalog texts of rows that are not on the page right now and that this
+  /// row leads to: rows it shows once it is changed, or the fields of a
+  /// dialog it opens. A search for one of them lands on this row.
+  final List<SettingsRowEntry> standsInFor;
+
   const SettingRow({
     super.key,
     required this.title,
@@ -268,6 +133,7 @@ class SettingRow extends StatelessWidget {
     this.stackWhenNarrow = false,
     this.helpId,
     this.controlFlex = 1,
+    this.standsInFor = const [],
   });
 
   /// The title text plus an optional trailing help affordance. Extracted so
@@ -334,11 +200,12 @@ class SettingRow extends StatelessWidget {
     return SettingRowLabel(
       title: title,
       child: MergeSemantics(
-        child: _HighlightedRow(
+        child: SettingsHighlightedRow(
           active: SettingsRowHighlight.targets(
             context,
             title: title,
             subtitle: subtitle,
+            standsInFor: standsInFor,
           ),
           child: Padding(
             padding: EdgeInsets.symmetric(

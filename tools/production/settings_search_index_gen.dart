@@ -229,6 +229,7 @@ String _generate(String repoRoot) {
     final rawRowOf = <String, String>{};
     final found = <String>[if (key == _toursSection) ...tours.workflowTitles];
     for (final row in kSettingsRowCatalog[key]!) {
+      if (!row.searchable) continue;
       final title = shown(row.title, isKey: row.titleIsKey);
       found.add(title);
       final subtitle = row.subtitle;
