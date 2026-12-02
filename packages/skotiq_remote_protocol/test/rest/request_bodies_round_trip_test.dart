@@ -1302,4 +1302,33 @@ void main() {
       );
     }
   });
+
+  test('live stacking bodies', () {
+    expectRoundTrip(
+      const LiveStackAddFrameRequest('/f/a.fits').toJson(),
+      LiveStackAddFrameRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const LiveStackSaveMasterRequest(filterKey: 'Ha').toJson(),
+      LiveStackSaveMasterRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const LiveStackSlotRequest(filterKey: 'Ha').toJson(),
+      LiveStackSlotRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const LiveStackFramesRequest(imagePaths: ['/a.fits', '/b.fits']).toJson(),
+      LiveStackFramesRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      LiveStackSlotRequest.fromBody(
+        const RequestBody({'filterKey': '—'}),
+      ).filterKey,
+      isNull,
+    );
+  });
 }

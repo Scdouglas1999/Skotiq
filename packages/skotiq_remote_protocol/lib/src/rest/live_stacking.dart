@@ -3,6 +3,87 @@
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
+
+/// A requested slot. The literal "Unfiltered" names a real slot, while the
+/// blank or dash selection lets the engine choose the active one.
+String? explicitLiveStackFilterKey(String? raw) {
+  final trimmed = raw?.trim();
+  return trimmed == null || trimmed.isEmpty || trimmed == '—' ? null : trimmed;
+}
+
+/// [raw] as a named slot (a `filterKey` field or path segment); blank, the
+/// dash or more than 128 characters is refused.
+String requireLiveStackSlot(String raw) {
+  final key = explicitLiveStackFilterKey(raw);
+  if (key == null || key.length > 128) {
+    throw BadRequestError(
+      field: 'filterKey',
+      expected: 'a filter name of 1 to 128 characters',
+      message: 'Choose a named filter slot.',
+    );
+  }
+  return key;
+}
+
+/// `StackingApi.reset` / `StackingApi.stop` (and the start body's slot): a
+/// named [filterKey] acts on that slot only; absent, blank or the dash acts
+/// on the whole stack.
+class LiveStackSlotRequest {
+  const LiveStackSlotRequest({this.filterKey});
+
+  final String? filterKey;
+
+  Map<String, Object?> toJson() => {'filterKey': ?filterKey};
+
+  factory LiveStackSlotRequest.fromBody(RequestBody body) =>
+      LiveStackSlotRequest(
+        filterKey: explicitLiveStackFilterKey(
+          body.optionalString('filterKey', maxLength: 128),
+        ),
+      );
+}
+
+/// `StackingApi.saveMaster`: the slot to save, the active one when absent.
+/// A sent [filterKey] must name a slot.
+class LiveStackSaveMasterRequest {
+  const LiveStackSaveMasterRequest({this.filterKey});
+
+  final String? filterKey;
+
+  Map<String, Object?> toJson() => {'filterKey': ?filterKey};
+
+  factory LiveStackSaveMasterRequest.fromBody(RequestBody body) {
+    if (body.json['filterKey'] == null) {
+      return const LiveStackSaveMasterRequest();
+    }
+    return LiveStackSaveMasterRequest(
+      filterKey: requireLiveStackSlot(body.requireString('filterKey')),
+    );
+  }
+}
+
+/// `StackingApi.addFrame`: one frame on the host's disk.
+class LiveStackAddFrameRequest {
+  const LiveStackAddFrameRequest(this.imagePath);
+
+  final String imagePath;
+
+  Map<String, Object?> toJson() => {'imagePath': imagePath};
+
+  /// The path is trimmed and must not be blank.
+  factory LiveStackAddFrameRequest.fromBody(RequestBody body) {
+    final imagePath = body.requireString('imagePath', maxLength: 4096).trim();
+    if (imagePath.isEmpty) {
+      throw BadRequestError(
+        field: 'imagePath',
+        expected: 'non-empty string',
+        message: 'imagePath must not be blank',
+      );
+    }
+    return LiveStackAddFrameRequest(imagePath);
+  }
+}
 
 /// The live-stack settings as words and numbers: the engine's (star matching,
 /// rejection, sensor mode, Bayer pattern, demosaic) and the feeder's (one
