@@ -11,7 +11,7 @@ class HostSequenceLibrary extends _HostDomain {
     final response = await _post(
       SequenceManagementApi.duplicateSequence,
       path: {'id': sourceId},
-      body: {'newName': newName},
+      body: SequenceDuplicateRequest(newName: newName).toJson(),
     );
     return _domainId(
       response,

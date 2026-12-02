@@ -803,6 +803,71 @@ void main() {
     );
   });
 
+  test(
+    'switch, token, session-end, flat-history and transient-settings bodies',
+    () {
+      expectRoundTrip(
+        const EnabledUpdate(enabled: true).toJson(),
+        EnabledUpdate.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const SequenceDuplicateRequest(newName: 'x', name: 'x').toJson(),
+        SequenceDuplicateRequest.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const AnalyticsSessionEnd(status: 'x').toJson(),
+        AnalyticsSessionEnd.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const FlatHistoryRecord(
+          filter: 'x',
+          exposureDuration: 1.5,
+          adu: 3,
+          histogramTarget: 1.5,
+          gain: 3,
+          binning: 3,
+          panelBrightness: 3,
+          skyAduRate: 1.5,
+          twilightPhase: 'x',
+          equipmentProfileId: 3,
+        ).toJson(),
+        FlatHistoryRecord.fromBody,
+        (v) => v.toJson(),
+      );
+      expectRoundTrip(
+        const EndOfNightImagingEnded(reason: 'x').toJson(),
+        EndOfNightImagingEnded.fromBody,
+        (v) => v.toJson(),
+      );
+    },
+  );
+
+  test('push token removal body', () {
+    expectRoundTrip(
+      const PushTokenRemoval(deviceId: 'x', token: 'x').toJson(),
+      PushTokenRemoval.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('transient settings body', () {
+    expectRoundTrip(
+      const TransientSettingsUpdate(
+        enabledSources: ['a'],
+        typesToMonitor: ['a'],
+        magnitudeThreshold: 1.5,
+        autoQueueMagnitude: 1.5,
+        notifyOnNew: true,
+        autoQueueBright: true,
+      ).toJson(),
+      TransientSettingsUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

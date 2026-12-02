@@ -49,7 +49,7 @@ class HostImagingRecords extends _HostDomain {
     await _post(
       AnalyticsApi.endSession,
       path: {'id': id},
-      body: {'status': status.token},
+      body: AnalyticsSessionEnd(status: status.token).toJson(),
     );
   }
 

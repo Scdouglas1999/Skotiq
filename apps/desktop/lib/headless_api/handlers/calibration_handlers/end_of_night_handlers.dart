@@ -117,8 +117,10 @@ extension CalibrationEndOfNightHandlers on CalibrationHandlers {
 
   Future<Response> handleEndOfNightImagingEnded(Request request) async {
     _logInfo('[API] POST /api/calibration/end-of-night/imaging-ended');
-    final payload = await readJsonObjectOrEmpty(request);
-    final raw = optionalString(payload, 'reason') ?? 'obstruction';
+    final EndOfNightImagingEnded(reason: raw) = await readBodyOrEmpty(
+      request,
+      EndOfNightImagingEnded.fromBody,
+    );
     final reason = EonEndReason.values.where((r) => r.name == raw).firstOrNull;
     if (reason == null) {
       throw BadRequestError(

@@ -41,24 +41,22 @@ extension CalibrationFlatHistoryHandlers on CalibrationHandlers {
   /// POST /api/calibration/flats
   Future<Response> handleRecordFlat(Request request) async {
     _logInfo('[API] POST /api/calibration/flats');
-    final payload = await readJsonObject(request);
-
-    final filterName = requireString(payload, 'filter');
-    final exposureDuration = requireDouble(payload, 'exposureDuration', min: 0);
-    final adu = requireInt(payload, 'adu', min: 0);
-    final histogramTarget = optionalDouble(payload, 'histogramTarget') ?? 50.0;
-    final gain = optionalInt(payload, 'gain') ?? 0;
-    final binning = optionalInt(payload, 'binning', min: 1) ?? 1;
-    // On the panel's own scale: a cover/calibrator names its maximum.
-    final panelBrightness = optionalInt(
-      payload,
-      'panelBrightness',
-      min: 0,
-      max: 65535,
+    final FlatHistoryRecord(
+      filter: filterName,
+      :exposureDuration,
+      :adu,
+      :histogramTarget,
+      :gain,
+      :binning,
+      :panelBrightness,
+      :skyAduRate,
+      :twilightPhase,
+      :equipmentProfileId,
+    ) = await readBody(
+      request,
+      FlatHistoryRecord.fromBody,
     );
-    final skyAduRate = optionalDouble(payload, 'skyAduRate');
-    final twilightPhase = optionalString(payload, 'twilightPhase');
-    final equipmentProfileId = optionalInt(payload, 'equipmentProfileId');
+    // On the panel's own scale: a cover/calibrator names its maximum.
 
     final id = await _database.flatHistoryDao.insertEntry(
       FlatHistoryCompanion.insert(

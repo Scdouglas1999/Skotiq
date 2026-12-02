@@ -44,3 +44,42 @@ class TransientStateUpdate {
   factory TransientStateUpdate.fromBody(RequestBody body) =>
       TransientStateUpdate(state: body.requireString('state'));
 }
+
+/// `TransientApi.updateSettings`: the alert settings to change; an absent field
+/// keeps its value. Unknown source or type names are dropped, not refused.
+class TransientSettingsUpdate {
+  const TransientSettingsUpdate({
+    this.enabledSources,
+    this.typesToMonitor,
+    this.magnitudeThreshold,
+    this.autoQueueMagnitude,
+    this.notifyOnNew,
+    this.autoQueueBright,
+  });
+
+  final List<String>? enabledSources;
+  final List<String>? typesToMonitor;
+  final double? magnitudeThreshold;
+  final double? autoQueueMagnitude;
+  final bool? notifyOnNew;
+  final bool? autoQueueBright;
+
+  Map<String, Object?> toJson() => {
+    'enabledSources': ?enabledSources,
+    'typesToMonitor': ?typesToMonitor,
+    'magnitudeThreshold': ?magnitudeThreshold,
+    'autoQueueMagnitude': ?autoQueueMagnitude,
+    'notifyOnNew': ?notifyOnNew,
+    'autoQueueBright': ?autoQueueBright,
+  };
+
+  factory TransientSettingsUpdate.fromBody(RequestBody body) =>
+      TransientSettingsUpdate(
+        enabledSources: body.optionalList<String>('enabledSources'),
+        typesToMonitor: body.optionalList<String>('typesToMonitor'),
+        magnitudeThreshold: body.optionalDouble('magnitudeThreshold'),
+        autoQueueMagnitude: body.optionalDouble('autoQueueMagnitude'),
+        notifyOnNew: body.optionalBool('notifyOnNew'),
+        autoQueueBright: body.optionalBool('autoQueueBright'),
+      );
+}

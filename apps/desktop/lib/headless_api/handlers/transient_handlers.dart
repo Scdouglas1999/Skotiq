@@ -206,7 +206,7 @@ class TransientHandlers implements RouteSource {
 
   Future<Response> handleUpdateSettings(Request request) async {
     _logInfo('[API] POST /api/transients/settings');
-    final payload = await readJsonObject(request);
+    final body = await readBody(request, TransientSettingsUpdate.fromBody);
 
     // enabledSources / typesToMonitor are accepted as either an array
     // (replacement) or omitted entirely (keep existing). Unknown enum names
@@ -214,7 +214,7 @@ class TransientHandlers implements RouteSource {
     // unrecognized source name.
     final current = await _readSettings();
     Set<TransientSource> enabledSources = current.enabledSources;
-    final rawSources = optionalList<String>(payload, 'enabledSources');
+    final rawSources = body.enabledSources;
     if (rawSources != null) {
       enabledSources = rawSources
           .map(_parseSource)
@@ -223,7 +223,7 @@ class TransientHandlers implements RouteSource {
     }
 
     Set<TransientType> typesToMonitor = current.typesToMonitor;
-    final rawTypes = optionalList<String>(payload, 'typesToMonitor');
+    final rawTypes = body.typesToMonitor;
     if (rawTypes != null) {
       typesToMonitor = rawTypes
           .map(_parseType)
@@ -232,15 +232,11 @@ class TransientHandlers implements RouteSource {
     }
 
     final magnitudeThreshold =
-        optionalDouble(payload, 'magnitudeThreshold') ??
-        current.magnitudeThreshold;
+        body.magnitudeThreshold ?? current.magnitudeThreshold;
     final autoQueueMagnitude =
-        optionalDouble(payload, 'autoQueueMagnitude') ??
-        current.autoQueueMagnitude;
-    final notifyOnNew =
-        optionalBool(payload, 'notifyOnNew') ?? current.notifyOnNew;
-    final autoQueueBright =
-        optionalBool(payload, 'autoQueueBright') ?? current.autoQueueBright;
+        body.autoQueueMagnitude ?? current.autoQueueMagnitude;
+    final notifyOnNew = body.notifyOnNew ?? current.notifyOnNew;
+    final autoQueueBright = body.autoQueueBright ?? current.autoQueueBright;
 
     final updated = TransientAlertSettings(
       enabledSources: enabledSources,
