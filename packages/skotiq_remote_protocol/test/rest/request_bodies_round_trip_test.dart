@@ -467,6 +467,35 @@ void main() {
     );
   });
 
+  test('switch and cover bodies', () {
+    for (final body in [
+      const SwitchSetRequest(deviceId: 's', switchId: 2, value: true),
+      const SwitchSetRequest(deviceId: 's', switchId: 0, value: 0.5),
+    ]) {
+      expectRoundTrip(
+        body.toJson(),
+        SwitchSetRequest.fromBody,
+        (v) => v.toJson(),
+      );
+    }
+    expectRoundTrip(
+      const CoverBrightnessRequest(deviceId: 'c', brightness: 40).toJson(),
+      CoverBrightnessRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const CalibratorOnRequest(deviceId: 'c', brightness: 7).toJson(),
+      CalibratorOnRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expect(
+      CalibratorOnRequest.fromBody(
+        const RequestBody({'deviceId': 'c'}),
+      ).brightness,
+      128,
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(
