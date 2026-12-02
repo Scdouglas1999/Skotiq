@@ -83,13 +83,10 @@ class DeviceError extends Equatable {
     this.recoverable = true,
   });
 
-  /// [error] as a device error. A typed error is read by its kind; one with
-  /// no kind of its own is classified from its text by
-  /// [SkotiqError.fromString]. The message is the sentence a person reads.
-  ///
-  /// An error Skotiq's Dart code raised ([SkotiqException]) takes its type
-  /// from its kind but whether it is recoverable from its text, as a device
-  /// slot has always read it.
+  /// [error] as a device error. A typed error is read by its kind and its
+  /// own recoverability; one with no kind of its own is classified from its
+  /// text by [SkotiqError.fromString]. The message is the sentence a person
+  /// reads.
   factory DeviceError.fromException(
     Object error, {
     String? deviceId,
@@ -109,20 +106,21 @@ class DeviceError extends Equatable {
         );
       }
     }
-    if (error is SkotiqError && error is! SkotiqException) {
+    if (error is SkotiqError) {
       return DeviceError.fromSkotiqError(
         error,
         deviceId: deviceId,
         retryAttempts: retryAttempts,
+        message: error is SkotiqException ? userFacingError(error) : null,
       );
     }
     final message = userFacingError(error);
     final read = SkotiqError.fromString(message);
     return DeviceError(
-      type: _typeOf(error is SkotiqError ? error.kind : read.kind),
+      type: _typeOf(read.kind),
       message: message,
       timestamp: DateTime.now(),
-      deviceId: deviceId ?? (error is SkotiqError ? error.deviceId : null),
+      deviceId: deviceId,
       retryAttempts: retryAttempts,
       recoverable: read.isRecoverable,
     );
