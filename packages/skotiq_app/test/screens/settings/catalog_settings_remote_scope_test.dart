@@ -52,6 +52,8 @@ _MockNetworkBackend _host(RemoteCatalogStatusResponse status) {
   when(() => backend.host.catalogs.listAvailableCatalogs()).thenAnswer(
     (_) async => const <RemoteAvailableCatalog>[],
   );
+  when(() => backend.host.catalogs.runningDownloads())
+      .thenAnswer((_) async => const []);
   return backend;
 }
 
