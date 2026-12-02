@@ -626,7 +626,7 @@ extension CameraDeviceHandlers on DeviceHandlers {
       final message = switch (e.kind) {
         bridge_error.ErrorKind.operationFailed => e.message,
         bridge_error.ErrorKind.notSupported =>
-          'Live view is not supported for ${e.deviceId ?? ''} (${e.message})',
+          'Live view is not supported for $deviceId (${e.message})',
         _ => 'Live view capture failed',
       };
       _logInfo('live-view unavailable for $deviceId: $message');
