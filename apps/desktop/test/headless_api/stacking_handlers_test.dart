@@ -15,6 +15,8 @@ import 'package:skotiq_core/bridge_events.dart'
     show SequencerEvent_FrameAccepted;
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/handlers/stacking_handlers.dart';
+import 'package:skotiq_desktop/headless_api/handlers/live_stack_frames_handlers.dart';
+import 'package:skotiq_desktop/headless_api/job_manager.dart';
 import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';
@@ -604,6 +606,83 @@ void main() {
       expect(fake.startedFilters, ['Ha', 'Ha']);
     },
   );
+
+  test('a refused body names the first field it refuses', () async {
+    final jobs = JobManager(emitEvent: (_) {});
+    addTearDown(jobs.dispose);
+    final frames = LiveStackFramesHandlers(container, jobManager: jobs);
+    final cases = <(Future<Response> Function(Request), Object, Object?)>[
+      (
+        handlers.handleAddFrame,
+        {'imagePath': '   '},
+        badField(
+          'imagePath',
+          'non-empty string',
+          message: 'imagePath must not be blank',
+        ),
+      ),
+      (
+        handlers.handleAddFrame,
+        {'imagePath': 'x' * 4097},
+        badField(
+          'imagePath',
+          'string',
+          message: 'Value exceeds maximum length of 4096',
+        ),
+      ),
+      (
+        handlers.handleSaveMaster,
+        {'filterKey': 3},
+        badField('filterKey', 'string'),
+      ),
+      (
+        handlers.handleSaveMaster,
+        {'filterKey': ' — '},
+        badField(
+          'filterKey',
+          'a filter name of 1 to 128 characters',
+          message: 'Choose a named filter slot.',
+        ),
+      ),
+      (handlers.handleReset, {'filterKey': 3}, badField('filterKey', 'string')),
+      (
+        handlers.handleStop,
+        {'filterKey': 'x' * 129},
+        badField(
+          'filterKey',
+          'string',
+          message: 'Value exceeds maximum length of 128',
+        ),
+      ),
+      (
+        frames.handleAddFrames,
+        {'imagePaths': <String>[]},
+        badField(
+          'imagePaths',
+          'array of 1 to 5000 host paths',
+          error: 'Invalid request',
+        ),
+      ),
+      (
+        frames.handleAddFrames,
+        {
+          'imagePaths': ['/a.fits', ' '],
+        },
+        badField(
+          'imagePaths',
+          'non-empty host paths of at most 4096 characters',
+          error: 'Invalid request',
+        ),
+      ),
+    ];
+    for (final (method, body, answer) in cases) {
+      expect(
+        await refusalOf(method(post('/api/stacking/x', body))),
+        answer,
+        reason: '$body',
+      );
+    }
+  });
 
   test('bodyless start is allowed but malformed JSON is rejected', () async {
     final bodyless = await handlers.handleStart(post('/api/stacking/start'));

@@ -189,3 +189,33 @@ class MosaicJoinRequest {
   factory MosaicJoinRequest.fromBody(RequestBody body) =>
       MosaicJoinRequest(hubMosaicId: body.requireString('hubMosaicId'));
 }
+
+/// `RuntimeStateApi.report`: a value this client computed for a runtime
+/// [channel]. [value] is the body's value as sent; the host requires an
+/// object or null.
+class RuntimeReportRequest {
+  const RuntimeReportRequest({
+    required this.channel,
+    required this.origin,
+    this.value,
+  });
+
+  final String channel;
+  final String origin;
+  final Object? value;
+
+  Map<String, Object?> toJson() => {
+    'channel': channel,
+    'value': value,
+    'origin': origin,
+  };
+
+  factory RuntimeReportRequest.fromBody(RequestBody body) {
+    final channel = body.requireString('channel');
+    return RuntimeReportRequest(
+      channel: channel,
+      origin: body.requireString('origin'),
+      value: body.json['value'],
+    );
+  }
+}

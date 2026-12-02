@@ -121,3 +121,27 @@ class PushTokenRemoval {
     token: body.optionalString('token', maxLength: 4096),
   );
 }
+
+/// `ProfileApi.updateNotificationTransport`: the transport's settings
+/// without secrets, and the keyring secrets that change. Which secret names
+/// the transport takes is the host's to check.
+class NotificationTransportUpdate {
+  const NotificationTransportUpdate({
+    required this.config,
+    this.secrets = const {},
+  });
+
+  final Map<String, dynamic> config;
+  final Map<String, dynamic> secrets;
+
+  Map<String, Object?> toJson() => {'config': config, 'secrets': secrets};
+
+  factory NotificationTransportUpdate.fromBody(RequestBody body) {
+    final config = body.requireObject('config');
+    final secrets = body.json['secrets'] ?? const <String, dynamic>{};
+    if (secrets is! Map<String, dynamic>) {
+      throw BadRequestError(field: 'secrets', expected: 'object');
+    }
+    return NotificationTransportUpdate(config: config, secrets: secrets);
+  }
+}

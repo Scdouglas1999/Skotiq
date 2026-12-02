@@ -78,16 +78,16 @@ class HostCalibrationTools extends _HostDomain {
   }) async {
     await _post(
       CalibrationApi.applyDefectMapToSequencer,
-      body: {
-        'cameraId': cameraId,
-        'width': width,
-        'height': height,
-        'sensorTemperatureCelsius': sensorTemperatureCelsius,
-        'enabled': enabled,
-        'method': method.wireValue,
-        'kernelDiameter': kernel.diameter,
-        'saveOriginal': saveOriginal,
-      },
+      body: DefectMapSequencerApplyRequest(
+        cameraId: cameraId,
+        width: width,
+        height: height,
+        sensorTemperatureCelsius: sensorTemperatureCelsius,
+        enabled: enabled,
+        method: method,
+        kernel: kernel,
+        saveOriginal: saveOriginal,
+      ).toJson(),
     );
   }
 

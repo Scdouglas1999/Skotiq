@@ -165,9 +165,10 @@ class PlanningDataHandlers implements RouteSource {
   /// target from the queue, `{"all": true}` empties it.
   Future<Response> handleRemoveSchedulerTarget(Request request) async {
     _logInfo('[API] POST /api/scheduler/removed-targets');
-    final body = await readJsonObject(request);
-    final removeAll = optionalBool(body, 'all') ?? false;
-    final targetId = removeAll ? null : requireInt(body, 'targetId', min: 1);
+    final SchedulerTargetRemoval(all: removeAll, :targetId) = await readBody(
+      request,
+      SchedulerTargetRemoval.fromBody,
+    );
     if (targetId != null) {
       // Same FK pre-check the goal upsert does: a nonexistent id would
       // otherwise surface as a raw SQLite foreign-key 500.

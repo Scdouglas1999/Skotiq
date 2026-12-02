@@ -1,25 +1,19 @@
 import 'dart:convert';
 import 'dart:async';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import '../providers/equipment_provider.dart';
+import '../errors/bridge_error_message.dart' show skotiqErrorOfReport;
 import '../errors/error_text.dart';
 import 'device_service/connect_attempts.dart';
-import '../providers/equipment/device_property_events.dart';
 import '../providers/profiles_provider.dart';
 import '../models/equipment_profile_model.dart';
-import '../providers/database_provider.dart' show settingsDaoProvider;
-import '../providers/guiding_provider.dart' show phd2ControllerProvider;
+import '../database/daos/settings_dao.dart' show SettingsDao;
+import '../providers/guiding_provider.dart' show Phd2Controller;
 import '../providers/focuser_backlash_provider.dart'
-    show
-        focuserBacklashCalibrationSettingsProvider,
-        focuserBacklashOfferSessionProvider;
-import '../providers/sequence_provider.dart';
-import '../models/sequence/sequence_models.dart';
+    show FocuserBacklashOfferNotifier;
 import '../providers/session_provider.dart';
 import '../providers/settings_provider.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingsState;
-import '../providers/operation_progress_provider.dart';
 import '../models/app_screen.dart';
 import '../providers/app_version_provider.dart';
 import '../providers/autofocus_progress_provider.dart';
@@ -61,13 +55,13 @@ import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
 import '../models/rig_activity.dart';
 import '../models/backend/backend_types.dart';
-import '../providers/logging_service_provider.dart';
 import '../utils/logging_service.dart' show LogLevel;
-import '../providers/predictive_af_service_providers.dart';
-import '../providers/profile_service_provider.dart';
+import 'mount_site/mount_site_reconciler.dart';
+import 'profile_service.dart';
 import '../models/notification/notification_categories.dart'
     show NotificationCategory;
 
+part 'device_service/service_ports.dart';
 part 'device_service/event_handling.dart';
 part 'device_service/control_helpers.dart';
 part 'device_service/connections/device_connections.dart';
@@ -97,12 +91,14 @@ typedef ManualCommandSender =
 /// This service uses the SkotiqBackend abstraction to communicate
 /// with devices via different backends (FFI for desktop, Network for mobile).
 class DeviceService {
-  final Ref _ref;
   final SkotiqBackend _backend;
 
   StreamSubscription? _eventSubscription;
   late final CameraTemperaturePoller _temperaturePoller;
-  CameraFrameDefaultsOwner? _frameDefaultsOwner;
+
+  /// Stops following the imaging camera's frame defaults; null when this
+  /// backend is not told them.
+  void Function()? _stopFrameDefaults;
   late final CameraWarmupController _warmupController;
 
   /// On a remote client, follows the host's warm-up until it ends.
@@ -149,7 +145,7 @@ class DeviceService {
   /// [_slotExpectations] for [label], while the active profile is still the
   /// one they were resolved for.
   ({String deviceId, String model})? _slotExpectation(String label) {
-    final profileId = _ref.read(activeEquipmentProfileProvider)?.id;
+    final profileId = _ports.activeProfile?.id;
     if (profileId == null || profileId != _slotExpectationsProfileId) {
       return null;
     }
@@ -214,7 +210,7 @@ class DeviceService {
   /// not, so the fallback is blank rather than a plausible number.
   String _appVersionForCalibrationRecord() {
     try {
-      return _ref.read(appVersionProvider).toString();
+      return _ports.appVersion.toString();
     } catch (_) {
       return '';
     }
@@ -244,7 +240,7 @@ class DeviceService {
     Set<AppScreen> quietOn = const {},
     bool runStep = false,
   }) {
-    if (runStep && _ref.read(sequenceExecutionStateProvider).canStop) return;
+    if (runStep && _ports.runCanStop) return;
     _notices?.call().routeRendered(
       category: category,
       title: title,
@@ -260,9 +256,8 @@ class DeviceService {
   /// [autofocusSucceeded] hears of every autofocus sweep that succeeded
   /// outside a plan's own steps (see [noteManualAutofocusSucceeded]).
   DeviceService(
-    this._ref,
     this._backend, {
-    required DeviceControlPorts ports,
+    required DeviceServicePorts ports,
     ConnectAttempts? attempts,
     HostDeviceControl? hostDevices,
     HostLink? hostLink,
@@ -285,9 +280,8 @@ class DeviceService {
     _warmupController = CameraWarmupController(ports: ports, backend: _backend);
     // A linked client's host states the frame defaults there.
     if (_backend case final CameraFrameDefaultsBackend camera) {
-      _frameDefaultsOwner = CameraFrameDefaultsOwner(
-        ref: _ref,
-        state: (deviceId, defaults) => camera.stateCameraFrameDefaults(
+      _stopFrameDefaults = ports.followCameraFrameDefaults(
+        (deviceId, defaults) => camera.stateCameraFrameDefaults(
           deviceId,
           gain: defaults.gain,
           offset: defaults.offset,
@@ -298,7 +292,7 @@ class DeviceService {
     _phd2Launcher = Phd2Launcher(notices: notices);
     _heartbeat = DeviceHeartbeatRouter(ports: ports);
     _reconnectCoordinator = DeviceReconnectCoordinator(
-      ref: _ref,
+      log: ports.log,
       backend: _backend,
       hostOwnsRecovery: hostDevices != null,
       surfaceReconnecting: (deviceId) =>
@@ -328,8 +322,7 @@ class DeviceService {
   }
 
   /// Active equipment profile from [equipmentProfilesProvider] (host API or local DB).
-  EquipmentProfileModel? get _activeProfile =>
-      _ref.read(activeEquipmentProfileProvider);
+  EquipmentProfileModel? get _activeProfile => _ports.activeProfile;
 
   void _initEventListening() {
     _eventSubscription?.cancel();
@@ -342,8 +335,7 @@ class DeviceService {
         }
       },
       onError: (Object error, StackTrace stackTrace) {
-        logSafely(
-          _ref,
+        _ports.log(
           (logger) => logger.error(
             'DeviceService equipment event stream error: $error',
             source: 'DeviceService',
@@ -428,7 +420,7 @@ class DeviceService {
     _environmentPollTimer = null;
     _temperaturePoller.dispose();
     _warmupController.dispose();
-    _frameDefaultsOwner?.dispose();
+    _stopFrameDefaults?.call();
     _hostWarmUpWatch?.cancel();
     _hostWarmUpWatch = null;
   }
@@ -675,7 +667,7 @@ class DeviceService {
   Future<void> stopGuiding() => _stopGuiding();
 
   final ManualCommandSender _sendManualCommand;
-  final DeviceControlPorts _ports;
+  final DeviceServicePorts _ports;
 
   /// Runs [send], a manual [command] that lasts as long as [send] does (a
   /// held jog), as every hand command here runs: refused while the run

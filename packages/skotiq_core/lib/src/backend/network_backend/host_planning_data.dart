@@ -33,7 +33,10 @@ class HostPlanningData extends _HostDomain implements TargetScoring {
 
   /// POST /api/scheduler/removed-targets — empty the queue.
   Future<void> clearSchedulerQueue() async {
-    await _post(PlanningDataApi.removeSchedulerTarget, body: {'all': true});
+    await _post(
+      PlanningDataApi.removeSchedulerTarget,
+      body: const SchedulerTargetRemoval.all().toJson(),
+    );
   }
 
   /// GET /api/scheduler/removed-targets — the ids the host's operator has taken
@@ -63,7 +66,7 @@ class HostPlanningData extends _HostDomain implements TargetScoring {
   Future<void> removeSchedulerQueueTarget(int targetId) async {
     await _post(
       PlanningDataApi.removeSchedulerTarget,
-      body: {'targetId': targetId},
+      body: SchedulerTargetRemoval.one(targetId).toJson(),
     );
   }
 
@@ -195,7 +198,10 @@ class HostPlanningData extends _HostDomain implements TargetScoring {
   }) async {
     return _post(
       SchedulerApi.control,
-      body: {'action': action, if (confirmWarnings) 'confirmWarnings': true},
+      body: SchedulerControlRequest(
+        action: action,
+        confirmWarnings: confirmWarnings,
+      ).toJson(),
     );
   }
 

@@ -137,35 +137,19 @@ extension CalibrationDefectMapHandlers on CalibrationHandlers {
   /// POST /api/calibration/defect-maps/sequencer-apply
   Future<Response> handleApplyDefectMapToSequencer(Request request) async {
     _logInfo('[API] POST /api/calibration/defect-maps/sequencer-apply');
-    final payload = await readJsonObject(request);
-    final cameraId = requireString(payload, 'cameraId');
-    final width = requireInt(payload, 'width', min: 1);
-    final height = requireInt(payload, 'height', min: 1);
-    final temperature = requireDouble(
-      payload,
-      'sensorTemperatureCelsius',
-      min: -273.15,
-      max: 100,
+    final DefectMapSequencerApplyRequest(
+      :cameraId,
+      :width,
+      :height,
+      sensorTemperatureCelsius: temperature,
+      :enabled,
+      :method,
+      :kernel,
+      :saveOriginal,
+    ) = await readBody(
+      request,
+      DefectMapSequencerApplyRequest.fromBody,
     );
-    final enabled = requireBool(payload, 'enabled');
-    final methodRaw = requireString(payload, 'method');
-    final method = DefectMapMethod.values
-        .where((value) => value.wireValue == methodRaw)
-        .firstOrNull;
-    if (method == null) {
-      throw BadRequestError(
-        field: 'method',
-        expected: 'one_of:median,mean,gaussian',
-      );
-    }
-    final kernelRaw = requireInt(payload, 'kernelDiameter');
-    final kernel = DefectMapKernelSize.values
-        .where((value) => value.diameter == kernelRaw)
-        .firstOrNull;
-    if (kernel == null) {
-      throw BadRequestError(field: 'kernelDiameter', expected: 'one_of:3,5,7');
-    }
-    final saveOriginal = requireBool(payload, 'saveOriginal');
 
     await container
         .read(defectMapServiceProvider)

@@ -90,31 +90,6 @@ class DepthLockHandlers implements RouteSource {
     return value.cast<String, dynamic>();
   }
 
-  /// Decode one of the DepthLock wire models, turning a shape mismatch into a
-  /// 400 that names the field instead of the 500 a raw cast would produce.
-  static T _decode<T>(
-    Map<String, dynamic> payload,
-    String field,
-    T Function(Map<String, dynamic>) fromJson,
-  ) {
-    final json = _requireObject(payload, field);
-    try {
-      return fromJson(json);
-    } on FormatException catch (e) {
-      throw BadRequestError(
-        field: field,
-        expected: 'object',
-        message: e.message,
-      );
-    } on TypeError {
-      throw BadRequestError(
-        field: field,
-        expected: 'object',
-        message: '$field is missing a required value or has the wrong type',
-      );
-    }
-  }
-
   /// `GET /api/depthlock/status`
   Future<Response> handleGetStatus(Request request) async {
     final status = await _translating(_backend.depthLockStatus);
@@ -136,12 +111,9 @@ class DepthLockHandlers implements RouteSource {
   /// or its starting revision.
   Future<Response> handleCreateGoal(Request request) async {
     _logInfo('[API] POST /api/depthlock/goals');
-    final payload = await readJsonObject(request);
-    final goalId = optionalString(payload, 'goalId', maxLength: 200);
-    final definition = _decode(
-      payload,
-      'definition',
-      DepthLockGoalDefinition.fromJson,
+    final DepthLockGoalCreateRequest(:goalId, :definition) = await readBody(
+      request,
+      DepthLockGoalCreateRequest.fromBody,
     );
     final goal = await _translating(
       () => _backend.createDepthLockGoal(definition, goalId: goalId),
@@ -162,13 +134,8 @@ class DepthLockHandlers implements RouteSource {
   /// revision it believed it was replacing.
   Future<Response> handleReviseGoal(Request request, String goalId) async {
     _logInfo('[API] PUT /api/depthlock/goals/$goalId');
-    final payload = await readJsonObject(request);
-    final expectedRevision = requireInt(payload, 'expectedRevision', min: 0);
-    final definition = _decode(
-      payload,
-      'definition',
-      DepthLockGoalDefinition.fromJson,
-    );
+    final DepthLockGoalRevisionRequest(:expectedRevision, :definition) =
+        await readBody(request, DepthLockGoalRevisionRequest.fromBody);
     final goal = await _translating(
       () => _backend.reviseDepthLockGoal(
         goalId: goalId,
@@ -343,15 +310,15 @@ class DepthLockHandlers implements RouteSource {
   /// `{reference, x0, y0, x1, y1}`.
   Future<Response> handleSkyRectangle(Request request) async {
     _logInfo('[API] POST /api/depthlock/reference/sky-rectangle');
-    final payload = await readJsonObject(request);
-    final reference = _decode(payload, 'reference', ReferenceGeometry.fromJson);
+    final DepthLockSkyRectangleRequest(:reference, :x0, :y0, :x1, :y1) =
+        await readBody(request, DepthLockSkyRectangleRequest.fromBody);
     final rectangle = await _translating(
       () => _backend.depthLockSkyRectangle(
         reference: reference,
-        x0: requireDouble(payload, 'x0'),
-        y0: requireDouble(payload, 'y0'),
-        x1: requireDouble(payload, 'x1'),
-        y1: requireDouble(payload, 'y1'),
+        x0: x0,
+        y0: y0,
+        x1: x1,
+        y1: y1,
       ),
     );
     return jsonOk({'rectangle': rectangle.toJson()});
@@ -387,11 +354,9 @@ class DepthLockHandlers implements RouteSource {
   /// while it can still be fixed.
   Future<Response> handleCheckMeasurement(Request request) async {
     _logInfo('[API] POST /api/depthlock/measurement/check');
-    final payload = await readJsonObject(request);
-    final measurement = _decode(
-      payload,
-      'measurement',
-      DepthLockMeasurement.fromJson,
+    final DepthLockMeasurementCheckRequest(:measurement) = await readBody(
+      request,
+      DepthLockMeasurementCheckRequest.fromBody,
     );
     final cells = await _translating(
       () => _backend.checkDepthLockMeasurement(measurement),

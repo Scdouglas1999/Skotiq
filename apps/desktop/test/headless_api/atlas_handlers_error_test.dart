@@ -219,4 +219,64 @@ void main() {
       );
     });
   });
+
+  test('a refused region body names the first field it refuses', () async {
+    final container = ProviderContainer(
+      overrides: [
+        skyAtlasServiceProvider.overrideWithValue(_MockSkyAtlasService()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final handlers = AtlasHandlers(container);
+    const region = {'name': 'M31', 'centerRaDeg': 10, 'centerDecDeg': 41};
+    final cases = <(Map<String, Object?>, Object?)>[
+      (
+        {'name': '  ', 'centerRaDeg': 400},
+        badField('name', 'non-empty string', message: 'name cannot be empty'),
+      ),
+      (
+        {...region, 'centerDecDeg': 95, 'radiusDeg': 0},
+        badField('centerDecDeg', 'number', message: 'Value must be <= 90.0'),
+      ),
+      (
+        {...region, 'radiusDeg': 0, 'kind': 'x'},
+        badField(
+          'radiusDeg',
+          'number in (0, 180]',
+          message: 'radiusDeg must be greater than zero and at most 180',
+        ),
+      ),
+      (
+        {...region, 'radiusDeg': 1, 'kind': ' x ', 'targetId': 0},
+        badField(
+          'kind',
+          'custom or target',
+          message: 'kind must be "custom" or "target"',
+        ),
+      ),
+      (
+        {...region, 'radiusDeg': 1, 'kind': 'target'},
+        badField(
+          'targetId',
+          'positive integer for a target region',
+          message: 'targetId is required when kind is "target"',
+        ),
+      ),
+    ];
+    for (final (body, answer) in cases) {
+      expect(
+        await refusalOf(
+          handlers.handleCreateRegion(
+            Request(
+              'POST',
+              Uri.parse('http://localhost/api/atlas/regions'),
+              body: jsonEncode(body),
+            ),
+          ),
+        ),
+        answer,
+        reason: '$body',
+      );
+    }
+  });
 }

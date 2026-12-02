@@ -388,6 +388,157 @@ void main() {
       expect((body['dark'] as Map)['id'], wantedId);
     });
 
+    test(
+      'a refused dark library body names the first field it refuses',
+      () async {
+        Request post(Map<String, Object?> body) => Request(
+          'POST',
+          Uri.parse('http://localhost/api/calibration/darks/x'),
+          body: jsonEncode(body),
+        );
+        const group = {'exposureTime': 60, 'binX': 1, 'binY': 1};
+        final cases =
+            <
+              (
+                Future<Response> Function(Request),
+                Map<String, Object?>,
+                Object?,
+              )
+            >[
+              (
+                handlers.handleCreateMasterDark,
+                {'exposureTime': 90000, 'binX': 0},
+                badField(
+                  'exposureTime',
+                  'number',
+                  message: 'Value must be <= 86400.0',
+                ),
+              ),
+              (
+                handlers.handleCreateMasterDark,
+                {...group, 'frameType': 'flat', 'outputPath': 3},
+                badField(
+                  'frameType',
+                  'one_of:dark,bias',
+                  message: 'Frame type must be dark or bias',
+                ),
+              ),
+              (
+                handlers.handleCreateMasterDark,
+                {...group, 'outputPath': 'rel/d.fits', 'framePaths': 3},
+                badField(
+                  'outputPath',
+                  'absolute_path',
+                  message:
+                      'Master-dark output path must be absolute on the imaging host',
+                ),
+              ),
+              (
+                handlers.handleCreateMasterDark,
+                {
+                  ...group,
+                  'outputPath': '/m/d.fits',
+                  'framePaths': ['/a', 3],
+                },
+                badField(
+                  'framePaths',
+                  'array_of_strings',
+                  error: 'Invalid request',
+                ),
+              ),
+              (
+                handlers.handleDeleteDarkGroup,
+                {...group, 'gain': -1, 'deleteFiles': 'maybe'},
+                badField('gain', 'number', message: 'Value must be >= 0.0'),
+              ),
+              (
+                handlers.handleDeleteDarkGroup,
+                {...group, 'deleteFiles': 'maybe'},
+                badField('deleteFiles', 'boolean'),
+              ),
+              (
+                handlers.handleFindMatchingDark,
+                {'exposureDuration': 60, 'frameType': 3, 'tolerances': 3},
+                badField('frameType', 'string'),
+              ),
+              (
+                handlers.handleFindMatchingDark,
+                {'exposureDuration': 60, 'tolerances': 3},
+                badField('tolerances', 'object'),
+              ),
+              (
+                handlers.handleFindMatchingDark,
+                {
+                  'exposureDuration': 60,
+                  'tolerances': {
+                    'exposureSecondsRatio': 'x',
+                    'exposureSeconds': 'y',
+                  },
+                },
+                badField('exposureSecondsRatio', 'number'),
+              ),
+            ];
+        for (final (method, body, answer) in cases) {
+          expect(await refusalOf(method(post(body))), answer, reason: '$body');
+        }
+      },
+    );
+
+    test('a refused sequencer defect-map body names the first field', () async {
+      const apply = {
+        'cameraId': 'cam',
+        'width': 10,
+        'height': 10,
+        'sensorTemperatureCelsius': -10,
+        'enabled': true,
+      };
+      final cases = <(Map<String, Object?>, Object?)>[
+        (
+          {...apply, 'width': 0, 'method': 'x'},
+          badField('width', 'number', message: 'Value must be >= 1.0'),
+        ),
+        (
+          {...apply, 'sensorTemperatureCelsius': 101, 'enabled': 'x'},
+          badField(
+            'sensorTemperatureCelsius',
+            'number',
+            message: 'Value must be <= 100.0',
+          ),
+        ),
+        (
+          {...apply, 'method': 'blur', 'kernelDiameter': 4},
+          badField(
+            'method',
+            'one_of:median,mean,gaussian',
+            error: 'Invalid request',
+          ),
+        ),
+        (
+          {...apply, 'method': 'mean', 'kernelDiameter': 4},
+          badField('kernelDiameter', 'one_of:3,5,7', error: 'Invalid request'),
+        ),
+        (
+          {...apply, 'method': 'mean', 'kernelDiameter': 5},
+          badField('saveOriginal', 'boolean'),
+        ),
+      ];
+      for (final (body, answer) in cases) {
+        expect(
+          await refusalOf(
+            handlers.handleApplyDefectMapToSequencer(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/x'),
+                body: jsonEncode(body),
+              ),
+            ),
+          ),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test('POST find-match returns 404 when nothing matches', () async {
       final response = await translateHandlerErrors(
         handlers.handleFindMatchingDark(

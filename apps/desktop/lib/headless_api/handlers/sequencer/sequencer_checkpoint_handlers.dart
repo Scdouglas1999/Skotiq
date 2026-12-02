@@ -174,45 +174,21 @@ extension _SequencerCheckpoints on SequencerHandlers {
 
   Future<Response> _handlePerformMeridianFlip(Request request) async {
     _logInfo('[API] POST /api/sequencer/meridian-flip');
-    final payload = await readJsonObject(request);
-    final mountId = requireString(payload, 'mountId', maxLength: 512).trim();
-    final targetName = requireString(
-      payload,
-      'targetName',
-      maxLength: 512,
-    ).trim();
-    if (mountId.isEmpty || targetName.isEmpty) {
-      throw BadRequestError(
-        field: mountId.isEmpty ? 'mountId' : 'targetName',
-        expected: 'non-empty string',
-        message: 'Device and target identifiers must not be blank',
-      );
-    }
-    String? optionalDeviceId(String field) {
-      final value = optionalString(payload, field, maxLength: 512)?.trim();
-      return value == null || value.isEmpty ? null : value;
-    }
-
+    final flip = await readBody(request, MeridianFlipRequest.fromBody);
     final backend = container.read(sequencerBackendProvider);
     await backend.performMeridianFlip(
-      mountId: mountId,
-      cameraId: optionalDeviceId('cameraId'),
-      focuserId: optionalDeviceId('focuserId'),
-      coverCalibratorId: optionalDeviceId('coverCalibratorId'),
-      targetName: targetName,
-      targetRaHours: requireDouble(payload, 'targetRaHours', min: 0, max: 24),
-      targetDecDegrees: requireDouble(
-        payload,
-        'targetDecDegrees',
-        min: -90,
-        max: 90,
-      ),
-      pauseGuiding: optionalBool(payload, 'pauseGuiding') ?? true,
-      autoCenter: optionalBool(payload, 'autoCenter') ?? true,
-      refocusAfter: optionalBool(payload, 'refocusAfter') ?? false,
-      resumeGuiding: optionalBool(payload, 'resumeGuiding') ?? true,
-      settleTimeSecs:
-          optionalDouble(payload, 'settleTimeSecs', min: 0, max: 3600) ?? 10.0,
+      mountId: flip.mountId,
+      cameraId: flip.cameraId,
+      focuserId: flip.focuserId,
+      coverCalibratorId: flip.coverCalibratorId,
+      targetName: flip.targetName,
+      targetRaHours: flip.targetRaHours,
+      targetDecDegrees: flip.targetDecDegrees,
+      pauseGuiding: flip.pauseGuiding,
+      autoCenter: flip.autoCenter,
+      refocusAfter: flip.refocusAfter,
+      resumeGuiding: flip.resumeGuiding,
+      settleTimeSecs: flip.settleTimeSecs,
     );
     return jsonOk({'status': 'flipped'});
   }

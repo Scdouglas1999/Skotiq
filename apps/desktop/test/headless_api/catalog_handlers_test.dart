@@ -67,7 +67,10 @@ void main() {
       });
 
       jobManager = JobManager(emitEvent: (_) {});
-      handlers = CatalogHandlers(jobManager: jobManager);
+      handlers = CatalogHandlers(
+        jobManager: jobManager,
+        manager: CatalogManager.instance,
+      );
     });
 
     tearDown(() async {

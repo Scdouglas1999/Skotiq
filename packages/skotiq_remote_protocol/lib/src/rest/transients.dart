@@ -28,6 +28,15 @@ class TnsApiKeyUpdate {
 
   Map<String, Object?> toJson() => {apiKeyField: apiKey};
 
+  /// The key is trimmed and must not be blank.
+  factory TnsApiKeyUpdate.fromBody(RequestBody body) {
+    final apiKey = body.requireString(apiKeyField, maxLength: 512).trim();
+    if (apiKey.isEmpty) {
+      throw BadRequestError(field: apiKeyField, expected: 'a non-empty key');
+    }
+    return TnsApiKeyUpdate(apiKey: apiKey);
+  }
+
   @override
   String toString() => 'TnsApiKeyUpdate(apiKey: <redacted>)';
 }

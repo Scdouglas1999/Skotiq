@@ -9,7 +9,33 @@ import '../models/imaging/imaging_models.dart'
 import '../models/sequence/sequence_models.dart'
     show SequenceExecutionStateCapabilities;
 import '../models/operation_type.dart';
+import '../services/device_service.dart' show DeviceServicePorts;
 import '../services/device_service/device_ports.dart';
+import '../services/predictive_af_service.dart';
+import '../services/profile_service.dart';
+import '../services/mount_site/mount_site_reconciler.dart';
+import '../database/daos/settings_dao.dart';
+import '../models/backend/autofocus_result.dart';
+import '../models/backend/device_info.dart';
+import '../models/focuser_backlash_calibration.dart';
+import '../backend/bridge_events.dart' as ev;
+import 'app_version_provider.dart';
+import 'autofocus_progress_provider.dart';
+import 'database_provider.dart' show settingsDaoProvider;
+import 'device_connection_progress_provider.dart';
+import 'equipment/camera_frame_defaults_owner.dart';
+import 'equipment/device_property_events.dart' as device_events;
+import 'equipment/dome_state_provider.dart';
+import 'equipment/retained_captures_provider.dart';
+import 'equipment/safety_monitor_state_provider.dart';
+import 'equipment/weather_state_provider.dart';
+import 'focuser_backlash_provider.dart';
+import 'guiding_provider.dart' show Phd2Controller, phd2ControllerProvider;
+import 'mount_site_provider.dart';
+import 'predictive_af_service_providers.dart';
+import 'profile_service_provider.dart';
+import 'session_provider.dart';
+import 'unified_discovery_provider.dart';
 import '../services/mount_home_watcher.dart';
 import '../services/mount_slew_watcher.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingsState;
@@ -29,7 +55,8 @@ import 'imaging_provider.dart'
         coolingSettingsProvider,
         coolingStatusProvider,
         temperatureHistoryProvider;
-import 'sequence/sequence_progress.dart' show sequenceExecutionStateProvider;
+import 'sequence/sequence_progress.dart'
+    show applySequencerEventToSequenceProviders, sequenceExecutionStateProvider;
 import 'device_heartbeat_health_provider.dart';
 import 'equipment/filter_wheel_state_provider.dart';
 import 'equipment/focuser_state_provider.dart';
@@ -45,9 +72,9 @@ import 'ui_notification_provider.dart';
 
 /// The device controllers' ports over [ref], each read from the app's
 /// providers at the moment the controller asks.
-DeviceControlPorts deviceControlPortsOf(Ref ref) => _RefDeviceControlPorts(ref);
+DeviceServicePorts deviceControlPortsOf(Ref ref) => _RefDeviceControlPorts(ref);
 
-class _RefDeviceControlPorts implements DeviceControlPorts {
+class _RefDeviceControlPorts implements DeviceServicePorts {
   _RefDeviceControlPorts(this._ref);
 
   final Ref _ref;
@@ -188,6 +215,143 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
   GuiderStateSink get guiderSink => _ref.read(guiderStateProvider.notifier);
 
   @override
+  DeviceConnectionNotifier connection(DeviceType type) =>
+      readDeviceConnectionNotifier(_ref.container, type);
+
+  @override
   bool isCurrentBackend(SkotiqBackend backend) =>
       _ref.backendScopeOver(backend).isCurrent;
+
+  @override
+  AppVersionInfo get appVersion => _ref.read(appVersionProvider);
+
+  @override
+  bool get runCanStop => _ref.read(sequenceExecutionStateProvider).canStop;
+
+  @override
+  List<DeviceInfo> get discoveredDevices =>
+      _ref.read(unifiedDiscoveryProvider).rawDevices;
+
+  @override
+  void applyCameraSettings(Map<String, dynamic> data) =>
+      device_events.applyCameraSettings(_ref.container, data);
+
+  @override
+  void applyDevicePropertyChange(Map<String, dynamic> data) =>
+      device_events.applyDevicePropertyChange(_ref.container, data);
+
+  @override
+  bool applyDeviceStateEvent(ev.EquipmentEvent event) =>
+      device_events.applyDeviceStateEvent(_ref.container, event);
+
+  @override
+  void noteRetainedCapturesChanged() =>
+      _ref.read(retainedCapturesRevisionProvider.notifier).state++;
+
+  @override
+  void applySequencerEvent(SkotiqEvent event) =>
+      applySequencerEventToSequenceProviders(_ref.read, event);
+
+  @override
+  EquipmentProfilesNotifier get equipmentProfiles =>
+      _ref.read(equipmentProfilesProvider.notifier);
+
+  @override
+  ProfileService get profileService => _ref.read(profileServiceProvider);
+
+  @override
+  SettingsDao get settingsDao => _ref.read(settingsDaoProvider);
+
+  @override
+  set cameraCoolingGoal(double? temp) =>
+      _ref.read(cameraCoolingGoalProvider.notifier).state = temp;
+
+  @override
+  Future<AppSettingsState> get appSettingsLoaded =>
+      _ref.read(appSettingsProvider.future);
+
+  @override
+  AppSettingsNotifier get appSettingsWriter =>
+      _ref.read(appSettingsProvider.notifier);
+
+  @override
+  MountSiteReconciler get mountSiteReconciler =>
+      _ref.read(mountSiteReconcilerProvider);
+
+  @override
+  PendingMountSiteReconciliation get pendingSiteReconciliation =>
+      _ref.read(pendingMountSiteReconciliationProvider.notifier);
+
+  @override
+  DomeState get dome => _ref.read(domeStateProvider);
+
+  @override
+  DomeStateNotifier get domeSink => _ref.read(domeStateProvider.notifier);
+
+  @override
+  WeatherState get weather => _ref.read(weatherStateProvider);
+
+  @override
+  WeatherStateNotifier get weatherSink =>
+      _ref.read(weatherStateProvider.notifier);
+
+  @override
+  SafetyMonitorState get safetyMonitor => _ref.read(safetyMonitorStateProvider);
+
+  @override
+  SafetyMonitorStateNotifier get safetyMonitorSink =>
+      _ref.read(safetyMonitorStateProvider.notifier);
+
+  @override
+  DeviceConnectionProgressState get connectProgress =>
+      _ref.read(deviceConnectionProgressProvider);
+
+  @override
+  DeviceConnectionProgressNotifier get connectProgressSink =>
+      _ref.read(deviceConnectionProgressProvider.notifier);
+
+  @override
+  GuiderState get guider => _ref.read(guiderStateProvider);
+
+  @override
+  SessionStateNotifier get session => _ref.read(sessionStateProvider.notifier);
+
+  @override
+  AutofocusOverlayNotifier get autofocusOverlay =>
+      _ref.read(autofocusOverlayProvider.notifier);
+
+  @override
+  set autofocusResult(AutofocusResult? result) =>
+      _ref.read(autofocusResultProvider.notifier).state = result;
+
+  @override
+  FocuserBacklashCalibrationSettings get focuserBacklashCalibrationSettings =>
+      _ref.read(focuserBacklashCalibrationSettingsProvider);
+
+  @override
+  FocuserBacklashOfferNotifier get focuserBacklashOffer =>
+      _ref.read(focuserBacklashOfferSessionProvider.notifier);
+
+  @override
+  Phd2Controller get phd2 => _ref.read(phd2ControllerProvider);
+
+  @override
+  PredictiveAfService get predictiveAf =>
+      _ref.read(predictiveAfServiceProvider);
+
+  @override
+  PredictiveAfStatus? get lastPredictiveAfStatus =>
+      _ref.read(lastPredictiveAfStatusProvider);
+
+  @override
+  set lastPredictiveAfStatus(PredictiveAfStatus? status) =>
+      _ref.read(lastPredictiveAfStatusProvider.notifier).state = status;
+
+  @override
+  void noteAutofocusOutcomeRecorded() =>
+      _ref.read(autofocusOutcomesRecordedProvider.notifier).state++;
+
+  @override
+  void Function() followCameraFrameDefaults(StateCameraFrameDefaults state) =>
+      CameraFrameDefaultsOwner(ref: _ref, state: state).dispose;
 }

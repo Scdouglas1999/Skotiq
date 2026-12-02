@@ -1,5 +1,5 @@
-/// Plain request bodies of the framing and planetarium routes (`FramingApi`,
-/// `PlanetariumApi`).
+/// Plain request bodies of the framing, planetarium and atlas routes
+/// (`FramingApi`, `PlanetariumApi`, `AtlasApi`).
 library;
 
 import 'request_body.dart';
@@ -184,4 +184,79 @@ class ObservingListItemNotesRequest {
         itemId: body.requireInt('itemId', min: 1),
         notes: body.optionalString('notes'),
       );
+}
+
+/// `AtlasApi.createRegion`: a named circle of sky in the host's atlas.
+/// [kind] is `custom` (the default) or `target`, which needs [targetId].
+class AtlasRegionCreateRequest {
+  const AtlasRegionCreateRequest({
+    required this.name,
+    required this.centerRaDeg,
+    required this.centerDecDeg,
+    required this.radiusDeg,
+    this.kind = 'custom',
+    this.targetId,
+  });
+
+  final String name;
+  final double centerRaDeg;
+  final double centerDecDeg;
+  final double radiusDeg;
+  final String kind;
+  final int? targetId;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'centerRaDeg': centerRaDeg,
+    'centerDecDeg': centerDecDeg,
+    'radiusDeg': radiusDeg,
+    'kind': kind,
+    'targetId': ?targetId,
+  };
+
+  /// The name is trimmed and must not be blank; the radius is in (0, 180].
+  factory AtlasRegionCreateRequest.fromBody(RequestBody body) {
+    final name = body.requireString('name', maxLength: 200).trim();
+    if (name.isEmpty) {
+      throw BadRequestError(
+        field: 'name',
+        expected: 'non-empty string',
+        message: 'name cannot be empty',
+      );
+    }
+    final centerRaDeg = body.requireDouble('centerRaDeg', min: 0, max: 360);
+    final centerDecDeg = body.requireDouble('centerDecDeg', min: -90, max: 90);
+    final radiusDeg = body.requireDouble('radiusDeg', max: 180);
+    if (radiusDeg <= 0) {
+      throw BadRequestError(
+        field: 'radiusDeg',
+        expected: 'number in (0, 180]',
+        message: 'radiusDeg must be greater than zero and at most 180',
+      );
+    }
+    final kind = body.optionalString('kind')?.trim() ?? 'custom';
+    if (kind != 'custom' && kind != 'target') {
+      throw BadRequestError(
+        field: 'kind',
+        expected: 'custom or target',
+        message: 'kind must be "custom" or "target"',
+      );
+    }
+    final targetId = body.optionalInt('targetId', min: 1);
+    if (kind == 'target' && targetId == null) {
+      throw BadRequestError(
+        field: 'targetId',
+        expected: 'positive integer for a target region',
+        message: 'targetId is required when kind is "target"',
+      );
+    }
+    return AtlasRegionCreateRequest(
+      name: name,
+      centerRaDeg: centerRaDeg,
+      centerDecDeg: centerDecDeg,
+      radiusDeg: radiusDeg,
+      kind: kind,
+      targetId: targetId,
+    );
+  }
 }

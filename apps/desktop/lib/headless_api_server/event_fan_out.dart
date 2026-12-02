@@ -310,30 +310,33 @@ class EventFanOut {
   /// category, also for catalog work started from the local GUI.
   void _subscribeToCatalogManagerEvents() {
     _catalogEventSubscription?.cancel();
-    _catalogEventSubscription = CatalogManager.instance.events.listen(
-      (event) {
-        final severity = switch (event.eventType) {
-          'CatalogDownloadFailed' => EventSeverity.error,
-          'CatalogVerified' =>
-            (event.data['ok'] == true)
-                ? EventSeverity.info
-                : EventSeverity.warning,
-          _ => EventSeverity.info,
-        };
-        broadcastEvent(
-          SkotiqEvent(
-            timestamp: DateTime.now().millisecondsSinceEpoch,
-            severity: severity,
-            category: EventCategory.catalog,
-            eventType: event.eventType,
-            data: Map<String, dynamic>.from(event.data),
-          ),
+    _catalogEventSubscription = container
+        .read(catalogManagerProvider)
+        .events
+        .listen(
+          (event) {
+            final severity = switch (event.eventType) {
+              'CatalogDownloadFailed' => EventSeverity.error,
+              'CatalogVerified' =>
+                (event.data['ok'] == true)
+                    ? EventSeverity.info
+                    : EventSeverity.warning,
+              _ => EventSeverity.info,
+            };
+            broadcastEvent(
+              SkotiqEvent(
+                timestamp: DateTime.now().millisecondsSinceEpoch,
+                severity: severity,
+                category: EventCategory.catalog,
+                eventType: event.eventType,
+                data: Map<String, dynamic>.from(event.data),
+              ),
+            );
+          },
+          onError: (Object e, _) {
+            _logWarning('[catalog] event stream error: $e');
+          },
         );
-      },
-      onError: (Object e, _) {
-        _logWarning('[catalog] event stream error: $e');
-      },
-    );
   }
 
   void _subscribeToBackendEvents(void Function() onEquipmentEvent) {

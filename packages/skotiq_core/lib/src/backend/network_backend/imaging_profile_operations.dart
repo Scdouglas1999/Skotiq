@@ -728,10 +728,10 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   }) async {
     final response = await _post(
       ProfileApi.saveProfile,
-      body: {
-        'profile': profile.toWire(),
-        if (fields != null) 'fields': fields.toList()..sort(),
-      },
+      body: ProfileSaveRequest(
+        profile: profile.toWire(),
+        fields: fields == null ? null : (fields.toList()..sort()),
+      ).toJson(),
     );
     return ProfileSaved.fromJson(response).id;
   }

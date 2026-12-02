@@ -37,7 +37,11 @@ class HostRuntimeMirror extends _HostDomain {
   }) async {
     await _post(
       RuntimeStateApi.report,
-      body: {'channel': channel, 'value': value, 'origin': origin},
+      body: RuntimeReportRequest(
+        channel: channel,
+        origin: origin,
+        value: value,
+      ).toJson(),
       maxAttempts: 1,
     );
   }

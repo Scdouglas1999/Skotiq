@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/models/notification/notification_categories.dart';
+import 'package:skotiq_core/src/providers/device_control_ports.dart';
 import 'package:skotiq_core/src/services/device_reconnect_coordinator.dart';
 import 'package:skotiq_core/src/services/notification/notification_router.dart';
 
@@ -50,7 +51,7 @@ void main() {
       container.read(
         Provider(
           (ref) => DeviceReconnectCoordinator(
-            ref: ref,
+            log: deviceControlPortsOf(ref).log,
             backend: backend,
             hostOwnsRecovery: hostOwnsRecovery,
             surfaceReconnecting: (_) {},

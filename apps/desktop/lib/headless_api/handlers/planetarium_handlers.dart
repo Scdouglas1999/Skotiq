@@ -291,7 +291,7 @@ class PlanetariumHandlers implements RouteSource {
       return jsonOk({'results': []});
     }
 
-    final results = await CatalogManager.instance.search(query);
+    final results = await container.read(catalogManagerProvider).search(query);
 
     final responseResults = results
         .take(limit)
@@ -357,12 +357,14 @@ class PlanetariumHandlers implements RouteSource {
     final results = <Map<String, dynamic>>[];
 
     if (typeFilter == null || typeFilter == 'dso') {
-      final dsos = await CatalogManager.instance.searchDsoNearby(
-        ra: ra,
-        dec: dec,
-        radiusDegrees: radius,
-        maxMagnitude: maxMagnitude,
-      );
+      final dsos = await container
+          .read(catalogManagerProvider)
+          .searchDsoNearby(
+            ra: ra,
+            dec: dec,
+            radiusDegrees: radius,
+            maxMagnitude: maxMagnitude,
+          );
 
       for (final dso in dsos) {
         results.add({
@@ -381,12 +383,14 @@ class PlanetariumHandlers implements RouteSource {
     }
 
     if (typeFilter == null || typeFilter == 'star') {
-      final stars = await CatalogManager.instance.searchStarsNearby(
-        ra: ra,
-        dec: dec,
-        radiusDegrees: radius,
-        maxMagnitude: maxMagnitude ?? 10.0, // Default to bright stars
-      );
+      final stars = await container
+          .read(catalogManagerProvider)
+          .searchStarsNearby(
+            ra: ra,
+            dec: dec,
+            radiusDegrees: radius,
+            maxMagnitude: maxMagnitude ?? 10.0, // Default to bright stars
+          );
 
       for (final star in stars) {
         results.add({
@@ -427,7 +431,9 @@ class PlanetariumHandlers implements RouteSource {
     Request request,
     String objectId,
   ) async {
-    final results = await CatalogManager.instance.search(objectId);
+    final results = await container
+        .read(catalogManagerProvider)
+        .search(objectId);
 
     final exactMatch = results
         .where(

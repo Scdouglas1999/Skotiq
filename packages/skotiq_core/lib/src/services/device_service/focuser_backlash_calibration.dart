@@ -33,7 +33,7 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
     final ids = _admitFocuserBacklashCalibration();
     final settings = _admissibleFocuserBacklashCalibrationSettings();
     _isFocuserBacklashCalibrationRunning = true;
-    final focuserNotifier = _ref.read(focuserStateProvider.notifier);
+    final focuserNotifier = _ports.focuserSink;
     focuserNotifier.setMoving(true);
     try {
       final outcomeJson = await _backend.focuserBacklashCalibrationStart(
@@ -72,7 +72,7 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
   Future<FocuserBacklashCalibrationPlan> _planFocuserBacklashCalibration({
     int? centerPosition,
   }) async {
-    final centre = centerPosition ?? _ref.read(focuserStateProvider).position;
+    final centre = centerPosition ?? _ports.focuser.position;
     if (centre == null) {
       throw StateError(
         'The focuser does not report its position, so the calibration range '
@@ -103,7 +103,7 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
   /// operator gets the dialog's wording instead of a failed run.
   FocuserBacklashCalibrationSettings
   _admissibleFocuserBacklashCalibrationSettings() {
-    final settings = _ref.read(focuserBacklashCalibrationSettingsProvider);
+    final settings = _ports.focuserBacklashCalibrationSettings;
     final problems = settings.problems;
     if (problems.isNotEmpty) {
       throw StateError(problems.join(' '));
@@ -125,14 +125,13 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
         'and focuser, so it cannot start until autofocus finishes.',
       );
     }
-    if (this.focuser.isMoveRunning ||
-        _ref.read(focuserStateProvider).isMoving) {
+    if (this.focuser.isMoveRunning || _ports.focuser.isMoving) {
       throw StateError(
         'Cannot measure backlash while the focuser is already moving.',
       );
     }
-    final focuser = _ref.read(focuserStateProvider);
-    final camera = _ref.read(cameraStateProvider);
+    final focuser = _ports.focuser;
+    final camera = _ports.camera;
     if (focuser.connectionState != DeviceConnectionState.connected ||
         focuser.deviceId == null ||
         focuser.deviceId!.isEmpty) {

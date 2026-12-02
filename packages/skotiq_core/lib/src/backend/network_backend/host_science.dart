@@ -76,7 +76,7 @@ class HostScience extends _HostDomain implements FrameReview {
     final response = await _post(
       ScienceApi.scienceReport,
       path: {'sessionId': sessionId},
-      body: {if (period != null) 'period': period.toJson()},
+      body: ScienceReportRequest(period: period).toJson(),
     );
     return ScienceReportText.fromJson(response).markdown;
   }

@@ -63,46 +63,17 @@ class AtlasHandlers implements RouteSource {
 
   Future<Response> handleCreateRegion(Request request) async {
     _logInfo('[API] POST /api/atlas/regions');
-    final payload = await readJsonObject(request);
-    final name = requireString(payload, 'name', maxLength: 200).trim();
-    if (name.isEmpty) {
-      throw BadRequestError(
-        field: 'name',
-        expected: 'non-empty string',
-        message: 'name cannot be empty',
-      );
-    }
-    final centerRaDeg = requireDouble(payload, 'centerRaDeg', min: 0, max: 360);
-    final centerDecDeg = requireDouble(
-      payload,
-      'centerDecDeg',
-      min: -90,
-      max: 90,
+    final AtlasRegionCreateRequest(
+      :name,
+      :centerRaDeg,
+      :centerDecDeg,
+      :radiusDeg,
+      :kind,
+      :targetId,
+    ) = await readBody(
+      request,
+      AtlasRegionCreateRequest.fromBody,
     );
-    final radiusDeg = requireDouble(payload, 'radiusDeg', max: 180);
-    if (radiusDeg <= 0) {
-      throw BadRequestError(
-        field: 'radiusDeg',
-        expected: 'number in (0, 180]',
-        message: 'radiusDeg must be greater than zero and at most 180',
-      );
-    }
-    final kind = optionalString(payload, 'kind')?.trim() ?? 'custom';
-    if (kind != 'custom' && kind != 'target') {
-      throw BadRequestError(
-        field: 'kind',
-        expected: 'custom or target',
-        message: 'kind must be "custom" or "target"',
-      );
-    }
-    final targetId = optionalInt(payload, 'targetId', min: 1);
-    if (kind == 'target' && targetId == null) {
-      throw BadRequestError(
-        field: 'targetId',
-        expected: 'positive integer for a target region',
-        message: 'targetId is required when kind is "target"',
-      );
-    }
 
     final id = await _service.ensureRegion(
       name: name,

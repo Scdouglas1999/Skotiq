@@ -11,7 +11,6 @@ apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	handleGetSessionS
 apps/desktop/lib/headless_api/handlers/auxiliary_handlers.dart	handleCoverStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/auxiliary_handlers.dart	handleSwitchStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/backup_handlers.dart	handleUploadRestoreBackup	literal_null_coalesce	1	V0036	request.headers['content-length'] ?? '',
-apps/desktop/lib/headless_api/handlers/calibration_handlers/dark_library_handlers.dart	handleDeleteDarkGroup	literal_null_coalesce	1	V0121	final deleteFiles = optionalBool(payload, 'deleteFiles') ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_handlers/dark_library_handlers.dart	handleUploadDark	literal_null_coalesce	1	V0121	final contentLength = int.tryParse(request.headers['content-length'] ?? '');
 apps/desktop/lib/headless_api/handlers/calibration_handlers/end_of_night_handlers.dart	handleStartEndOfNight	literal_null_coalesce	1	O10-03	final retake = body.retake ?? false;
 apps/desktop/lib/headless_api/handlers/calibration_library_handlers.dart	handleDelete	literal_null_coalesce	1	V0121	optionalQueryBool(request.url.queryParameters, 'deleteFile') ?? false;
@@ -35,7 +34,6 @@ apps/desktop/lib/headless_api/handlers/device_handlers/mount_handlers.dart	handl
 apps/desktop/lib/headless_api/handlers/device_handlers/rotator_handlers.dart	handleRotatorGetStatus	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/dome_handlers.dart	handleDomeCapabilities	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
 apps/desktop/lib/headless_api/handlers/dome_handlers.dart	handleDomeStatus	literal_null_coalesce	1	V0036	final deviceId = request.url.queryParameters['deviceId'] ?? '';
-apps/desktop/lib/headless_api/handlers/flat_wizard_handlers.dart	handleGenerateSequence	literal_null_coalesce	1	V0036	final onlySuccessful = optionalBool(payload, 'onlySuccessful') ?? false;
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleAddFocusPoint	literal_null_coalesce	1	V0036	"dataPointCount": profileData?.dataPoints.length ?? 0,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleAddFocusPoint	literal_null_coalesce	1	V0036	"modelIsReliable": profileData?.temperatureModel?.isReliable ?? false,
 apps/desktop/lib/headless_api/handlers/focus_model_handlers.dart	handleExportPredictiveModel	literal_null_coalesce	1	V0036	final filter = request.url.queryParameters['filter']?.trim() ?? '';
@@ -59,7 +57,6 @@ apps/desktop/lib/headless_api/handlers/planetarium_handlers.dart	handleGetFovCon
 apps/desktop/lib/headless_api/handlers/planetarium_handlers.dart	handleGetFovConfig	literal_null_coalesce	1	V0036	final focalLength = profile?.effectiveFocalLength ?? 0;
 apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleDeleteIntegrationGoal	literal_null_coalesce	1	V0225	final deleteAll = optionalQueryBool(query, 'all') ?? false;
 apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleDeleteTargetConstraint	literal_null_coalesce	1	V0225	final deleteAll = optionalQueryBool(query, 'all') ?? false;
-apps/desktop/lib/headless_api/handlers/planning_data_handlers.dart	handleRemoveSchedulerTarget	literal_null_coalesce	1	V0225	final removeAll = optionalBool(body, 'all') ?? false;
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	ProfileHandlers	literal_null_coalesce	1	V0139	canonical?.elevation ?? 0.0,
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSaveProfile	literal_null_coalesce	1	V0139	final postedId = int.tryParse(postedJson['id']?.toString() ?? '');
 apps/desktop/lib/headless_api/handlers/profile_handlers.dart	handleSetLocation	literal_null_coalesce	1	V0139	elevation: location?.elevation ?? 0.0,
@@ -70,9 +67,6 @@ apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionR
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	narrowbandEnabled: optionalBool(configJson, 'narrowbandEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	optionalBool(configJson, 'movingObjectsEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleSaveFullSequence	literal_null_coalesce	1	V0036	final isTemplate = optionalBool(payload, 'isTemplate') ?? false;
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_checkpoint_handlers.dart	_handlePerformMeridianFlip	literal_null_coalesce	1	V0282	refocusAfter: optionalBool(payload, 'refocusAfter') ?? false,
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerPutEditorSequence	literal_null_coalesce	1	V0287	final isDirty = optionalBool(payload, 'isDirty') ?? false;
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerStart	literal_null_coalesce	1	R91-02	optionalBool(payload, 'ignoreUnavailableHistory') ?? false;
 apps/desktop/lib/headless_api/handlers/static_file_handlers.dart	handleRoot	literal_null_coalesce	1	V0226	final accept = request.headers['accept'] ?? '';
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryBool(query, 'prioritizeIncomplete') ?? false;
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryDouble(query, 'minScore', min: 0, max: 100) ?? 0.0;
@@ -3175,18 +3169,26 @@ packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	_ensureAc
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	buildFcmAssertionJwt	guessed_now_timestamp	1	V0121	final issued = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	providerToken	guessed_now_timestamp	1	V0121	final clock = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/rest/calibration.dart	DarkLibraryClearRequest.fromBody	literal_null_coalesce	1	V0121	deleteFiles: body.optionalBool('deleteFiles') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/calibration.dart	DeleteDarkGroupRequest.fromBody	literal_null_coalesce	1	V0121	deleteFiles: body.optionalBool('deleteFiles') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountParkRequest.fromBody	literal_null_coalesce	1	V0036	forSafety: body.optionalBool('forSafety') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewAltAzRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/devices.dart	MountSlewRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalBool(MountSlewRequest.guiderSilentOkKey) ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/flat_wizard.dart	-	literal_null_coalesce	1	V0036	body.optionalDouble('minExposure', max: flatMaxExposureSeconds) ?? 0.001;
+packages/skotiq_remote_protocol/lib/src/rest/flat_wizard.dart	FlatSequenceRequest.fromBody	literal_null_coalesce	1	V0036	entry.optionalInt('iterations', min: 0, max: flatMaxIterations) ?? 0;
+packages/skotiq_remote_protocol/lib/src/rest/flat_wizard.dart	FlatSequenceRequest.fromBody	literal_null_coalesce	1	V0036	final onlySuccessful = body.optionalBool('onlySuccessful') ?? false;
 packages/skotiq_remote_protocol/lib/src/rest/guiding.dart	GuideLockRequest.fromBody	literal_null_coalesce	1	V0037	exact: body.optionalBool('exact') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	create: body.optionalBool('create') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	mustBeWritable: body.optionalBool('mustBeWritable') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	mustExist: body.optionalBool('mustExist') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	DirectoryCheckRequest.fromBody	literal_null_coalesce	1	V0036	path: body.optionalString('path', allowEmpty: true) ?? '',
 packages/skotiq_remote_protocol/lib/src/rest/records.dart	FlatHistoryRecord.fromBody	literal_null_coalesce	1	V0121	gain: body.optionalInt('gain') ?? 0,
+packages/skotiq_remote_protocol/lib/src/rest/scheduler.dart	SchedulerTargetRemoval.fromBody	literal_null_coalesce	1	V0225	final removeAll = body.optionalBool('all') ?? false;
 packages/skotiq_remote_protocol/lib/src/rest/science.dart	AavsoExportRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalString('targetStarName', allowEmpty: true) ?? '',
 packages/skotiq_remote_protocol/lib/src/rest/science.dart	ScienceReprocessRequest.fromBody	literal_null_coalesce	1	V0036	force: body.optionalBool('force') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	BackupCreateRequest.fromBody	literal_null_coalesce	1	V0036	autoSave: body.optionalBool('autoSave') ?? false,
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	EditorSequenceUpdate.fromBody	literal_null_coalesce	1	V0287	final isDirty = body.optionalBool('isDirty') ?? false;
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	MeridianFlipRequest.fromBody	literal_null_coalesce	1	V0282	final refocusAfter = body.optionalBool('refocusAfter') ?? false;
+packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	SequencerStartRequest.fromBody	literal_null_coalesce	1	R91-02	body.optionalBool('ignoreUnavailableHistory') ?? false;
 packages/skotiq_remote_protocol/lib/src/rest/sequencer.dart	WeatherVerdictUpdate.fromBody	literal_null_coalesce	1	V0428	advisory: body.optionalBool('advisory') ?? false,
 packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalDouble('goalIntegrationSecs', min: 0) ?? 0.0,
 packages/skotiq_remote_protocol/lib/src/rest/targets.dart	TargetCreateRequest.fromBody	literal_null_coalesce	1	V0036	body.optionalDouble('totalIntegrationSecs', min: 0) ?? 0.0,

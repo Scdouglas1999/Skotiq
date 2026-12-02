@@ -21,6 +21,130 @@ class StoredRow {
   );
 }
 
+/// `ProfileApi.saveProfile`: the profile as the profile wire carries it, and
+/// optionally the names of the [fields] the caller changed, laid over the
+/// host's current row.
+class ProfileSaveRequest {
+  const ProfileSaveRequest({required this.profile, this.fields});
+
+  final Map<String, dynamic> profile;
+  final List<String>? fields;
+
+  Map<String, Object?> toJson() => {'profile': profile, 'fields': ?fields};
+
+  factory ProfileSaveRequest.fromBody(RequestBody body) {
+    final profile = body.requireObject('profile');
+    final raw = body.json['fields'];
+    if (raw != null && (raw is! List || raw.any((field) => field is! String))) {
+      throw BadRequestError(
+        field: 'fields',
+        expected: 'array of profile field names',
+      );
+    }
+    return ProfileSaveRequest(
+      profile: profile,
+      fields: (raw as List?)?.cast<String>(),
+    );
+  }
+}
+
+/// `ProfileApi.reorderProfiles`: every profile id in its new order. An id
+/// may be sent as a numeric string.
+class ProfileReorderRequest {
+  const ProfileReorderRequest(this.profileIds);
+
+  final List<int> profileIds;
+
+  Map<String, Object?> toJson() => {'profileIds': profileIds};
+
+  /// Each id is a positive whole number, none twice.
+  factory ProfileReorderRequest.fromBody(RequestBody body) {
+    final rawIds = body.requireList<dynamic>('profileIds');
+    final orderedIds = <int>[];
+    for (var i = 0; i < rawIds.length; i++) {
+      final parsed = int.tryParse(rawIds[i].toString());
+      if (parsed == null || parsed < 1) {
+        throw BadRequestError(
+          field: 'profileIds[$i]',
+          expected: 'positive integer',
+          message: 'Every profileIds entry must be a positive integer',
+        );
+      }
+      if (orderedIds.contains(parsed)) {
+        throw BadRequestError(
+          field: 'profileIds[$i]',
+          expected: 'unique profile id',
+          message: 'profileIds must not contain duplicates',
+        );
+      }
+      orderedIds.add(parsed);
+    }
+    return ProfileReorderRequest(orderedIds);
+  }
+}
+
+/// `AnalyticsApi.createSession`: an imaging session named by [name] or by
+/// its imaging context. Only these four fields are taken, and at least one
+/// must be sent; a sent name must not be blank.
+class SessionCreateRequest {
+  const SessionCreateRequest({
+    this.name,
+    this.profileId,
+    this.targetId,
+    this.sequenceId,
+  });
+
+  static const fields = {'name', 'profileId', 'targetId', 'sequenceId'};
+
+  final String? name;
+  final int? profileId;
+  final int? targetId;
+  final int? sequenceId;
+
+  Map<String, Object?> toJson() => {
+    'name': ?name,
+    'profileId': ?profileId,
+    'targetId': ?targetId,
+    'sequenceId': ?sequenceId,
+  };
+
+  factory SessionCreateRequest.fromBody(RequestBody body) {
+    final unknownFields = body.json.keys
+        .where((key) => !fields.contains(key))
+        .toList(growable: false);
+    if (unknownFields.isNotEmpty) {
+      throw BadRequestError(
+        field: unknownFields.join(','),
+        expected: 'one of: ${fields.join(', ')}',
+        message: 'Unknown session field${unknownFields.length == 1 ? '' : 's'}',
+      );
+    }
+    if (!body.json.keys.any(fields.contains)) {
+      throw BadRequestError(
+        field: 'body',
+        expected: 'at least one of: ${fields.join(', ')}',
+        message: 'A session must identify its name or imaging context',
+      );
+    }
+    final name = body.optionalString('name')?.trim();
+    if (body.has('name') && (name == null || name.isEmpty)) {
+      throw BadRequestError(
+        field: 'name',
+        expected: 'non-blank string',
+        message: 'Session name must not be blank',
+      );
+    }
+    final profileId = body.optionalInt('profileId', min: 1);
+    final targetId = body.optionalInt('targetId', min: 1);
+    return SessionCreateRequest(
+      name: name,
+      profileId: profileId,
+      targetId: targetId,
+      sequenceId: body.optionalInt('sequenceId', min: 1),
+    );
+  }
+}
+
 /// The answer of `POST /api/profiles`: the id of the saved profile, written
 /// as a decimal string.
 class ProfileSaved {

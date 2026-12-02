@@ -14,6 +14,43 @@ import '../../utils/logging_service.dart';
 import '../mount_home_watcher.dart';
 import '../mount_slew_watcher.dart';
 
+/// The connection surface of a device slot, as the device table
+/// (`equipment/device_slots.dart`) hands it out.
+///
+/// An interface separate from `DeviceSlotNotifier` because widget suites
+/// replace a slot's notifier with a fake that `implements` it.
+abstract interface class DeviceConnectionNotifier {
+  DeviceConnectionState get connectionState;
+  String? get deviceId;
+
+  Future<void> disconnect();
+  void clearError();
+  void setAutoReconnect(bool enabled);
+
+  void setConnecting(String deviceId, [String? deviceName]);
+  void setConnected();
+  void setDisconnected();
+  void setError(Object error);
+
+  /// A connect attempt on this slot failed with [error]. The slot holds no
+  /// device afterwards but shows the failure, naming the device that failed
+  /// so it can be tried again.
+  void connectFailed(Object error);
+
+  /// Show the imaging host's state of this slot, on a linked client.
+  ///
+  /// [readings] is the slot's `SlotReadings.decode` bound to the host's
+  /// values, applied in the same state change as the connection half so a
+  /// card rebuilds once per update.
+  void mirrorHost({
+    required DeviceConnectionState connectionState,
+    required String? deviceId,
+    required String? deviceName,
+    required DeviceError? lastError,
+    Object? Function(Object? current)? readings,
+  });
+}
+
 /// What every device controller reads and writes outside itself. The
 /// providers layer implements it over the app's state.
 abstract interface class DevicePorts {
@@ -61,7 +98,7 @@ extension DeviceSlotChecks on DevicePorts {
 }
 
 /// Where the mount's state is written.
-abstract interface class MountStateSink {
+abstract interface class MountStateSink implements DeviceConnectionNotifier {
   void setSlewing(bool slewing);
   void setParked(bool parked);
   void setTracking(bool tracking);
@@ -92,7 +129,7 @@ abstract interface class MountPorts implements DevicePorts {
 }
 
 /// Where the rotator's state is written.
-abstract interface class RotatorStateSink {
+abstract interface class RotatorStateSink implements DeviceConnectionNotifier {
   void updatePosition(double position, {double? mechanicalPosition});
   void setMoving(bool moving);
   void setReversed(bool reversed);
@@ -114,10 +151,18 @@ typedef DeviceNotice =
     });
 
 /// Where the focuser's state is written.
-abstract interface class FocuserStateSink {
+abstract interface class FocuserStateSink implements DeviceConnectionNotifier {
   void updatePosition(int position);
   void updateTemperature(double temp);
   void setMoving(bool moving);
+
+  /// Connected, with what the focuser reported on connect.
+  void setConnectedReporting({
+    required int? maxPosition,
+    required double? stepSize,
+    required bool isAbsolute,
+    required bool hasTemperature,
+  });
 }
 
 /// Hears of the focuser moves a filter's focus offset makes, which
@@ -146,8 +191,10 @@ abstract interface class FocuserPorts implements DevicePorts {
 }
 
 /// Where the filter wheel's state is written.
-abstract interface class FilterWheelStateSink {
+abstract interface class FilterWheelStateSink
+    implements DeviceConnectionNotifier {
   void setConnected({List<String>? filterNames});
+  void setDeviceName(String deviceName);
   void updatePosition(int position);
   void setMoving(bool moving);
 }
@@ -187,7 +234,7 @@ abstract interface class HeartbeatPorts {
 }
 
 /// Where the camera's own state is written.
-abstract interface class CameraStateSink {
+abstract interface class CameraStateSink implements DeviceConnectionNotifier {
   void updateReadout({
     required int? gain,
     required int? offset,
@@ -249,12 +296,12 @@ abstract interface class CameraWarmupPorts {
 }
 
 /// Where the guider's state is written.
-abstract interface class GuiderStateSink {
+abstract interface class GuiderStateSink implements DeviceConnectionNotifier {
   void setGuiding(bool guiding);
 }
 
 /// Where the switch's channels are written.
-abstract interface class SwitchStateSink {
+abstract interface class SwitchStateSink implements DeviceConnectionNotifier {
   /// Show the switch as connected.
   void setConnected();
 
@@ -297,4 +344,7 @@ abstract interface class DeviceControlPorts
         CameraWarmupPorts,
         SwitchChannelPorts {
   GuiderStateSink get guiderSink;
+
+  /// The connection surface of [type]'s slot.
+  DeviceConnectionNotifier connection(DeviceType type);
 }

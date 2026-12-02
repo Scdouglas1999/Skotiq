@@ -97,10 +97,8 @@ class RuntimeStateHandlers implements RouteSource {
   }
 
   Future<Response> handleReport(Request request) async {
-    final payload = await readJsonObject(request);
-    final channel = requireString(payload, 'channel');
-    final origin = requireString(payload, 'origin');
-    final rawValue = payload['value'];
+    final RuntimeReportRequest(:channel, :origin, value: rawValue) =
+        await readBody(request, RuntimeReportRequest.fromBody);
     if (rawValue != null && rawValue is! Map) {
       throw HandlerFailure(
         code: 'invalid_request',
@@ -112,7 +110,9 @@ class RuntimeStateHandlers implements RouteSource {
     final applied = applyClientRuntimeReport(
       container,
       channel: channel,
-      value: rawValue == null ? null : Map<String, dynamic>.from(rawValue),
+      value: rawValue == null
+          ? null
+          : Map<String, dynamic>.from(rawValue as Map),
       origin: origin,
       onMalformed: () => malformed = true,
     );

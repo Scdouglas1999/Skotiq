@@ -210,13 +210,11 @@ extension _DeviceServiceProfileConnections on DeviceService {
             .discoverDevices(slot.type)
             .timeout(DeviceService._profilePositionDiscoveryTimeout);
       } catch (e) {
-        _ref
-            .read(loggingServiceProvider)
-            .warning(
-              'Could not check which ${slot.label} is at ${slot.savedId} '
-              '($e); connecting the saved id',
-              source: 'DeviceService',
-            );
+        _ports.logger.warning(
+          'Could not check which ${slot.label} is at ${slot.savedId} '
+          '($e); connecting the saved id',
+          source: 'DeviceService',
+        );
         discovered[slot.type] = const [];
       }
     }
@@ -242,33 +240,27 @@ extension _DeviceServiceProfileConnections on DeviceService {
       }
       if (resolution.corrected) {
         corrections[slot.label] = id!;
-        _ref
-            .read(loggingServiceProvider)
-            .warning(
-              'Profile ${profile.name}: ${slot.savedName} moved from '
-              '${slot.savedId} to $id; connecting it there and updating the '
-              'profile',
-              source: 'DeviceService',
-            );
+        _ports.logger.warning(
+          'Profile ${profile.name}: ${slot.savedName} moved from '
+          '${slot.savedId} to $id; connecting it there and updating the '
+          'profile',
+          source: 'DeviceService',
+        );
       }
     }
     final profileId = profile.id;
     if (corrections.isNotEmpty && profileId != null) {
       try {
-        await _ref
-            .read(profileServiceProvider)
-            .updateProfileDevices(profileId, {
-              for (final slot in deviceSlots)
-                if (corrections[slot.noun] case final id?) slot.type: id,
-            }, guideCameraId: corrections['guide camera']);
+        await _ports.profileService.updateProfileDevices(profileId, {
+          for (final slot in deviceSlots)
+            if (corrections[slot.noun] case final id?) slot.type: id,
+        }, guideCameraId: corrections['guide camera']);
       } catch (e) {
-        _ref
-            .read(loggingServiceProvider)
-            .warning(
-              'Could not save the corrected device ids to profile '
-              '${profile.name}: $e',
-              source: 'DeviceService',
-            );
+        _ports.logger.warning(
+          'Could not save the corrected device ids to profile '
+          '${profile.name}: $e',
+          source: 'DeviceService',
+        );
       }
     }
     return resolutions;
@@ -284,7 +276,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     if (resolved != null && resolved.deviceId == deviceId) {
       return resolved.model;
     }
-    final profile = _ref.read(activeEquipmentProfileProvider);
+    final profile = _ports.activeProfile;
     if (profile == null) return null;
     String? id;
     String? name;
@@ -313,19 +305,17 @@ extension _DeviceServiceProfileConnections on DeviceService {
   /// A device the last sweep reports as failed is retried through the sweep,
   /// so the sweep's record does not keep calling a connected device failed.
   Future<void> _retryConnect(DeviceType type) async {
-    final deviceId = _ref.read(type.slot.state).retryDeviceId;
+    final deviceId = _ports.slot(type).retryDeviceId;
     if (deviceId == null) throw DeviceNotConnectedException(type.slot.noun);
     final label = type.slot.noun;
-    final recorded = _ref
-        .read(deviceConnectionProgressProvider)
-        .byDevice[label];
+    final recorded = _ports.connectProgress.byDevice[label];
     if (recorded == null ||
         recorded.status != DeviceConnectProgressStatus.failed ||
         recorded.deviceId != deviceId) {
       return connect(type, deviceId);
     }
     await _retryFailedConnects(only: label);
-    final outcome = _ref.read(deviceConnectionProgressProvider).byDevice[label];
+    final outcome = _ports.connectProgress.byDevice[label];
     if (outcome?.status == DeviceConnectProgressStatus.failed) {
       throw outcome!.error ??
           StateError(outcome.errorMessage ?? 'The $label did not connect.');
@@ -336,7 +326,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
   /// recorded as [only] (a guider with its guide camera); the ones that
   /// connected are left alone.
   Future<ConnectSweepResult> _retryFailedConnects({String? only}) {
-    final last = _ref.read(deviceConnectionProgressProvider);
+    final last = _ports.connectProgress;
     final labels = only == null
         ? null
         : {only, if (only == DeviceType.guider.slot.noun) guideCameraLabel};
@@ -392,7 +382,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     Stream<DeviceConnectProgress> events, {
     Map<String, DeviceConnectProgress> keep = const {},
   }) async {
-    final progress = _ref.read(deviceConnectionProgressProvider.notifier);
+    final progress = _ports.connectProgressSink;
     progress.startSweep(source: source);
     keep.values.forEach(progress.record);
     try {
@@ -400,7 +390,7 @@ extension _DeviceServiceProfileConnections on DeviceService {
     } finally {
       progress.endSweep();
     }
-    final outcome = _ref.read(deviceConnectionProgressProvider);
+    final outcome = _ports.connectProgress;
     return (connected: outcome.connectedCount, failures: outcome.failures);
   }
 }

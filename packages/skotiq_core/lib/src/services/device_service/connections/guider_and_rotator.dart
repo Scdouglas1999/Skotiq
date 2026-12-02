@@ -9,11 +9,11 @@ extension _DeviceServiceGuiderRotatorConnections on DeviceService {
   /// [host] / [port] pin the endpoint for this connect; otherwise the
   /// configured PHD2 host and port are used.
   Future<void> _connectPhd2({String? host, int? port}) async {
-    final notifier = _ref.read(guiderStateProvider.notifier);
+    final notifier = _ports.guiderSink;
     await _releaseDisplacedDevice(DeviceType.guider, kPhd2CanonicalId);
     notifier.setConnecting(kPhd2CanonicalId, kPhd2DisplayName);
     try {
-      final settings = await _ref.read(appSettingsProvider.future);
+      final settings = await _ports.appSettingsLoaded;
       final requestedHost = host ?? settings.phd2Host;
       final requestedPort = port ?? settings.phd2Port;
       final connectHost = resolvePhd2ConnectHost(requestedHost);
@@ -38,7 +38,7 @@ extension _DeviceServiceGuiderRotatorConnections on DeviceService {
   }
 
   Future<void> _ensurePhd2Running() async {
-    final settings = await _ref.read(appSettingsProvider.future);
+    final settings = await _ports.appSettingsLoaded;
     await _launchLocalPhd2(settings, settings.phd2Host, settings.phd2Port);
   }
 
@@ -66,7 +66,7 @@ extension _DeviceServiceGuiderRotatorConnections on DeviceService {
       if (!isValidDeviceIdFormat(deviceId)) {
         throw InvalidDeviceIdException('guide camera', deviceId);
       }
-      if (deviceId == _ref.read(cameraStateProvider).deviceId) {
+      if (deviceId == _ports.camera.deviceId) {
         throw StateError(
           'The guide camera is the imaging camera. Choose a second camera '
           'for guiding in the equipment profile.',
@@ -81,7 +81,7 @@ extension _DeviceServiceGuiderRotatorConnections on DeviceService {
   }
 
   Future<void> _bringUpRotator(String deviceId) async {
-    final notifier = _ref.read(rotatorStateProvider.notifier);
+    final notifier = _ports.rotatorSink;
     notifier.setConnected();
     try {
       final status = await _backend.getRotatorStatus(deviceId);
@@ -91,8 +91,7 @@ extension _DeviceServiceGuiderRotatorConnections on DeviceService {
       );
       notifier.setMoving(status.moving || status.isMoving);
     } catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (logger) => logger.warning(
           'Failed to get initial rotator status for $deviceId: $e',
           source: 'DeviceService',

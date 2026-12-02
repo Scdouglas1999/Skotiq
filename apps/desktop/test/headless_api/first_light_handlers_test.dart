@@ -61,6 +61,28 @@ void main() {
       );
     }
 
+    test('a refused AAVSO export body keeps its answer', () async {
+      final id = await seed();
+      final cases = <(Object, Object?)>[
+        ({'magZeroPoint': 'x'}, null),
+        ({'standardBand': 3}, badField('standardBand', 'string')),
+      ];
+      for (final (body, answer) in cases) {
+        final refusal = await refusalOf(
+          handlers.handleExportAavso(
+            Request(
+              'POST',
+              Uri.parse('http://localhost/api/firstlight/$id/export/aavso'),
+              body: jsonEncode(body),
+            ),
+            '$id',
+          ),
+        );
+        expect(refusal, answer ?? isA<Map>(), reason: '$body');
+        if (answer == null) expect(refusal['status'], 500);
+      }
+    });
+
     test(
       'GET candidates returns the persisted detections newest-first',
       () async {

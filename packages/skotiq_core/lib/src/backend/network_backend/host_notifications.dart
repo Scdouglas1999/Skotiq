@@ -47,7 +47,10 @@ class HostNotifications extends _HostDomain {
     final response = await _post(
       ProfileApi.updateNotificationTransport,
       path: {'kind': kind.storageKey},
-      body: {'config': config, 'secrets': secrets},
+      body: NotificationTransportUpdate(
+        config: config,
+        secrets: secrets,
+      ).toJson(),
     );
     return HostTransportConfig.fromJson(response);
   }

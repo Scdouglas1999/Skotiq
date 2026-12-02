@@ -97,6 +97,82 @@ void main() {
       }
     });
 
+    test('a refused body names the first field it refuses', () async {
+      final cases = <(Future<Response> Function(Request), Object?, Object?)>[
+        (
+          handlers.handleCollaborationJoin,
+          {'viewerId': 3, 'name': ' '},
+          badField('viewerId', 'string'),
+        ),
+        (
+          handlers.handleCollaborationJoin,
+          {'viewerId': ' ', 'name': ' '},
+          badField(
+            'name',
+            'non-empty string',
+            message: 'name must not be blank',
+          ),
+        ),
+        (
+          handlers.handleCollaborationJoin,
+          {'name': 'Ann'},
+          badRequest({
+            'error': 'Missing viewerId',
+            'message': 'viewerId required when authentication is disabled.',
+          }),
+        ),
+        (
+          handlers.handleCollaborationLeave,
+          {'viewerId': '  '},
+          badRequest({'error': 'Missing viewerId'}),
+        ),
+        (
+          handlers.handleCollaborationChat,
+          {'viewerName': ' ', 'message': 3},
+          badField(
+            'viewerName',
+            'non-empty string',
+            message: 'viewerName must not be blank',
+          ),
+        ),
+        (
+          handlers.handleCollaborationChat,
+          {'viewerName': 'Ann', 'message': 'x' * 4001},
+          badField(
+            'message',
+            'string',
+            message: 'Value exceeds maximum length of 4000',
+          ),
+        ),
+        (
+          handlers.handleCollaborationAnnotation,
+          {'viewerId': 3, 'kind': 'k', 'payload': 3},
+          badField('annotationId', 'string'),
+        ),
+        (
+          handlers.handleCollaborationAnnotation,
+          {'annotationId': 'a', 'kind': ' ', 'payload': 3},
+          badField(
+            'kind',
+            'non-empty string',
+            message: 'kind must not be blank',
+          ),
+        ),
+        (
+          handlers.handleCollaborationAnnotation,
+          {'annotationId': 'a', 'kind': 'k', 'payload': 3},
+          badField('payload', 'object'),
+        ),
+      ];
+      for (final (method, body, answer) in cases) {
+        expect(
+          await refusalOf(method(post('/api/collaboration/test', body))),
+          answer,
+          reason: '$body',
+        );
+      }
+    });
+
     test(
       'authenticated chat and annotations do not require a duplicate ID',
       () async {

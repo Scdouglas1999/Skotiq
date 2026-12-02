@@ -17,11 +17,10 @@ class HostTransients extends _HostDomain {
     return _postRawBytes(
       FirstLightApi.exportAavso,
       path: {'id': id},
-      body: {
-        'magZeroPoint': magZeroPoint,
-        if (standardBand != null && standardBand.isNotEmpty)
-          'standardBand': standardBand,
-      },
+      body: FirstLightAavsoExportRequest(
+        magZeroPoint: magZeroPoint,
+        standardBand: standardBand,
+      ).toJson(),
     );
   }
 
