@@ -190,6 +190,7 @@ impl LightCalibration {
                 .flat
                 .as_deref()
                 .map_or(FlatPedestal::Removed, |f| f.pedestal),
+            cfa: skotiq_imaging::read_color_filter_array(header),
         };
         let light = without_pedestal(light.clone(), input_pedestal);
         let mut image =
