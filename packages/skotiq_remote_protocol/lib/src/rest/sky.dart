@@ -1,4 +1,5 @@
-/// Plain request bodies of the framing and planetarium routes (`FramingApi`, `PlanetariumApi`).
+/// Plain request bodies of the framing and planetarium routes (`FramingApi`,
+/// `PlanetariumApi`).
 library;
 
 import 'request_body.dart';
@@ -53,7 +54,8 @@ class FramingTargetRequest {
       );
 }
 
-/// `POST /api/framing/save`: a framing saved onto a new target, or onto [targetId].
+/// `POST /api/framing/save`: a framing saved onto a new target, or onto
+/// [targetId].
 class SaveFramingRequest {
   const SaveFramingRequest({
     required this.ra,

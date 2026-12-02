@@ -3,7 +3,8 @@ library;
 
 import 'request_body.dart';
 
-/// `POST` clearing the predictive-focus samples of [filter].
+/// `FocusModelApi.clearPredictiveSamples`: clearing the predictive-focus
+/// samples of [filter].
 class FocusSamplesClearRequest {
   const FocusSamplesClearRequest({required this.filter});
 
@@ -17,7 +18,8 @@ class FocusSamplesClearRequest {
       );
 }
 
-/// `POST /api/focus-model/add-point`: one focus measurement at [temperature] degrees C: the focuser [position] and the star [hfr] there.
+/// `POST /api/focus-model/add-point`: one focus measurement at [temperature]
+/// degrees C: the focuser [position] and the star [hfr] there.
 /// Bounds: ambient limits well outside any observatory, a focuser position
 /// cannot be negative, and HFR is a radius in pixels.
 class FocusPointRequest {

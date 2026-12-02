@@ -32,7 +32,8 @@ class TnsApiKeyUpdate {
   String toString() => 'TnsApiKeyUpdate(apiKey: <redacted>)';
 }
 
-/// `POST /api/transients/<id>/state`: the alert's new state, a `TransientAlertState` name.
+/// `POST /api/transients/<id>/state`: the alert's new state, a
+/// `TransientAlertState` name.
 class TransientStateUpdate {
   const TransientStateUpdate({required this.state});
 

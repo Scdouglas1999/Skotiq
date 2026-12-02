@@ -3,7 +3,8 @@ library;
 
 import 'request_body.dart';
 
-/// `POST` a co-imaging session on [targetName] (radius 1.5 degrees when absent).
+/// `CoImagingApi.createSession`: a co-imaging session on [targetName] (radius
+/// 1.5 degrees when absent).
 class CoImagingSessionCreateRequest {
   const CoImagingSessionCreateRequest({
     required this.targetName,
@@ -37,7 +38,8 @@ class CoImagingSessionCreateRequest {
       );
 }
 
-/// `POST` the baton hand-off plan for a site at [latitudeDeg], [longitudeDeg].
+/// `CoImagingApi.autoBaton`: the baton hand-off plan for a site at
+/// [latitudeDeg], [longitudeDeg].
 class AutoBatonRequest {
   const AutoBatonRequest({
     required this.latitudeDeg,

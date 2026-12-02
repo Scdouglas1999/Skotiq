@@ -3,7 +3,8 @@ library;
 
 import 'request_body.dart';
 
-/// `POST /api/targets`: a new target. Absent counts read as zero, [minAltitude] as 30 degrees.
+/// `POST /api/targets`: a new target. Absent counts read as zero, [minAltitude]
+/// as 30 degrees.
 class TargetCreateRequest {
   const TargetCreateRequest({
     required this.name,

@@ -658,6 +658,84 @@ void main() {
     );
   });
 
+  test('dark, flat and defect-map bodies', () {
+    expectRoundTrip(
+      const DarkRegisterRequest(
+        filePath: 'x',
+        exposureDuration: 1.5,
+        gain: 3,
+        offset: 3,
+        binX: 3,
+        binY: 3,
+        sensorTempC: 1.5,
+        frameType: 'x',
+        frameCount: 3,
+        masterPath: 'x',
+        width: 3,
+        height: 3,
+      ).toJson(),
+      DarkRegisterRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DarkMatchRequest(
+        exposureTime: 1.5,
+        gain: 3,
+        offset: 3,
+        binX: 3,
+        binY: 3,
+        temperature: 1.5,
+      ).toJson(),
+      DarkMatchRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const FlatMatchRequest(
+        filter: 'x',
+        gain: 3,
+        offset: 3,
+        binX: 3,
+        binY: 3,
+        temperature: 1.5,
+      ).toJson(),
+      FlatMatchRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DefectMapClearRequest(
+        cameraId: 'x',
+        width: 3,
+        height: 3,
+        sensorTemperatureCelsius: 1.5,
+      ).toJson(),
+      DefectMapClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DefectMapRegisterRequest(
+        cameraId: 'x',
+        width: 3,
+        height: 3,
+        temperatureBucketDecicelsius: 3,
+        defectCount: 3,
+        sourceFilePath: 'x',
+        bitmap: 'x',
+      ).toJson(),
+      DefectMapRegisterRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const DefectMapBuildRequest(
+        cameraId: 'x',
+        sensorTemperatureCelsius: 1.5,
+        darkFramePaths: ['a'],
+        darkFramesDirectory: 'x',
+      ).toJson(),
+      DefectMapBuildRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

@@ -3,8 +3,8 @@ library;
 
 import 'request_body.dart';
 
-/// `POST` acknowledgement of an unsafe reading for [durationMinutes]
-/// (the host holds it 60 minutes when absent).
+/// `SafetyMonitorApi.acknowledgeUnsafe`: an unsafe reading acknowledged for
+/// [durationMinutes] (the host holds it 60 minutes when absent).
 class SafetyAcknowledgeRequest {
   const SafetyAcknowledgeRequest({
     required this.reason,

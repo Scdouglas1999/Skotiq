@@ -3,7 +3,7 @@ library;
 
 import 'request_body.dart';
 
-/// `POST` claim of the imaging session by a client.
+/// `SessionOwnershipApi.claim`: a client claims the imaging session.
 class SessionClaimRequest {
   const SessionClaimRequest({this.clientName, this.clientId});
 
@@ -21,7 +21,8 @@ class SessionClaimRequest {
   );
 }
 
-/// `POST` take-over of the imaging session from its owner, with the [reason] shown to them.
+/// `SessionOwnershipApi.takeOver`: a client takes the imaging session from
+/// its owner, with the [reason] shown to them.
 class SessionTakeOverRequest {
   const SessionTakeOverRequest({
     required this.reason,
