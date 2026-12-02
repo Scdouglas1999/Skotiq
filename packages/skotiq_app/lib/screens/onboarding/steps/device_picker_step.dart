@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_core/errors.dart' show SkotiqError;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -341,7 +342,7 @@ String describeBackendFailure(String? rawError) {
   if (backendFailureIsNoServer(raw)) {
     return 'nothing is listening at $at';
   }
-  if (lower.contains('timed out') || lower.contains('timeout')) {
+  if (SkotiqError.fromString(raw).isTimeout) {
     return '$at did not answer in time';
   }
   if (lower.contains('no route to host') ||

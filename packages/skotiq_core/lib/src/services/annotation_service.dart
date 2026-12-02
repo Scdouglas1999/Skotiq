@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import '../backend/remote_host.dart';
 import '../backend/skotiq_backend.dart';
+import '../errors/skotiq_error.dart' show SkotiqError;
 import '../models/annotation_data.dart';
 import '../models/annotation_settings.dart';
 import '../models/imaging/imaging_models.dart';
@@ -379,7 +380,7 @@ class AnnotationService {
       return 'Plate solver not installed \u2014 install ASTAP or configure a solver in Settings';
     }
 
-    if (lower.contains('timed out') || lower.contains('timeout')) {
+    if (SkotiqError.fromString(raw).isTimeout) {
       return 'Solver timed out \u2014 try a longer timeout, shorter exposure, or add coordinate hints from mount';
     }
 
