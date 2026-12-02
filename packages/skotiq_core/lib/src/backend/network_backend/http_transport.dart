@@ -136,6 +136,8 @@ extension _NetworkBackendHttpTransport on NetworkBackendTransport {
   }
 
   bool _isTransientFailure(Object error) {
+    // A disposed backend has closed its client: nothing will answer.
+    if (_disposed) return false;
     if (error is dart_error.SkotiqError) {
       return error.isRecoverable;
     }
