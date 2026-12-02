@@ -1591,10 +1591,6 @@ packages/skotiq_app/lib/screens/sequencer/widgets/target_node_properties.dart	bu
 packages/skotiq_app/lib/screens/sequencer/widgets/target_queue_panel.dart	build	guessed_now_timestamp	1	V0088	final now = tickAsync.valueOrNull ?? DateTime.now();
 packages/skotiq_app/lib/screens/sequencer/widgets/target_queue_panel.dart	_applyFilter	literal_null_coalesce	1	V0088	.where((t) => visibility[t.id]?.aboveHorizon ?? false)
 packages/skotiq_app/lib/screens/sequencer/widgets/target_queue_panel.dart	build	literal_null_coalesce	1	V0088	highlight: v?.aboveHorizon ?? false,
-packages/skotiq_app/lib/screens/settings/catalog_settings_screen/card_builders.dart	_buildCatalogCard	literal_null_coalesce	1	V0121	final isInstalled = status?.isInstalled ?? false;
-packages/skotiq_app/lib/screens/settings/catalog_settings_screen/view_builders.dart	_buildActionsSection	literal_null_coalesce	1	V0744	(_dsoStatus?.isInstalled ?? false);
-packages/skotiq_app/lib/screens/settings/catalog_settings_screen/view_builders.dart	_buildActionsSection	literal_null_coalesce	1	V0744	final hasInstalledCatalogs = (_starStatus?.isInstalled ?? false) ||
-packages/skotiq_app/lib/screens/settings/catalog_settings_screen/view_builders.dart	_buildAnnotationCatalogSection	literal_null_coalesce	1	V0744	final isInstalled = _annotationStatus?.isInstalled ?? false;
 packages/skotiq_app/lib/screens/settings/integrations_settings/discord_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_webhookController.text = url ?? '';
 packages/skotiq_app/lib/screens/settings/integrations_settings/home_assistant_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_baseUrlController.text = baseUrl ?? '';
 packages/skotiq_app/lib/screens/settings/integrations_settings/home_assistant_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_tokenController.text = token ?? '';
