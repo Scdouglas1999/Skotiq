@@ -191,8 +191,8 @@ class _TargetBlock extends StatelessWidget {
                   _headerCell('HFR (px)'),
                   _headerCell('FWHM (px)'),
                   _headerCell('Stars'),
-                  // ASCII, not U+2033: the bundled fonts have no prime glyph.
-                  _headerCell('RMS (")'),
+                  // Frames record their guiding RMS in guide-camera pixels.
+                  _headerCell('RMS (px)'),
                 ],
               ),
               for (final f in target.filters)

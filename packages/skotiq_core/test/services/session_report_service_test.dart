@@ -370,6 +370,8 @@ void main() {
       expect(markdown, contains('### Heart'));
       // Filter row includes our HFR.
       expect(markdown, contains('| Ha |'));
+      // Frames record their guiding RMS in guide-camera pixels.
+      expect(markdown, contains('| Guide RMS (px) |'));
       expect(markdown, contains('Generated'));
     });
 

@@ -142,6 +142,8 @@ void main() {
 
     expect(find.text('Integration (accepted)'), findsOneWidget);
     expect(find.text('Integration (captured)'), findsOneWidget);
+    // A session's guiding RMS is in guide-camera pixels.
+    expect(find.text('0.60 px'), findsWidgets);
     expect(
       find.text('Total integration'),
       findsNothing,
