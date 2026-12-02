@@ -136,7 +136,7 @@ class _AddToListDialogState extends ConsumerState<_AddToListDialog> {
     final listsAsync = ref.watch(observingListsProvider);
     // With no list yet the name field shows straight away.
     final namingNewList =
-        _creatingNew || (listsAsync.valueOrNull?.isEmpty ?? false);
+        _creatingNew || listsAsync.valueOrNull?.isEmpty == true;
 
     return AlertDialog(
       title: Text('Add "$_objectName" to List'),
