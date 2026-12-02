@@ -199,9 +199,7 @@ impl<'a> Wizard for FlatWizardRun<'a> {
                     frames: Vec::new(),
                 }
             }
-            (WizardRunStatus::Canceled, _) => {
-                InstructionResult::canceled("Flat wizard canceled")
-            }
+            (WizardRunStatus::Canceled, _) => InstructionResult::canceled("Flat wizard canceled"),
             (WizardRunStatus::Failed(msg), _) => {
                 let result = InstructionResult::failure(msg);
                 match &self.cause {

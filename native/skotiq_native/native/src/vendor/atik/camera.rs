@@ -180,8 +180,7 @@ impl AtikCamera {
         };
         // This answer decides whether every frame of the session carries a
         // BAYERPAT card and is debayered; see `atik_color_decision`.
-        let color = match atik_color_decision(ArtemisError::from_i32(color_result), color_type)
-        {
+        let color = match atik_color_decision(ArtemisError::from_i32(color_result), color_type) {
             AtikColorDecision::Publish(color) => Some(color),
             AtikColorDecision::ConnectAsMono(reason) => {
                 tracing::warn!(

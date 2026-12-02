@@ -3820,9 +3820,7 @@ async fn a_live_stack_broadcast_ends_with_its_run() {
     let ended = tokio::time::timeout(std::time::Duration::from_secs(30), async {
         loop {
             match executor.get_state().await {
-                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled => {
-                    break
-                }
+                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Canceled => break,
                 _ => tokio::time::sleep(std::time::Duration::from_millis(20)).await,
             }
         }

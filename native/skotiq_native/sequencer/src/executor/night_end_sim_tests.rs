@@ -327,10 +327,7 @@ async fn the_dawn_park_records_the_trigger_that_stopped_the_run() {
         }),
         "stops={stops:?}"
     );
-    assert!(
-        stops.contains(&crate::RunStop::Canceled),
-        "stops={stops:?}"
-    );
+    assert!(stops.contains(&crate::RunStop::Canceled), "stops={stops:?}");
 }
 
 /// A stop the system asked for names the part of the system, and the run's

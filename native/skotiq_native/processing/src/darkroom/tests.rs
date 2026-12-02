@@ -1994,10 +1994,7 @@ fn a_failed_step_is_reported_in_fields_beside_its_sentence() {
     );
 
     // Any other refusal stays the engine's sentence.
-    assert_eq!(
-        FailedStep::err(&recipe, &RecipeError::Canceled),
-        "canceled"
-    );
+    assert_eq!(FailedStep::err(&recipe, &RecipeError::Canceled), "canceled");
 }
 
 /// The same through a real render: a color step over a one-channel master is

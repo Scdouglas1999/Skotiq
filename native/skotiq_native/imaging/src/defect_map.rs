@@ -665,8 +665,8 @@ pub fn correct_u16_slice(
                         neighbor_scratch.sort_unstable();
                         let mid = neighbor_scratch.len() / 2;
                         if neighbor_scratch.len().is_multiple_of(2) {
-                            ((neighbor_scratch[mid - 1] as u32 + neighbor_scratch[mid] as u32)
-                                / 2) as u16
+                            ((neighbor_scratch[mid - 1] as u32 + neighbor_scratch[mid] as u32) / 2)
+                                as u16
                         } else {
                             neighbor_scratch[mid]
                         }
