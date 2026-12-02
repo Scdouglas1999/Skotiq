@@ -70,7 +70,10 @@ void main() {
           ),
         );
         expect(read.problem!.kind, LinkProblemKind.refused, reason: '$code');
-        expect(read.problem!.message, contains('Skotiq is not listening'));
+        expect(
+          read.problem!.message,
+          startsWith('192.168.50.9:8080 refused the connection.'),
+        );
       }
     });
 
