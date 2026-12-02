@@ -1027,12 +1027,12 @@ void main() {
 
   test('a sequence copy reads name only when newName is absent', () {
     final named = SequenceDuplicateRequest.fromBody(
-      RequestBody({'newName': 'A', 'name': 5}),
+      const RequestBody({'newName': 'A', 'name': 5}),
     );
     expect(named.newName, 'A');
     expect(named.name, isNull);
     expect(
-      SequenceDuplicateRequest.fromBody(RequestBody({'name': 'B'})).name,
+      SequenceDuplicateRequest.fromBody(const RequestBody({'name': 'B'})).name,
       'B',
     );
   });
