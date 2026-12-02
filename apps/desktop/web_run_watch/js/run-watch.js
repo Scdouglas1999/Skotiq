@@ -2262,7 +2262,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const btnDither = $('btn-guide-dither');
   if (btnDither) {
     btnDither.addEventListener('click', () =>
-      sequencerAction('GuidingApi.guiderDither', 'Dither', { amount: 5.0 }));
+      sequencerAction('GuidingApi.guiderDither', 'Dither', {}));
   }
   const btnCpResume = $('btn-checkpoint-resume');
   if (btnCpResume) {

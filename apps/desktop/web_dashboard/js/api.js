@@ -608,12 +608,14 @@ class SkotiqApi extends SkotiqClient {
     return this._call('GuidingApi.phd2Disconnect', { body: {} });
   }
 
+  // The host fills every settle value the call leaves out from its saved
+  // guiding settings.
   async guiderStartGuiding(settlePixels, settleTime, settleTimeout) {
-    return this._call('GuidingApi.guiderStartGuiding', { body: {
-      settlePixels: settlePixels || 1.0,
-      settleTime: settleTime || 10.0,
-      settleTimeout: settleTimeout || 60.0,
-    } });
+    const body = {};
+    if (settlePixels != null) body.settlePixels = settlePixels;
+    if (settleTime != null) body.settleTime = settleTime;
+    if (settleTimeout != null) body.settleTimeout = settleTimeout;
+    return this._call('GuidingApi.guiderStartGuiding', { body });
   }
 
   async guiderStopGuiding() {
@@ -625,7 +627,9 @@ class SkotiqApi extends SkotiqClient {
   }
 
   async guiderDither(amount) {
-    return this._call('GuidingApi.guiderDither', { body: { amount: amount || 5.0 } });
+    return this._call('GuidingApi.guiderDither', {
+      body: amount != null ? { amount } : {},
+    });
   }
 
   async guiderSetPaused(paused) {
