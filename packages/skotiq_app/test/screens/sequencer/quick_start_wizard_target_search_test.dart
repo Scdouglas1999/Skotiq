@@ -7,6 +7,8 @@
 // designations and names first), lists saved targets beside it, and sends a
 // name nothing local knows to SIMBAD's exact resolver.
 
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,9 +21,15 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart'
     show loadedDsosProvider;
 import 'package:skotiq_astro/skotiq_astro.dart'
-    show CatalogSearchResult, CelestialCoordinate, DeepSkyObject, DsoType;
+    show
+        CatalogManager,
+        CatalogSearchResult,
+        CelestialCoordinate,
+        DeepSkyObject,
+        DsoType;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../../skotiq_core/test/harness/fixture.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 class _AppSettingsNotifier extends AppSettingsNotifier {
@@ -94,7 +102,12 @@ void main() {
 
   late _FakeSesame sesame;
 
-  Future<void> openWizard(WidgetTester tester) async {
+  /// [installedCatalogs] leaves the installed-catalog search to the real
+  /// [CatalogManager] instead of the stand-in that knows only Vega.
+  Future<void> openWizard(
+    WidgetTester tester, {
+    bool installedCatalogs = false,
+  }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1400, 1000);
     addTearDown(() {
@@ -119,19 +132,20 @@ void main() {
           smartNightExposureContextProvider.overrideWith((ref) async => null),
           loadedDsosProvider.overrideWith((ref) async => [_trap, _ngc1976]),
           sesameNameResolverProvider.overrideWithValue(sesame),
-          installedCatalogSearchProvider.overrideWith(
-            (ref, query) async => [
-              if ('vega'.contains(query.trim().toLowerCase()))
-                const CatalogSearchResult(
-                  name: 'Vega',
-                  catalogId: 'HIP 91262',
-                  ra: 279.2347,
-                  dec: 38.7837,
-                  type: 'Star',
-                  magnitude: 0.03,
-                ),
-            ],
-          ),
+          if (!installedCatalogs)
+            installedCatalogSearchProvider.overrideWith(
+              (ref, query) async => [
+                if ('vega'.contains(query.trim().toLowerCase()))
+                  const CatalogSearchResult(
+                    name: 'Vega',
+                    catalogId: 'HIP 91262',
+                    ra: 279.2347,
+                    dec: 38.7837,
+                    type: 'Star',
+                    magnitude: 0.03,
+                  ),
+              ],
+            ),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
@@ -258,5 +272,35 @@ void main() {
       find.widgetWithText(TextField, 'Right ascension'),
     );
     expect(ra.controller!.text, isEmpty);
+  });
+
+  group('with an installed star catalog', () {
+    late Directory catalogs;
+
+    setUpAll(() async {
+      catalogs = await Directory.systemTemp.createTemp('qs_catalogs_');
+      for (final name in ['hyg_v44.csv', 'NGC.csv']) {
+        await fixtureFile('installed_catalogs/$name')
+            .copy('${catalogs.path}/$name');
+      }
+      await CatalogManager.instance.initialize(catalogs.path);
+      // Parse the files now: a widget test's clock does not run file I/O.
+      await CatalogManager.instance.search('vega');
+    });
+
+    tearDownAll(() => catalogs.delete(recursive: true));
+
+    testWidgets('a proper star name selects the catalog star', (tester) async {
+      await openWizard(tester, installedCatalogs: true);
+      await typeName(tester, 'Deneb');
+      await pressEnter(tester);
+
+      expect(find.textContaining('Selected: Deneb'), findsOneWidget);
+      expect(sesame.asked, isEmpty, reason: 'the installed catalog named it');
+      final ra = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Right ascension'),
+      );
+      expect(ra.controller!.text, startsWith('20h 41m'));
+    });
   });
 }
