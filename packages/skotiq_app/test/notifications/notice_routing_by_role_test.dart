@@ -823,13 +823,13 @@ const _expected = <String, List<String>>{
     'toast error Camera Error',
   ],
   'hostGui equipmentWarning defaults': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'hostGui equipmentWarning rowOff': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'hostGui equipmentWarning routingOff': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'hostGui equipmentCritical defaults': [
     'toast error Equipment disconnected',
@@ -1211,13 +1211,13 @@ const _expected = <String, List<String>>{
     'toast error Camera Error',
   ],
   'linkedDesktop equipmentWarning defaults': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'linkedDesktop equipmentWarning rowOff': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'linkedDesktop equipmentWarning routingOff': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'linkedDesktop equipmentCritical defaults': [
     'toast error Equipment disconnected',
@@ -1493,13 +1493,13 @@ const _expected = <String, List<String>>{
     'toast error Camera Error',
   ],
   'linkedPhone equipmentWarning defaults': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'linkedPhone equipmentWarning rowOff': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'linkedPhone equipmentWarning routingOff': [
-    'toast warning Camera Warning',
+    'toast warning Device notice',
   ],
   'linkedPhone equipmentCritical defaults': [
     'toast error Equipment disconnected',

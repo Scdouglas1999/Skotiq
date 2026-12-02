@@ -5,9 +5,8 @@
 // "Sequence Error / Sequence cancelled" beside it.
 //
 // `errorNotificationBridgeProvider` (providers/event_provider.dart) forwards
-// EVERY error-severity backend event straight to `uiNotificationProvider` with a
-// title built from the event's category, which for a sequencer event is
-// literally "Sequence Error". It never goes through the NotificationRouter, so
+// EVERY error-severity backend event straight to `uiNotificationProvider`
+// under the event's display title. It never goes through the NotificationRouter, so
 // neither the router's classification nor its content dedupe can reach it —
 // the check has to be asked for here, as the other producers ask it.
 //
@@ -23,6 +22,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/src/backend/bridge_event_codec.dart'
+    show typedEventFromWire;
+import 'package:skotiq_bridge/skotiq_bridge.dart' as sk;
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
@@ -164,14 +166,10 @@ void main() {
           .read(uiNotificationProvider)
           .map((n) => (n.level, n.title, n.message)),
       [
+        (UiNotificationLevel.error, 'Run paused', 'DriftLimit recenter failed'),
         (
           UiNotificationLevel.error,
-          'Sequence paused',
-          'DriftLimit recenter failed',
-        ),
-        (
-          UiNotificationLevel.error,
-          'Operation failed',
+          'Operation error',
           'Autofocus frame not saved',
         ),
       ],
@@ -179,7 +177,7 @@ void main() {
   });
 
   // A failed step is announced as `NodeCompleted` at warning severity with no
-  // sentence; its toast read "Sequence Warning / NodeCompleted".
+  // sentence; a toast never names it by its type.
   test('an event without a sentence never toasts its type name', () async {
     final (container, controller) = await _bridge();
     addTearDown(container.dispose);
@@ -210,7 +208,7 @@ void main() {
 
     final shown = container.read(uiNotificationProvider);
     expect(shown.map((n) => (n.title, n.message)), [
-      ('Sequence Warning', 'No plate solver: the flip will not re-center'),
+      ('Sequencer notice', 'No plate solver: the flip will not re-center'),
     ]);
   });
 
@@ -409,4 +407,22 @@ void main() {
       expect(shown.single.level, UiNotificationLevel.warning);
     },
   );
+
+  test('an equipment warning toast is titled as Tonight titles it', () async {
+    final (container, controller) = await _bridge();
+    addTearDown(container.dispose);
+    addTearDown(controller.close);
+
+    final event = equipment(
+      'Error',
+      'Camera does not report its pixel size',
+      EventSeverity.warning,
+    );
+    controller.add(event);
+    await pumpEventQueue();
+
+    final shown = container.read(uiNotificationProvider).single;
+    expect(shown.title, 'Device notice');
+    expect(shown.title, sk.skotiqEventDisplayTitle(typedEventFromWire(event)!));
+  });
 }
