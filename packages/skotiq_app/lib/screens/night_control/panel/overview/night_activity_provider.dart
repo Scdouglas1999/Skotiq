@@ -97,15 +97,7 @@ NightActivityKind resolveNightActivity({
     };
   }
   final activity = node?.kind.activity;
-  final centeringActive = switch (centering) {
-    CenteringState.exposing ||
-    CenteringState.solving ||
-    CenteringState.slewing ||
-    CenteringState.verifying =>
-      true,
-    _ => false,
-  };
-  if (centeringActive ||
+  if (nightCenteringActive(centering) ||
       activity == NodeActivity.center ||
       detail is InstructionProgressDetail_Center ||
       manualAction == ManualActionId.center ||
@@ -181,14 +173,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
         ? ref.watch(nightActionStateProvider).active
         : null,
   );
-  final centerActive = switch (center.state) {
-    CenteringState.exposing ||
-    CenteringState.solving ||
-    CenteringState.slewing ||
-    CenteringState.verifying =>
-      true,
-    _ => false,
-  };
+  final centerActive = nightCenteringActive(center.state);
   final centerReport =
       structured is InstructionProgressDetail_Center ? structured : null;
   MetricVm metric(String label, String? value) =>
@@ -281,13 +266,11 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
               '°')),
     ]);
     if (kind == NightActivityKind.center) {
-      titleKey = mount.isSlewing || center.state == CenteringState.slewing
-          ? 'nightActivityCenterSlew'
-          : camera.isExposing || center.state == CenteringState.exposing
-              ? 'nightActivityCenterExposure'
-              : center.state == CenteringState.verifying
-                  ? 'nightActivityVerifying'
-                  : 'nightActivityCenter';
+      titleKey = nightCenteringStageKey(
+        center.state,
+        mountSlewing: mount.isSlewing,
+        cameraExposing: camera.isExposing,
+      );
       final current = centerActive && center.currentIteration > 0
           ? center.currentIteration
           : centerReport?.attempt;
@@ -372,6 +355,31 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
     metrics: metrics,
   );
 });
+
+/// What centering is doing now, as a translations.dart key: moving the
+/// mount, taking the solve frame, verifying, or solving.
+String nightCenteringStageKey(
+  CenteringState state, {
+  required bool mountSlewing,
+  required bool cameraExposing,
+}) =>
+    mountSlewing || state == CenteringState.slewing
+        ? 'nightActivityCenterSlew'
+        : cameraExposing || state == CenteringState.exposing
+            ? 'nightActivityCenterExposure'
+            : state == CenteringState.verifying
+                ? 'nightActivityVerifying'
+                : 'nightActivityCenter';
+
+/// Centering is under way: exposing, solving, slewing or verifying.
+bool nightCenteringActive(CenteringState state) => switch (state) {
+      CenteringState.exposing ||
+      CenteringState.solving ||
+      CenteringState.slewing ||
+      CenteringState.verifying =>
+        true,
+      _ => false,
+    };
 
 /// The sub-exposure length of the filter plan [node] is taking: the plan the
 /// run reports when it does, else the plan for the filter in the wheel.
