@@ -923,10 +923,19 @@ mod hold_tests {
         let first = hold_run_or_stop_guiding("the mount moved on its own").await;
         let second = hold_run_or_stop_guiding("the mount lost its position").await;
 
+        // The run turns Paused at its next checkpoint, so wait for the first
+        // Paused, then listen a while longer for a second one.
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
         let mut paused = 0;
-        while let Ok(Ok(event)) =
-            tokio::time::timeout(std::time::Duration::from_millis(500), events.recv()).await
-        {
+        loop {
+            let wait = if paused == 0 {
+                deadline.saturating_duration_since(tokio::time::Instant::now())
+            } else {
+                std::time::Duration::from_millis(500)
+            };
+            let Ok(Ok(event)) = tokio::time::timeout(wait, events.recv()).await else {
+                break;
+            };
             if matches!(
                 event.payload,
                 EventPayload::Sequencer(SequencerEvent::Paused { .. })
