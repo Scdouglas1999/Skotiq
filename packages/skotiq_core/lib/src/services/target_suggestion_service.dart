@@ -107,6 +107,7 @@ class TargetSuggestionService {
     final suggestion = await tonight.scoreOne(
       scorer: _scorer,
       target: target,
+      goalProgress: await _goalProgress?.call([target]) ?? const {},
       latitude: latitude,
       longitude: longitude,
       observationTime: observationTime,
@@ -236,6 +237,7 @@ class _TonightSuggestionScorer {
   Future<TargetSuggestion?> scoreOne({
     required TargetScorer scorer,
     required DbTarget target,
+    required Map<int, double> goalProgress,
     required double latitude,
     required double longitude,
     required DateTime observationTime,
@@ -280,6 +282,7 @@ class _TonightSuggestionScorer {
       scored: [(target: target, score: score)],
       config: const TargetSuggestionConfig(),
       sessions: const [],
+      goalProgress: goalProgress,
       nightWindow: sky.night,
       nightMid: sky.middle,
       latitude: latitude,
@@ -394,7 +397,7 @@ class _TonightSuggestionScorer {
     required List<({DbTarget target, TargetScore score})> scored,
     required TargetSuggestionConfig config,
     required List<ImagingSession> sessions,
-    Map<int, double> goalProgress = const {},
+    required Map<int, double> goalProgress,
     required _NightWindow nightWindow,
     required DateTime nightMid,
     required double latitude,
