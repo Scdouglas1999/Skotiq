@@ -1208,8 +1208,6 @@ native/skotiq_native/sequencer/src/node/instructions/expose.rs	each_filter_numbe
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	execute	rust_let_underscore	1	V0079	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	exposure_with_an_absolute_save_to_runs_without_a_base_path	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	frame_numbers_continue_across_bursts	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&root);
-native/skotiq_native/sequencer/src/node/instructions/expose.rs	notify_exposure_trigger	rust_let_underscore	1	V0079	let _ = event_tx.send(crate::executor::ExecutorEvent::TriggerFired {
-native/skotiq_native/sequencer/src/node/instructions/expose.rs	notify_exposure_trigger	rust_let_underscore	1	V0079	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning {
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	only_lights_count_toward_the_targets_integration_goal	rust_let_underscore	1	R9-088	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	the_default_save_path_is_a_folder_for_the_target	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&root);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_different_cameras_still_run_in_parallel	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&dir);
@@ -1217,7 +1215,6 @@ native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_o
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	MeetingCameras	simulated_runtime_path	1	V0913	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_different_cameras_still_run_in_parallel	simulated_runtime_path	1	V0913	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	exposure_with_an_absolute_save_to_runs_without_a_base_path	unwrap_or_default	1	V0079	.unwrap_or_default();
-native/skotiq_native/sequencer/src/node/instructions/expose.rs	notify_exposure_trigger	unwrap_or_default	1	V0079	measured.map(|m| format!(": {m}")).unwrap_or_default(),
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	a_frame_rejected_elsewhere_during_a_burst_does_not_cost_its_budget_credit	unwrap_or_literal	1	R9-088	.unwrap_or(0.0);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	budget_registry_skips_rejected_frame_credit	unwrap_or_literal	1	V0079	(state.completed_by_filter.get("L").copied().unwrap_or(0.0) - 420.0).abs()
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	budget_registry_skips_rejected_frame_credit	unwrap_or_literal	1	V0079	(state2.completed_by_filter.get("L").copied().unwrap_or(0.0) - 420.0).abs()
