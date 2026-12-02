@@ -11,16 +11,13 @@ void main() {
       expect(out, 'Hello M42');
     });
 
-    test('falls back to catalog example for unknown variable', () {
-      // `target.alt` is in the catalog with example '42.7'; if the
-      // context doesn't provide it we should still render the example
-      // rather than `${target.alt?}`.
+    test('a variable the event did not fill renders as missing', () {
       final out = renderNotificationTemplate(
-        r'Altitude: ${target.alt}',
+        r'Target complete: ${target.name}',
         const NotificationContext({}),
       );
-      expect(out, contains('Altitude:'));
-      expect(out, isNot(contains('?}')));
+      expect(out, r'Target complete: ${target.name?}');
+      expect(out, isNot(contains('M42')));
     });
 
     test(r'renders ${name?} for variables not in catalog or context', () {
