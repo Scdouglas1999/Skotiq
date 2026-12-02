@@ -30,6 +30,19 @@ class _NoCredentialsNotifier extends ScienceSettingsNotifier {
   Future<ScienceSettings> build() async => const ScienceSettings();
 }
 
+/// A complete TNS bot, on the sandbox.
+class _TnsNotifier extends ScienceSettingsNotifier {
+  @override
+  Future<ScienceSettings> build() async => const ScienceSettings(
+        tnsBotId: 1,
+        tnsBotName: 'skotiq_bot',
+        tnsReportingGroupId: 2,
+        tnsDataSourceId: 3,
+        tnsReporterName: 'A. Observer',
+        tnsUseSandbox: true,
+      );
+}
+
 TransientDetectionRow _mover() => TransientDetectionRow(
       id: 9,
       sessionId: 3,
@@ -106,5 +119,24 @@ void main() {
     expect(find.text('Submit to TNS'), findsOneWidget);
     expect(find.textContaining('TNS submission needs your bot id'),
         findsOneWidget);
+  });
+
+  testWidgets('the TNS submit confirm is primary, its dismissal ghost',
+      (tester) async {
+    await tester.pumpWidget(
+      _panel(scienceSettingsProvider.overrideWith(_TnsNotifier.new)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Submit to TNS'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit to TNS?'), findsOneWidget);
+    ButtonVariant role(String label) => tester
+        .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label).last)
+        .variant;
+    expect(role('Submit (sandbox)'), ButtonVariant.primary);
+    expect(role('Cancel'), ButtonVariant.ghost);
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel').last);
+    await tester.pumpAndSettle();
   });
 }
