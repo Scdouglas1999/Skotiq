@@ -371,10 +371,7 @@ class AnnotationService {
   /// Convert a failed plate solve into a user-facing description with
   /// actionable advice: by the solver's [failure] where it says why, else
   /// from its words.
-  String _describePlateSolveFailure(
-    String? raw, {
-    PlateSolveFailure? failure,
-  }) {
+  String _describePlateSolveFailure(String? raw, {PlateSolveFailure? failure}) {
     switch (failure) {
       case PlateSolveFailure.solverNotInstalled:
         return 'Plate solver not installed \u2014 install ASTAP or configure a solver in Settings';

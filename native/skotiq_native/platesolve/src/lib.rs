@@ -2699,6 +2699,19 @@ mod tests {
     /// uncached resolver reports `None` on the next call; a cached one keeps
     /// returning the path until it is invalidated.
     #[test]
+    fn astaps_reason_for_an_unsolved_frame_names_the_failure() {
+        use skotiq_imaging::PlateSolveFailure;
+        assert_eq!(
+            super::astap_failure("ERROR=Not enough stars"),
+            PlateSolveFailure::TooFewStars
+        );
+        assert_eq!(
+            super::astap_failure("PLTSOLVD=F"),
+            PlateSolveFailure::NoMatch
+        );
+    }
+
+    #[test]
     fn solver_discovery_is_cached_until_invalidated() {
         use super::{
             get_solver_path, invalidate_solver_availability_cache, is_solver_available,
