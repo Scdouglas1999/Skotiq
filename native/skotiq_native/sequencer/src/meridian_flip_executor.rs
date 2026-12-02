@@ -281,6 +281,11 @@ impl MeridianFlipExecutor {
         self
     }
 
+    #[cfg(test)]
+    pub(crate) fn refocus(&self) -> Option<&AutofocusConfig> {
+        self.refocus.as_ref()
+    }
+
     /// Keep the run's status message current through the flip.
     pub fn with_run_message(mut self, sink: RunMessageSink) -> Self {
         self.run_message = Some(sink);
