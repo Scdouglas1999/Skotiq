@@ -528,14 +528,17 @@ pub(crate) fn notify_step_trigger(
     );
     tracing::warn!("{}", message);
     if let Some(event_tx) = &context.run.event_tx {
-        let _ = event_tx.send(ExecutorEvent::TriggerFired {
+        let fired = ExecutorEvent::TriggerFired {
             trigger_id: trigger_id.to_string(),
             trigger_name: trigger_name.to_string(),
             action: TriggerFiredAction::Notify,
-        });
-        let _ = event_tx.send(ExecutorEvent::Warning {
+        };
+        let warning = ExecutorEvent::Warning {
             message: message.clone(),
-        });
+        };
+        if event_tx.send(fired).is_err() || event_tx.send(warning).is_err() {
+            tracing::debug!("No one follows the run's feed for this trigger notice");
+        }
     }
     context.run.emit_decision(
         crate::decision::DecisionEvent::new(
