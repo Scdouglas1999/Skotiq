@@ -459,7 +459,7 @@ class CalibrationBacklogService {
           _facts[f.filePath] ?? const CalibrationFrameFacts(),
         );
         final key =
-            '$night|${flatSetupKey(_filterOf(f), f.gain, f.offset, f.binX, f.binY)}|${camera ?? ''}';
+            '$night|${flatSetupKey(_filterOf(f), f.gain, f.offset, f.binX, f.binY)}|$camera';
         (flats[key] ??= []).add(f);
       } else {
         (darksByNight[night] ??= []).add((
