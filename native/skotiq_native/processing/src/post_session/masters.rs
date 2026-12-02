@@ -534,7 +534,15 @@ fn fold_into(
                 geom.channels
             ));
         }
-        let pedestal = calibrated.pedestal;
+        // Measured before registration resamples the sub, as PixInsight
+        // weights by the noise its calibration measured: a resampler's
+        // smoothing of a shifted sub's noise is not a better sub.
+        let quality = pedestal_free_quality(
+            &calibrated.sixteen_bit,
+            f64::from(calibrated.pedestal),
+            &q_cfg,
+        )
+        .ok_or_else(|| format!("could not measure quality of '{path}'"))?;
         let mut on_grid = OnGrid::new(
             &calibrated.image,
             (geom.width, geom.height),
@@ -563,12 +571,6 @@ fn fold_into(
                 write_channel(&mut on_grid.pixels, locations, chan, ch, &plane);
             }
         }
-        let quality = pedestal_free_quality(
-            &on_grid.detection(geom.width, geom.height, geom.channels, pedestal),
-            f64::from(pedestal),
-            &q_cfg,
-        )
-        .ok_or_else(|| format!("could not measure quality of '{path}'"))?;
         buffers.push(on_grid.pixels);
         coverages.push(coverage);
         qualities.push(quality);

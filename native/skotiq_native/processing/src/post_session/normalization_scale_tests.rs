@@ -180,3 +180,45 @@ fn a_normalized_master_keeps_its_lights_star_flux_with_lanczos3() {
 fn a_normalized_master_keeps_its_lights_star_flux_with_bilinear() {
     keeps_star_flux("bilinear");
 }
+
+/// Subs of equal noise weigh alike: a sub's quality is measured before
+/// registration resamples it, as PixInsight weights by the noise its
+/// calibration measured, so the smoothing a resampler applies to a shifted
+/// sub never reads as a better sub.
+#[test]
+fn subs_of_equal_noise_weigh_alike_however_far_they_are_resampled() {
+    let night = night();
+    let sidecar = night.root.join("weights.skacc");
+    master_accumulate(
+        serde_json::json!({"op": "create", "referencePath": night.lights[0], "sidecarPath": sidecar})
+            .to_string(),
+    )
+    .expect("create");
+    let reply = master_accumulate(
+        serde_json::json!({"op": "add", "sidecarPath": sidecar, "lightPaths": night.lights,
+            "exposuresSec": vec![60.0; night.lights.len()]})
+        .to_string(),
+    )
+    .expect("add");
+    let reply: serde_json::Value = serde_json::from_str(&reply).unwrap();
+    let weights: Vec<f64> = reply["frameWeights"]
+        .as_array()
+        .expect("frameWeights")
+        .iter()
+        .map(|w| w.as_f64().unwrap())
+        .collect();
+    let reference = weights[0];
+    let ratios: Vec<String> = weights
+        .iter()
+        .map(|w| format!("{:.3}", w / reference))
+        .collect();
+    println!(
+        "weights against the unshifted reference: {}",
+        ratios.join(", ")
+    );
+    assert!(
+        weights.iter().all(|w| (w / reference - 1.0).abs() < 0.15),
+        "weights against the unshifted reference: {}",
+        ratios.join(", ")
+    );
+}
