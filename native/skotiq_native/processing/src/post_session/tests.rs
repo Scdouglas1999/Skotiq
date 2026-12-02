@@ -2901,3 +2901,49 @@ fn float_lights_integrate_like_their_sixteen_bit_twins() {
         );
     }
 }
+
+/// One dark-exposure rule on both sides: the app's dark selection and the
+/// native light calibration read `test_fixtures/dark_exposure_match_cases.json`.
+#[test]
+fn a_dark_within_the_shared_fraction_is_subtracted_as_it_is() {
+    #[derive(serde::Deserialize)]
+    struct Case {
+        light_s: f64,
+        dark_s: f64,
+        same: bool,
+    }
+    #[derive(serde::Deserialize)]
+    struct Cases {
+        fraction: f64,
+        cases: Vec<Case>,
+    }
+    let fixture: Cases = skotiq_wire_fixtures::fixture_json("dark_exposure_match_cases.json");
+    assert_eq!(fixture.fraction, DARK_MAX_EXPOSURE_FRACTION);
+
+    let dir = temp_dir("dark_exposure_rule");
+    let image = ImageData::from_u16(8, 8, 1, &[500; 64]);
+    let light = ImageData::from_u16(8, 8, 1, &[2000; 64]);
+    for (i, case) in fixture.cases.iter().enumerate() {
+        let dark_path = dir.join(format!("dark_{i}.fits"));
+        let mut header = FitsHeader::new();
+        header.set_string("IMAGETYP", "DARK");
+        header.set_float("EXPTIME", case.dark_s);
+        write_fits(&dark_path, &image, &header).unwrap();
+        let calibration = crate::post_session::LightCalibration::load(
+            &Some(dark_path.to_string_lossy().into_owned()),
+            &None,
+            &None,
+        )
+        .unwrap();
+        let applied = calibration.apply(&light, &FitsHeader::new(), Some(case.light_s));
+        let label = format!("light {} s, dark {} s", case.light_s, case.dark_s);
+        if case.same {
+            assert_eq!(applied.expect(&label).dark_scale, 1.0, "{label}");
+        } else {
+            assert!(
+                applied.is_err(),
+                "{label}: a dark of another exposure needs a bias"
+            );
+        }
+    }
+}

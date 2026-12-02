@@ -355,11 +355,12 @@ pub(crate) async fn weather_sky_check(
     let state = trigger_manager.read().await.state();
     let (verdict_unsafe, advisory, hardware_safe_before, fail_mode) = {
         let guard = state.read().await;
+        let fail_mode = guard.run_config.read().safety_fail_mode;
         (
             guard.weather_verdict_counts_unsafe(),
             guard.telemetry.weather_verdict_advisory,
             guard.telemetry.weather_safe,
-            guard.settings.safety_fail_mode,
+            fail_mode,
         )
     };
     if verdict_unsafe {

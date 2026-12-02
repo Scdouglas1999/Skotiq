@@ -596,7 +596,7 @@ void main() {
   });
 
   test(
-    'calibration (settle threshold) + meridian-flip enable round-trip',
+    'meridian-flip enable round-trips through the remote wire model',
     () async {
       final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
@@ -606,12 +606,8 @@ void main() {
       await container.read(appSettingsProvider.future);
       await container
           .read(appSettingsProvider.notifier)
-          .setSettleThreshold(1.25);
-      await container
-          .read(appSettingsProvider.notifier)
           .setEnableMeridianFlip(false);
 
-      expect(h.writes.last.settleThreshold, 1.25);
       expect(h.writes.last.enableMeridianFlip, isFalse);
     },
   );
@@ -688,27 +684,17 @@ void main() {
     },
   );
 
-  test(
-    'dither enable + scale round-trip through the remote wire model',
-    () async {
-      final h = buildBackend(const AppSettingsState());
-      addTearDown(h.events.close);
-      final container = containerFor(h.backend);
-      addTearDown(container.dispose);
+  test('dither enable round-trips through the remote wire model', () async {
+    final h = buildBackend(const AppSettingsState());
+    addTearDown(h.events.close);
+    final container = containerFor(h.backend);
+    addTearDown(container.dispose);
 
-      await container.read(appSettingsProvider.future);
+    await container.read(appSettingsProvider.future);
 
-      await container
-          .read(appSettingsProvider.notifier)
-          .setDitherEnabled(false);
-      await container
-          .read(appSettingsProvider.notifier)
-          .setDitherScale('Large');
-
-      expect(h.writes.last.ditherEnabled, isFalse);
-      expect(h.writes.last.ditherScale, 'Large');
-    },
-  );
+    await container.read(appSettingsProvider.notifier).setDitherEnabled(false);
+    expect(h.writes.last.ditherEnabled, isFalse);
+  });
 
   test(
     'autofocus disable-guiding round-trips through the remote wire model',
@@ -747,15 +733,15 @@ void main() {
   );
 
   test(
-    'inbound settings.changed for ditherScale is applied in-place',
+    'inbound settings.changed for ditherRaOnly is applied in-place',
     () async {
-      final h = buildBackend(const AppSettingsState(ditherScale: 'Medium'));
+      final h = buildBackend(const AppSettingsState(ditherRaOnly: false));
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
 
       final initial = await container.read(appSettingsProvider.future);
-      expect(initial.ditherScale, 'Medium');
+      expect(initial.ditherRaOnly, isFalse);
 
       h.events.add(
         SkotiqEvent(
@@ -763,13 +749,13 @@ void main() {
           severity: EventSeverity.info,
           category: EventCategory.system,
           eventType: settingsChangedEventType,
-          data: const {'key': 'ditherScale', 'value': 'Large'},
+          data: const {'key': 'ditherRaOnly', 'value': true},
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 20));
 
       final after = container.read(appSettingsProvider).valueOrNull;
-      expect(after!.ditherScale, 'Large');
+      expect(after!.ditherRaOnly, isTrue);
     },
   );
 

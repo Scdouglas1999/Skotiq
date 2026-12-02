@@ -18,19 +18,9 @@ void main() {
     return db.settingsDao.getSetting(setting.key);
   }
 
-  test('guiding: dither size, RA only and settle rows', () async {
-    for (final scale in ['Small', 'Medium', 'Large']) {
-      expect(await stored(AppSettingDefs.ditherScale, scale), scale);
-    }
-    expect(AppSettingDefs.ditherScale.key, 'dither_scale');
+  test('guiding: RA only row', () async {
     expect(await stored(AppSettingDefs.ditherRaOnly, true), 'true');
     expect(AppSettingDefs.ditherRaOnly.key, 'dither_ra_only');
-    expect(await stored(AppSettingDefs.settleThreshold, 1.5), '1.5');
-    expect(AppSettingDefs.settleThreshold.key, 'settle_threshold');
-    expect(await stored(AppSettingDefs.settleTime, 12), '12');
-    expect(AppSettingDefs.settleTime.key, 'settle_time');
-    expect(await stored(AppSettingDefs.settleTimeout, 90), '90');
-    expect(AppSettingDefs.settleTimeout.key, 'settle_timeout');
   });
 
   test('focuser: temperature compensation and backlash rows', () async {

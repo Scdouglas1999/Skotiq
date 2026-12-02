@@ -12,6 +12,7 @@ import 'package:skotiq_core/src/database/daos/images_dao.dart';
 import 'package:skotiq_core/src/database/daos/integrated_masters_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/models/imaging/color_calibration_result.dart';
+import 'package:skotiq_core/src/models/calibration/dark_library_match_tolerances.dart';
 import 'package:skotiq_core/src/models/imaging/integrated_master.dart';
 import 'package:skotiq_core/src/models/imaging/integration_curve.dart';
 import 'package:skotiq_core/src/models/imaging/integration_settings.dart';
@@ -43,11 +44,15 @@ class FakePostSessionSeam implements PostSessionSeam {
   /// Scripted accumulate results keyed by op, popped in order.
   final Map<String, List<MasterAccumulateResult>> scriptedAccumulate = {};
 
+  /// When set, an integration waits for it before it answers.
+  Future<void>? integrateHold;
+
   @override
   Future<IntegrateSessionResult> integrateSession(
     Map<String, dynamic> args,
   ) async {
     integrateCalls.add(args);
+    await integrateHold;
     // The finishing knobs ride in the settings for this service's own
     // finishing steps; the native integration does not read them.
     expectNativeReadsEveryKeyAtEnd(
@@ -645,6 +650,32 @@ void main() {
       expect(calibration['cosmeticCorrection'], isTrue);
     },
   );
+
+  test('the dark goes with the temperature tolerance it was picked '
+      'within', () async {
+    await darkLibrary.createMasterDarkEntryForTest(db);
+    final widened = PostSessionIntegrationService(
+      mastersDao: mastersDao,
+      calibrationLibrary: CalibrationLibraryService(
+        db: db,
+        flatLibraryDao: flatDao,
+        tagsDao: CalibrationTagsDao(db),
+        darkTolerances: () =>
+            const DarkLibraryMatchTolerances(temperatureC: 3.5),
+      ),
+      seam: seam,
+    );
+    await widened.integrate(
+      subs: [await insertSub(path: '/l/a.fits', filter: 'L')],
+      settings: IntegrationSettings.defaults,
+      outputFitsPathBuilder: (bucket) => '/out/$bucket.fits',
+    );
+
+    final calibration =
+        seam.integrateCalls.single['calibration'] as Map<String, dynamic>;
+    expect(calibration['dark'], '/cal/master_dark.fits');
+    expect(calibration['darkTemperatureToleranceC'], 3.5);
+  });
 
   Future<void> addLibraryFrame(String path, String type, double seconds) =>
       DarkLibraryDao(db).addEntry(

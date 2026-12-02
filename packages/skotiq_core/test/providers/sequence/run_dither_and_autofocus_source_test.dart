@@ -38,13 +38,7 @@ class _FixedSettingsNotifier extends AppSettingsNotifier {
 
 /// What the Guiding page held before the fold, set apart from every
 /// sequencer row so a reading of the wrong store shows.
-const _guidingPage = AppSettingsState(
-  ditherScale: 'Large',
-  ditherRaOnly: false,
-  settleThreshold: 2.5,
-  settleTime: 11,
-  settleTimeout: 61,
-);
+const _guidingPage = AppSettingsState(ditherRaOnly: false);
 
 void main() {
   late SkotiqDatabase db;
@@ -91,7 +85,7 @@ void main() {
               .createNode()
           as DitherNode;
 
-  Map<String, Object?> sentExposure() {
+  Map<String, Object?> sentNode(SequenceNode child) {
     final json = container
         .read(sequenceExecutorProvider)
         .sequenceToJsonForTest(
@@ -106,25 +100,24 @@ void main() {
                 targetName: 'M31',
                 raHours: 0.7,
                 decDegrees: 41.3,
-                childIds: const ['exp'],
+                childIds: [child.id],
               ),
-              'exp': ExposureNode(
-                id: 'exp',
-                parentId: 'root',
-                durationSecs: 60,
-                count: 5,
-              ),
+              child.id: child,
             },
           ),
         );
     final nodes =
         (jsonDecode(json) as Map<String, dynamic>)['nodes'] as List<dynamic>;
     return (nodes.cast<Map<String, dynamic>>().singleWhere(
-              (node) => node['id'] == 'exp',
+              (node) => node['id'] == child.id,
             )['node_type']
             as Map<String, dynamic>)
         .cast<String, Object?>();
   }
+
+  Map<String, Object?> sentExposure() => sentNode(
+    ExposureNode(id: 'exp', parentId: 'root', durationSecs: 60, count: 5),
+  );
 
   test('with no rows stored a run dithers 5 px and settles 1.5 px for '
       '30 s within 120 s', () async {
@@ -199,6 +192,26 @@ void main() {
       [3.0, 0.8, 90.0, 300.0, true],
     );
   });
+
+  test(
+    'a meridian flip re-locks guiding on the sequencer settle rows',
+    () async {
+      await start(const {
+        'sequencer_dither_settle_pixels': '0.8',
+        'sequencer_dither_settle_time': '90.0',
+        'sequencer_dither_settle_timeout': '300.0',
+      });
+      final flip = sentNode(MeridianFlipNode(id: 'flip', parentId: 'root'));
+      expect(
+        [
+          flip['guider_settle_pixels'],
+          flip['guider_settle_time'],
+          flip['guider_settle_timeout'],
+        ],
+        [0.8, 90.0, 300.0],
+      );
+    },
+  );
 
   test(
     'a freshly dropped Autofocus step runs the Autofocus settings sweep',

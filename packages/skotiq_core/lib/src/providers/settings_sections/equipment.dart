@@ -84,19 +84,6 @@ extension EquipmentSettingsSection on AppSettingsNotifier {
     AppSettingDefs.afBacklashIn.to(backlashIn),
   ]);
 
-  // Guider defaults
-  Future<void> setDitherScale(String value) =>
-      _set(AppSettingDefs.ditherScale, value);
-
-  Future<void> setSettleThreshold(double value) =>
-      _set(AppSettingDefs.settleThreshold, value);
-
-  Future<void> setSettleTimeout(int value) =>
-      _set(AppSettingDefs.settleTimeout, value);
-
-  Future<void> setSettleTime(int value) =>
-      _set(AppSettingDefs.settleTime, value);
-
   Future<void> setDitherRaOnly(bool value) =>
       _set(AppSettingDefs.ditherRaOnly, value);
 }

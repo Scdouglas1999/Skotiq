@@ -5,6 +5,7 @@ import 'dart:io';
 import '../backend/roles/host_data/calibration_library.dart';
 import '../database/daos/integrated_masters_dao.dart';
 import '../database/database.dart';
+import '../database/integration_stage_marker.dart';
 import '../models/darkroom/master_naming.dart';
 import '../models/imaging/integrated_master.dart';
 import '../models/imaging/integration_curve.dart';
@@ -53,7 +54,9 @@ class PostSessionIntegrationService {
     MasterPlateSolver? plateSolver,
     MasterColorCalibrator? colorCalibrator,
     PassReporter? passReporter,
+    Future<Directory?> Function()? databaseDirectory,
   }) : _passReporter = passReporter,
+       _databaseDirectory = databaseDirectory,
        _mastersDao = mastersDao,
        _calibrationLibrary = calibrationLibrary,
        _seam = seam,
@@ -61,6 +64,11 @@ class PostSessionIntegrationService {
        _colorCalibrator = colorCalibrator;
 
   final IntegratedMastersDao _mastersDao;
+
+  /// Where the in-flight marker is kept ([markIntegrationStarted]), so a
+  /// process killed mid-integration is reported at the next start. Null
+  /// keeps no marker.
+  final Future<Directory?> Function()? _databaseDirectory;
 
   /// Where the pass this integration belongs to is reported, for the
   /// Darkroom pass view. Null reports nothing.
@@ -151,6 +159,14 @@ class PostSessionIntegrationService {
         ? null
         : await reporter.previewDir(passRunId);
 
+    final markerDir = await _markIntegrationStarted(
+      subs: subs,
+      sessionId: sessionId,
+      targetName: targetName ?? passTitle,
+      intendedMasterPaths: [
+        for (final bucket in groups.keys) outputFitsPathBuilder(bucket),
+      ],
+    );
     try {
       for (final entry in groups.entries) {
         outcomes.add(
@@ -176,6 +192,8 @@ class PostSessionIntegrationService {
         'error': '$error'.split('\n').first,
       });
       rethrow;
+    } finally {
+      if (markerDir != null) await clearIntegrationMarker(markerDir);
     }
     if (closePass) {
       reporter?.report(passRunId, PassKinds.passEnded, <String, dynamic>{
@@ -183,6 +201,37 @@ class PostSessionIntegrationService {
       });
     }
     return outcomes;
+  }
+
+  /// Record that an integration of [subs] is starting, so a process killed
+  /// before it ends is reported at the next start against [sessionId], or
+  /// else the session of the latest sub that has one. Returns the directory
+  /// the marker went to, or null when none was written (no directory, or no
+  /// session to report on).
+  Future<Directory?> _markIntegrationStarted({
+    required List<DbCapturedImage> subs,
+    required int? sessionId,
+    required String? targetName,
+    required List<String> intendedMasterPaths,
+  }) async {
+    final directory = await _databaseDirectory?.call();
+    if (directory == null) return null;
+    final latest = [
+      for (final sub in subs)
+        if (sub.sessionId != null) sub,
+    ]..sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
+    final session = sessionId ?? latest.lastOrNull?.sessionId;
+    if (session == null) return null;
+    await markIntegrationStarted(
+      directory,
+      InterruptedIntegration(
+        sessionId: session,
+        targetName: targetName,
+        startedAtUtc: DateTime.now().toUtc(),
+        intendedMasterPaths: intendedMasterPaths,
+      ),
+    );
+    return directory;
   }
 
   /// One filter group of [integrate]: integrate, persist, then the

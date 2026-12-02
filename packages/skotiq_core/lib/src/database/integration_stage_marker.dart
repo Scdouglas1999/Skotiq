@@ -5,13 +5,11 @@ import 'package:path/path.dart' as p;
 
 /// Durable "an integration is in flight" marker for the post-session pass.
 ///
-/// WHY A FILE, next to the database, rather than a row: the pass this covers
-/// runs BEFORE any `darkroom_jobs` row exists. `PostSessionIntegrationService`
-/// integrates or folds every filter bucket first and only then enqueues the
-/// Darkroom job, so a kill during the integrate — the longest, most
-/// interruptible stretch of the night — left nothing at all behind: no job row
-/// to re-queue, no session note, no log the operator sees. The night simply
-/// went quiet, and the half-written master on disk looked like a finished one.
+/// `PostSessionIntegrationService.integrate` writes it before the first
+/// filter bucket and clears it when the call ends. The integration has no
+/// `darkroom_jobs` row, so without the file a kill during it would leave no
+/// job to re-queue, no session note and no log line, and a half-written
+/// master on disk would look like a finished one.
 ///
 /// The file is the same mechanism `integrity_check.dart` already uses for
 /// `.recovered-on-*.txt` and `.restore-pending.txt`: written with `flush: true`

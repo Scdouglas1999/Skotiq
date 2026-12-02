@@ -604,6 +604,26 @@ void main() {
         expect((await stored()).ditherEnabled, isTrue);
       });
 
+      test('the stored names of the Discord and Pushover rows are refused '
+          'too', () async {
+        for (final key in [
+          StoreSettings.legacyDiscordWebhook.field,
+          StoreSettings.legacyPushoverKey.field,
+          StoreSettings.legacyPushoverUser.field,
+          StoreSettings.legacyDiscordWebhook.key,
+          StoreSettings.legacyPushoverKey.key,
+          StoreSettings.legacyPushoverUser.key,
+        ]) {
+          final response = await postAs(ApiScope.admin, {key: 'posted'});
+          expect(response.statusCode, HttpStatus.badRequest, reason: key);
+          expect(
+            await response.readAsString(),
+            contains('$key is not a setting'),
+          );
+        }
+        expect(await legacyWebhookRow(), isEmpty);
+      });
+
       test('the path of a program the host runs changes only with admin '
           'access', () async {
         var response = await postAs(ApiScope.control, {

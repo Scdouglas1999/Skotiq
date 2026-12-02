@@ -73,6 +73,13 @@ pub(crate) const BIAS_MAX_TEMP_DELTA_C: f64 = 10.0;
 /// different exposure.
 pub(crate) const DARK_MAX_EXPOSURE_FRACTION: f64 = 0.01;
 
+/// Whether a dark of `dark_s` seconds is of the lights' `light_s` exposure:
+/// within [`DARK_MAX_EXPOSURE_FRACTION`] of the light's exposure, the rule the
+/// report's `EXPTIME` comparison and the app's dark selection apply.
+pub(crate) fn dark_is_of_light_exposure(light_s: f64, dark_s: f64) -> bool {
+    (dark_s - light_s).abs() <= DARK_MAX_EXPOSURE_FRACTION * light_s.abs()
+}
+
 /// Which calibration slot an [`AppliedMaster`] describes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MasterKind {

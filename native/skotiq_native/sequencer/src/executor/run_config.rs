@@ -865,18 +865,18 @@ fn project_onto_trigger_state(
     projection: Projection,
     trigger_flip_settle: Option<GuiderSettle>,
 ) {
-    for section in sections {
-        match section {
-            Section::SafetyFailMode => state.settings.safety_fail_mode = config.safety_fail_mode,
-            Section::MeridianFlip => match projection {
-                Projection::Start => state.settings.guiding_settle = trigger_flip_settle,
-                Projection::Change => {
-                    if let Some(flip) = &config.meridian_flip {
-                        state.settings.guiding_settle = Some(GuiderSettle::from(flip));
-                    }
-                }
-            },
-            _ => {}
+    if !sections
+        .iter()
+        .any(|section| matches!(section, Section::MeridianFlip))
+    {
+        return;
+    }
+    match projection {
+        Projection::Start => state.settings.guiding_settle = trigger_flip_settle,
+        Projection::Change => {
+            if let Some(flip) = &config.meridian_flip {
+                state.settings.guiding_settle = Some(GuiderSettle::from(flip));
+            }
         }
     }
 }
@@ -1078,7 +1078,7 @@ mod tests {
                 (
                     GuiderSettle::from(&state.run_config.read().dither),
                     state.stops_on_quality_problems(),
-                    state.settings.safety_fail_mode,
+                    state.run_config.read().safety_fail_mode,
                 )
             })
             .await;
