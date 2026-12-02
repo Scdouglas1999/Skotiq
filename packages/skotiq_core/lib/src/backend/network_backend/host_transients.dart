@@ -127,7 +127,7 @@ class HostTransients extends _HostDomain {
     await _post(
       TransientApi.updateState,
       path: {'id': transientId},
-      body: {'state': state},
+      body: TransientStateUpdate(state: state).toJson(),
     );
   }
 

@@ -304,8 +304,8 @@ class TransientHandlers implements RouteSource {
 
   Future<Response> handleUpdateState(Request request, String id) async {
     _logInfo('[API] POST /api/transients/$id/state');
-    final payload = await readJsonObject(request);
-    final rawState = requireString(payload, 'state');
+    final body = await readBody(request, TransientStateUpdate.fromBody);
+    final rawState = body.state;
     TransientAlertState? requested;
     for (final candidate in TransientAlertState.values) {
       if (candidate.name == rawState) {

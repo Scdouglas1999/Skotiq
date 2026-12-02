@@ -164,8 +164,8 @@ class FocusModelHandlers implements RouteSource {
         'error': 'No active equipment profile. Load a profile first.',
       });
     }
-    final payload = await readJsonObject(request);
-    final filter = requireString(payload, 'filter', maxLength: 128).trim();
+    final body = await readBody(request, FocusSamplesClearRequest.fromBody);
+    final filter = body.filter.trim();
     if (filter.isEmpty) {
       throw BadRequestError(
         field: 'filter',
@@ -252,22 +252,18 @@ class FocusModelHandlers implements RouteSource {
       });
     }
 
-    final payload = await readJsonObject(request);
+    final FocusPointRequest(
+      temperature: temperatureCelsius,
+      position: focusPosition,
+      hfr: hfrValue,
+      filter: filterName,
+    ) = await readBody(
+      request,
+      FocusPointRequest.fromBody,
+    );
 
     // A manual point joins the temperature focus model's line for its filter
-    // and the profile's filter offsets. Bounds: ambient limits well outside
-    // any observatory, a focuser position cannot be negative, and HFR is a
-    // radius in pixels.
-    final temperatureCelsius = requireDouble(
-      payload,
-      'temperature',
-      min: -100,
-      max: 100,
-    );
-    final focusPosition = requireInt(payload, 'position', min: 0);
-    final hfrValue = requireDouble(payload, 'hfr', min: 0, max: 1000);
-    final filterName = optionalString(payload, 'filter');
-
+    // and the profile's filter offsets.
     await service.addDataPoint(
       profileId: profileId,
       temperatureCelsius: temperatureCelsius,

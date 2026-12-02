@@ -550,6 +550,114 @@ void main() {
     );
   });
 
+  test('target and co-imaging bodies', () {
+    expectRoundTrip(
+      const TargetCreateRequest(
+        name: 'x',
+        catalogId: 'x',
+        ra: 1.5,
+        dec: 1.5,
+        objectType: 'x',
+        constellation: 'x',
+        magnitude: 1.5,
+        sizeArcmin: 1.5,
+        positionAngle: 1.5,
+        minAltitude: 1.5,
+        notes: 'x',
+        isFavorite: true,
+        priority: 3,
+        totalPlannedSubs: 3,
+        capturedSubs: 3,
+        totalIntegrationSecs: 1.5,
+        goalIntegrationSecs: 1.5,
+        filterProgress: 'x',
+      ).toJson(),
+      TargetCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('session ownership bodies', () {
+    expectRoundTrip(
+      const SessionClaimRequest(clientName: 'x', clientId: 'x').toJson(),
+      SessionClaimRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const SessionTakeOverRequest(
+        reason: 'x',
+        clientName: 'x',
+        clientId: 'x',
+      ).toJson(),
+      SessionTakeOverRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('safety bodies', () {
+    expectRoundTrip(
+      const SafetyAcknowledgeRequest(
+        reason: 'x',
+        durationMinutes: 3,
+        deviceId: 'x',
+      ).toJson(),
+      SafetyAcknowledgeRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('transient bodies', () {
+    expectRoundTrip(
+      const TransientStateUpdate(state: 'x').toJson(),
+      TransientStateUpdate.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('focus model bodies', () {
+    expectRoundTrip(
+      const FocusSamplesClearRequest(filter: 'x').toJson(),
+      FocusSamplesClearRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('co-imaging bodies', () {
+    expectRoundTrip(
+      const CoImagingSessionCreateRequest(
+        targetName: 'x',
+        raDeg: 1.5,
+        decDeg: 1.5,
+        radiusDeg: 1.5,
+        rigId: 'x',
+      ).toJson(),
+      CoImagingSessionCreateRequest.fromBody,
+      (v) => v.toJson(),
+    );
+    expectRoundTrip(
+      const AutoBatonRequest(
+        latitudeDeg: 1.5,
+        longitudeDeg: 1.5,
+        altitudeFloorDeg: 1.5,
+      ).toJson(),
+      AutoBatonRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
+  test('focus point body', () {
+    expectRoundTrip(
+      const FocusPointRequest(
+        temperature: 1.5,
+        position: 3,
+        hfr: 1.5,
+        filter: 'x',
+      ).toJson(),
+      FocusPointRequest.fromBody,
+      (v) => v.toJson(),
+    );
+  });
+
   test('a refused field is a BadRequestError naming it', () {
     expect(
       () => MountPulseGuideRequest.fromBody(

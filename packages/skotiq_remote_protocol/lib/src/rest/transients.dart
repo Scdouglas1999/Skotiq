@@ -2,6 +2,7 @@
 library;
 
 import '../wire/json_fields.dart';
+import 'request_body.dart';
 
 /// `GET /api/transients/tns-key`: whether the host's keyring holds the TNS
 /// bot API key. The key itself never leaves the host.
@@ -29,4 +30,16 @@ class TnsApiKeyUpdate {
 
   @override
   String toString() => 'TnsApiKeyUpdate(apiKey: <redacted>)';
+}
+
+/// `POST /api/transients/<id>/state`: the alert's new state, a `TransientAlertState` name.
+class TransientStateUpdate {
+  const TransientStateUpdate({required this.state});
+
+  final String state;
+
+  Map<String, Object?> toJson() => {'state': state};
+
+  factory TransientStateUpdate.fromBody(RequestBody body) =>
+      TransientStateUpdate(state: body.requireString('state'));
 }

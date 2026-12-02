@@ -25,10 +25,10 @@ class HostWeather extends _HostDomain {
   }) async {
     await _post(
       SafetyMonitorApi.acknowledgeUnsafe,
-      body: {
-        'reason': reason,
-        if (durationMinutes != null) 'durationMinutes': durationMinutes,
-      },
+      body: SafetyAcknowledgeRequest(
+        reason: reason,
+        durationMinutes: durationMinutes,
+      ).toJson(),
     );
   }
 
