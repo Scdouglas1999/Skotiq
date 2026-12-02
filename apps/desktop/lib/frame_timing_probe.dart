@@ -66,8 +66,9 @@ Future<void> Function() startFrameTimingProbe({
   }
 
   final clock = Stopwatch()..start();
+  final targetHzText = LaunchVariable.frameTargetHz.environmentValue();
   final targetHz = _validHz(
-    double.tryParse(LaunchVariable.frameTargetHz.environmentValue() ?? ''),
+    targetHzText == null ? null : double.tryParse(targetHzText),
   );
   final rawPath =
       rawTimingsPath ?? LaunchVariable.frameTimingJsonl.environmentValue();
