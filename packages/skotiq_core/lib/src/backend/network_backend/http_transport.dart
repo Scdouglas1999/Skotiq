@@ -153,17 +153,10 @@ extension _NetworkBackendHttpTransport on NetworkBackendTransport {
       // Connection reset, broken pipe, etc.
       return true;
     }
-    if (error is Exception) {
-      final errorStr = error.toString().toLowerCase();
-      if (errorStr.contains('connection') ||
-          errorStr.contains('timeout') ||
-          errorStr.contains('reset') ||
-          errorStr.contains('refused') ||
-          errorStr.contains('network')) {
-        return true;
-      }
-    }
-    return false;
+    // package:http reports every transport failure (a closed or reset
+    // connection, a bad response) as a ClientException. A TLS failure is
+    // not one: the handshake answers the same way on a retry.
+    return error is http.ClientException;
   }
 
   bool _isTransientStatusCode(int statusCode) {
