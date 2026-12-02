@@ -2,7 +2,6 @@
 # do not edit by hand (see docs/ci-gates.md, "Keeping the audit gates in step").
 # A site is matched by rule + scope + text. The path is a hint and may be stale.
 path	scope	rule	count	verdict	text
-apps/desktop/lib/frame_timing_probe.dart	Function	literal_null_coalesce	1	R9-126	double.tryParse(Platform.environment['SKOTIQ_FRAME_TARGET_HZ'] ?? ''),
 apps/desktop/lib/headless_api/auth/ws_ticket_manager.dart	consume	literal_null_coalesce	1	V0121	return ticket?.identity ?? '';
 apps/desktop/lib/headless_api/auth_policy.dart	HeadlessAuthGrant	comment_best_effort	1	V0193	/// Best-effort coarse projection for the legacy `/api/info` scope list and
 apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	_gradingBySession	literal_null_coalesce	1	V0036	accepted: accepted[id] ?? 0,
