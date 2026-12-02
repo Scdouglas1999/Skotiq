@@ -584,7 +584,11 @@ mod tests {
             .expect_err("refused");
         assert_eq!(refused.kind, crate::error::ErrorKind::ExecutorNotIdle);
         assert_eq!(cleared.load(Ordering::SeqCst), 0);
-        let _ = super::move_axis("no_such_mount", 0, 0.0, None, refuse, clear).await;
+        assert!(
+            super::move_axis("no_such_mount", 0, 0.0, None, refuse, clear)
+                .await
+                .is_err_and(|error| error.kind != crate::error::ErrorKind::ExecutorNotIdle)
+        );
         assert_eq!(
             admitted.load(Ordering::SeqCst),
             1,
