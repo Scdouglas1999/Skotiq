@@ -2947,7 +2947,6 @@ packages/skotiq_core/lib/src/services/sequence_file_service/sequence_document_co
 packages/skotiq_core/lib/src/services/sequence_file_service/sequence_document_codec.dart	_jsonToSequence	literal_null_coalesce	1	V0121	isTemplate: json['isTemplate'] as bool? ?? false,
 packages/skotiq_core/lib/src/services/sequence_time_estimator.dart	nodeDuration	guessed_now_timestamp	1	V0102	_estimateNodeDuration(node, at ?? DateTime.now(), null);
 packages/skotiq_core/lib/src/services/sequence_time_estimator/node_durations.dart	_smartExposureDuration	literal_null_coalesce	1	V0483	final every = p.ditherEvery ?? 0;
-packages/skotiq_core/lib/src/services/sequence_time_estimator/node_durations.dart	_smartExposureDuration	literal_null_coalesce	1	V0484	final every = p.ditherEvery ?? 0;
 packages/skotiq_core/lib/src/services/sequence_time_estimator/timing_models.dart	isVisibleAt	literal_null_coalesce	1	V0485	return altitude >= (floor?.atAzimuth(azimuth) ?? 0);
 packages/skotiq_core/lib/src/services/session_export_service.dart	exportToCsv	literal_null_coalesce	1	V0026	fwhm?.toStringAsFixed(2) ?? '',
 packages/skotiq_core/lib/src/services/session_export_service.dart	exportToCsv	literal_null_coalesce	1	V0026	image.filter ?? '',
