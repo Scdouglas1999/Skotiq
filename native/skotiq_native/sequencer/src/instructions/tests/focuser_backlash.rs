@@ -1230,6 +1230,7 @@ async fn the_rig_autofocus_lands_from_below_and_reports_the_frame_it_measured() 
         config.outer_crop_ratio,
         config.inner_crop_ratio,
         config.use_brightest_n_stars,
+        None,
     )
     .hfr
     .expect("measured");
@@ -1255,6 +1256,7 @@ fn the_default_autofocus_star_selection_reads_an_in_focus_frame_as_in_focus() {
             config.outer_crop_ratio,
             config.inner_crop_ratio,
             stars,
+            None,
         )
         .hfr
         .expect("measured")

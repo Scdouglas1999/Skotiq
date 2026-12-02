@@ -86,6 +86,14 @@ impl FrameStoreOps for UnifiedDeviceOps {
         .await
         .map_err(|e| format!("Star measurement stopped: {e}").into())
     }
+
+    async fn detected_stars(
+        &self,
+        image_data: &ImageData,
+    ) -> Option<std::sync::Arc<Vec<skotiq_imaging::DetectedStar>>> {
+        crate::last_frame::detected_stars(image_data.width, image_data.height, &image_data.data)
+            .await
+    }
 }
 
 /// A frame's HFR and star shape from its detected stars: the one measurement

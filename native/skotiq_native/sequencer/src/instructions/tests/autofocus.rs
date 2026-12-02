@@ -303,7 +303,7 @@ fn synthetic_star_field(width: u32, height: u32, count: usize, sigma: f64) -> Im
 fn star_count_reports_detection_not_the_brightest_n_cap() {
     let image = synthetic_star_field(512, 512, 25, 1.6);
 
-    let uncapped = calculate_hfr_with_crops(&image, 1.0, 0.0, 0);
+    let uncapped = calculate_hfr_with_crops(&image, 1.0, 0.0, 0, None);
     let uncapped_hfr = uncapped.hfr.expect("measured");
     assert!(
         uncapped.star_count >= 20,
@@ -314,7 +314,7 @@ fn star_count_reports_detection_not_the_brightest_n_cap() {
     // The cap exists to steady the HFR median, not to redefine how many stars
     // the frame had. Reporting the cap makes every sweep point read the same
     // number and disarms `min_star_count`, which defaults to the same 10.
-    let capped = calculate_hfr_with_crops(&image, 1.0, 0.0, 5);
+    let capped = calculate_hfr_with_crops(&image, 1.0, 0.0, 5, None);
     let capped_hfr = capped.hfr.expect("measured");
     assert_eq!(
         capped.star_count, uncapped.star_count,
@@ -331,7 +331,8 @@ fn star_count_reports_detection_not_the_brightest_n_cap() {
 #[test]
 fn stars_outside_the_hfr_window_are_counted_not_just_dropped() {
     // Tight stars: every one of them lands inside the validity window.
-    let focused = calculate_hfr_with_crops(&synthetic_star_field(512, 512, 16, 1.5), 1.0, 0.0, 0);
+    let focused =
+        calculate_hfr_with_crops(&synthetic_star_field(512, 512, 16, 1.5), 1.0, 0.0, 0, None);
     assert_eq!(
         focused.unmeasurable_star_count, 0,
         "a focused frame should have nothing beyond the HFR window"
@@ -355,6 +356,56 @@ fn star_detect_fixture(name: &str) -> ImageData {
     }
 }
 
+/// The stars the device layer detected when it stored a frame measure as a
+/// fresh autofocus detection of that frame does, on a real field in and out
+/// of focus.
+#[test]
+fn stored_stars_measure_as_a_fresh_detection_does() {
+    for file in ["focused_L.fits", "defocus_R12.fits"] {
+        let frame = star_detect_fixture(file);
+        let image = skotiq_imaging::ImageData::from_u16(frame.width, frame.height, 1, &frame.data);
+        let stored =
+            skotiq_imaging::detect_stars(&image, &skotiq_imaging::StarDetectionConfig::default());
+
+        let fresh = calculate_hfr_with_crops(&frame, 0.8, 0.1, 10, None);
+        let reused = calculate_hfr_with_crops(&frame, 0.8, 0.1, 10, Some(&stored));
+
+        assert_eq!(fresh.hfr, reused.hfr, "{file}");
+        assert_eq!(fresh.star_count, reused.star_count, "{file}");
+        assert_eq!(
+            fresh.unmeasurable_star_count, reused.unmeasurable_star_count,
+            "{file}"
+        );
+    }
+}
+
+/// Autofocus measures a frame the device layer already measured from that
+/// measurement: a frame whose samples hold no star still reads the stars the
+/// device layer found in it, so no second detection ran.
+#[tokio::test]
+async fn autofocus_takes_the_stars_the_device_layer_already_found() {
+    let frame = star_detect_fixture("focused_L.fits");
+    let image = skotiq_imaging::ImageData::from_u16(frame.width, frame.height, 1, &frame.data);
+    let stored = Arc::new(skotiq_imaging::detect_stars(
+        &image,
+        &skotiq_imaging::StarDetectionConfig::default(),
+    ));
+    let blank = ImageData {
+        data: vec![1000; frame.data.len()],
+        ..frame.clone()
+    };
+    let ops = ScriptedDomeRotatorOps::new().with_detected_stars(Arc::clone(&stored));
+
+    let detected = ops.detected_stars(&blank).await;
+    let measured =
+        calculate_hfr_with_crops(&blank, 1.0, 0.0, 10, detected.as_deref().map(Vec::as_slice));
+
+    let real = calculate_hfr_with_crops(&frame, 1.0, 0.0, 10, None);
+    assert!(real.star_count > 0);
+    assert_eq!(measured.star_count, real.star_count);
+    assert_eq!(measured.hfr, real.hfr);
+}
+
 /// An autofocus sweep over a real star field, sharp to a 20 px donut: the
 /// measured HFR is the whole donut's (SEP's half-flux radius, recorded in the
 /// fixture manifest) and grows with defocus, and the star count falls as
@@ -369,7 +420,7 @@ fn autofocus_hfr_tracks_defocus_on_a_real_field() {
     ];
     let mut previous: Option<(f64, u32)> = None;
     for (file, sep_hfr) in sweep {
-        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10);
+        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10, None);
         let m_hfr = m.hfr.expect("measured");
         assert!(
             (m_hfr / sep_hfr - 1.0).abs() < 0.12,
@@ -459,6 +510,7 @@ fn a_sweep_with_wings_past_20_px_finds_focus() {
             config.outer_crop_ratio,
             config.inner_crop_ratio,
             config.use_brightest_n_stars,
+            None,
         );
         let hfr = m
             .hfr
@@ -511,7 +563,7 @@ fn a_sweep_with_wings_past_20_px_finds_focus() {
 #[test]
 fn autofocus_counts_no_stars_on_a_dark_or_a_starless_frame() {
     for file in ["dark_240s.fits", "no_stars_L.fits"] {
-        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10);
+        let m = calculate_hfr_with_crops(&star_detect_fixture(file), 1.0, 0.0, 10, None);
         assert_eq!(m.star_count, 0, "{file}: {} stars counted", m.star_count);
     }
 }
@@ -569,7 +621,7 @@ fn autofocus_hfr_measures_comatic_defocused_field() {
         ..Default::default()
     };
 
-    let m = calculate_hfr_with_crops(&image, 1.0, 0.0, 10);
+    let m = calculate_hfr_with_crops(&image, 1.0, 0.0, 10, None);
     assert!(
         m.star_count >= 12,
         "comatic defocused stars should count for autofocus, got {} stars",

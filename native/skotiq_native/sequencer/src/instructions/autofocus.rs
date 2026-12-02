@@ -1433,11 +1433,13 @@ pub(crate) async fn execute_autofocus_sweep_around(
                             .unwrap_or_else(|| InstructionResult::cancelled("Operation cancelled"))
                     }
                 };
+                let detected = ctx.run.device_ops.detected_stars(&image_data).await;
                 measurements.push(calculate_hfr_with_crops(
                     &image_data,
                     config.outer_crop_ratio,
                     config.inner_crop_ratio,
                     config.use_brightest_n_stars,
+                    detected.as_deref().map(Vec::as_slice),
                 ));
             }
             measurements.sort_by(|a, b| {
@@ -1761,11 +1763,13 @@ pub(crate) async fn execute_autofocus_sweep_around(
             .await;
             match exposure_result {
                 Ok(image_data) => {
+                    let detected = ctx.run.device_ops.detected_stars(&image_data).await;
                     let measurement = calculate_hfr_with_crops(
                         &image_data,
                         config.outer_crop_ratio,
                         config.inner_crop_ratio,
                         config.use_brightest_n_stars,
+                        detected.as_deref().map(Vec::as_slice),
                     );
                     // A frame with too few stars to measure (cloud, a satellite
                     // trail swamping detection) returns the no-focus sentinel,
@@ -2069,11 +2073,18 @@ pub(crate) struct HfrMeasurementWithCrops {
 
 /// Calculate HFR from image data, honoring the configured central crop and
 /// brightest-star cap rather than merely transporting those settings.
+///
+/// `detected` is the device layer's detection of this frame with the default
+/// configuration ([`crate::device_ops::FrameStoreOps::detected_stars`]). The
+/// autofocus configuration differs from it only in its eccentricity ceiling,
+/// which is applied after detection, so those stars are taken instead of
+/// detecting the frame a second time.
 pub(crate) fn calculate_hfr_with_crops(
     image: &ImageData,
     outer_crop_ratio: f64,
     inner_crop_ratio: f64,
     use_brightest_n_stars: u32,
+    detected: Option<&[skotiq_imaging::DetectedStar]>,
 ) -> HfrMeasurementWithCrops {
     use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
     use skotiq_imaging::{detect_stars_with_stats, extract_top_star_crops, StarDetectionConfig};
@@ -2091,7 +2102,14 @@ pub(crate) fn calculate_hfr_with_crops(
         max_eccentricity: AF_MAX_ECCENTRICITY,
         ..StarDetectionConfig::default()
     };
-    let result = detect_stars_with_stats(&imaging_data, &config);
+    let sources = match detected {
+        Some(stars) => stars
+            .iter()
+            .filter(|star| star.eccentricity <= config.max_eccentricity)
+            .cloned()
+            .collect(),
+        None => detect_stars_with_stats(&imaging_data, &config).sources,
+    };
 
     let center_x = image.width as f64 / 2.0;
     let center_y = image.height as f64 / 2.0;
@@ -2101,8 +2119,7 @@ pub(crate) fn calculate_hfr_with_crops(
     let inner_half_height = image.height as f64 * inner_crop_ratio / 2.0;
 
     // `sources` preserves brightness order at the caller's eccentricity ceiling.
-    let mut eligible_stars: Vec<_> = result
-        .sources
+    let mut eligible_stars: Vec<_> = sources
         .into_iter()
         .filter(|star| {
             let dx = (star.x - center_x).abs();

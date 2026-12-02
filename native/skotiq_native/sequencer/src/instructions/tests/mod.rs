@@ -158,6 +158,8 @@ struct ScriptedDomeRotatorOps {
     guider_polls_before_lock: AtomicU32,
     /// Every `guider_get_status` call.
     guider_status_reads: AtomicU32,
+    /// What `detected_stars` answers for every frame.
+    detected_stars: Option<Arc<Vec<crate::device_ops::DetectedStar>>>,
     /// The guider's reported RMS, in guide-camera pixels.
     guider_rms_total: Mutex<f64>,
     /// The total RMS the guider shows, in arcseconds.
@@ -344,6 +346,7 @@ impl ScriptedDomeRotatorOps {
             guider_resume_never_guides: false,
             guider_polls_before_lock: AtomicU32::new(0),
             guider_status_reads: AtomicU32::new(0),
+            detected_stars: None,
             guider_rms_total: Mutex::new(0.7),
             guider_pixel_scale: None,
             guider_shown_rms: None,
@@ -694,6 +697,11 @@ impl ScriptedDomeRotatorOps {
 
     fn with_mount_tracking(self, tracking: bool) -> Self {
         *self.mount_tracking.lock().unwrap() = Some(tracking);
+        self
+    }
+
+    fn with_detected_stars(mut self, stars: Arc<Vec<crate::device_ops::DetectedStar>>) -> Self {
+        self.detected_stars = Some(stars);
         self
     }
 
@@ -1418,6 +1426,12 @@ impl FrameStoreOps for ScriptedDomeRotatorOps {
             }),
             None => self.inner.measure_light_frame(d).await,
         }
+    }
+    async fn detected_stars(
+        &self,
+        _: &ImageData,
+    ) -> Option<Arc<Vec<crate::device_ops::DetectedStar>>> {
+        self.detected_stars.clone()
     }
 }
 

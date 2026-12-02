@@ -672,11 +672,13 @@ async fn scan_one_direction(
             let image = exposure.map_err(|error| {
                 format!("Calibration exposure at {} failed: {}", position, error)
             })?;
+            let detected = ctx.run.device_ops.detected_stars(&image).await;
             samples.push(calculate_hfr_with_crops(
                 &image,
                 config.outer_crop_ratio,
                 config.inner_crop_ratio,
                 config.use_brightest_n_stars,
+                detected.as_deref().map(Vec::as_slice),
             ));
         }
         samples.sort_by(|a, b| {
