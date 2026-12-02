@@ -123,6 +123,9 @@ pub struct DitherBarrier {
     /// Diagnostics: how many in-flight secondary exposures were aborted for a
     /// dither.
     aborted_exposures: AtomicU32,
+    /// The capture loop exposing beside the primary, ended with the primary's
+    /// run ([`Self::primary_run_ended`]).
+    secondary: parking_lot::Mutex<std::sync::Weak<SecondaryRigState>>,
 }
 
 /// Default ceiling on how long the primary waits for the secondary to clear.
@@ -143,6 +146,16 @@ impl DitherBarrier {
             abort_in_flight: AtomicBool::new(policy == InFlightDitherPolicy::AbortImmediately),
             forced_proceeds: AtomicU32::new(0),
             aborted_exposures: AtomicU32::new(0),
+            secondary: parking_lot::Mutex::new(std::sync::Weak::new()),
+        }
+    }
+
+    /// PRIMARY: the run has ended. The secondary loop exposing beside it
+    /// stops, its exposure in flight aborted, as a Stop does.
+    pub fn primary_run_ended(&self) {
+        if let Some(secondary) = self.secondary.lock().upgrade() {
+            secondary.cancel.store(true, Ordering::Release);
+            self.resume_secondary.notify_waiters();
         }
     }
 
@@ -471,6 +484,7 @@ impl SecondaryRig {
         meta: SecondaryFrameMeta,
     ) -> Self {
         let state = Arc::new(SecondaryRigState::new(config));
+        *barrier.secondary.lock() = Arc::downgrade(&state);
         let loop_state = state.clone();
         let handle = tokio::spawn(async move {
             loop_state.running.store(true, Ordering::Release);
