@@ -52,6 +52,13 @@ class _RecordingStacker extends LiveStackingNotifier {
 
   final fromFrames = <(String, List<String>)>[];
   final fromFile = <String>[];
+  int armed = 0;
+
+  @override
+  Future<void> arm(
+      {LiveStackingConfig? config, bool includeEarlierFrames = true}) async {
+    armed++;
+  }
 
   @override
   Future<void> startFromFrames(
@@ -183,6 +190,15 @@ void main() {
       await tester.pump();
       expect(pickerCalls, 1);
       expect(stacker.fromFile, ['/picked.fits']);
+
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.running);
+      await tester.pump();
+      await tester.tap(find.text('Start stacking'));
+      await tester.pump();
+      expect(stacker.armed, 1);
+      expect(stacker.fromFrames, hasLength(1));
       expect(tester.takeException(), isNull);
     },
   );

@@ -313,6 +313,21 @@ pub struct FrameTelemetry {
     pub sigma_rejected_pixels: u64,
 }
 
+struct AlignmentFit {
+    transform: AffineTransform,
+    residual: f64,
+    inliers: usize,
+    matched: usize,
+}
+
+impl AlignmentFit {
+    fn accepted(&self, config: &LiveStackConfig) -> bool {
+        self.inliers >= config.min_matched_pairs
+            && self.residual.is_finite()
+            && self.residual <= config.max_alignment_residual_px
+    }
+}
+
 pub struct LiveStacker {
     width: u32,
     height: u32,
@@ -335,6 +350,7 @@ pub struct LiveStacker {
 
     /// Centroid of reference stars for transform computation
     ref_centroid: (f64, f64),
+    last_alignment: AffineTransform,
 
     /// The reference frame's filter. A stack is of one filter: a frame whose
     /// header names another is left out (see [`LiveStacker::filter`]).
@@ -363,6 +379,50 @@ fn filter_phrase(filter: Option<&str>) -> String {
 }
 
 impl LiveStacker {
+    fn align_stars(&self, frame_stars: &[DetectedStar]) -> AlignmentFit {
+        let config = &self.config;
+        let fit = |project: &dyn Fn(f64, f64) -> (f64, f64)| {
+            let matches = match_stars(
+                &self.reference_stars,
+                frame_stars,
+                config.max_match_stars,
+                config.match_radius_px,
+                config.match_flux_tolerance,
+                project,
+            );
+            let (transform, residual, inliers) =
+                fit_transform_robust(&matches, self.ref_centroid, config.min_matched_pairs);
+            AlignmentFit {
+                transform,
+                residual,
+                inliers,
+                matched: matches.len(),
+            }
+        };
+        let nearby = fit(&|x, y| self.last_alignment.apply(x, y));
+        if nearby.accepted(config) {
+            return nearby;
+        }
+
+        // After a flip the next sub can be half a turn from the previous one.
+        // Triangle matching predicts where to search. The same flux, rigid-fit
+        // and residual checks still decide which pixels enter the stack.
+        use crate::registration::{solve_registration_from_stars, RegistrationConfig};
+        let mut geometry = RegistrationConfig::default();
+        geometry.max_stars_for_matching =
+            geometry.max_stars_for_matching.min(config.max_match_stars);
+        geometry.min_inliers = geometry.min_inliers.max(config.min_matched_pairs);
+        if let Ok((model, _)) =
+            solve_registration_from_stars(&self.reference_stars, frame_stars, &geometry)
+        {
+            let reacquired = fit(&|x, y| model.apply(x, y));
+            if reacquired.accepted(config) {
+                return reacquired;
+            }
+        }
+        nearby
+    }
+
     /// Create a new live stacker initialized with the reference frame.
     ///
     /// The reference frame defines the coordinate system that all subsequent
@@ -464,6 +524,7 @@ impl LiveStacker {
             stats: StackingStats::default(),
             provenance: StackProvenance::default(),
             ref_centroid,
+            last_alignment: AffineTransform::identity(),
             filter: reference_provenance.filter.clone(),
             last_frame_telemetry: Some(FrameTelemetry {
                 detected_stars: ref_star_count,
@@ -601,49 +662,37 @@ impl LiveStacker {
             ));
         }
 
-        // Step 2: Match stars
-        let matches = match_stars(
-            &self.reference_stars,
-            &frame_stars,
-            self.config.max_match_stars,
-            self.config.match_radius_px,
-            self.config.match_flux_tolerance,
-        );
-        let matched_pairs = matches.len() as u32;
+        let fit = self.align_stars(&frame_stars);
+        let AlignmentFit {
+            transform,
+            residual,
+            inliers: inlier_count,
+            matched: matched_pairs,
+        } = fit;
         if let Some(t) = self.last_frame_telemetry.as_mut() {
-            t.matched_pairs = matched_pairs;
+            t.matched_pairs = matched_pairs as u32;
         }
 
-        if matches.len() < self.config.min_matched_pairs {
+        if matched_pairs < self.config.min_matched_pairs {
             self.stats.rejected_alignment_failures += 1;
             tracing::warn!(
                 "Frame rejected: only {} star matches (need {})",
-                matches.len(),
+                matched_pairs,
                 self.config.min_matched_pairs
             );
             return Err(FrameRefusal::new(
                 FrameRefusalKind::Misaligned,
                 format!(
                     "Insufficient star matches for alignment: {} matched, {} required",
-                    matches.len(),
-                    self.config.min_matched_pairs
+                    matched_pairs, self.config.min_matched_pairs
                 ),
             ));
         }
 
-        // Step 3: Fit the transform robustly. Fitting over every
-        // nearest-neighbor pair lets a few mis-pairings from the 50px match
-        // radius dominate the least squares — see [`fit_transform_robust`],
-        // which first finds the largest set of pairs agreeing on one transform
-        // and then clips what remains. `residual` below is therefore the RMS
-        // over the surviving pairs, which is what the ceiling is meant to gate
-        // on.
-        let (transform, residual, inlier_count) =
-            fit_transform_robust(&matches, self.ref_centroid, self.config.min_matched_pairs);
         let rotation_deg = transform.sin_theta.atan2(transform.cos_theta).to_degrees();
         self.last_frame_telemetry = Some(FrameTelemetry {
             detected_stars,
-            matched_pairs,
+            matched_pairs: matched_pairs as u32,
             inlier_pairs: inlier_count as u32,
             alignment_residual_px: if residual.is_finite() { residual } else { 0.0 },
             shift_x_px: transform.tx,
@@ -657,7 +706,7 @@ impl LiveStacker {
             tracing::warn!(
                 "Frame rejected: only {} of {} star matches agree on one transform (need {})",
                 inlier_count,
-                matches.len(),
+                matched_pairs,
                 self.config.min_matched_pairs
             );
             return Err(FrameRefusal::new(
@@ -665,9 +714,7 @@ impl LiveStacker {
                 format!(
                     "Inconsistent star matches for alignment: {} of {} agree on one transform, \
                  {} required",
-                    inlier_count,
-                    matches.len(),
-                    self.config.min_matched_pairs
+                    inlier_count, matched_pairs, self.config.min_matched_pairs
                 ),
             ));
         }
@@ -676,7 +723,7 @@ impl LiveStacker {
         // large residual means even the surviving pairs do not agree on a
         // single affine transform, and accumulating the resampled frame would
         // permanently blur the stack.
-        if residual.is_finite() && residual > self.config.max_alignment_residual_px {
+        if !residual.is_finite() || residual > self.config.max_alignment_residual_px {
             self.stats.rejected_alignment_failures += 1;
             tracing::warn!(
                 "Frame rejected: alignment residual {:.2}px exceeds max {:.2}px \
@@ -684,7 +731,7 @@ impl LiveStacker {
                 residual,
                 self.config.max_alignment_residual_px,
                 inlier_count,
-                matches.len()
+                matched_pairs
             );
             return Err(FrameRefusal::new(
                 FrameRefusalKind::Misaligned,
@@ -698,12 +745,14 @@ impl LiveStacker {
         tracing::debug!(
             "Frame aligned: {} of {} matches, residual={:.2}px, tx={:.1}, ty={:.1}, rot={:.3}deg",
             inlier_count,
-            matches.len(),
+            matched_pairs,
             residual,
             transform.tx,
             transform.ty,
             transform.sin_theta.atan2(transform.cos_theta).to_degrees()
         );
+
+        self.last_alignment = transform;
 
         // Step 4: Extract frame pixels without their pedestal and apply transform
         let mut frame_pixels = frame.samples_f64();
@@ -743,7 +792,7 @@ impl LiveStacker {
         let aligned_count = self.stats.stacked_frame_count.saturating_sub(1).max(1) as f64;
         self.stats.avg_matched_pairs = self.stats.avg_matched_pairs
             * ((aligned_count - 1.0) / aligned_count)
-            + matches.len() as f64 / aligned_count;
+            + matched_pairs as f64 / aligned_count;
         self.stats.avg_alignment_residual = self.stats.avg_alignment_residual
             * ((aligned_count - 1.0) / aligned_count)
             + residual / aligned_count;
@@ -991,6 +1040,7 @@ fn match_stars(
     max_stars: usize,
     match_radius: f64,
     flux_tolerance: f64,
+    project: &dyn Fn(f64, f64) -> (f64, f64),
 ) -> Vec<StarMatch> {
     let match_radius_sq = match_radius * match_radius;
     let ref_count = ref_stars.len().min(max_stars);
@@ -1003,10 +1053,15 @@ fn match_stars(
     // Stars arrive sorted by flux (brightest first) from detect_stars, so a
     // strict `<` on distance resolves an exact tie towards the brighter star in
     // both directions — which keeps the two passes consistent with each other.
+    let positions: Vec<_> = frame_stars
+        .iter()
+        .map(|star| project(star.x, star.y))
+        .collect();
     for (ri, ref_star) in ref_stars.iter().take(max_stars).enumerate() {
         for (fi, frame_star) in frame_stars.iter().enumerate() {
-            let dx = ref_star.x - frame_star.x;
-            let dy = ref_star.y - frame_star.y;
+            let (x, y) = positions[fi];
+            let dx = ref_star.x - x;
+            let dy = ref_star.y - y;
             let dist_sq = dx * dx + dy * dy;
 
             if dist_sq > match_radius_sq {
@@ -1556,6 +1611,29 @@ mod tests {
     }
 
     #[test]
+    fn registers_a_dithered_field_on_both_sides_of_the_meridian() {
+        let field = osc_test_field();
+        let mut config = osc_test_config();
+        config.match_radius_px = 12.0;
+        config.min_matched_pairs = 5;
+        let mut stack = LiveStacker::new(&make_test_image(512, 512, &field), config).unwrap();
+
+        for offset in [0.0, 4.0] {
+            let rotated = field
+                .iter()
+                .map(|&(x, y, flux)| (511.0 - x + 23.0 + offset, 511.0 - y - 17.0, flux))
+                .collect::<Vec<_>>();
+            stack
+                .add_frame(&make_test_image(512, 512, &rotated), 0.0)
+                .unwrap();
+            let fit = stack.last_frame_telemetry().unwrap();
+            assert!(fit.rotation_deg.abs() > 179.0);
+            assert!(fit.inlier_pairs >= 5 && fit.alignment_residual_px < 0.5);
+        }
+        assert_eq!(stack.get_stats().stacked_frame_count, 3);
+    }
+
+    #[test]
     fn test_stacker_creation() {
         // Bright stars with peak intensities well above background
         let stars = vec![
@@ -1759,7 +1837,7 @@ mod tests {
             },
         ];
 
-        let matches = match_stars(&ref_stars, &frame_stars, 50, 20.0, 0.5);
+        let matches = match_stars(&ref_stars, &frame_stars, 50, 20.0, 0.5, &|x, y| (x, y));
         assert_eq!(matches.len(), 2, "Should match both stars");
     }
 
@@ -2319,6 +2397,7 @@ mod tests {
             config.max_match_stars,
             config.match_radius_px,
             config.match_flux_tolerance,
+            &|x, y| (x, y),
         );
         assert!(
             mono_matches.len() >= config.min_matched_pairs,
@@ -2343,6 +2422,7 @@ mod tests {
             config.max_match_stars,
             config.match_radius_px,
             config.match_flux_tolerance,
+            &|x, y| (x, y),
         );
         assert!(
             rgb_matches.len() >= config.min_matched_pairs,
@@ -2413,6 +2493,7 @@ mod tests {
             stats: StackingStats::default(),
             provenance: StackProvenance::default(),
             ref_centroid: (0.0, 0.0),
+            last_alignment: AffineTransform::identity(),
             filter: None,
             last_frame_telemetry: None,
         };
@@ -2760,7 +2841,7 @@ mod tests {
             star(152.0, 61.0, 20000.0), // C'
         ];
 
-        let matches = match_stars(&ref_stars, &frame_stars, 100, 50.0, 0.7);
+        let matches = match_stars(&ref_stars, &frame_stars, 100, 50.0, 0.7, &|x, y| (x, y));
 
         assert_eq!(
             matches.len(),

@@ -1,10 +1,13 @@
-//! The live stack's own display stretch: per channel, a black point under
-//! the sky by a noise-scaled margin and a midtone putting the sky at a target
-//! level, both easing as frames accumulate. It is not the STF of
-//! [`crate::stretch`]; the live stack keeps its look (owner call N4).
+//! The live stack's display transfer removes a supported broad sky gradient
+//! and maps the remaining sky to a noise-scaled black point and progressive
+//! midtone, independently per channel. The running means stay linear.
 
+mod sky;
+
+use crate::background_extraction::normalize_xy;
 use crate::robust_stats::percentile_lower_rank;
 use rayon::prelude::*;
+use sky::{fit_sky, SkySurface};
 
 /// An 8-bit RGBA preview of a live stack.
 #[derive(Debug, Clone, PartialEq)]
@@ -142,9 +145,9 @@ fn compute_live_stack_channel_stretch(
     channels: usize,
     channel_idx: usize,
     stacked_frame_count: u32,
+    sky: SkySurface,
 ) -> LiveStackChannelStretch {
-    // The full-precision 1/Φ⁻¹(0.75), not the kit's rounded
-    // `robust_stats::MAD_TO_SIGMA`: the live view's look is held as it is.
+    // Use the same full-precision normal scale for sky and neighbor differences.
     const MAD_TO_SIGMA: f64 = 1.482602218505602;
     const DIFF_TO_SIGMA: f64 = MAD_TO_SIGMA / std::f64::consts::SQRT_2;
     const SAMPLE_BUDGET: usize = 131_072;
@@ -163,8 +166,14 @@ fn compute_live_stack_channel_stretch(
     let mut p = 0usize;
     while p < pixel_count {
         let v = data[p * channels + channel_idx] as f64;
-        if v.is_finite() {
-            samples.push(v);
+        if v.is_finite() && v > 0.0 {
+            let (nx, ny) = normalize_xy(
+                (p % width) as f64,
+                (p / width) as f64,
+                width as u32,
+                height as u32,
+            );
+            samples.push(v - sky.variation(nx, ny));
         }
         p += stride;
     }
@@ -202,7 +211,9 @@ fn compute_live_stack_channel_stretch(
             while x < usable_w {
                 let a = data[(row_base + x) * channels + channel_idx] as f64;
                 let b = data[(row_base + x + pair_dx) * channels + channel_idx] as f64;
-                if a.is_finite() && b.is_finite() && a <= sky_ceiling && b <= sky_ceiling {
+                let (nx, ny) = normalize_xy(x as f64, y as f64, width as u32, height as u32);
+                let ceiling = sky_ceiling + sky.variation(nx, ny);
+                if a > 0.0 && b > 0.0 && a <= ceiling && b <= ceiling {
                     diffs.push((b - a).abs());
                 }
                 x += step;
@@ -237,7 +248,12 @@ fn compute_live_stack_channel_stretch(
     let target_bg = 0.14 + 0.06 * progress;
 
     let max_bound = max_val.max(65535.0);
-    let black_point = (median - shadow_sigma * sigma_eff).clamp(0.0, (max_bound - 1e-4).max(0.0));
+    // Preserve darker sky where the broad model does not describe the field.
+    // A single bad pixel cannot set this guard, and zero coverage is excluded.
+    let low_sky = percentile_lower_rank(&samples, 0.01);
+    let black_point = (median - shadow_sigma * sigma_eff)
+        .min(low_sky - 0.5 * sigma_eff)
+        .clamp(0.0, (max_bound - 1e-4).max(0.0));
     let white_point = p999
         .max(median + 32.0 * sigma_eff)
         .clamp(black_point + 1e-4, max_bound);
@@ -286,16 +302,19 @@ pub fn render_preview(
     let w_usize = width as usize;
     let h_usize = height as usize;
 
-    let stretches: Vec<LiveStackChannelStretch> = (0..ch as usize)
+    let stretches: Vec<_> = (0..ch as usize)
         .map(|c| {
-            compute_live_stack_channel_stretch(
+            let sky = fit_sky(native_slice, w_usize, h_usize, ch as usize, c).unwrap_or_default();
+            let stretch = compute_live_stack_channel_stretch(
                 native_slice,
                 w_usize,
                 h_usize,
                 ch as usize,
                 c,
                 stacked_frame_count,
-            )
+                sky,
+            );
+            (sky, stretch)
         })
         .collect();
 
@@ -317,30 +336,27 @@ pub fn render_preview(
         .and_then(|p| p.checked_mul(4))
         .ok_or_else(|| format!("Preview dimensions overflow RGBA buffer: {}x{}", pw, ph))?;
     let mut rgba = vec![0u8; rgba_len];
-    if ch == 3 {
-        let sr = stretches[0];
-        let sg = stretches[1];
-        let sb = stretches[2];
-        rgba.par_chunks_exact_mut(4)
-            .zip(preview_slice.par_chunks_exact(3))
-            .for_each(|(dst, src)| {
-                dst[0] = sr.apply(src[0] as f64);
-                dst[1] = sg.apply(src[1] as f64);
-                dst[2] = sb.apply(src[2] as f64);
+    rgba.par_chunks_exact_mut(4 * pw as usize)
+        .enumerate()
+        .for_each(|(y, row)| {
+            for (x, dst) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                let (nx, ny) = normalize_xy(x as f64, y as f64, pw, ph);
+                let first = (y * pw as usize + x) * ch as usize;
+                for (c, &(sky, stretch)) in stretches.iter().enumerate() {
+                    let v = preview_slice[first + c] as f64;
+                    dst[c] = if v > 0.0 {
+                        stretch.apply(v - sky.variation(nx, ny))
+                    } else {
+                        0
+                    };
+                }
+                if ch == 1 {
+                    dst[1] = dst[0];
+                    dst[2] = dst[0];
+                }
                 dst[3] = 255;
-            });
-    } else {
-        let sm = stretches[0];
-        rgba.par_chunks_exact_mut(4)
-            .zip(preview_slice.par_iter())
-            .for_each(|(dst, &v)| {
-                let g = sm.apply(v as f64);
-                dst[0] = g;
-                dst[1] = g;
-                dst[2] = g;
-                dst[3] = 255;
-            });
-    }
+            }
+        });
 
     Ok(LiveStackPreview {
         width: pw,
@@ -349,3 +365,6 @@ pub fn render_preview(
         rgba,
     })
 }
+
+#[cfg(test)]
+mod tests;

@@ -113,7 +113,13 @@ pub(crate) async fn hold_before_meridian(
         flip_at.format("%H:%M")
     );
     tracing::info!("[MERIDIAN] {}", message);
-    control.report(&message);
+    control.report_detail(crate::ProgressDetail::FlipHold {
+        exposure_secs,
+        fires_in_secs: secs_to_flip,
+        hour_angle_hours: entry_ha_min / 60.0,
+        threshold_min,
+        tracking_stop_message: Some(message),
+    });
 
     // Its own bound, not the flip gate's 30 minutes: the hold is as long as the
     // operator made it, and only an hour angle that never arrives overruns it.

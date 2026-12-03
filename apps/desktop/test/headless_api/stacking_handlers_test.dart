@@ -14,6 +14,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/bridge_events.dart'
     show SequencerEvent_FrameAccepted;
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/database.dart';
 import 'package:skotiq_desktop/headless_api/handlers/stacking_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/live_stack_frames_handlers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
@@ -207,7 +208,7 @@ void main() {
       currentLogFileProvider: () => null,
     );
     await logger.ensureInitialized();
-    container = ProviderContainer(
+    container = createHeadlessTestContainer(
       overrides: [
         loggingServiceProvider.overrideWithValue(logger),
         liveStackingServiceProvider.overrideWith(
@@ -260,6 +261,45 @@ void main() {
       '/host/frame_0003.fits',
     ], reason: 'subsequent frames are added, not re-referenced');
   });
+
+  test(
+    'a linked start includes earlier host lights and a reset waits for a new one',
+    () async {
+      final db = container.read(databaseProvider);
+      final session = await db.sessionsDao.startSession();
+      container
+          .read(sessionStateProvider.notifier)
+          .mirrorHostSession(
+            SessionState(isActive: true, dbSessionId: session),
+          );
+      await db.imagesDao.insertFrame(
+        FrameRow(
+          filePath: '/host/R_0001.fits',
+          frameType: FrameType.light,
+          exposureDuration: 60,
+          capturedAt: DateTime.now(),
+          sessionId: session,
+          filter: 'Red',
+          producingNodeId: 'exp',
+        ),
+      );
+      expect(
+        (await handlers.handleStart(post('/api/stacking/start'))).statusCode,
+        200,
+      );
+      final stack = container.read(liveStackingProvider.notifier);
+      await stack.queuedFrames;
+      expect(fake.startedFilters, ['Red']);
+      await handlers.handleStart(post('/api/stacking/start'));
+      await stack.queuedFrames;
+      expect(fake.stops, 0);
+      expect(fake.startedFilters, ['Red']);
+      await handlers.handleReset(post('/api/stacking/reset'));
+      await stack.queuedFrames;
+      expect(fake.startedFilters, ['Red']);
+      expect(container.read(liveStackingProvider).filterStacks, isEmpty);
+    },
+  );
 
   // The routes arm the host's live stack, the one the run feeds, not a flag of
   // their own.

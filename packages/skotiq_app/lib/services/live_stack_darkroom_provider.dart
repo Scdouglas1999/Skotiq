@@ -309,7 +309,7 @@ class LiveDarkroomRenderResult {
 class LiveStackDarkroomState {
   final bool enabled;
 
-  /// When true, temporarily displays the raw auto-stretched stack for A/B
+  /// When true, temporarily displays the standard live preview for A/B
   /// comparison while keeping live Darkroom enabled.
   final bool compareBeforeAfter;
 

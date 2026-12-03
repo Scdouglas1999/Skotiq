@@ -206,8 +206,9 @@ class _NightStageLiveStackViewState
               child: EmptyState(
                 icon: SkotiqIcons.layers,
                 title: 'Live stacking armed',
-                body: 'Waiting for the next light frame. Each filter builds '
-                    'its own live stack automatically.',
+                body:
+                    'During a run, the host starts with tonight’s saved lights for '
+                    'this target. The next exposure joins its filter’s stack.',
                 action: SkotiqButton(
                   label: 'Back to sub',
                   variant: ButtonVariant.secondary,

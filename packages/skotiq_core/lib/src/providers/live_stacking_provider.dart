@@ -1,12 +1,23 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_remote_protocol/wire_models.dart'
     show JobState, RemoteJob;
 
 import 'async_scope.dart';
+import 'clock_provider.dart';
+import 'database_provider.dart';
+import 'frame_record_updates.dart';
+import 'session_provider.dart';
+import 'settings_provider.dart' show appObserverLocationProvider;
+import 'sequence/sequence_progress.dart';
+import 'sequence/sequence_selection.dart';
+import 'sequence/sequence_executor/frame_attribution.dart';
+import '../database/database.dart' show DbCapturedImage;
+import '../services/live_stack_night.dart';
 import '../errors/error_text.dart';
 import '../backend/skotiq_backend.dart';
 import '../services/live_stacking_service.dart';
@@ -120,6 +131,12 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   Future<void>? _resetInFlight;
   Future<void> _ingestChain = Future<void>.value();
 
+  LiveStackNight? _night;
+
+  /// The frames already queued, including backfill from a newly armed session.
+  @visibleForTesting
+  Future<void> get queuedFrames => _ingestChain;
+
   /// Reuse an existing [Uint16List] without copying multi-megapixel buffers on
   /// the Flutter UI isolate.
   static Uint16List _asUint16List(List<int> data) =>
@@ -133,6 +150,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   }
 
   void _invalidateSession() {
+    _night = null;
     _hostRevisions = null;
     _heldHostStack = null;
     _sessionGeneration++;
@@ -178,9 +196,8 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     applyHostStack(held.summary, held.backend);
   }
 
-  /// Arm the host's stacker: the host's next captured frame becomes the
-  /// reference. The host's runtime channel then describes its stack and this
-  /// client fetches each new revision of the viewed slot.
+  /// Arm the host's stacker. The host replays available lights, follows new
+  /// captures, and publishes each slot revision for this client to fetch.
   Future<void> _armHost({LiveStackingConfig? config}) async {
     final stopping = _stopInFlight;
     if (stopping != null) await stopping;
@@ -416,16 +433,24 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   /// requiring the user to pick a reference file up front.
   ///
   /// A linked client arms the host's stacker. Here the session is armed in
-  /// memory so the next frame captured (manual or sequenced) starts its
-  /// filter's stack automatically.
-  Future<void> arm({LiveStackingConfig? config}) {
+  /// memory. During a run its earlier kept lights are queued before new ones.
+  Future<void> arm({
+    LiveStackingConfig? config,
+    bool includeEarlierFrames = true,
+  }) {
     if (_service.readsHost) {
       return _trackStart(() => _armHost(config: config));
     }
-    return _trackStart(() => _armLocal(config: config));
+    return _trackStart(
+      () =>
+          _armLocal(config: config, includeEarlierFrames: includeEarlierFrames),
+    );
   }
 
-  Future<void> _armLocal({LiveStackingConfig? config}) async {
+  Future<void> _armLocal({
+    LiveStackingConfig? config,
+    required bool includeEarlierFrames,
+  }) async {
     final stopping = _stopInFlight;
     if (stopping != null) await stopping;
     final authority = _ref.read(backendProvider);
@@ -436,7 +461,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       }
       return;
     }
-    ++_sessionGeneration;
+    final generation = ++_sessionGeneration;
     _sessionAuthority = authority;
     _sessionService = _service;
     final effectiveConfig = config ?? state.config;
@@ -445,11 +470,89 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       isArmed: true,
       config: effectiveConfig,
     );
-    _logger.info(
-      'Local live stacking armed — waiting for incoming light frames',
-      source: 'LiveStackingNotifier',
-    );
+    final sessionId = _ref.read(sessionStateProvider).dbSessionId;
+    _night = null;
+    if (includeEarlierFrames &&
+        effectiveConfig.autoFeedEnabled &&
+        sessionId != null) {
+      final night = _night = LiveStackNight(
+        sessionId,
+        _ref.read(clockProvider).instant,
+        longitude: _ref.read(appObserverLocationProvider)?.longitude,
+      );
+      final sequence = _ref.read(currentSequenceProvider);
+      final progress = _ref.read(sequenceProgressProvider);
+      final nodeId = progress.currentNodeId;
+      final stepTarget = sequence == null || nodeId == null
+          ? null
+          : enclosingTargetHeader(sequence, nodeId);
+      final targetName = progress.currentTarget ?? stepTarget?.targetName;
+      final target = stepTarget?.targetName == targetName
+          ? stepTarget
+          : sequence?.targetHeaders
+                .where((header) => header.targetName == targetName)
+                .firstOrNull;
+      final images = _ref.read(imagesDaoProvider);
+      final targets = _ref.read(targetsDaoProvider);
+      final sessions = _ref.read(sessionsDaoProvider);
+      final pending = _ref
+          .read(frameRegistrationTrackerProvider)
+          .settlePending();
+      bool stillReplaying() =>
+          identical(_night, night) && _isCurrentSession(generation, authority);
+      // Reserve the first place on the ingest queue before returning to the
+      // camera. A verdict can reach both the database snapshot and the feed.
+      unawaited(
+        _enqueueIngest(() async {
+          try {
+            await pending;
+            if (!stillReplaying()) return;
+            final rows = await night.earlierFrames(
+              images: images,
+              sessions: sessions,
+              targets: targets,
+              targetSteps: target == null
+                  ? const {}
+                  : sequence!.descendantsOf(target.id).toSet(),
+              targetName: targetName,
+              catalogTargetId: target?.catalogTargetId,
+            );
+            for (final row in rows) {
+              if (!stillReplaying()) return;
+              if (night.take(row)) {
+                await _ingestSavedRow(row, generation, authority);
+              }
+            }
+          } catch (error) {
+            if (!stillReplaying()) return;
+            state = state.copyWith(
+              errorMessage:
+                  'Could not load earlier frames: ${userFacingError(error)}',
+            );
+            _logger.warning(
+              'Could not load earlier frames: $error',
+              source: 'LiveStackingNotifier',
+            );
+          }
+        }),
+      );
+    }
+    _logger.info('Local live stacking armed', source: 'LiveStackingNotifier');
   }
+
+  Future<LiveStackingResult?> _ingestSavedRow(
+    DbCapturedImage row,
+    int generation,
+    Object authority,
+  ) => _ingestFrameFromFileWithMetadata(
+    row.filePath,
+    generation: generation,
+    authority: authority,
+    filter: normalizeLiveStackFilterKey(row.filter),
+    exposureSecs: row.exposureDuration,
+    hfr: row.hfr,
+    starCount: row.starCount,
+  );
 
   /// Switch which per-filter live stack is currently displayed on the canvas,
   /// Night Control, and Darkroom live pipeline.
@@ -828,10 +931,13 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     double? hfr,
     int? starCount,
     bool throwOnFailure = false,
+    bool captured = false,
   }) async {
     final generation = _sessionGeneration;
     final authority = _sessionAuthority;
-    if (state.status != LiveStackingStatus.running || authority == null) {
+    if (_stopInFlight != null ||
+        state.status != LiveStackingStatus.running ||
+        authority == null) {
       if (throwOnFailure) throw StateError('Live stacker not initialized');
       return null;
     }
@@ -839,6 +945,27 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     await _enqueueIngest(() async {
       if (!_isCurrentSession(generation, authority) ||
           state.status != LiveStackingStatus.running) {
+        return;
+      }
+      final night = _night;
+      if (captured && night != null) {
+        await _ref.read(frameRegistrationTrackerProvider).settled(imagePath);
+        if (!_isCurrentSession(generation, authority)) return;
+        final row = await _ref
+            .read(imagesDaoProvider)
+            .getLatestImageByFilePath(imagePath);
+        if (!_isCurrentSession(generation, authority)) return;
+        if (row == null) {
+          _logger.warning(
+            'The saved frame $imagePath has no capture record to match to this stack.',
+            source: 'LiveStackingNotifier',
+          );
+          return;
+        }
+        if (await night.takeIncoming(row, _ref.read(targetsDaoProvider)) &&
+            _isCurrentSession(generation, authority)) {
+          added = await _ingestSavedRow(row, generation, authority);
+        }
         return;
       }
       added = await _ingestFrameFromFileWithMetadata(
@@ -1411,6 +1538,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   }
 
   Future<void> _reset() async {
+    _night = null;
     final starting = _startInFlight;
     if (starting != null) await starting;
     try {
@@ -1440,7 +1568,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         for (final key in existingFilterKeys) {
           await service.reset(filterKey: key);
         }
-      } else {
+      } else if (existingFilterKeys.isNotEmpty || !state.isArmed) {
         await service.reset();
       }
       if (!_isCurrentSession(generation, authority)) return;
@@ -1538,6 +1666,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     if (!mounted || generation != _sessionGeneration) return;
     _sessionAuthority = null;
     _sessionService = null;
+    _night = null;
     state = LiveStackingState(config: config);
   }
 

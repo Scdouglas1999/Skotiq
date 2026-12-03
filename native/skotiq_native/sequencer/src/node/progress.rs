@@ -43,6 +43,10 @@ pub enum ProgressDetail {
         fires_in_secs: f64,
         hour_angle_hours: f64,
         threshold_min: f64,
+        /// When tracking was stopped ahead of the meridian, the rig reports
+        /// that fact and the local time it expects the flip.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tracking_stop_message: Option<String>,
     },
     /// Plate-solve + center attempt.
     Center {
@@ -341,7 +345,11 @@ impl ProgressDetail {
                 fires_in_secs,
                 hour_angle_hours,
                 threshold_min,
+                tracking_stop_message,
             } => {
+                if let Some(message) = tracking_stop_message {
+                    return message.clone();
+                }
                 let when = if *fires_in_secs >= 0.0 {
                     format!("fires in ~{:.0}s", fires_in_secs)
                 } else {

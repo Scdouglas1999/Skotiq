@@ -96,9 +96,8 @@ class LiveStackCanvas extends ConsumerWidget {
                   ? 'Waiting for the first stacked frame'
                   : 'No stack running',
               body: isRunning
-                  ? 'Live stacking is armed — your next captured frame becomes '
-                      'the reference for its filter and subsequent frames stack '
-                      'automatically.'
+                  ? 'During a run, stacking starts with tonight’s saved lights '
+                      'for this target. New lights join as they arrive.'
                   : plan != null
                       ? 'Stack tonight\'s frames or arm live stacking to build '
                           'per-filter integrations as exposures arrive.'
@@ -385,7 +384,7 @@ class _StackCanvasToolbarState extends ConsumerState<_StackCanvasToolbar> {
                     : SkotiqIcons.visible,
                 tooltip: darkroom.compareBeforeAfter
                     ? 'Show Live Darkroom result'
-                    : 'Peek raw auto-stretch',
+                    : 'Show the standard live preview',
                 size: IconButtonSize.sm,
                 selected: darkroom.compareBeforeAfter,
                 onPressed: () => ref
@@ -516,7 +515,7 @@ class _StackStatusGlass extends StatelessWidget {
                 isRenderingDarkroom
                     ? 'Darkroom…'
                     : comparingRaw
-                        ? 'Raw STF'
+                        ? 'Standard preview'
                         : 'Darkroom',
                 style: SkotiqTypography.monoCaption.copyWith(
                   color: comparingRaw ? colors.textSecondary : colors.primary,

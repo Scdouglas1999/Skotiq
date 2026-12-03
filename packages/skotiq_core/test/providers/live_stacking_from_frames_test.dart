@@ -9,8 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/src/services/live_stack_night.dart';
 
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/models.dart';
@@ -28,6 +30,7 @@ class _RecordingStackingService extends LocalLiveStackingService {
   _RecordingStackingService(super.logger);
 
   final calls = <String>[];
+  String? missing;
 
   /// When set, each add waits for this before answering.
   Completer<void>? gate;
@@ -39,6 +42,9 @@ class _RecordingStackingService extends LocalLiveStackingService {
     String? filterKey,
   }) async {
     calls.add('start $referenceImagePath');
+    if (missing != null && referenceImagePath == missing) {
+      throw StateError('Reference file missing');
+    }
     return const LiveStackingStats(stackedFrameCount: 1);
   }
 
@@ -91,6 +97,227 @@ void main() {
     );
     addTearDown(container.dispose);
   });
+
+  test(
+    'arming mid-run replays tonight’s kept lights into their filter slots',
+    () async {
+      final db = container.read(databaseProvider);
+      final profile = await db.equipmentProfilesDao.createProfile(
+        EquipmentProfilesCompanion.insert(name: 'Test rig'),
+      );
+      final target = await db.targetsDao.findOrCreateByName(
+        name: 'IC342',
+        raHours: 3,
+        decDegrees: 68,
+      );
+      final otherTarget = await db.targetsDao.findOrCreateByName(
+        name: 'M42',
+        raHours: 5,
+        decDegrees: -5,
+      );
+      final firstRun = await db.sessionsDao.startSession(
+        name: 'First run',
+        profileId: profile,
+      );
+      await db.sessionsDao.endSession(firstRun);
+      final session = await db.sessionsDao.startSession(
+        name: 'Test night',
+        profileId: profile,
+      );
+      container
+          .read(runRecordProvider.notifier)
+          .updateProgress(currentTarget: 'IC342');
+      container
+          .read(sessionStateProvider.notifier)
+          .mirrorHostSession(
+            SessionState(isActive: true, dbSessionId: session),
+          );
+      final now = DateTime.now();
+      for (final (i, filter, type, kept, bin) in [
+        (0, 'L', FrameType.light, true, 1),
+        (1, 'L', FrameType.light, true, 1),
+        (2, 'R', FrameType.light, true, 1),
+        (3, 'L', FrameType.dark, true, 1),
+        (4, 'L', FrameType.light, false, 1),
+        (5, 'L', FrameType.light, true, 2),
+        (6, 'L', FrameType.light, true, 1),
+        (7, 'L', FrameType.light, true, 1),
+        (8, 'L', FrameType.light, true, 1),
+      ]) {
+        await db.imagesDao.insertFrame(
+          FrameRow(
+            filePath: '/night/$i.fits',
+            frameType: type,
+            exposureDuration: 120,
+            capturedAt: i == 8 ? now.subtract(const Duration(days: 1)) : now,
+            sessionId: i == 1 ? firstRun : session,
+            targetId: i == 7 ? otherTarget : target,
+            filter: filter,
+            binX: bin,
+            binY: bin,
+            isAccepted: kept,
+            producingNodeId: 'exp',
+          ),
+        );
+      }
+      final stack = container.read(liveStackingProvider.notifier);
+      final pending = Completer<void>();
+      container
+          .read(frameRegistrationTrackerProvider)
+          .track('/night/6.fits', pending.future);
+      container.read(liveStackingServiceProvider);
+      service.missing = '/night/0.fits';
+      await stack.arm();
+      final overlap = stack.addFrameFromFile('/night/6.fits', captured: true);
+      await db.imagesDao.insertFrame(
+        FrameRow(
+          filePath: '/night/9.fits',
+          frameType: FrameType.light,
+          exposureDuration: 120,
+          capturedAt: now,
+          sessionId: session,
+          filter: 'R',
+          targetId: target,
+          producingNodeId: 'exp',
+        ),
+      );
+      final incoming = stack.addFrameFromFile('/night/9.fits', captured: true);
+      pending.complete();
+      await Future.wait([stack.queuedFrames, overlap, incoming]);
+      expect(service.calls, [
+        'start /night/0.fits',
+        'start /night/1.fits',
+        'start /night/2.fits',
+        'add /night/6.fits',
+        'add /night/9.fits',
+      ]);
+      expect(
+        container
+            .read(liveStackingProvider)
+            .frameLog
+            .any((e) => !e.accepted && e.sourceLabel == '0.fits'),
+        isTrue,
+      );
+      expect(
+        container.read(liveStackingProvider).availableFilters,
+        containsAll(['L', 'R']),
+      );
+    },
+  );
+
+  test(
+    'the site’s noon bounds the night even when the host clock is elsewhere',
+    () {
+      final night = LiveStackNight(
+        1,
+        DateTime.utc(2026, 12, 3, 18),
+        longitude: 135,
+      );
+      expect(night.window.start.toUtc(), DateTime.utc(2026, 12, 3, 3));
+      expect(night.window.end.toUtc(), DateTime.utc(2026, 12, 4, 3));
+    },
+  );
+
+  for (final named in [false, true]) {
+    test('arm before the first target frame, named at arm = $named', () async {
+      final db = container.read(databaseProvider);
+      final session = await db.sessionsDao.startSession();
+      container
+          .read(sessionStateProvider.notifier)
+          .mirrorHostSession(
+            SessionState(isActive: true, dbSessionId: session),
+          );
+      Future<void> record(String path, int? targetId) async {
+        await db.imagesDao.insertFrame(
+          FrameRow(
+            filePath: path,
+            producingNodeId: 'expose',
+            targetId: targetId,
+            frameType: FrameType.light,
+            exposureDuration: 30,
+            capturedAt: DateTime.now(),
+            sessionId: session,
+          ),
+        );
+      }
+
+      if (named) {
+        container
+            .read(runRecordProvider.notifier)
+            .updateProgress(currentTarget: 'M42');
+        // An unknown target cannot claim an unrelated unattributed light.
+        await record('/older-unknown.fits', null);
+      }
+      final stack = container.read(liveStackingProvider.notifier);
+      await stack.arm();
+      await stack.queuedFrames;
+      expect(service.calls, isEmpty);
+      final target = await db.targetsDao.findOrCreateByName(
+        name: 'M42',
+        raHours: 5,
+        decDegrees: -5,
+      );
+      await record('/first.fits', target);
+      await stack.addFrameFromFile('/first.fits', captured: true);
+      final other = await db.targetsDao.findOrCreateByName(
+        name: 'IC342',
+        raHours: 3,
+        decDegrees: 68,
+      );
+      await record('/other.fits', other);
+      await stack.addFrameFromFile('/other.fits', captured: true);
+      await record('/second.fits', target);
+      await stack.addFrameFromFile('/second.fits', captured: true);
+      expect(service.calls, ['start /first.fits', 'add /second.fits']);
+    });
+  }
+
+  test(
+    'resetting while armed and waiting for the first light stays ready',
+    () async {
+      final stack = container.read(liveStackingProvider.notifier);
+      await stack.arm();
+      await stack.reset();
+      final state = container.read(liveStackingProvider);
+      expect(state.isArmed, isTrue);
+      expect(state.errorMessage, isNull);
+      expect(service.calls, isEmpty);
+    },
+  );
+
+  test(
+    'stopping before pending registrations finish cancels historical and incoming work',
+    () async {
+      final db = container.read(databaseProvider);
+      final session = await db.sessionsDao.startSession();
+      container
+          .read(sessionStateProvider.notifier)
+          .mirrorHostSession(
+            SessionState(isActive: true, dbSessionId: session),
+          );
+      await db.imagesDao.insertFrame(
+        FrameRow(
+          filePath: '/first.fits',
+          frameType: FrameType.light,
+          exposureDuration: 30,
+          capturedAt: DateTime.now(),
+          sessionId: session,
+          producingNodeId: 'exp',
+        ),
+      );
+      final stack = container.read(liveStackingProvider.notifier);
+      final pending = Completer<void>();
+      container
+          .read(frameRegistrationTrackerProvider)
+          .track('/pending.fits', pending.future);
+      await stack.arm();
+      final incoming = stack.addFrameFromFile('/first.fits', captured: true);
+      final stop = stack.stop();
+      pending.complete();
+      await Future.wait([incoming, stop]);
+      expect(service.calls, ['stop']);
+    },
+  );
 
   test('the reference starts the stack and the rest join in order', () async {
     final notifier = container.read(liveStackingProvider.notifier);

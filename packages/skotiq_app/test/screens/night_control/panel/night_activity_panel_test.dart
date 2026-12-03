@@ -41,6 +41,19 @@ void main() {
         tester.widget<SkotiqProgressBar>(find.byType(SkotiqProgressBar)).value,
         0.5);
     container.read(_activity.notifier).state = const NightActivityVm(
+        kind: NightActivityKind.waiting,
+        title: NightText('nightActivityFlipWait'),
+        detail: 'Stopped tracking; the flip runs at about 23:22.');
+    await tester.pump();
+    expect(find.text('Waiting for the meridian flip'), findsOneWidget);
+    expect(find.text('Stopped tracking; the flip runs at about 23:22.'),
+        findsOneWidget);
+    expect(
+        tester
+            .widget<SkotiqProgressBar>(find.byType(SkotiqProgressBar))
+            .indeterminate,
+        isTrue);
+    container.read(_activity.notifier).state = const NightActivityVm(
         kind: NightActivityKind.focus, title: NightText('nightActivityFocus'));
     await tester.pump();
     await tester.pump(SkotiqTokens.durationNormal);

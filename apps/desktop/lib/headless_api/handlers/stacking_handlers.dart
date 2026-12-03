@@ -142,8 +142,8 @@ class StackingHandlers implements RouteSource {
   /// POST /api/stacking/start
   /// Body: `{ config?: {...}, referencePath?: "host-path" }`
   /// With a referencePath the stack starts immediately from that host frame.
-  /// Without one, stacking is "armed": the next light frame a run saves
-  /// becomes its filter's reference and later ones are added.
+  /// Without one, the host queues this target’s earlier lights during a run
+  /// and accepts new frames as they arrive.
   Future<Response> handleStart(Request request, [String? slot]) async {
     // Arming with defaults needs no body, so tolerate an empty/absent one
     // rather than forcing clients to POST a bare `{}`.
@@ -169,8 +169,11 @@ class StackingHandlers implements RouteSource {
           config: requestedConfig,
         );
       }
-      // Reset an existing stack before restarting.
-      if (_armed || _service.isActive) {
+      // A second client arming the same run joins its in-progress catch-up.
+      final restart =
+          referencePath?.isNotEmpty == true ||
+          (payload['config'] != null && requestedConfig != _stackState.config);
+      if (_armed ? restart : _service.isActive) {
         try {
           await _stack.stop(throwOnFailure: true);
         } catch (e, stackTrace) {
@@ -189,17 +192,11 @@ class StackingHandlers implements RouteSource {
         return jsonOk({'status': 'started', 'stats': _statsToJson(stats)});
       }
       await _stack.arm(config: _config);
-      // Armed with no reference frame yet: nothing has stacked, so report a
-      // complete zero-valued stats object. The remote client
-      // ([NetworkBackend.stackingStart]) treats every start response as a
-      // protocol-authority boundary and requires a well-formed `stats` — a
-      // missing one is a protocol error, not an implicit zero — so it must
-      // always be present, even in the armed branch.
       return jsonOk({
         'status': 'armed',
         'message':
-            'Stacking armed; the next captured frame becomes the reference.',
-        'stats': _statsToJson(const LiveStackingStats()),
+            'Stacking armed. Earlier lights from this run and new captures will be stacked.',
+        'stats': _statsToJson(_stackState.stats),
       });
     });
   }
@@ -580,13 +577,15 @@ class StackingHandlers implements RouteSource {
       }
       // The next saved frame establishes a new reference. Release every old
       // slot together before arming again; a native reset keeps its reference.
-      if (_started || _service.isActive) {
+      if (_armed || _service.isActive) {
         final wasArmed = _armed;
         // The stack keeps its own settings; POST /config applies at the next
         // start.
         final config = _stackState.config;
         await _stack.stop(throwOnFailure: true);
-        if (wasArmed) await _stack.arm(config: config);
+        if (wasArmed) {
+          await _stack.arm(config: config, includeEarlierFrames: false);
+        }
       }
       return jsonOk({'status': 'reset'});
     });
@@ -652,7 +651,7 @@ class StackingHandlers implements RouteSource {
     return jsonOk({
       'status': 'armed',
       'message':
-          'Stacking armed; the next captured frame becomes the reference.',
+          'Stacking armed. Earlier lights from this run and new captures will be stacked.',
       'stats': _statsToJson(const LiveStackingStats()),
     });
   }

@@ -157,10 +157,8 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
             );
       });
 
-  /// Arms the host's stacker: there is no local reference file on a linked
-  /// client, so the host's next captured frame becomes the reference and the
-  /// frames after it are fed automatically.
-  Future<void> _armHostStack() => _start(
+  /// The imaging host adds earlier and incoming lights from the run.
+  Future<void> _armStack() => _start(
         (_) => ref.read(liveStackingProvider.notifier).arm(
               config: ref.read(liveStackingProvider).config,
             ),
@@ -547,8 +545,8 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   ) =>
       opening.isCurrent && _stackSessionId() == sessionId;
 
-  String _startLabel(bool stacksOnHost, SessionStackPlan? plan) {
-    if (stacksOnHost) return _isStarting ? 'Starting...' : 'Start stacking';
+  String _startLabel(bool arm, SessionStackPlan? plan) {
+    if (arm) return _isStarting ? 'Starting...' : 'Start stacking';
     if (plan == null) {
       return _isStarting ? 'Starting...' : 'Start from a file…';
     }
@@ -629,7 +627,12 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     // a descendant's build.
     _maybeSeedOscDefaultsFromCamera(config);
 
-    ref.watch(sessionStateProvider.select((state) => state.dbSessionId));
+    final activeSession =
+        ref.watch(sessionStateProvider.select((state) => state.dbSessionId)) !=
+            null;
+    final inRun =
+        activeSession || ref.watch(sequenceExecutionStateProvider).isLive;
+    final armOnStart = stacksOnHost || inRun;
     ref.watch(allSessionsProvider);
     final stackSessionId = _stackSessionId();
 
@@ -722,10 +725,12 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                     child: Text(
                       stacksOnHost
                           ? 'Stacking runs on the imaging host. Press Start to '
-                              'arm it. The next captured frame becomes the '
-                              'reference and every frame after is stacked '
-                              'automatically, even while this device is asleep.'
-                          : _sessionStackLine(plan),
+                              'arm it. During a run, it adds tonight’s saved lights '
+                              'for this target, then new lights as they arrive, '
+                              'even while this device is asleep.'
+                          : inRun
+                              ? "Stack tonight’s saved lights for this target and add new lights as they arrive."
+                              : _sessionStackLine(plan),
                       style: SkotiqTypography.caption
                           .copyWith(color: widget.colors.textMuted),
                     ),
@@ -738,18 +743,18 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                   children: [
                     if (!isRunning)
                       SkotiqButton(
-                        label: _startLabel(stacksOnHost, plan),
+                        label: _startLabel(armOnStart, plan),
                         icon: SkotiqIcons.layers,
                         isLoading: _isStarting,
                         onPressed: _isStarting
                             ? null
-                            : stacksOnHost
-                                ? _armHostStack
+                            : armOnStart
+                                ? _armStack
                                 : plan != null
                                     ? () => _stackSessionFrames(plan)
                                     : _stackFromChosenFile,
                       ),
-                    if (!isRunning && stacksOnHost && plan != null)
+                    if (!isRunning && stacksOnHost && !inRun && plan != null)
                       SkotiqButton(
                         label: _isStarting
                             ? 'Adding tonight\'s frames…'
@@ -760,7 +765,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                             ? null
                             : () => _stackSessionFrames(plan),
                       ),
-                    if (!isRunning && !stacksOnHost)
+                    if (!isRunning && !armOnStart)
                       SkotiqButton(
                         key: const ValueKey('stacking_panel_arm_btn'),
                         label: 'Arm auto-stack',
@@ -772,7 +777,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                                 .arm(config: config)
                             : null,
                       ),
-                    if (!stacksOnHost && plan != null && !isRunning)
+                    if (!stacksOnHost && (inRun || plan != null) && !isRunning)
                       SkotiqButton(
                         label: 'Choose a file…',
                         icon: SkotiqIcons.folderOpen,

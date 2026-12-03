@@ -285,6 +285,45 @@ void main() {
     expect(vm.metrics.map((m) => m.value), contains("−05°23'06\""));
   });
 
+  test('a held capture names the meridian wait until the flip finishes', () {
+    final container = ProviderContainer(overrides: [
+      activeEquipmentProfileProvider.overrideWithValue(null),
+      nightRunPhaseProvider.overrideWithValue(NightRunPhase.running),
+      nightActiveStepProvider.overrideWithValue(null),
+    ]);
+    addTearDown(container.dispose);
+    final run = container.read(runRecordProvider.notifier);
+    run.setLifecycle(SequenceExecutionState.running);
+    run.updateProgress(currentNodeId: 'capture');
+    run.updateNodeStructuredProgress(
+        'capture',
+        40,
+        const InstructionProgressDetail.exposure(
+            frame: 2, total: 5, durationSecs: 90));
+    expect(container.read(nightActivityProvider).title.key,
+        'nightActivityBetweenFrames');
+
+    const reason = 'Stopped tracking 21 min before the meridian; the flip runs '
+        'when IC342 is 20 min past it (at about 23:22).';
+    run.updateNodeStructuredProgress(
+        'capture',
+        40,
+        const InstructionProgressDetail.flipHold(
+            exposureSecs: 90,
+            firesInSecs: 2453,
+            hourAngleHours: -0.35,
+            thresholdMin: 20));
+    run.updateNodeProgress('capture', 40, reason);
+    final activity = container.read(nightActivityProvider);
+    expect(activity.title.key, 'nightActivityFlipWait');
+    expect(activity.detail, reason);
+    expect(activity.progress, isNull);
+
+    run.endFlipHolds();
+    expect(container.read(nightActivityProvider).title.key,
+        'nightActivityBetweenFrames');
+  });
+
   test('native trigger flip uses structured progress outside the plan tree',
       () {
     final container = ProviderContainer(overrides: [

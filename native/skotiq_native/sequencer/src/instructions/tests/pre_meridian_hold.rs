@@ -158,7 +158,16 @@ async fn a_frame_ending_inside_the_window_holds_with_tracking_off_until_the_flip
     let stop = Arc::new(AtomicBool::new(false));
     let monitor = spawn_monitor(manager, ops.clone(), hour_angle.clone(), stop.clone());
 
-    let (messages, status) = collect_messages();
+    let (messages, collect) = collect_messages();
+    let status = |report: crate::ProgressDetail| {
+        if report.detail_text().starts_with("Stopped tracking") {
+            assert!(
+                matches!(report, crate::ProgressDetail::FlipHold { .. }),
+                "the activity card needs a typed hold as soon as tracking stops"
+            );
+        }
+        collect(report);
+    };
     let control = BurstControl {
         frames_taken: 0,
         pause: ec.pause_gate(),
