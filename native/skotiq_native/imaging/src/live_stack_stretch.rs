@@ -121,27 +121,88 @@ impl LiveStackChannelStretch {
                 ..
             } => {
                 let z = (val - median) / scale;
-                // Anchor ordinary sky near 31/255 with a soft toe for darker sky. The
-                // slope rises through positive diffuse signal and rolls off
-                // for stellar cores. Both branches meet with the same slope.
+                // Match slope on each side of the sky. A concave asinh curve
+                // keeps faint midtones from acquiring more contrast than the sky.
+                const SKY: f64 = 29.0;
+                const TOE: f64 = 16.0;
+                const SLOPE: f64 = 27.0;
+                const SOFTNESS: f64 = 2.3;
                 if z <= 0.0 {
-                    16.0 + 15.0 / (1.0 - z * (20.0 / 15.0))
+                    TOE + (SKY - TOE) / (1.0 - z * SLOPE / (SKY - TOE))
                 } else if val >= white {
                     255.0
                 } else {
-                    let z = z / (1.0 - (val - median) / (white - median));
-                    let bright = 31.0 + 39.0 * (z * (20.0 / 39.0)).asinh()
-                        - 93.0 * (-0.5 * (1.28 * z).powi(2)).exp_m1();
-                    if bright <= 199.0 {
+                    let bright = SKY + SLOPE * SOFTNESS * (z / SOFTNESS).asinh();
+                    if bright <= 195.0 {
                         bright
                     } else {
-                        199.0 - 56.0 * (-(bright - 199.0) / 56.0).exp_m1()
+                        195.0 - 60.0 * (-(bright - 195.0) / 60.0).exp_m1()
                     }
                 }
             }
         };
         tone.round().clamp(0.0, 255.0) as u8
     }
+}
+
+const WAVELET_SCALES: [usize; 3] = [1, 2, 4];
+
+/// Measure registered noise at display resolution. Demosaicing, registration
+/// and area binning all change the relationship between adjacent samples.
+fn measure_band_noise(
+    data: &[f32],
+    width: usize,
+    height: usize,
+    channels: usize,
+    channel: usize,
+    noise: f64,
+) -> Result<[f64; 3], String> {
+    use crate::recipe::{ops::denoise::low_pass, OpContext};
+    let fallback = [0.891, 0.201, 0.086].map(|coefficient| coefficient * noise);
+    const SIDE: usize = 48;
+    const MARGIN: usize = 14; // complete support of three B3-spline bands
+    if width < SIDE || height < SIDE || noise <= 0.0 {
+        return Ok(fallback);
+    }
+    // Pack disjoint patches in one buffer. Only their independent interiors
+    // contribute, so the filter never measures a seam between samples.
+    let mut patches = Vec::with_capacity(25 * SIDE * SIDE);
+    for gy in 0..5 {
+        for gx in 0..5 {
+            let x = (2 * gx + 1) * (width - SIDE) / 10;
+            let y = (2 * gy + 1) * (height - SIDE) / 10;
+            for py in y..y + SIDE {
+                for px in x..x + SIDE {
+                    let v = data[(py * width + px) * channels + channel];
+                    patches.push(if v > 0.0 { f64::from(v) } else { f64::NAN });
+                }
+            }
+        }
+    }
+    let ctx = OpContext::default();
+    let mut sigmas = fallback;
+    for (band, spacing) in WAVELET_SCALES.into_iter().enumerate() {
+        let low = low_pass(&patches, SIDE, patches.len() / SIDE, spacing, &ctx)
+            .map_err(|e| e.to_string())?;
+        let mut details = Vec::new();
+        for (j, (&high, &smooth)) in patches.iter().zip(&low).enumerate() {
+            let inset = MARGIN..SIDE - MARGIN;
+            if inset.contains(&(j % SIDE)) && inset.contains(&(j / SIDE % SIDE)) {
+                let detail = high - smooth;
+                if detail.is_finite() {
+                    details.push(detail);
+                }
+            }
+        }
+        if details.len() >= 64 {
+            let sigma = crate::robust_stats::median_and_sigma(&mut details).1;
+            if sigma > 0.0 {
+                sigmas[band] = sigma;
+            }
+        }
+        patches = low;
+    }
+    Ok(sigmas)
 }
 
 /// Suppress low-significance detail at three preview scales. Strong detail
@@ -152,6 +213,7 @@ fn denoise_strip(
     width: usize,
     height: usize,
     noise: f64,
+    bands: [f64; 3],
 ) -> Result<Vec<f64>, String> {
     use crate::recipe::{ops::denoise::low_pass, OpContext};
     let mut out = plane.to_vec();
@@ -192,16 +254,19 @@ fn denoise_strip(
     }
     let mut current = out.clone();
     let ctx = OpContext::default();
-    // Standard deviations of the first three B3-spline starlet detail bands
-    // for unit white noise. Limit attenuation on broader (diffuse) scales.
-    for (spacing, band_sigma, strength) in [(1, 0.891, 0.86), (2, 0.201, 0.76), (4, 0.086, 0.48)] {
+    for ((spacing, sigma), strength) in WAVELET_SCALES
+        .into_iter()
+        .zip(bands)
+        .zip([0.85, 0.68, 0.35])
+    {
         let low = low_pass(&current, width, height, spacing, &ctx).map_err(|e| e.to_string())?;
         for ((value, &high), &smooth) in out.iter_mut().zip(&current).zip(&low) {
             let detail = high - smooth;
-            if detail.is_finite() {
-                let significance = detail.abs() / (band_sigma * noise);
-                let t = ((significance - 1.4) / 2.8).clamp(0.0, 1.0);
-                *value -= detail * strength * (1.0 - t * t * (3.0 - 2.0 * t));
+            let significance = detail.abs() / sigma;
+            if detail.is_finite() && significance < 12.0 {
+                // Smoothly taper the subtraction to zero for strong detail.
+                let taper = (12.0 - significance).min(1.0);
+                *value -= detail * strength * taper / (1.0 + (significance / 3.0).powi(2));
             }
         }
         current = low;
@@ -209,7 +274,7 @@ fn denoise_strip(
     Ok(out)
 }
 
-/// The steep midtone curve can make a one-pixel depression in a bright
+/// A display stretch can make a one-pixel depression in a bright
 /// region look like a hole. Bound only its displayed contrast. A thin dark
 /// lane has at least two other low samples and keeps its original contrast.
 fn soften_isolated_shadow(tones: &[u8], width: usize, i: usize) -> u8 {
@@ -446,6 +511,11 @@ pub fn render_preview(
     let w = pw as usize;
     let h = ph as usize;
     let channels = ch as usize;
+    let band_noise = preview_noise
+        .iter()
+        .enumerate()
+        .map(|(c, &noise)| measure_band_noise(preview_slice, w, h, channels, c, noise))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut rgba = vec![255u8; rgba_len];
     rgba.par_chunks_mut(4 * w * STRIP_ROWS.min(h))
         .enumerate()
@@ -467,7 +537,7 @@ pub fn render_preview(
                         });
                     }
                 }
-                let smoothed = denoise_strip(&plane, w, bottom - top, preview_noise[c])?;
+                let smoothed = denoise_strip(&plane, w, bottom - top, preview_noise[c], band_noise[c])?;
                 let tones: Vec<u8> = smoothed.iter().zip(&plane).map(|(&value, &original)| {
                     if matches!(stretch, LiveStackChannelStretch::Sky { white, .. } if original >= *white) {
                         255

@@ -130,8 +130,11 @@ fn low_surface_brightness_arms_remain_distinct_from_the_interarm_disk() {
         values[values.len() / 2]
     };
     let (arm, gap, sky) = (median(&mut arm), median(&mut gap), median(&mut outer_sky));
-    assert!(arm > gap + 25, "arm {arm}, interarm {gap}, sky {sky}");
-    assert!(arm > sky + 35, "arm {arm}, sky {sky}");
+    assert!(
+        (9..=22).contains(&(i16::from(arm) - i16::from(gap))),
+        "arm {arm}, interarm {gap}, sky {sky}"
+    );
+    assert!(arm > sky + 12, "arm {arm}, sky {sky}");
     assert!(outer_sky[outer_sky.len() / 100] > 4, "dark sky clipped");
 }
 
@@ -140,13 +143,13 @@ fn preview_noise_filter_preserves_isolated_high_signal_and_empty_neighbors() {
     let mut patch = vec![100.0; 32 * 32];
     let center = 16 * 32 + 16;
     patch[center] = 1000.0;
-    let result = denoise_strip(&patch, 32, 32, 20.0).unwrap();
+    let result = denoise_strip(&patch, 32, 32, 20.0, [17.82, 4.02, 1.72]).unwrap();
     assert!((result[center] - 1000.0).abs() < 1.0);
     patch[center] = 110.0;
-    let result = denoise_strip(&patch, 32, 32, 20.0).unwrap();
+    let result = denoise_strip(&patch, 32, 32, 20.0, [17.82, 4.02, 1.72]).unwrap();
     assert!((100.0..105.0).contains(&result[center]));
     patch[center + 1] = f64::NAN;
-    let result = denoise_strip(&patch, 32, 32, 20.0).unwrap();
+    let result = denoise_strip(&patch, 32, 32, 20.0, [17.82, 4.02, 1.72]).unwrap();
     assert_eq!(result[center], 110.0);
     assert!(result[center + 1].is_nan());
 }
@@ -225,8 +228,9 @@ fn a_deep_stack_keeps_the_sky_dark_without_clipping_it_or_hiding_the_target() {
     );
     assert!(sky[sky.len() / 100] >= 4, "sky clipped to black");
     assert!(
-        core[core.len() / 2] > mid + 40,
-        "diffuse target lost in sky"
+        (16..=55).contains(&(i16::from(core[core.len() / 2]) - i16::from(mid))),
+        "core {} against sky {mid}",
+        core[core.len() / 2]
     );
 }
 
@@ -244,7 +248,7 @@ fn dark_impulses_do_not_punch_holes_beside_stars_in_the_preview() {
     }
     let pit = 24 * 48 + 25;
     field[pit] -= 200.0;
-    let rendered = denoise_strip(&field, 48, 48, 20.0).unwrap();
+    let rendered = denoise_strip(&field, 48, 48, 20.0, [17.82, 4.02, 1.72]).unwrap();
     assert!(
         rendered[pit] > 3960.0,
         "isolated dark pixel {}",
@@ -277,4 +281,23 @@ fn display_limits_a_single_pixel_pit_but_preserves_connected_dark_lanes() {
     assert_eq!(soften_isolated_shadow(&tile, 3, 4), 220);
     tile[4] = 0;
     assert_eq!(soften_isolated_shadow(&tile, 3, 4), 0);
+}
+
+#[test]
+fn natural_stretch_has_no_contrast_surge_above_the_sky() {
+    let curve = LiveStackChannelStretch::Sky {
+        median: 4000.,
+        scale: 30.,
+        white: 65535.,
+        noise: 30.,
+    };
+    let levels = [0., 0.5, 1., 1.5, 2., 2.5, 3., 3.5, 4.].map(|z| curve.apply(4000. + 30. * z));
+    assert_eq!(levels[0], 29);
+    assert!(
+        levels
+            .windows(2)
+            .all(|pair| (1..=14).contains(&(i16::from(pair[1]) - i16::from(pair[0])))),
+        "midtones {levels:?}"
+    );
+    assert_eq!(curve.apply(65535.), 255);
 }
