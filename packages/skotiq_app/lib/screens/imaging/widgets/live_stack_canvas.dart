@@ -183,10 +183,17 @@ class LiveStackCanvas extends ConsumerWidget {
                     zoomLevel: geometry.displayScale,
                     imageOffset: geometry.imageOffset,
                     imageSize: geometry.imageSize,
-                    // The stack shares its reference sub's pixel grid, so
-                    // the sub's astrometry is the stack's astrometry.
-                    geometry:
-                        ref.watch(depthLockStackSelectionProvider).geometry,
+                    // Drafts and saved goals stay in reference-sub pixels even
+                    // when the live crop changes or its display is downsampled.
+                    referenceRegion: Rect.fromLTWH(
+                      (stack.activeFilterStack?.originX ?? 0).toDouble(),
+                      (stack.activeFilterStack?.originY ?? 0).toDouble(),
+                      stack.previewWidth.toDouble(),
+                      stack.previewHeight.toDouble(),
+                    ),
+                    geometry: ref
+                        .watch(depthLockStackSelectionProvider)
+                        .geometry,
                   );
                 },
               ],

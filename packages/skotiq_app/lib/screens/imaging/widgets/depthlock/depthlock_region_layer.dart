@@ -194,6 +194,7 @@ class DepthLockRegionLayer extends ConsumerStatefulWidget {
     required this.zoomLevel,
     required this.imageOffset,
     required this.imageSize,
+    this.referenceRegion,
     required this.geometry,
   });
 
@@ -202,6 +203,7 @@ class DepthLockRegionLayer extends ConsumerStatefulWidget {
   final double zoomLevel;
   final Offset imageOffset;
   final Size imageSize;
+  final Rect? referenceRegion;
 
   /// The displayed frame's solved astrometry, or null when it has none. Saved
   /// goals can only be drawn on a frame that has one, since their rectangles
@@ -237,18 +239,32 @@ class _DepthLockRegionLayerState extends ConsumerState<DepthLockRegionLayer> {
   Offset? _dragCurrent;
   Rect? _originRect;
 
-  Offset _toImage(Offset viewportPoint) => viewportToImage(
-        viewportPoint: viewportPoint,
-        imageOffset: widget.imageOffset,
-        zoomLevel: widget.zoomLevel,
-      );
+  Offset _toImage(Offset viewportPoint) {
+    final local = viewportToImage(
+      viewportPoint: viewportPoint,
+      imageOffset: widget.imageOffset,
+      zoomLevel: widget.zoomLevel,
+    );
+    final region = widget.referenceRegion;
+    return region == null
+        ? local
+        : region.topLeft +
+              local.scale(
+                region.width / widget.imageSize.width,
+                region.height / widget.imageSize.height,
+              );
+  }
 
   double get _handleTolerance =>
       DepthLockRegionLayer.handleTouchScreenPixels /
-      (widget.zoomLevel <= 0 ? 1 : widget.zoomLevel);
+      (widget.zoomLevel <= 0 ? 1 : widget.zoomLevel) *
+      ((widget.referenceRegion?.width ?? widget.imageSize.width) /
+          widget.imageSize.width);
 
   void _onPanStart(DragStartDetails details) {
     final start = _toImage(details.localPosition);
+    final region = widget.referenceRegion;
+    if (region != null && !region.contains(start)) return;
     final draft = ref.read(depthLockRegionDraftProvider);
 
     // Handles first, then interiors, then a fresh rectangle. The background
@@ -307,7 +323,14 @@ class _DepthLockRegionLayerState extends ConsumerState<DepthLockRegionLayer> {
 
   void _onPanUpdate(DragUpdateDetails details) {
     if (_dragStart == null) return;
-    final current = _toImage(details.localPosition);
+    final point = _toImage(details.localPosition);
+    final region = widget.referenceRegion;
+    final current = region == null
+        ? point
+        : Offset(
+            point.dx.clamp(region.left, region.right).toDouble(),
+            point.dy.clamp(region.top, region.bottom).toDouble(),
+          );
     setState(() => _dragCurrent = current);
 
     final kind = _target;
@@ -392,6 +415,7 @@ class _DepthLockRegionLayerState extends ConsumerState<DepthLockRegionLayer> {
       goals: goals,
       geometry: widget.geometry,
       imageSize: widget.imageSize,
+      referenceRegion: widget.referenceRegion,
       zoomLevel: widget.zoomLevel,
       imageOffset: widget.imageOffset,
       colors: colors,
@@ -565,6 +589,7 @@ class DepthLockRegionPainter extends CustomPainter {
     required this.goals,
     required this.geometry,
     required this.imageSize,
+    this.referenceRegion,
     required this.zoomLevel,
     required this.imageOffset,
     required this.colors,
@@ -587,12 +612,17 @@ class DepthLockRegionPainter extends CustomPainter {
   final List<DepthLockGoal> goals;
   final ReferenceGeometry? geometry;
   final Size imageSize;
+  final Rect? referenceRegion;
   final double zoomLevel;
   final Offset imageOffset;
   final SkotiqColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (referenceRegion != null) {
+      canvas.save();
+      canvas.clipRect(imageOffset & (imageSize * zoomLevel));
+    }
     for (final goal in goals) {
       _paintGoal(canvas, goal);
     }
@@ -626,6 +656,7 @@ class DepthLockRegionPainter extends CustomPainter {
         handles: false,
       );
     }
+    if (referenceRegion != null) canvas.restore();
   }
 
   void _paintGoal(Canvas canvas, DepthLockGoal goal) {
@@ -640,14 +671,15 @@ class DepthLockRegionPainter extends CustomPainter {
     // only the ones that land on it are drawn. The margin is a tenth of the
     // frame: a goal the mount dithered just off the edge is still this
     // target's, and drawing its label at the border says so.
-    final double marginX = imageSize.width * 0.1;
-    final double marginY = imageSize.height * 0.1;
+    final bounds = referenceRegion ?? (Offset.zero & imageSize);
+    final double marginX = bounds.width * 0.1;
+    final double marginY = bounds.height * 0.1;
     final bool onFrame = region.any(
       (corner) =>
-          corner.dx >= -marginX &&
-          corner.dx <= imageSize.width + marginX &&
-          corner.dy >= -marginY &&
-          corner.dy <= imageSize.height + marginY,
+          corner.dx >= bounds.left - marginX &&
+          corner.dx <= bounds.right + marginX &&
+          corner.dy >= bounds.top - marginY &&
+          corner.dy <= bounds.bottom + marginY,
     );
     if (!onFrame) return;
 
@@ -670,11 +702,20 @@ class DepthLockRegionPainter extends CustomPainter {
     );
   }
 
-  Offset _toScreen(Offset imagePoint) => imageToViewport(
-        imagePoint: imagePoint,
-        imageOffset: imageOffset,
-        zoomLevel: zoomLevel,
-      );
+  Offset _toScreen(Offset imagePoint) {
+    final region = referenceRegion;
+    final local = region == null
+        ? imagePoint
+        : (imagePoint - region.topLeft).scale(
+            imageSize.width / region.width,
+            imageSize.height / region.height,
+          );
+    return imageToViewport(
+      imagePoint: local,
+      imageOffset: imageOffset,
+      zoomLevel: zoomLevel,
+    );
+  }
 
   void _paintRect(
     Canvas canvas,
@@ -797,5 +838,7 @@ class DepthLockRegionPainter extends CustomPainter {
       oldDelegate.geometry != geometry ||
       oldDelegate.zoomLevel != zoomLevel ||
       oldDelegate.imageOffset != imageOffset ||
+      oldDelegate.referenceRegion != referenceRegion ||
+      oldDelegate.imageSize != imageSize ||
       oldDelegate.colors != colors;
 }
