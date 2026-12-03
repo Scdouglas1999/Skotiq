@@ -207,7 +207,7 @@ fn a_deep_stack_keeps_the_sky_dark_without_clipping_it_or_hiding_the_target() {
     let preview = render_preview(side as u32, side as u32, 1, &data, 27, 256).unwrap();
     let mut sky = Vec::new();
     let mut core = Vec::new();
-    for (index, pixel) in preview.rgba.chunks_exact(4).enumerate() {
+    for (index, pixel) in preview.rgba.as_chunks::<4>().0.iter().enumerate() {
         let r = (index % 256).abs_diff(128).max((index / 256).abs_diff(128));
         if (35..114).contains(&r) {
             sky.push(pixel[0]);

@@ -404,7 +404,7 @@ pub fn render_preview(
                 }
                 let smoothed = denoise_strip(&plane, w, bottom - top, preview_noise[c])?;
                 let visible = (start - top) * w..(end - top) * w;
-                for ((dst, &value), &original) in strip.chunks_exact_mut(4)
+                for ((dst, &value), &original) in strip.as_chunks_mut::<4>().0.iter_mut()
                     .zip(&smoothed[visible.clone()]).zip(&plane[visible])
                 {
                     let byte = if matches!(stretch, LiveStackChannelStretch::Sky { white, .. } if original >= *white) {
