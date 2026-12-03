@@ -76,6 +76,23 @@ Future<void> _pumpPanel(
 }
 
 void main() {
+  testWidgets(
+      'Temporal Flats starts enabled and can be disabled for live stacking',
+      (tester) async {
+    await _pumpPanel(tester);
+    final row = find.widgetWithText(SkotiqSwitchRow, 'Temporal Flats');
+    final toggle =
+        find.descendant(of: row, matching: find.byType(SkotiqSwitch));
+    final container = ProviderScope.containerOf(tester.element(row));
+    expect(container.read(liveStackingProvider).config.temporalFlatsEnabled,
+        isTrue);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(container.read(liveStackingProvider).config.temporalFlatsEnabled,
+        isFalse);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('StackingPanel OSC controls', () {
@@ -145,7 +162,7 @@ void main() {
 
       // Flip the OSC switch ON.
       final toggle = find.descendant(
-        of: find.byType(SkotiqSwitchRow),
+        of: find.widgetWithText(SkotiqSwitchRow, 'OSC / color'),
         matching: find.byType(SkotiqSwitch),
       );
       await tester.tap(toggle);

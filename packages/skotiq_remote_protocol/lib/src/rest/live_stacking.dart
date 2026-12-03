@@ -105,6 +105,7 @@ class LiveStackConfigWire {
     required this.sensorMode,
     required this.bayerPattern,
     required this.demosaicQuality,
+    this.temporalFlatsEnabled = true,
     required this.separateByFilter,
     required this.autoFeedEnabled,
     required this.maxHfrPx,
@@ -123,6 +124,7 @@ class LiveStackConfigWire {
   final String sensorMode;
   final String? bayerPattern;
   final String demosaicQuality;
+  final bool temporalFlatsEnabled;
   final bool separateByFilter;
   final bool autoFeedEnabled;
   final double? maxHfrPx;
@@ -141,6 +143,7 @@ class LiveStackConfigWire {
     'sensorMode': sensorMode,
     'bayerPattern': ?bayerPattern,
     'demosaicQuality': demosaicQuality,
+    'temporalFlatsEnabled': temporalFlatsEnabled,
     'separateByFilter': separateByFilter,
     'autoFeedEnabled': autoFeedEnabled,
     'maxHfrPx': maxHfrPx,
@@ -166,6 +169,9 @@ class LiveStackConfigWire {
       sensorMode: requiredString(json, 'sensorMode', row),
       bayerPattern: optionalString(json, 'bayerPattern', row),
       demosaicQuality: requiredString(json, 'demosaicQuality', row),
+      temporalFlatsEnabled: json.containsKey('temporalFlatsEnabled')
+          ? requiredBool(json, 'temporalFlatsEnabled', row)
+          : true,
       separateByFilter: requiredBool(json, 'separateByFilter', row),
       autoFeedEnabled: requiredBool(json, 'autoFeedEnabled', row),
       maxHfrPx: optionalDouble(json, 'maxHfrPx', row),

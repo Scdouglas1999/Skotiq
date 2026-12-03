@@ -320,13 +320,22 @@ fn guided_build_handles_bias_float_flat_bad_first_frame_and_common_export() {
     let mut outputs = Vec::new();
     for (filter, good) in [("L", &grid), ("R", &red)] {
         let result: serde_json::Value = serde_json::from_str(&master_build(serde_json::json!({
-            "filter":filter,"target":"Test","gridReference":{"path":grid,"calibration":calibration},
+            "filter":filter,"target":"Test","temporalFlats":filter=="R","gridReference":{"path":grid,"calibration":calibration},
             "normalizationReference":{"path":shifted,"calibration":calibration},
             "groups":[{"label":"night","calibration":calibration,"lights":[{"path":shifted,"exposureSec":90},{"path":good,"exposureSec":90}]}],
             "minOverlap":0.95,"maxEccentricity":0.7,"validateFlats":true,
             "masterFitsPath":dir.join(format!("{filter}.master.fits")),"coverageFitsPath":dir.join(format!("{filter}.coverage.fits"))
         }).to_string()).unwrap()).unwrap();
         assert_eq!(result["frameCount"], 1, "{result}");
+        if filter == "R" {
+            assert_eq!(
+                result["groups"][0]["temporalFlatsApplied"], 0,
+                "sparse input must use the reference flat without claiming a correction"
+            );
+        } else {
+            assert!(result["groups"][0].get("temporalFlatsApplied").is_none());
+        }
+
         assert_eq!(result["skipped"][0]["stage"], "framing", "{result}");
         outputs.push(serde_json::json!({"filter":filter,"path":result["masterPath"],"coveragePath":result["coveragePath"]}));
     }

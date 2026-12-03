@@ -165,6 +165,7 @@ class LiveStackingConfig {
   /// stacks (`L`, `R`, `G`, `B`, `Ha`, `OIII`, `SII`, etc.). When false, all
   /// frames stack into one combined session.
   final bool separateByFilter;
+  final bool temporalFlatsEnabled;
 
   /// Whether newly captured light frames (manual or sequenced) automatically
   /// feed into the active/armed live stack.
@@ -203,6 +204,7 @@ class LiveStackingConfig {
     this.starDetectionSigma = 4.0,
     this.starDetectionMinSnr = 8.0,
     this.separateByFilter = true,
+    this.temporalFlatsEnabled = true,
     this.autoFeedEnabled = true,
     this.maxHfrPx,
     this.minStarCount,
@@ -212,20 +214,22 @@ class LiveStackingConfig {
   });
 
   /// The same settings as the native stacker takes them.
-  bridge.ApiLiveStackingConfig toBridge() => bridge.ApiLiveStackingConfig(
-    sigmaClipEnabled: sigmaClipEnabled,
-    sigmaClipThreshold: sigmaClipThreshold,
-    maxMatchStars: maxMatchStars,
-    matchRadiusPx: matchRadiusPx,
-    matchFluxTolerance: matchFluxTolerance,
-    minMatchedPairs: minMatchedPairs,
-    maxAlignmentResidualPx: maxAlignmentResidualPx,
-    starDetectionSigma: starDetectionSigma,
-    starDetectionMinSnr: starDetectionMinSnr,
-    sensorMode: sensorMode,
-    bayerPattern: bayerPattern,
-    demosaicQuality: demosaicQuality,
-  );
+  bridge.ApiLiveStackingConfig toBridge({String? temporalFlatReference}) =>
+      bridge.ApiLiveStackingConfig(
+        temporalFlatReference: temporalFlatReference,
+        sigmaClipEnabled: sigmaClipEnabled,
+        sigmaClipThreshold: sigmaClipThreshold,
+        maxMatchStars: maxMatchStars,
+        matchRadiusPx: matchRadiusPx,
+        matchFluxTolerance: matchFluxTolerance,
+        minMatchedPairs: minMatchedPairs,
+        maxAlignmentResidualPx: maxAlignmentResidualPx,
+        starDetectionSigma: starDetectionSigma,
+        starDetectionMinSnr: starDetectionMinSnr,
+        sensorMode: sensorMode,
+        bayerPattern: bayerPattern,
+        demosaicQuality: demosaicQuality,
+      );
 
   /// The settings as the `config` object of the host's stacking routes: the
   /// engine's, and the feeder's ([separateByFilter], [autoFeedEnabled], and
@@ -245,6 +249,7 @@ class LiveStackingConfig {
     bayerPattern: bayerPattern,
     demosaicQuality: demosaicQuality.wireName,
     separateByFilter: separateByFilter,
+    temporalFlatsEnabled: temporalFlatsEnabled,
     autoFeedEnabled: autoFeedEnabled,
     maxHfrPx: maxHfrPx,
     minStarCount: minStarCount,
@@ -277,6 +282,7 @@ class LiveStackingConfig {
       starDetectionSigma: wire.starDetectionSigma,
       starDetectionMinSnr: wire.starDetectionMinSnr,
       separateByFilter: wire.separateByFilter,
+      temporalFlatsEnabled: wire.temporalFlatsEnabled,
       autoFeedEnabled: wire.autoFeedEnabled,
       maxHfrPx: wire.maxHfrPx,
       minStarCount: wire.minStarCount,
@@ -308,6 +314,7 @@ class LiveStackingConfig {
     double? starDetectionSigma,
     double? starDetectionMinSnr,
     bool? separateByFilter,
+    bool? temporalFlatsEnabled,
     bool? autoFeedEnabled,
     double? maxHfrPx,
     bool clearMaxHfrPx = false,
@@ -330,6 +337,7 @@ class LiveStackingConfig {
       starDetectionSigma: starDetectionSigma ?? this.starDetectionSigma,
       starDetectionMinSnr: starDetectionMinSnr ?? this.starDetectionMinSnr,
       separateByFilter: separateByFilter ?? this.separateByFilter,
+      temporalFlatsEnabled: temporalFlatsEnabled ?? this.temporalFlatsEnabled,
       autoFeedEnabled: autoFeedEnabled ?? this.autoFeedEnabled,
       maxHfrPx: clearMaxHfrPx ? null : (maxHfrPx ?? this.maxHfrPx),
       minStarCount: clearMinStarCount
@@ -367,6 +375,7 @@ class LiveStackingConfig {
           starDetectionSigma == other.starDetectionSigma &&
           starDetectionMinSnr == other.starDetectionMinSnr &&
           separateByFilter == other.separateByFilter &&
+          temporalFlatsEnabled == other.temporalFlatsEnabled &&
           autoFeedEnabled == other.autoFeedEnabled &&
           maxHfrPx == other.maxHfrPx &&
           minStarCount == other.minStarCount &&
@@ -386,6 +395,7 @@ class LiveStackingConfig {
     starDetectionSigma,
     starDetectionMinSnr,
     separateByFilter,
+    temporalFlatsEnabled,
     autoFeedEnabled,
     maxHfrPx,
     minStarCount,

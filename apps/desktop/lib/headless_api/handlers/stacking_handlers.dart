@@ -824,6 +824,9 @@ class StackingHandlers implements RouteSource {
       // the host's.
       separateByFilter:
           optionalBool(json, 'separateByFilter') ?? defaults.separateByFilter,
+      temporalFlatsEnabled:
+          optionalBool(json, 'temporalFlatsEnabled') ??
+          defaults.temporalFlatsEnabled,
       autoFeedEnabled:
           optionalBool(json, 'autoFeedEnabled') ?? defaults.autoFeedEnabled,
       maxHfrPx: json.containsKey('maxHfrPx')

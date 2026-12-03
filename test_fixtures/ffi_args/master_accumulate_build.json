@@ -32,7 +32,8 @@
           "exposureSec": "number",
           "path": "string"
         }
-      ]
+      ],
+      "temporalFlats": "bool"
     }
   ],
   "masterFitsPath": "string",
@@ -94,5 +95,6 @@
   },
   "spoolDir": "string",
   "target": "string",
+  "temporalFlats": "bool",
   "validateFlats": "bool"
 }

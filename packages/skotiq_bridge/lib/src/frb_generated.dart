@@ -1196,6 +1196,7 @@ abstract class RustLibApi extends BaseApi {
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingAddFrame({
     String? filterKey,
     required String imagePath,
+    String? temporalFlatReference,
   });
 
   Future<ApiLiveStackingResult>
@@ -1205,6 +1206,7 @@ abstract class RustLibApi extends BaseApi {
     required int height,
     required List<int> data,
     required double pedestal,
+    String? temporalFlatReference,
   });
 
   int crateApiLiveStackingApiStackingFrameCount();
@@ -9446,16 +9448,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingAddFrame({
     String? filterKey,
     required String imagePath,
+    String? temporalFlatReference,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(imagePath);
+          var arg2 = cst_encode_opt_String(temporalFlatReference);
           return wire.wire__crate__api__live_stacking__api_stacking_add_frame(
             port_,
             arg0,
             arg1,
+            arg2,
           );
         },
         codec: DcoCodec(
@@ -9463,7 +9468,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingAddFrameConstMeta,
-        argValues: [filterKey, imagePath],
+        argValues: [filterKey, imagePath, temporalFlatReference],
         apiImpl: this,
       ),
     );
@@ -9472,7 +9477,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameConstMeta =>
       const TaskConstMeta(
         debugName: "api_stacking_add_frame",
-        argNames: ["filterKey", "imagePath"],
+        argNames: ["filterKey", "imagePath", "temporalFlatReference"],
       );
 
   @override
@@ -9483,6 +9488,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required int height,
     required List<int> data,
     required double pedestal,
+    String? temporalFlatReference,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -9492,6 +9498,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg2 = cst_encode_u_32(height);
           var arg3 = cst_encode_list_prim_u_16_loose(data);
           var arg4 = cst_encode_f_64(pedestal);
+          var arg5 = cst_encode_opt_String(temporalFlatReference);
           return wire
               .wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
                 port_,
@@ -9500,6 +9507,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
                 arg2,
                 arg3,
                 arg4,
+                arg5,
               );
         },
         codec: DcoCodec(
@@ -9507,7 +9515,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta,
-        argValues: [filterKey, width, height, data, pedestal],
+        argValues: [
+          filterKey,
+          width,
+          height,
+          data,
+          pedestal,
+          temporalFlatReference,
+        ],
         apiImpl: this,
       ),
     );
@@ -9516,7 +9531,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta =>
       const TaskConstMeta(
         debugName: "api_stacking_add_frame_from_data",
-        argNames: ["filterKey", "width", "height", "data", "pedestal"],
+        argNames: [
+          "filterKey",
+          "width",
+          "height",
+          "data",
+          "pedestal",
+          "temporalFlatReference",
+        ],
       );
 
   @override
@@ -11383,21 +11405,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiLiveStackingConfig dco_decode_api_live_stacking_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return ApiLiveStackingConfig(
-      sigmaClipEnabled: dco_decode_bool(arr[0]),
-      sigmaClipThreshold: dco_decode_f_64(arr[1]),
-      maxMatchStars: dco_decode_u_32(arr[2]),
-      matchRadiusPx: dco_decode_f_64(arr[3]),
-      matchFluxTolerance: dco_decode_f_64(arr[4]),
-      minMatchedPairs: dco_decode_u_32(arr[5]),
-      maxAlignmentResidualPx: dco_decode_f_64(arr[6]),
-      starDetectionSigma: dco_decode_f_64(arr[7]),
-      starDetectionMinSnr: dco_decode_f_64(arr[8]),
-      sensorMode: dco_decode_sensor_mode(arr[9]),
-      bayerPattern: dco_decode_opt_String(arr[10]),
-      demosaicQuality: dco_decode_debayer_algorithm(arr[11]),
+      temporalFlatReference: dco_decode_opt_String(arr[0]),
+      sigmaClipEnabled: dco_decode_bool(arr[1]),
+      sigmaClipThreshold: dco_decode_f_64(arr[2]),
+      maxMatchStars: dco_decode_u_32(arr[3]),
+      matchRadiusPx: dco_decode_f_64(arr[4]),
+      matchFluxTolerance: dco_decode_f_64(arr[5]),
+      minMatchedPairs: dco_decode_u_32(arr[6]),
+      maxAlignmentResidualPx: dco_decode_f_64(arr[7]),
+      starDetectionSigma: dco_decode_f_64(arr[8]),
+      starDetectionMinSnr: dco_decode_f_64(arr[9]),
+      sensorMode: dco_decode_sensor_mode(arr[10]),
+      bayerPattern: dco_decode_opt_String(arr[11]),
+      demosaicQuality: dco_decode_debayer_algorithm(arr[12]),
     );
   }
 
@@ -16056,6 +16079,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_temporalFlatReference = sse_decode_opt_String(deserializer);
     var var_sigmaClipEnabled = sse_decode_bool(deserializer);
     var var_sigmaClipThreshold = sse_decode_f_64(deserializer);
     var var_maxMatchStars = sse_decode_u_32(deserializer);
@@ -16069,6 +16093,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_bayerPattern = sse_decode_opt_String(deserializer);
     var var_demosaicQuality = sse_decode_debayer_algorithm(deserializer);
     return ApiLiveStackingConfig(
+      temporalFlatReference: var_temporalFlatReference,
       sigmaClipEnabled: var_sigmaClipEnabled,
       sigmaClipThreshold: var_sigmaClipThreshold,
       maxMatchStars: var_maxMatchStars,
@@ -22390,6 +22415,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.temporalFlatReference, serializer);
     sse_encode_bool(self.sigmaClipEnabled, serializer);
     sse_encode_f_64(self.sigmaClipThreshold, serializer);
     sse_encode_u_32(self.maxMatchStars, serializer);

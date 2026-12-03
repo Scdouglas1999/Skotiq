@@ -772,6 +772,7 @@ void main() {
       await handlers.handleUpdateConfig(
         post('/api/stacking/config', {
           'config': {
+            'temporalFlatsEnabled': false,
             'maxMatchStars': 250,
             'sensorMode': 'osc',
             'bayerPattern': 'BGGR',
@@ -788,6 +789,7 @@ void main() {
       );
 
       final config = fake.startedConfigs.single;
+      expect(config.temporalFlatsEnabled, isFalse);
       expect(config.maxMatchStars, 250);
       expect(config.sigmaClipThreshold, 3.5);
       expect(config.sensorMode, SensorMode.osc);

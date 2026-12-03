@@ -97,6 +97,9 @@ class DarkroomPlanGroup {
 
   bool get hasFlat => _calibration['flat'] != null;
 
+  /// A new automatic lookup is allowed when preparing a temporal flat.
+  bool? get autoFlat => _extra['autoFlat'] as bool?;
+
   /// This group with [lights] in place of its own.
   DarkroomPlanGroup withLights(List<DarkroomPlanLight> lights) =>
       DarkroomPlanGroup._(

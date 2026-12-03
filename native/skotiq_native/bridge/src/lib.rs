@@ -55,6 +55,7 @@ mod guider;
 mod host;
 mod hotplug;
 mod last_frame;
+mod live_temporal_flats;
 mod launch_mode;
 mod logging;
 mod mount_recovery;

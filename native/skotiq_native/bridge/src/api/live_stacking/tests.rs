@@ -18,6 +18,7 @@ const IMG_H: u32 = 512;
 /// A mono session with the settings the app starts from.
 fn config() -> ApiLiveStackingConfig {
     ApiLiveStackingConfig {
+        temporal_flat_reference: None,
         sigma_clip_enabled: true,
         sigma_clip_threshold: 2.5,
         max_match_stars: 100,
@@ -296,7 +297,8 @@ fn osc_add_frame_from_data_keeps_three_channels() {
     api_stacking_start_from_data(None, IMG_W, IMG_H, cfa.clone(), 0.0, cfg).expect("osc start");
 
     // Feeding the identical CFA plane debayers and accumulates as RGB.
-    let added = api_stacking_add_frame_from_data(None, IMG_W, IMG_H, cfa, 0.0).expect("add frame");
+    let added =
+        api_stacking_add_frame_from_data(None, IMG_W, IMG_H, cfa, 0.0, None).expect("add frame");
     assert_eq!(added.channels, 3, "added OSC frame stays 3-channel");
     assert_eq!(added.data.len(), (IMG_W * IMG_H * 3) as usize);
     assert_eq!(
@@ -441,6 +443,64 @@ fn write_light_frame(path: &std::path::Path, exposure_secs: f64, date_obs: &str)
     skotiq_imaging::write_fits(path, &image, &header).expect("light frame written");
 }
 
+#[test]
+fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs_twice() {
+    let _guard = singleton_guard();
+    let scratch = tempfile::tempdir().unwrap();
+    let flat_path = scratch.path().join("flat.fits");
+    let file = scratch.path().join("light.fits");
+    let calibrated_file = scratch.path().join("calibrated.fits");
+    let width = IMG_W as usize;
+    let mut flat = vec![20000; (IMG_W * IMG_H) as usize];
+    for y in 230..270 {
+        flat[y * width + 230..y * width + 270].fill(10000);
+    }
+    skotiq_imaging::write_fits(
+        &flat_path,
+        &ImageData::from_u16(IMG_W, IMG_H, 1, &flat),
+        &skotiq_imaging::FitsHeader::new(),
+    )
+    .unwrap();
+    let raw = make_star_plane(IMG_W, IMG_H);
+    let im = ImageData::from_u16(IMG_W, IMG_H, 1, &raw);
+    let mut head = skotiq_imaging::FitsHeader::new();
+    skotiq_imaging::write_fits(&file, &im, &head).unwrap();
+    head.set_string("CALSTAT", "BDF");
+    skotiq_imaging::write_fits(&calibrated_file, &im, &head).unwrap();
+    let path = Some(flat_path.to_string_lossy().into_owned());
+    let key = Some("Temporal-test".to_string());
+    let config = ApiLiveStackingConfig {
+        temporal_flat_reference: path.clone(),
+        ..base_config()
+    };
+    api_stacking_start(key.clone(), file.to_string_lossy().into_owned(), config).unwrap();
+    let sample = 250 * width + 250;
+    let start = api_stacking_get_result(key.clone()).unwrap();
+    assert_eq!(start.data[sample], 2 * raw[sample]);
+    let second = api_stacking_add_frame(
+        key.clone(),
+        calibrated_file.to_string_lossy().into_owned(),
+        path,
+    )
+    .unwrap();
+    assert!((second.data[sample] as f32 - 1.5 * raw[sample] as f32).abs() < 15.);
+    let third =
+        api_stacking_add_frame_from_data(key.clone(), IMG_W, IMG_H, raw.clone(), 0., None).unwrap();
+    assert!((third.data[sample] as f32 - 4. / 3. * raw[sample] as f32).abs() < 15.);
+    let named = scratch.path().join("named-flat-light.fits");
+    let mut named_header = skotiq_imaging::FitsHeader::new();
+    named_header.set_string("FLATFILE", "flat.fits");
+    skotiq_imaging::write_fits(&named, &im, &named_header).unwrap();
+    let fourth = api_stacking_add_frame(
+        key.clone(),
+        named.to_string_lossy().into_owned(),
+        Some(flat_path.to_string_lossy().into_owned()),
+    )
+    .unwrap();
+    assert!((fourth.data[sample] as f32 - 1.25 * raw[sample] as f32).abs() < 15.);
+    api_stacking_stop(key).unwrap();
+}
+
 /// Owner decision 8: the master saves as FITS, and its `EXPTIME` /
 /// `DATE-OBS` come from the frames the stacker really folded — including
 /// the reference frame, which contributes pixels like any other.
@@ -461,7 +521,7 @@ fn saved_master_sums_the_integration_of_the_frames_it_stacked() {
 
     api_stacking_start(None, reference.to_string_lossy().to_string(), base_config())
         .expect("reference started the stack");
-    api_stacking_add_frame(None, second.to_string_lossy().to_string())
+    api_stacking_add_frame(None, second.to_string_lossy().to_string(), None)
         .expect("second frame stacked");
 
     let saved = save_master_fits_for_filter(None, master.to_string_lossy().to_string())
@@ -507,9 +567,9 @@ fn a_frame_file_of_another_filter_does_not_enter_the_stack() {
 
     let started = api_stacking_start(None, reference, base_config()).expect("stack started");
     assert_eq!(started.filter.as_deref(), Some("L"));
-    api_stacking_add_frame(None, same).expect("an L frame stacks");
+    api_stacking_add_frame(None, same, None).expect("an L frame stacks");
 
-    let refusal = api_stacking_add_frame(None, other).expect_err("an R frame is left out");
+    let refusal = api_stacking_add_frame(None, other, None).expect_err("an R frame is left out");
     assert!(
         matches!(&refusal, SkotiqError { kind: crate::error::ErrorKind::LiveStackOtherFilter, message, .. }
             if message.starts_with(skotiq_imaging::stacking::OTHER_FILTER_REFUSAL)),
@@ -576,9 +636,15 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     assert!(api_stacking_is_active());
     assert_eq!(api_stacking_list_filters().len(), 2);
 
-    let r_l =
-        api_stacking_add_frame_from_data(Some("L".to_string()), IMG_W, IMG_H, data.clone(), 0.0)
-            .expect("add L frame 2");
+    let r_l = api_stacking_add_frame_from_data(
+        Some("L".to_string()),
+        IMG_W,
+        IMG_H,
+        data.clone(),
+        0.0,
+        None,
+    )
+    .expect("add L frame 2");
     assert_eq!(r_l.filter_key, "L");
     assert_eq!(r_l.stats.stacked_frame_count, 2);
     assert!(r_l.last_event.as_ref().is_some_and(|e| e.accepted));
@@ -729,6 +795,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
             IMG_H,
             make_noisy_nebula_sub(i),
             0.0,
+            None,
         )
         .expect("add");
     }
@@ -743,6 +810,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
             IMG_H,
             make_noisy_nebula_sub(i),
             0.0,
+            None,
         )
         .expect("add");
     }
@@ -832,22 +900,28 @@ fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
     api_stacking_start(Some("Ha".to_string()), ref_ha, base_config()).expect("start Ha slot");
 
     // Short buffer rejected on add_frame_from_data too.
-    let add_err =
-        api_stacking_add_frame_from_data(Some("Ha".to_string()), IMG_W, IMG_H, vec![0u16; 4], 0.0)
-            .expect_err("short buffer must be rejected on add");
+    let add_err = api_stacking_add_frame_from_data(
+        Some("Ha".to_string()),
+        IMG_W,
+        IMG_H,
+        vec![0u16; 4],
+        0.0,
+        None,
+    )
+    .expect_err("short buffer must be rejected on add");
     assert!(add_err.to_string().contains("Invalid frame dimensions"));
 
     // Alias FITS ("H-alpha") and headerless FITS targeting explicit "Ha" slot succeed.
-    let r2 = api_stacking_add_frame(Some("Ha".to_string()), alias_ha)
+    let r2 = api_stacking_add_frame(Some("Ha".to_string()), alias_ha, None)
         .expect("H-alpha alias must align with Ha slot");
     assert_eq!(r2.stats.stacked_frame_count, 2);
 
-    let r3 = api_stacking_add_frame(Some("Ha".to_string()), headerless)
+    let r3 = api_stacking_add_frame(Some("Ha".to_string()), headerless, None)
         .expect("headerless FITS explicitly routed to Ha slot must stack");
     assert_eq!(r3.stats.stacked_frame_count, 3);
 
     // Different band ("OIII") must still be rejected even when explicitly routed to "Ha".
-    let err_oiii = api_stacking_add_frame(Some("Ha".to_string()), wrong_oiii)
+    let err_oiii = api_stacking_add_frame(Some("Ha".to_string()), wrong_oiii, None)
         .expect_err("OIII frame must not enter Ha stack");
     assert!(err_oiii.to_string().contains("OIII"));
 
@@ -907,7 +981,7 @@ fn a_left_out_frame_is_raised_by_its_kind() {
 
 #[test]
 fn a_frame_file_that_cannot_be_read_is_raised_as_unreadable() {
-    let error = api_stacking_add_frame(None, "/nonexistent/skotiq/frame.fits".to_string())
+    let error = api_stacking_add_frame(None, "/nonexistent/skotiq/frame.fits".to_string(), None)
         .expect_err("no such file");
     assert!(
         matches!(&error, SkotiqError { kind: crate::error::ErrorKind::LiveStackUnreadable, message, .. }

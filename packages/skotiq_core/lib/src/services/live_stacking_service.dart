@@ -98,8 +98,82 @@ class LocalLiveStackingService implements LiveStackingService {
   final LoggingService _logger;
   final SaveStackMasterFits _saveFitsMaster;
 
-  LocalLiveStackingService(this._logger, {SaveStackMasterFits? saveFitsMaster})
-    : _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
+  final Future<String?> Function(String path, String? filter)?
+  _findFlatForLight;
+  final Future<String?> Function(int width, int height, String? filter)?
+  _findFlatForCapture;
+  final _temporalEnabled = <String?, bool>{};
+  String? _activeSlot;
+  final _lastReference = <String?, String?>{};
+
+  bool _enabledFor(String? filterKey) =>
+      _temporalEnabled[explicitLiveStackFilterKey(filterKey) ?? _activeSlot] ??
+      _temporalEnabled[null] ??
+      false;
+
+  String? _recordReference(String? filter, String? path) {
+    if (!_lastReference.containsKey(filter) || _lastReference[filter] != path) {
+      _lastReference[filter] = path;
+      _logger.info(
+        path == null
+            ? 'Temporal Flats found no compatible flat for ${filter ?? "this stack"}.'
+            : 'Temporal Flats reference: $path',
+        source: 'LiveStackingService',
+      );
+    }
+    return path;
+  }
+
+  LocalLiveStackingService(
+    this._logger, {
+    Future<String?> Function(String path, String? filter)? findFlatForLight,
+    Future<String?> Function(int width, int height, String? filter)?
+    findFlatForCapture,
+    SaveStackMasterFits? saveFitsMaster,
+  }) : _findFlatForLight = findFlatForLight,
+       _findFlatForCapture = findFlatForCapture,
+       _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
+
+  Future<String?> _flatForLight(
+    String path,
+    String? filter,
+    bool enabled,
+  ) async {
+    if (!enabled) return null;
+    try {
+      return _recordReference(
+        filter,
+        await _findFlatForLight?.call(path, filter),
+      );
+    } catch (error) {
+      _logger.warning(
+        'Temporal Flats lookup failed for $path: $error',
+        source: 'LiveStackingService',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> _flatForCapture(
+    int width,
+    int height,
+    String? filter,
+    bool enabled,
+  ) async {
+    if (!enabled) return null;
+    try {
+      return _recordReference(
+        filter,
+        await _findFlatForCapture?.call(width, height, filter),
+      );
+    } catch (error) {
+      _logger.warning(
+        'Temporal Flats lookup failed for capture: $error',
+        source: 'LiveStackingService',
+      );
+      return null;
+    }
+  }
 
   @override
   bool get readsHost => false;
@@ -123,8 +197,16 @@ class LocalLiveStackingService implements LiveStackingService {
     final result = await bridge.apiStackingStart(
       filterKey: _startSlot(filterKey),
       referenceImagePath: referenceImagePath,
-      config: config.toBridge(),
+      config: config.toBridge(
+        temporalFlatReference: await _flatForLight(
+          referenceImagePath,
+          filterKey,
+          config.temporalFlatsEnabled,
+        ),
+      ),
     );
+    _activeSlot = _startSlot(filterKey);
+    _temporalEnabled[_activeSlot] = config.temporalFlatsEnabled;
     return LiveStackingStats.fromBridge(result);
   }
 
@@ -150,8 +232,17 @@ class LocalLiveStackingService implements LiveStackingService {
       height: height,
       data: data,
       pedestal: pedestal,
-      config: config.toBridge(),
+      config: config.toBridge(
+        temporalFlatReference: await _flatForCapture(
+          width,
+          height,
+          filterKey,
+          config.temporalFlatsEnabled,
+        ),
+      ),
     );
+    _activeSlot = _startSlot(filterKey);
+    _temporalEnabled[_activeSlot] = config.temporalFlatsEnabled;
     return LiveStackingStats.fromBridge(result);
   }
 
@@ -161,15 +252,21 @@ class LocalLiveStackingService implements LiveStackingService {
     String? filterKey,
   }) {
     _logAdd(_logger, imagePath, filterKey);
-    return _asCountedRejection(
-      () async => LiveStackingResult.fromBridge(
-        await bridge.apiStackingAddFrame(
-          filterKey: explicitLiveStackFilterKey(filterKey),
-          imagePath: imagePath,
+    return _asCountedRejection(() async {
+      final enabled = _enabledFor(filterKey);
+      final result = await bridge.apiStackingAddFrame(
+        filterKey: explicitLiveStackFilterKey(filterKey),
+        imagePath: imagePath,
+        temporalFlatReference: await _flatForLight(
+          imagePath,
+          filterKey,
+          enabled,
         ),
-      ),
-      () => getStats(filterKey: filterKey),
-    );
+      );
+      _activeSlot = result.filterKey;
+      _temporalEnabled[_activeSlot] = enabled;
+      return LiveStackingResult.fromBridge(result);
+    }, () => getStats(filterKey: filterKey));
   }
 
   /// Add a frame to the stack from raw pixel data carrying [pedestal] ADU.
@@ -181,13 +278,22 @@ class LocalLiveStackingService implements LiveStackingService {
     String? filterKey,
   }) {
     return _asCountedRejection(() async {
+      final enabled = _enabledFor(filterKey);
       final result = await bridge.apiStackingAddFrameFromData(
         filterKey: explicitLiveStackFilterKey(filterKey),
         width: width,
         height: height,
         data: data,
         pedestal: pedestal,
+        temporalFlatReference: await _flatForCapture(
+          width,
+          height,
+          filterKey,
+          enabled,
+        ),
       );
+      _activeSlot = result.filterKey;
+      _temporalEnabled[_activeSlot] = enabled;
       return LiveStackingResult.fromBridge(result);
     }, () => getStats(filterKey: filterKey));
   }
@@ -310,6 +416,17 @@ class LocalLiveStackingService implements LiveStackingService {
   Future<void> stop({String? filterKey}) async {
     _logStop(_logger, filterKey);
     await bridge.apiStackingStop(filterKey: filterKey);
+    if (filterKey == null) {
+      _temporalEnabled.clear();
+      _lastReference.clear();
+      _activeSlot = null;
+    } else {
+      _temporalEnabled.remove(filterKey);
+      _lastReference.remove(filterKey);
+      if (_activeSlot == filterKey) {
+        _activeSlot = _temporalEnabled.keys.firstOrNull;
+      }
+    }
   }
 
   bool get isActive => bridge.apiStackingIsActive();

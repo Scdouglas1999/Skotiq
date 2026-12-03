@@ -60,6 +60,7 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct BuildGroupArgs {
+    pub(crate) temporal_flats: Option<bool>,
     /// Shown in the report and the master's `HISTORY` (e.g. the night's date).
     pub(crate) label: String,
     pub(crate) calibration: CalibrationArgs,
@@ -127,6 +128,7 @@ pub(crate) struct MasterBuildArgs {
     pub(crate) min_overlap: f64,
     pub(crate) max_eccentricity: Option<f64>,
     pub(crate) validate_flats: bool,
+    pub(crate) temporal_flats: bool,
     /// `auto` (default: PixInsight's choice for the number of subs),
     /// `percentile`, `winsorized`, `linearFit`, `esd` or `none`.
     pub(crate) rejection: Option<String>,
@@ -171,6 +173,8 @@ pub(crate) struct SkippedSub {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GroupSummary {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) temporal_flats_applied: Option<usize>,
     pub(crate) label: String,
     pub(crate) offered: usize,
     pub(crate) folded: usize,
@@ -404,6 +408,16 @@ pub(crate) fn read_calibrated(
     calibration: &LightCalibration,
     mosaic: Mosaic,
 ) -> Result<(CalibratedLight, FitsHeader), (&'static str, String)> {
+    read_with_temporal(path, exposure, calibration, mosaic, None)
+}
+
+fn read_with_temporal(
+    path: &str,
+    exposure: Option<f64>,
+    calibration: &LightCalibration,
+    mosaic: Mosaic,
+    temporal: Option<&skotiq_imaging::temporal_flats::TemporalFlats>,
+) -> Result<(CalibratedLight, FitsHeader), (&'static str, String)> {
     let read = read_image(Path::new(path)).map_err(|e| ("read", format!("cannot be read: {e}")))?;
     if !matches!(read.image.channels, 1 | 3) {
         return Err((
@@ -417,6 +431,16 @@ pub(crate) fn read_calibrated(
     let light = calibration
         .apply(&read.image, &read.header, exposure)
         .map_err(|e| ("calibration", e))?;
+    let light = if let Some(model) =
+        temporal.filter(|m| m.has_temporal_correction() && !light.already_calibrated)
+    {
+        let corrected = model
+            .apply_residual(&light.image)
+            .map_err(|e| ("calibration", e))?;
+        CalibratedLight::new(corrected, light.dark_scale, false)
+    } else {
+        light
+    };
     let light = match (&read.cfa, mosaic) {
         (Some(cfa), Mosaic::Demosaic) if read.image.channels == 1 => light
             .demosaiced(cfa)
@@ -820,6 +844,7 @@ pub(crate) struct ReferenceFallback {
 
 /// One sub that passed every check, waiting for integration.
 struct Accepted {
+    temporal_corrected: bool,
     sub: FoldedSub,
     exposure_sec: f64,
     group: usize,
@@ -957,13 +982,43 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
             }
         }
     }
+    // Keep only the normalization reference's fitted group in memory; other
+    // groups are fitted and released as their lights are spooled.
+    let mut reference_fit = None;
+    let mut reference_group = None;
     let mut chosen = None;
     let mut first_refusal: Option<String> = None;
     for reference in candidates {
         check_stage(&cancel, "reference", None, None)?;
+        let member = args.groups.iter().enumerate().find_map(|(group, g)| {
+            g.lights
+                .iter()
+                .position(|l| l.path == reference.path)
+                .map(|index| (group, index))
+        });
+        if args.temporal_flats && member.map(|(g, _)| g) != reference_group {
+            reference_group = member.map(|(g, _)| g);
+            reference_fit = if let Some((g, _)) = member {
+                let group = &args.groups[g];
+                let masters = cache.calibration(&group.calibration)?;
+                super::temporal::TemporalBatch::fit(
+                    group,
+                    &masters,
+                    &grid_stars,
+                    &reg_cfg,
+                    &cancel,
+                )?
+            } else {
+                None
+            };
+        }
         let refusal = (|| -> Result<_, String> {
             let masters = cache.calibration(&reference.calibration)?;
-            let light = calibrated_light(&reference.path, None, &masters).map_err(|(_, e)| e)?;
+            let model =
+                member.and_then(|(_, index)| reference_fit.as_ref().map(|f| f.for_light(index)));
+            let (light, _) =
+                read_with_temporal(&reference.path, None, &masters, Mosaic::Demosaic, model)
+                    .map_err(|(_, e)| e)?;
             let (transform, _) = skotiq_imaging::registration::solve_registration_against(
                 &grid_stars,
                 &light.sixteen_bit,
@@ -1105,6 +1160,13 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
             .map(|l| build_calibration_report(&l.path, &group.calibration))
             .unwrap_or_else(|| build_calibration_report("", &group.calibration));
         let masters = cache.calibration(&group.calibration)?;
+        let temporal = if reference_group == Some(group_index) {
+            reference_fit.take()
+        } else if args.temporal_flats {
+            super::temporal::TemporalBatch::fit(group, &masters, &grid_stars, &reg_cfg, &cancel)?
+        } else {
+            None
+        };
         let skipped_before = skipped.len();
         let mut summary = GroupSummary {
             label: label.clone(),
@@ -1114,8 +1176,9 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
             integration_sec: 0.0,
             calibration,
             dark_scale: None,
+            temporal_flats_applied: args.temporal_flats.then_some(0),
         };
-        for light in &group.lights {
+        for (index, light) in group.lights.iter().enumerate() {
             check_stage(&cancel, "registering", Some(done), Some(total as u32))?;
             emit_integration_progress(
                 "registering",
@@ -1133,13 +1196,22 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
                 });
             };
             let exposure = (light.exposure_sec > 0.0).then_some(light.exposure_sec);
-            let calibrated = match calibrated_light(&light.path, exposure, &masters) {
-                Ok(image) => image,
+            let model = temporal.as_ref().map(|f| f.for_light(index));
+            let calibrated = match read_with_temporal(
+                &light.path,
+                exposure,
+                &masters,
+                Mosaic::Demosaic,
+                model,
+            ) {
+                Ok((image, _)) => image,
                 Err((stage, reason)) => {
                     skip(stage, reason);
                     continue;
                 }
             };
+            let temporal_corrected = !calibrated.already_calibrated
+                && model.is_some_and(|m| m.has_temporal_correction());
             if (calibrated.dark_scale - 1.0).abs() > 1e-9 {
                 summary.dark_scale = Some(calibrated.dark_scale);
             }
@@ -1243,6 +1315,7 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
             weights.push(weight);
             let m = transform.matrix;
             accepted.push(Accepted {
+                temporal_corrected,
                 sub: FoldedSub {
                     path: light.path.clone(),
                     group: label.clone(),
@@ -1306,6 +1379,11 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
     drop(overlap_spool);
     for a in &accepted {
         groups[a.group].folded += 1;
+        if a.temporal_corrected {
+            if let Some(count) = &mut groups[a.group].temporal_flats_applied {
+                *count += 1;
+            }
+        }
         groups[a.group].integration_sec += a.exposure_sec;
     }
     let folded: Vec<FoldedSub> = accepted.into_iter().map(|a| a.sub).collect();
@@ -1388,6 +1466,12 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
         ));
         if let Some(k) = group.dark_scale {
             header.add_history(&format!("  dark scaled by the exposure ratio {k:.4}"));
+        }
+        if let Some(n) = group.temporal_flats_applied {
+            header.add_history(&format!(
+                "  Temporal Flats: correction on {n} of {} folded lights",
+                group.folded
+            ));
         }
         for applied in &group.calibration.masters {
             header.add_history(&format!(

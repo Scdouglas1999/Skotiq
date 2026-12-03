@@ -87,6 +87,17 @@ class LiveStackTuningPanel extends ConsumerWidget {
             child: Column(
               children: <Widget>[
                 SkotiqSwitchRow(
+                  label: 'Temporal Flats',
+                  subtitle: stack.isActiveOrArmed
+                      ? 'Stop live stacking to change calibration.'
+                      : 'Adapt the closest compatible flat as lights arrive.',
+                  value: config.temporalFlatsEnabled,
+                  enabled: !stack.isActiveOrArmed,
+                  onChanged: (enabled) => notifier.updateConfig(
+                      config.copyWith(temporalFlatsEnabled: enabled)),
+                ),
+                const SizedBox(height: SkotiqTokens.spaceMd),
+                SkotiqSwitchRow(
                   label: 'Separate stacks by filter',
                   subtitle:
                       'Keep independent live stacks for L, R, G, B, Ha, OIII, SII',

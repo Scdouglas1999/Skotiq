@@ -88,7 +88,7 @@ impl CalibratedLight {
     }
 
     /// A zero-based `F32` frame with its automatic pedestal and 16-bit copy.
-    fn new(image: ImageData, dark_scale: f64, already_calibrated: bool) -> Self {
+    pub(crate) fn new(image: ImageData, dark_scale: f64, already_calibrated: bool) -> Self {
         let pedestal = automatic_pedestal(&image.samples_f64()) as f32;
         let sixteen_bit = sixteen_bit_copy(&image, pedestal);
         Self {

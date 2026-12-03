@@ -26,6 +26,8 @@ use skotiq_imaging::{read_image, ColorFilterArray, ImageData, StarDetectionConfi
 use crate::error::{ErrorKind, SkotiqError};
 
 pub mod broadcast;
+use crate::live_temporal_flats::{observe, LiveTemporalFlats};
+use std::borrow::Cow;
 
 pub use skotiq_imaging::stacking::SensorMode;
 pub use skotiq_imaging::DebayerAlgorithm;
@@ -60,6 +62,8 @@ pub(crate) fn normalize_filter_key(raw: Option<&str>) -> String {
 /// What the stacker is set up with.
 #[derive(Debug, Clone)]
 pub struct ApiLiveStackingConfig {
+    /// Host-matched master for this reference exposure.
+    pub temporal_flat_reference: Option<String>,
     pub sigma_clip_enabled: bool,
     pub sigma_clip_threshold: f64,
     pub max_match_stars: u32,
@@ -252,6 +256,7 @@ impl SlotMeta {
 struct SlotHandle {
     meta: RwLock<SlotMeta>,
     stacker: Mutex<LiveStacker>,
+    temporal_flats: Mutex<LiveTemporalFlats>,
     preview_cache: Mutex<Option<CachedRgbaPreview>>,
 }
 
@@ -462,10 +467,14 @@ fn color_ingest(
     }
 }
 
-fn ingest(image: ImageData, color: Option<ColorIngest>) -> Result<ImageData, SkotiqError> {
+fn ingest(
+    image: Cow<'_, ImageData>,
+    color: Option<ColorIngest>,
+) -> Result<Cow<'_, ImageData>, SkotiqError> {
     match color {
         Some(c) => debayer_cfa_to_rgb(&image, c.pattern, c.algorithm)
-            .map_err(|e| SkotiqError::image_error(format!("Failed to debayer frame: {}", e))),
+            .map(Cow::Owned)
+            .map_err(|e| SkotiqError::image_error(format!("Failed to debayer frame: {e}"))),
         None => Ok(image),
     }
 }
@@ -482,6 +491,7 @@ pub(crate) fn register_darkroom_live_stack_resolver() {
 fn install_slot(
     resolved_filter: String,
     stacker: LiveStacker,
+    temporal_flats: LiveTemporalFlats,
     color: Option<ColorIngest>,
     width: u32,
     height: u32,
@@ -511,6 +521,7 @@ fn install_slot(
     let slot = Arc::new(SlotHandle {
         meta: RwLock::new(meta),
         stacker: Mutex::new(stacker),
+        temporal_flats: Mutex::new(temporal_flats),
         preview_cache: Mutex::new(None),
     });
     guard.slots.insert(resolved_filter.clone(), slot);
@@ -546,10 +557,16 @@ pub fn api_stacking_start(
         "OSC declared but no Bayer pattern resolvable (set bayer_pattern in the \
          config or capture with a BAYERPAT FITS header)",
     )?;
-    let provenance = FrameProvenance::from_header(&read.header);
+    let flat = config.temporal_flat_reference.as_deref();
+    let calibrated = already_flattened(&read.header);
+    let mut provenance = FrameProvenance::from_header(&read.header);
     let resolved_filter =
         normalize_filter_key(filter_key.as_deref().or(provenance.filter.as_deref()));
-    let reference = ingest(read.image, color)?;
+    let raw = strip_temporal_pedestal(read.image, &mut provenance.pedestal, flat);
+    let mut models = LiveTemporalFlats::default();
+    let (corrected, learning) =
+        models.frame(&raw, flat, native.bayer_pattern.or(read.cfa), calibrated);
+    let reference = ingest(corrected, color)?;
     let width = reference.width;
     let height = reference.height;
     let channels = reference.channels;
@@ -559,9 +576,17 @@ pub fn api_stacking_start(
         stacker.set_filter(Some(&resolved_filter));
     }
     let source_label = source_label_from_path(&reference_image_path);
+    observe(
+        learning,
+        &raw,
+        &FrameTelemetry::default(),
+        reference.width,
+        calibrated,
+    );
     Ok(install_slot(
         resolved_filter,
         stacker,
+        models,
         color,
         width,
         height,
@@ -592,7 +617,7 @@ pub fn api_stacking_start_from_data(
     width: u32,
     height: u32,
     data: Vec<u16>,
-    pedestal: f64,
+    mut pedestal: f64,
     config: ApiLiveStackingConfig,
 ) -> Result<ApiLiveStackingStats, SkotiqError> {
     tracing::info!(
@@ -623,7 +648,15 @@ pub fn api_stacking_start_from_data(
             data.len()
         )));
     }
-    let reference = ingest(ImageData::from_u16(width, height, 1, &data), color)?;
+    let flat = config.temporal_flat_reference.as_deref();
+    let raw = strip_temporal_pedestal(
+        ImageData::from_u16(width, height, 1, &data),
+        &mut pedestal,
+        flat,
+    );
+    let mut models = LiveTemporalFlats::default();
+    let (corrected, learning) = models.frame(&raw, flat, native.bayer_pattern, false);
+    let reference = ingest(corrected, color)?;
     let img_w = reference.width;
     let img_h = reference.height;
     let img_ch = reference.channels;
@@ -638,9 +671,17 @@ pub fn api_stacking_start_from_data(
     };
     let stacker = LiveStacker::new_with_provenance(&reference, native, &provenance)
         .map_err(stack_not_started)?;
+    observe(
+        learning,
+        &raw,
+        &FrameTelemetry::default(),
+        reference.width,
+        false,
+    );
     Ok(install_slot(
         resolved_filter,
         stacker,
+        models,
         color,
         img_w,
         img_h,
@@ -679,12 +720,36 @@ fn frame_refused(refusal: FrameRefusal) -> SkotiqError {
     }
 }
 
+fn already_flattened(header: &skotiq_imaging::FitsHeader) -> bool {
+    header
+        .get_string("FLATFILE")
+        .is_some_and(|path| !path.trim().is_empty())
+        || skotiq_imaging::calibration::is_calibrated(header)
+}
+
+fn strip_temporal_pedestal(raw: ImageData, pedestal: &mut f64, flat: Option<&str>) -> ImageData {
+    if flat.is_none() {
+        return raw;
+    }
+    if *pedestal != 0.0 {
+        return skotiq_imaging::calibration::without_pedestal(raw, std::mem::take(pedestal));
+    }
+    // Keep bright samples that rise above 16-bit range after flat division.
+    if raw.pixel_type == skotiq_imaging::PixelType::U16 {
+        return ImageData::from_f32(raw.width, raw.height, raw.channels, &raw.samples_f32());
+    }
+    raw
+}
+
 fn add_to_slot(
     filter_key: Option<&str>,
     raw: ImageData,
     mut provenance: FrameProvenance,
     source_label: String,
     admission: Admission,
+    flat: Option<&str>,
+    cfa: Option<ColorFilterArray>,
+    calibrated: bool,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
     let (target_key, slot) = {
         let guard = acquire_registry();
@@ -712,7 +777,14 @@ fn add_to_slot(
     }
 
     let color = slot.read_meta().color;
-    let frame = ingest(raw, color)?;
+    let raw = strip_temporal_pedestal(raw, &mut provenance.pedestal, flat);
+    let mut models = slot
+        .temporal_flats
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let (corrected, learning) =
+        models.frame(&raw, flat, cfa.or(color.map(|c| c.pattern)), calibrated);
+    let frame = ingest(corrected, color)?;
 
     // Hold `slot.stacker` across the revision bump and `slot.meta` update so
     // Darkroom/preview readers holding `slot.stacker` always observe pixels
@@ -727,6 +799,7 @@ fn add_to_slot(
         let telemetry = stacker.last_frame_telemetry().cloned().unwrap_or_default();
         match res {
             Ok(stacked) => {
+                observe(learning, &raw, &telemetry, frame.width, calibrated);
                 let revision = {
                     let mut guard = acquire_registry();
                     let rev = guard.bump_revision();
@@ -795,6 +868,7 @@ fn add_to_slot(
 pub fn api_stacking_add_frame(
     filter_key: Option<String>,
     image_path: String,
+    temporal_flat_reference: Option<String>,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
     tracing::info!(
         "Adding frame to stack: {} (filter={:?})",
@@ -816,6 +890,9 @@ pub fn api_stacking_add_frame(
         provenance,
         source_label,
         Admission::ByHeaderFilter,
+        temporal_flat_reference.as_deref(),
+        read.cfa,
+        already_flattened(&read.header),
     )
 }
 
@@ -827,6 +904,7 @@ pub fn api_stacking_add_frame_from_data(
     height: u32,
     data: Vec<u16>,
     pedestal: f64,
+    temporal_flat_reference: Option<String>,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
     tracing::debug!(
         "Adding frame from data to stack: {}x{} (filter={:?})",
@@ -860,6 +938,9 @@ pub fn api_stacking_add_frame_from_data(
         },
         "in-memory".to_string(),
         Admission::Unchecked,
+        temporal_flat_reference.as_deref(),
+        None,
+        false,
     )
 }
 
@@ -1218,6 +1299,11 @@ pub fn api_stacking_reset(filter_key: Option<String>) -> Result<(), SkotiqError>
             .ok_or_else(not_started)?
     };
     {
+        let mut models = slot
+            .temporal_flats
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        *models = LiveTemporalFlats::default();
         let mut stacker = slot.lock_stacker();
         stacker.reset();
         let stats = stats_api_from_stacker(&stacker);

@@ -38,6 +38,7 @@ pub mod stack_master;
 pub mod stacking;
 mod star_detect;
 mod stats;
+pub mod temporal_flats;
 mod trail;
 
 pub use airmass::calculate_airmass;

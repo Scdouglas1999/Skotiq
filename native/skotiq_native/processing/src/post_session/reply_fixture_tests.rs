@@ -261,6 +261,7 @@ fn master_build_reply_fixture() {
             coverage_path: Some("/build/M31_Ha_coverage.fits".to_string()),
             median_rms_px: Some(0.27),
             groups: vec![GroupSummary {
+                temporal_flats_applied: None,
                 label: "2026-11-20".to_string(),
                 offered: 60,
                 folded: 58,

@@ -248,6 +248,7 @@ export 'src/services/darkroom_build_service.dart';
 export 'src/services/post_session_integration_service.dart';
 export 'src/services/master_accumulation_service.dart';
 export 'src/services/flat_library_service.dart';
+export 'src/services/temporal_flat_reference_service.dart';
 // Smart Morning Report (v42): multi-night project intelligence + scheduler
 // deficit loop.
 export 'src/services/smart_project_service.dart';

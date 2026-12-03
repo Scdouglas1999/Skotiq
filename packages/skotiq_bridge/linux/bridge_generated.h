@@ -429,6 +429,7 @@ typedef struct wire_cst_observer_location {
 } wire_cst_observer_location;
 
 typedef struct wire_cst_api_live_stacking_config {
+  struct wire_cst_list_prim_u_8_strict *temporal_flat_reference;
   bool sigma_clip_enabled;
   double sigma_clip_threshold;
   uint32_t max_match_stars;
@@ -3659,14 +3660,16 @@ void frbgen_skotiq_bridge_wire__crate__api__sky_atlas__regions__api_sky_atlas_re
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame(int64_t port_,
                                                                                   struct wire_cst_list_prim_u_8_strict *filter_key,
-                                                                                  struct wire_cst_list_prim_u_8_strict *image_path);
+                                                                                  struct wire_cst_list_prim_u_8_strict *image_path,
+                                                                                  struct wire_cst_list_prim_u_8_strict *temporal_flat_reference);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data(int64_t port_,
                                                                                             struct wire_cst_list_prim_u_8_strict *filter_key,
                                                                                             uint32_t width,
                                                                                             uint32_t height,
                                                                                             struct wire_cst_list_prim_u_16_loose *data,
-                                                                                            double pedestal);
+                                                                                            double pedestal,
+                                                                                            struct wire_cst_list_prim_u_8_strict *temporal_flat_reference);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_frame_count(void);
 

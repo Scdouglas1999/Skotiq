@@ -1074,6 +1074,21 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
               ],
             ),
           ),
+          const SizedBox(height: 20),
+          SkotiqPanel(
+            head: const PanelHead(label: 'Calibration'),
+            child: SkotiqSwitchRow(
+              label: 'Temporal Flats',
+              subtitle: stackState.isActiveOrArmed
+                  ? 'Stop live stacking to change calibration.'
+                  : 'Adapt the closest compatible flat as lights arrive.',
+              value: config.temporalFlatsEnabled,
+              enabled: !stackState.isActiveOrArmed,
+              onChanged: (enabled) => ref
+                  .read(liveStackingProvider.notifier)
+                  .updateConfig(config.copyWith(temporalFlatsEnabled: enabled)),
+            ),
+          ),
         ],
       ),
     );
