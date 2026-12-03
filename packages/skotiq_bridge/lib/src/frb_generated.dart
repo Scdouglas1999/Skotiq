@@ -11391,16 +11391,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return ApiLiveStackFilterSummary(
-      filterKey: dco_decode_String(arr[0]),
-      width: dco_decode_u_32(arr[1]),
-      height: dco_decode_u_32(arr[2]),
-      channels: dco_decode_u_32(arr[3]),
-      referenceImagePath: dco_decode_opt_String(arr[4]),
-      revision: dco_decode_u_64(arr[5]),
-      stats: dco_decode_api_live_stacking_stats(arr[6]),
+      originX: dco_decode_u_32(arr[0]),
+      originY: dco_decode_u_32(arr[1]),
+      referenceWidth: dco_decode_u_32(arr[2]),
+      referenceHeight: dco_decode_u_32(arr[3]),
+      filterKey: dco_decode_String(arr[4]),
+      width: dco_decode_u_32(arr[5]),
+      height: dco_decode_u_32(arr[6]),
+      channels: dco_decode_u_32(arr[7]),
+      referenceImagePath: dco_decode_opt_String(arr[8]),
+      revision: dco_decode_u_64(arr[9]),
+      stats: dco_decode_api_live_stacking_stats(arr[10]),
     );
   }
 
@@ -11433,22 +11437,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiLiveStackingConfig dco_decode_api_live_stacking_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return ApiLiveStackingConfig(
-      temporalFlatReference: dco_decode_opt_String(arr[0]),
-      sigmaClipEnabled: dco_decode_bool(arr[1]),
-      sigmaClipThreshold: dco_decode_f_64(arr[2]),
-      maxMatchStars: dco_decode_u_32(arr[3]),
-      matchRadiusPx: dco_decode_f_64(arr[4]),
-      matchFluxTolerance: dco_decode_f_64(arr[5]),
-      minMatchedPairs: dco_decode_u_32(arr[6]),
-      maxAlignmentResidualPx: dco_decode_f_64(arr[7]),
-      starDetectionSigma: dco_decode_f_64(arr[8]),
-      starDetectionMinSnr: dco_decode_f_64(arr[9]),
-      sensorMode: dco_decode_sensor_mode(arr[10]),
-      bayerPattern: dco_decode_opt_String(arr[11]),
-      demosaicQuality: dco_decode_debayer_algorithm(arr[12]),
+      framing: dco_decode_opt_String(arr[0]),
+      temporalFlatReference: dco_decode_opt_String(arr[1]),
+      sigmaClipEnabled: dco_decode_bool(arr[2]),
+      sigmaClipThreshold: dco_decode_f_64(arr[3]),
+      maxMatchStars: dco_decode_u_32(arr[4]),
+      matchRadiusPx: dco_decode_f_64(arr[5]),
+      matchFluxTolerance: dco_decode_f_64(arr[6]),
+      minMatchedPairs: dco_decode_u_32(arr[7]),
+      maxAlignmentResidualPx: dco_decode_f_64(arr[8]),
+      starDetectionSigma: dco_decode_f_64(arr[9]),
+      starDetectionMinSnr: dco_decode_f_64(arr[10]),
+      sensorMode: dco_decode_sensor_mode(arr[11]),
+      bayerPattern: dco_decode_opt_String(arr[12]),
+      demosaicQuality: dco_decode_debayer_algorithm(arr[13]),
     );
   }
 
@@ -11470,17 +11475,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiLiveStackingResult dco_decode_api_live_stacking_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return ApiLiveStackingResult(
-      width: dco_decode_u_32(arr[0]),
-      height: dco_decode_u_32(arr[1]),
-      channels: dco_decode_u_32(arr[2]),
-      data: dco_decode_list_prim_u_16_strict(arr[3]),
-      stats: dco_decode_api_live_stacking_stats(arr[4]),
-      filterKey: dco_decode_String(arr[5]),
-      revision: dco_decode_u_64(arr[6]),
-      lastEvent: dco_decode_opt_box_autoadd_api_live_stack_frame_event(arr[7]),
+      originX: dco_decode_u_32(arr[0]),
+      originY: dco_decode_u_32(arr[1]),
+      referenceWidth: dco_decode_u_32(arr[2]),
+      referenceHeight: dco_decode_u_32(arr[3]),
+      width: dco_decode_u_32(arr[4]),
+      height: dco_decode_u_32(arr[5]),
+      channels: dco_decode_u_32(arr[6]),
+      data: dco_decode_list_prim_u_16_strict(arr[7]),
+      stats: dco_decode_api_live_stacking_stats(arr[8]),
+      filterKey: dco_decode_String(arr[9]),
+      revision: dco_decode_u_64(arr[10]),
+      lastEvent: dco_decode_opt_box_autoadd_api_live_stack_frame_event(arr[11]),
     );
   }
 
@@ -11690,13 +11699,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiStretchedPreview dco_decode_api_stretched_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return ApiStretchedPreview(
-      width: dco_decode_u_32(arr[0]),
-      height: dco_decode_u_32(arr[1]),
-      channels: dco_decode_u_32(arr[2]),
-      rgba: dco_decode_list_prim_u_8_strict(arr[3]),
+      originX: dco_decode_u_32(arr[0]),
+      originY: dco_decode_u_32(arr[1]),
+      referenceWidth: dco_decode_u_32(arr[2]),
+      referenceHeight: dco_decode_u_32(arr[3]),
+      width: dco_decode_u_32(arr[4]),
+      height: dco_decode_u_32(arr[5]),
+      channels: dco_decode_u_32(arr[6]),
+      rgba: dco_decode_list_prim_u_8_strict(arr[7]),
     );
   }
 
@@ -16045,6 +16058,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_originX = sse_decode_u_32(deserializer);
+    var var_originY = sse_decode_u_32(deserializer);
+    var var_referenceWidth = sse_decode_u_32(deserializer);
+    var var_referenceHeight = sse_decode_u_32(deserializer);
     var var_filterKey = sse_decode_String(deserializer);
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
@@ -16053,6 +16070,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_revision = sse_decode_u_64(deserializer);
     var var_stats = sse_decode_api_live_stacking_stats(deserializer);
     return ApiLiveStackFilterSummary(
+      originX: var_originX,
+      originY: var_originY,
+      referenceWidth: var_referenceWidth,
+      referenceHeight: var_referenceHeight,
       filterKey: var_filterKey,
       width: var_width,
       height: var_height,
@@ -16107,6 +16128,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_framing = sse_decode_opt_String(deserializer);
     var var_temporalFlatReference = sse_decode_opt_String(deserializer);
     var var_sigmaClipEnabled = sse_decode_bool(deserializer);
     var var_sigmaClipThreshold = sse_decode_f_64(deserializer);
@@ -16121,6 +16143,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_bayerPattern = sse_decode_opt_String(deserializer);
     var var_demosaicQuality = sse_decode_debayer_algorithm(deserializer);
     return ApiLiveStackingConfig(
+      framing: var_framing,
       temporalFlatReference: var_temporalFlatReference,
       sigmaClipEnabled: var_sigmaClipEnabled,
       sigmaClipThreshold: var_sigmaClipThreshold,
@@ -16159,6 +16182,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_originX = sse_decode_u_32(deserializer);
+    var var_originY = sse_decode_u_32(deserializer);
+    var var_referenceWidth = sse_decode_u_32(deserializer);
+    var var_referenceHeight = sse_decode_u_32(deserializer);
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
     var var_channels = sse_decode_u_32(deserializer);
@@ -16170,6 +16197,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       deserializer,
     );
     return ApiLiveStackingResult(
+      originX: var_originX,
+      originY: var_originY,
+      referenceWidth: var_referenceWidth,
+      referenceHeight: var_referenceHeight,
       width: var_width,
       height: var_height,
       channels: var_channels,
@@ -16456,11 +16487,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_originX = sse_decode_u_32(deserializer);
+    var var_originY = sse_decode_u_32(deserializer);
+    var var_referenceWidth = sse_decode_u_32(deserializer);
+    var var_referenceHeight = sse_decode_u_32(deserializer);
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
     var var_channels = sse_decode_u_32(deserializer);
     var var_rgba = sse_decode_list_prim_u_8_strict(deserializer);
     return ApiStretchedPreview(
+      originX: var_originX,
+      originY: var_originY,
+      referenceWidth: var_referenceWidth,
+      referenceHeight: var_referenceHeight,
       width: var_width,
       height: var_height,
       channels: var_channels,
@@ -22405,6 +22444,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.originX, serializer);
+    sse_encode_u_32(self.originY, serializer);
+    sse_encode_u_32(self.referenceWidth, serializer);
+    sse_encode_u_32(self.referenceHeight, serializer);
     sse_encode_String(self.filterKey, serializer);
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
@@ -22443,6 +22486,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.framing, serializer);
     sse_encode_opt_String(self.temporalFlatReference, serializer);
     sse_encode_bool(self.sigmaClipEnabled, serializer);
     sse_encode_f_64(self.sigmaClipThreshold, serializer);
@@ -22476,6 +22520,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.originX, serializer);
+    sse_encode_u_32(self.originY, serializer);
+    sse_encode_u_32(self.referenceWidth, serializer);
+    sse_encode_u_32(self.referenceHeight, serializer);
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
     sse_encode_u_32(self.channels, serializer);
@@ -22672,6 +22720,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.originX, serializer);
+    sse_encode_u_32(self.originY, serializer);
+    sse_encode_u_32(self.referenceWidth, serializer);
+    sse_encode_u_32(self.referenceHeight, serializer);
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
     sse_encode_u_32(self.channels, serializer);

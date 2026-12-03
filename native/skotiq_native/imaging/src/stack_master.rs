@@ -280,12 +280,23 @@ pub fn write_stack_master(
     provenance: &StackProvenance,
     pedestal: f64,
 ) -> Result<(), FitsError> {
+    write_stack_master_with_wcs(path, image, provenance, pedestal, &FitsHeader::new())
+}
+
+pub fn write_stack_master_with_wcs(
+    path: &Path,
+    image: &ImageData,
+    provenance: &StackProvenance,
+    pedestal: f64,
+    wcs: &FitsHeader,
+) -> Result<(), FitsError> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent)?;
         }
     }
     let mut header = provenance.to_fits_header();
+    crate::fits::copy_header_cards(&mut header, wcs, crate::fits::is_astrometry_keyword);
     crate::calibration::state_pedestal(&mut header, pedestal);
     write_fits(path, image, &header)
 }

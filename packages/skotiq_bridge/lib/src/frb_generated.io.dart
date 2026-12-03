@@ -4326,6 +4326,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiLiveStackFilterSummary apiObj,
     wire_cst_api_live_stack_filter_summary wireObj,
   ) {
+    wireObj.origin_x = cst_encode_u_32(apiObj.originX);
+    wireObj.origin_y = cst_encode_u_32(apiObj.originY);
+    wireObj.reference_width = cst_encode_u_32(apiObj.referenceWidth);
+    wireObj.reference_height = cst_encode_u_32(apiObj.referenceHeight);
     wireObj.filter_key = cst_encode_String(apiObj.filterKey);
     wireObj.width = cst_encode_u_32(apiObj.width);
     wireObj.height = cst_encode_u_32(apiObj.height);
@@ -4366,6 +4370,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiLiveStackingConfig apiObj,
     wire_cst_api_live_stacking_config wireObj,
   ) {
+    wireObj.framing = cst_encode_opt_String(apiObj.framing);
     wireObj.temporal_flat_reference = cst_encode_opt_String(
       apiObj.temporalFlatReference,
     );
@@ -4407,6 +4412,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiLiveStackingResult apiObj,
     wire_cst_api_live_stacking_result wireObj,
   ) {
+    wireObj.origin_x = cst_encode_u_32(apiObj.originX);
+    wireObj.origin_y = cst_encode_u_32(apiObj.originY);
+    wireObj.reference_width = cst_encode_u_32(apiObj.referenceWidth);
+    wireObj.reference_height = cst_encode_u_32(apiObj.referenceHeight);
     wireObj.width = cst_encode_u_32(apiObj.width);
     wireObj.height = cst_encode_u_32(apiObj.height);
     wireObj.channels = cst_encode_u_32(apiObj.channels);
@@ -4621,6 +4630,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiStretchedPreview apiObj,
     wire_cst_api_stretched_preview wireObj,
   ) {
+    wireObj.origin_x = cst_encode_u_32(apiObj.originX);
+    wireObj.origin_y = cst_encode_u_32(apiObj.originY);
+    wireObj.reference_width = cst_encode_u_32(apiObj.referenceWidth);
+    wireObj.reference_height = cst_encode_u_32(apiObj.referenceHeight);
     wireObj.width = cst_encode_u_32(apiObj.width);
     wireObj.height = cst_encode_u_32(apiObj.height);
     wireObj.channels = cst_encode_u_32(apiObj.channels);
@@ -20584,6 +20597,8 @@ final class wire_cst_observer_location extends ffi.Struct {
 }
 
 final class wire_cst_api_live_stacking_config extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> framing;
+
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> temporal_flat_reference;
 
   @ffi.Bool()
@@ -23110,6 +23125,18 @@ final class wire_cst_api_live_stacking_stats extends ffi.Struct {
 }
 
 final class wire_cst_api_live_stack_filter_summary extends ffi.Struct {
+  @ffi.Uint32()
+  external int origin_x;
+
+  @ffi.Uint32()
+  external int origin_y;
+
+  @ffi.Uint32()
+  external int reference_width;
+
+  @ffi.Uint32()
+  external int reference_height;
+
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key;
 
   @ffi.Uint32()
@@ -23732,6 +23759,18 @@ final class wire_cst_api_live_stacking_master extends ffi.Struct {
 
 final class wire_cst_api_live_stacking_result extends ffi.Struct {
   @ffi.Uint32()
+  external int origin_x;
+
+  @ffi.Uint32()
+  external int origin_y;
+
+  @ffi.Uint32()
+  external int reference_width;
+
+  @ffi.Uint32()
+  external int reference_height;
+
+  @ffi.Uint32()
   external int width;
 
   @ffi.Uint32()
@@ -23753,6 +23792,18 @@ final class wire_cst_api_live_stacking_result extends ffi.Struct {
 }
 
 final class wire_cst_api_stretched_preview extends ffi.Struct {
+  @ffi.Uint32()
+  external int origin_x;
+
+  @ffi.Uint32()
+  external int origin_y;
+
+  @ffi.Uint32()
+  external int reference_width;
+
+  @ffi.Uint32()
+  external int reference_height;
+
   @ffi.Uint32()
   external int width;
 

@@ -16,17 +16,19 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock, RwLockReadGuard, RwLoc
 
 use rayon::prelude::*;
 use skotiq_imaging::recipe::OpImage;
-use skotiq_imaging::stack_master::{write_stack_master, FrameProvenance};
+use skotiq_imaging::stack_master::{write_stack_master_with_wcs, FrameProvenance};
 use skotiq_imaging::stacking::{
     debayer_cfa_to_rgb, FrameRefusal, FrameRefusalKind, FrameTelemetry, LiveStackConfig,
-    LiveStacker, StackerStartError, StackingStats,
+    LiveStackFraming, LiveStacker, StackerStartError, StackingStats,
 };
 use skotiq_imaging::{read_image, ColorFilterArray, ImageData, StarDetectionConfig};
 
 use crate::error::{ErrorKind, SkotiqError};
 
 pub mod broadcast;
+mod framing;
 use crate::live_temporal_flats::{observe, LiveTemporalFlats};
+use framing::{reference_wcs, FrameView};
 use std::borrow::Cow;
 
 pub use skotiq_imaging::stacking::SensorMode;
@@ -62,6 +64,8 @@ pub(crate) fn normalize_filter_key(raw: Option<&str>) -> String {
 /// What the stacker is set up with.
 #[derive(Debug, Clone)]
 pub struct ApiLiveStackingConfig {
+    /// Display and master field: intersection (default) or reference.
+    pub framing: Option<String>,
     /// Host-matched master for this reference exposure.
     pub temporal_flat_reference: Option<String>,
     pub sigma_clip_enabled: bool,
@@ -143,6 +147,10 @@ pub struct ApiLiveStackFrameEvent {
 /// Summary of one active per-filter stack slot.
 #[derive(Debug, Clone)]
 pub struct ApiLiveStackFilterSummary {
+    pub origin_x: u32,
+    pub origin_y: u32,
+    pub reference_width: u32,
+    pub reference_height: u32,
     pub filter_key: String,
     pub width: u32,
     pub height: u32,
@@ -155,6 +163,10 @@ pub struct ApiLiveStackFilterSummary {
 /// The current stack and the tally behind it.
 #[derive(Debug, Clone)]
 pub struct ApiLiveStackingResult {
+    pub origin_x: u32,
+    pub origin_y: u32,
+    pub reference_width: u32,
+    pub reference_height: u32,
     pub width: u32,
     pub height: u32,
     /// Channel count of the stacked result: `1` for a monochrome session, `3`
@@ -170,6 +182,10 @@ pub struct ApiLiveStackingResult {
 /// Stretched RGBA8 preview returned from off-UI-thread worker pool rendering.
 #[derive(Debug, Clone)]
 pub struct ApiStretchedPreview {
+    pub origin_x: u32,
+    pub origin_y: u32,
+    pub reference_width: u32,
+    pub reference_height: u32,
     pub width: u32,
     pub height: u32,
     pub channels: u32,
@@ -200,6 +216,7 @@ struct ColorIngest {
 #[derive(Debug, Clone)]
 struct CachedRgbaPreview {
     revision: u64,
+    view: FrameView,
     max_dimension: u32,
     width: u32,
     height: u32,
@@ -210,8 +227,7 @@ struct CachedRgbaPreview {
 /// Lightweight, microsecond-locked metadata snapshot for one filter slot.
 struct SlotMeta {
     filter_key: String,
-    width: u32,
-    height: u32,
+    view: FrameView,
     channels: u32,
     color: Option<ColorIngest>,
     reference_image_path: Option<String>,
@@ -254,6 +270,7 @@ impl SlotMeta {
 
 /// One filter's stack. Lock order is on [`LIVE_STACKERS`].
 struct SlotHandle {
+    reference_wcs: skotiq_imaging::FitsHeader,
     meta: RwLock<SlotMeta>,
     stacker: Mutex<LiveStacker>,
     temporal_flats: Mutex<LiveTemporalFlats>,
@@ -426,7 +443,13 @@ fn stacker_config(config: &ApiLiveStackingConfig) -> Result<LiveStackConfig, Sko
             } else {
                 8.0
             };
+        let framing = match config.framing.as_deref().unwrap_or("intersection") {
+            "intersection" => LiveStackFraming::Intersection,
+            "reference" => LiveStackFraming::Reference,
+            value => return Err(format!("Unknown live stack framing: {value}")),
+        };
         Ok(LiveStackConfig {
+            framing,
             sigma_clip_threshold: config.sigma_clip_threshold,
             sigma_clip_enabled: config.sigma_clip_enabled,
             max_match_stars: config.max_match_stars as usize,
@@ -489,6 +512,7 @@ pub(crate) fn register_darkroom_live_stack_resolver() {
 }
 
 fn install_slot(
+    reference_wcs: skotiq_imaging::FitsHeader,
     resolved_filter: String,
     stacker: LiveStacker,
     temporal_flats: LiveTemporalFlats,
@@ -508,8 +532,7 @@ fn install_slot(
     let revision = guard.bump_revision();
     let mut meta = SlotMeta {
         filter_key: resolved_filter.clone(),
-        width,
-        height,
+        view: FrameView::new(stacker.framing_rect(), width, height),
         channels,
         color,
         reference_image_path,
@@ -519,6 +542,7 @@ fn install_slot(
     };
     meta.record_frame_event(telemetry, seq_idx, source_label, true, None, exposure_secs);
     let slot = Arc::new(SlotHandle {
+        reference_wcs,
         meta: RwLock::new(meta),
         stacker: Mutex::new(stacker),
         temporal_flats: Mutex::new(temporal_flats),
@@ -551,6 +575,7 @@ pub fn api_stacking_start(
     );
     let read = read_image(std::path::Path::new(&reference_image_path))
         .map_err(|e| SkotiqError::image_error(format!("Failed to read reference image: {}", e)))?;
+    let detector_width = read.image.width;
     let native = stacker_config(&config)?;
     let color = color_ingest(
         &native,
@@ -590,6 +615,7 @@ pub fn api_stacking_start(
         calibrated,
     );
     Ok(install_slot(
+        reference_wcs(&read.header, detector_width != width),
         resolved_filter,
         stacker,
         models,
@@ -688,6 +714,7 @@ pub fn api_stacking_start_from_data(
         false,
     );
     Ok(install_slot(
+        skotiq_imaging::FitsHeader::new(),
         resolved_filter,
         stacker,
         models,
@@ -833,11 +860,11 @@ fn add_to_slot(
                     guard.active_key = Some(target_key.clone());
                     rev
                 };
+                let view = FrameView::new(stacker.framing_rect(), stacked.width, stacked.height);
                 let event = {
                     let mut meta = slot.write_meta();
                     meta.revision = revision;
-                    meta.width = stacked.width;
-                    meta.height = stacked.height;
+                    meta.view = view;
                     meta.channels = stacked.channels;
                     meta.stats = stats.clone();
                     meta.record_frame_event(
@@ -850,16 +877,8 @@ fn add_to_slot(
                     )
                 };
                 *slot.lock_preview_cache() = None;
-                let data = preview_pixels(&stacker, &stacked)?;
-                Ok((
-                    stacked.width,
-                    stacked.height,
-                    stacked.channels,
-                    data,
-                    stats,
-                    revision,
-                    event,
-                ))
+                let data = preview_pixels(&stacker, &stacked, view)?;
+                Ok((view, stacked.channels, data, stats, revision, event))
             }
             Err(err) => {
                 {
@@ -879,14 +898,18 @@ fn add_to_slot(
         }
     };
 
-    let (width, height, channels, data, stats, revision, event) = outcome?;
+    let (view, channels, data, stats, revision, event) = outcome?;
     {
         let guard = acquire_registry();
         sync_atomic_counters(&guard);
     }
     Ok(ApiLiveStackingResult {
-        width,
-        height,
+        origin_x: view.x,
+        origin_y: view.y,
+        reference_width: view.reference_width,
+        reference_height: view.reference_height,
+        width: view.width,
+        height: view.height,
         channels,
         data,
         stats,
@@ -984,12 +1007,16 @@ pub fn api_stacking_add_frame_from_data(
     )
 }
 
-fn preview_pixels(stacker: &LiveStacker, image: &ImageData) -> Result<Vec<u16>, SkotiqError> {
+fn preview_pixels(
+    stacker: &LiveStacker,
+    image: &ImageData,
+    view: FrameView,
+) -> Result<Vec<u16>, SkotiqError> {
     let mut pixels = image.as_u16().ok_or_else(|| {
         SkotiqError::image_error("Failed to convert stacked result to u16".to_string())
     })?;
     stacker.apply_temporal_sky_preview(&mut pixels);
-    Ok(pixels)
+    Ok(view.crop(pixels, image.channels))
 }
 
 /// The current stack of the slot `filter_key` names (the active one when
@@ -1003,15 +1030,14 @@ pub fn api_stacking_get_result(
             .get_handle(filter_key.as_deref())
             .ok_or_else(not_started)?
     };
-    let (width, height, channels, data, stats, resolved_key, revision, last_event) = {
+    let (view, channels, data, stats, resolved_key, revision, last_event) = {
         let stacker = slot.lock_stacker();
         let stacked = stacker.get_current_stack();
         let meta = slot.read_meta();
         (
-            stacked.width,
-            stacked.height,
+            meta.view,
             stacked.channels,
-            preview_pixels(&stacker, &stacked)?,
+            preview_pixels(&stacker, &stacked, meta.view)?,
             meta.stats.clone(),
             meta.filter_key.clone(),
             meta.revision,
@@ -1019,8 +1045,12 @@ pub fn api_stacking_get_result(
         )
     };
     Ok(ApiLiveStackingResult {
-        width,
-        height,
+        origin_x: view.x,
+        origin_y: view.y,
+        reference_width: view.reference_width,
+        reference_height: view.reference_height,
+        width: view.width,
+        height: view.height,
         channels,
         data,
         stats,
@@ -1049,6 +1079,10 @@ pub(crate) fn stretch_live_stack_f32_preview(
         max_dimension,
     )?;
     Ok(ApiStretchedPreview {
+        origin_x: 0,
+        origin_y: 0,
+        reference_width: width,
+        reference_height: height,
         width: preview.width,
         height: preview.height,
         channels: preview.channels,
@@ -1109,6 +1143,10 @@ pub fn api_stacking_render_preview_rgba(
         if let Some(cached) = cache.as_ref() {
             if cached.revision == cached_revision && cached.max_dimension == max_dimension {
                 return Ok(ApiStretchedPreview {
+                    origin_x: cached.view.x,
+                    origin_y: cached.view.y,
+                    reference_width: cached.view.reference_width,
+                    reference_height: cached.view.reference_height,
                     width: cached.width,
                     height: cached.height,
                     channels: cached.channels,
@@ -1118,22 +1156,24 @@ pub fn api_stacking_render_preview_rgba(
         }
     }
 
-    let (data_f32, width, height, channels, revision, stacked_frames) = {
+    let (data_f32, view, channels, revision, stacked_frames) = {
         let stacker = slot.lock_stacker();
-        let (data_f32, width, height, channels) = stacker.get_current_preview_f32();
+        let (data_f32, _, _, channels) = stacker.get_current_preview_f32();
         let meta = slot.read_meta();
         (
-            data_f32,
-            width,
-            height,
+            meta.view.crop(data_f32, channels),
+            meta.view,
             channels,
             meta.revision,
             meta.stats.stacked_frame_count,
         )
     };
-    let rendered = stretch_live_stack_f32_preview(
-        width,
-        height,
+    if view.width == 0 || view.height == 0 {
+        return Err(no_common_field());
+    }
+    let mut rendered = stretch_live_stack_f32_preview(
+        view.width,
+        view.height,
         channels,
         &data_f32,
         stacked_frames,
@@ -1141,9 +1181,14 @@ pub fn api_stacking_render_preview_rgba(
     )
     .map_err(SkotiqError::image_error)?;
 
+    rendered.origin_x = view.x;
+    rendered.origin_y = view.y;
+    rendered.reference_width = view.reference_width;
+    rendered.reference_height = view.reference_height;
     if slot.read_meta().revision == revision {
         *slot.lock_preview_cache() = Some(CachedRgbaPreview {
             revision,
+            view,
             max_dimension,
             width: rendered.width,
             height: rendered.height,
@@ -1191,9 +1236,19 @@ pub(crate) fn live_stack_op_image(filter_key: &str) -> Result<(OpImage, String),
     };
     let (data, width, height, channels, header, identity) = {
         let stacker = slot.lock_stacker();
-        let (data, width, height, channels) = stacker.get_current_stack_f32();
-        let header = stacker.provenance().to_fits_header();
+        let (data, _, _, channels) = stacker.get_current_stack_f32();
         let meta = slot.read_meta();
+        let view = meta.view;
+        if view.width == 0 || view.height == 0 {
+            return Err("The accepted frames have no common field. Select reference framing to see the stack.".to_owned());
+        }
+        let (data, width, height) = (view.crop(data, channels), view.width, view.height);
+        let mut header = stacker.provenance().to_fits_header();
+        skotiq_imaging::fits::copy_header_cards(
+            &mut header,
+            &view.shifted_wcs(&slot.reference_wcs),
+            skotiq_imaging::fits::is_astrometry_keyword,
+        );
         let identity = format!("livestack:{}|rev:{}", meta.filter_key, meta.revision);
         (data, width, height, channels, header, identity)
     };
@@ -1214,6 +1269,13 @@ pub async fn api_stacking_save_master_fits(
         .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {}", e)))?
 }
 
+fn no_common_field() -> SkotiqError {
+    SkotiqError::image_error(
+        "The accepted frames have no common field. Select reference framing to see the stack."
+            .to_string(),
+    )
+}
+
 fn save_master_fits_for_filter(
     filter_key: Option<String>,
     file_path: String,
@@ -1224,7 +1286,7 @@ fn save_master_fits_for_filter(
             .get_handle(filter_key.as_deref())
             .ok_or_else(not_started)?
     };
-    let (image, provenance, pedestal) = {
+    let (image, provenance, pedestal, wcs) = {
         let stacker = slot.lock_stacker();
         let provenance = stacker.provenance().clone();
         if provenance.stacked_frames() == 0 {
@@ -1232,15 +1294,29 @@ fn save_master_fits_for_filter(
                 "There is no stacked master to save yet".to_string(),
             ));
         }
-        let image = stacker.get_current_stack();
+        let view = slot.read_meta().view;
+        if view.width == 0 || view.height == 0 {
+            return Err(no_common_field());
+        }
+        let mut image = stacker.get_current_stack();
+        if view.width != image.width || view.height != image.height {
+            let px = view.crop(image.as_u16().unwrap(), image.channels);
+            image = ImageData::from_u16(view.width, view.height, image.channels, &px);
+        }
         let pedestal = stacker.output_pedestal();
-        (image, provenance, pedestal)
+        (
+            image,
+            provenance,
+            pedestal,
+            view.shifted_wcs(&slot.reference_wcs),
+        )
     };
-    write_stack_master(
+    write_stack_master_with_wcs(
         std::path::Path::new(&file_path),
         &image,
         &provenance,
         pedestal,
+        &wcs,
     )
     .map_err(|e| SkotiqError::image_error(format!("Failed to write stacked master: {:?}", e)))?;
     tracing::info!(
@@ -1291,8 +1367,12 @@ pub fn api_stacking_list_filters() -> Vec<ApiLiveStackFilterSummary> {
             let meta = slot.read_meta();
             ApiLiveStackFilterSummary {
                 filter_key: meta.filter_key.clone(),
-                width: meta.width,
-                height: meta.height,
+                origin_x: meta.view.x,
+                origin_y: meta.view.y,
+                reference_width: meta.view.reference_width,
+                reference_height: meta.view.reference_height,
+                width: meta.view.width,
+                height: meta.view.height,
                 channels: meta.channels,
                 reference_image_path: meta.reference_image_path.clone(),
                 revision: meta.revision,
@@ -1323,7 +1403,7 @@ pub fn api_stacking_update_config(
                         ))
                     })?
             };
-            slot.lock_stacker().update_config(native_config);
+            update_slot_config(&slot, native_config);
             return Ok(());
         }
     }
@@ -1332,9 +1412,24 @@ pub fn api_stacking_update_config(
         guard.slots.values().map(Arc::clone).collect()
     };
     for slot in handles {
-        slot.lock_stacker().update_config(native_config.clone());
+        update_slot_config(&slot, native_config.clone());
     }
     Ok(())
+}
+
+fn update_slot_config(slot: &SlotHandle, config: LiveStackConfig) {
+    let mut stacker = slot.lock_stacker();
+    let changed = stacker.framing() != config.framing;
+    stacker.update_config(config);
+    if changed {
+        let rect = stacker.framing_rect();
+        let revision = acquire_registry().bump_revision();
+        let mut meta = slot.write_meta();
+        meta.view = FrameView::new(rect, meta.view.reference_width, meta.view.reference_height);
+        meta.revision = revision;
+        drop(meta);
+        *slot.lock_preview_cache() = None;
+    }
 }
 
 /// Reset the slot `filter_key` names (the active one when `None`), clearing
@@ -1363,6 +1458,11 @@ pub fn api_stacking_reset(filter_key: Option<String>) -> Result<(), SkotiqError>
             let mut meta = slot.write_meta();
             meta.revision = revision;
             meta.stats = stats;
+            meta.view = FrameView::new(
+                stacker.framing_rect(),
+                meta.view.reference_width,
+                meta.view.reference_height,
+            );
             meta.last_event = None;
         }
         *slot.lock_preview_cache() = None;

@@ -18,6 +18,7 @@ const IMG_H: u32 = 512;
 /// A mono session with the settings the app starts from.
 fn config() -> ApiLiveStackingConfig {
     ApiLiveStackingConfig {
+        framing: None,
         temporal_flat_reference: None,
         sigma_clip_enabled: true,
         sigma_clip_threshold: 2.5,
@@ -470,6 +471,7 @@ fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs
     let path = Some(flat_path.to_string_lossy().into_owned());
     let key = Some("Temporal-test".to_string());
     let config = ApiLiveStackingConfig {
+        framing: Some("reference".to_string()),
         temporal_flat_reference: path.clone(),
         ..base_config()
     };
@@ -545,6 +547,7 @@ fn local_rgba_renders_the_temporal_sky_preview_and_keeps_linear_means() {
         exposure(levels[0]),
         0.0,
         ApiLiveStackingConfig {
+            framing: Some("reference".to_string()),
             temporal_flat_reference: flat.clone(),
             ..base_config()
         },
@@ -615,6 +618,132 @@ fn matched_master_dark_removes_its_own_pedestal_and_preserves_faint_linear_sampl
         models.subtract_dark(incompatible, path).samples_f32(),
         vec![77.0]
     );
+}
+
+#[test]
+fn framing_tracks_the_same_view_in_results_local_darkroom_and_wcs_master() {
+    let _guard = singleton_guard();
+    let dir = tempfile::tempdir().unwrap();
+    let key = Some("Framing-test".to_owned());
+    let (w, h) = (256_u32, 256_u32);
+    let samples = make_star_plane(w, h);
+    let mut head = skotiq_imaging::FitsHeader::new();
+    head.set_float("CRPIX1", 128.75);
+    head.set_float("CRPIX2", 126.5);
+    head.set_float("CRVAL1", 141.41);
+    head.set_string("CTYPE1", "RA---TAN-SIP");
+    head.set_float("A_2_0", 0.00012);
+    let reference = dir.path().join("reference.fits");
+    skotiq_imaging::write_fits(&reference, &ImageData::from_u16(w, h, 1, &samples), &head).unwrap();
+    api_stacking_start(
+        key.clone(),
+        reference.to_string_lossy().into_owned(),
+        base_config(),
+        None,
+    )
+    .unwrap();
+    let mut shifted = vec![1000; samples.len()];
+    for y in 0..h - 11 {
+        for x in 0..w - 13 {
+            shifted[(y * w + x) as usize] = samples[((y + 11) * w + x + 13) as usize];
+        }
+    }
+    let added = api_stacking_add_frame_from_data(key.clone(), w, h, shifted, 0., None).unwrap();
+    let common = api_stacking_get_result(key.clone()).unwrap();
+    assert!(common.origin_x > 0 && common.origin_y > 0);
+    assert_eq!((common.reference_width, common.reference_height), (w, h));
+    assert_eq!(
+        (added.width, added.height, added.origin_x, added.origin_y),
+        (
+            common.width,
+            common.height,
+            common.origin_x,
+            common.origin_y
+        )
+    );
+    assert_eq!(added.data, common.data);
+    let preview = api_stacking_render_preview_rgba(key.clone(), 0).unwrap();
+    assert_eq!(
+        (
+            preview.width,
+            preview.height,
+            preview.origin_x,
+            preview.origin_y
+        ),
+        (
+            common.width,
+            common.height,
+            common.origin_x,
+            common.origin_y
+        )
+    );
+    let summary = api_stacking_list_filters()
+        .into_iter()
+        .find(|s| s.filter_key == "Framing-test")
+        .unwrap();
+    assert_eq!(
+        (summary.width, summary.origin_x, summary.reference_width),
+        (common.width, common.origin_x, w)
+    );
+    let saved = dir.path().join("common.fits");
+    save_master_fits_for_filter(key.clone(), saved.to_string_lossy().into_owned()).unwrap();
+    let (master, header) = skotiq_imaging::read_frame(&saved).unwrap();
+    assert_eq!((master.width, master.height), (common.width, common.height));
+    assert_eq!(master.as_u16().unwrap(), common.data);
+    assert_eq!(
+        header.get_float("CRPIX1"),
+        Some(128.75 - f64::from(common.origin_x))
+    );
+    assert_eq!(
+        header.get_float("CRPIX2"),
+        Some(126.5 - f64::from(common.origin_y))
+    );
+    assert_eq!(header.get_float("CRVAL1"), Some(141.41));
+    assert_eq!(header.get_float("A_2_0"), Some(0.00012));
+    let (darkroom, first_id) = live_stack_op_image("Framing-test").unwrap();
+    assert_eq!(
+        (darkroom.width(), darkroom.height()),
+        (common.width, common.height)
+    );
+    assert_eq!(
+        darkroom.header().get_float("CRPIX1"),
+        header.get_float("CRPIX1")
+    );
+    api_stacking_update_config(
+        key.clone(),
+        ApiLiveStackingConfig {
+            framing: Some("reference".to_owned()),
+            ..base_config()
+        },
+    )
+    .unwrap();
+    let full = api_stacking_get_result(key.clone()).unwrap();
+    assert_eq!(
+        (full.width, full.height, full.origin_x, full.origin_y),
+        (w, h, 0, 0)
+    );
+    assert_eq!(
+        full.stats.stacked_frame_count,
+        common.stats.stacked_frame_count
+    );
+    assert!(full.revision > common.revision);
+    for y in 0..common.height as usize {
+        let start = (common.origin_y as usize + y) * w as usize + common.origin_x as usize;
+        let n = common.width as usize;
+        assert_eq!(
+            &full.data[start..start + n],
+            &common.data[y * n..(y + 1) * n]
+        );
+    }
+    let next = api_stacking_render_preview_rgba(key.clone(), 0).unwrap();
+    assert_eq!(
+        (next.width, next.height, next.origin_x, next.origin_y),
+        (w, h, 0, 0)
+    );
+    let (darkroom, new_id) = live_stack_op_image("Framing-test").unwrap();
+    assert_eq!((darkroom.width(), darkroom.height()), (w, h));
+    assert_ne!(new_id, first_id);
+    api_stacking_stop(key).unwrap();
 }
 
 /// Owner decision 8: the master saves as FITS, and its `EXPTIME` /

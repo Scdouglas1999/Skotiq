@@ -8446,6 +8446,10 @@ impl SseDecode for crate::api::target_scoring::ApiFloorSample {
 impl SseDecode for crate::api::live_stacking::ApiLiveStackFilterSummary {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_originX = <u32>::sse_decode(deserializer);
+        let mut var_originY = <u32>::sse_decode(deserializer);
+        let mut var_referenceWidth = <u32>::sse_decode(deserializer);
+        let mut var_referenceHeight = <u32>::sse_decode(deserializer);
         let mut var_filterKey = <String>::sse_decode(deserializer);
         let mut var_width = <u32>::sse_decode(deserializer);
         let mut var_height = <u32>::sse_decode(deserializer);
@@ -8455,6 +8459,10 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackFilterSummary {
         let mut var_stats =
             <crate::api::live_stacking::ApiLiveStackingStats>::sse_decode(deserializer);
         return crate::api::live_stacking::ApiLiveStackFilterSummary {
+            origin_x: var_originX,
+            origin_y: var_originY,
+            reference_width: var_referenceWidth,
+            reference_height: var_referenceHeight,
             filter_key: var_filterKey,
             width: var_width,
             height: var_height,
@@ -8507,6 +8515,7 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackFrameEvent {
 impl SseDecode for crate::api::live_stacking::ApiLiveStackingConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_framing = <Option<String>>::sse_decode(deserializer);
         let mut var_temporalFlatReference = <Option<String>>::sse_decode(deserializer);
         let mut var_sigmaClipEnabled = <bool>::sse_decode(deserializer);
         let mut var_sigmaClipThreshold = <f64>::sse_decode(deserializer);
@@ -8522,6 +8531,7 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingConfig {
         let mut var_demosaicQuality =
             <crate::api::live_stacking::DebayerAlgorithm>::sse_decode(deserializer);
         return crate::api::live_stacking::ApiLiveStackingConfig {
+            framing: var_framing,
             temporal_flat_reference: var_temporalFlatReference,
             sigma_clip_enabled: var_sigmaClipEnabled,
             sigma_clip_threshold: var_sigmaClipThreshold,
@@ -8558,6 +8568,10 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingMaster {
 impl SseDecode for crate::api::live_stacking::ApiLiveStackingResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_originX = <u32>::sse_decode(deserializer);
+        let mut var_originY = <u32>::sse_decode(deserializer);
+        let mut var_referenceWidth = <u32>::sse_decode(deserializer);
+        let mut var_referenceHeight = <u32>::sse_decode(deserializer);
         let mut var_width = <u32>::sse_decode(deserializer);
         let mut var_height = <u32>::sse_decode(deserializer);
         let mut var_channels = <u32>::sse_decode(deserializer);
@@ -8569,6 +8583,10 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingResult {
         let mut var_lastEvent =
             <Option<crate::api::live_stacking::ApiLiveStackFrameEvent>>::sse_decode(deserializer);
         return crate::api::live_stacking::ApiLiveStackingResult {
+            origin_x: var_originX,
+            origin_y: var_originY,
+            reference_width: var_referenceWidth,
+            reference_height: var_referenceHeight,
             width: var_width,
             height: var_height,
             channels: var_channels,
@@ -8862,11 +8880,19 @@ impl SseDecode for crate::api::depthlock::ApiSkyRectangle {
 impl SseDecode for crate::api::live_stacking::ApiStretchedPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_originX = <u32>::sse_decode(deserializer);
+        let mut var_originY = <u32>::sse_decode(deserializer);
+        let mut var_referenceWidth = <u32>::sse_decode(deserializer);
+        let mut var_referenceHeight = <u32>::sse_decode(deserializer);
         let mut var_width = <u32>::sse_decode(deserializer);
         let mut var_height = <u32>::sse_decode(deserializer);
         let mut var_channels = <u32>::sse_decode(deserializer);
         let mut var_rgba = <Vec<u8>>::sse_decode(deserializer);
         return crate::api::live_stacking::ApiStretchedPreview {
+            origin_x: var_originX,
+            origin_y: var_originY,
+            reference_width: var_referenceWidth,
+            reference_height: var_referenceHeight,
             width: var_width,
             height: var_height,
             channels: var_channels,
@@ -14658,6 +14684,10 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::target_scoring::ApiFloorSampl
 impl flutter_rust_bridge::IntoDart for crate::api::live_stacking::ApiLiveStackFilterSummary {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.origin_x.into_into_dart().into_dart(),
+            self.origin_y.into_into_dart().into_dart(),
+            self.reference_width.into_into_dart().into_dart(),
+            self.reference_height.into_into_dart().into_dart(),
             self.filter_key.into_into_dart().into_dart(),
             self.width.into_into_dart().into_dart(),
             self.height.into_into_dart().into_dart(),
@@ -14718,6 +14748,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::live_stacking::ApiLiveStackFr
 impl flutter_rust_bridge::IntoDart for crate::api::live_stacking::ApiLiveStackingConfig {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.framing.into_into_dart().into_dart(),
             self.temporal_flat_reference.into_into_dart().into_dart(),
             self.sigma_clip_enabled.into_into_dart().into_dart(),
             self.sigma_clip_threshold.into_into_dart().into_dart(),
@@ -14773,6 +14804,10 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::live_stacking::ApiLiveStackin
 impl flutter_rust_bridge::IntoDart for crate::api::live_stacking::ApiLiveStackingResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.origin_x.into_into_dart().into_dart(),
+            self.origin_y.into_into_dart().into_dart(),
+            self.reference_width.into_into_dart().into_dart(),
+            self.reference_height.into_into_dart().into_dart(),
             self.width.into_into_dart().into_dart(),
             self.height.into_into_dart().into_dart(),
             self.channels.into_into_dart().into_dart(),
@@ -15124,6 +15159,10 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::depthlock::ApiSkyRectangle>
 impl flutter_rust_bridge::IntoDart for crate::api::live_stacking::ApiStretchedPreview {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.origin_x.into_into_dart().into_dart(),
+            self.origin_y.into_into_dart().into_dart(),
+            self.reference_width.into_into_dart().into_dart(),
+            self.reference_height.into_into_dart().into_dart(),
             self.width.into_into_dart().into_dart(),
             self.height.into_into_dart().into_dart(),
             self.channels.into_into_dart().into_dart(),
@@ -20050,6 +20089,10 @@ impl SseEncode for crate::api::target_scoring::ApiFloorSample {
 impl SseEncode for crate::api::live_stacking::ApiLiveStackFilterSummary {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.origin_x, serializer);
+        <u32>::sse_encode(self.origin_y, serializer);
+        <u32>::sse_encode(self.reference_width, serializer);
+        <u32>::sse_encode(self.reference_height, serializer);
         <String>::sse_encode(self.filter_key, serializer);
         <u32>::sse_encode(self.width, serializer);
         <u32>::sse_encode(self.height, serializer);
@@ -20084,6 +20127,7 @@ impl SseEncode for crate::api::live_stacking::ApiLiveStackFrameEvent {
 impl SseEncode for crate::api::live_stacking::ApiLiveStackingConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.framing, serializer);
         <Option<String>>::sse_encode(self.temporal_flat_reference, serializer);
         <bool>::sse_encode(self.sigma_clip_enabled, serializer);
         <f64>::sse_encode(self.sigma_clip_threshold, serializer);
@@ -20116,6 +20160,10 @@ impl SseEncode for crate::api::live_stacking::ApiLiveStackingMaster {
 impl SseEncode for crate::api::live_stacking::ApiLiveStackingResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.origin_x, serializer);
+        <u32>::sse_encode(self.origin_y, serializer);
+        <u32>::sse_encode(self.reference_width, serializer);
+        <u32>::sse_encode(self.reference_height, serializer);
         <u32>::sse_encode(self.width, serializer);
         <u32>::sse_encode(self.height, serializer);
         <u32>::sse_encode(self.channels, serializer);
@@ -20305,6 +20353,10 @@ impl SseEncode for crate::api::depthlock::ApiSkyRectangle {
 impl SseEncode for crate::api::live_stacking::ApiStretchedPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.origin_x, serializer);
+        <u32>::sse_encode(self.origin_y, serializer);
+        <u32>::sse_encode(self.reference_width, serializer);
+        <u32>::sse_encode(self.reference_height, serializer);
         <u32>::sse_encode(self.width, serializer);
         <u32>::sse_encode(self.height, serializer);
         <u32>::sse_encode(self.channels, serializer);
@@ -24915,6 +24967,10 @@ mod io {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::live_stacking::ApiLiveStackFilterSummary {
             crate::api::live_stacking::ApiLiveStackFilterSummary {
+                origin_x: self.origin_x.cst_decode(),
+                origin_y: self.origin_y.cst_decode(),
+                reference_width: self.reference_width.cst_decode(),
+                reference_height: self.reference_height.cst_decode(),
                 filter_key: self.filter_key.cst_decode(),
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
@@ -24955,6 +25011,7 @@ mod io {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::live_stacking::ApiLiveStackingConfig {
             crate::api::live_stacking::ApiLiveStackingConfig {
+                framing: self.framing.cst_decode(),
                 temporal_flat_reference: self.temporal_flat_reference.cst_decode(),
                 sigma_clip_enabled: self.sigma_clip_enabled.cst_decode(),
                 sigma_clip_threshold: self.sigma_clip_threshold.cst_decode(),
@@ -24990,6 +25047,10 @@ mod io {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::live_stacking::ApiLiveStackingResult {
             crate::api::live_stacking::ApiLiveStackingResult {
+                origin_x: self.origin_x.cst_decode(),
+                origin_y: self.origin_y.cst_decode(),
+                reference_width: self.reference_width.cst_decode(),
+                reference_height: self.reference_height.cst_decode(),
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
                 channels: self.channels.cst_decode(),
@@ -25172,6 +25233,10 @@ mod io {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::live_stacking::ApiStretchedPreview {
             crate::api::live_stacking::ApiStretchedPreview {
+                origin_x: self.origin_x.cst_decode(),
+                origin_y: self.origin_y.cst_decode(),
+                reference_width: self.reference_width.cst_decode(),
+                reference_height: self.reference_height.cst_decode(),
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
                 channels: self.channels.cst_decode(),
@@ -29171,6 +29236,10 @@ mod io {
     impl NewWithNullPtr for wire_cst_api_live_stack_filter_summary {
         fn new_with_null_ptr() -> Self {
             Self {
+                origin_x: Default::default(),
+                origin_y: Default::default(),
+                reference_width: Default::default(),
+                reference_height: Default::default(),
                 filter_key: core::ptr::null_mut(),
                 width: Default::default(),
                 height: Default::default(),
@@ -29215,6 +29284,7 @@ mod io {
     impl NewWithNullPtr for wire_cst_api_live_stacking_config {
         fn new_with_null_ptr() -> Self {
             Self {
+                framing: core::ptr::null_mut(),
                 temporal_flat_reference: core::ptr::null_mut(),
                 sigma_clip_enabled: Default::default(),
                 sigma_clip_threshold: Default::default(),
@@ -29254,6 +29324,10 @@ mod io {
     impl NewWithNullPtr for wire_cst_api_live_stacking_result {
         fn new_with_null_ptr() -> Self {
             Self {
+                origin_x: Default::default(),
+                origin_y: Default::default(),
+                reference_width: Default::default(),
+                reference_height: Default::default(),
                 width: Default::default(),
                 height: Default::default(),
                 channels: Default::default(),
@@ -29480,6 +29554,10 @@ mod io {
     impl NewWithNullPtr for wire_cst_api_stretched_preview {
         fn new_with_null_ptr() -> Self {
             Self {
+                origin_x: Default::default(),
+                origin_y: Default::default(),
+                reference_width: Default::default(),
+                reference_height: Default::default(),
                 width: Default::default(),
                 height: Default::default(),
                 channels: Default::default(),
@@ -35545,6 +35623,10 @@ mod io {
     #[repr(C)]
     #[derive(Clone, Copy)]
     pub struct wire_cst_api_live_stack_filter_summary {
+        origin_x: u32,
+        origin_y: u32,
+        reference_width: u32,
+        reference_height: u32,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
         width: u32,
         height: u32,
@@ -35575,6 +35657,7 @@ mod io {
     #[repr(C)]
     #[derive(Clone, Copy)]
     pub struct wire_cst_api_live_stacking_config {
+        framing: *mut wire_cst_list_prim_u_8_strict,
         temporal_flat_reference: *mut wire_cst_list_prim_u_8_strict,
         sigma_clip_enabled: bool,
         sigma_clip_threshold: f64,
@@ -35600,6 +35683,10 @@ mod io {
     #[repr(C)]
     #[derive(Clone, Copy)]
     pub struct wire_cst_api_live_stacking_result {
+        origin_x: u32,
+        origin_y: u32,
+        reference_width: u32,
+        reference_height: u32,
         width: u32,
         height: u32,
         channels: u32,
@@ -35742,6 +35829,10 @@ mod io {
     #[repr(C)]
     #[derive(Clone, Copy)]
     pub struct wire_cst_api_stretched_preview {
+        origin_x: u32,
+        origin_y: u32,
+        reference_width: u32,
+        reference_height: u32,
         width: u32,
         height: u32,
         channels: u32,

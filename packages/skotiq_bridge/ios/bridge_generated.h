@@ -429,6 +429,7 @@ typedef struct wire_cst_observer_location {
 } wire_cst_observer_location;
 
 typedef struct wire_cst_api_live_stacking_config {
+  struct wire_cst_list_prim_u_8_strict *framing;
   struct wire_cst_list_prim_u_8_strict *temporal_flat_reference;
   bool sigma_clip_enabled;
   double sigma_clip_threshold;
@@ -1885,6 +1886,10 @@ typedef struct wire_cst_api_live_stacking_stats {
 } wire_cst_api_live_stacking_stats;
 
 typedef struct wire_cst_api_live_stack_filter_summary {
+  uint32_t origin_x;
+  uint32_t origin_y;
+  uint32_t reference_width;
+  uint32_t reference_height;
   struct wire_cst_list_prim_u_8_strict *filter_key;
   uint32_t width;
   uint32_t height;
@@ -2234,6 +2239,10 @@ typedef struct wire_cst_api_live_stacking_master {
 } wire_cst_api_live_stacking_master;
 
 typedef struct wire_cst_api_live_stacking_result {
+  uint32_t origin_x;
+  uint32_t origin_y;
+  uint32_t reference_width;
+  uint32_t reference_height;
   uint32_t width;
   uint32_t height;
   uint32_t channels;
@@ -2245,6 +2254,10 @@ typedef struct wire_cst_api_live_stacking_result {
 } wire_cst_api_live_stacking_result;
 
 typedef struct wire_cst_api_stretched_preview {
+  uint32_t origin_x;
+  uint32_t origin_y;
+  uint32_t reference_width;
+  uint32_t reference_height;
   uint32_t width;
   uint32_t height;
   uint32_t channels;
