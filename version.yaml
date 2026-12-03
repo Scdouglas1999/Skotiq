@@ -4,6 +4,6 @@
 # version, Docker bundle name); tools/production/version_consistency_audit.dart
 # fails CI when they differ.
 
-version: "9.6.1"
-build_number: 50
+version: "9.5.0"
+build_number: 51
 channel: "stable"  # stable, beta, alpha
