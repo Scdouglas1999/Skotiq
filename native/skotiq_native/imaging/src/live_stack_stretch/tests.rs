@@ -264,3 +264,17 @@ fn dark_impulses_do_not_punch_holes_beside_stars_in_the_preview() {
         "sky shadow levels {levels:?}"
     );
 }
+
+#[test]
+fn display_limits_a_single_pixel_pit_but_preserves_connected_dark_lanes() {
+    let mut tile = [80u8; 9];
+    tile[4] = 30;
+    assert_eq!(soften_isolated_shadow(&tile, 3, 4), 64);
+    tile[0] = 32;
+    tile[8] = 31;
+    assert_eq!(soften_isolated_shadow(&tile, 3, 4), 30);
+    tile[4] = 220;
+    assert_eq!(soften_isolated_shadow(&tile, 3, 4), 220);
+    tile[4] = 0;
+    assert_eq!(soften_isolated_shadow(&tile, 3, 4), 0);
+}

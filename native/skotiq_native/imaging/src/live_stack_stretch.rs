@@ -209,6 +209,39 @@ fn denoise_strip(
     Ok(out)
 }
 
+/// The steep midtone curve can make a one-pixel depression in a bright
+/// region look like a hole. Bound only its displayed contrast. A thin dark
+/// lane has at least two other low samples and keeps its original contrast.
+fn soften_isolated_shadow(tones: &[u8], width: usize, i: usize) -> u8 {
+    let value = tones[i];
+    let limit = value.saturating_add(3);
+    if value == 0 || (tones[i - 1] <= limit && tones[i + 1] <= limit) {
+        return value;
+    }
+    let mut neighbors = [
+        tones[i - width - 1],
+        tones[i - width],
+        tones[i - width + 1],
+        tones[i - 1],
+        tones[i + 1],
+        tones[i + width - 1],
+        tones[i + width],
+        tones[i + width + 1],
+    ];
+    if neighbors.contains(&0) {
+        return value;
+    }
+    neighbors.sort_unstable();
+    let gap = neighbors[1].saturating_sub(value);
+    if gap <= 3 {
+        return value;
+    }
+    let median_gap = f64::from(neighbors[3] - value);
+    let weight = (f64::from(gap - 3) / 15.0).min(1.0);
+    let lift = (0.68 * median_gap).min(1.65 * f64::from(gap)) * weight;
+    value + lift.round() as u8
+}
+
 /// Compute progressive EAA live-stack stretch parameters for one channel from
 /// native full-resolution floating-point pixels.
 fn compute_live_stack_channel_stretch(
@@ -409,7 +442,7 @@ pub fn render_preview(
     // Each strip includes the complete support of all three wavelet scales.
     // Process RGB planes in turn to bound scratch space at native resolution.
     const STRIP_ROWS: usize = 128;
-    const HALO: usize = 1 + 2 * (1 + 2 + 4);
+    const HALO: usize = 2 + 2 * (1 + 2 + 4);
     let w = pw as usize;
     let h = ph as usize;
     let channels = ch as usize;
@@ -435,16 +468,23 @@ pub fn render_preview(
                     }
                 }
                 let smoothed = denoise_strip(&plane, w, bottom - top, preview_noise[c])?;
-                let visible = (start - top) * w..(end - top) * w;
-                for ((dst, &value), &original) in strip.as_chunks_mut::<4>().0.iter_mut()
-                    .zip(&smoothed[visible.clone()]).zip(&plane[visible])
-                {
-                    let byte = if matches!(stretch, LiveStackChannelStretch::Sky { white, .. } if original >= *white) {
+                let tones: Vec<u8> = smoothed.iter().zip(&plane).map(|(&value, &original)| {
+                    if matches!(stretch, LiveStackChannelStretch::Sky { white, .. } if original >= *white) {
                         255
                     } else if value.is_finite() {
                         stretch.apply(value)
                     } else {
                         0
+                    }
+                }).collect();
+                let adaptive = matches!(stretch, LiveStackChannelStretch::Sky { .. });
+                for (j, dst) in strip.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                    let i = (start - top) * w + j;
+                    let x = j % w;
+                    let byte = if adaptive && x > 0 && x + 1 < w && i >= w && i + w < tones.len() {
+                        soften_isolated_shadow(&tones, w, i)
+                    } else {
+                        tones[i]
                     };
                     if channels == 1 {
                         dst[..3].fill(byte);
