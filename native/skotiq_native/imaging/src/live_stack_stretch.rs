@@ -1,6 +1,6 @@
 //! The live stack's display transfer removes a supported broad sky gradient
-//! and maps the remaining sky to a noise-scaled black point and progressive
-//! midtone, independently per channel. The running means stay linear.
+//! and stretches contrast around the measured sky level, independently per
+//! channel. The running means stay linear.
 
 mod sky;
 
@@ -96,44 +96,98 @@ fn downscale_f32_area(
 }
 
 #[derive(Debug, Clone, Copy)]
-struct LiveStackChannelStretch {
-    black_point: f64,
-    inv_range: f64,
-    midtone: f64,
+enum LiveStackChannelStretch {
+    Linear {
+        black: f64,
+        range: f64,
+    },
+    Sky {
+        median: f64,
+        level: f64,
+        gain: f64,
+        noise: f64,
+        highlight_span: f64,
+    },
 }
 
 impl LiveStackChannelStretch {
     #[inline]
     fn apply(self, val: f64) -> u8 {
-        if self.inv_range <= 0.0 {
-            return 0;
+        let intensity = match self {
+            Self::Linear { black, range } => (val - black) / range,
+            Self::Sky {
+                median,
+                level,
+                gain,
+                highlight_span,
+                ..
+            } => {
+                // The two rational curves meet at the measured sky with the
+                // same slope. Darker residual sky has a soft toe; it needn't
+                // set the gain for the faint structure above sky.
+                let signal = (val - median) * gain;
+                if signal <= 0.0 {
+                    level + signal * level / (level - signal)
+                } else if signal >= highlight_span {
+                    1.0
+                } else {
+                    let room = 1.0 - level;
+                    level + signal * room / (room * (1.0 - signal / highlight_span) + signal)
+                }
+            }
+        };
+        (intensity.clamp(0.0, 1.0) * 255.0).round() as u8
+    }
+}
+
+/// Estimate the local diffuse light with a small Gaussian-weighted window.
+/// Neighbors far from the local median (usually stars) have no weight. Keep
+/// significant peaks and edges in the original pixel at full contrast.
+fn smooth_preview_sample(
+    data: &[f32],
+    index: usize,
+    stride: usize,
+    channels: usize,
+    noise: f64,
+) -> f64 {
+    let center = f64::from(data[index]);
+    if noise <= 0.0 {
+        return center;
+    }
+    let mut cross = [
+        data[index],
+        data[index - channels],
+        data[index + channels],
+        data[index - stride],
+        data[index + stride],
+    ];
+    cross.sort_unstable_by(f32::total_cmp);
+    let reference = f64::from(cross[2]);
+    let cutoff = 3.0 * noise;
+    if (center - reference).abs() >= 1.5 * cutoff {
+        return center;
+    }
+    const WEIGHTS: [f64; 5] = [1.0, 4.0, 6.0, 4.0, 1.0];
+    let top_left = index - 2 * (stride + channels);
+    let (mut sum, mut weight) = (0.0, 0.0);
+    for (y, wy) in WEIGHTS.iter().enumerate() {
+        for (x, wx) in WEIGHTS.iter().enumerate() {
+            let sample = f64::from(data[top_left + y * stride + x * channels]);
+            if !sample.is_finite() {
+                return center;
+            }
+            let distance = (sample - reference) / cutoff;
+            let w = wx * wy * (1.0 - distance * distance).max(0.0);
+            sum += w * sample;
+            weight += w;
         }
-        let x = ((val - self.black_point) * self.inv_range).clamp(0.0, 1.0);
-        let y = live_mtf(x, self.midtone);
-        (y * 255.0).round().clamp(0.0, 255.0) as u8
     }
-}
-
-#[inline]
-fn live_mtf(x: f64, m: f64) -> f64 {
-    if x <= 0.0 {
-        0.0
-    } else if x >= 1.0 {
-        1.0
-    } else if (x - m).abs() < 1e-12 {
-        0.5
-    } else {
-        ((m - 1.0) * x) / ((2.0 * m - 1.0) * x - m)
+    if weight == 0.0 {
+        return center;
     }
-}
-
-#[inline]
-fn live_mtf_midtone(x: f64, target: f64) -> f64 {
-    let denom = (2.0 * target - 1.0) * x - target;
-    if denom.abs() < f64::EPSILON {
-        return target;
-    }
-    (((target - 1.0) * x) / denom).clamp(1e-6, 0.999999)
+    let detail = center - sum / weight;
+    let blend = (4.5 - detail.abs() / noise).clamp(0.0, 1.0);
+    center - 0.86 * blend * detail
 }
 
 /// Compute progressive EAA live-stack stretch parameters for one channel from
@@ -145,7 +199,7 @@ fn compute_live_stack_channel_stretch(
     channels: usize,
     channel_idx: usize,
     stacked_frame_count: u32,
-    sky: SkySurface,
+    sky: &SkySurface,
 ) -> LiveStackChannelStretch {
     // Use the same full-precision normal scale for sky and neighbor differences.
     const MAD_TO_SIGMA: f64 = 1.482602218505602;
@@ -153,14 +207,6 @@ fn compute_live_stack_channel_stretch(
     const SAMPLE_BUDGET: usize = 131_072;
 
     let pixel_count = width * height;
-    if pixel_count == 0 {
-        return LiveStackChannelStretch {
-            black_point: 0.0,
-            inv_range: 1.0 / 65535.0,
-            midtone: 0.5,
-        };
-    }
-
     let stride = (pixel_count / SAMPLE_BUDGET).max(1);
     let mut samples = Vec::with_capacity((pixel_count / stride) + 1);
     let mut p = 0usize;
@@ -178,16 +224,14 @@ fn compute_live_stack_channel_stretch(
         p += stride;
     }
     if samples.is_empty() {
-        return LiveStackChannelStretch {
-            black_point: 0.0,
-            inv_range: 1.0 / 65535.0,
-            midtone: 0.5,
+        return LiveStackChannelStretch::Linear {
+            black: 0.0,
+            range: 65535.0,
         };
     }
 
     samples.sort_unstable_by(f64::total_cmp);
     let median = percentile_lower_rank(&samples, 0.5);
-    let p999 = percentile_lower_rank(&samples, 0.999);
     let max_val = *samples.last().unwrap_or(&65535.0);
 
     let mut deviations: Vec<f64> = samples.iter().map(|&v| (v - median).abs()).collect();
@@ -235,36 +279,22 @@ fn compute_live_stack_channel_stretch(
     if sigma_eff <= 1e-6 {
         let min_val = samples[0];
         let range = (max_val - min_val).max(1.0);
-        return LiveStackChannelStretch {
-            black_point: min_val,
-            inv_range: 1.0 / range,
-            midtone: 0.5,
+        return LiveStackChannelStretch::Linear {
+            black: min_val,
+            range,
         };
     }
 
-    let n_sqrt = (stacked_frame_count.max(1) as f64).sqrt();
-    let progress = 1.0 - (1.0 / n_sqrt);
-    let shadow_sigma = 2.8 - 0.55 * progress;
-    let target_bg = 0.14 + 0.06 * progress;
-
-    let max_bound = max_val.max(65535.0);
-    // Preserve darker sky where the broad model does not describe the field.
-    // A single bad pixel cannot set this guard, and zero coverage is excluded.
-    let low_sky = percentile_lower_rank(&samples, 0.01);
-    let black_point = (median - shadow_sigma * sigma_eff)
-        .min(low_sky - 0.5 * sigma_eff)
-        .clamp(0.0, (max_bound - 1e-4).max(0.0));
-    let white_point = p999
-        .max(median + 32.0 * sigma_eff)
-        .clamp(black_point + 1e-4, max_bound);
-    let range = white_point - black_point;
-    let x_bg = ((median - black_point) / range).clamp(1e-6, 0.999);
-    let midtone = live_mtf_midtone(x_bg, target_bg);
-
-    LiveStackChannelStretch {
-        black_point,
-        inv_range: 1.0 / range,
-        midtone,
+    let progress = 1.0 - 1.0 / (stacked_frame_count.max(1) as f64).sqrt();
+    let gain = (0.24 + 0.28 * progress) / sigma_eff;
+    LiveStackChannelStretch::Sky {
+        median,
+        level: 0.14 + 0.06 * progress,
+        // Native sky noise is measured on the running means, keeping the
+        // appearance of diffuse features consistent at different zoom levels.
+        gain,
+        highlight_span: (max_val.max(65535.0) - median) * gain,
+        noise: sigma_eff,
     }
 }
 
@@ -312,7 +342,7 @@ pub fn render_preview(
                 ch as usize,
                 c,
                 stacked_frame_count,
-                sky,
+                &sky,
             );
             (sky, stretch)
         })
@@ -335,26 +365,87 @@ pub fn render_preview(
         .checked_mul(ph as usize)
         .and_then(|p| p.checked_mul(4))
         .ok_or_else(|| format!("Preview dimensions overflow RGBA buffer: {}x{}", pw, ph))?;
+    let bin_area = (w_usize as f64 / pw as f64) * (h_usize as f64 / ph as f64);
+    let preview_noise: Vec<_> = stretches
+        .iter()
+        .map(|(_, stretch)| match stretch {
+            LiveStackChannelStretch::Sky { noise, .. } => noise / bin_area.sqrt(),
+            LiveStackChannelStretch::Linear { .. } => 0.0,
+        })
+        .collect();
+    let row_stride = pw as usize * ch as usize;
+    // Evaluate illumination at each source bin's center. Mapping the first
+    // and last preview pixels to the sensor edges leaves a false bright rim.
+    let bin_coordinates = |native: u32, preview: u32| -> Vec<f64> {
+        (0..u64::from(preview))
+            .map(|i| {
+                let first = i * u64::from(native) / u64::from(preview);
+                let end = (i + 1) * u64::from(native) / u64::from(preview);
+                if native > 1 {
+                    (first + end - 1) as f64 / f64::from(native - 1) - 1.0
+                } else {
+                    0.0
+                }
+            })
+            .collect()
+    };
+    let xs = bin_coordinates(width, pw);
+    let ys = bin_coordinates(height, ph);
     let mut rgba = vec![0u8; rgba_len];
-    rgba.par_chunks_exact_mut(4 * pw as usize)
+    // Correct the neighborhood before weighting it. A steep illumination
+    // gradient otherwise looks like an edge and biases the smoothed sky.
+    // Use strips with a two-pixel halo to bound full-resolution scratch space.
+    const STRIP_ROWS: usize = 16;
+    let w = pw as usize;
+    let h = ph as usize;
+    let channels = ch as usize;
+    rgba.par_chunks_mut(4 * w * STRIP_ROWS.min(h))
         .enumerate()
-        .for_each(|(y, row)| {
-            for (x, dst) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-                let (nx, ny) = normalize_xy(x as f64, y as f64, pw, ph);
-                let first = (y * pw as usize + x) * ch as usize;
-                for (c, &(sky, stretch)) in stretches.iter().enumerate() {
-                    let v = preview_slice[first + c] as f64;
-                    dst[c] = if v > 0.0 {
-                        stretch.apply(v - sky.variation(nx, ny))
-                    } else {
-                        0
-                    };
+        .for_each(|(strip_index, strip)| {
+            let start = strip_index * STRIP_ROWS;
+            let end = start + strip.len() / (4 * w);
+            let top = start.saturating_sub(2);
+            let bottom = (end + 2).min(h);
+            let mut corrected = Vec::with_capacity((bottom - top) * row_stride);
+            for y in top..bottom {
+                let row = &preview_slice[y * row_stride..(y + 1) * row_stride];
+                for (&nx, pixel) in xs.iter().zip(row.chunks_exact(channels)) {
+                    for (&value, (sky, _)) in pixel.iter().zip(&stretches) {
+                        corrected.push(if value.is_finite() && value > 0.0 {
+                            (f64::from(value) - sky.variation(nx, ys[y])) as f32
+                        } else {
+                            f32::NAN
+                        });
+                    }
                 }
-                if ch == 1 {
-                    dst[1] = dst[0];
-                    dst[2] = dst[0];
+            }
+            for (dy, row) in strip.chunks_exact_mut(4 * w).enumerate() {
+                let y = start + dy;
+                for (x, dst) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                    let first = (y - top) * row_stride + x * channels;
+                    for (c, (_, stretch)) in stretches.iter().enumerate() {
+                        let index = first + c;
+                        let value = corrected[index];
+                        dst[c] = if !value.is_finite() {
+                            0
+                        } else if x >= 2 && x + 2 < w && y >= 2 && y + 2 < h {
+                            stretch.apply(smooth_preview_sample(
+                                &corrected,
+                                index,
+                                row_stride,
+                                channels,
+                                preview_noise[c],
+                            ))
+                        } else {
+                            stretch.apply(f64::from(value))
+                        };
+                    }
+                    if ch == 1 {
+                        dst[1] = dst[0];
+                        dst[2] = dst[0];
+                    }
+                    dst[3] = 255;
                 }
-                dst[3] = 255;
             }
         });
 

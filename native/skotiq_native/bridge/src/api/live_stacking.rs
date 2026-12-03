@@ -7,7 +7,7 @@
 //!
 //! Preview rendering works directly off un-quantized `f32` running means on
 //! background worker threads using native-resolution local sky-noise estimation
-//! and progressive EAA MTF stretching so faint structure visibly reveals itself
+//! and progressive, sky-relative display stretching so faint structure visibly reveals itself
 //! as more frames integrate.
 
 use std::collections::BTreeMap;

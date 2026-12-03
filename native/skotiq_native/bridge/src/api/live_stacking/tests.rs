@@ -759,17 +759,9 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
 }
 
 #[test]
-fn stretch_above_16bit_ceiling_uses_the_white_point_clamp() {
-    // `white_point.clamp(black_point + 1e-4, 65535)` panics once the sky sits
-    // above that ceiling: black_point ≈ median, so the clamp's lower bound
-    // exceeds 65535. A flat field never gets there — MAD is 0, sigma_eff hits
-    // the `<= 1e-6` early return, and the clamp is not evaluated. The pedestal
-    // below is several ADU of repeating structure so both the global MAD and
-    // the dx=2 local difference are well above that floor (sigma_eff ≈ 21).
-    //
-    // Independent of the stretch code: the sky is the median sample, and a
-    // frame-count of 1 targets that sky at 0.14 (byte ~36). A linear
-    // early-return stretch of this symmetric pedestal lands at byte 128.
+fn stretch_maps_an_hdr_sky_pedestal_above_the_16bit_range() {
+    // A flat plane takes the linear fallback. The repeating structure gives
+    // this HDR sky a nonzero noise estimate and exercises the adaptive curve.
     let w = 64u32;
     let h = 64u32;
     let mut hdr = vec![0.0f32; (w * h) as usize];
