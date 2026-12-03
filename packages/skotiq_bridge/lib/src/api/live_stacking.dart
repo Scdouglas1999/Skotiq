@@ -7,7 +7,7 @@ import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `acquire_registry`, `add_to_slot`, `bump_revision`, `color_ingest`, `frame_refused`, `get_handle`, `ingest`, `install_slot`, `live_stack_identity`, `live_stack_op_image`, `lock_preview_cache`, `lock_stacker`, `new`, `normalize_filter_key`, `not_started`, `parse_bayer_pattern`, `read_meta`, `record_frame_event`, `register_darkroom_live_stack_resolver`, `resolve_existing_key`, `resolve_key`, `save_master_fits_for_filter`, `source_label_from_path`, `stack_not_started`, `stacker_config`, `stats_api_from_stacker`, `stretch_live_stack_f32_preview`, `strip_temporal_pedestal`, `sync_atomic_counters`, `write_meta`
+// These functions are ignored because they are not marked as `pub`: `acquire_registry`, `add_to_slot`, `already_flattened`, `bump_revision`, `color_ingest`, `frame_refused`, `get_handle`, `ingest`, `install_slot`, `live_stack_identity`, `live_stack_op_image`, `lock_preview_cache`, `lock_stacker`, `new`, `normalize_filter_key`, `not_started`, `parse_bayer_pattern`, `raw_dark_path`, `read_meta`, `record_frame_event`, `register_darkroom_live_stack_resolver`, `resolve_existing_key`, `resolve_key`, `save_master_fits_for_filter`, `source_label_from_path`, `stack_not_started`, `stacker_config`, `stats_api_from_stacker`, `stretch_live_stack_f32_preview`, `strip_temporal_pedestal`, `sync_atomic_counters`, `write_meta`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Admission`, `CachedRgbaPreview`, `ColorIngest`, `SlotHandle`, `SlotMeta`, `StackerRegistry`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -17,10 +17,12 @@ Future<ApiLiveStackingStats> apiStackingStart({
   String? filterKey,
   required String referenceImagePath,
   required ApiLiveStackingConfig config,
+  String? temporalDarkReference,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingStart(
   filterKey: filterKey,
   referenceImagePath: referenceImagePath,
   config: config,
+  temporalDarkReference: temporalDarkReference,
 );
 
 /// Start live stacking from a single-plane u16 reference frame in memory into
@@ -47,10 +49,12 @@ Future<ApiLiveStackingResult> apiStackingAddFrame({
   String? filterKey,
   required String imagePath,
   String? temporalFlatReference,
+  String? temporalDarkReference,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingAddFrame(
   filterKey: filterKey,
   imagePath: imagePath,
   temporalFlatReference: temporalFlatReference,
+  temporalDarkReference: temporalDarkReference,
 );
 
 /// Add a single-plane u16 frame in memory to the slot `filter_key` names (the

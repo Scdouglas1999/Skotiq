@@ -542,6 +542,7 @@ pub fn api_stacking_start(
     filter_key: Option<String>,
     reference_image_path: String,
     config: ApiLiveStackingConfig,
+    temporal_dark_reference: Option<String>,
 ) -> Result<ApiLiveStackingStats, SkotiqError> {
     tracing::info!(
         "Starting live stacking with reference: {} (filter={:?})",
@@ -564,6 +565,8 @@ pub fn api_stacking_start(
         normalize_filter_key(filter_key.as_deref().or(provenance.filter.as_deref()));
     let raw = strip_temporal_pedestal(read.image, &mut provenance.pedestal, flat);
     let mut models = LiveTemporalFlats::default();
+    let dark = raw_dark_path(&read.header, flat, temporal_dark_reference.as_deref());
+    let raw = models.subtract_dark(raw, dark);
     let (corrected, learning) =
         models.frame(&raw, flat, native.bayer_pattern.or(read.cfa), calibrated);
     let reference = ingest(corrected, color)?;
@@ -727,6 +730,22 @@ fn already_flattened(header: &skotiq_imaging::FitsHeader) -> bool {
         || skotiq_imaging::calibration::is_calibrated(header)
 }
 
+fn raw_dark_path<'a>(
+    header: &skotiq_imaging::FitsHeader,
+    flat: Option<&str>,
+    dark: Option<&'a str>,
+) -> Option<&'a str> {
+    if flat.is_none()
+        || already_flattened(header)
+        || ["DARKFILE", "BIASFILE"]
+            .iter()
+            .any(|k| header.get_string(k).is_some_and(|p| !p.trim().is_empty()))
+    {
+        return None;
+    }
+    dark
+}
+
 fn strip_temporal_pedestal(raw: ImageData, pedestal: &mut f64, flat: Option<&str>) -> ImageData {
     if flat.is_none() {
         return raw;
@@ -748,6 +767,7 @@ fn add_to_slot(
     source_label: String,
     admission: Admission,
     flat: Option<&str>,
+    dark: Option<&str>,
     cfa: Option<ColorFilterArray>,
     calibrated: bool,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
@@ -782,6 +802,7 @@ fn add_to_slot(
         .temporal_flats
         .lock()
         .unwrap_or_else(|e| e.into_inner());
+    let raw = models.subtract_dark(raw, dark);
     let (corrected, learning) =
         models.frame(&raw, flat, cfa.or(color.map(|c| c.pattern)), calibrated);
     let frame = ingest(corrected, color)?;
@@ -869,6 +890,7 @@ pub fn api_stacking_add_frame(
     filter_key: Option<String>,
     image_path: String,
     temporal_flat_reference: Option<String>,
+    temporal_dark_reference: Option<String>,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
     tracing::info!(
         "Adding frame to stack: {} (filter={:?})",
@@ -891,6 +913,11 @@ pub fn api_stacking_add_frame(
         source_label,
         Admission::ByHeaderFilter,
         temporal_flat_reference.as_deref(),
+        raw_dark_path(
+            &read.header,
+            temporal_flat_reference.as_deref(),
+            temporal_dark_reference.as_deref(),
+        ),
         read.cfa,
         already_flattened(&read.header),
     )
@@ -939,6 +966,7 @@ pub fn api_stacking_add_frame_from_data(
         "in-memory".to_string(),
         Admission::Unchecked,
         temporal_flat_reference.as_deref(),
+        None,
         None,
         false,
     )

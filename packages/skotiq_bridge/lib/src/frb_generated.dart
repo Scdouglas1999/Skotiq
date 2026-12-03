@@ -1197,6 +1197,7 @@ abstract class RustLibApi extends BaseApi {
     String? filterKey,
     required String imagePath,
     String? temporalFlatReference,
+    String? temporalDarkReference,
   });
 
   Future<ApiLiveStackingResult>
@@ -1240,6 +1241,7 @@ abstract class RustLibApi extends BaseApi {
     String? filterKey,
     required String referenceImagePath,
     required ApiLiveStackingConfig config,
+    String? temporalDarkReference,
   });
 
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartFromData({
@@ -9449,6 +9451,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     String? filterKey,
     required String imagePath,
     String? temporalFlatReference,
+    String? temporalDarkReference,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -9456,11 +9459,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(imagePath);
           var arg2 = cst_encode_opt_String(temporalFlatReference);
+          var arg3 = cst_encode_opt_String(temporalDarkReference);
           return wire.wire__crate__api__live_stacking__api_stacking_add_frame(
             port_,
             arg0,
             arg1,
             arg2,
+            arg3,
           );
         },
         codec: DcoCodec(
@@ -9468,7 +9473,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingAddFrameConstMeta,
-        argValues: [filterKey, imagePath, temporalFlatReference],
+        argValues: [
+          filterKey,
+          imagePath,
+          temporalFlatReference,
+          temporalDarkReference,
+        ],
         apiImpl: this,
       ),
     );
@@ -9477,7 +9487,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameConstMeta =>
       const TaskConstMeta(
         debugName: "api_stacking_add_frame",
-        argNames: ["filterKey", "imagePath", "temporalFlatReference"],
+        argNames: [
+          "filterKey",
+          "imagePath",
+          "temporalFlatReference",
+          "temporalDarkReference",
+        ],
       );
 
   @override
@@ -9771,6 +9786,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     String? filterKey,
     required String referenceImagePath,
     required ApiLiveStackingConfig config,
+    String? temporalDarkReference,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -9778,11 +9794,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(referenceImagePath);
           var arg2 = cst_encode_box_autoadd_api_live_stacking_config(config);
+          var arg3 = cst_encode_opt_String(temporalDarkReference);
           return wire.wire__crate__api__live_stacking__api_stacking_start(
             port_,
             arg0,
             arg1,
             arg2,
+            arg3,
           );
         },
         codec: DcoCodec(
@@ -9790,7 +9808,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingStartConstMeta,
-        argValues: [filterKey, referenceImagePath, config],
+        argValues: [
+          filterKey,
+          referenceImagePath,
+          config,
+          temporalDarkReference,
+        ],
         apiImpl: this,
       ),
     );
@@ -9799,7 +9822,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiLiveStackingApiStackingStartConstMeta =>
       const TaskConstMeta(
         debugName: "api_stacking_start",
-        argNames: ["filterKey", "referenceImagePath", "config"],
+        argNames: [
+          "filterKey",
+          "referenceImagePath",
+          "config",
+          "temporalDarkReference",
+        ],
       );
 
   @override

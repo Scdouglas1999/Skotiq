@@ -18,6 +18,8 @@ final liveStackingServiceProvider = hostRoleProvider<LiveStackingService>(
           filter: filter,
           equipmentProfileId: ref.read(activeEquipmentProfileProvider)?.id,
         ),
+    findDarkForLight: (path) =>
+        ref.read(temporalFlatReferenceServiceProvider).findDarkForLight(path),
     findFlatForCapture: (width, height, filter) async {
       final camera = ref.read(cameraStateProvider);
       if (camera.deviceName == null && camera.deviceId == null) return null;

@@ -102,6 +102,8 @@ class LocalLiveStackingService implements LiveStackingService {
   _findFlatForLight;
   final Future<String?> Function(int width, int height, String? filter)?
   _findFlatForCapture;
+  final Future<String?> Function(String path)? _findDarkForLight;
+  final _lastDark = <String?, String?>{};
   final _temporalEnabled = <String?, bool>{};
   String? _activeSlot;
   final _lastReference = <String?, String?>{};
@@ -129,9 +131,11 @@ class LocalLiveStackingService implements LiveStackingService {
     Future<String?> Function(String path, String? filter)? findFlatForLight,
     Future<String?> Function(int width, int height, String? filter)?
     findFlatForCapture,
+    Future<String?> Function(String path)? findDarkForLight,
     SaveStackMasterFits? saveFitsMaster,
   }) : _findFlatForLight = findFlatForLight,
        _findFlatForCapture = findFlatForCapture,
+       _findDarkForLight = findDarkForLight,
        _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
 
   Future<String?> _flatForLight(
@@ -148,6 +152,31 @@ class LocalLiveStackingService implements LiveStackingService {
     } catch (error) {
       _logger.warning(
         'Temporal Flats lookup failed for $path: $error',
+        source: 'LiveStackingService',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> _darkForLight(
+    String path,
+    String? filter,
+    String? flat,
+  ) async {
+    if (flat == null) return null;
+    try {
+      final dark = await _findDarkForLight?.call(path);
+      if (dark != null && _lastDark[filter] != dark) {
+        _logger.info(
+          'Temporal Flats master dark: $dark',
+          source: 'LiveStackingService',
+        );
+      }
+      _lastDark[filter] = dark;
+      return dark;
+    } catch (error) {
+      _logger.warning(
+        'Temporal Flats master dark lookup failed for $path: $error',
         source: 'LiveStackingService',
       );
       return null;
@@ -194,15 +223,19 @@ class LocalLiveStackingService implements LiveStackingService {
       '${filterKey != null ? ' (filter=$filterKey)' : ''}',
       source: 'LiveStackingService',
     );
+    final flat = await _flatForLight(
+      referenceImagePath,
+      filterKey,
+      config.temporalFlatsEnabled,
+    );
     final result = await bridge.apiStackingStart(
       filterKey: _startSlot(filterKey),
       referenceImagePath: referenceImagePath,
-      config: config.toBridge(
-        temporalFlatReference: await _flatForLight(
-          referenceImagePath,
-          filterKey,
-          config.temporalFlatsEnabled,
-        ),
+      config: config.toBridge(temporalFlatReference: flat),
+      temporalDarkReference: await _darkForLight(
+        referenceImagePath,
+        filterKey,
+        flat,
       ),
     );
     _activeSlot = _startSlot(filterKey);
@@ -254,14 +287,12 @@ class LocalLiveStackingService implements LiveStackingService {
     _logAdd(_logger, imagePath, filterKey);
     return _asCountedRejection(() async {
       final enabled = _enabledFor(filterKey);
+      final flat = await _flatForLight(imagePath, filterKey, enabled);
       final result = await bridge.apiStackingAddFrame(
         filterKey: explicitLiveStackFilterKey(filterKey),
         imagePath: imagePath,
-        temporalFlatReference: await _flatForLight(
-          imagePath,
-          filterKey,
-          enabled,
-        ),
+        temporalFlatReference: flat,
+        temporalDarkReference: await _darkForLight(imagePath, filterKey, flat),
       );
       _activeSlot = result.filterKey;
       _temporalEnabled[_activeSlot] = enabled;

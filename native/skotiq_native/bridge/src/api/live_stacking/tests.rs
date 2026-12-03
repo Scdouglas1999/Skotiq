@@ -473,7 +473,13 @@ fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs
         temporal_flat_reference: path.clone(),
         ..base_config()
     };
-    api_stacking_start(key.clone(), file.to_string_lossy().into_owned(), config).unwrap();
+    api_stacking_start(
+        key.clone(),
+        file.to_string_lossy().into_owned(),
+        config,
+        None,
+    )
+    .unwrap();
     let sample = 250 * width + 250;
     let start = api_stacking_get_result(key.clone()).unwrap();
     assert_eq!(start.data[sample], 2 * raw[sample]);
@@ -481,6 +487,7 @@ fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs
         key.clone(),
         calibrated_file.to_string_lossy().into_owned(),
         path,
+        None,
     )
     .unwrap();
     assert!((second.data[sample] as f32 - 1.5 * raw[sample] as f32).abs() < 15.);
@@ -495,10 +502,43 @@ fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs
         key.clone(),
         named.to_string_lossy().into_owned(),
         Some(flat_path.to_string_lossy().into_owned()),
+        None,
     )
     .unwrap();
     assert!((fourth.data[sample] as f32 - 1.25 * raw[sample] as f32).abs() < 15.);
     api_stacking_stop(key).unwrap();
+}
+
+#[test]
+fn matched_master_dark_removes_its_own_pedestal_and_preserves_faint_linear_samples() {
+    let scratch = tempfile::tempdir().unwrap();
+    let dark_path = scratch.path().join("master-dark.fits");
+    let mut header = skotiq_imaging::FitsHeader::new();
+    header.set_float("PEDESTAL", 5.0);
+    skotiq_imaging::write_fits(
+        &dark_path,
+        &ImageData::from_u16(2, 1, 1, &[105, 115]),
+        &header,
+    )
+    .unwrap();
+    let flat = Some("flat.fits");
+    let path = dark_path.to_str();
+    let mut models = LiveTemporalFlats::default();
+    let image = ImageData::from_u16(2, 1, 1, &[98, 140]);
+    let light_header = skotiq_imaging::FitsHeader::new();
+    let calibrated = models.subtract_dark(image.clone(), raw_dark_path(&light_header, flat, path));
+    assert_eq!(calibrated.samples_f32(), vec![-2.0, 30.0]);
+    for mark in ["CALSTAT", "DARKFILE", "BIASFILE", "FLATFILE"] {
+        let mut header = light_header.clone();
+        header.set_string(mark, "previous");
+        assert!(raw_dark_path(&header, flat, path).is_none());
+    }
+    assert!(raw_dark_path(&light_header, None, path).is_none());
+    let incompatible = ImageData::from_u16(1, 1, 1, &[77]);
+    assert_eq!(
+        models.subtract_dark(incompatible, path).samples_f32(),
+        vec![77.0]
+    );
 }
 
 /// Owner decision 8: the master saves as FITS, and its `EXPTIME` /
@@ -519,9 +559,14 @@ fn saved_master_sums_the_integration_of_the_frames_it_stacked() {
     // order the frames were handed to the stacker.
     write_light_frame(&second, 120.0, "2026-08-14T03:22:30");
 
-    api_stacking_start(None, reference.to_string_lossy().to_string(), base_config())
-        .expect("reference started the stack");
-    api_stacking_add_frame(None, second.to_string_lossy().to_string(), None)
+    api_stacking_start(
+        None,
+        reference.to_string_lossy().to_string(),
+        base_config(),
+        None,
+    )
+    .expect("reference started the stack");
+    api_stacking_add_frame(None, second.to_string_lossy().to_string(), None, None)
         .expect("second frame stacked");
 
     let saved = save_master_fits_for_filter(None, master.to_string_lossy().to_string())
@@ -565,11 +610,12 @@ fn a_frame_file_of_another_filter_does_not_enter_the_stack() {
     let same = write("l2.fits", "L");
     let other = write("r1.fits", "R");
 
-    let started = api_stacking_start(None, reference, base_config()).expect("stack started");
+    let started = api_stacking_start(None, reference, base_config(), None).expect("stack started");
     assert_eq!(started.filter.as_deref(), Some("L"));
-    api_stacking_add_frame(None, same, None).expect("an L frame stacks");
+    api_stacking_add_frame(None, same, None, None).expect("an L frame stacks");
 
-    let refusal = api_stacking_add_frame(None, other, None).expect_err("an R frame is left out");
+    let refusal =
+        api_stacking_add_frame(None, other, None, None).expect_err("an R frame is left out");
     assert!(
         matches!(&refusal, SkotiqError { kind: crate::error::ErrorKind::LiveStackOtherFilter, message, .. }
             if message.starts_with(skotiq_imaging::stacking::OTHER_FILTER_REFUSAL)),
@@ -897,7 +943,7 @@ fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
     let headerless = write_with_filter("sub_nohdr.fits", None);
     let wrong_oiii = write_with_filter("sub_oiii.fits", Some("OIII"));
 
-    api_stacking_start(Some("Ha".to_string()), ref_ha, base_config()).expect("start Ha slot");
+    api_stacking_start(Some("Ha".to_string()), ref_ha, base_config(), None).expect("start Ha slot");
 
     // Short buffer rejected on add_frame_from_data too.
     let add_err = api_stacking_add_frame_from_data(
@@ -912,16 +958,16 @@ fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
     assert!(add_err.to_string().contains("Invalid frame dimensions"));
 
     // Alias FITS ("H-alpha") and headerless FITS targeting explicit "Ha" slot succeed.
-    let r2 = api_stacking_add_frame(Some("Ha".to_string()), alias_ha, None)
+    let r2 = api_stacking_add_frame(Some("Ha".to_string()), alias_ha, None, None)
         .expect("H-alpha alias must align with Ha slot");
     assert_eq!(r2.stats.stacked_frame_count, 2);
 
-    let r3 = api_stacking_add_frame(Some("Ha".to_string()), headerless, None)
+    let r3 = api_stacking_add_frame(Some("Ha".to_string()), headerless, None, None)
         .expect("headerless FITS explicitly routed to Ha slot must stack");
     assert_eq!(r3.stats.stacked_frame_count, 3);
 
     // Different band ("OIII") must still be rejected even when explicitly routed to "Ha".
-    let err_oiii = api_stacking_add_frame(Some("Ha".to_string()), wrong_oiii, None)
+    let err_oiii = api_stacking_add_frame(Some("Ha".to_string()), wrong_oiii, None, None)
         .expect_err("OIII frame must not enter Ha stack");
     assert!(err_oiii.to_string().contains("OIII"));
 
@@ -981,8 +1027,13 @@ fn a_left_out_frame_is_raised_by_its_kind() {
 
 #[test]
 fn a_frame_file_that_cannot_be_read_is_raised_as_unreadable() {
-    let error = api_stacking_add_frame(None, "/nonexistent/skotiq/frame.fits".to_string(), None)
-        .expect_err("no such file");
+    let error = api_stacking_add_frame(
+        None,
+        "/nonexistent/skotiq/frame.fits".to_string(),
+        None,
+        None,
+    )
+    .expect_err("no such file");
     assert!(
         matches!(&error, SkotiqError { kind: crate::error::ErrorKind::LiveStackUnreadable, message, .. }
             if message.starts_with("Failed to read frame image: ")),

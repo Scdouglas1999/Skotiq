@@ -9,9 +9,42 @@ use skotiq_imaging::{read_image, ColorFilterArray, ImageData};
 pub(crate) struct LiveTemporalFlats {
     // A combined slot can receive independently matched masters for several filters.
     models: BTreeMap<(String, bool), TemporalFlats>,
+    dark: Option<(String, ImageData)>,
 }
 
 impl LiveTemporalFlats {
+    /// A matched master dark already contains the camera bias. Remove it once,
+    /// in linear ADU before flat division, keeping negative samples as F32.
+    pub(crate) fn subtract_dark(&mut self, raw: ImageData, path: Option<&str>) -> ImageData {
+        let Some(path) = path else {
+            return raw;
+        };
+        if self.dark.as_ref().is_none_or(|(old, _)| old != path) {
+            match read_image(std::path::Path::new(path)) {
+                Ok(master) => {
+                    let pedestal = skotiq_imaging::calibration::stated_pedestal(&master.header);
+                    let image =
+                        skotiq_imaging::calibration::without_pedestal(master.image, pedestal);
+                    self.dark = Some((path.to_owned(), image));
+                }
+                Err(error) => {
+                    tracing::warn!(%path, %error, "Temporal Flats master dark unavailable");
+                    return raw;
+                }
+            }
+        }
+        let calibration = skotiq_imaging::calibration::FloatCalibration {
+            dark: self.dark.as_ref().map(|(_, image)| image),
+            ..Default::default()
+        };
+        skotiq_imaging::calibration::calibrate_frame_f32(&raw, &calibration).unwrap_or_else(
+            |error| {
+                tracing::warn!(%path, %error, "Temporal Flats skipped incompatible master dark");
+                raw
+            },
+        )
+    }
+
     pub(crate) fn frame<'a>(
         &mut self,
         raw: &'a ImageData,

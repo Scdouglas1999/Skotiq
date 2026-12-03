@@ -31,6 +31,7 @@ class _Native extends Mock implements RustLibApi {
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStart({
     String? filterKey,
     required String referenceImagePath,
+    String? temporalDarkReference,
     required ApiLiveStackingConfig config,
   }) async {
     keys['start'] = filterKey;

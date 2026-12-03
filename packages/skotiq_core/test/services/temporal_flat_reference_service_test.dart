@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/database.dart';
@@ -121,6 +122,64 @@ void main() {
         await resolver.findForCapture(width: 48, height: 36, filter: 'Ha'),
         isNull,
       );
+    },
+  );
+
+  test(
+    'raw lights require an exposure-, camera-, temperature- and detector-matched master dark',
+    () async {
+      final file = await File('${dir.path}/master-dark.fits').create();
+      final cards = <String, Object>{
+        ...geometry,
+        'IMAGETYP': 'Master Dark',
+        'EXPTIME': 120,
+        'OFFSET': 15,
+        'CCD-TEMP': -10,
+        'XBINNING': 1,
+        'YBINNING': 1,
+      };
+      headers[file.path] = FrameHeader(cards);
+      await db.darkLibraryDao.addEntry(
+        DarkLibraryCompanion.insert(
+          filePath: file.path,
+          exposureTime: 120,
+          gain: const Value(76),
+          offset: const Value(15),
+          temperature: const Value(-10),
+          masterDarkPath: Value(file.path),
+          masterFrameCount: const Value(20),
+        ),
+      );
+      final light = '${dir.path}/light.fits';
+      headers[light] = FrameHeader({...cards, 'IMAGETYP': 'Light'});
+      expect(await resolver.findDarkForLight(light), file.path);
+      for (final mismatch in <Map<String, Object>>[
+        {'EXPTIME': 90},
+        {'CCD-TEMP': -2},
+        {'GAIN': 77},
+        {'OFFSET': 20},
+        {'XBINNING': 2},
+        {'NAXIS1': 44},
+        {'XORGSUBF': 12},
+        {'INSTRUME': 'Camera B'},
+        {'DARKFILE': 'prior.fits'},
+        {'CALSTAT': 'BDF'},
+        {'BIASFILE': 'bias.fits'},
+        {'FLATFILE': 'flat.fits'},
+      ]) {
+        headers[light] = FrameHeader({
+          ...cards,
+          'IMAGETYP': 'Light',
+          ...mismatch,
+        });
+        expect(
+          await resolver.findDarkForLight(light),
+          isNull,
+          reason: '$mismatch',
+        );
+      }
+      headers[light] = FrameHeader({...cards}..remove('INSTRUME'));
+      expect(await resolver.findDarkForLight(light), isNull);
     },
   );
 

@@ -6240,6 +6240,7 @@ fn wire__crate__api__live_stacking__api_stacking_add_frame_impl(
     filter_key: impl CstDecode<Option<String>>,
     image_path: impl CstDecode<String>,
     temporal_flat_reference: impl CstDecode<Option<String>>,
+    temporal_dark_reference: impl CstDecode<Option<String>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6251,12 +6252,14 @@ fn wire__crate__api__live_stacking__api_stacking_add_frame_impl(
             let api_filter_key = filter_key.cst_decode();
             let api_image_path = image_path.cst_decode();
             let api_temporal_flat_reference = temporal_flat_reference.cst_decode();
+            let api_temporal_dark_reference = temporal_dark_reference.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::live_stacking::api_stacking_add_frame(
                         api_filter_key,
                         api_image_path,
                         api_temporal_flat_reference,
+                        api_temporal_dark_reference,
                     )?;
                     Ok(output_ok)
                 })())
@@ -6483,6 +6486,7 @@ fn wire__crate__api__live_stacking__api_stacking_start_impl(
     filter_key: impl CstDecode<Option<String>>,
     reference_image_path: impl CstDecode<String>,
     config: impl CstDecode<crate::api::live_stacking::ApiLiveStackingConfig>,
+    temporal_dark_reference: impl CstDecode<Option<String>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6494,12 +6498,14 @@ fn wire__crate__api__live_stacking__api_stacking_start_impl(
             let api_filter_key = filter_key.cst_decode();
             let api_reference_image_path = reference_image_path.cst_decode();
             let api_config = config.cst_decode();
+            let api_temporal_dark_reference = temporal_dark_reference.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::live_stacking::api_stacking_start(
                         api_filter_key,
                         api_reference_image_path,
                         api_config,
+                        api_temporal_dark_reference,
                     )?;
                     Ok(output_ok)
                 })())
@@ -33771,12 +33777,14 @@ mod io {
         filter_key: *mut wire_cst_list_prim_u_8_strict,
         image_path: *mut wire_cst_list_prim_u_8_strict,
         temporal_flat_reference: *mut wire_cst_list_prim_u_8_strict,
+        temporal_dark_reference: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__live_stacking__api_stacking_add_frame_impl(
             port_,
             filter_key,
             image_path,
             temporal_flat_reference,
+            temporal_dark_reference,
         )
     }
 
@@ -33874,12 +33882,14 @@ mod io {
         filter_key: *mut wire_cst_list_prim_u_8_strict,
         reference_image_path: *mut wire_cst_list_prim_u_8_strict,
         config: *mut wire_cst_api_live_stacking_config,
+        temporal_dark_reference: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__live_stacking__api_stacking_start_impl(
             port_,
             filter_key,
             reference_image_path,
             config,
+            temporal_dark_reference,
         )
     }
 

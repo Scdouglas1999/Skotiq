@@ -14,6 +14,7 @@ import '../models/imaging/imaging_models.dart' show FrameType;
 import '../settings/store_settings.dart';
 import '../utils/logging_service.dart';
 import 'calibration/calibration_selection.dart';
+import 'calibration/calibration_frame_groups.dart' show masterOffSetPoint;
 import 'calibration_backlog_service.dart';
 import 'frame_header.dart';
 
@@ -43,6 +44,7 @@ class TemporalFlatReferenceService {
   final FrameHeaderReader _read;
   Future<List<_Reference>>? _inventory;
   DateTime _refresh = DateTime.fromMillisecondsSinceEpoch(0);
+  final _darkHeaders = <String, FrameHeader?>{};
   final _builds = <String, Future<String>>{};
   // Retry an unavailable pedestal or raw set when the library is polled again.
   final _unavailable = <String>{};
@@ -100,6 +102,87 @@ class TemporalFlatReferenceService {
       _observed(h) ?? row?.capturedAt ?? await File(lightPath).lastModified(),
       appliedFlat: h.string('FLATFILE'),
     );
+  }
+
+  /// A raw file's exposure-matched master dark, for subtraction before
+  /// dividing by its flat. An unverified camera or temperature is insufficient.
+  Future<String?> findDarkForLight(String lightPath) async {
+    final light = await _header(lightPath);
+    if (light == null ||
+        light.imageSize == null ||
+        light.instrument == null ||
+        light.exposureSeconds == null ||
+        light.exposureSeconds! <= 0 ||
+        light.libraryTempC == null ||
+        light.string('CALSTAT') != null ||
+        light.string('DARKFILE') != null ||
+        light.string('FLATFILE') != null ||
+        light.string('BIASFILE') != null) {
+      return null;
+    }
+    final tolerance = await _db.settingsDao.read(
+      StoreSettings.darkTemperatureTolerance,
+    );
+    final exposureTolerance = await _db.settingsDao.read(
+      StoreSettings.darkExposureTolerance,
+    );
+    final need = CalibrationKey(
+      type: CalibrationMasterType.dark,
+      exposureSecs: light.exposureSeconds,
+      gain: light.gain,
+      offset: light.offset,
+      binX: light.binX ?? 1,
+      binY: light.binY ?? 1,
+      camera: light.instrument,
+      readMode: light.readMode,
+      temperatureC: light.libraryTempC,
+    );
+    final rule = CoverRule(
+      exposureSecs: exposureTolerance,
+      temperatureC: tolerance,
+      unknownTemperatureCovers: false,
+      unstatedSettingMatchesAny: false,
+    );
+    final candidates = await _library.listMasters(
+      enrichFromHeaders: false,
+      filter: CalibrationLibraryFilter(
+        type: CalibrationMasterType.dark,
+        exposureSeconds: light.exposureSeconds,
+        exposureToleranceSecs: exposureTolerance,
+        binX: need.binX,
+        binY: need.binY,
+        gain: light.gain,
+      ),
+    );
+    for (final candidate in candidates) {
+      final path = candidate.filePath;
+      if (path == null || !await File(path).exists()) continue;
+      final h = _darkHeaders[path] ??= await _header(path);
+      if (h == null ||
+          !_sameGrid(light, h) ||
+          masterOffSetPoint(h, tolerance) != null) {
+        continue;
+      }
+      final type = h.string('IMAGETYP')?.toLowerCase();
+      final camera = h.instrument ?? candidate.cameraId;
+      if (camera != light.instrument ||
+          (type != null && !type.contains('dark'))) {
+        continue;
+      }
+      final have = CalibrationKey(
+        type: CalibrationMasterType.dark,
+        exposureSecs: h.exposureSeconds ?? candidate.exposureSeconds,
+        gain: h.gain ?? candidate.gain,
+        offset: h.offset ?? candidate.offset,
+        binX: h.binX ?? candidate.binX,
+        binY: h.binY ?? candidate.binY,
+        camera: camera,
+        readMode: h.readMode ?? candidate.readoutMode,
+        temperatureC: h.libraryTempC ?? candidate.temperature,
+      );
+      if (need.coveredBy(have, rule)) return path;
+    }
+    return null;
   }
 
   Future<String?> findForCapture({
@@ -241,6 +324,7 @@ class TemporalFlatReferenceService {
     if (_inventory == null || !now.isBefore(_refresh)) {
       _refresh = now.add(const Duration(minutes: 1));
       _unavailable.clear();
+      _darkHeaders.clear();
       _inventory = _load();
     }
     final options = (await _inventory!)

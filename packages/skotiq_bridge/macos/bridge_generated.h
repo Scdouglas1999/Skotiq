@@ -3661,7 +3661,8 @@ void frbgen_skotiq_bridge_wire__crate__api__sky_atlas__regions__api_sky_atlas_re
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame(int64_t port_,
                                                                                   struct wire_cst_list_prim_u_8_strict *filter_key,
                                                                                   struct wire_cst_list_prim_u_8_strict *image_path,
-                                                                                  struct wire_cst_list_prim_u_8_strict *temporal_flat_reference);
+                                                                                  struct wire_cst_list_prim_u_8_strict *temporal_flat_reference,
+                                                                                  struct wire_cst_list_prim_u_8_strict *temporal_dark_reference);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data(int64_t port_,
                                                                                             struct wire_cst_list_prim_u_8_strict *filter_key,
@@ -3697,7 +3698,8 @@ void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_mas
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start(int64_t port_,
                                                                               struct wire_cst_list_prim_u_8_strict *filter_key,
                                                                               struct wire_cst_list_prim_u_8_strict *reference_image_path,
-                                                                              struct wire_cst_api_live_stacking_config *config);
+                                                                              struct wire_cst_api_live_stacking_config *config,
+                                                                              struct wire_cst_list_prim_u_8_strict *temporal_dark_reference);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_from_data(int64_t port_,
                                                                                         struct wire_cst_list_prim_u_8_strict *filter_key,
