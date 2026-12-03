@@ -125,7 +125,7 @@ impl LiveStackChannelStretch {
                 // slope rises through positive diffuse signal and rolls off
                 // for stellar cores. Both branches meet with the same slope.
                 if z <= 0.0 {
-                    6.0 + 25.0 * (z * 0.8).exp()
+                    16.0 + 15.0 / (1.0 - z * (20.0 / 15.0))
                 } else if val >= white {
                     255.0
                 } else {
@@ -158,7 +158,39 @@ fn denoise_strip(
     if noise <= 0.0 {
         return Ok(out);
     }
-    let mut current = plane.to_vec();
+    // An isolated cold sample can survive soft thresholding as a high-SNR
+    // feature. Require seven brighter neighbors before treating it as an
+    // impulse; a narrow resolved dark lane has neighbors along its length.
+    for y in 1..height.saturating_sub(1) {
+        for x in 1..width.saturating_sub(1) {
+            let i = y * width + x;
+            let v = plane[i];
+            let limit = v + 2.5 * noise;
+            if !v.is_finite()
+                || (plane[i - 1] <= limit && plane[i + 1] <= limit)
+                || (plane[i - width] <= limit && plane[i + width] <= limit)
+            {
+                continue;
+            }
+            let mut neighbors = [
+                plane[i - width - 1],
+                plane[i - width],
+                plane[i - width + 1],
+                plane[i - 1],
+                plane[i + 1],
+                plane[i + width - 1],
+                plane[i + width],
+                plane[i + width + 1],
+            ];
+            if neighbors.iter().any(|n| !n.is_finite()) {
+                continue;
+            }
+            let low = *neighbors.select_nth_unstable_by(1, f64::total_cmp).1;
+            let t = ((low - limit) / (2.0 * noise)).clamp(0.0, 1.0);
+            out[i] += (low - v) * t * t * (3.0 - 2.0 * t);
+        }
+    }
+    let mut current = out.clone();
     let ctx = OpContext::default();
     // Standard deviations of the first three B3-spline starlet detail bands
     // for unit white noise. Limit attenuation on broader (diffuse) scales.
@@ -377,7 +409,7 @@ pub fn render_preview(
     // Each strip includes the complete support of all three wavelet scales.
     // Process RGB planes in turn to bound scratch space at native resolution.
     const STRIP_ROWS: usize = 128;
-    const HALO: usize = 2 * (1 + 2 + 4);
+    const HALO: usize = 1 + 2 * (1 + 2 + 4);
     let w = pw as usize;
     let h = ph as usize;
     let channels = ch as usize;

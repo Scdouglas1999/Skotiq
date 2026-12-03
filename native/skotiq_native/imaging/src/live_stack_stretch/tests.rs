@@ -229,3 +229,38 @@ fn a_deep_stack_keeps_the_sky_dark_without_clipping_it_or_hiding_the_target() {
         "diffuse target lost in sky"
     );
 }
+
+#[test]
+fn dark_impulses_do_not_punch_holes_beside_stars_in_the_preview() {
+    let mut field = vec![4000.; 48 * 48];
+    for y in 0..48 {
+        for x in 0..48 {
+            let r2 = (x as f64 - 18.).powi(2) + (y as f64 - 24.).powi(2);
+            field[y * 48 + x] += 4500.0 * (-r2 / 8.0).exp();
+            if x > 28 && x < 35 {
+                field[y * 48 + x] -= 150.0;
+            }
+        }
+    }
+    let pit = 24 * 48 + 25;
+    field[pit] -= 200.0;
+    let rendered = denoise_strip(&field, 48, 48, 20.0).unwrap();
+    assert!(
+        rendered[pit] > 3960.0,
+        "isolated dark pixel {}",
+        rendered[pit]
+    );
+    assert!(rendered[24 * 48 + 32] < 3890.0, "resolved dark lane erased");
+    assert!(rendered[24 * 48 + 18] > 8400.0, "stellar peak attenuated");
+    let curve = LiveStackChannelStretch::Sky {
+        median: 4000.0,
+        scale: 30.0,
+        white: 65535.0,
+        noise: 20.0,
+    };
+    let levels = [3500., 3880., 3970., 4000.].map(|v| curve.apply(v));
+    assert!(
+        levels[0] >= 16 && levels.windows(2).all(|p| p[0] < p[1]),
+        "sky shadow levels {levels:?}"
+    );
+}
