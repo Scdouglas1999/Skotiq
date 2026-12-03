@@ -353,6 +353,10 @@ class LocalLiveStackingService implements LiveStackingService {
       height: result.height,
       channels: result.channels,
       rgba: result.rgba,
+      originX: result.originX,
+      originY: result.originY,
+      referenceWidth: result.referenceWidth,
+      referenceHeight: result.referenceHeight,
     );
   }
 
@@ -679,6 +683,10 @@ Future<StretchedPreviewFrame> stretchStackPreviewAsync({
     height: result.height,
     channels: result.channels,
     rgba: result.rgba,
+    originX: result.originX,
+    originY: result.originY,
+    referenceWidth: result.referenceWidth,
+    referenceHeight: result.referenceHeight,
   );
 }
 

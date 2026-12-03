@@ -74,27 +74,66 @@ class HostLiveStack extends _HostDomain {
       key == null ? StackingApi.result : StackingApi.resultFilter,
       path: path,
     );
-    final width = requiredInt(meta, 'width', metaEndpoint, min: 1);
-    final height = requiredInt(meta, 'height', metaEndpoint, min: 1);
-    final channels = _requireStackingChannels(meta, metaEndpoint);
     final stats = _requireStackingStats(meta, metaEndpoint);
-
-    final bytes = await _downloadBytes(
+    final downloaded = await _downloadBytesWithHeaders(
       key == null ? StackingApi.preview : StackingApi.previewFilter,
       path: path,
     );
-    final samples = _decodeStackingPreview(
-      bytes,
-      width,
-      height,
-      channels,
-      previewEndpoint,
-    );
+    // Framing can change between the metadata and pixel requests. The
+    // headers on the pixels describe the rectangle actually downloaded.
+    int geometry(String field, String header, {int? fallback}) {
+      final word = downloaded.headers['x-stack-$header'];
+      if (word == null) {
+        return optionalInt(meta, field, metaEndpoint, min: 0) ??
+            fallback ??
+            (throw FormatException('Missing $field on $metaEndpoint'));
+      }
+      final value = int.tryParse(word);
+      if (value == null || value < 0) {
+        throw FormatException('Invalid $header on $previewEndpoint');
+      }
+      return value;
+    }
+
+    final width = geometry('width', 'width');
+    final height = geometry('height', 'height');
+    final channels = _requireStackingChannels(meta, metaEndpoint);
+    final bytes = downloaded.bytes;
+    if ((width == 0 || height == 0) &&
+        !(width == 0 &&
+            height == 0 &&
+            bytes.isEmpty &&
+            geometry('referenceWidth', 'reference-width', fallback: 0) > 0 &&
+            geometry('referenceHeight', 'reference-height', fallback: 0) > 0)) {
+      throw const FormatException('Invalid empty stack geometry');
+    }
+    final samples = width == 0
+        ? Uint16List(0)
+        : _decodeStackingPreview(
+            bytes,
+            width,
+            height,
+            channels,
+            previewEndpoint,
+          );
 
     return LiveStackingResult(
       width: width,
       height: height,
       channels: channels,
+      originX: geometry('originX', 'origin-x', fallback: 0),
+      originY: geometry('originY', 'origin-y', fallback: 0),
+      referenceWidth: geometry(
+        'referenceWidth',
+        'reference-width',
+        fallback: width,
+      ),
+      referenceHeight: geometry(
+        'referenceHeight',
+        'reference-height',
+        fallback: height,
+      ),
+      revision: geometry('revision', 'revision', fallback: 0),
       data: samples,
       filterKey: key ?? kDefaultLiveStackFilterKey,
       stats: stats,

@@ -128,6 +128,69 @@ void main() {
       },
     );
 
+    test(
+      'crop headers describe the pixels when the host reframes between requests',
+      () async {
+        final fake = FakeNetworkClient()
+          ..setResponse('/api/stacking/result', body: jsonEncode(_meta()))
+          ..setBinaryResponse(
+            '/api/stacking/preview',
+            bodyBytes: _le16([33, 55]),
+            headers: {
+              'x-stack-width': '2',
+              'x-stack-height': '1',
+              'x-stack-origin-x': '2',
+              'x-stack-origin-y': '1',
+              'x-stack-reference-width': '4',
+              'x-stack-reference-height': '3',
+              'x-stack-revision': '18',
+            },
+          );
+        final backend = _backend(fake);
+        addTearDown(backend.dispose);
+        final result = await backend.remoteHost!.liveStack.stackingGetResult();
+        expect(
+          [
+            result.width,
+            result.height,
+            result.originX,
+            result.originY,
+            result.referenceWidth,
+            result.referenceHeight,
+            result.revision,
+          ],
+          [2, 1, 2, 1, 4, 3, 18],
+        );
+        expect(result.data, [33, 55]);
+      },
+    );
+
+    test('no shared area still identifies the reference canvas', () async {
+      final fake = FakeNetworkClient()
+        ..setResponse(
+          '/api/stacking/result',
+          body: jsonEncode({
+            ..._meta(width: 0, height: 0),
+            'referenceWidth': 4,
+            'referenceHeight': 3,
+          }),
+        )
+        ..setBinaryResponse('/api/stacking/preview');
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+      final result = await backend.remoteHost!.liveStack.stackingGetResult();
+      expect(result.data, isEmpty);
+      expect(
+        [
+          result.width,
+          result.height,
+          result.referenceWidth,
+          result.referenceHeight,
+        ],
+        [0, 0, 4, 3],
+      );
+    });
+
     test('little-endian byte order is decoded correctly', () async {
       // Raw bytes chosen so a big-endian misread would produce different
       // values: [0x02,0x01] LE = 0x0102 = 258 (BE would be 0x0201 = 513);

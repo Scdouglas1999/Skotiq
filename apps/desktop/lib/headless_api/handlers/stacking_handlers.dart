@@ -148,9 +148,10 @@ class StackingHandlers implements RouteSource {
     // Arming with defaults needs no body, so tolerate an empty/absent one
     // rather than forcing clients to POST a bare `{}`.
     final payload = await readJsonObjectOrEmpty(request);
+    final defaults = await _stack.defaultConfig();
     final requestedConfig =
-        configFromJson(optionalObject(payload, 'config'), defaults: _config) ??
-        _config;
+        configFromJson(optionalObject(payload, 'config'), defaults: defaults) ??
+        defaults;
     final rawReferencePath = optionalString(
       payload,
       'referencePath',
@@ -234,6 +235,11 @@ class StackingHandlers implements RouteSource {
         'width': result.width,
         'height': result.height,
         'channels': result.channels,
+        'originX': result.originX,
+        'originY': result.originY,
+        'referenceWidth': result.referenceWidth,
+        'referenceHeight': result.referenceHeight,
+        'revision': result.revision,
         'stats': _statsToJson(result.stats),
       });
     });
@@ -337,6 +343,11 @@ class StackingHandlers implements RouteSource {
       'width': result.width,
       'height': result.height,
       'channels': result.channels,
+      'originX': result.originX,
+      'originY': result.originY,
+      'referenceWidth': result.referenceWidth,
+      'referenceHeight': result.referenceHeight,
+      'revision': result.revision,
       'stats': _statsToJson(result.stats),
     });
   }
@@ -366,6 +377,11 @@ class StackingHandlers implements RouteSource {
         'x-stack-width': result.width.toString(),
         'x-stack-height': result.height.toString(),
         'x-stack-channels': result.channels.toString(),
+        'x-stack-origin-x': result.originX.toString(),
+        'x-stack-origin-y': result.originY.toString(),
+        'x-stack-reference-width': result.referenceWidth.toString(),
+        'x-stack-reference-height': result.referenceHeight.toString(),
+        'x-stack-revision': result.revision.toString(),
         'x-stack-endian': 'little',
       },
     );
@@ -537,7 +553,7 @@ class StackingHandlers implements RouteSource {
     final payload = await readJsonObject(request);
     final parsed = configFromJson(
       optionalObject(payload, 'config'),
-      defaults: _config,
+      defaults: await _stack.defaultConfig(),
     );
     if (parsed == null) {
       throw BadRequestError(
@@ -741,6 +757,14 @@ class StackingHandlers implements RouteSource {
     required LiveStackingConfig defaults,
   }) {
     if (json == null) return null;
+    final framingWord = optionalString(json, 'framing', maxLength: 16);
+    final framing = framingWord == null
+        ? defaults.framing
+        : LiveStackFraming.fromWire(framingWord) ??
+              (throw BadRequestError(
+                field: 'framing',
+                expected: 'intersection or reference',
+              ));
     final sensorModeWord = optionalString(
       json,
       'sensorMode',
@@ -817,6 +841,7 @@ class StackingHandlers implements RouteSource {
           optionalDouble(json, 'starDetectionMinSnr', min: 0.5, max: 500) ??
           defaults.starDetectionMinSnr,
       sensorMode: sensorMode,
+      framing: framing,
       bayerPattern: bayerPattern,
       demosaicQuality: demosaicQuality,
       // The feeder's gates for the frames of this host's run. A key the

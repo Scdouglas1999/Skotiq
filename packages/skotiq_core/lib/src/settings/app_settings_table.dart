@@ -1123,4 +1123,12 @@ const List<Setting<Object?>> kAppSettingsTable = [
     },
     fixedKeys: true,
   ),
+
+  /// The initial rectangle shown and exported from a live stack.
+  TextSetting(
+    'liveStackFraming',
+    'live_stack_framing',
+    'intersection',
+    allowed: ['intersection', 'reference'],
+  ),
 ];

@@ -120,6 +120,33 @@ void main() {
     });
   });
 
+  testWidgets('framing is selectable before a stack starts', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(420, 1400);
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(overrides: [
+      inMemoryDatabaseOverride(),
+      isRemoteModeProvider.overrideWithValue(false),
+      connectedCameraIdProvider.overrideWithValue(null),
+      recentSessionFramesProvider.overrideWithValue([]),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: const Scaffold(
+                body: StackingPanel(colors: SkotiqColors.dark)))));
+    await tester.pump();
+    expect(find.text('Framing'), findsOneWidget);
+    await tester.tap(find.text('Intersection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reference frame').last);
+    await tester.pumpAndSettle();
+    expect(container.read(liveStackingProvider).config.framing,
+        LiveStackFraming.reference);
+  });
+
   testWidgets(
     'Start stacks tonight\'s frames without opening a file dialog',
     (tester) async {

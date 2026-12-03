@@ -53,6 +53,10 @@ class _Native extends Mock implements RustLibApi {
   }) async {
     keys['preview'] = filterKey;
     return ApiStretchedPreview(
+      originX: 0,
+      originY: 0,
+      referenceWidth: 1,
+      referenceHeight: 1,
       width: 1,
       height: 1,
       channels: 1,

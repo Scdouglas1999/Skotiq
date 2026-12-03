@@ -133,6 +133,22 @@ enum LiveStackingPreset {
   }
 }
 
+/// The rectangle shown and exported from a live integration.
+enum LiveStackFraming {
+  intersection('Intersection'),
+  reference('Reference frame');
+
+  const LiveStackFraming(this.label);
+  final String label;
+
+  static LiveStackFraming? fromWire(String? value) {
+    for (final framing in values) {
+      if (framing.name == value) return framing;
+    }
+    return null;
+  }
+}
+
 class LiveStackingConfig {
   /// Whether sigma clipping is enabled for pixel rejection.
   final bool sigmaClipEnabled;
@@ -165,6 +181,7 @@ class LiveStackingConfig {
   /// stacks (`L`, `R`, `G`, `B`, `Ha`, `OIII`, `SII`, etc.). When false, all
   /// frames stack into one combined session.
   final bool separateByFilter;
+  final LiveStackFraming framing;
   final bool temporalFlatsEnabled;
 
   /// Whether newly captured light frames (manual or sequenced) automatically
@@ -204,6 +221,7 @@ class LiveStackingConfig {
     this.starDetectionSigma = 4.0,
     this.starDetectionMinSnr = 8.0,
     this.separateByFilter = true,
+    this.framing = LiveStackFraming.intersection,
     this.temporalFlatsEnabled = true,
     this.autoFeedEnabled = true,
     this.maxHfrPx,
@@ -217,6 +235,7 @@ class LiveStackingConfig {
   bridge.ApiLiveStackingConfig toBridge({String? temporalFlatReference}) =>
       bridge.ApiLiveStackingConfig(
         temporalFlatReference: temporalFlatReference,
+        framing: framing.name,
         sigmaClipEnabled: sigmaClipEnabled,
         sigmaClipThreshold: sigmaClipThreshold,
         maxMatchStars: maxMatchStars,
@@ -249,6 +268,7 @@ class LiveStackingConfig {
     bayerPattern: bayerPattern,
     demosaicQuality: demosaicQuality.wireName,
     separateByFilter: separateByFilter,
+    framing: framing.name,
     temporalFlatsEnabled: temporalFlatsEnabled,
     autoFeedEnabled: autoFeedEnabled,
     maxHfrPx: maxHfrPx,
@@ -282,6 +302,11 @@ class LiveStackingConfig {
       starDetectionSigma: wire.starDetectionSigma,
       starDetectionMinSnr: wire.starDetectionMinSnr,
       separateByFilter: wire.separateByFilter,
+      framing:
+          LiveStackFraming.fromWire(wire.framing) ??
+          (throw FormatException(
+            'Unknown live stack framing: ${wire.framing}',
+          )),
       temporalFlatsEnabled: wire.temporalFlatsEnabled,
       autoFeedEnabled: wire.autoFeedEnabled,
       maxHfrPx: wire.maxHfrPx,
@@ -314,6 +339,7 @@ class LiveStackingConfig {
     double? starDetectionSigma,
     double? starDetectionMinSnr,
     bool? separateByFilter,
+    LiveStackFraming? framing,
     bool? temporalFlatsEnabled,
     bool? autoFeedEnabled,
     double? maxHfrPx,
@@ -337,6 +363,7 @@ class LiveStackingConfig {
       starDetectionSigma: starDetectionSigma ?? this.starDetectionSigma,
       starDetectionMinSnr: starDetectionMinSnr ?? this.starDetectionMinSnr,
       separateByFilter: separateByFilter ?? this.separateByFilter,
+      framing: framing ?? this.framing,
       temporalFlatsEnabled: temporalFlatsEnabled ?? this.temporalFlatsEnabled,
       autoFeedEnabled: autoFeedEnabled ?? this.autoFeedEnabled,
       maxHfrPx: clearMaxHfrPx ? null : (maxHfrPx ?? this.maxHfrPx),
@@ -375,6 +402,7 @@ class LiveStackingConfig {
           starDetectionSigma == other.starDetectionSigma &&
           starDetectionMinSnr == other.starDetectionMinSnr &&
           separateByFilter == other.separateByFilter &&
+          framing == other.framing &&
           temporalFlatsEnabled == other.temporalFlatsEnabled &&
           autoFeedEnabled == other.autoFeedEnabled &&
           maxHfrPx == other.maxHfrPx &&
@@ -395,6 +423,7 @@ class LiveStackingConfig {
     starDetectionSigma,
     starDetectionMinSnr,
     separateByFilter,
+    framing,
     temporalFlatsEnabled,
     autoFeedEnabled,
     maxHfrPx,
@@ -625,6 +654,10 @@ class LiveStackFilterSummary {
   final String filterKey;
   final int width;
   final int height;
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
   final int channels;
   final String? referenceImagePath;
   final int revision;
@@ -634,16 +667,25 @@ class LiveStackFilterSummary {
     required this.filterKey,
     required this.width,
     required this.height,
+    this.originX = 0,
+    this.originY = 0,
+    int? referenceWidth,
+    int? referenceHeight,
     required this.channels,
     this.referenceImagePath,
     required this.revision,
     required this.stats,
-  });
+  }) : referenceWidth = referenceWidth ?? width,
+       referenceHeight = referenceHeight ?? height;
 
   LiveStackFilterSummary.fromBridge(bridge.ApiLiveStackFilterSummary s)
     : filterKey = s.filterKey,
       width = s.width,
       height = s.height,
+      originX = s.originX,
+      originY = s.originY,
+      referenceWidth = s.referenceWidth,
+      referenceHeight = s.referenceHeight,
       channels = s.channels,
       referenceImagePath = s.referenceImagePath,
       revision = s.revision.toInt(),
@@ -741,6 +783,10 @@ class LiveStackingFrameRejected implements Exception {
 class LiveStackingResult {
   final int width;
   final int height;
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
 
   /// Channel count of the stacked result: `1` for a monochrome session, `3`
   /// for an OSC/color session. Callers use this to interpret [data] as a
@@ -761,18 +807,27 @@ class LiveStackingResult {
   const LiveStackingResult({
     required this.width,
     required this.height,
+    this.originX = 0,
+    this.originY = 0,
+    int? referenceWidth,
+    int? referenceHeight,
     this.channels = 1,
     required this.data,
     required this.stats,
     this.filterKey = kDefaultLiveStackFilterKey,
     this.revision = 0,
     this.lastEvent,
-  });
+  }) : referenceWidth = referenceWidth ?? width,
+       referenceHeight = referenceHeight ?? height;
 
   /// The native stacker's current stack.
   LiveStackingResult.fromBridge(bridge.ApiLiveStackingResult r)
     : width = r.width,
       height = r.height,
+      originX = r.originX,
+      originY = r.originY,
+      referenceWidth = r.referenceWidth,
+      referenceHeight = r.referenceHeight,
       channels = r.channels,
       data = r.data,
       stats = LiveStackingStats.fromBridge(r.stats),
@@ -788,14 +843,23 @@ class StretchedPreviewFrame {
   final int width;
   final int height;
   final int channels;
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
   final Uint8List rgba;
 
   const StretchedPreviewFrame({
     required this.width,
     required this.height,
     required this.channels,
+    this.originX = 0,
+    this.originY = 0,
+    int? referenceWidth,
+    int? referenceHeight,
     required this.rgba,
-  });
+  }) : referenceWidth = referenceWidth ?? width,
+       referenceHeight = referenceHeight ?? height;
 }
 
 /// Format a stacked master was written in.

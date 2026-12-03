@@ -13,6 +13,7 @@ import 'database_provider.dart';
 import 'frame_record_updates.dart';
 import 'session_provider.dart';
 import 'settings_provider.dart' show appObserverLocationProvider;
+import '../settings/app_settings_state.g.dart' show AppSettingDefs;
 import 'sequence/sequence_progress.dart';
 import 'sequence/sequence_selection.dart';
 import 'sequence/sequence_executor/frame_attribution.dart';
@@ -29,14 +30,49 @@ import 'logging_service_provider.dart';
 import '../models/imaging/live_stacking_models.dart';
 import '../models/imaging/live_stacking_state.dart';
 
+final _storedFramingProvider = StreamProvider<LiveStackFraming>((ref) {
+  return ref
+      .watch(databaseProvider)
+      .settingsDao
+      .watchSetting(AppSettingDefs.liveStackFraming.key)
+      .map(
+        (raw) =>
+            LiveStackFraming.fromWire(raw) ?? LiveStackFraming.intersection,
+      );
+});
+
 /// StateNotifier that manages the live stacking session.
 ///
 /// Coordinates the LiveStackingService and exposes state to the UI.
 class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   final Ref _ref;
+  bool _framingEdited = false;
+
+  Future<LiveStackingConfig> defaultConfig() async {
+    if (_framingEdited || state.status != LiveStackingStatus.idle) {
+      return state.config;
+    }
+    final framing = await _ref.read(_storedFramingProvider.future);
+    if (_framingEdited || state.status != LiveStackingStatus.idle) {
+      return state.config;
+    }
+    return state.config.copyWith(framing: framing);
+  }
 
   LiveStackingNotifier(this._ref) : super(const LiveStackingState()) {
+    _ref.listen(_storedFramingProvider, (_, value) {
+      final framing = value.valueOrNull;
+      if (framing != null &&
+          !_framingEdited &&
+          state.status == LiveStackingStatus.idle &&
+          state.config.framing != framing) {
+        state = state.copyWith(config: state.config.copyWith(framing: framing));
+      }
+    }, fireImmediately: true);
     _ref.listen(backendProvider, (previous, next) {
+      if (previous != null && !identical(previous, next)) {
+        _framingEdited = false;
+      }
       final authority = _sessionAuthority;
       if (authority == null || identical(authority, next)) return;
 
@@ -216,11 +252,11 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       return;
     }
 
-    final effectiveConfig = config ?? state.config;
     final generation = ++_sessionGeneration;
     _sessionAuthority = backend;
     _sessionService = service;
     _consecutiveFetchFailures = 0;
+    final effectiveConfig = config ?? state.config;
     state = LiveStackingState(
       status: LiveStackingStatus.running,
       isArmed: true,
@@ -267,7 +303,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     final shown = state.filterStacks[slotKey];
     if (slotRevision == null ||
         shown == null ||
-        (shown.hasPixels && shown.revision == slotRevision)) {
+        (shown.previewData != null && shown.revision == slotRevision)) {
       _cancelFetchRetry();
       return;
     }
@@ -281,7 +317,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         return;
       }
       _consecutiveFetchFailures = 0;
-      _showHostSlot(slotKey, slotRevision, result);
+      _showSlot(slotKey, slotRevision, result);
     } catch (e) {
       _fetchInFlight = false;
       if (!_isCurrentSession(generation, backend) ||
@@ -358,7 +394,13 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       for (final slot in host.slots)
         slot.filterKey:
             (state.filterStacks[slot.filterKey] ??
-                    FilterStackSnapshot(filterKey: slot.filterKey))
+                    FilterStackSnapshot(
+                      filterKey: slot.filterKey,
+                      originX: slot.originX,
+                      originY: slot.originY,
+                      referenceWidth: slot.referenceWidth,
+                      referenceHeight: slot.referenceHeight,
+                    ))
                 .copyWith(stats: slot.stats, channels: slot.channels),
     };
     final keys = stacks.keys.toList()..sort(compareLiveStackFilters);
@@ -386,8 +428,8 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     }
   }
 
-  /// Show [result], the pixels of the host's [slotKey] at [revision].
-  void _showHostSlot(String slotKey, int revision, LiveStackingResult result) {
+  /// Show the current pixels and framing of [slotKey] at [revision].
+  void _showSlot(String slotKey, int revision, LiveStackingResult result) {
     final known = state.filterStacks[slotKey];
     if (known == null) return;
     final snapshot = known.copyWith(
@@ -395,6 +437,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       previewData: _asUint16List(result.data),
       previewWidth: result.width,
       previewHeight: result.height,
+      originX: result.originX,
+      originY: result.originY,
+      referenceWidth: result.referenceWidth,
+      referenceHeight: result.referenceHeight,
       channels: result.channels,
       lastFrameTotalPixels: result.width * result.height,
       revision: revision,
@@ -464,7 +510,8 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     final generation = ++_sessionGeneration;
     _sessionAuthority = authority;
     _sessionService = _service;
-    final effectiveConfig = config ?? state.config;
+    final effectiveConfig = config ?? await defaultConfig();
+    if (!_isCurrentSession(generation, authority)) return;
     state = LiveStackingState(
       status: LiveStackingStatus.running,
       isArmed: true,
@@ -655,7 +702,9 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       _sessionAuthority = authority;
       service = _service;
       _sessionService = service;
-      effectiveConfig = config ?? state.config;
+      effectiveConfig =
+          config ?? (service.readsHost ? state.config : await defaultConfig());
+      if (!_isCurrentSession(generation, authority)) return;
       state = LiveStackingState(
         status: LiveStackingStatus.running,
         isArmed: true,
@@ -707,6 +756,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         previewData: preview,
         previewWidth: result.width,
         previewHeight: result.height,
+        originX: result.originX,
+        originY: result.originY,
+        referenceWidth: result.referenceWidth,
+        referenceHeight: result.referenceHeight,
         channels: result.channels,
         lastFrameSigmaRejectedPixels: 0,
         lastFrameTotalPixels: totalPixels,
@@ -1144,6 +1197,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         previewData: preview,
         previewWidth: result.width,
         previewHeight: result.height,
+        originX: result.originX,
+        originY: result.originY,
+        referenceWidth: result.referenceWidth,
+        referenceHeight: result.referenceHeight,
         channels: result.channels,
         lastFrameSigmaRejectedPixels: 0,
         lastFrameTotalPixels: totalPixels,
@@ -1268,6 +1325,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       previewData: preview,
       previewWidth: result.width,
       previewHeight: result.height,
+      originX: result.originX,
+      originY: result.originY,
+      referenceWidth: result.referenceWidth,
+      referenceHeight: result.referenceHeight,
       channels: result.channels,
       lastFrameSigmaRejectedPixels: perFrameRejected,
       lastFrameTotalPixels: totalPixels,
@@ -1387,11 +1448,53 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   /// when the running stack refuses them.
   Future<void> applyConfig(LiveStackingConfig config) async {
     final before = state.config;
+    final reframing = before.framing != config.framing;
+    if (reframing) _framingEdited = true;
     state = state.copyWith(config: config);
     final service = _sessionService;
-    if (state.status != LiveStackingStatus.running || service == null) return;
-    if (!service.readsHost && state.filterStacks.isEmpty) return;
-    await service.updateLiveConfig(config, editedFrom: before);
+    if (state.status == LiveStackingStatus.running &&
+        service != null &&
+        (service.readsHost || state.filterStacks.isNotEmpty)) {
+      if (reframing) {
+        final generation = _sessionGeneration;
+        final authority = _sessionAuthority;
+        await _enqueueIngest(() async {
+          if (authority == null || !_isCurrentSession(generation, authority)) {
+            return;
+          }
+          try {
+            await service.updateLiveConfig(config, editedFrom: before);
+          } catch (_) {
+            if (_isCurrentSession(generation, authority) &&
+                state.config.framing == config.framing) {
+              state = state.copyWith(
+                config: state.config.copyWith(framing: before.framing),
+              );
+            }
+            rethrow;
+          }
+          if (!_isCurrentSession(generation, authority)) return;
+          final viewed = state.viewedFilterKey;
+          final keys = [
+            if (state.filterStacks.containsKey(viewed)) viewed,
+            ...state.filterStacks.keys.where((k) => k != viewed),
+          ];
+          for (final key in keys) {
+            final result = await service.getCurrentResult(filterKey: key);
+            if (!_isCurrentSession(generation, authority)) return;
+            _showSlot(key, result.revision, result);
+          }
+        }, propagate: true);
+      } else {
+        await service.updateLiveConfig(config, editedFrom: before);
+      }
+    }
+    if (reframing && state.config.framing == config.framing) {
+      await _ref
+          .read(databaseProvider)
+          .settingsDao
+          .setSetting(AppSettingDefs.liveStackFraming.key, config.framing.name);
+    }
   }
 
   /// Reset one specific filter stack while preserving other active filters.

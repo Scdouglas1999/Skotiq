@@ -31,6 +31,15 @@ class _RecordingStackingService extends LocalLiveStackingService {
 
   final calls = <String>[];
   String? missing;
+  LiveStackFraming framing = LiveStackFraming.intersection;
+  @override
+  Future<void> updateLiveConfig(
+    LiveStackingConfig config, {
+    LiveStackingConfig? editedFrom,
+    String? filterKey,
+  }) async {
+    framing = config.framing;
+  }
 
   /// When set, each add waits for this before answering.
   Completer<void>? gate;
@@ -66,11 +75,16 @@ class _RecordingStackingService extends LocalLiveStackingService {
 
   @override
   Future<LiveStackingResult> getCurrentResult({String? filterKey}) async =>
-      const LiveStackingResult(
-        width: 2,
+      LiveStackingResult(
+        width: framing == LiveStackFraming.intersection ? 2 : 3,
         height: 1,
-        data: [1, 2],
-        stats: LiveStackingStats(stackedFrameCount: 1),
+        originX: framing == LiveStackFraming.intersection ? 1 : 0,
+        referenceWidth: 3,
+        referenceHeight: 1,
+        data: framing == LiveStackFraming.intersection ? [1, 2] : [0, 1, 2],
+        stats: const LiveStackingStats(stackedFrameCount: 1),
+        filterKey: filterKey ?? kDefaultLiveStackFilterKey,
+        revision: framing == LiveStackFraming.intersection ? 1 : 2,
       );
 
   @override
@@ -97,6 +111,49 @@ void main() {
     );
     addTearDown(container.dispose);
   });
+
+  test(
+    'reframing refreshes every existing slot and survives a new notifier',
+    () async {
+      final notifier = container.read(liveStackingProvider.notifier);
+      await notifier.startFromFile('b.fits', filterKey: 'B');
+      await notifier.startFromFile('l.fits', filterKey: 'L');
+      notifier.selectFilter('B');
+      expect(
+        container.read(liveStackingProvider).activeFilterStack!.originX,
+        1,
+      );
+      await notifier.applyConfig(
+        container
+            .read(liveStackingProvider)
+            .config
+            .copyWith(framing: LiveStackFraming.reference),
+      );
+      final state = container.read(liveStackingProvider);
+      expect(state.selectedFilterKey, 'B');
+      expect(state.availableFilters, unorderedEquals(['B', 'L']));
+      for (final slot in state.filterStacks.values) {
+        expect(slot.originX, 0);
+        expect(slot.previewWidth, 3);
+        expect(slot.referenceWidth, 3);
+        expect(slot.stats.stackedFrameCount, 1);
+      }
+      expect(service.calls.where((s) => s.startsWith('start')).length, 2);
+      expect(
+        await container
+            .read(settingsDaoProvider)
+            .getSetting('live_stack_framing'),
+        'reference',
+      );
+      await notifier.stop();
+      container.invalidate(liveStackingProvider);
+      expect(
+        (await container.read(liveStackingProvider.notifier).defaultConfig())
+            .framing,
+        LiveStackFraming.reference,
+      );
+    },
+  );
 
   test(
     'arming mid-run replays tonight’s kept lights into their filter slots',

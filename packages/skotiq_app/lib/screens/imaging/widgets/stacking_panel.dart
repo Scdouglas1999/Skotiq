@@ -678,6 +678,24 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
             head: PanelHead(label: 'Live stacking'),
             child: Column(
               children: [
+                const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Framing', style: SkotiqTypography.caption)),
+                const SizedBox(height: 4),
+                Semantics(
+                  label: 'Live stack framing',
+                  child: SkotiqDropdown.of<LiveStackFraming>(
+                    value: stackState.config.framing,
+                    options: LiveStackFraming.values,
+                    labelOf: (framing) => framing.label,
+                    onChanged: (framing) {
+                      ref.read(liveStackingProvider.notifier).updateConfig(
+                          stackState.config.copyWith(framing: framing));
+                    },
+                    dense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [

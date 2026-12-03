@@ -73,6 +73,21 @@ class LiveStackCanvas extends ConsumerWidget {
         stack.previewWidth <= 0 ||
         stack.previewHeight <= 0) {
       final isRunning = stack.status == LiveStackingStatus.running;
+      final active = stack.activeFilterStack;
+      if (isRunning &&
+          stack.config.framing == LiveStackFraming.intersection &&
+          active != null &&
+          active.referenceWidth > 0 &&
+          active.stats.stackedFrameCount > 0 &&
+          active.previewData?.isEmpty == true) {
+        return const Center(
+            child: EmptyState(
+          icon: SkotiqIcons.layers,
+          title: 'No common field',
+          body:
+              'The stacked frames have no shared area. Select Reference frame to see the full canvas.',
+        ));
+      }
       final plan = ref.watch(sessionStackPlanProvider);
       final currentFilePath = ref.watch(
         currentImageProvider.select((img) => img?.filePath),
