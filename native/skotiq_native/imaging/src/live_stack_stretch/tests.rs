@@ -137,14 +137,18 @@ fn low_surface_brightness_arms_remain_distinct_from_the_interarm_disk() {
 
 #[test]
 fn preview_noise_filter_preserves_isolated_high_signal_and_empty_neighbors() {
-    let mut patch = [100.0; 25];
-    patch[12] = 1000.0;
-    assert_eq!(smooth_preview_sample(&patch, 12, 5, 1, 20.0), 1000.0);
-    patch[12] = 110.0;
-    let smoothed = smooth_preview_sample(&patch, 12, 5, 1, 20.0);
-    assert!((100.0..105.0).contains(&smoothed));
-    patch[0] = f32::NAN;
-    assert_eq!(smooth_preview_sample(&patch, 12, 5, 1, 20.0), 110.0);
+    let mut patch = vec![100.0; 32 * 32];
+    let center = 16 * 32 + 16;
+    patch[center] = 1000.0;
+    let result = denoise_strip(&patch, 32, 32, 20.0).unwrap();
+    assert!((result[center] - 1000.0).abs() < 1.0);
+    patch[center] = 110.0;
+    let result = denoise_strip(&patch, 32, 32, 20.0).unwrap();
+    assert!((100.0..105.0).contains(&result[center]));
+    patch[center + 1] = f64::NAN;
+    let result = denoise_strip(&patch, 32, 32, 20.0).unwrap();
+    assert_eq!(result[center], 110.0);
+    assert!(result[center + 1].is_nan());
 }
 
 #[test]
@@ -184,4 +188,44 @@ fn a_broad_central_target_cannot_steer_the_nonparabolic_sky_correction() {
     sky_levels.sort_unstable_by(f64::total_cmp);
     let span = percentile_lower_rank(&sky_levels, 0.95) - percentile_lower_rank(&sky_levels, 0.05);
     assert!(span < 25.0, "residual sky span {span:.1} ADU");
+}
+
+#[test]
+fn a_deep_stack_keeps_the_sky_dark_without_clipping_it_or_hiding_the_target() {
+    let side = 512;
+    let mut state = 137u32;
+    let mut data = Vec::with_capacity(side * side);
+    for y in 0..side {
+        for x in 0..side {
+            let (nx, ny) = normalize_xy(x as f64, y as f64, side as u32, side as u32);
+            let target = 55.0 * (-(nx * nx + ny * ny) * 120.0).exp();
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            let noise = 110.0 * (f64::from(state) / f64::from(u32::MAX) - 0.5);
+            data.push((4300.0 + 70.0 * nx - 90.0 * ny * ny + noise + target) as f32);
+        }
+    }
+    let preview = render_preview(side as u32, side as u32, 1, &data, 27, 256).unwrap();
+    let mut sky = Vec::new();
+    let mut core = Vec::new();
+    for (index, pixel) in preview.rgba.chunks_exact(4).enumerate() {
+        let r = (index % 256).abs_diff(128).max((index / 256).abs_diff(128));
+        if (35..114).contains(&r) {
+            sky.push(pixel[0]);
+        } else if r < 5 {
+            core.push(pixel[0]);
+        }
+    }
+    sky.sort_unstable();
+    core.sort_unstable();
+    let mid = sky[sky.len() / 2];
+    assert!((20..=34).contains(&mid), "sky median {mid}/255");
+    assert!(
+        sky[sky.len() * 9 / 10] < mid + 17,
+        "sky noise dominates the display"
+    );
+    assert!(sky[sky.len() / 100] >= 4, "sky clipped to black");
+    assert!(
+        core[core.len() / 2] > mid + 40,
+        "diffuse target lost in sky"
+    );
 }

@@ -1,23 +1,31 @@
-//! A display-only sky model. A quadratic handles tilt and broad vignetting.
-//! A smooth residual is used only when supported by independent sky samples.
-mod residual;
-
-use self::residual::ResidualGrid;
-use crate::background_extraction::{iterative_residual_fit, normalize_xy, Sample};
+//! Estimate the display background from robust sky patches. Independent
+//! patches determine how much curvature the measurements support.
+use crate::background_extraction::{
+    eval_poly, iterative_residual_fit, normalize_xy, poly_terms, Sample,
+};
 use crate::robust_stats::{median_and_sigma, median_in_place};
 
+const SIDE: usize = 65;
 #[derive(Default)]
 pub(super) struct SkySurface {
-    quadratic: [f64; 6],
-    residual: Option<ResidualGrid>,
+    grid: Option<Box<[[f32; SIDE]; SIDE]>>,
 }
 
 impl SkySurface {
     pub(super) fn variation(&self, x: f64, y: f64) -> f64 {
-        let [_, dx, dy, xx, xy, yy] = self.quadratic;
-        x * (dx + x * xx + y * xy)
-            + y * (dy + y * yy)
-            + self.residual.as_ref().map_or(0.0, |grid| grid.at(x, y))
+        let Some(grid) = &self.grid else {
+            return 0.0;
+        };
+        let coord = |v: f64| {
+            let at = ((v + 1.0) * (0.5 * (SIDE - 1) as f64)).clamp(0.0, (SIDE - 1) as f64);
+            let i = (at as usize).min(SIDE - 2);
+            (i, at - i as f64)
+        };
+        let (ix, fx) = coord(x);
+        let (iy, fy) = coord(y);
+        let along =
+            |row: &[f32; SIDE]| f64::from(row[ix]) * (1.0 - fx) + f64::from(row[ix + 1]) * fx;
+        (1.0 - fy) * along(&grid[iy]) + fy * along(&grid[iy + 1])
     }
 }
 
@@ -31,24 +39,24 @@ pub(super) fn fit_sky(
     channels: usize,
     channel: usize,
 ) -> Option<SkySurface> {
-    const GRID: usize = 16;
+    let grid = (width.min(height) / 20).clamp(16, 36);
     const MAX_BOX: usize = 13;
-    if width.min(height) < GRID * 7 {
+    if width.min(height) < grid * 7 {
         return None;
     }
-    let mut fit = Vec::with_capacity(GRID * GRID / 2);
-    let mut check = Vec::with_capacity(GRID * GRID / 2);
-    let cell_width = width as f64 / GRID as f64;
-    let cell_height = height as f64 / GRID as f64;
-    let box_side = if width.min(height) >= 2 * MAX_BOX * GRID {
+    let mut fit = Vec::with_capacity(grid * grid / 2);
+    let mut check = Vec::with_capacity(grid * grid / 2);
+    let cell_width = width as f64 / grid as f64;
+    let cell_height = height as f64 / grid as f64;
+    let box_side = if width.min(height) >= 2 * MAX_BOX * grid {
         MAX_BOX
     } else {
         7
     };
     let center = (box_side / 2) as f64;
     let patch_steps = (2 * box_side) as f64;
-    for gy in 0..GRID {
-        for gx in 0..GRID {
+    for gy in 0..grid {
+        for gx in 0..grid {
             let mut patch = [0.0; MAX_BOX * MAX_BOX];
             let mut n = 0;
             // A patch centered in the cell, spread over half its width. The
@@ -58,7 +66,7 @@ pub(super) fn fit_sky(
             let cy = ((gy as f64 + 0.5) * cell_height - 0.5).round();
             // A framed galaxy and its diffuse outskirts are poor sky samples.
             let (nx, ny) = normalize_xy(cx, cy, width as u32, height as u32);
-            if nx * nx + ny * ny < 0.42 * 0.42 {
+            if nx * nx + ny * ny < 0.55 * 0.55 {
                 continue;
             }
             for j in 0..box_side {
@@ -89,52 +97,58 @@ pub(super) fn fit_sky(
     }
     // Require sky over most of the grid so a partial frame does not ask the
     // polynomial to extrapolate a background through unobserved sky.
-    let min_cells = GRID * GRID / 4;
+    let min_cells = grid * grid / 4;
     if fit.len() < min_cells || check.len() < min_cells {
         return None;
     }
 
-    let scatter = |surface: &SkySurface| {
+    let coords: Vec<_> = check
+        .iter()
+        .map(|s| normalize_xy(s.x, s.y, width as u32, height as u32))
+        .collect();
+    let raw_error = median_and_sigma(&mut check.iter().map(|s| s.value).collect::<Vec<_>>()).1;
+    let mut best = None;
+    let mut best_error = raw_error;
+    for degree in 1..=6 {
+        let terms = poly_terms(degree);
+        let mut clean = fit.clone();
+        let Ok(coeff) = iterative_residual_fit(
+            &mut clean,
+            width,
+            height,
+            degree,
+            terms.len(),
+            3.0,
+            2.5,
+            channel,
+        ) else {
+            continue;
+        };
+        if clean.len() < min_cells {
+            continue;
+        }
         let mut residuals: Vec<_> = check
             .iter()
-            .map(|s| {
-                let (nx, ny) = normalize_xy(s.x, s.y, width as u32, height as u32);
-                s.value - surface.variation(nx, ny)
-            })
+            .zip(&coords)
+            .map(|(s, &(x, y))| s.value - eval_poly(&coeff, &terms, x, y))
             .collect();
-        median_and_sigma(&mut residuals).1
-    };
-
-    let raw_error = scatter(&SkySurface::default());
-    let mut clean = fit.clone();
-    let coefficients =
-        iterative_residual_fit(&mut clean, width, height, 2, 6, 3.0, 2.0, channel).ok()?;
-    if clean.len() < min_cells {
-        return None;
-    }
-    let mut model = SkySurface {
-        quadratic: coefficients.try_into().ok()?,
-        residual: None,
-    };
-    let quadratic_error = scatter(&model);
-    if quadratic_error >= 0.5 * raw_error {
-        return None;
-    }
-
-    // Retain the peripheral samples here: a non-parabolic corner can be an
-    // outlier to the quadratic yet be corroborated by neighboring sky cells.
-    if quadratic_error > 0.025 * raw_error {
-        let knots: Vec<_> = fit
-            .iter()
-            .map(|s| {
-                let (x, y) = normalize_xy(s.x, s.y, width as u32, height as u32);
-                (x, y, s.value - model.quadratic[0] - model.variation(x, y))
-            })
-            .collect();
-        model.residual = ResidualGrid::fit(&knots);
-        if scatter(&model) >= 0.7 * quadratic_error {
-            model.residual = None;
+        let error = median_and_sigma(&mut residuals).1;
+        // A more flexible fit earns its place by predicting held-out sky.
+        if error + 1e-5 < 0.88 * best_error {
+            best = Some((coeff, terms));
+            best_error = error;
         }
     }
-    Some(model)
+    let (coeff, terms) = best?;
+    let mut surface = Box::new([[0.0; SIDE]; SIDE]);
+    for (j, row) in surface.iter_mut().enumerate() {
+        let y = 2.0 * j as f64 / (SIDE - 1) as f64 - 1.0;
+        for (i, cell) in row.iter_mut().enumerate() {
+            let x = 2.0 * i as f64 / (SIDE - 1) as f64 - 1.0;
+            *cell = (eval_poly(&coeff, &terms, x, y) - coeff[0]) as f32;
+        }
+    }
+    Some(SkySurface {
+        grid: Some(surface),
+    })
 }
