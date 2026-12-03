@@ -13,6 +13,8 @@ use crate::{
 };
 use rayon::prelude::*;
 
+mod sky_match;
+
 /// Whether the incoming frames originate from a monochrome sensor or a
 /// one-shot-color (OSC) sensor with a Bayer color-filter array.
 ///
@@ -278,25 +280,15 @@ impl AffineTransform {
     }
 }
 
-/// Running statistics per pixel for sigma clipping
-/// Stores sum and sum-of-squares to compute mean and variance incrementally.
-#[derive(Debug, Clone)]
+/// Weighted Welford moments. The weight sums give the unbiased denominator
+/// even when a cloud-veiled frame contributes less than a clear exposure.
+#[derive(Debug, Clone, Default)]
 struct PixelAccumulator {
-    sum: f64,
-    /// Running sum of squared pixel values (for variance)
-    sum_sq: f64,
-    /// Number of accepted values
+    mean: f64,
+    m2: f32,
+    weight: f32,
+    weight_sq: f32,
     count: u32,
-}
-
-impl Default for PixelAccumulator {
-    fn default() -> Self {
-        Self {
-            sum: 0.0,
-            sum_sq: 0.0,
-            count: 0,
-        }
-    }
 }
 
 /// Per-frame alignment & rejection metrics captured for the most recently
@@ -341,6 +333,7 @@ pub struct LiveStacker {
     accumulators: Vec<PixelAccumulator>,
 
     config: LiveStackConfig,
+    reference_noise: f64,
 
     stats: StackingStats,
 
@@ -507,8 +500,10 @@ impl LiveStacker {
             .par_iter()
             .map(|&val| val - ref_pedestal)
             .map(|val| PixelAccumulator {
-                sum: val,
-                sum_sq: val * val,
+                mean: val,
+                m2: 0.0,
+                weight: 1.0,
+                weight_sq: 1.0,
                 count: 1,
             })
             .collect();
@@ -518,6 +513,12 @@ impl LiveStacker {
             width,
             height,
             channels,
+            reference_noise: sky_match::detector_noise(
+                &ref_pixels,
+                width as usize,
+                height as usize,
+                channels as usize,
+            ),
             reference_stars: ref_stars,
             accumulators,
             config,
@@ -761,7 +762,17 @@ impl LiveStacker {
                 .par_iter_mut()
                 .for_each(|v| *v -= provenance.pedestal);
         }
-        let aligned_pixels = apply_transform_bilinear(
+        let incoming_noise = if self.config.sigma_clip_enabled {
+            sky_match::detector_noise(
+                &frame_pixels,
+                self.width as usize,
+                self.height as usize,
+                self.channels as usize,
+            )
+        } else {
+            0.0
+        };
+        let mut aligned_pixels = apply_transform_bilinear(
             &frame_pixels,
             self.width as usize,
             self.height as usize,
@@ -770,7 +781,34 @@ impl LiveStacker {
         );
 
         // Step 5: Accumulate with optional sigma clipping
-        let sigma_rejected = self.accumulate_pixels(&aligned_pixels);
+        let (noise, weight) = if self.config.sigma_clip_enabled {
+            let (w, h, c) = (
+                self.width as usize,
+                self.height as usize,
+                self.channels as usize,
+            );
+            let throughput = sky_match::throughput(
+                &self.reference_stars,
+                &aligned_pixels,
+                &self.accumulators,
+                w,
+                h,
+                c,
+            );
+            let scatter =
+                sky_match::match_sky(&mut aligned_pixels, &self.accumulators, w, h, c, throughput);
+            let weight = if self.reference_noise > 0.0 && incoming_noise > 0.0 {
+                (throughput * self.reference_noise / incoming_noise)
+                    .powi(2)
+                    .clamp(0.01, 100.0)
+            } else {
+                throughput.powi(2)
+            };
+            (scatter, weight)
+        } else {
+            ([0.0; 3], 1.0)
+        };
+        let sigma_rejected = self.accumulate_pixels(&aligned_pixels, noise, weight);
         if let Some(t) = self.last_frame_telemetry.as_mut() {
             t.sigma_rejected_pixels = sigma_rejected;
         }
@@ -817,12 +855,13 @@ impl LiveStacker {
     /// interleaved order (`..., R, G, B, R, G, B, ...` for 3-channel frames).
     /// The `zip` below pairs each accumulator slot with exactly one aligned
     /// sample of the *same* channel, so every interleaved slot owns its own
-    /// `sum` / `sum_sq` / `count` and its own sigma-clip decision. No value
+    /// running moments, count, and sigma-clip decision. No value
     /// from one channel ever contributes to, or is rejected on behalf of,
     /// another channel — color balance is preserved and a per-channel
     /// outlier (e.g. a hot pixel in only the R plane) is clipped from that
     /// channel alone.
-    fn accumulate_pixels(&mut self, aligned_pixels: &[f64]) -> u64 {
+    fn accumulate_pixels(&mut self, aligned_pixels: &[f64], noise: [f64; 3], weight: f64) -> u64 {
+        let channels = self.channels as usize;
         let sigma_enabled = self.config.sigma_clip_enabled;
         let sigma_threshold = self.config.sigma_clip_threshold;
 
@@ -830,7 +869,8 @@ impl LiveStacker {
             .accumulators
             .par_iter_mut()
             .zip(aligned_pixels.par_iter())
-            .map(|(acc, &val)| {
+            .enumerate()
+            .map(|(i, (acc, &val))| {
                 // Skip NaN values (outside-of-frame pixels from transform)
                 if val.is_nan() {
                     return 0u64;
@@ -838,22 +878,28 @@ impl LiveStacker {
 
                 if sigma_enabled && acc.count >= 3 {
                     // Sigma clipping: reject pixels that deviate too far from running mean
-                    let mean = acc.sum / acc.count as f64;
-                    let variance = if acc.count > 1 {
-                        (acc.sum_sq - (acc.sum * acc.sum) / acc.count as f64)
-                            / (acc.count as f64 - 1.0)
+                    let mean = acc.mean;
+                    let total = f64::from(acc.weight);
+                    let denominator = total - f64::from(acc.weight_sq) / total;
+                    let variance = if denominator > 0.0 {
+                        f64::from(acc.m2) / denominator
                     } else {
                         0.0
                     };
-                    let std_dev = variance.max(0.0).sqrt();
+                    // A nearly identical first few samples cannot set a tighter limit
+                    // than this exposure's measured sky noise.
+                    let std_dev = variance.max(0.0).sqrt().max(noise[i % channels]);
 
                     if std_dev > 0.0 && (val - mean).abs() > sigma_threshold * std_dev {
                         return 1u64; // rejected
                     }
                 }
 
-                acc.sum += val;
-                acc.sum_sq += val * val;
+                let delta = val - acc.mean;
+                acc.mean += delta * weight / (f64::from(acc.weight) + weight);
+                acc.m2 += (weight * delta * (val - acc.mean)) as f32;
+                acc.weight += weight as f32;
+                acc.weight_sq += (weight * weight) as f32;
                 acc.count += 1;
                 0u64
             })
@@ -867,13 +913,7 @@ impl LiveStacker {
     fn means(&self) -> Vec<f64> {
         self.accumulators
             .par_iter()
-            .map(|acc| {
-                if acc.count > 0 {
-                    acc.sum / acc.count as f64
-                } else {
-                    f64::NAN
-                }
-            })
+            .map(|acc| if acc.count > 0 { acc.mean } else { f64::NAN })
             .collect()
     }
 
@@ -1842,6 +1882,104 @@ mod tests {
     }
 
     #[test]
+    fn stellar_throughput_preserves_a_faint_source_in_hazy_frames() {
+        let field: Vec<_> = (0..4)
+            .flat_map(|iy| {
+                (0..4).map(move |ix| {
+                    (
+                        55.0 + 100.0 * ix as f64 + iy as f64,
+                        55.0 + 100.0 * iy as f64 - ix as f64,
+                        12000.0 + (ix + iy * 4) as f64 * 600.0,
+                    )
+                })
+            })
+            .collect();
+        let field = make_test_image(512, 512, &field).as_u16().unwrap();
+        let exposure = |throughput: f64, sky: f64| {
+            let pixels: Vec<_> = field
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| {
+                    let x = (i % 512) as f64 - 243.0;
+                    let y = (i / 512) as f64 - 274.0;
+                    let diffuse = 400.0 * (-0.5 * (x * x + y * y) / 60.0f64.powi(2)).exp();
+                    (sky + throughput * (f64::from(v) - 1000.0 + diffuse)).round() as u16
+                })
+                .collect();
+            ImageData::from_u16(512, 512, 1, &pixels)
+        };
+        let reference = exposure(1.0, 1000.0);
+        let haze = exposure(0.58, 2400.0);
+        let mut stack = LiveStacker::new(&reference, osc_test_config()).unwrap();
+        for _ in 0..4 {
+            stack.add_frame(&haze, 0.0).unwrap();
+        }
+        let expected = reference.as_u16().unwrap();
+        let got = stack.get_current_stack().as_u16().unwrap();
+        for (cx, cy) in [(243, 274), (208, 244), (385, 322)] {
+            let delta = (cy - 5..cy + 5)
+                .flat_map(|y| (cx - 5..cx + 5).map(move |x| y * 512 + x))
+                .map(|i: usize| f64::from(got[i]) - f64::from(expected[i]))
+                .sum::<f64>()
+                / 100.0;
+            assert!(
+                delta.abs() < 6.0,
+                "source displaced by {delta} ADU at {cx},{cy}"
+            );
+        }
+    }
+
+    #[test]
+    fn rising_sky_keeps_diffuse_signal_and_rejects_a_cosmic_ray() {
+        let stars = make_test_image(512, 512, &osc_test_field())
+            .as_u16()
+            .unwrap();
+        let make_frame = |n: usize| {
+            let pixels: Vec<u16> = stars
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| {
+                    let x = (i % 512) as f64 / 511.0;
+                    let y = (i / 512) as f64 / 511.0;
+                    let galaxy = 220.0 * (-((x - 0.48).powi(2) + (y - 0.53).powi(2)) / 0.035).exp();
+                    let sky = n as f64 * (110.0 + 80.0 * x - 50.0 * y + 40.0 * x * y);
+                    let noise = (((i * 61 + n * 17) % 71) as f64 - 35.0) * 0.6;
+                    let cosmic = if n == 7 && i == 280 * 512 + 281 {
+                        15000.0
+                    } else {
+                        0.0
+                    };
+                    (f64::from(v) + galaxy + sky + noise + cosmic).round() as u16
+                })
+                .collect();
+            ImageData::from_u16(512, 512, 1, &pixels)
+        };
+        let reference = make_frame(0);
+        let mut stack = LiveStacker::new(&reference, osc_test_config()).unwrap();
+        for n in 1..8 {
+            stack.add_frame(&make_frame(n), 0.0).unwrap();
+        }
+        let last = stack.last_frame_telemetry().unwrap();
+        assert!(last.sigma_rejected_pixels < 512 * 512 / 10, "{last:?}");
+        assert_eq!(stack.accumulators[280 * 512 + 281].count, 7);
+        let result = stack.get_current_stack().as_u16().unwrap();
+        let expected = reference.as_u16().unwrap();
+        // The target center and unobscured sky both retain their reference ADU;
+        // in particular, the wide faint source is present in every exposure.
+        for (cx, cy) in [(246, 269), (33, 70), (444, 45), (440, 450)] {
+            let mean_delta = (cy - 8..cy + 8)
+                .flat_map(|y| (cx - 8..cx + 8).map(move |x| y * 512 + x))
+                .map(|i: usize| f64::from(result[i]) - f64::from(expected[i]))
+                .sum::<f64>()
+                / 256.0;
+            assert!(
+                mean_delta.abs() < 4.0,
+                "signal changed by {mean_delta} ADU at {cx},{cy}"
+            );
+        }
+    }
+
+    #[test]
     fn sigma_clipping_uses_sample_variance_for_small_stacks() {
         let count = 3.0;
         let sum = 1000.0 + 1002.0 + 998.0;
@@ -2480,6 +2618,7 @@ mod tests {
         // small and a single outlier is clearly rejected. count >= 3 is
         // required before sigma clipping engages.
         let mut stacker = LiveStacker {
+            reference_noise: 0.0,
             width,
             height,
             channels: channels as u32,
@@ -2506,7 +2645,7 @@ mod tests {
             [998.0, 998.0, 998.0, 998.0, 998.0, 998.0],
         ];
         for frame in &clean {
-            let rejected = stacker.accumulate_pixels(frame);
+            let rejected = stacker.accumulate_pixels(frame, [0.0; 3], 1.0);
             assert_eq!(rejected, 0, "clean frames should not be rejected");
         }
         for acc in &stacker.accumulators {
@@ -2517,7 +2656,7 @@ mod tests {
         // (index 0). Everything else is in-family.
         let mut outlier = [1000.0; 6];
         outlier[0] = 60000.0; // pixel 0, R channel
-        let rejected = stacker.accumulate_pixels(&outlier);
+        let rejected = stacker.accumulate_pixels(&outlier, [0.0; 3], 1.0);
         assert_eq!(
             rejected, 1,
             "exactly one pixel (R of px0) should be rejected"
