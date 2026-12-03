@@ -992,6 +992,16 @@ impl LiveStacker {
         (result_f32, self.width, self.height, self.channels)
     }
 
+    /// Display input retains fractional and HDR samples, with the same sky
+    /// correction as the integer preview returned to linked clients.
+    pub fn get_current_preview_f32(&self) -> (Vec<f32>, u32, u32, u32) {
+        let (mut pixels, width, height, channels) = self.get_current_stack_f32();
+        if let Some(model) = &self.sky_residual {
+            model.apply_f32(&mut pixels);
+        }
+        (pixels, width, height, channels)
+    }
+
     /// Update runtime-mutable stacking parameters without resetting pixels.
     pub fn update_config(&mut self, next: LiveStackConfig) {
         // Every field is named, so a new one has to be sorted into runtime

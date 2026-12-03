@@ -510,6 +510,82 @@ fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs
 }
 
 #[test]
+fn local_rgba_renders_the_temporal_sky_preview_and_keeps_linear_means() {
+    let _guard = singleton_guard();
+    let dir = tempfile::tempdir().unwrap();
+    let flat = dir.path().join("flat.fits");
+    let (w, h) = (256, 256);
+    skotiq_imaging::write_fits(
+        &flat,
+        &ImageData::from_u16(w, h, 1, &vec![20000; (w * h) as usize]),
+        &skotiq_imaging::FitsHeader::new(),
+    )
+    .unwrap();
+    let flat = Some(flat.to_string_lossy().into_owned());
+    let key = Some("sky-parity".to_string());
+    let stars = make_star_plane(w, h);
+    let exposure = |sky: f64| {
+        stars
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| {
+                let x = (i % w as usize) as f64 - 142.0;
+                let y = (i / w as usize) as f64 - 201.0;
+                let dust = 0.16 * (-(x * x + y * y) / 430.0).exp();
+                (f64::from(s) - 1000.0 + sky * (1.0 - dust)).round() as u16
+            })
+            .collect::<Vec<_>>()
+    };
+    let levels = [450.0, 610.0, 1190.0, 960.0, 890.0, 530.0, 820.0];
+    let count = 20;
+    api_stacking_start_from_data(
+        key.clone(),
+        w,
+        h,
+        exposure(levels[0]),
+        0.0,
+        ApiLiveStackingConfig {
+            temporal_flat_reference: flat.clone(),
+            ..base_config()
+        },
+    )
+    .unwrap();
+    for n in 1..count {
+        api_stacking_add_frame_from_data(
+            key.clone(),
+            w,
+            h,
+            exposure(levels[n % levels.len()]),
+            0.0,
+            flat.clone(),
+        )
+        .unwrap();
+    }
+    let (_, slot) = acquire_registry().get_handle(key.as_deref()).unwrap();
+    let (preview, linear) = {
+        let stack = slot.lock_stacker();
+        (
+            stack.get_current_preview_f32().0,
+            stack.get_current_stack_f32().0,
+        )
+    };
+    assert!(preview
+        .iter()
+        .zip(&linear)
+        .any(|(p, l)| (p - l).abs() > 5.0));
+    let wire = api_stacking_get_result(key.clone()).unwrap();
+    assert!(preview
+        .iter()
+        .zip(&wire.data)
+        .all(|(&p, &q)| (p - f32::from(q)).abs() <= 1.01));
+    let expected = stretch_live_stack_f32_preview(w, h, 1, &preview, count as u32, 128).unwrap();
+    let local = api_stacking_render_preview_rgba(key.clone(), 128).unwrap();
+    assert_eq!(local.rgba, expected.rgba);
+    assert_eq!(slot.lock_stacker().get_current_stack_f32().0, linear);
+    api_stacking_stop(key).unwrap();
+}
+
+#[test]
 fn matched_master_dark_removes_its_own_pedestal_and_preserves_faint_linear_samples() {
     let scratch = tempfile::tempdir().unwrap();
     let dark_path = scratch.path().join("master-dark.fits");

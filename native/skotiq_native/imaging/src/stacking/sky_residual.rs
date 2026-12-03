@@ -218,6 +218,22 @@ impl SkyResidual {
     }
 
     pub fn apply(&self, pixels: &mut [u16]) {
+        self.apply_offsets(pixels, |pixel, offset| {
+            if *pixel != 0 {
+                *pixel = (f32::from(*pixel) + offset).round().clamp(0.0, 65535.0) as u16;
+            }
+        });
+    }
+
+    pub fn apply_f32(&self, pixels: &mut [f32]) {
+        self.apply_offsets(pixels, |pixel, offset| {
+            if *pixel > 0.0 {
+                *pixel = (*pixel + offset).max(0.0);
+            }
+        });
+    }
+
+    fn apply_offsets<T: Send>(&self, pixels: &mut [T], add: impl Fn(&mut T, f32) + Sync) {
         if self.correction.is_empty() || pixels.len() != self.width * self.height {
             return;
         }
@@ -231,9 +247,6 @@ impl SkyResidual {
                 let y1 = (y0 + 1).min(self.rows - 1);
                 let ty = fy - y0 as f32;
                 for (x, pixel) in row.iter_mut().enumerate() {
-                    if *pixel == 0 {
-                        continue;
-                    }
                     let fx = ((x as f32 + 0.5) / self.step as f32 - 0.5)
                         .clamp(0., (self.cols - 1) as f32);
                     let x0 = fx as usize;
@@ -242,7 +255,7 @@ impl SkyResidual {
                     let at = |row, col| self.correction[row * self.cols + col];
                     let d = (at(y0, x0) * (1. - tx) + at(y0, x1) * tx) * (1. - ty)
                         + (at(y1, x0) * (1. - tx) + at(y1, x1) * tx) * ty;
-                    *pixel = (*pixel as f32 + d).round().clamp(0., 65535.) as u16;
+                    add(pixel, d);
                 }
             });
     }
@@ -376,6 +389,17 @@ fn masked_box(v: &[f32], mask: &[f32], w: usize, h: usize, r: usize) -> Vec<f32>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn float_display_correction_preserves_hdr_fractional_and_missing_samples() {
+        let mut model = SkyResidual::new(128, 128).unwrap();
+        model.correction = vec![1.25; model.cols * model.rows];
+        let mut pixels = vec![70000.5; 128 * 128];
+        pixels[0] = 0.0;
+        model.apply_f32(&mut pixels);
+        assert_eq!(pixels[0], 0.0);
+        assert!(pixels[1..].iter().all(|&v| v == 70001.75));
+    }
 
     #[test]
     fn a_bright_stars_variable_wings_do_not_cut_a_hole_in_the_sky_model() {

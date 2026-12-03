@@ -1120,7 +1120,7 @@ pub fn api_stacking_render_preview_rgba(
 
     let (data_f32, width, height, channels, revision, stacked_frames) = {
         let stacker = slot.lock_stacker();
-        let (data_f32, width, height, channels) = stacker.get_current_stack_f32();
+        let (data_f32, width, height, channels) = stacker.get_current_preview_f32();
         let meta = slot.read_meta();
         (
             data_f32,
