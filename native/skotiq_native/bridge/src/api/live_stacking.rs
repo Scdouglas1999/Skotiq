@@ -575,6 +575,9 @@ pub fn api_stacking_start(
     let channels = reference.channels;
     let mut stacker = LiveStacker::new_with_provenance(&reference, native, &provenance)
         .map_err(stack_not_started)?;
+    if learning.is_some() {
+        stacker.enable_temporal_sky_preview();
+    }
     if filter_key.is_some() && resolved_filter != DEFAULT_FILTER_KEY {
         stacker.set_filter(Some(&resolved_filter));
     }
@@ -672,8 +675,11 @@ pub fn api_stacking_start_from_data(
         },
         ..FrameProvenance::unknown()
     };
-    let stacker = LiveStacker::new_with_provenance(&reference, native, &provenance)
+    let mut stacker = LiveStacker::new_with_provenance(&reference, native, &provenance)
         .map_err(stack_not_started)?;
+    if learning.is_some() {
+        stacker.enable_temporal_sky_preview();
+    }
     observe(
         learning,
         &raw,
@@ -844,7 +850,16 @@ fn add_to_slot(
                     )
                 };
                 *slot.lock_preview_cache() = None;
-                Ok((stacked, stats, revision, event))
+                let data = preview_pixels(&stacker, &stacked)?;
+                Ok((
+                    stacked.width,
+                    stacked.height,
+                    stacked.channels,
+                    data,
+                    stats,
+                    revision,
+                    event,
+                ))
             }
             Err(err) => {
                 {
@@ -864,18 +879,15 @@ fn add_to_slot(
         }
     };
 
-    let (stacked, stats, revision, event) = outcome?;
+    let (width, height, channels, data, stats, revision, event) = outcome?;
     {
         let guard = acquire_registry();
         sync_atomic_counters(&guard);
     }
-    let data = stacked.as_u16().ok_or_else(|| {
-        SkotiqError::image_error("Failed to convert stacked result to u16".to_string())
-    })?;
     Ok(ApiLiveStackingResult {
-        width: stacked.width,
-        height: stacked.height,
-        channels: stacked.channels,
+        width,
+        height,
+        channels,
         data,
         stats,
         filter_key: target_key,
@@ -972,6 +984,14 @@ pub fn api_stacking_add_frame_from_data(
     )
 }
 
+fn preview_pixels(stacker: &LiveStacker, image: &ImageData) -> Result<Vec<u16>, SkotiqError> {
+    let mut pixels = image.as_u16().ok_or_else(|| {
+        SkotiqError::image_error("Failed to convert stacked result to u16".to_string())
+    })?;
+    stacker.apply_temporal_sky_preview(&mut pixels);
+    Ok(pixels)
+}
+
 /// The current stack of the slot `filter_key` names (the active one when
 /// `None`), without adding a frame.
 pub fn api_stacking_get_result(
@@ -983,25 +1003,25 @@ pub fn api_stacking_get_result(
             .get_handle(filter_key.as_deref())
             .ok_or_else(not_started)?
     };
-    let (stacked, stats, resolved_key, revision, last_event) = {
+    let (width, height, channels, data, stats, resolved_key, revision, last_event) = {
         let stacker = slot.lock_stacker();
         let stacked = stacker.get_current_stack();
         let meta = slot.read_meta();
         (
-            stacked,
+            stacked.width,
+            stacked.height,
+            stacked.channels,
+            preview_pixels(&stacker, &stacked)?,
             meta.stats.clone(),
             meta.filter_key.clone(),
             meta.revision,
             meta.last_event.clone(),
         )
     };
-    let data = stacked.as_u16().ok_or_else(|| {
-        SkotiqError::image_error("Failed to convert stacked result to u16".to_string())
-    })?;
     Ok(ApiLiveStackingResult {
-        width: stacked.width,
-        height: stacked.height,
-        channels: stacked.channels,
+        width,
+        height,
+        channels,
         data,
         stats,
         filter_key: resolved_key,

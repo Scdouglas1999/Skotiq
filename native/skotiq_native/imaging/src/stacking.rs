@@ -14,6 +14,7 @@ use crate::{
 use rayon::prelude::*;
 
 mod sky_match;
+mod sky_residual;
 
 /// Whether the incoming frames originate from a monochrome sensor or a
 /// one-shot-color (OSC) sensor with a Bayer color-filter array.
@@ -334,6 +335,7 @@ pub struct LiveStacker {
 
     config: LiveStackConfig,
     reference_noise: f64,
+    sky_residual: Option<sky_residual::SkyResidual>,
 
     stats: StackingStats,
 
@@ -513,6 +515,7 @@ impl LiveStacker {
             width,
             height,
             channels,
+            sky_residual: None,
             reference_noise: sky_match::detector_noise(
                 &ref_pixels,
                 width as usize,
@@ -795,6 +798,10 @@ impl LiveStacker {
                 h,
                 c,
             );
+            let sky = self
+                .sky_residual
+                .as_ref()
+                .map(|m| m.brightness(|i| aligned_pixels[i] / throughput));
             let scatter =
                 sky_match::match_sky(&mut aligned_pixels, &self.accumulators, w, h, c, throughput);
             let weight = if self.reference_noise > 0.0 && incoming_noise > 0.0 {
@@ -804,6 +811,9 @@ impl LiveStacker {
             } else {
                 throughput.powi(2)
             };
+            if let (Some(model), Some(sky)) = (&mut self.sky_residual, sky) {
+                model.observe(sky, weight, transform.cos_theta, |i| aligned_pixels[i]);
+            }
             (scatter, weight)
         } else {
             ([0.0; 3], 1.0)
@@ -917,6 +927,28 @@ impl LiveStacker {
             .collect()
     }
 
+    /// Begin observing registered mono exposures for the Temporal Flats display.
+    pub fn enable_temporal_sky_preview(&mut self) {
+        if self.channels != 1 || !self.config.sigma_clip_enabled {
+            return;
+        }
+        if let Some(mut model) =
+            sky_residual::SkyResidual::new(self.width as usize, self.height as usize)
+        {
+            let sample = |i: usize| self.accumulators[i].mean;
+            model.observe(model.brightness(sample), 1.0, 1.0, sample);
+            self.sky_residual = Some(model);
+        }
+    }
+
+    /// Apply only to the returned display pixels. Masters and Darkroom linear inputs
+    /// continue to read the unchanged accumulation.
+    pub fn apply_temporal_sky_preview(&self, pixels: &mut [u16]) {
+        if let Some(model) = &self.sky_residual {
+            model.apply(pixels);
+        }
+    }
+
     /// The automatic output pedestal (ADU) the 16-bit stack carries so that
     /// sky the frames' pedestals no longer hold up is not clipped at zero.
     pub fn output_pedestal(&self) -> f64 {
@@ -1008,6 +1040,10 @@ impl LiveStacker {
         let pixel_count = (self.width as usize) * (self.height as usize) * (self.channels as usize);
         let saved_filter = self.filter.clone();
         self.accumulators = vec![PixelAccumulator::default(); pixel_count];
+        if self.sky_residual.is_some() {
+            self.sky_residual =
+                sky_residual::SkyResidual::new(self.width as usize, self.height as usize);
+        }
         self.stats = StackingStats::default();
         // The reset drops every accumulated pixel, so the integration those
         // frames contributed goes with them: a new stack starts now.
@@ -2618,6 +2654,7 @@ mod tests {
         // small and a single outlier is clearly rejected. count >= 3 is
         // required before sigma clipping engages.
         let mut stacker = LiveStacker {
+            sky_residual: None,
             reference_noise: 0.0,
             width,
             height,
