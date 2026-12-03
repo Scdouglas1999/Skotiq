@@ -22,6 +22,7 @@ pub(super) struct SkyResidual {
     rows: usize,
     moments: Vec<[Moments; 4]>,
     anchor: Vec<f64>,
+    stars: Vec<bool>,
     counts: [usize; 2],
     correction: Vec<f32>,
 }
@@ -114,6 +115,9 @@ impl SkyResidual {
                 m.y += weight * residual;
                 m.xy += weight * sky * residual;
             });
+        if self.stars.is_empty() {
+            self.stars = stellar_cells(&self.anchor, self.cols, self.rows);
+        }
         self.rebuild();
     }
 
@@ -169,6 +173,21 @@ impl SkyResidual {
         if mask.iter().sum::<f32>() < n as f32 * 0.5 {
             self.correction.clear();
             return;
+        }
+        // A star's changing PSF is not a flat-field witness. Estimate the
+        // slowly varying residual at these cells from the surrounding sky.
+        // Zeroing it at the star would put the edge of its mask into the display.
+        let background: Vec<_> = mask
+            .iter()
+            .zip(&self.stars)
+            .map(|(&weight, &star)| if star { 0. } else { weight })
+            .collect();
+        if background.iter().sum::<f32>() < n as f32 * 0.25 {
+            self.correction.clear();
+            return;
+        }
+        for field in &mut values {
+            interpolate_stars(field, &background, &mask, self.cols, self.rows);
         }
         let smooth = |v: &[f32], r: usize| masked_box(v, &mask, self.cols, self.rows, r);
         let mut low = [smooth(&values[0], 2), smooth(&values[1], 2)];
@@ -229,6 +248,102 @@ impl SkyResidual {
     }
 }
 
+// Match the research witness mask at the resolution of the regression. A
+// local median follows an illumination gradient; positive compact outliers
+// and their wings are excluded even when they agree between time folds.
+fn stellar_cells(anchor: &[f64], cols: usize, rows: usize) -> Vec<bool> {
+    let mut contrast = vec![0.; anchor.len()];
+    for (i, &v) in anchor.iter().enumerate() {
+        if !v.is_finite() {
+            continue;
+        }
+        let (x, y) = (i % cols, i / cols);
+        let mut local = [0.; 25];
+        let mut n = 0;
+        for yy in y.saturating_sub(2)..=(y + 2).min(rows - 1) {
+            for xx in x.saturating_sub(2)..=(x + 2).min(cols - 1) {
+                let value = anchor[yy * cols + xx];
+                if value.is_finite() {
+                    local[n] = value;
+                    n += 1;
+                }
+            }
+        }
+        if n >= 9 {
+            contrast[i] = v - *local[..n].select_nth_unstable_by(n / 2, f64::total_cmp).1;
+        }
+    }
+    let mut deviations = contrast.iter().map(|v| v.abs()).collect::<Vec<_>>();
+    let middle = deviations.len() / 2;
+    let noise = 1.4826
+        * deviations
+            .select_nth_unstable_by(middle, f64::total_cmp)
+            .1
+            .to_owned();
+    let threshold = (4.2 * noise).max(1.0);
+    let mut stars = vec![false; anchor.len()];
+    for (i, &signal) in contrast.iter().enumerate() {
+        if signal <= threshold {
+            continue;
+        }
+        let (x, y) = (i % cols, i / cols);
+        let radius = (1.0 + (signal / threshold).sqrt() * 0.7).clamp(1.5, 6.0);
+        let r = radius.ceil() as usize;
+        for yy in y.saturating_sub(r)..=(y + r).min(rows - 1) {
+            for xx in x.saturating_sub(r)..=(x + r).min(cols - 1) {
+                if (xx.abs_diff(x).pow(2) + yy.abs_diff(y).pow(2)) as f64 <= radius * radius {
+                    stars[yy * cols + xx] = true;
+                }
+            }
+        }
+    }
+    stars
+}
+
+fn interpolate_stars(
+    field: &mut [f32],
+    background: &[f32],
+    coverage: &[f32],
+    cols: usize,
+    rows: usize,
+) {
+    let holes: Vec<_> = (0..field.len())
+        .filter(|&i| coverage[i] > 0. && background[i] == 0.)
+        .collect();
+    if holes.is_empty() {
+        return;
+    }
+    let wide = masked_box(field, background, cols, rows, 10);
+    for &i in &holes {
+        field[i] = wide[i];
+    }
+    // A harmonic fill carries the surrounding illumination through the
+    // stellar footprints without using the changing stellar profiles.
+    let mut next = vec![0.; holes.len()];
+    for _ in 0..24 {
+        for (&i, value) in holes.iter().zip(&mut next) {
+            let (x, y) = (i % cols, i / cols);
+            let mut total = 0.;
+            let mut n = 0.;
+            for j in [
+                y * cols + x.saturating_sub(1),
+                y * cols + (x + 1).min(cols - 1),
+                y.saturating_sub(1) * cols + x,
+                (y + 1).min(rows - 1) * cols + x,
+            ] {
+                if coverage[j] > 0. {
+                    total += field[j];
+                    n += 1.;
+                }
+            }
+            *value = if n > 0. { total / n } else { field[i] };
+        }
+        for (&i, &value) in holes.iter().zip(&next) {
+            field[i] = value;
+        }
+    }
+}
+
 // Window sums with missing-cell weights. Integral images keep each spatial
 // band linear in the number of cells even for a wide illumination residual.
 fn masked_box(v: &[f32], mask: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
@@ -261,6 +376,28 @@ fn masked_box(v: &[f32], mask: &[f32], w: usize, h: usize, r: usize) -> Vec<f32>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bright_stars_variable_wings_do_not_cut_a_hole_in_the_sky_model() {
+        let (w, h) = (256, 192);
+        let mut model = SkyResidual::new(w, h).unwrap();
+        for k in 0..24 {
+            let sky = [500., 900., 800., 1200., 700., 450., 1100.][k % 7];
+            model.observe(sky, 1., if k < 10 { 1. } else { -1. }, |i| {
+                let dx = (i % w) as f64 - 124.;
+                let dy = (i / w) as f64 - 95.;
+                let r2 = dx * dx + dy * dy;
+                sky + 5000. * (-r2 / 28.).exp() + 0.4 * sky * (-r2 / 120.).exp()
+            });
+        }
+        let mut shown = vec![2000; w * h];
+        model.apply(&mut shown);
+        for y in 87..104 {
+            for x in 116..133 {
+                assert!(shown[y * w + x].abs_diff(2000) < 3);
+            }
+        }
+    }
 
     #[test]
     fn repeated_sky_response_is_removed_without_changing_fixed_structure() {
