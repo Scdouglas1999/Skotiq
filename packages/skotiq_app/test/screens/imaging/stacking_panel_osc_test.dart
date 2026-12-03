@@ -245,6 +245,7 @@ void main() {
       expect(container.read(liveStackingProvider).config.bayerPattern, isNull);
 
       // Open the Bayer dropdown and pick an explicit BGGR.
+      await tester.ensureVisible(find.text('Auto (detected: RGGB)'));
       await tester.tap(find.text('Auto (detected: RGGB)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('BGGR').last);
@@ -255,6 +256,7 @@ void main() {
       // Switch back to automatic detection.
       // `LiveStackingConfig.copyWith(bayerPattern: null)` means "keep current",
       // so clearing has to go through a path that is not copyWith.
+      await tester.ensureVisible(find.text('BGGR'));
       await tester.tap(find.text('BGGR'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Auto (detected: RGGB)').last);
