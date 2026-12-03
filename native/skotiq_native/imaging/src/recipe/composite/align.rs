@@ -714,37 +714,12 @@ pub fn overlap_rect(
         .map(|row| (0..=cols).map(|col| corner(col, row)).collect())
         .collect();
 
-    // Largest rectangle of usable cells: one histogram pass per row.
-    let mut heights = vec![0usize; cols];
-    let mut best: Option<(usize, usize, usize, usize, usize)> = None; // area, col0, row0, w, h
-    for row in 0..rows {
-        for (col, height) in heights.iter_mut().enumerate() {
-            let usable = corners[row][col]
-                && corners[row][col + 1]
-                && corners[row + 1][col]
-                && corners[row + 1][col + 1];
-            *height = if usable { *height + 1 } else { 0 };
-        }
-        let mut stack: Vec<usize> = Vec::new();
-        for col in 0..=cols {
-            let h = if col < cols { heights[col] } else { 0 };
-            while let Some(&top) = stack.last() {
-                if heights[top] <= h {
-                    break;
-                }
-                stack.pop();
-                let height = heights[top];
-                let left = stack.last().map(|&l| l + 1).unwrap_or(0);
-                let width = col - left;
-                let area = width * height;
-                if best.is_none_or(|b| area > b.0) {
-                    best = Some((area, left, row + 1 - height, width, height));
-                }
-            }
-            stack.push(col);
-        }
-    }
-    let (_, col0, row0, w, h) = best?;
+    let (col0, row0, w, h) = crate::common_coverage::largest_rectangle(cols, rows, |col, row| {
+        corners[row][col]
+            && corners[row][col + 1]
+            && corners[row + 1][col]
+            && corners[row + 1][col + 1]
+    })?;
     let x0 = col0 as u32 * COVERAGE_STEP;
     let y0 = row0 as u32 * COVERAGE_STEP;
     let x1 = x0 + w as u32 * COVERAGE_STEP;

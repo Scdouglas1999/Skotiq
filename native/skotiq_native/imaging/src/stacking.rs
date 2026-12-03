@@ -13,6 +13,9 @@ use crate::{
 };
 use rayon::prelude::*;
 
+mod framing;
+use framing::Coverage;
+pub use framing::LiveStackFraming;
 mod sky_match;
 mod sky_residual;
 
@@ -46,6 +49,7 @@ pub enum SensorMode {
 
 #[derive(Debug, Clone)]
 pub struct LiveStackConfig {
+    pub framing: LiveStackFraming,
     /// Sigma threshold for pixel rejection (e.g. 2.5 means reject > 2.5 sigma from running mean)
     pub sigma_clip_threshold: f64,
     pub sigma_clip_enabled: bool,
@@ -88,6 +92,7 @@ pub struct LiveStackConfig {
 impl Default for LiveStackConfig {
     fn default() -> Self {
         Self {
+            framing: LiveStackFraming::Intersection,
             sigma_clip_threshold: 2.5,
             sigma_clip_enabled: true,
             max_match_stars: 100,
@@ -332,6 +337,7 @@ pub struct LiveStacker {
     /// Per-pixel accumulators for sigma-clipping
     /// Length: width * height * channels
     accumulators: Vec<PixelAccumulator>,
+    coverage: Coverage,
 
     config: LiveStackConfig,
     reference_noise: f64,
@@ -501,12 +507,18 @@ impl LiveStacker {
         let accumulators: Vec<PixelAccumulator> = ref_pixels
             .par_iter()
             .map(|&val| val - ref_pedestal)
-            .map(|val| PixelAccumulator {
-                mean: val,
-                m2: 0.0,
-                weight: 1.0,
-                weight_sq: 1.0,
-                count: 1,
+            .map(|val| {
+                if !val.is_finite() {
+                    PixelAccumulator::default()
+                } else {
+                    PixelAccumulator {
+                        mean: val,
+                        m2: 0.0,
+                        weight: 1.0,
+                        weight_sq: 1.0,
+                        count: 1,
+                    }
+                }
             })
             .collect();
 
@@ -524,6 +536,7 @@ impl LiveStacker {
             ),
             reference_stars: ref_stars,
             accumulators,
+            coverage: Coverage::from_reference(width, height, channels as usize, &ref_pixels),
             config,
             stats: StackingStats::default(),
             provenance: StackProvenance::default(),
@@ -781,6 +794,7 @@ impl LiveStacker {
             self.height as usize,
             self.channels as usize,
             &transform,
+            &mut self.coverage,
         );
 
         // Step 5: Accumulate with optional sigma clipping
@@ -882,7 +896,7 @@ impl LiveStacker {
             .enumerate()
             .map(|(i, (acc, &val))| {
                 // Skip NaN values (outside-of-frame pixels from transform)
-                if val.is_nan() {
+                if !val.is_finite() {
                     return 0u64;
                 }
 
@@ -1008,6 +1022,7 @@ impl LiveStacker {
         // tunable or fixed at start. The sensor and demosaic settings shaped
         // the reference already ingested and stay as the stack started.
         let LiveStackConfig {
+            framing,
             sigma_clip_threshold,
             sigma_clip_enabled,
             max_match_stars,
@@ -1020,6 +1035,7 @@ impl LiveStacker {
             sensor_mode: _,
             demosaic_algorithm: _,
         } = next;
+        self.config.framing = framing;
         self.config.sigma_clip_enabled = sigma_clip_enabled;
         self.config.sigma_clip_threshold = sigma_clip_threshold;
         self.config.max_match_stars = max_match_stars;
@@ -1050,6 +1066,7 @@ impl LiveStacker {
         let pixel_count = (self.width as usize) * (self.height as usize) * (self.channels as usize);
         let saved_filter = self.filter.clone();
         self.accumulators = vec![PixelAccumulator::default(); pixel_count];
+        self.coverage = Coverage::full(self.width, self.height);
         if self.sky_residual.is_some() {
             self.sky_residual =
                 sky_residual::SkyResidual::new(self.width as usize, self.height as usize);
@@ -1061,6 +1078,20 @@ impl LiveStacker {
         self.provenance.set_filter(saved_filter.as_deref());
         self.last_frame_telemetry = None;
         tracing::info!("Live stacker reset");
+    }
+
+    pub fn framing(&self) -> LiveStackFraming {
+        self.config.framing
+    }
+
+    /// Zero-based origin and size on the reference grid. An empty intersection
+    /// has zero dimensions. Switching framing never changes the accumulation.
+    pub fn framing_rect(&self) -> (u32, u32, u32, u32) {
+        match self.config.framing {
+            LiveStackFraming::Reference => (0, 0, self.width, self.height),
+            LiveStackFraming::Intersection if self.frame_count() == 0 => (0, 0, 0, 0),
+            LiveStackFraming::Intersection => self.coverage.rectangle(),
+        }
     }
 
     pub fn frame_count(&self) -> u32 {
@@ -1517,6 +1548,7 @@ fn apply_transform_bilinear(
     height: usize,
     channels: usize,
     transform: &AffineTransform,
+    coverage: &mut Coverage,
 ) -> Vec<f64> {
     let pixel_count = width * height * channels;
     let stride = width * channels;
@@ -1525,9 +1557,10 @@ fn apply_transform_bilinear(
     // For rotation matrix R(theta), R^-1 = R(-theta)
     let inv_cos = transform.cos_theta; // cos(-theta) = cos(theta)
     let inv_sin = -transform.sin_theta; // sin(-theta) = -sin(theta)
-    let result: Vec<f64> = (0..height)
-        .into_par_iter()
-        .flat_map(|y| {
+    let result: Vec<f64> = coverage
+        .rows_mut()
+        .enumerate()
+        .flat_map(|(y, mask)| {
             let mut row = vec![f64::NAN; width * channels];
 
             for x in 0..width {
@@ -1551,7 +1584,8 @@ fn apply_transform_bilinear(
                 // when the corresponding offset is 0 (exact on-grid), and it
                 // edge-extends otherwise.
                 if ix < 0 || iy < 0 || ix >= width as i64 || iy >= height as i64 {
-                    // Out of bounds: leave as NaN
+                    // Out of bounds: leave as NaN.
+                    Coverage::exclude(mask, x);
                     continue;
                 }
 
@@ -1573,7 +1607,28 @@ fn apply_transform_bilinear(
                     let p01 = frame_pixels[iy1 * stride + ix * channels + c];
                     let p11 = frame_pixels[iy1 * stride + ix1 * channels + c];
 
-                    row[x * channels + c] = w00 * p00 + w10 * p10 + w01 * p01 + w11 * p11;
+                    let value = w00 * p00 + w10 * p10 + w01 * p01 + w11 * p11;
+                    // A missing neighbour with zero interpolation weight has no
+                    // bearing on an exactly on-grid sample.
+                    row[x * channels + c] = if value.is_finite() {
+                        value
+                    } else {
+                        [(w00, p00), (w10, p10), (w01, p01), (w11, p11)]
+                            .into_iter()
+                            .filter(|(w, _)| *w > 0.)
+                            .map(|(w, p)| w * p)
+                            .sum()
+                    };
+                }
+                // Fractional samples beyond the final detector centre are edge
+                // extended on the reference canvas, but lack full support.
+                if fx > (width - 1) as f64
+                    || fy > (height - 1) as f64
+                    || row[x * channels..(x + 1) * channels]
+                        .iter()
+                        .any(|v| !v.is_finite())
+                {
+                    Coverage::exclude(mask, x);
                 }
             }
 
@@ -1720,6 +1775,38 @@ mod tests {
     }
 
     #[test]
+    fn changing_framing_preserves_full_pixels_and_rejected_frames_do_not_change_coverage() {
+        let field = osc_test_field();
+        let base = make_test_image(512, 512, &field);
+        let mut config = osc_test_config();
+        let mut stack = LiveStacker::new(&base, config.clone()).unwrap();
+        assert_eq!(stack.framing_rect(), (0, 0, 512, 512));
+        let shifted: Vec<_> = field
+            .iter()
+            .map(|&(x, y, b)| (x + 6.0, y + 3.0, b))
+            .collect();
+        stack
+            .add_frame(&make_test_image(512, 512, &shifted), 0.)
+            .unwrap();
+        let rect = stack.framing_rect();
+        assert!(rect.2 < 512 && rect.2 > 490 && rect.3 < 512 && rect.3 > 490);
+        assert_eq!(stack.get_current_stack().width, 512);
+        let bad = ImageData::from_u16(512, 512, 1, &vec![0; 512 * 512]);
+        assert!(stack.add_frame(&bad, 0.).is_err());
+        assert_eq!(stack.framing_rect(), rect);
+        config.framing = LiveStackFraming::Reference;
+        stack.update_config(config.clone());
+        assert_eq!(stack.framing_rect(), (0, 0, 512, 512));
+        config.framing = LiveStackFraming::Intersection;
+        stack.update_config(config);
+        assert_eq!(stack.framing_rect(), rect);
+        stack.reset();
+        assert_eq!(stack.framing_rect(), (0, 0, 0, 0));
+        stack.add_frame(&base, 0.).unwrap();
+        assert!(stack.framing_rect().2 >= 510);
+    }
+
+    #[test]
     fn test_stacker_creation() {
         // Bright stars with peak intensities well above background
         let stars = vec![
@@ -1853,7 +1940,14 @@ mod tests {
             sin_theta: 1.0,
         };
 
-        let aligned = apply_transform_bilinear(&frame_pixels, width, height, channels, &transform);
+        let aligned = apply_transform_bilinear(
+            &frame_pixels,
+            width,
+            height,
+            channels,
+            &transform,
+            &mut Coverage::full(width as u32, height as u32),
+        );
 
         assert_eq!(
             aligned[2 * width],
@@ -2671,6 +2765,7 @@ mod tests {
             channels: channels as u32,
             reference_stars: Vec::new(),
             accumulators: vec![PixelAccumulator::default(); slots],
+            coverage: Coverage::full(width, height),
             config: LiveStackConfig {
                 sigma_clip_enabled: true,
                 sigma_clip_threshold: 2.5,
