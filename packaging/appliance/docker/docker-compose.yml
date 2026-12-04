@@ -30,7 +30,7 @@ services:
       dockerfile: packaging/appliance/docker/Dockerfile
       args:
         # scripts/version_file.py set keeps this default on the current release.
-        BUNDLE_TARBALL: ${SKOTIQ_BUNDLE_TARBALL:-dist-linux/skotiq-linux-x64-9.5.0.tar.gz}
+        BUNDLE_TARBALL: ${SKOTIQ_BUNDLE_TARBALL:-dist-linux/skotiq-linux-x64-9.7.0.tar.gz}
     container_name: skotiq-headless
     restart: unless-stopped
 

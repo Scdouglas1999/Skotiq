@@ -4,12 +4,13 @@
 
 The [latest public release on GitHub](https://github.com/Scdouglas1999/Skotiq/releases/latest) includes downloads for Windows, Linux and Android.
 
-This source tree is **Skotiq 9.6.1**. Its release notes cover Stack & Share, color flats, start-of-night progress, guiding, and alerts on linked phones. [9.6.1 release notes](v9.6.1.md)
+This source tree is **Skotiq 9.7.0**. Its release notes cover Temporal Flats, the live preview stretch, live-stack framing, live color previews, and meridian holds on Tonight. [9.7.0 release notes](v9.7.0.md)
 
 [Changelog](../CHANGELOG.md) · [Compatibility](../known-limitations.md)
 
 ## Earlier releases
 
+- [9.6.1](v9.6.1.md)
 - [9.6.0](v9.6.0.md)
 - [9.5.0](v9.5.0.md)
 - [9.4.0](v9.4.0.md)
