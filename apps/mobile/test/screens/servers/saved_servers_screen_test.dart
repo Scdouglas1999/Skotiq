@@ -206,7 +206,7 @@ void main() {
     await tester.pumpAndSettle();
     // Confirmation dialog: tap the Remove button.
     expect(find.text('Remove Backyard?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Remove'));
     await tester.pumpAndSettle();
 
     expect(find.text('Backyard'), findsNothing);
@@ -230,7 +230,7 @@ void main() {
 
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Permanent pier');
-    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(find.text('Permanent pier'), findsOneWidget);
@@ -251,7 +251,7 @@ void main() {
     await tester.tap(find.text('Rename'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Lost edit');
-    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not update Old name'), findsOneWidget);

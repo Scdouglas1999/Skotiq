@@ -65,7 +65,7 @@ void main() {
     await tester.tap(find.text('Edit notes'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Permanent pier');
-    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(find.text('Permanent pier'), findsOneWidget);
@@ -78,7 +78,7 @@ void main() {
     await tester.tap(find.text('Edit notes'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Permanent pier'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel'));
     await tester.pumpAndSettle();
 
     // Cancel leaves the notes untouched.
@@ -99,7 +99,7 @@ void main() {
     await tester.tap(find.text('Add Tailscale address'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'my-rig.tail1a2b.ts.net');
-    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(
@@ -122,7 +122,7 @@ void main() {
     await tester.tap(find.text('Rename'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Discarded edit');
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel'));
     await tester.pumpAndSettle();
 
     expect(find.text('Old name'), findsOneWidget);

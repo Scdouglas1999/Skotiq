@@ -12,9 +12,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
+import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_remote_protocol/client.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -86,76 +88,125 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<SkotiqColors>()!;
+    final colors = SkotiqColors.of(context);
     final l10n = context.l10n;
     final asyncList = ref.watch(_savedServersListProvider);
     final reachability = ref.watch(_reachabilityProvider);
+    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.surface,
-        elevation: 0,
-        title: Text(
-          l10n.text('savedServersTitle'),
-          style: TextStyle(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w600,
-            fontSize: SkotiqTypography.fontSize17,
-          ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              constraints: const BoxConstraints(
+                minHeight: ShellChromeMetrics.pageHeaderHeightNarrow,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: SkotiqTokens.spaceMd,
+              ),
+              decoration: BoxDecoration(
+                color: colors.background,
+                border: Border(bottom: BorderSide(color: colors.border)),
+              ),
+              child: Row(
+                children: [
+                  if (canPop) ...[
+                    SkotiqIconButton(
+                      icon: LucideIcons.arrowLeft,
+                      tooltip: l10n.text('back'),
+                      size: IconButtonSize.sm,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: SkotiqTokens.spaceXs),
+                  ],
+                  Icon(
+                    LucideIcons.server,
+                    size: SkotiqTokens.iconRail,
+                    color: colors.textSecondary,
+                  ),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
+                  Expanded(
+                    child: Text(
+                      l10n.text('savedServersTitle'),
+                      style: SkotiqTypography.pageTitle.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (widget.onAddServer != null)
+                    SkotiqButton(
+                      icon: LucideIcons.plus,
+                      label: l10n.text('savedServersAdd'),
+                      size: PageHeader.actionButtonSize,
+                      onPressed: _busy ? null : _handleAddServer,
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: asyncList.when(
+                    loading: () => const Center(
+                      child: SkotiqMark(
+                        motion: SkotiqMarkMotion.loading,
+                        size: 36,
+                      ),
+                    ),
+                    error: (e, _) => EmptyState.error(
+                      title: l10n.text('savedServersTitle'),
+                      body: l10n.text(
+                        'savedServersLoadError',
+                        params: {'error': userFacingError(e)},
+                      ),
+                      onRetry: () => ref.invalidate(_savedServersListProvider),
+                    ),
+                    data: (servers) {
+                      if (servers.isEmpty) {
+                        return EmptyState(
+                          icon: LucideIcons.server,
+                          title: l10n.text('savedServersEmptyTitle'),
+                          body: l10n.text('savedServersEmptyBody'),
+                        );
+                      }
+                      return RefreshIndicator(
+                        onRefresh: () => _refreshReachability(servers),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: SkotiqTokens.spaceSm,
+                          ),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: servers.length,
+                          separatorBuilder: (_, __) =>
+                              Divider(height: 1, color: colors.border),
+                          itemBuilder: (context, index) {
+                            final server = servers[index];
+                            final reach = reachability[server.id];
+                            return _SavedServerRow(
+                              server: server,
+                              reachable: reach,
+                              busy: _busy,
+                              colors: colors,
+                              onTap: () => _activateServer(server),
+                              onLongPress: () => _showRowMenu(server),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      body: asyncList.when(
-        loading: () => const Center(
-          child: SkotiqMark(motion: SkotiqMarkMotion.loading, size: 36),
-        ),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              l10n.text('savedServersLoadError', params: {'error': '$e'}),
-              style: TextStyle(color: colors.error),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-        data: (servers) {
-          if (servers.isEmpty) {
-            return _EmptyState(colors: colors);
-          }
-          return RefreshIndicator(
-            onRefresh: () => _refreshReachability(servers),
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: servers.length,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, color: colors.border),
-              itemBuilder: (context, index) {
-                final server = servers[index];
-                final reach = reachability[server.id];
-                return _SavedServerRow(
-                  server: server,
-                  reachable: reach,
-                  busy: _busy,
-                  colors: colors,
-                  onTap: () => _activateServer(server),
-                  onLongPress: () => _showRowMenu(server),
-                );
-              },
-            ),
-          );
-        },
-      ),
-      floatingActionButton: widget.onAddServer == null
-          ? null
-          : FloatingActionButton.extended(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: Text(l10n.text('savedServersAdd')),
-              onPressed: _busy ? null : _handleAddServer,
-            ),
     );
   }
 
@@ -259,7 +310,7 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
       _showSnack(
         context.l10n.text(
           'savedServersOpenError',
-          params: {'name': server.displayName, 'error': '$e'},
+          params: {'name': server.displayName, 'error': userFacingError(e)},
         ),
         isError: true,
       );
@@ -302,7 +353,7 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
       _showSnack(
         context.l10n.text(
           'savedServersOpenError',
-          params: {'name': server.displayName, 'error': '$e'},
+          params: {'name': server.displayName, 'error': userFacingError(e)},
         ),
         isError: true,
       );
@@ -332,7 +383,10 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
     } catch (e) {
       if (!mounted) return;
       _showSnack(
-        context.l10n.text('savedServersAddError', params: {'error': '$e'}),
+        context.l10n.text(
+          'savedServersAddError',
+          params: {'error': userFacingError(e)},
+        ),
         isError: true,
       );
     } finally {
@@ -341,11 +395,13 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
   }
 
   Future<void> _showRowMenu(SavedServer server) async {
-    final colors = Theme.of(context).extension<SkotiqColors>()!;
+    final colors = SkotiqColors.of(context);
     final l10n = context.l10n;
     final action = await showModalBottomSheet<_RowMenuAction>(
       context: context,
       backgroundColor: colors.surface,
+      isScrollControlled: true,
+      showDragHandle: true,
       builder: (sheetContext) {
         // Offer a one-tap "connect over Tailscale" only when the rig has a
         // distinct tailnet path (a dual-homed rig whose primary host is the
@@ -354,74 +410,78 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
         final remoteHost = server.preferredRemoteHost;
         final showConnectTailscale =
             remoteHost != null && remoteHost != server.host;
+        final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.85;
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showConnectTailscale)
-                ListTile(
-                  leading: Icon(LucideIcons.radioTower, color: colors.primary),
-                  title: Text(
-                    l10n.text('tailscaleConnect'),
-                    style: TextStyle(color: colors.textPrimary),
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                SkotiqTokens.spaceLg,
+                0,
+                SkotiqTokens.spaceLg,
+                SkotiqTokens.spaceLg,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (showConnectTailscale)
+                        _ServerSheetActionRow(
+                          icon: LucideIcons.radioTower,
+                          iconColor: colors.primary,
+                          label: l10n.text('tailscaleConnect'),
+                          subtitle: remoteHost,
+                          onTap: () => Navigator.of(
+                            sheetContext,
+                          ).pop(_RowMenuAction.connectTailscale),
+                        ),
+                      _ServerSheetActionRow(
+                        icon: LucideIcons.edit,
+                        iconColor: colors.textSecondary,
+                        label: l10n.text('savedServersRename'),
+                        onTap: () => Navigator.of(
+                          sheetContext,
+                        ).pop(_RowMenuAction.rename),
+                      ),
+                      _ServerSheetActionRow(
+                        icon: LucideIcons.fileText,
+                        iconColor: colors.textSecondary,
+                        label: l10n.text('savedServersEditNotes'),
+                        onTap: () => Navigator.of(
+                          sheetContext,
+                        ).pop(_RowMenuAction.notes),
+                      ),
+                      _ServerSheetActionRow(
+                        icon: LucideIcons.radioTower,
+                        iconColor: colors.textSecondary,
+                        label: server.hasTailscaleHost
+                            ? l10n.text('savedServersEditTailscale')
+                            : l10n.text('savedServersAddTailscale'),
+                        subtitle: server.hasTailscaleHost
+                            ? server.tailscaleHost!
+                            : l10n.text('savedServersTailscaleSubtitle'),
+                        onTap: () => Navigator.of(
+                          sheetContext,
+                        ).pop(_RowMenuAction.tailscaleHost),
+                      ),
+                      _ServerSheetActionRow(
+                        icon: LucideIcons.trash,
+                        iconColor: colors.error,
+                        label: l10n.text('savedServersRemove'),
+                        labelColor: colors.error,
+                        onTap: () => Navigator.of(
+                          sheetContext,
+                        ).pop(_RowMenuAction.remove),
+                      ),
+                    ],
                   ),
-                  subtitle: Text(
-                    remoteHost,
-                    style: TextStyle(color: colors.textSecondary),
-                  ),
-                  onTap: () => Navigator.of(
-                    sheetContext,
-                  ).pop(_RowMenuAction.connectTailscale),
                 ),
-              ListTile(
-                leading: Icon(LucideIcons.edit, color: colors.textPrimary),
-                title: Text(
-                  l10n.text('savedServersRename'),
-                  style: TextStyle(color: colors.textPrimary),
-                ),
-                onTap: () =>
-                    Navigator.of(sheetContext).pop(_RowMenuAction.rename),
               ),
-              ListTile(
-                leading: Icon(LucideIcons.fileText, color: colors.textPrimary),
-                title: Text(
-                  l10n.text('savedServersEditNotes'),
-                  style: TextStyle(color: colors.textPrimary),
-                ),
-                onTap: () =>
-                    Navigator.of(sheetContext).pop(_RowMenuAction.notes),
-              ),
-              ListTile(
-                leading: Icon(
-                  LucideIcons.radioTower,
-                  color: colors.textPrimary,
-                ),
-                title: Text(
-                  server.hasTailscaleHost
-                      ? l10n.text('savedServersEditTailscale')
-                      : l10n.text('savedServersAddTailscale'),
-                  style: TextStyle(color: colors.textPrimary),
-                ),
-                subtitle: Text(
-                  server.hasTailscaleHost
-                      ? server.tailscaleHost!
-                      : l10n.text('savedServersTailscaleSubtitle'),
-                  style: TextStyle(color: colors.textSecondary),
-                ),
-                onTap: () => Navigator.of(
-                  sheetContext,
-                ).pop(_RowMenuAction.tailscaleHost),
-              ),
-              ListTile(
-                leading: Icon(LucideIcons.trash, color: colors.error),
-                title: Text(
-                  l10n.text('savedServersRemove'),
-                  style: TextStyle(color: colors.error),
-                ),
-                onTap: () =>
-                    Navigator.of(sheetContext).pop(_RowMenuAction.remove),
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -524,27 +584,35 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
 
   Future<void> _confirmAndRemove(SavedServer server) async {
     final l10n = context.l10n;
+    final colors = SkotiqColors.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(
-            l10n.text(
-              'savedServersRemoveTitle',
-              params: {'name': server.displayName},
-            ),
+        return SkotiqDialog(
+          title: l10n.text(
+            'savedServersRemoveTitle',
+            params: {'name': server.displayName},
           ),
-          content: Text(l10n.text('savedServersRemoveBody')),
+          icon: LucideIcons.trash2,
+          width: SkotiqDialog.widthConfirm,
           actions: [
-            TextButton(
+            SkotiqButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.text('savedServersCancel')),
+              label: l10n.text('savedServersCancel'),
+              variant: ButtonVariant.ghost,
+              size: ButtonSize.small,
             ),
-            TextButton(
+            SkotiqButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(l10n.text('savedServersRemove')),
+              label: l10n.text('savedServersRemove'),
+              variant: ButtonVariant.destructive,
+              size: ButtonSize.small,
             ),
           ],
+          child: Text(
+            l10n.text('savedServersRemoveBody'),
+            style: SkotiqTypography.body.copyWith(color: colors.textSecondary),
+          ),
         );
       },
     );
@@ -576,7 +644,7 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
           ? argumentErrorMessage
           : context.l10n.text(
               'savedServersUpdateError',
-              params: {'name': server.displayName, 'error': '$e'},
+              params: {'name': server.displayName, 'error': userFacingError(e)},
             );
       _showSnack(message, isError: true);
       return false;
@@ -647,75 +715,134 @@ class _EditTextDialogState extends State<_EditTextDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final field = TextField(
-      controller: _controller,
-      autofocus: true,
-      autocorrect: widget.autocorrect,
-      maxLines: widget.maxLines,
-      maxLength: widget.maxLength,
-      decoration: InputDecoration(
-        labelText: widget.fieldLabel,
-        helperText: widget.helperText,
-        hintText: widget.hintText,
-      ),
+    final colors = SkotiqColors.of(context);
+      final field = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SkotiqTextField(
+          controller: _controller,
+          label: widget.fieldLabel,
+          hint: widget.hintText,
+          autofocus: true,
+          autocorrect: widget.autocorrect,
+          maxLines: widget.maxLines,
+          inputFormatters: widget.maxLength == null
+              ? null
+              : [LengthLimitingTextInputFormatter(widget.maxLength)],
+        ),
+        if (widget.helperText != null) ...[
+          const SizedBox(height: SkotiqTokens.spaceXs),
+          Text(
+            widget.helperText!,
+            style: SkotiqTypography.caption.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ],
     );
-    return AlertDialog(
-      title: Text(widget.title),
-      content: widget.bodyText == null
+    return SkotiqDialog(
+      title: widget.title,
+      width: SkotiqDialog.widthConfirm,
+      actions: [
+        SkotiqButton(
+          onPressed: () => Navigator.of(context).pop(),
+          label: widget.cancelLabel,
+          variant: ButtonVariant.ghost,
+          size: ButtonSize.small,
+        ),
+        SkotiqButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          label: widget.saveLabel,
+          size: ButtonSize.small,
+        ),
+      ],
+      child: widget.bodyText == null
           ? field
           : Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(widget.bodyText!),
-                const SizedBox(height: 12),
+                Text(
+                  widget.bodyText!,
+                  style: SkotiqTypography.bodySm.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: SkotiqTokens.spaceMd),
                 field,
               ],
             ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(widget.cancelLabel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: Text(widget.saveLabel),
-        ),
-      ],
     );
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  final SkotiqColors colors;
-  const _EmptyState({required this.colors});
+class _ServerSheetActionRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final Color? labelColor;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  const _ServerSheetActionRow({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.onTap,
+    this.labelColor,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.server, size: 36, color: colors.textSecondary),
-            const SizedBox(height: 12),
-            Text(
-              l10n.text('savedServersEmptyTitle'),
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.w600,
-                fontSize: SkotiqTypography.fontSize16,
-              ),
+    final colors = SkotiqColors.of(context);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: SkotiqTokens.borderRadiusMd,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: SkotiqTokens.borderRadiusMd,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: SkotiqTokens.minTouchTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SkotiqTokens.spaceSm,
+              vertical: SkotiqTokens.spaceSm,
             ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.text('savedServersEmptyBody'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.textSecondary),
+            child: Row(
+              children: [
+                Icon(icon, size: SkotiqTokens.iconRail, color: iconColor),
+                const SizedBox(width: SkotiqTokens.spaceMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: SkotiqTypography.body.copyWith(
+                          color: labelColor ?? colors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: SkotiqTypography.caption.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -755,60 +882,54 @@ class _SavedServerRow extends StatelessWidget {
       onTap: busy ? null : onTap,
       onLongPress: busy ? null : onLongPress,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(
+          SkotiqTokens.spaceLg,
+          SkotiqTokens.spaceMd,
+          SkotiqTokens.spaceSm,
+          SkotiqTokens.spaceMd,
+        ),
         child: Row(
           children: [
             Semantics(
               label: dotLabel,
-              child: Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
+              child: StatusDot(color: dotColor),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: SkotiqTokens.spaceMd),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: SkotiqTokens.spaceSm,
+                    runSpacing: SkotiqTokens.spaceXs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Flexible(
-                        child: Text(
-                          server.displayName,
-                          style: TextStyle(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: SkotiqTypography.fontSize15,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      Text(
+                        server.displayName,
+                        style: SkotiqTypography.sectionTitle.copyWith(
+                          color: colors.textPrimary,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(width: 8),
                       _ReachBadge(server: server, colors: colors),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: SkotiqTokens.spaceXs),
                   Text(
                     secondary,
-                    style: TextStyle(
+                    style: SkotiqTypography.caption.copyWith(
                       color: colors.textSecondary,
-                      fontSize: SkotiqTypography.fontSize12,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (server.notes.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: SkotiqTokens.spaceXs),
                     Text(
                       server.notes,
-                      style: TextStyle(
+                      style: SkotiqTypography.caption.copyWith(
                         color: colors.textSecondary,
-                        fontSize: SkotiqTypography.fontSize12,
                         fontStyle: FontStyle.italic,
                       ),
                       maxLines: 2,
@@ -818,11 +939,11 @@ class _SavedServerRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Icon(
-              LucideIcons.chevronRight,
-              size: 18,
-              color: colors.textSecondary,
+            SkotiqIconButton(
+              icon: LucideIcons.moreVertical,
+              size: IconButtonSize.sm,
+              tooltip: l10n.text('moreActions'),
+              onPressed: busy ? null : onLongPress,
             ),
           ],
         ),
@@ -869,50 +990,36 @@ class _ReachBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color, icon) = _descriptor();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: SkotiqDecorations.statusChip(
-        color,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusSm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 11, color: color),
-          const SizedBox(width: 4),
-          Text(label, style: SkotiqTypography.overline.copyWith(color: color)),
-        ],
-      ),
-    );
+    final (label, tone, icon) = _descriptor();
+    return SkotiqChip(label: label, icon: icon, tone: tone);
   }
 
-  (String, Color, IconData) _descriptor() {
+  (String, ChipTone, IconData) _descriptor() {
     // A relay entry is reached through the self-hosted tunnel, not a direct
     // LAN/Tailscale dial — surface that first so the operator knows the row
     // reconnects via the relay rather than probing a (synthetic) host:port.
     if (server.isRelay) {
-      return ('RELAY', colors.info, LucideIcons.globe);
+      return ('RELAY', ChipTone.info, LucideIcons.globe);
     }
     if (server.isPrimaryTailscale) {
-      return ('TAILSCALE', colors.info, LucideIcons.radioTower);
+      return ('TAILSCALE', ChipTone.info, LucideIcons.radioTower);
     }
     if (server.hasTailscaleHost) {
       // Dual-homed: paired over LAN but a tailnet path is available.
-      return ('LAN + TS', colors.accent, LucideIcons.radioTower);
+      return ('LAN + TS', ChipTone.primary, LucideIcons.radioTower);
     }
     switch (server.hostTier) {
       case HostReachabilityTier.lan:
-        return ('LAN', colors.textSecondary, LucideIcons.wifi);
+        return ('LAN', ChipTone.neutral, LucideIcons.wifi);
       case HostReachabilityTier.loopback:
-        return ('LOCAL', colors.textSecondary, LucideIcons.monitor);
+        return ('LOCAL', ChipTone.neutral, LucideIcons.monitor);
       case HostReachabilityTier.tailscale:
-        return ('TAILSCALE', colors.info, LucideIcons.radioTower);
+        return ('TAILSCALE', ChipTone.info, LucideIcons.radioTower);
       case HostReachabilityTier.public:
       case HostReachabilityTier.invalid:
         // A saved host that no longer classifies as private (e.g. a
         // hand-edited blob) — surface it rather than hide it.
-        return ('?', colors.warning, LucideIcons.helpCircle);
+        return ('?', ChipTone.warning, LucideIcons.helpCircle);
     }
   }
 }
