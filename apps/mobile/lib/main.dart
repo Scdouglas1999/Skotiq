@@ -315,21 +315,10 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
     return Builder(
       builder: (context) {
         final l10n = context.l10n;
-        final theme = Theme.of(context);
-        final colors = theme.extension<SkotiqColors>();
-
-        final bgColor = colors?.background ?? theme.scaffoldBackgroundColor;
-        final surfaceColor = colors?.surface ?? theme.cardColor;
-        final textColor =
-            colors?.textPrimary ??
-            theme.textTheme.bodyLarge?.color ??
-            theme.colorScheme.onSurface;
-        final textSecondary =
-            colors?.textSecondary ??
-            theme.textTheme.bodyMedium?.color ??
-            theme.colorScheme.onSurfaceVariant;
-        final borderColor = colors?.border ?? theme.colorScheme.outlineVariant;
-        final errorColor = colors?.error ?? theme.colorScheme.error;
+        final colors = SkotiqColors.of(context);
+        final bgColor = colors.background;
+        final textColor = colors.textPrimary;
+        final textSecondary = colors.textSecondary;
 
         final busy = connection.busy;
         final manualEntryOpen = connection.manualEntryOpen;
@@ -345,350 +334,372 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
           required String label,
           required String detail,
           required VoidCallback onTap,
-        }) => InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: SkotiqTokens.spaceMd,
-              horizontal: SkotiqTokens.spaceSm,
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: textSecondary),
-                const SizedBox(width: SkotiqTokens.spaceMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: SkotiqTypography.bodyMedium.copyWith(
-                          color: textColor,
-                        ),
-                      ),
-                      Text(
-                        detail,
-                        style: SkotiqTypography.caption.copyWith(
-                          color: textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+        }) => Material(
+          color: Colors.transparent,
+          borderRadius: SkotiqTokens.borderRadiusMd,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: SkotiqTokens.borderRadiusMd,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: SkotiqTokens.minTouchTarget,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: SkotiqTokens.spaceMd,
+                  horizontal: SkotiqTokens.spaceSm,
                 ),
-                Icon(LucideIcons.chevronRight, size: 18, color: textSecondary),
-              ],
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      size: SkotiqTokens.iconMd,
+                      color: textSecondary,
+                    ),
+                    const SizedBox(width: SkotiqTokens.spaceMd),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            style: SkotiqTypography.body.copyWith(
+                              color: textColor,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            detail,
+                            style: SkotiqTypography.caption.copyWith(
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: SkotiqTokens.iconRail,
+                      color: textSecondary,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         );
+
+        Widget adaptivePair({
+          required SkotiqButton first,
+          required SkotiqButton second,
+        }) => LayoutBuilder(
+          builder: (ctx, constraints) {
+            final need =
+                SkotiqButton.measureWidth(
+                  ctx,
+                  label: first.label,
+                  hasIcon: first.icon != null,
+                  size: first.size,
+                ) +
+                SkotiqButton.measureWidth(
+                  ctx,
+                  label: second.label,
+                  hasIcon: second.icon != null,
+                  size: second.size,
+                ) +
+                SkotiqTokens.spaceSm;
+            if (constraints.maxWidth < need) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  first,
+                  const SizedBox(height: SkotiqTokens.spaceSm),
+                  second,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: first),
+                const SizedBox(width: SkotiqTokens.spaceSm),
+                Expanded(child: second),
+              ],
+            );
+          },
+        );
+
+        final bannerTone = problem is ConnectNothingFound
+            ? BannerTone.info
+            : BannerTone.error;
 
         return Scaffold(
           backgroundColor: bgColor,
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: SkotiqLockup(markSize: 20),
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    l10n.text('mobileConnectTitle'),
-                    style: SkotiqTypography.h3.copyWith(color: textColor),
-                  ),
-                  const SizedBox(height: SkotiqTokens.spaceSm),
-                  Text(
-                    l10n.text('mobileConnectBody'),
-                    style: SkotiqTypography.body.copyWith(color: textSecondary),
-                  ),
-                  const SizedBox(height: 20),
-
-                  if (busy)
-                    Container(
-                      padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(
-                          SkotiqTokens.radiusLg,
-                        ),
-                        border: Border.all(color: borderColor),
+              padding: const EdgeInsets.fromLTRB(
+                SkotiqTokens.spaceXl,
+                SkotiqTokens.spaceLg,
+                SkotiqTokens.spaceXl,
+                SkotiqTokens.space2xl,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: SkotiqLockup(markSize: 20),
                       ),
-                      child: Row(
-                        children: [
-                          SkotiqMark(
-                            motion: SkotiqMarkMotion.loading,
-                            size: 24,
-                          ),
-                          const SizedBox(width: SkotiqTokens.spaceMd),
-                          Expanded(
-                            child: Text(
-                              status.isNotEmpty
-                                  ? status
-                                  : l10n.text('mobileLookingOnWifi'),
-                              style: SkotiqTypography.body.copyWith(
-                                color: textColor,
+                      const SizedBox(height: SkotiqTokens.space3xl),
+                      Text(
+                        l10n.text('mobileConnectTitle'),
+                        style: SkotiqTypography.pageTitle.copyWith(
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: SkotiqTokens.spaceSm),
+                      Text(
+                        l10n.text('mobileConnectBody'),
+                        style: SkotiqTypography.body.copyWith(
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: SkotiqTokens.spaceXl),
+
+                      if (busy)
+                        SkotiqCard(
+                          padding: SkotiqTokens.paddingLg,
+                          child: Row(
+                            children: [
+                              const SkotiqMark(
+                                motion: SkotiqMarkMotion.loading,
+                                size: 24,
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  if (error != null) ...[
-                    if (busy) const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: SkotiqDecorations.statusChip(
-                        errorColor,
-                        borderRadius: BorderRadius.circular(
-                          SkotiqTokens.radiusMd,
-                        ),
-                      ),
-                      child: Text(
-                        error,
-                        style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize13,
-                          color: errorColor,
-                        ),
-                      ),
-                    ),
-                    if (connection.mismatchedHost case final host?
-                        when host.linkMismatch != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: LinkMismatchActions(
-                          host: host,
-                          mismatch: host.linkMismatch!,
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  if (connection.unpairedHost case final found?
-                      when showChoices) ...[
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(
-                        SkotiqTokens.spaceLg,
-                        SkotiqTokens.spaceMd,
-                        SkotiqTokens.spaceMd,
-                        SkotiqTokens.spaceMd,
-                      ),
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(
-                          SkotiqTokens.radiusLg,
-                        ),
-                        border: Border.all(color: borderColor),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.monitor,
-                            size: 20,
-                            color: textSecondary,
-                          ),
-                          const SizedBox(width: SkotiqTokens.spaceMd),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.text(
-                                    'mobileFoundHost',
-                                    params: {'name': found.name},
-                                  ),
-                                  style: SkotiqTypography.bodyMedium.copyWith(
+                              const SizedBox(width: SkotiqTokens.spaceMd),
+                              Expanded(
+                                child: Text(
+                                  status.isNotEmpty
+                                      ? status
+                                      : l10n.text('mobileLookingOnWifi'),
+                                  style: SkotiqTypography.body.copyWith(
                                     color: textColor,
                                   ),
                                 ),
-                                Text(
-                                  l10n.text(
-                                    'mobileFoundHostDetail',
-                                    params: {'host': found.host},
-                                  ),
-                                  style: SkotiqTypography.caption.copyWith(
-                                    color: textSecondary,
-                                  ),
-                                ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      if (error != null) ...[
+                        if (busy) const SizedBox(height: SkotiqTokens.spaceMd),
+                        SkotiqBanner(
+                          tone: bannerTone,
+                          title: problem is ConnectNothingFound
+                              ? l10n.text('mobileConnectTitle')
+                              : l10n.text('connectionFailed'),
+                          message: error,
+                        ),
+                        if (connection.mismatchedHost case final host?
+                            when host.linkMismatch != null)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: SkotiqTokens.spaceMd,
+                            ),
+                            child: LinkMismatchActions(
+                              host: host,
+                              mismatch: host.linkMismatch!,
                             ),
                           ),
-                          const SizedBox(width: SkotiqTokens.spaceSm),
-                          SkotiqButton(
-                            onPressed: () =>
-                                unawaited(_connection.connect(found)),
-                            label: l10n.text('mobilePair'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: SkotiqTokens.spaceLg),
-                  ],
+                        const SizedBox(height: SkotiqTokens.spaceLg),
+                      ],
 
-                  if (showChoices) ...[
-                    SkotiqButton(
-                      onPressed: _scanQrCode,
-                      icon: LucideIcons.scanLine,
-                      label: l10n.text('mobileScanQr'),
-                      size: ButtonSize.large,
-                      // A found computer's Pair is the step; its dialog
-                      // offers the scan too.
-                      variant: connection.unpairedHost == null
-                          ? ButtonVariant.primary
-                          : ButtonVariant.secondary,
-                    ),
-                    const SizedBox(height: SkotiqTokens.spaceSm),
-                    Text(
-                      l10n.text('mobileQrWhere'),
-                      textAlign: TextAlign.center,
-                      style: SkotiqTypography.caption.copyWith(
-                        color: textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SkotiqButton(
+                      if (connection.unpairedHost case final found?
+                          when showChoices) ...[
+                        SkotiqCard(
+                          padding: const EdgeInsets.fromLTRB(
+                            SkotiqTokens.spaceLg,
+                            SkotiqTokens.spaceMd,
+                            SkotiqTokens.spaceMd,
+                            SkotiqTokens.spaceMd,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                LucideIcons.monitor,
+                                size: SkotiqTokens.iconMd,
+                                color: textSecondary,
+                              ),
+                              const SizedBox(width: SkotiqTokens.spaceMd),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.text(
+                                        'mobileFoundHost',
+                                        params: {'name': found.name},
+                                      ),
+                                      style: SkotiqTypography.body.copyWith(
+                                        color: textColor,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    Text(
+                                      l10n.text(
+                                        'mobileFoundHostDetail',
+                                        params: {'host': found.host},
+                                      ),
+                                      style: SkotiqTypography.caption.copyWith(
+                                        color: textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: SkotiqTokens.spaceSm),
+                              SkotiqButton(
+                                onPressed: () =>
+                                    unawaited(_connection.connect(found)),
+                                label: l10n.text('mobilePair'),
+                                size: ButtonSize.small,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: SkotiqTokens.spaceLg),
+                      ],
+
+                      if (showChoices) ...[
+                        SkotiqButton(
+                          onPressed: _scanQrCode,
+                          icon: LucideIcons.scanLine,
+                          label: l10n.text('mobileScanQr'),
+                          size: ButtonSize.large,
+                          // A found computer's Pair is the step; its dialog
+                          // offers the scan too.
+                          variant: connection.unpairedHost == null
+                              ? ButtonVariant.primary
+                              : ButtonVariant.secondary,
+                        ),
+                        const SizedBox(height: SkotiqTokens.spaceSm),
+                        Text(
+                          l10n.text('mobileQrWhere'),
+                          textAlign: TextAlign.center,
+                          style: SkotiqTypography.caption.copyWith(
+                            color: textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: SkotiqTokens.spaceLg),
+                        adaptivePair(
+                          first: SkotiqButton(
                             onPressed: _connection.autoConnect,
                             icon: LucideIcons.search,
                             label: l10n.text('mobileSearchAgain'),
                             variant: ButtonVariant.secondary,
                           ),
-                        ),
-                        const SizedBox(width: SkotiqTokens.spaceSm),
-                        Expanded(
-                          child: SkotiqButton(
+                          second: SkotiqButton(
                             onPressed: _connection.openManualEntry,
                             icon: LucideIcons.keyboard,
                             label: l10n.text('mobileEnterAddress'),
                             variant: ButtonVariant.secondary,
                           ),
                         ),
+                        const SizedBox(height: SkotiqTokens.spaceSm),
+                        SkotiqButton(
+                          onPressed: _openSavedServers,
+                          icon: LucideIcons.server,
+                          label: l10n.text('savedServersTitle'),
+                          variant: ButtonVariant.ghost,
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: SkotiqTokens.spaceSm),
-                    SkotiqButton(
-                      onPressed: _openSavedServers,
-                      icon: LucideIcons.server,
-                      label: l10n.text('savedServersTitle'),
-                      variant: ButtonVariant.ghost,
-                    ),
-                  ],
 
-                  if (manualEntryOpen) ...[
-                    TextField(
-                      controller: _ipController,
-                      decoration: InputDecoration(
-                        labelText: l10n.text('mobileServerIpAddress'),
-                        hintText: 'skotiq.local:8080',
-                        prefixIcon: const Icon(Icons.computer),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            SkotiqTokens.radiusLg,
+                      if (manualEntryOpen) ...[
+                        SkotiqTextField(
+                          controller: _ipController,
+                          label: l10n.text('mobileServerIpAddress'),
+                          hint: 'skotiq.local:8080',
+                          prefixIcon: LucideIcons.monitor,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                        ),
+                        const SizedBox(height: SkotiqTokens.spaceMd),
+                        SkotiqTextField(
+                          controller: _accessTokenController,
+                          label: l10n.text('mobileAccessTokenLabel'),
+                          hint: l10n.text('mobileAccessTokenHint'),
+                          prefixIcon: LucideIcons.keyRound,
+                          obscureText: !_accessTokenVisible,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          suffixWidget: SkotiqIconButton(
+                            icon: _accessTokenVisible
+                                ? LucideIcons.eyeOff
+                                : LucideIcons.eye,
+                            size: IconButtonSize.sm,
+                            tooltip: l10n.text(
+                              _accessTokenVisible
+                                  ? 'mobileHideAccessToken'
+                                  : 'mobileShowAccessToken',
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _accessTokenVisible = !_accessTokenVisible;
+                              });
+                            },
                           ),
                         ),
-                        filled: true,
-                        fillColor: surfaceColor,
-                      ),
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _accessTokenController,
-                      obscureText: !_accessTokenVisible,
-                      decoration: InputDecoration(
-                        labelText: l10n.text('mobileAccessTokenLabel'),
-                        hintText: l10n.text('mobileAccessTokenHint'),
-                        prefixIcon: const Icon(Icons.vpn_key),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _accessTokenVisible
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                          tooltip: l10n.text(
-                            _accessTokenVisible
-                                ? 'mobileHideAccessToken'
-                                : 'mobileShowAccessToken',
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _accessTokenVisible = !_accessTokenVisible;
-                            });
-                          },
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            SkotiqTokens.radiusLg,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: surfaceColor,
-                      ),
-                      autocorrect: false,
-                      enableSuggestions: false,
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SkotiqButton(
+                        const SizedBox(height: SkotiqTokens.spaceLg),
+                        adaptivePair(
+                          first: SkotiqButton(
                             onPressed: _connection.closeManualEntry,
                             label: l10n.text('cancel'),
                             variant: ButtonVariant.secondary,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: SkotiqButton(
+                          second: SkotiqButton(
                             onPressed: _connectManually,
                             label: l10n.text('connect'),
                           ),
                         ),
                       ],
-                    ),
-                  ],
 
-                  if (showChoices) ...[
-                    const SizedBox(height: 28),
-                    Text(
-                      l10n.text('mobileAwayFromHome').toUpperCase(),
-                      style: SkotiqTypography.overline.copyWith(
-                        color: textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: SkotiqTokens.spaceXs),
-                    // Off-site paths, each with its own guided setup.
-                    awayRow(
-                      icon: LucideIcons.radioTower,
-                      label: l10n.text('tailscaleConnect'),
-                      detail: l10n.text('tailscaleConnectDetail'),
-                      onTap: _connectViaTailscale,
-                    ),
-                    awayRow(
-                      icon: LucideIcons.globe,
-                      label: l10n.text('relayConnect'),
-                      detail: l10n.text('relayConnectDetail'),
-                      onTap: _showRelayConnectDialog,
-                    ),
-                    const SizedBox(height: 20),
-                    Center(
-                      child: TextButton(
-                        onPressed: _connection.skip,
-                        child: Text(
-                          l10n.text('mobileLookAround'),
-                          style: TextStyle(color: textSecondary),
+                      if (showChoices) ...[
+                        const SizedBox(height: SkotiqTokens.space2xl),
+                        Text(
+                          l10n.text('mobileAwayFromHome').toUpperCase(),
+                          style: SkotiqTypography.eyebrow.copyWith(
+                            color: textSecondary,
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ],
+                        const SizedBox(height: SkotiqTokens.spaceXs),
+                        // Off-site paths, each with its own guided setup.
+                        awayRow(
+                          icon: LucideIcons.radioTower,
+                          label: l10n.text('tailscaleConnect'),
+                          detail: l10n.text('tailscaleConnectDetail'),
+                          onTap: _connectViaTailscale,
+                        ),
+                        awayRow(
+                          icon: LucideIcons.globe,
+                          label: l10n.text('relayConnect'),
+                          detail: l10n.text('relayConnectDetail'),
+                          onTap: _showRelayConnectDialog,
+                        ),
+                        const SizedBox(height: SkotiqTokens.spaceLg),
+                        Center(
+                          child: SkotiqButton(
+                            onPressed: _connection.skip,
+                            label: l10n.text('mobileLookAround'),
+                            variant: ButtonVariant.ghost,
+                            size: ButtonSize.small,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

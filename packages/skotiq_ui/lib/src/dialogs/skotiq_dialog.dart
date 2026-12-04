@@ -129,9 +129,19 @@ class SkotiqDialog extends StatelessWidget {
       );
     }
 
+    final mq = MediaQuery.of(context);
+    final availableHeight = mq.size.height - mq.viewInsets.vertical;
+    final compactLandscapeKeyboard =
+        mq.viewInsets.bottom > 0 && availableHeight < 280;
+
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(phone ? _phoneInset : SkotiqTokens.spaceLg),
+      insetPadding: compactLandscapeKeyboard
+          ? const EdgeInsets.symmetric(
+              horizontal: _phoneInset,
+              vertical: SkotiqTokens.spaceXs,
+            )
+          : EdgeInsets.all(phone ? _phoneInset : SkotiqTokens.spaceLg),
       child: SkotiqDialogSurface(
         framed: true,
         title: title,
@@ -241,25 +251,34 @@ class SkotiqDialogSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
+    final mq = MediaQuery.of(context);
+    final availableHeight = mq.size.height - mq.viewInsets.vertical;
+    final tightHeight = mq.viewInsets.bottom > 0 && availableHeight < 280;
     final body = Padding(padding: bodyPadding, child: child);
+    final header = _Header(
+      title: title,
+      icon: icon,
+      colors: colors,
+      compact: tightHeight,
+      showCloseButton: showCloseButton,
+      closeEnabled: closeEnabled,
+      closeButtonSemanticsLabel: closeButtonSemanticsLabel,
+      onClose: () => _handleClose(context),
+    );
+    final footer = (actions != null && actions!.isNotEmpty)
+        ? _Footer(colors: colors, actions: actions!, compact: tightHeight)
+        : null;
 
-    final column = Column(
+    // Keep one stable widget tree shape across keyboard open/close so focused
+    // text fields inside the dialog never unmount and drop focus.
+    final Widget column = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Header(
-          title: title,
-          icon: icon,
-          colors: colors,
-          showCloseButton: showCloseButton,
-          closeEnabled: closeEnabled,
-          closeButtonSemanticsLabel: closeButtonSemanticsLabel,
-          onClose: () => _handleClose(context),
-        ),
+        header,
         Flexible(
           child: scrollableBody ? SingleChildScrollView(child: body) : body,
         ),
-        if (actions != null && actions!.isNotEmpty)
-          _Footer(colors: colors, actions: actions!),
+        if (footer != null) footer,
       ],
     );
 
@@ -282,6 +301,7 @@ class _Header extends StatelessWidget {
   final String title;
   final IconData? icon;
   final SkotiqColors colors;
+  final bool compact;
   final bool showCloseButton;
   final bool closeEnabled;
   final String closeButtonSemanticsLabel;
@@ -291,6 +311,7 @@ class _Header extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.colors,
+    required this.compact,
     required this.showCloseButton,
     required this.closeEnabled,
     required this.closeButtonSemanticsLabel,
@@ -299,16 +320,31 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = Responsive.isPhone(context);
     // No tinted band and no rule under the title: the dialog is ONE surface at
     // 24px padding, and a header stripe would be a second tone inside a
     // container that is already the top of the stack.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        SkotiqTokens.space2xl,
-        SkotiqTokens.space2xl,
-        SkotiqTokens.spaceMd,
-        SkotiqTokens.spaceMd,
-      ),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(
+              SkotiqTokens.spaceLg,
+              SkotiqTokens.spaceSm,
+              SkotiqTokens.spaceSm,
+              SkotiqTokens.spaceXs,
+            )
+          : phone
+          ? const EdgeInsets.fromLTRB(
+              SkotiqTokens.spaceLg,
+              SkotiqTokens.spaceLg,
+              SkotiqTokens.spaceSm,
+              SkotiqTokens.spaceSm,
+            )
+          : const EdgeInsets.fromLTRB(
+              SkotiqTokens.space2xl,
+              SkotiqTokens.space2xl,
+              SkotiqTokens.spaceMd,
+              SkotiqTokens.spaceMd,
+            ),
       child: Row(
         children: [
           if (icon != null) ...[
@@ -364,8 +400,13 @@ class _Header extends StatelessWidget {
 class _Footer extends StatelessWidget {
   final SkotiqColors colors;
   final List<Widget> actions;
+  final bool compact;
 
-  const _Footer({required this.colors, required this.actions});
+  const _Footer({
+    required this.colors,
+    required this.actions,
+    required this.compact,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -377,7 +418,14 @@ class _Footer extends StatelessWidget {
     final phone = Responsive.isPhone(context);
     return Container(
       width: double.infinity,
-      padding: phone
+      padding: compact
+          ? const EdgeInsets.fromLTRB(
+              SkotiqTokens.spaceLg,
+              SkotiqTokens.spaceXs,
+              SkotiqTokens.spaceLg,
+              SkotiqTokens.spaceSm,
+            )
+          : phone
           ? const EdgeInsets.fromLTRB(
               SkotiqTokens.spaceLg,
               SkotiqTokens.spaceMd,

@@ -74,9 +74,11 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
-    final relayUrl = find.widgetWithText(TextField, 'Relay URL');
-    final applianceId = find.widgetWithText(TextField, 'Appliance id');
-    await tester.tap(relayUrl);
+    final relayUrl = find.byKey(const ValueKey('relay-url-field'));
+    final applianceId = find.byKey(const ValueKey('relay-appliance-id-field'));
+    await tester.tap(
+      find.descendant(of: relayUrl, matching: find.byType(TextField)),
+    );
     await tester.pump();
     expect(
       tester

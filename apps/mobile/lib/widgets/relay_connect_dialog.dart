@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -43,100 +44,94 @@ class _RelayConnectDialogState extends State<RelayConnectDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final mediaQuery = MediaQuery.of(context);
-    final keyboardAvailableHeight =
-        mediaQuery.size.height - mediaQuery.viewInsets.vertical;
-    final keyboardCompact =
-        mediaQuery.viewInsets.bottom > 0 && keyboardAvailableHeight < 480;
-    return AlertDialog(
-      scrollable: true,
-      insetPadding: keyboardCompact
-          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4)
-          : null,
-      contentPadding: keyboardCompact
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
-          : null,
-      actionsPadding: keyboardCompact
-          ? const EdgeInsets.fromLTRB(8, 0, 8, 4)
-          : null,
-      titlePadding: keyboardCompact ? EdgeInsets.zero : null,
-      title: Offstage(
-        offstage: keyboardCompact,
-        child: Text(l10n.text('relayConnect')),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Offstage(
-            offstage: keyboardCompact,
-            child: Column(
-              children: [
-                Text(
-                  l10n.text('mobileRelayDialogBody'),
-                  style: const TextStyle(fontSize: SkotiqTypography.fontSize13),
-                ),
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-          TextField(
-            key: const ValueKey('relay-url-field'),
-            controller: _relayController,
-            autocorrect: false,
-            enableSuggestions: false,
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(
-              labelText: l10n.text('mobileRelayUrl'),
-              hintText: 'wss://relay.example.com',
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey('relay-appliance-id-field'),
-            controller: _idController,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(
-              labelText: l10n.text('mobileApplianceId'),
-              hintText: 'xxxx-xxxx-xxxx',
-            ),
-          ),
-          Offstage(
-            offstage: keyboardCompact,
-            child: Column(
-              children: [
-                const SizedBox(height: 8),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _allowInsecure,
-                  onChanged: (v) => setState(() => _allowInsecure = v ?? false),
-                  title: Text(
-                    l10n.text('mobileRelayTrustSelfSigned'),
-                    style: const TextStyle(
-                      fontSize: SkotiqTypography.fontSize13,
-                    ),
-                  ),
-                  controlAffinity: ListTileControlAffinity.leading,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final colors = SkotiqColors.of(context);
+    final mq = MediaQuery.of(context);
+    final availableHeight = mq.size.height - mq.viewInsets.vertical;
+    // In extreme landscape-plus-keyboard height (< 260 dp), collapse the prose
+    // paragraph so both fields stay visible without hiding the title or TLS
+    // switch.
+    final hideProse = mq.viewInsets.bottom > 0 && availableHeight < 260;
+
+    final urlField = SkotiqTextField(
+      key: const ValueKey('relay-url-field'),
+      controller: _relayController,
+      label: l10n.text('mobileRelayUrl'),
+      hint: 'wss://relay.example.com',
+      prefixIcon: LucideIcons.globe,
+      autocorrect: false,
+      enableSuggestions: false,
+      keyboardType: TextInputType.url,
+    );
+    final idField = SkotiqTextField(
+      key: const ValueKey('relay-appliance-id-field'),
+      controller: _idController,
+      label: l10n.text('mobileApplianceId'),
+      hint: 'xxxx-xxxx-xxxx',
+      prefixIcon: LucideIcons.cpu,
+      autocorrect: false,
+      enableSuggestions: false,
+    );
+    final sideBySide = mq.size.width >= 520;
+
+    return SkotiqDialog(
+      title: l10n.text('relayConnect'),
+      icon: LucideIcons.globe,
+      width: SkotiqDialog.widthConfirm,
       actions: [
-        TextButton(
+        SkotiqButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.text('cancel')),
+          label: l10n.text('cancel'),
+          variant: ButtonVariant.ghost,
+          size: ButtonSize.small,
         ),
-        TextButton(
+        SkotiqButton(
           onPressed: () => Navigator.of(context).pop((
             relayUrl: _relayController.text,
             applianceId: _idController.text,
             allowInsecure: _allowInsecure,
           )),
-          child: Text(l10n.text('connect')),
+          label: l10n.text('connect'),
+          size: ButtonSize.small,
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Offstage(
+            offstage: hideProse,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceMd),
+              child: Text(
+                l10n.text('mobileRelayDialogBody'),
+                style: SkotiqTypography.bodySm.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+          if (sideBySide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: urlField),
+                const SizedBox(width: SkotiqTokens.spaceMd),
+                Expanded(child: idField),
+              ],
+            )
+          else ...[
+            urlField,
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            idField,
+          ],
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          SkotiqSwitchRow(
+            label: l10n.text('mobileRelayTrustSelfSigned'),
+            value: _allowInsecure,
+            onChanged: (v) => setState(() => _allowInsecure = v),
+          ),
+        ],
+      ),
     );
   }
 }

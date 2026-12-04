@@ -91,12 +91,8 @@ class TailscaleSetupSheet extends StatefulWidget {
     int? initialPort,
     String? initialScheme,
   }) {
-    final colors = SkotiqColors.of(context);
-    return showModalBottomSheet<TailscaleSetupResult>(
+    return showAdaptiveModal<TailscaleSetupResult>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: colors.background.withValues(alpha: 0.72),
       builder: (sheetContext) => TailscaleSetupSheet(
         initialHost: initialHost,
         initialPort: initialPort,
@@ -175,34 +171,35 @@ class _TailscaleSetupSheetState extends State<TailscaleSetupSheet> {
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
     final viewInsets = MediaQuery.viewInsetsOf(context);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
 
-    return Padding(
-      // Lift the sheet above the keyboard so the token field stays visible.
-      padding: EdgeInsets.only(bottom: viewInsets.bottom),
-      child: Container(
-        decoration: BoxDecoration(
-          color: colors.surfaceElevated,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(SkotiqTokens.radiusLg),
-          ),
-          border: Border(top: BorderSide(color: colors.border)),
-          boxShadow: SkotiqTokens.shadowLg,
-        ),
-        padding: SkotiqTokens.dialogPadding,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(colors),
-              const SizedBox(height: SkotiqTokens.space2xl),
-              _buildSteps(colors),
-              const SizedBox(height: SkotiqTokens.space2xl),
-              _buildForm(colors),
-              const SizedBox(height: SkotiqTokens.space2xl),
-              _buildActions(colors),
-              const SizedBox(height: SkotiqTokens.spaceSm),
-            ],
+    return SafeArea(
+      top: false,
+      child: Padding(
+        // Lift the sheet above the keyboard so the token field stays visible.
+        padding: EdgeInsets.only(bottom: viewInsets.bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 520),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              SkotiqTokens.spaceXl,
+              SkotiqTokens.spaceSm,
+              SkotiqTokens.spaceXl,
+              SkotiqTokens.spaceLg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeader(colors),
+                const SizedBox(height: SkotiqTokens.spaceLg),
+                _buildSteps(colors),
+                const SizedBox(height: SkotiqTokens.spaceLg),
+                _buildForm(colors),
+                const SizedBox(height: SkotiqTokens.spaceXl),
+                _buildActions(colors),
+              ],
+            ),
           ),
         ),
       ),
@@ -229,9 +226,11 @@ class _TailscaleSetupSheetState extends State<TailscaleSetupSheet> {
             children: [
               Text(
                 l10n.text('tailscaleConnect'),
-                style: SkotiqTypography.h4.copyWith(color: colors.textPrimary),
+                style: SkotiqTypography.sectionTitle.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: SkotiqTokens.spaceXs),
               Text(
                 l10n.text('tailscaleConnectSubtitle'),
                 style: SkotiqTypography.bodySm.copyWith(
@@ -241,9 +240,9 @@ class _TailscaleSetupSheetState extends State<TailscaleSetupSheet> {
             ],
           ),
         ),
-        IconButton(
-          icon: Icon(LucideIcons.x, size: SkotiqTokens.iconSm),
-          color: colors.textSecondary,
+        SkotiqIconButton(
+          icon: LucideIcons.x,
+          size: IconButtonSize.sm,
           tooltip: l10n.text('tailscaleClose'),
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -305,55 +304,69 @@ class _TailscaleSetupSheetState extends State<TailscaleSetupSheet> {
           },
         ),
         const SizedBox(height: SkotiqTokens.spaceMd),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 120,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        LayoutBuilder(
+          builder: (ctx, constraints) {
+            final portColumn = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.text('tailscalePortLabel'),
+                  style: SkotiqTypography.label.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: SkotiqTokens.spaceXs),
+                SkotiqTextField(
+                  controller: _portController,
+                  hint: '8080',
+                  prefixIcon: LucideIcons.hash,
+                  errorText: _portError,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (_) {
+                    if (_portError != null) setState(() => _portError = null);
+                  },
+                ),
+              ],
+            );
+            final transportColumn = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.text('tailscaleTransportLabel'),
+                  style: SkotiqTypography.label.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: SkotiqTokens.spaceXs),
+                SegmentedControl(
+                  segments: const ['HTTP', 'HTTPS'],
+                  selectedIndex: _scheme == 'https' ? 1 : 0,
+                  onSelected: (index) =>
+                      setState(() => _scheme = index == 1 ? 'https' : 'http'),
+                ),
+              ],
+            );
+            final textScale = MediaQuery.textScalerOf(ctx).scale(1.0);
+            if (constraints.maxWidth < 300 || textScale >= 1.35) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    l10n.text('tailscalePortLabel'),
-                    style: SkotiqTypography.label.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: SkotiqTokens.spaceXs),
-                  SkotiqTextField(
-                    controller: _portController,
-                    hint: '8080',
-                    prefixIcon: LucideIcons.hash,
-                    errorText: _portError,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: (_) {
-                      if (_portError != null) setState(() => _portError = null);
-                    },
-                  ),
+                  portColumn,
+                  const SizedBox(height: SkotiqTokens.spaceMd),
+                  transportColumn,
                 ],
-              ),
-            ),
-            const SizedBox(width: SkotiqTokens.spaceMd),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.text('tailscaleTransportLabel'),
-                    style: SkotiqTypography.label.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: SkotiqTokens.spaceXs),
-                  _SchemeToggle(
-                    scheme: _scheme,
-                    onChanged: (value) => setState(() => _scheme = value),
-                  ),
-                ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 120, child: portColumn),
+                const SizedBox(width: SkotiqTokens.spaceMd),
+                Expanded(child: transportColumn),
+              ],
+            );
+          },
         ),
         const SizedBox(height: SkotiqTokens.spaceMd),
         Text(
@@ -368,12 +381,9 @@ class _TailscaleSetupSheetState extends State<TailscaleSetupSheet> {
           obscureText: !_tokenVisible,
           autocorrect: false,
           enableSuggestions: false,
-          suffixWidget: IconButton(
-            icon: Icon(
-              _tokenVisible ? LucideIcons.eyeOff : LucideIcons.eye,
-              size: SkotiqTokens.iconSm,
-              color: colors.textSecondary,
-            ),
+          suffixWidget: SkotiqIconButton(
+            icon: _tokenVisible ? LucideIcons.eyeOff : LucideIcons.eye,
+            size: IconButtonSize.sm,
             tooltip: _tokenVisible
                 ? l10n.text('tailscaleHideToken')
                 : l10n.text('tailscaleShowToken'),
@@ -404,64 +414,6 @@ class _TailscaleSetupSheetState extends State<TailscaleSetupSheet> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// A http/https segmented toggle styled to the design system.
-class _SchemeToggle extends StatelessWidget {
-  final String scheme;
-  final ValueChanged<String> onChanged;
-
-  const _SchemeToggle({required this.scheme, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
-    return Container(
-      height: SkotiqTokens.inputHeight,
-      decoration: BoxDecoration(
-        color: colors.surfaceAlt,
-        borderRadius: SkotiqTokens.borderRadiusMd,
-        border: Border.all(color: colors.border),
-      ),
-      padding: const EdgeInsets.all(3),
-      child: Row(
-        children: [
-          _segment(context, colors, 'http', 'HTTP'),
-          _segment(context, colors, 'https', 'HTTPS'),
-        ],
-      ),
-    );
-  }
-
-  Widget _segment(
-    BuildContext context,
-    SkotiqColors colors,
-    String value,
-    String label,
-  ) {
-    final selected = scheme == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: selected ? null : () => onChanged(value),
-        child: AnimatedContainer(
-          duration: SkotiqTokens.durationQuick,
-          curve: SkotiqTokens.curveSnappy,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? colors.primary : Colors.transparent,
-            borderRadius: SkotiqTokens.borderRadiusSm,
-          ),
-          child: Text(
-            label,
-            style: SkotiqTypography.labelSm.copyWith(
-              color: selected ? colors.onPrimary : colors.textSecondary,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

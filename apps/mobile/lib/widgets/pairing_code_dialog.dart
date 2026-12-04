@@ -119,7 +119,7 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
     return SkotiqDialog(
       title: l10n.text('mobilePairTitle'),
       icon: LucideIcons.link,
-      width: 420,
+      width: SkotiqDialog.widthConfirm,
       actions: [
         SkotiqButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -139,7 +139,11 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.monitor, size: 16, color: colors.textSecondary),
+              Icon(
+                LucideIcons.monitor,
+                size: SkotiqTokens.iconSm,
+                color: colors.textSecondary,
+              ),
               const SizedBox(width: SkotiqTokens.spaceSm),
               Expanded(
                 child: Text(
@@ -158,24 +162,19 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
             ],
           ),
           if (widget.hostChanged) ...[
-            const SizedBox(height: 12),
-            Text(
-              l10n.text('mobilePairHostChanged'),
-              style: TextStyle(
-                fontSize: SkotiqTypography.fontSize14,
-                color: colors.warning,
-              ),
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            SkotiqBanner(
+              tone: BannerTone.warning,
+              title: l10n.text('mobilePairTitle'),
+              message: l10n.text('mobilePairHostChanged'),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: SkotiqTokens.spaceMd),
           Text(
             l10n.text('mobilePairBody'),
-            style: TextStyle(
-              fontSize: SkotiqTypography.fontSize14,
-              color: colors.textPrimary,
-            ),
+            style: SkotiqTypography.body.copyWith(color: colors.textPrimary),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: SkotiqTokens.spaceMd),
           SkotiqButton(
             onPressed: () => Navigator.of(
               context,
@@ -184,15 +183,12 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
             icon: LucideIcons.scanLine,
             variant: ButtonVariant.secondary,
           ),
-          const SizedBox(height: 12),
-          TextField(
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          SkotiqTextField(
             controller: _codeController,
-            decoration: InputDecoration(
-              labelText: l10n.text('mobilePairCodeLabel'),
-              hintText: 'STAR-LYRA-1234',
-              errorText: _codeError,
-            ),
-            textCapitalization: TextCapitalization.characters,
+            label: l10n.text('mobilePairCodeLabel'),
+            hint: 'STAR-LYRA-1234',
+            errorText: _codeError,
             autocorrect: false,
             enableSuggestions: false,
             keyboardType: TextInputType.visiblePassword,
@@ -202,30 +198,28 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
               if (_codeError != null) setState(() => _codeError = null);
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: SkotiqTokens.spaceMd),
           SkotiqSwitchRow(
             label: l10n.text('mobilePairFullControl'),
             subtitle: l10n.text('mobilePairFullControlDetail'),
             value: _requestAdmin,
             onChanged: (value) => setState(() => _requestAdmin = value),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: SkotiqTokens.spaceMd),
           if (widget.requestCode == null)
             Text(
               // The page at /pair never shows a code, and on the same Wi-Fi
               // this dialog does not come up at all: the phone pairs in one
               // tap.
               l10n.text('mobilePairNoScreenLan'),
-              style: TextStyle(
-                fontSize: SkotiqTypography.fontSize13,
+              style: SkotiqTypography.bodySm.copyWith(
                 color: colors.textSecondary,
               ),
             )
           else ...[
             Text(
               l10n.text('mobilePairNoScreenAsk'),
-              style: TextStyle(
-                fontSize: SkotiqTypography.fontSize13,
+              style: SkotiqTypography.bodySm.copyWith(
                 color: colors.textSecondary,
               ),
             ),
@@ -250,8 +244,7 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
                   made,
                   askedForCode: false,
                 ),
-                style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize13,
+                style: SkotiqTypography.bodySm.copyWith(
                   color: colors.textPrimary,
                 ),
               ),
@@ -260,10 +253,7 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
               const SizedBox(height: SkotiqTokens.spaceSm),
               Text(
                 error,
-                style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize13,
-                  color: colors.error,
-                ),
+                style: SkotiqTypography.bodySm.copyWith(color: colors.error),
               ),
             ],
           ],

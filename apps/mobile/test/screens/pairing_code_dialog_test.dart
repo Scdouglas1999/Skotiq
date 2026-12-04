@@ -265,7 +265,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _pumpDialog(tester);
     final node = tester.getSemantics(find.byType(EditableText));
-    expect(node.label, 'Pairing code');
+    expect(node.label, startsWith('Pairing code'));
     expect(node.flagsCollection.isTextField, isTrue);
     semantics.dispose();
   });
