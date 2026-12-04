@@ -26,6 +26,10 @@ String requireLiveStackSlot(String raw) {
   return key;
 }
 
+/// Display resolution bounds shared by the host and its linked viewers.
+const defaultLiveStackColorDimension = 1536;
+const maxLiveStackColorDimension = 2048;
+
 /// `StackingApi.reset` / `StackingApi.stop` (and the start body's slot): a
 /// named [filterKey] acts on that slot only; absent, blank or the dash acts
 /// on the whole stack.

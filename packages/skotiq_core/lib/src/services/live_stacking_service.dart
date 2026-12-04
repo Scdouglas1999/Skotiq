@@ -7,6 +7,41 @@ import '../utils/logging_service.dart';
 import '../backend/network_backend.dart';
 import '../models/imaging/live_stacking_models.dart';
 
+typedef LiveStackColorRenderer =
+    Future<StretchedPreviewFrame> Function({
+      required String red,
+      required String green,
+      required String blue,
+      String? luminance,
+      required int maxDimension,
+    });
+
+Future<StretchedPreviewFrame> renderLocalLiveStackColor({
+  required String red,
+  required String green,
+  required String blue,
+  String? luminance,
+  required int maxDimension,
+}) async {
+  final frame = await bridge.apiStackingRenderColorPreview(
+    red: red,
+    green: green,
+    blue: blue,
+    luminance: luminance,
+    maxDimension: maxDimension,
+  );
+  return StretchedPreviewFrame(
+    width: frame.width,
+    height: frame.height,
+    channels: frame.channels,
+    originX: frame.originX,
+    originY: frame.originY,
+    referenceWidth: frame.referenceWidth,
+    referenceHeight: frame.referenceHeight,
+    rgba: frame.rgba,
+  );
+}
+
 /// The live stacker of the imaging host: this process's native stacker
 /// ([LocalLiveStackingService]) or the linked host's
 /// ([LinkedLiveStackingService]), chosen once by `liveStackingServiceProvider`.

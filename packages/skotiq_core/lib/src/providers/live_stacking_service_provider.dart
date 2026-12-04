@@ -46,3 +46,9 @@ final liveStackingServiceProvider = hostRoleProvider<LiveStackingService>(
     host.liveStack,
   ),
 );
+
+/// Registration and stretching run where the independent filter stacks live.
+final liveStackColorRendererProvider = hostRoleProvider<LiveStackColorRenderer>(
+  here: (_) => renderLocalLiveStackColor,
+  linked: (_, host) => host.liveStack.renderColorPreview,
+);

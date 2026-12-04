@@ -76,6 +76,54 @@ List<int> _le16(List<int> samples) {
 }
 
 void main() {
+  test(
+    'color preview carries the channel map and validates complete RGBA pixels',
+    () async {
+      const path = '/api/stacking/color-preview';
+      const headers = {
+        'x-stack-format': 'rgba8',
+        'x-stack-width': '2',
+        'x-stack-height': '1',
+        'x-stack-origin-x': '4',
+        'x-stack-origin-y': '2',
+        'x-stack-reference-width': '100',
+        'x-stack-reference-height': '80',
+      };
+      final fake = FakeNetworkClient()
+        ..setBinaryResponse(
+          path,
+          headers: headers,
+          bodyBytes: [255, 0, 2, 255, 3, 100, 4, 255],
+        );
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+      Future<StretchedPreviewFrame> render() =>
+          backend.remoteHost!.liveStack.renderColorPreview(
+            red: 'S II',
+            green: 'Hα',
+            blue: 'O III',
+            luminance: 'L',
+            maxDimension: 1536,
+          );
+      final frame = await render();
+      expect(frame.rgba, [255, 0, 2, 255, 3, 100, 4, 255]);
+      expect(frame.originX, 4);
+      expect(
+        fake.requests.last.url.queryParameters,
+        containsPair('green', 'Hα'),
+      );
+      expect(
+        fake.requests.last.url.queryParameters,
+        containsPair('luminance', 'L'),
+      );
+      fake.setBinaryResponse(
+        path,
+        headers: headers,
+        bodyBytes: [255, 0, 2, 255],
+      );
+      await expectLater(render(), throwsFormatException);
+    },
+  );
   group('NetworkBackend stacking: valid decode', () {
     test(
       'valid mono result decodes dimensions, channels, stats, pixels',

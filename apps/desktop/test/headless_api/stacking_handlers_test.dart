@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 // Regression tests for the host's live-stacking routes (StackingHandlers).
 // The bug-prone logic is the arm -> reference -> feed sequence: a linked
 // client arms the host with no reference frame, then the first frame the
@@ -241,6 +242,69 @@ void main() {
     'POST',
     Uri.parse('http://localhost$path'),
     body: body == null ? null : jsonEncode(body),
+  );
+
+  test(
+    'color preview returns the selected live filters as one RGBA image',
+    () async {
+      final renderer = ProviderContainer(
+        overrides: [
+          liveStackColorRendererProvider.overrideWithValue(({
+            required red,
+            required green,
+            required blue,
+            luminance,
+            required maxDimension,
+          }) async {
+            expect(
+              [red, green, blue, luminance],
+              ['Ha', 'O III', 'O III', null],
+            );
+            expect(maxDimension, 256);
+            return StretchedPreviewFrame(
+              width: 1,
+              height: 1,
+              channels: 3,
+              rgba: Uint8List.fromList([12, 85, 85, 255]),
+            );
+          }),
+        ],
+      );
+      addTearDown(renderer.dispose);
+      final api = StackingHandlers(renderer);
+      final url = Uri.http('localhost', '/api/stacking/color-preview', {
+        'red': 'Ha',
+        'green': 'O III',
+        'blue': 'O III',
+        'maxDimension': '256',
+      });
+      final response = await api.handleColorPreview(Request('GET', url));
+      expect(response.statusCode, 200);
+      expect(response.headers['x-stack-format'], 'rgba8');
+      expect(await response.read().expand((chunk) => chunk).toList(), [
+        12,
+        85,
+        85,
+        255,
+      ]);
+      for (final invalid in [
+        {'red': ''},
+        {'maxDimension': '0'},
+        {'maxDimension': '100000'},
+      ]) {
+        await expectLater(
+          api.handleColorPreview(
+            Request(
+              'GET',
+              url.replace(
+                queryParameters: {...url.queryParameters, ...invalid},
+              ),
+            ),
+          ),
+          throwsA(isA<BadRequestError>()),
+        );
+      }
+    },
   );
 
   test('arm → first saved frame is the reference, rest are added', () async {

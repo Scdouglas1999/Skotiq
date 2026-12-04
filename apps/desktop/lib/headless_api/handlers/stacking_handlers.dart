@@ -45,6 +45,7 @@ class StackingHandlers implements RouteSource {
     StackingApi.resultFilter: (Request request, String key) =>
         handleResult(request, _requiredSlot(key)),
     StackingApi.preview: handlePreview,
+    StackingApi.colorPreview: handleColorPreview,
     StackingApi.previewFilter: (Request request, String key) =>
         handlePreview(request, _requiredSlot(key)),
     StackingApi.saveMaster: handleSaveMaster,
@@ -383,6 +384,48 @@ class StackingHandlers implements RouteSource {
         'x-stack-reference-height': result.referenceHeight.toString(),
         'x-stack-revision': result.revision.toString(),
         'x-stack-endian': 'little',
+      },
+    );
+  }
+
+  /// Render all chosen slots together on the imaging host, including for
+  /// linked viewers that only have a mono preview of the selected filter.
+  Future<Response> handleColorPreview(Request request) async {
+    final query = request.url.queryParameters;
+    final red = requireLiveStackSlot(query['red'] ?? '');
+    final green = requireLiveStackSlot(query['green'] ?? '');
+    final blue = requireLiveStackSlot(query['blue'] ?? '');
+    final luminance = query.containsKey('luminance')
+        ? requireLiveStackSlot(query['luminance']!)
+        : null;
+    final limit =
+        optionalQueryInt(
+          query,
+          'maxDimension',
+          min: 1,
+          max: maxLiveStackColorDimension,
+        ) ??
+        defaultLiveStackColorDimension;
+    final frame = await container.read(liveStackColorRendererProvider)(
+      red: red,
+      green: green,
+      blue: blue,
+      luminance: luminance,
+      maxDimension: limit,
+    );
+    return contentResponse(
+      frame.rgba,
+      contentType: 'application/octet-stream',
+      contentLength: frame.rgba.length,
+      headers: {
+        'cache-control': 'no-store',
+        'x-stack-format': 'rgba8',
+        'x-stack-width': frame.width.toString(),
+        'x-stack-height': frame.height.toString(),
+        'x-stack-origin-x': frame.originX.toString(),
+        'x-stack-origin-y': frame.originY.toString(),
+        'x-stack-reference-width': frame.referenceWidth.toString(),
+        'x-stack-reference-height': frame.referenceHeight.toString(),
       },
     );
   }

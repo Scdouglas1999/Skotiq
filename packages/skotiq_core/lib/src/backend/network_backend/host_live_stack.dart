@@ -140,6 +140,51 @@ class HostLiveStack extends _HostDomain {
     );
   }
 
+  Future<StretchedPreviewFrame> renderColorPreview({
+    required String red,
+    required String green,
+    required String blue,
+    String? luminance,
+    required int maxDimension,
+  }) async {
+    final response = await _downloadBytesWithHeaders(
+      StackingApi.colorPreview,
+      query: {
+        'red': red,
+        'green': green,
+        'blue': blue,
+        if (luminance != null) 'luminance': luminance,
+        'maxDimension': maxDimension.toString(),
+      },
+    );
+    int header(String name, {int min = 0}) {
+      final value = int.tryParse(response.headers['x-stack-$name'] ?? '');
+      if (value == null || value < min) {
+        throw FormatException('Invalid $name on color stack preview');
+      }
+      return value;
+    }
+
+    final w = header('width', min: 1);
+    final h = header('height', min: 1);
+    if (w > maxDimension ||
+        h > maxDimension ||
+        response.headers['x-stack-format'] != 'rgba8' ||
+        response.bytes.length != w * h * 4) {
+      throw const FormatException('Invalid RGBA color stack preview');
+    }
+    return StretchedPreviewFrame(
+      width: w,
+      height: h,
+      channels: 3,
+      rgba: response.bytes,
+      originX: header('origin-x'),
+      originY: header('origin-y'),
+      referenceWidth: header('reference-width', min: 1),
+      referenceHeight: header('reference-height', min: 1),
+    );
+  }
+
   /// Current accumulation stats only (cheap; no pixels). Requires a complete
   /// stats object; a partial/malformed 200 throws rather than reporting zeros.
   Future<LiveStackingStats> stackingGetStats() async {

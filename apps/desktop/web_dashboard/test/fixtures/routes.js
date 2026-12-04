@@ -531,6 +531,7 @@ const SKOTIQ_ROUTES = Object.freeze({
   "StackingApi.result": ["GET", "/api/stacking/result"],
   "StackingApi.resultFilter": ["GET", "/api/stacking/filters/<filterKey>/result"],
   "StackingApi.preview": ["GET", "/api/stacking/preview"],
+  "StackingApi.colorPreview": ["GET", "/api/stacking/color-preview"],
   "StackingApi.previewFilter": ["GET", "/api/stacking/filters/<filterKey>/preview"],
   "StackingApi.saveMaster": ["POST", "/api/stacking/masters"],
   "StackingApi.masterFile": ["GET", "/api/stacking/masters/<masterId>/file"],
