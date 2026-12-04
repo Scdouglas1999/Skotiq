@@ -1350,4 +1350,11 @@ fn color_preview_accepts_repeated_mono_slots_and_bounds_the_display() {
     assert_eq!(current.data, original.data);
     api_stacking_stop(None).unwrap();
     assert!(render("R", Some("R"), 64).is_err());
+
+    let mut replacement = make_star_plane(256, 192);
+    replacement.reverse();
+    api_stacking_start_from_data(Some("R".into()), 256, 192, replacement, 0.0, base_config())
+        .unwrap();
+    assert_ne!(render("R", Some("R"), 64).unwrap().rgba, image.rgba);
+    api_stacking_stop(None).unwrap();
 }
