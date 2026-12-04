@@ -172,7 +172,7 @@ class ScienceOverlayComposer extends ConsumerWidget {
               ),
             ],
           ),
-          Slider(
+          SkotiqSlider(
             min: 0.05,
             max: 0.95,
             value: prefs.overlayOpacity.clamp(0.05, 0.95),

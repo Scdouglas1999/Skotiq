@@ -259,7 +259,9 @@ class FramingSlider extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: SkotiqTokens.radiusSm),
       ),
       child: SizedBox(
-        height: height,
+        height: SkotiqTouchTarget.isTouch(context)
+            ? SkotiqTokens.minTouchTarget
+            : height,
         child: Slider(
           value: value.clamp(min, max),
           min: min,
@@ -280,8 +282,8 @@ class FramingSlider extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(child: labeled),
-        SizedBox(
-          width: valueWidth,
+        ConstrainedBox(
+          constraints: BoxConstraints(minWidth: valueWidth),
           child: Text(
             valueLabel!,
             textAlign: TextAlign.end,

@@ -403,10 +403,9 @@ class _LayerSwitch extends StatelessWidget {
               if (trailing != null)
                 trailing!
               else
-                Switch(
+                SkotiqSwitch(
                   value: isEnabled && value,
                   onChanged: isEnabled ? onChanged : null,
-                  activeThumbColor: colors.accent,
                 ),
             ],
           ),

@@ -426,23 +426,9 @@ class ProfileSidebar extends ConsumerWidget {
   ) {
     return showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.surface,
-        title: Text(
-          'Delete profile',
-          style:
-              SkotiqTypography.sectionTitle.copyWith(color: colors.textPrimary),
-        ),
-        // Say what actually happens: the delete raises a 6-second Undo that
-        // restores the profile in full, so "This cannot be undone" would be
-        // false. Profile names are not unique, so the confirm carries the
-        // subtitle (telescope + camera, or the device count) — the same thing
-        // the sidebar rows are distinguished by.
-        content: Text(
-          'Delete "${profile.name}" (${profile.subtitle})?\n\n'
-          'You can undo this from the message that appears, for a few seconds.',
-          style: SkotiqTypography.bodySm.copyWith(color: colors.textSecondary),
-        ),
+      builder: (dialogContext) => SkotiqDialog(
+        title: 'Delete profile',
+        width: SkotiqDialog.widthConfirm,
         actions: [
           SkotiqButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -457,6 +443,16 @@ class ProfileSidebar extends ConsumerWidget {
             size: ButtonSize.small,
           ),
         ],
+        // Say what actually happens: the delete raises a 6-second Undo that
+        // restores the profile in full, so "This cannot be undone" would be
+        // false. Profile names are not unique, so the confirm carries the
+        // subtitle (telescope + camera, or the device count) — the same thing
+        // the sidebar rows are distinguished by.
+        child: Text(
+          'Delete "${profile.name}" (${profile.subtitle})?\n\n'
+          'You can undo this from the message that appears, for a few seconds.',
+          style: SkotiqTypography.bodySm.copyWith(color: colors.textSecondary),
+        ),
       ),
     );
   }

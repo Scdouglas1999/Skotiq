@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -305,7 +306,44 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen>
         );
 
         if (!floatingHud) {
-          // Narrow: a 300 px HUD floating over a 376 px map is not a map, so
+          final radarPane = Stack(
+            children: [
+              Positioned.fill(child: map),
+              Positioned(
+                left: SkotiqTokens.spaceMd,
+                right: SkotiqTokens.spaceMd,
+                bottom: SkotiqTokens.spaceMd,
+                child: Glass(child: controlBar),
+              ),
+            ],
+          );
+          final conditionsPane = SingleChildScrollView(
+            padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
+            child: SkotiqPanel(
+              head: const PanelHead(
+                icon: SkotiqIcons.weather,
+                label: 'Conditions',
+              ),
+              child: conditions,
+            ),
+          );
+
+          // Landscape phones: pair the radar map beside the scrolling
+          // Conditions card so neither is crushed into a 120 dp band.
+          final landscapeSplit =
+              constraints.maxWidth > constraints.maxHeight &&
+                  constraints.maxWidth >= 560;
+          if (landscapeSplit) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 3, child: radarPane),
+                Expanded(flex: 2, child: conditionsPane),
+              ],
+            );
+          }
+
+          // Portrait: a 300 px HUD floating over a 376 px map is not a map, so
           // the map keeps the top half of the body and the same conditions
           // block becomes a scrolling panel beneath it. Same widgets, no
           // second style.
@@ -313,32 +351,8 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen>
               (constraints.maxHeight * _narrowMapFraction).clamp(200.0, 420.0);
           return Column(
             children: [
-              SizedBox(
-                height: mapHeight,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: map),
-                    Positioned(
-                      left: SkotiqTokens.spaceMd,
-                      right: SkotiqTokens.spaceMd,
-                      bottom: SkotiqTokens.spaceMd,
-                      child: Glass(child: controlBar),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
-                  child: SkotiqPanel(
-                    head: const PanelHead(
-                      icon: SkotiqIcons.weather,
-                      label: 'Conditions',
-                    ),
-                    child: conditions,
-                  ),
-                ),
-              ),
+              SizedBox(height: mapHeight, child: radarPane),
+              Expanded(child: conditionsPane),
             ],
           );
         }
@@ -349,9 +363,17 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen>
             Positioned(
               top: SkotiqTokens.spaceLg,
               right: SkotiqTokens.space2xl,
-              child: SizedBox(
-                width: _conditionsHudWidth,
-                child: Glass(child: conditions),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: _conditionsHudWidth,
+                  maxHeight: math.max(180.0, constraints.maxHeight - 120.0),
+                ),
+                child: SizedBox(
+                  width: _conditionsHudWidth,
+                  child: Glass(
+                    child: SingleChildScrollView(child: conditions),
+                  ),
+                ),
               ),
             ),
             Positioned(

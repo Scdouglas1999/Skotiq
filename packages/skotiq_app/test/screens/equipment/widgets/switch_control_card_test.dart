@@ -88,12 +88,12 @@ void main() {
       canWrite: const [true, true],
     );
 
-    expect(find.byType(Switch), findsOneWidget);
-    expect(find.byType(Slider), findsOneWidget);
+    expect(find.byType(SkotiqSwitch), findsOneWidget);
+    expect(find.byType(SkotiqSlider), findsOneWidget);
     expect(find.text('PWM output'), findsOneWidget);
     expect(find.text('35'), findsOneWidget);
 
-    final slider = tester.widget<Slider>(
+    final slider = tester.widget<SkotiqSlider>(
       find.byKey(const ValueKey('switch-channel-1-slider')),
     );
     expect(slider.divisions, 20);
@@ -123,10 +123,10 @@ void main() {
       canWrite: const [false, false],
     );
 
-    expect(find.byType(Switch), findsNothing);
+    expect(find.byType(SkotiqSwitch), findsNothing);
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('12.40'), findsOneWidget);
-    final slider = tester.widget<Slider>(find.byType(Slider));
+    final slider = tester.widget<SkotiqSlider>(find.byType(SkotiqSlider));
     expect(slider.onChanged, isNull);
     expect(slider.onChangeEnd, isNull);
     expect(tester.takeException(), isNull);

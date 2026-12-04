@@ -74,62 +74,38 @@ class ScienceOverlayLegend {
     final colors = SkotiqColors.of(context);
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-          side: BorderSide(color: colors.borderHighlight),
-        ),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: SkotiqDecorations.chip(colors, tone: colors.primary),
-              child: Icon(entry.icon, color: colors.primary, size: 18),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                entry.label,
-                style: SkotiqTypography.sectionTitle.copyWith(
-                    color: colors.textPrimary, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-        content: ConstrainedBox(
-          constraints: AdaptiveDialogConstraints.hybrid(
-            context,
-            designMaxWidth: 480,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                entry.summary,
-                style: SkotiqTypography.bodySm
-                    .copyWith(color: colors.textSecondary, height: 1.5),
-              ),
-              if (entry.gradientStops != null &&
-                  entry.gradientColors != null) ...[
-                const SizedBox(height: 16),
-                _GradientRow(
-                  stops: entry.gradientStops!,
-                  swatches: entry.gradientColors!,
-                  colors: colors,
-                ),
-              ],
-            ],
-          ),
-        ),
+      builder: (context) => SkotiqDialog(
+        title: entry.label,
+        icon: entry.icon,
+        width: SkotiqDialog.widthConfirm,
         actions: [
           SkotiqButton(
             onPressed: () => Navigator.of(context).pop(),
             label: 'Got it',
             variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
           ),
         ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              entry.summary,
+              style: SkotiqTypography.bodySm
+                  .copyWith(color: colors.textSecondary, height: 1.5),
+            ),
+            if (entry.gradientStops != null &&
+                entry.gradientColors != null) ...[
+              const SizedBox(height: SkotiqTokens.spaceLg),
+              _GradientRow(
+                stops: entry.gradientStops!,
+                swatches: entry.gradientColors!,
+                colors: colors,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

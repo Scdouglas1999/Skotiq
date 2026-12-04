@@ -92,31 +92,20 @@ class _SearchFilterControls extends StatelessWidget {
                   color: colors.textSecondary),
             ),
             Expanded(
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 6),
-                  overlayShape:
-                      const RoundSliderOverlayShape(overlayRadius: 12),
-                  activeTrackColor: colors.accent,
-                  inactiveTrackColor: colors.border,
-                  thumbColor: colors.accent,
-                ),
-                child: Slider(
-                  value: filters.maxMagnitude ?? 20.0,
-                  min: 1.0,
-                  max: 20.0,
-                  divisions: 38,
-                  onChanged: (val) =>
-                      onFiltersChanged(filters.copyWith(maxMagnitude: val)),
-                ),
+              child: SkotiqSlider(
+                value: filters.maxMagnitude ?? 20.0,
+                min: 1.0,
+                max: 20.0,
+                divisions: 38,
+                onChanged: (val) =>
+                    onFiltersChanged(filters.copyWith(maxMagnitude: val)),
               ),
             ),
-            SizedBox(
-              width: 32,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 36),
               child: Text(
                 filters.maxMagnitude?.toStringAsFixed(1) ?? '--',
+                textAlign: TextAlign.right,
                 style: SkotiqTypography.labelQuiet
                     .copyWith(color: colors.textPrimary),
               ),

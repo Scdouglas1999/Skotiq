@@ -231,7 +231,7 @@ class _SwitchControlCardState extends ConsumerState<SwitchControlCard> {
             if (pending)
               const _PendingIndicator()
             else if (canWrite)
-              Switch(
+              SkotiqSwitch(
                 key: ValueKey('switch-channel-$index-toggle'),
                 value: on,
                 onChanged: (value) => _toggle(index, value),
@@ -288,13 +288,12 @@ class _SwitchControlCardState extends ConsumerState<SwitchControlCard> {
             ],
           ),
           if (validRange)
-            Slider(
+            SkotiqSlider(
               key: ValueKey('switch-channel-$index-slider'),
               min: min,
               max: max,
               divisions: divisions,
               value: value,
-              label: _formatValue(value),
               onChanged: canWrite && !pending
                   ? (next) => setState(() => _analogDrafts[index] = next)
                   : null,
@@ -364,7 +363,7 @@ class _PendingIndicator extends StatelessWidget {
       width: 24,
       height: 24,
       child: Padding(
-        padding: EdgeInsets.all(4),
+        padding: const EdgeInsets.all(4),
         child: SkotiqSpinner(size: 16, color: SkotiqColors.of(context).primary),
       ),
     );
