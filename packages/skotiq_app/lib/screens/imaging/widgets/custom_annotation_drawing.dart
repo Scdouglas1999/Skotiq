@@ -736,33 +736,29 @@ class CustomAnnotationToolbar extends ConsumerWidget {
   void _confirmClearAll(BuildContext context, WidgetRef ref) {
     showDialog<bool>(
       context: context,
-      // absolute: fixed-palette annotation dialog (matches the image-overlay tool)
-      builder: (ctx) => AlertDialog(
-        backgroundColor: context.skotiqColors.surfaceOverlay,
-        title: Text(
-          'Clear all annotations?',
-          style: SkotiqTypography.sectionTitle.copyWith(
-            color: context.skotiqColors.textPrimary,
-          ),
-        ),
-        content: Text(
-          'This removes every annotation you have drawn on this frame.',
-          style: SkotiqTypography.bodySm.copyWith(
-            color: context.skotiqColors.textSecondary,
-          ),
-        ),
+      builder: (ctx) => SkotiqDialog(
+        title: 'Clear all annotations?',
+        width: SkotiqDialog.widthConfirm,
         actions: [
           SkotiqButton(
             label: 'Cancel',
             variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(ctx).pop(false),
           ),
           SkotiqButton(
             label: 'Clear all',
             variant: ButtonVariant.destructive,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
         ],
+        child: Text(
+          'This removes every annotation you have drawn on this frame.',
+          style: SkotiqTypography.bodySm.copyWith(
+            color: ctx.skotiqColors.textSecondary,
+          ),
+        ),
       ),
     ).then((confirmed) {
       if (confirmed == true) {

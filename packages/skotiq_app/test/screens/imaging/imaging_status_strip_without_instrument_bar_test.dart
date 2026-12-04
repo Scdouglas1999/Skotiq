@@ -29,7 +29,7 @@ void main() {
   const layouts = <(String, Size, DeviceTraits, bool)>[
     ('phone portrait', Size(390, 844), DeviceTraits.phone, true),
     ('phone landscape', Size(844, 390), DeviceTraits.phone, true),
-    ('tablet landscape', Size(1024, 768), DeviceTraits.phone, true),
+    ('tablet landscape', Size(1024, 768), DeviceTraits.phone, false),
     ('narrow desktop window', Size(700, 900), DeviceTraits.desktop, true),
     ('desktop', Size(1440, 900), DeviceTraits.desktop, false),
   ];

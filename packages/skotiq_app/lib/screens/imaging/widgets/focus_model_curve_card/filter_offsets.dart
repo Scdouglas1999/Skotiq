@@ -172,16 +172,15 @@ class _FilterOffsetEditorSheetState extends State<_FilterOffsetEditorSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
+          SkotiqTextField(
             controller: _controller,
+            label: 'Offset (steps, relative to reference)',
+            mono: true,
+            errorText: _error,
             keyboardType: const TextInputType.numberWithOptions(signed: true),
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
-            decoration: InputDecoration(
-              labelText: 'Offset (steps, relative to reference)',
-              errorText: _error,
-            ),
           ),
           const SizedBox(height: 16),
           Row(

@@ -116,20 +116,12 @@ class _FilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
-    return ChoiceChip(
-      label: Text(label),
+    return SkotiqChip(
+      label: label,
+      dotColor: color,
       selected: isSelected,
-      onSelected: onTap == null ? null : (_) => onTap!(),
-      visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
-      avatar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.border),
-        ),
-        child: const SizedBox.square(dimension: SkotiqTokens.iconXs),
-      ),
+      enabled: onTap != null,
+      onTap: onTap ?? () {},
     );
   }
 }

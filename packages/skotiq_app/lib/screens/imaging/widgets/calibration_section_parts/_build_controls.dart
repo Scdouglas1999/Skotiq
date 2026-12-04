@@ -294,13 +294,9 @@ class _ClearButton extends ConsumerWidget {
     final shouldClear = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Clear defect map?'),
-          content: Text(
-            'This deletes the stored defect map for $cameraId at '
-            '${sensorWidth}x$sensorHeight at $bucket. You can rebuild it '
-            'from darks at any time.',
-          ),
+        return SkotiqDialog(
+          title: 'Clear defect map?',
+          width: SkotiqDialog.widthConfirm,
           actions: [
             SkotiqButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -315,6 +311,14 @@ class _ClearButton extends ConsumerWidget {
               size: ButtonSize.small,
             ),
           ],
+          child: Text(
+            'This deletes the stored defect map for $cameraId at '
+            '${sensorWidth}x$sensorHeight at $bucket. You can rebuild it '
+            'from darks at any time.',
+            style: SkotiqTypography.bodySm.copyWith(
+              color: dialogContext.skotiqColors.textSecondary,
+            ),
+          ),
         );
       },
     );

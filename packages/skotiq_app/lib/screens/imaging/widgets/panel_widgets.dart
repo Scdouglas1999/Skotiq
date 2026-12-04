@@ -101,7 +101,7 @@ class _BigActionButtonState extends State<BigActionButton>
 
   @override
   Widget build(BuildContext context) {
-    final primaryForeground = Theme.of(context).colorScheme.onPrimary;
+    final primaryForeground = SkotiqColors.of(context).onPrimary;
     final effectiveColor =
         widget.isEnabled ? widget.color : widget.color.withValues(alpha: 0.4);
 
@@ -359,29 +359,13 @@ class _InputRowEditableState extends State<InputRowEditable> {
         ),
         Expanded(
           flex: SkotiqTokens.panelRowControlFlex,
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.background,
-              borderRadius: SkotiqTokens.borderRadiusSm,
-              border: Border.all(color: colors.border),
-            ),
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              style:
-                  SkotiqTypography.caption.copyWith(color: colors.textPrimary),
-              decoration: InputDecoration(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: InputBorder.none,
-                isDense: true,
-                suffixText: widget.suffix,
-                suffixStyle:
-                    SkotiqTypography.caption.copyWith(color: colors.textMuted),
-              ),
-              onSubmitted: widget.onChanged,
-              onChanged: widget.onChanged,
-            ),
+          child: SkotiqTextField(
+            controller: _controller,
+            focusNode: _focusNode,
+            suffix: widget.suffix,
+            dense: true,
+            onSubmitted: widget.onChanged,
+            onChanged: widget.onChanged,
           ),
         ),
       ],
@@ -572,15 +556,12 @@ class SliderRowInteractive extends StatelessWidget {
               ? SkotiqTokens.panelRowLabelFlex +
                   SkotiqTokens.panelRowControlFlex
               : SkotiqTokens.panelRowControlFlex,
-          child: SliderTheme(
-            data: SkotiqSliderStyle.theme(colors),
-            child: Slider(
-              value: value.clamp(min, max),
-              min: min,
-              max: max,
-              onChanged: onChanged,
-              onChangeEnd: onChangeEnd,
-            ),
+          child: SkotiqSlider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
           ),
         ),
         SizedBox(
@@ -646,7 +627,7 @@ class _SmallButtonState extends State<SmallButton> {
 
   @override
   Widget build(BuildContext context) {
-    final primaryForeground = Theme.of(context).colorScheme.onPrimary;
+    final primaryForeground = SkotiqColors.of(context).onPrimary;
     final isEnabled = widget.isEnabled;
     // Disabled must not be drawn at the strength of ordinary secondary text:
     // a full-strength `textMuted` border and label is exactly how enabled
@@ -840,9 +821,10 @@ class ReadOnlyField extends StatelessWidget {
     final colors = context.skotiqColors;
     final base = mono ? SkotiqTypography.inputMono : SkotiqTypography.bodySm;
     final field = Container(
-      height: fieldHeight,
+      constraints: const BoxConstraints(minHeight: fieldHeight),
       padding: const EdgeInsets.symmetric(
         horizontal: SkotiqTokens.spaceMd - 2,
+        vertical: SkotiqTokens.spaceXs,
       ),
       alignment: Alignment.centerLeft,
       decoration: SkotiqDecorations.field(colors),

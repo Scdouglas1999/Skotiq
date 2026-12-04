@@ -356,37 +356,19 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
     return Row(
       children: [
         Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.background,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-              border: Border.all(color: colors.border),
-            ),
-            child: TextField(
-              controller: _angleController,
-              focusNode: _angleFocusNode,
-              style:
-                  SkotiqTypography.bodySm.copyWith(color: colors.textPrimary),
-              decoration: InputDecoration(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: InputBorder.none,
-                isDense: true,
-                hintText:
-                    '${minAngle.toStringAsFixed(1)} - ${maxAngle.toStringAsFixed(1)}',
-                hintStyle:
-                    SkotiqTypography.caption.copyWith(color: colors.textMuted),
-                suffixText: '°',
-                suffixStyle:
-                    SkotiqTypography.caption.copyWith(color: colors.textMuted),
-              ),
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              enabled: _isConnected && !_isCommandInFlight,
-              onSubmitted: (_) {
-                if (canGoTo) _goToAngle();
-              },
-            ),
+          child: SkotiqTextField(
+            controller: _angleController,
+            focusNode: _angleFocusNode,
+            hint:
+                '${minAngle.toStringAsFixed(1)} - ${maxAngle.toStringAsFixed(1)}',
+            suffix: '°',
+            mono: true,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            enabled: _isConnected && !_isCommandInFlight,
+            onSubmitted: (_) {
+              if (canGoTo) _goToAngle();
+            },
           ),
         ),
         const SizedBox(width: 8),
@@ -410,35 +392,17 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
     return Row(
       children: [
         Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.background,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-              border: Border.all(color: colors.border),
-            ),
-            child: TextField(
-              controller: _syncController,
-              style:
-                  SkotiqTypography.bodySm.copyWith(color: colors.textPrimary),
-              decoration: InputDecoration(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: InputBorder.none,
-                isDense: true,
-                hintText: 'Sky PA 0 - 360',
-                hintStyle:
-                    SkotiqTypography.caption.copyWith(color: colors.textMuted),
-                suffixText: '°',
-                suffixStyle:
-                    SkotiqTypography.caption.copyWith(color: colors.textMuted),
-              ),
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              enabled: syncEnabled,
-              onSubmitted: (_) {
-                if (syncEnabled) _syncToPa();
-              },
-            ),
+          child: SkotiqTextField(
+            controller: _syncController,
+            hint: 'Sky PA 0 - 360',
+            suffix: '°',
+            mono: true,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            enabled: syncEnabled,
+            onSubmitted: (_) {
+              if (syncEnabled) _syncToPa();
+            },
           ),
         ),
         const SizedBox(width: 8),

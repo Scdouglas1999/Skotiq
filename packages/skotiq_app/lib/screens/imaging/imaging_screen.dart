@@ -211,17 +211,19 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
                     variant: ButtonVariant.ghost,
                     onPressed: _openImmersive,
                   ),
-                SkotiqIconButton(
-                  icon: LucideIcons.panelRight,
-                  tooltip: _sidePanelCollapsed
-                      ? 'Show the controls panel'
-                      : 'Hide the controls panel',
-                  tooltipPosition: SkotiqTooltipPosition.bottom,
-                  selected: !_sidePanelCollapsed,
-                  onPressed: () => setState(
-                    () => _sidePanelCollapsed = !_sidePanelCollapsed,
+                if (_tab == ImagingTab.liveView ||
+                    (_tab == ImagingTab.liveStack && !narrow))
+                  SkotiqIconButton(
+                    icon: LucideIcons.panelRight,
+                    tooltip: _sidePanelCollapsed
+                        ? 'Show the controls panel'
+                        : 'Hide the controls panel',
+                    tooltipPosition: SkotiqTooltipPosition.bottom,
+                    selected: !_sidePanelCollapsed,
+                    onPressed: () => setState(
+                      () => _sidePanelCollapsed = !_sidePanelCollapsed,
+                    ),
                   ),
-                ),
               ],
               // Where the shell has no instrument bar (04 §5), the 28 px strip
               // under the header is where the rig's state lives.
@@ -296,10 +298,12 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
       builder: (BuildContext context, BoxConstraints constraints) {
         final short = constraints.maxHeight.isFinite &&
             constraints.maxHeight < _shortViewportHeight;
+        final tightWidth = constraints.maxWidth.isFinite &&
+            constraints.maxWidth < _sidePanelMinWidth;
         return _liveViewFor(
           colors,
           selectedSection,
-          narrow || short,
+          narrow || short || tightWidth,
           short: short,
         );
       },
@@ -309,6 +313,11 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
   /// Below this the side-panel strip cannot fit, so the controls become a
   /// sheet (matching the rule the pre-Observatory layout used).
   static const double _shortViewportHeight = 500;
+
+  /// Below this pane width, opening a 330 px side panel beside the canvas
+  /// leaves too little room for the starfield, viewer toolbar, and floating
+  /// capture bar (for example a 768 dp portrait tablet beside its 64 dp rail).
+  static const double _sidePanelMinWidth = 760;
 
   /// The widest the controls column gets beside the frame on a phone held
   /// on its side.
@@ -383,6 +392,7 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
     );
 
     if (narrow) {
+      final sideBySide = !_sidePanelCollapsed && short && _isLandscape(context);
       // Narrow: the canvas keeps the top of the screen and the controls become
       // a sheet with a horizontal section strip and two full-width buttons.
       final sheet = MeasuredBottomInsetReporter(
@@ -398,6 +408,7 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
           onSnapshot: _takeSnapshot,
           onToggleLoop: _toggleLoop,
           showSections: !_sidePanelCollapsed,
+          sideBySide: sideBySide,
         ),
       );
       // The header's panel button hides the sections: the frame takes the
@@ -408,7 +419,7 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
           children: <Widget>[Expanded(child: viewer), sheet],
         );
       }
-      if (short && _isLandscape(context)) {
+      if (sideBySide) {
         // A phone on its side: the frame on the left at the full height,
         // the controls in a column beside it.
         return Row(
@@ -441,7 +452,10 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
       return LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final height = constraints.maxHeight;
-          final roomLeft = height - _ControlsSheet.minUsefulHeight;
+          final minSheet = height >= 600
+              ? _ControlsSheet.minUsefulHeightTall
+              : _ControlsSheet.minUsefulHeight;
+          final roomLeft = height - minSheet;
           final viewerHeight = aspect == null
               ? height * 0.35
               : math.max(
@@ -547,6 +561,7 @@ class _ControlsSheet extends StatelessWidget {
     required this.onSnapshot,
     required this.onToggleLoop,
     this.showSections = true,
+    this.sideBySide = false,
   });
 
   final SkotiqColors colors;
@@ -563,9 +578,18 @@ class _ControlsSheet extends StatelessWidget {
   /// is then only the two capture buttons.
   final bool showSections;
 
+  /// True when placed beside the canvas in a landscape Row rather than below
+  /// it; switches the divider border from top to left.
+  final bool sideBySide;
+
   /// The least a phone's sheet keeps: the section strip, one form row and
   /// the two capture buttons.
   static const double minUsefulHeight = 220;
+
+  /// On taller screens (foldables, portrait tablets), keep enough room for the
+  /// section strip, three form rows, and the capture bar so controls aren't
+  /// clipped behind the shutter row.
+  static const double minUsefulHeightTall = 290;
 
   /// Below this the section chip strip stands down: 40 px of navigation in a
   /// sheet this short is 40 px the field being typed into does not have.
@@ -582,10 +606,13 @@ class _ControlsSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
+        border: sideBySide
+            ? Border(left: BorderSide(color: colors.border))
+            : Border(top: BorderSide(color: colors.border)),
       ),
       child: SafeArea(
         top: false,
+        left: !sideBySide,
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final height = constraints.maxHeight;
@@ -600,19 +627,22 @@ class _ControlsSheet extends StatelessWidget {
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(
+                      SkotiqTokens.spaceLg,
                       SkotiqTokens.spaceSm,
-                      SkotiqTokens.spaceSm,
-                      SkotiqTokens.spaceSm,
+                      SkotiqTokens.spaceLg,
                       0,
                     ),
                     child: Row(
                       children: <Widget>[
                         for (final section in ImagingSection.values)
                           Padding(
-                            padding: const EdgeInsets.only(right: 2),
+                            padding: const EdgeInsets.only(
+                              right: SkotiqTokens.spaceXs,
+                            ),
                             child: SkotiqChip(
                               key: section.strip.buttonKey,
-                              label: section.strip.tooltip,
+                              label:
+                                  section.strip.label ?? section.strip.tooltip,
                               icon: section.strip.icon,
                               selected: section == selectedSection,
                               onTap: () => onSectionSelected(section),
@@ -653,20 +683,31 @@ class _ControlsSheet extends StatelessWidget {
                     )
                         ? const SizedBox.shrink()
                         : buttons!,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        SkotiqTokens.spaceLg,
-                        showSections ? 0 : SkotiqTokens.spaceMd,
-                        SkotiqTokens.spaceLg,
-                        SkotiqTokens.spaceMd,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: showSections
+                            ? Border(
+                                top: BorderSide(color: colors.border),
+                              )
+                            : null,
                       ),
-                      child: _SheetCaptureButtons(
-                        isLooping: isLooping,
-                        isSingleCapture: isSingleCapture,
-                        isSavingCapture: isSavingCapture,
-                        isStoppingCapture: isStoppingCapture,
-                        onSnapshot: onSnapshot,
-                        onToggleLoop: onToggleLoop,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          SkotiqTokens.spaceLg,
+                          showSections
+                              ? SkotiqTokens.spaceSm
+                              : SkotiqTokens.spaceMd,
+                          SkotiqTokens.spaceLg,
+                          SkotiqTokens.spaceMd,
+                        ),
+                        child: _SheetCaptureButtons(
+                          isLooping: isLooping,
+                          isSingleCapture: isSingleCapture,
+                          isSavingCapture: isSavingCapture,
+                          isStoppingCapture: isStoppingCapture,
+                          onSnapshot: onSnapshot,
+                          onToggleLoop: onToggleLoop,
+                        ),
                       ),
                     ),
                   ),

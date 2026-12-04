@@ -437,15 +437,39 @@ class CapturePanel extends ConsumerWidget {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => PopScope(
           canPop: !isEnding,
-          child: AlertDialog(
-            title: Row(
-              children: [
-                Icon(SkotiqIcons.stopCircle, color: colors.warning),
-                const SizedBox(width: 12),
-                const Text('End session'),
-              ],
-            ),
-            content: Column(
+          child: SkotiqDialog(
+            title: 'End session',
+            icon: SkotiqIcons.stopCircle,
+            width: SkotiqDialog.widthConfirm,
+            closeEnabled: !isEnding,
+            actions: [
+              SkotiqButton(
+                onPressed:
+                    isEnding ? null : () => Navigator.of(dialogContext).pop(),
+                label: 'Cancel',
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
+              ),
+              SkotiqButton(
+                onPressed: isEnding
+                    ? null
+                    : () async {
+                        setDialogState(() => isEnding = true);
+                        final ended = await _endSession(ref, context);
+                        if (!dialogContext.mounted) return;
+                        if (ended) {
+                          Navigator.of(dialogContext).pop();
+                        } else {
+                          setDialogState(() => isEnding = false);
+                        }
+                      },
+                label: 'End session',
+                variant: ButtonVariant.destructive,
+                size: ButtonSize.small,
+                isLoading: isEnding,
+              ),
+            ],
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -476,7 +500,7 @@ class CapturePanel extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: SkotiqTokens.spaceLg),
                 Consumer(
                   builder: (context, ref, child) {
                     final parkOnEnd = ref.watch(parkMountOnEndProvider);
@@ -484,56 +508,43 @@ class CapturePanel extends ConsumerWidget {
                     final mountConnected = mountState.connectionState ==
                         DeviceConnectionState.connected;
 
-                    return CheckboxListTile(
-                      value: parkOnEnd,
-                      onChanged: mountConnected
-                          ? (value) {
-                              ref.read(parkMountOnEndProvider.notifier).state =
-                                  value ?? false;
-                            }
+                    return InkWell(
+                      borderRadius: SkotiqTokens.borderRadiusSm,
+                      onTap: mountConnected
+                          ? () => ref
+                              .read(parkMountOnEndProvider.notifier)
+                              .state = !parkOnEnd
                           : null,
-                      title: Text(
-                        'Park mount after ending session',
-                        style: SkotiqTypography.body.copyWith(
-                            color: mountConnected
-                                ? colors.textPrimary
-                                : colors.textSecondary),
+                      child: Row(
+                        children: [
+                          SkotiqCheckbox(
+                            value: parkOnEnd,
+                            onChanged: mountConnected
+                                ? (value) {
+                                    ref
+                                        .read(parkMountOnEndProvider.notifier)
+                                        .state = value ?? false;
+                                  }
+                                : null,
+                          ),
+                          const SizedBox(width: SkotiqTokens.spaceSm),
+                          Expanded(
+                            child: Text(
+                              'Park mount after ending session',
+                              style: SkotiqTypography.body.copyWith(
+                                color: mountConnected
+                                    ? colors.textPrimary
+                                    : colors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      enabled: mountConnected,
                     );
                   },
                 ),
               ],
             ),
-            actions: [
-              SkotiqButton(
-                onPressed:
-                    isEnding ? null : () => Navigator.of(dialogContext).pop(),
-                label: 'Cancel',
-                variant: ButtonVariant.ghost,
-                size: ButtonSize.small,
-              ),
-              SkotiqButton(
-                onPressed: isEnding
-                    ? null
-                    : () async {
-                        setDialogState(() => isEnding = true);
-                        final ended = await _endSession(ref, context);
-                        if (!dialogContext.mounted) return;
-                        if (ended) {
-                          Navigator.of(dialogContext).pop();
-                        } else {
-                          setDialogState(() => isEnding = false);
-                        }
-                      },
-                label: 'End session',
-                variant: ButtonVariant.destructive,
-                size: ButtonSize.small,
-                isLoading: isEnding,
-              ),
-            ],
           ),
         ),
       ),

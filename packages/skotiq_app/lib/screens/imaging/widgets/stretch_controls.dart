@@ -626,15 +626,12 @@ class _SliderSetting extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          SliderTheme(
-            data: SkotiqSliderStyle.theme(colors),
-            child: Slider(
-              value: value,
-              min: min,
-              max: max,
-              divisions: divisions,
-              onChanged: enabled ? onChanged : null,
-            ),
+          SkotiqSlider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: enabled ? onChanged : null,
           ),
         ],
       ),

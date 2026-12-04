@@ -174,7 +174,13 @@ void main() {
     await tester.tap(find.widgetWithText(SkotiqButton, 'Add point'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.enterText(find.widgetWithText(TextField, 'HFR'), '1.8');
+    await tester.enterText(
+      find.descendant(
+        of: find.widgetWithText(SkotiqTextField, 'HFR'),
+        matching: find.byType(TextField),
+      ),
+      '1.8',
+    );
     // The dialog's confirm is the primary action, its dismissal a ghost.
     ButtonVariant variantOf(String label) => tester
         .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label))

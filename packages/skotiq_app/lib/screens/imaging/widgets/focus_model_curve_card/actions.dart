@@ -137,16 +137,23 @@ class _ActionRowState extends ConsumerState<_ActionRow> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Export focus data'),
-        content: SingleChildScrollView(child: SelectableText(exported)),
+      builder: (dialogContext) => SkotiqDialog(
+        title: 'Export focus data',
+        width: SkotiqDialog.widthForm,
         actions: [
           SkotiqButton(
             label: 'Close',
             variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(dialogContext).pop(),
           ),
         ],
+        child: SelectableText(
+          exported,
+          style: SkotiqTypography.monoCaption.copyWith(
+            color: dialogContext.skotiqColors.textPrimary,
+          ),
+        ),
       ),
     );
   }
@@ -172,24 +179,30 @@ class _ActionRowState extends ConsumerState<_ActionRow> {
   ) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Clear focus model?'),
-        content: const Text(
-          'This deletes all collected focus data points and the fitted model. '
-          'This cannot be undone.',
-        ),
+      builder: (dialogContext) => SkotiqDialog(
+        title: 'Clear focus model?',
+        width: SkotiqDialog.widthConfirm,
         actions: [
           SkotiqButton(
             label: 'Cancel',
             variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
           SkotiqButton(
             label: 'Clear',
-            variant: ButtonVariant.ghost,
+            variant: ButtonVariant.destructive,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
         ],
+        child: Text(
+          'This deletes all collected focus data points and the fitted model. '
+          'This cannot be undone.',
+          style: SkotiqTypography.bodySm.copyWith(
+            color: dialogContext.skotiqColors.textSecondary,
+          ),
+        ),
       ),
     );
     if (confirm != true || !_ensureCurrent(backend, generation)) return;
@@ -318,71 +331,76 @@ class _AddFocusPointDialogState extends State<_AddFocusPointDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add focus data point'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _positionController,
-              decoration: const InputDecoration(
-                labelText: 'Focuser position (steps)',
-              ),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _hfrController,
-              decoration: const InputDecoration(labelText: 'HFR'),
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _temperatureController,
-              decoration: const InputDecoration(labelText: 'Temperature (°C)'),
-              keyboardType: const TextInputType.numberWithOptions(
-                signed: true,
-                decimal: true,
-              ),
-            ),
-            if (widget.filterNames.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedFilter,
-                decoration: const InputDecoration(labelText: 'Filter'),
-                items: widget.filterNames
-                    .map((name) => DropdownMenuItem(
-                          value: name,
-                          child: Text(name),
-                        ))
-                    .toList(),
-                onChanged: (value) => setState(() => _selectedFilter = value),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-      ),
+    final colors = context.skotiqColors;
+    return SkotiqDialog(
+      title: 'Add focus data point',
+      width: SkotiqDialog.widthForm,
       actions: [
         SkotiqButton(
           label: 'Cancel',
           variant: ButtonVariant.ghost,
+          size: ButtonSize.small,
           onPressed: () => Navigator.of(context).pop(),
         ),
         SkotiqButton(
           label: 'Save',
           variant: ButtonVariant.primary,
+          size: ButtonSize.small,
           onPressed: _submit,
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SkotiqTextField(
+            controller: _positionController,
+            label: 'Focuser position (steps)',
+            mono: true,
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          SkotiqTextField(
+            controller: _hfrController,
+            label: 'HFR',
+            mono: true,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          SkotiqTextField(
+            controller: _temperatureController,
+            label: 'Temperature (°C)',
+            mono: true,
+            keyboardType: const TextInputType.numberWithOptions(
+              signed: true,
+              decimal: true,
+            ),
+          ),
+          if (widget.filterNames.isNotEmpty) ...[
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            Text(
+              'Filter',
+              style: SkotiqTypography.labelSm.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: SkotiqTokens.spaceXs),
+            SkotiqDropdown(
+              value: _selectedFilter,
+              items: widget.filterNames,
+              onChanged: (value) => setState(() => _selectedFilter = value),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            Text(
+              _error!,
+              style: SkotiqTypography.bodySm.copyWith(color: colors.error),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -419,31 +437,33 @@ class _FocusImportDialogState extends State<_FocusImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Import focus data'),
-      content: TextField(
-        controller: _controller,
-        maxLines: 8,
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        decoration: InputDecoration(
-          hintText: 'Paste JSON exported from another device',
-          errorText: _error,
-        ),
-      ),
+    return SkotiqDialog(
+      title: 'Import focus data',
+      width: SkotiqDialog.widthForm,
       actions: [
         SkotiqButton(
           label: 'Cancel',
           variant: ButtonVariant.ghost,
+          size: ButtonSize.small,
           onPressed: () => Navigator.of(context).pop(),
         ),
         SkotiqButton(
           label: 'Import',
           variant: ButtonVariant.primary,
+          size: ButtonSize.small,
           onPressed: _submit,
         ),
       ],
+      child: SkotiqTextField(
+        controller: _controller,
+        maxLines: 8,
+        mono: true,
+        hint: 'Paste JSON exported from another device',
+        errorText: _error,
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+      ),
     );
   }
 }

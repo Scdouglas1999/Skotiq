@@ -61,6 +61,7 @@ class SkotiqChip extends StatelessWidget {
     this.icon,
     this.tone = ChipTone.neutral,
     this.dot = false,
+    this.dotColor,
     this.selected = false,
     this.onTap,
     this.enabled = true,
@@ -81,6 +82,10 @@ class SkotiqChip extends StatelessWidget {
   /// Draws a leading 7px dot in the tone color — for a chip that reports a
   /// connection or a run state rather than a count.
   final bool dot;
+
+  /// Draws a leading 7px dot in a specific semantic color (for example a
+  /// filter's passband swatch) regardless of the chip's selection tone.
+  final Color? dotColor;
 
   /// Toggled state for an interactive chip. A selected chip takes the
   /// [ChipTone.primary] face whatever its resting tone.
@@ -148,8 +153,14 @@ class SkotiqChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (dot) ...<Widget>[
-            StatusDot(color: foreground),
+          if (dot || dotColor != null) ...<Widget>[
+            StatusDot(
+              color: dotColor == null
+                  ? foreground
+                  : enabled
+                  ? dotColor!
+                  : dotColor!.withValues(alpha: SkotiqTokens.opacityDisabled),
+            ),
             const SizedBox(width: innerGap),
           ],
           if (icon != null) ...<Widget>[
