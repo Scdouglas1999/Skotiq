@@ -64,6 +64,17 @@ pub(super) fn render(
         }
     }
 
+    // A dither can move one filter across a binning threshold mid-run.
+    // All bands must still represent the same number of detector pixels.
+    let snapshot_limit = max_dimension.max(1024);
+    let shared_bin = slots
+        .iter()
+        .map(|s| {
+            let view = s.read_meta().view;
+            LiveColorPlane::sampling_bin(view.width, view.height, snapshot_limit)
+        })
+        .max()
+        .unwrap_or(1);
     let mut planes = Vec::with_capacity(slots.len());
     let mut revisions = Vec::with_capacity(slots.len());
     let mut frame_count = u32::MAX;
@@ -81,7 +92,7 @@ pub(super) fn render(
             revisions.push(meta.revision);
         }
         planes.push(
-            LiveColorPlane::from_stacker(&stacker, max_dimension.max(1024))
+            LiveColorPlane::from_stacker_binned(&stacker, shared_bin)
                 .map_err(SkotiqError::image_error)?,
         );
     }
