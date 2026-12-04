@@ -3697,6 +3697,13 @@ WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_s
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_list_filters(int64_t port_);
 
+void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_color_preview(int64_t port_,
+                                                                                             struct wire_cst_list_prim_u_8_strict *red,
+                                                                                             struct wire_cst_list_prim_u_8_strict *green,
+                                                                                             struct wire_cst_list_prim_u_8_strict *blue,
+                                                                                             struct wire_cst_list_prim_u_8_strict *luminance,
+                                                                                             uint32_t max_dimension);
+
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_preview_rgba(int64_t port_,
                                                                                             struct wire_cst_list_prim_u_8_strict *filter_key,
                                                                                             uint32_t max_dimension);
@@ -4379,6 +4386,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_is_active);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_list_filters);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_color_preview);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_preview_rgba);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_master_fits);

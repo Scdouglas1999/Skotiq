@@ -26,6 +26,7 @@ use skotiq_imaging::{read_image, ColorFilterArray, ImageData, StarDetectionConfi
 use crate::error::{ErrorKind, SkotiqError};
 
 pub mod broadcast;
+mod color_preview;
 mod framing;
 use crate::live_temporal_flats::{observe, LiveTemporalFlats};
 use framing::{reference_wcs, FrameView};
@@ -1198,6 +1199,18 @@ pub fn api_stacking_render_preview_rgba(
     }
 
     Ok(rendered)
+}
+
+/// Align and stretch a preview from monochrome live filter slots.
+/// Slots may be assigned to multiple channels. The output is RGBA8.
+pub fn api_stacking_render_color_preview(
+    red: String,
+    green: String,
+    blue: String,
+    luminance: Option<String>,
+    max_dimension: u32,
+) -> Result<ApiStretchedPreview, SkotiqError> {
+    color_preview::render(&red, &green, &blue, luminance.as_deref(), max_dimension)
 }
 
 /// Wait-free metadata lookup of `(canonical_filter_key, revision_identity)` for

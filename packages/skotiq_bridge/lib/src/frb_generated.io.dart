@@ -17110,6 +17110,52 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__live_stacking__api_stacking_list_filtersPtr
           .asFunction<void Function(int)>();
 
+  void wire__crate__api__live_stacking__api_stacking_render_color_preview(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> red,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> green,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> blue,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> luminance,
+    int max_dimension,
+  ) {
+    return _wire__crate__api__live_stacking__api_stacking_render_color_preview(
+      port_,
+      red,
+      green,
+      blue,
+      luminance,
+      max_dimension,
+    );
+  }
+
+  late final _wire__crate__api__live_stacking__api_stacking_render_color_previewPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Uint32,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_color_preview',
+      );
+  late final _wire__crate__api__live_stacking__api_stacking_render_color_preview =
+      _wire__crate__api__live_stacking__api_stacking_render_color_previewPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              int,
+            )
+          >();
+
   void wire__crate__api__live_stacking__api_stacking_render_preview_rgba(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,

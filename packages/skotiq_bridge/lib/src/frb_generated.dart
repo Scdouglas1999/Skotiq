@@ -136,7 +136,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -930469615;
+  int get rustContentHash => -1223362655;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1224,6 +1224,15 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<ApiLiveStackFilterSummary>>
   crateApiLiveStackingApiStackingListFilters();
+
+  Future<ApiStretchedPreview>
+  crateApiLiveStackingApiStackingRenderColorPreview({
+    required String red,
+    required String green,
+    required String blue,
+    String? luminance,
+    required int maxDimension,
+  });
 
   Future<ApiStretchedPreview> crateApiLiveStackingApiStackingRenderPreviewRgba({
     String? filterKey,
@@ -9683,6 +9692,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiLiveStackingApiStackingListFiltersConstMeta =>
       const TaskConstMeta(debugName: "api_stacking_list_filters", argNames: []);
+
+  @override
+  Future<ApiStretchedPreview>
+  crateApiLiveStackingApiStackingRenderColorPreview({
+    required String red,
+    required String green,
+    required String blue,
+    String? luminance,
+    required int maxDimension,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(red);
+          var arg1 = cst_encode_String(green);
+          var arg2 = cst_encode_String(blue);
+          var arg3 = cst_encode_opt_String(luminance);
+          var arg4 = cst_encode_u_32(maxDimension);
+          return wire
+              .wire__crate__api__live_stacking__api_stacking_render_color_preview(
+                port_,
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+                arg4,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_api_stretched_preview,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta: kCrateApiLiveStackingApiStackingRenderColorPreviewConstMeta,
+        argValues: [red, green, blue, luminance, maxDimension],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiLiveStackingApiStackingRenderColorPreviewConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_stacking_render_color_preview",
+        argNames: ["red", "green", "blue", "luminance", "maxDimension"],
+      );
 
   @override
   Future<ApiStretchedPreview> crateApiLiveStackingApiStackingRenderPreviewRgba({

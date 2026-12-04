@@ -1304,3 +1304,50 @@ fn a_starless_reference_does_not_start_the_stack() {
         SkotiqError { kind: crate::error::ErrorKind::Image, message: m, .. } if m == "Failed to initialize stacker: Reference frame is empty"
     ));
 }
+
+#[test]
+fn color_preview_accepts_repeated_mono_slots_and_bounds_the_display() {
+    let _guard = singleton_guard();
+    let _ = api_stacking_stop(None);
+    api_stacking_start_from_data(
+        Some("R".into()),
+        256,
+        192,
+        make_star_plane(256, 192),
+        0.0,
+        base_config(),
+    )
+    .unwrap();
+    let render = |red: &str, lum: Option<&str>, dim| {
+        api_stacking_render_color_preview(
+            red.into(),
+            "R".into(),
+            "R".into(),
+            lum.map(str::to_owned),
+            dim,
+        )
+    };
+    let original = api_stacking_get_result(Some("R".into())).unwrap();
+    assert!(render("R", None, 0).is_err());
+    assert!(render("R", None, 2049).is_err());
+    assert!(render("", None, 64).is_err());
+    assert!(render("R", Some("missing"), 64).is_err());
+    let image = render("R", Some("R"), 64).unwrap();
+    assert_eq!(image.channels, 3);
+    assert_eq!((image.reference_width, image.reference_height), (256, 192));
+    assert_eq!(image.width.max(image.height), 64);
+    assert_eq!(
+        image.rgba.len(),
+        image.width as usize * image.height as usize * 4
+    );
+    assert!(image
+        .rgba
+        .chunks_exact(4)
+        .all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255));
+    assert_eq!(render("R", Some("R"), 64).unwrap().rgba, image.rgba);
+    let current = api_stacking_get_result(Some("R".into())).unwrap();
+    assert_eq!(current.revision, original.revision);
+    assert_eq!(current.data, original.data);
+    api_stacking_stop(None).unwrap();
+    assert!(render("R", Some("R"), 64).is_err());
+}

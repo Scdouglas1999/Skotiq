@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -930469615;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1223362655;
 
 // Section: executor
 
@@ -6397,6 +6397,41 @@ fn wire__crate__api__live_stacking__api_stacking_list_filters_impl(
                 transform_result_dco::<_, _, ()>((move || {
                     let output_ok = Result::<_, ()>::Ok(
                         crate::api::live_stacking::api_stacking_list_filters(),
+                    )?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__live_stacking__api_stacking_render_color_preview_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    red: impl CstDecode<String>,
+    green: impl CstDecode<String>,
+    blue: impl CstDecode<String>,
+    luminance: impl CstDecode<Option<String>>,
+    max_dimension: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_stacking_render_color_preview",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_red = red.cst_decode();
+            let api_green = green.cst_decode();
+            let api_blue = blue.cst_decode();
+            let api_luminance = luminance.cst_decode();
+            let api_max_dimension = max_dimension.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
+                    let output_ok = crate::api::live_stacking::api_stacking_render_color_preview(
+                        api_red,
+                        api_green,
+                        api_blue,
+                        api_luminance,
+                        api_max_dimension,
                     )?;
                     Ok(output_ok)
                 })())
@@ -33920,6 +33955,25 @@ mod io {
         port_: i64,
     ) {
         wire__crate__api__live_stacking__api_stacking_list_filters_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_color_preview(
+        port_: i64,
+        red: *mut wire_cst_list_prim_u_8_strict,
+        green: *mut wire_cst_list_prim_u_8_strict,
+        blue: *mut wire_cst_list_prim_u_8_strict,
+        luminance: *mut wire_cst_list_prim_u_8_strict,
+        max_dimension: u32,
+    ) {
+        wire__crate__api__live_stacking__api_stacking_render_color_preview_impl(
+            port_,
+            red,
+            green,
+            blue,
+            luminance,
+            max_dimension,
+        )
     }
 
     #[unsafe(no_mangle)]

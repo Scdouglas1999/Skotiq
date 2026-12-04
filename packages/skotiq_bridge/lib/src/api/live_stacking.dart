@@ -109,6 +109,22 @@ Future<ApiStretchedPreview> apiStackingRenderPreviewRgba({
   maxDimension: maxDimension,
 );
 
+/// Align and stretch a preview from monochrome live filter slots.
+/// Slots may be assigned to multiple channels. The output is RGBA8.
+Future<ApiStretchedPreview> apiStackingRenderColorPreview({
+  required String red,
+  required String green,
+  required String blue,
+  String? luminance,
+  required int maxDimension,
+}) => RustLib.instance.api.crateApiLiveStackingApiStackingRenderColorPreview(
+  red: red,
+  green: green,
+  blue: blue,
+  luminance: luminance,
+  maxDimension: maxDimension,
+);
+
 /// Save the accumulated stack of the slot `filter_key` names (the active one
 /// when `None`) as a FITS master, off the async runtime and outside all
 /// stacker locks during disk I/O.
