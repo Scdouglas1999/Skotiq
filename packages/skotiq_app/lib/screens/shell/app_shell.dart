@@ -322,7 +322,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final railLocation = _getRailLocation(context);
 
     final isRedNight = ref.watch(
-      appSettingsProvider.select((s) => s.valueOrNull?.theme == 'red_night'),
+      appSettingsProvider.select((s) => s.valueOrNull?.theme == 'redNight'),
     );
     final bottomNavBadges = {
       if (!ref.watch(railAnyDeviceConnectedProvider)) AppRoute.equipment,
@@ -331,7 +331,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     void toggleRedNight(bool enable) {
       ref
           .read(appSettingsProvider.notifier)
-          .setTheme(enable ? 'red_night' : 'dark');
+          .setTheme(enable ? 'redNight' : 'dark');
     }
 
     return Builder(
