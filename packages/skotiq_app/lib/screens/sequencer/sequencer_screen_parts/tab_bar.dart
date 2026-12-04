@@ -69,6 +69,10 @@ class _SequencerPageHeader extends ConsumerWidget {
     final transport = ref.watch(sequencerRunTransportProvider);
     final blocking = validation.errorCount + validation.warningCount;
     final showsFix = !isPhone && !_runToStop(transport) && validation.hasErrors;
+    // Below 900 dp (portrait tablets, foldables), keep Last run and Preflight
+    // as icon buttons so the Builder / Templates / Saved tab labels stay whole.
+    final compactHeaderActions =
+        isPhone || MediaQuery.sizeOf(context).width < 900;
 
     return PageHeader(
       icon: SkotiqIcons.listOrdered,
@@ -87,9 +91,9 @@ class _SequencerPageHeader extends ConsumerWidget {
         ),
       ),
       actions: <Widget>[
-        // A phone header has room for a title and one glyph. The words go, not
-        // the action: the tooltip keeps the name.
-        if (isPhone) ...[
+        // On phones and narrow tablets, keep the header tabs readable by using
+        // icon buttons for secondary actions; tooltips preserve their names.
+        if (compactHeaderActions) ...[
           SkotiqIconButton(
             icon: LucideIcons.history,
             tooltip: 'Last run',

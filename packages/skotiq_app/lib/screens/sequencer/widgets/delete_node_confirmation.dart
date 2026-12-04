@@ -41,33 +41,9 @@ Future<bool> confirmAndDeleteSequenceNode({
 
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: resolvedColors.surface,
-      title: Text(
-        'Delete "${node.name}"?',
-        style: TextStyle(color: resolvedColors.textPrimary),
-      ),
-      content: ConstrainedBox(
-        constraints: AdaptiveDialogConstraints.hybrid(
-          dialogContext,
-          designMaxWidth: 440,
-        ),
-        child: Text(
-          // Name the toolbar button first. Ctrl+Z is real but needs keyboard
-          // focus inside the builder; the toolbar Undo always works, and a
-          // recovery instruction that only sometimes applies is worse than
-          // none.
-          descendants == 0
-              ? 'This node will be removed from the sequence. '
-                  'Recover it with Undo in the toolbar${shortcutSuffix('Z', or: true)}.'
-              : descendants == 1
-                  ? 'This will also remove its 1 descendant. '
-                      'Recover it with Undo in the toolbar${shortcutSuffix('Z', or: true)}.'
-                  : 'This will also remove its $descendants descendants. '
-                      'Recover it with Undo in the toolbar${shortcutSuffix('Z', or: true)}.',
-          style: TextStyle(color: resolvedColors.textSecondary),
-        ),
-      ),
+    builder: (dialogContext) => SkotiqDialog(
+      title: 'Delete "${node.name}"?',
+      width: SkotiqDialog.widthConfirm,
       actions: [
         SkotiqButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -82,6 +58,23 @@ Future<bool> confirmAndDeleteSequenceNode({
           size: ButtonSize.small,
         ),
       ],
+      child: Text(
+        // Name the toolbar button first. Ctrl+Z is real but needs keyboard
+        // focus inside the builder; the toolbar Undo always works, and a
+        // recovery instruction that only sometimes applies is worse than
+        // none.
+        descendants == 0
+            ? 'This node will be removed from the sequence. '
+                'Recover it with Undo in the toolbar${shortcutSuffix('Z', or: true)}.'
+            : descendants == 1
+                ? 'This will also remove its 1 descendant. '
+                    'Recover it with Undo in the toolbar${shortcutSuffix('Z', or: true)}.'
+                : 'This will also remove its $descendants descendants. '
+                    'Recover it with Undo in the toolbar${shortcutSuffix('Z', or: true)}.',
+        style: SkotiqTypography.bodySm.copyWith(
+          color: resolvedColors.textSecondary,
+        ),
+      ),
     ),
   );
 
@@ -134,26 +127,9 @@ Future<bool> confirmAndDeleteFoldGroup({
 
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: resolvedColors.surface,
-      title: Text(
-        'Delete $count steps?',
-        style: TextStyle(color: resolvedColors.textPrimary),
-      ),
-      content: ConstrainedBox(
-        constraints: AdaptiveDialogConstraints.hybrid(
-          dialogContext,
-          designMaxWidth: 440,
-        ),
-        child: Text(
-          // The member labels, not the group's title: "Ha · OIII · SII" is
-          // what the row shows, and a delete prompt has to name the same
-          // things the row named.
-          '${group.memberLabels.join(' · ')} will be removed from the '
-          'sequence. Recover them with Undo in the toolbar${shortcutSuffix('Z', or: true)}.',
-          style: TextStyle(color: resolvedColors.textSecondary),
-        ),
-      ),
+    builder: (dialogContext) => SkotiqDialog(
+      title: 'Delete $count steps?',
+      width: SkotiqDialog.widthConfirm,
       actions: [
         SkotiqButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -168,6 +144,16 @@ Future<bool> confirmAndDeleteFoldGroup({
           size: ButtonSize.small,
         ),
       ],
+      child: Text(
+        // The member labels, not the group's title: "Ha · OIII · SII" is
+        // what the row shows, and a delete prompt has to name the same
+        // things the row named.
+        '${group.memberLabels.join(' · ')} will be removed from the '
+        'sequence. Recover them with Undo in the toolbar${shortcutSuffix('Z', or: true)}.',
+        style: SkotiqTypography.bodySm.copyWith(
+          color: resolvedColors.textSecondary,
+        ),
+      ),
     ),
   );
 

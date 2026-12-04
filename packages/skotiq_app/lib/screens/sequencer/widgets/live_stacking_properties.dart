@@ -144,15 +144,13 @@ class _LiveStackingPropertiesState
         ),
         const SizedBox(height: 16),
         _sectionLabel(theme, 'Broadcast'),
-        SwitchListTile(
+        SkotiqSwitchRow(
+          label: 'Broadcast enabled',
+          subtitle:
+              'Served at /broadcast on the Skotiq web server. When off, the '
+              'stack still builds but the page returns 404.',
           value: node.broadcastEnabled,
           onChanged: (v) => _update((n) => n.copyWith(broadcastEnabled: v)),
-          title: const Text('Broadcast enabled'),
-          subtitle: const Text(
-            'Served at /broadcast on the Skotiq web server. When off, the '
-            'stack still builds but the page returns 404.',
-          ),
-          contentPadding: EdgeInsets.zero,
         ),
         const SizedBox(height: 16),
         _sectionLabel(theme, 'Access control'),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/material.dart';
@@ -367,7 +368,10 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
 
   /// Height the pinned stack occupies over the top of the tree, and therefore
   /// the height the scroll viewport gives up to it.
-  double get _reservedPinHeight => pinnedStackHeight(_pinnedAncestors.length);
+  double get _reservedPinHeight => pinnedStackHeight(
+        _pinnedAncestors.length,
+        rowHeight: _ledgerRowHeightFor(context),
+      );
 
   /// Record the density the layout pass just resolved, once it has finished.
   ///

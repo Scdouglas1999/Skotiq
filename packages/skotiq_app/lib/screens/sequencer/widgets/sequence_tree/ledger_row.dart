@@ -9,11 +9,22 @@ part of '../sequence_tree.dart';
 // tutorial anchors and the validation badge. The mode changes how a step is
 // drawn, never what can be done to it.
 
-/// Fixed row height. The whole point of the mode: 40 steps in ~1120 px instead
-/// of the ~3500 px the comfortable cards take.
+/// Fixed row height at 1.0x text scale. The whole point of Ledger mode: 40
+/// steps in ~1120 px instead of the ~3500 px comfortable cards take. Scales
+/// with the user's accessibility text scale so 1.35x+ text never clips.
 const double _ledgerRowHeight = 28.0;
 
 const double _ledgerHeaderHeight = 26.0;
+
+double _ledgerRowHeightFor(BuildContext context) => math.max(
+      _ledgerRowHeight,
+      MediaQuery.textScalerOf(context).scale(_ledgerRowHeight),
+    );
+
+double _ledgerHeaderHeightFor(BuildContext context) => math.max(
+      _ledgerHeaderHeight,
+      MediaQuery.textScalerOf(context).scale(22.0),
+    );
 
 /// One depth level's guide column, and the hairline it draws down its left.
 const double _ledgerGuideWidth = 18.0;
@@ -170,7 +181,7 @@ class _LedgerColumnHeader extends StatelessWidget {
     final style = SkotiqTypography.eyebrow.copyWith(color: colors.textMuted);
     return ExcludeSemantics(
       child: SizedBox(
-        height: _ledgerHeaderHeight,
+        height: _ledgerHeaderHeightFor(context),
         child: Row(
           children: [
             const SizedBox(width: _ledgerRunningMarkerWidth),
@@ -262,7 +273,7 @@ class _LedgerRowShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final bar = progressBar;
     return SizedBox(
-      height: _ledgerRowHeight,
+      height: _ledgerRowHeightFor(context),
       child: Stack(
         children: [
           ValueListenableBuilder<bool>(
@@ -430,24 +441,24 @@ class _LedgerActionsSlot extends StatelessWidget {
     // callback, which needs the button still mounted when the menu closes, and
     // the menu's own modal barrier takes the pointer off the row the instant
     // it opens. Unmounting it on hover-out would make every entry a no-op.
+    final rowHeight = _ledgerRowHeightFor(context);
     final Widget kebab = isTouch
-        // Wide, NOT tall. The kebab's interactive minimum is 48 px in both
-        // axes, and letting it spill vertically out of a 28 px row made
-        // adjacent rows' kebabs overlap by ~20 px — a tap near a row boundary
-        // opened the neighbor's menu. The slot is already the touch minimum
-        // WIDE, so the hit area reaches the platform floor across the row
-        // instead of through it.
-        ? SizedBox(width: slotWidth, height: _ledgerRowHeight, child: menu)
+        // Wide, NOT taller than the row: letting it spill vertically out of
+        // the row made adjacent rows' kebabs overlap — a tap near a row
+        // boundary opened the neighbor's menu. The slot is already the touch
+        // minimum WIDE, so the hit area reaches the platform floor across the
+        // row instead of through it.
+        ? SizedBox(width: slotWidth, height: rowHeight, child: menu)
         // The slot is the dense footprint the reservation was sized for.
         : SizedBox(
             width: _ledgerKebabWidth,
-            height: _ledgerRowHeight,
+            height: rowHeight,
             child: menu,
           );
 
     return SizedBox(
       width: slotWidth,
-      height: _ledgerRowHeight,
+      height: rowHeight,
       child: ValueListenableBuilder<bool>(
         valueListenable: hovered,
         child: kebab,
@@ -898,11 +909,12 @@ class _LedgerLine extends StatelessWidget {
             : colors.textPrimary;
     final columnColor = isMuted ? colors.textMuted : colors.textSecondary;
 
+    final rowHeight = _ledgerRowHeightFor(context);
     return Row(
       children: [
         SizedBox(
           width: _ledgerRunningMarkerWidth,
-          height: _ledgerRowHeight,
+          height: rowHeight,
           child: isRunning
               ? (steadyMarker
                   ? ColoredBox(color: colors.brandWarm)
@@ -911,7 +923,7 @@ class _LedgerLine extends StatelessWidget {
                     ))
               : null,
         ),
-        ..._ledgerDepthGuides(depth - 1, colors),
+        ..._ledgerDepthGuides(depth - 1, colors, rowHeight: rowHeight),
         chevron,
         ExcludeSemantics(
           child: Icon(
@@ -1056,18 +1068,22 @@ class _LedgerChip extends StatelessWidget {
 /// Shared by [_LedgerRow] and [_LedgerFoldRow] so a folded run sits on exactly
 /// the same indent grid as the rows around it — a run that indented by even a
 /// pixel more would read as nested inside its own siblings.
-List<Widget> _ledgerDepthGuides(int count, SkotiqColors colors) {
+List<Widget> _ledgerDepthGuides(
+  int count,
+  SkotiqColors colors, {
+  double rowHeight = _ledgerRowHeight,
+}) {
   return <Widget>[
     for (var i = 0; i < count; i++)
       ExcludeSemantics(
         child: SizedBox(
           width: _ledgerGuideWidth,
-          height: _ledgerRowHeight,
+          height: rowHeight,
           child: Align(
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: _ledgerGuideLineWidth,
-              height: _ledgerRowHeight,
+              height: rowHeight,
               child: ColoredBox(color: colors.border),
             ),
           ),
@@ -1114,7 +1130,7 @@ class _LedgerChevron extends StatelessWidget {
           onTap: onToggle,
           child: SizedBox(
             width: _ledgerChevronWidth,
-            height: _ledgerRowHeight,
+            height: _ledgerRowHeightFor(context),
             child: Center(
               child: AnimatedRotation(
                 turns: isCollapsed ? -0.25 : 0,

@@ -191,10 +191,12 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
       // the child's padding, and `BoxDecoration.padding` is the border's own
       // dimensions, so a flat `height: 48` leaves the row 47 dp — one dp under
       // Android's rule, from a number that looks exactly right at the call
-      // site.
-      height: isPhone
-          ? SkotiqTokens.minTouchTarget + _bottomBorderWidth
-          : _canvasBarHeight + _bottomBorderWidth,
+      // site. Using minHeight lets 1.35x+ accessibility text scale cleanly.
+      constraints: BoxConstraints(
+        minHeight: isPhone
+            ? SkotiqTokens.minTouchTarget + _bottomBorderWidth
+            : _canvasBarHeight + _bottomBorderWidth,
+      ),
       padding: EdgeInsets.symmetric(
         horizontal: isPhone ? SkotiqTokens.spaceSm : SkotiqTokens.spaceMd,
       ),
@@ -959,11 +961,13 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                 Expanded(
                   child: _CanvasBarName(colors: colors, sequence: sequence),
                 ),
+                const SizedBox(width: SkotiqTokens.spaceSm),
                 if (widget.showStart) ...[
                   SkotiqButton(
                     key: TourTarget.sequencerTransport.key,
                     label: 'Start',
                     icon: LucideIcons.play,
+                    variant: ButtonVariant.start,
                     size: ButtonSize.small,
                     onPressed: sequence == null ||
                             ref

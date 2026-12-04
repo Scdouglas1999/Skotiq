@@ -59,11 +59,10 @@ class _MobileBuilderLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final selectedNodeId = ref.watch(selectedNodeIdProvider);
     final transportLive =
         ref.watch(sequencerRunTransportProvider).phase.isRunLive;
-    // Read orientation once for the build-time decisions (the FAB
+    // Read orientation once for the build-time decisions (the bottom action bar
     // visibility check below). The onNodeTap closure keeps its own tap-time
     // read so a rotation between build and tap still routes correctly.
     final landscape = Responsive.isLandscape(context);
@@ -79,100 +78,106 @@ class _MobileBuilderLayout extends ConsumerWidget {
           showSequencerPropertiesSheet(context, colors);
         }
       },
-      // On its side the floating add button would sit over the few rows in
-      // view, on their Count and ETA columns; the plan's last line adds.
+      // On its side the bottom action bar is omitted so the tree keeps its
+      // full height; the plan's last line adds.
       onAddStep:
           landscape ? () => showSequencerNodeSheet(context, colors) : null,
     );
 
     return SafeArea(
       top: false,
-      child: Stack(
+      child: Column(
         children: [
-          Column(
-            children: [
-              // File/edit actions (New, Open, Save, Undo) — mobile remote
-              // clients need the same affordances as the desktop builder.
-              // With no run live Start joins the toolbar; while a run is
-              // live its pause, stop and skip do, instead of a row of their
-              // own.
-              SequenceToolbar(
-                key: TourTarget.sequencerToolbar.key,
-                colors: colors,
-                showStart: !transportLive,
-                transport:
-                    transportLive ? MobilePlaybackBar(colors: colors) : null,
-              ),
-
-              // Live telemetry while executing: the one-line strip Imaging
-              // shows, so a phone has one status bar and the plan keeps the
-              // height a two-row stat grid took. On its side the height is
-              // the plan's: the run's band above already says what runs.
-              if (transportLive && !landscape) const ImagingStatusStrip(),
-
-              // Tree (portrait: full width; landscape: split with properties).
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final wideLandscape =
-                        constraints.maxWidth > constraints.maxHeight &&
-                            constraints.maxWidth >= _kSequencerSplitMinWidth;
-                    // The split only while a step is selected, so the plan
-                    // keeps the width for the ledger otherwise. Its close
-                    // button (or tapping the step again) gives the width
-                    // back.
-                    if (wideLandscape && selectedNodeId != null) {
-                      return TwoPane(
-                        startFlex: 3,
-                        endFlex: 2,
-                        minSplitWidth: _kSequencerSplitMinWidth,
-                        start: tree,
-                        end: _LandscapePropertiesPane(colors: colors),
-                      );
-                    }
-                    return tree;
-                  },
-                ),
-              ),
-            ],
+          // File/edit actions (New, Open, Save, Undo) — mobile remote
+          // clients need the same affordances as the desktop builder.
+          // With no run live Start joins the toolbar; while a run is
+          // live its pause, stop and skip do, instead of a row of their
+          // own.
+          SequenceToolbar(
+            key: TourTarget.sequencerToolbar.key,
+            colors: colors,
+            showStart: !transportLive,
+            transport:
+                transportLive ? MobilePlaybackBar(colors: colors) : null,
           ),
 
-          // Add / edit FABs, anchored above the safe-area inset.
-          Positioned(
-            bottom: 16,
-            right: 16,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Properties FAB — only in portrait (landscape shows the
-                // properties pane inline) and only with a node selected.
-                if (selectedNodeId != null && !landscape) ...[
-                  FloatingActionButton.small(
-                    heroTag: 'properties_fab',
-                    tooltip: 'Step properties',
-                    backgroundColor: colors.accent,
-                    onPressed: () =>
-                        showSequencerPropertiesSheet(context, colors),
-                    child: Icon(
-                      LucideIcons.settings2,
-                      color: onPrimary,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                // On its side the plan's last line is the add control.
-                if (!landscape)
-                  FloatingActionButton(
-                    heroTag: 'add_node_fab',
-                    tooltip: 'Add a step',
-                    backgroundColor: colors.primary,
-                    onPressed: () => showSequencerNodeSheet(context, colors),
-                    child: Icon(LucideIcons.plus, color: onPrimary),
-                  ),
-              ],
+          // Live telemetry while executing: the one-line strip Imaging
+          // shows, so a phone has one status bar and the plan keeps the
+          // height a two-row stat grid took. On its side the height is
+          // the plan's: the run's band above already says what runs.
+          if (transportLive && !landscape) const ImagingStatusStrip(),
+
+          // Tree (portrait: full width; landscape: split with properties).
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wideLandscape =
+                    constraints.maxWidth > constraints.maxHeight &&
+                        constraints.maxWidth >= _kSequencerSplitMinWidth;
+                // The split only while a step is selected, so the plan
+                // keeps the width for the ledger otherwise. Its close
+                // button (or tapping the step again) gives the width
+                // back.
+                if (wideLandscape && selectedNodeId != null) {
+                  return TwoPane(
+                    startFlex: 3,
+                    endFlex: 2,
+                    minSplitWidth: _kSequencerSplitMinWidth,
+                    start: tree,
+                    end: _LandscapePropertiesPane(colors: colors),
+                  );
+                }
+                return tree;
+              },
             ),
           ),
+
+          // Docked Observatory action bar in portrait — never overlaps the
+          // bottom sequence rows like a floating Material FAB.
+          if (!landscape)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: colors.border)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SkotiqTokens.spaceLg,
+                  vertical: SkotiqTokens.spaceSm,
+                ),
+                child: Row(
+                  children: [
+                    if (selectedNodeId != null) ...[
+                      Expanded(
+                        child: Tooltip(
+                          message: 'Step properties',
+                          child: SkotiqButton(
+                            label: 'Properties',
+                            icon: LucideIcons.settings2,
+                            variant: ButtonVariant.secondary,
+                            onPressed: () =>
+                                showSequencerPropertiesSheet(context, colors),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: SkotiqTokens.spaceSm),
+                    ],
+                    Expanded(
+                      child: Tooltip(
+                        message: 'Add a step',
+                        child: SkotiqButton(
+                          label: 'Add a step',
+                          icon: LucideIcons.plus,
+                          variant: ButtonVariant.primary,
+                          onPressed: () =>
+                              showSequencerNodeSheet(context, colors),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -200,6 +205,7 @@ class _LandscapePropertiesPane extends ConsumerWidget {
         // use the mobile-sheet rendering, which is built to reflow/scroll
         // at small widths instead of the desktop sidebar's fixed rows.
         isMobileSheet: true,
+        showDragHandle: false,
         onClose: () => ref.read(selectedNodeIdProvider.notifier).state = null,
       ),
     );

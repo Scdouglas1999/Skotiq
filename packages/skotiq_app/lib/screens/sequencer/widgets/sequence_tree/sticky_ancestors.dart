@@ -36,7 +36,8 @@ const double _stickyStackBorderWidth = 1.0;
 /// definition, and [_PinnedCompactRow] is built to match it), so the figure is
 /// exact and — unlike a render-box measurement — available on the same frame
 /// the pin appears.
-double pinnedStackHeight(int count) => count * _ledgerRowHeight;
+double pinnedStackHeight(int count, {double rowHeight = _ledgerRowHeight}) =>
+    count * rowHeight;
 
 /// The ancestors of [anchorId] that are currently pinned, outermost first.
 ///
@@ -372,7 +373,7 @@ class _PinnedCompactRow extends StatelessWidget {
     final label = node is TargetHeaderNode ? node.displayName : node.name;
     return ExcludeSemantics(
       child: SizedBox(
-        height: _ledgerRowHeight,
+        height: _ledgerRowHeightFor(context),
         child: Row(
           children: [
             SizedBox(width: (depth - 1) * _ledgerGuideWidth),

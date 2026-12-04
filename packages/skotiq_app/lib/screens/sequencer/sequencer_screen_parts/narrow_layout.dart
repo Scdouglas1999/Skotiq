@@ -9,7 +9,6 @@ class _NarrowDesktopLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final selectedNodeId = ref.watch(selectedNodeIdProvider);
 
     return Stack(
@@ -28,21 +27,18 @@ class _NarrowDesktopLayout extends ConsumerWidget {
           ],
         ),
 
-        // Properties FAB — selecting a node still needs an editing affordance
-        // on the narrow layout. The rail handles node insertion.
+        // Properties button — selecting a node still needs an editing
+        // affordance on the narrow layout. The rail handles node insertion.
         if (selectedNodeId != null)
           Positioned(
-            bottom: 16,
-            right: 16,
-            child: FloatingActionButton.small(
-              heroTag: 'narrow_properties_fab',
-              backgroundColor: colors.accent,
+            bottom: SkotiqTokens.spaceLg,
+            right: SkotiqTokens.spaceLg,
+            child: SkotiqButton(
+              label: 'Properties',
+              icon: LucideIcons.settings2,
+              variant: ButtonVariant.secondary,
+              size: ButtonSize.small,
               onPressed: () => showSequencerPropertiesSheet(context, colors),
-              child: Icon(
-                LucideIcons.settings2,
-                color: onPrimary,
-                size: 20,
-              ),
             ),
           ),
       ],

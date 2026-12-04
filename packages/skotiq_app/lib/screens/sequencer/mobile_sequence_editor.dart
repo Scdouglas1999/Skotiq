@@ -551,13 +551,14 @@ class _AddNodeFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
-    return FloatingActionButton(
-      onPressed: onPressed,
-      backgroundColor: colors.primary,
-      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      tooltip: 'Add node',
-      child: const Icon(LucideIcons.plus),
+    return Tooltip(
+      message: 'Add node',
+      child: SkotiqButton(
+        label: 'Add step',
+        icon: LucideIcons.plus,
+        variant: ButtonVariant.primary,
+        onPressed: onPressed,
+      ),
     );
   }
 }
