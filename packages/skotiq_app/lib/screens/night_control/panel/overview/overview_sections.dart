@@ -553,7 +553,7 @@ class NightChecklistSection extends StatelessWidget {
                   : MetricGridTone.warning,
       gap: SkotiqTokens.spaceXs,
       children: <Widget>[
-        for (final item in items) _row(item, l10n, colors),
+        for (final item in items) _row(context, item, l10n, colors),
       ],
     );
   }
@@ -562,10 +562,12 @@ class NightChecklistSection extends StatelessWidget {
       (SkotiqTypography.caption.height ?? 1);
 
   Widget _row(
+    BuildContext context,
     ChecklistItemVm item,
     SkotiqLocalizations l10n,
     SkotiqColors colors,
   ) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
     // Icons, not ✓ / ✕ glyphs: the UI faces have neither.
     final (mark, markKey, tone) = switch (item.state) {
       ChecklistItemState.ok => (
@@ -591,7 +593,7 @@ class NightChecklistSection extends StatelessWidget {
         ? colors.textPrimary
         : nightToneColor(tone, colors);
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Expanded(
           child: Semantics(
@@ -607,7 +609,7 @@ class NightChecklistSection extends StatelessWidget {
                 // Centered on the detail's first line.
                 SizedBox(
                   width: 14,
-                  height: _captionLine,
+                  height: _captionLine * textScale,
                   child: Icon(
                     mark,
                     size: 11,
@@ -616,7 +618,7 @@ class NightChecklistSection extends StatelessWidget {
                 ),
                 const SizedBox(width: SkotiqTokens.spaceXs),
                 SizedBox(
-                  width: 62,
+                  width: 62 * textScale,
                   child: Text(
                     title,
                     style: SkotiqTypography.caption.copyWith(
@@ -690,21 +692,12 @@ class _ChecklistAction extends StatelessWidget {
             padding: const EdgeInsets.symmetric(
               horizontal: SkotiqTokens.spaceXs,
             ),
-            // On the row's first line, beside the detail it acts on; the
-            // rest of a phone's taller touch target extends below it.
-            child: Align(
-              alignment: Alignment.topCenter,
+            child: Center(
               widthFactor: 1,
-              child: SizedBox(
-                height: NightChecklistSection._captionLine,
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    label,
-                    style: SkotiqTypography.labelSm.copyWith(
-                      color: colors.primary,
-                    ),
-                  ),
+              child: Text(
+                label,
+                style: SkotiqTypography.labelSm.copyWith(
+                  color: colors.primary,
                 ),
               ),
             ),

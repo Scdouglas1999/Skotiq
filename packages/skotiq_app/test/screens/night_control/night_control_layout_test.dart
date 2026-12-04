@@ -195,16 +195,23 @@ void main() {
       expect(density.openPlanDrawer, isNull);
       expect(density.centerWidth, size.width);
 
-      // Header, center, panel, then the plan, each full width.
+      // Header, center, then panel + plan (side-by-side at >= 640 wide,
+      // stacked below).
       final header = _rect(tester, _header);
       final center = _rect(tester, _center);
       final panel = _rect(tester, _panel);
       final left = _rect(tester, _left);
       expect(header.top, lessThan(center.top));
       expect(center.top, lessThan(panel.top));
-      expect(panel.top, lessThan(left.top));
-      for (final r in <Rect>[center, panel, left]) {
-        expect(r.width, size.width);
+      expect(center.width, size.width);
+      if (size.width >= 640) {
+        expect(panel.left, lessThan(left.left));
+        expect(panel.width + left.width, closeTo(size.width, 1));
+      } else {
+        expect(panel.top, lessThan(left.top));
+        for (final r in <Rect>[panel, left]) {
+          expect(r.width, size.width);
+        }
       }
 
       // The page scrolls down to the plan.

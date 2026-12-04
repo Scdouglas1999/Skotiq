@@ -205,7 +205,15 @@ class _NightControlLayoutState extends State<NightControlLayout> {
       color: colors.background,
       child: LayoutBuilder(
         builder: (context, outer) {
-          final mode = NightControlLayout.modeFor(outer.maxWidth);
+          final rawMode = NightControlLayout.modeFor(outer.maxWidth);
+          // Wide landscape phones (< 520 dp tall) would crush the fixed column
+          // stage vertically; keep them in the scrolling layout, which pairs
+          // plan and readiness side-by-side at >= 640 dp wide.
+          final mode = rawMode == NightControlMode.planDrawer &&
+                  outer.hasBoundedHeight &&
+                  outer.maxHeight < 520
+              ? NightControlMode.singleColumn
+              : rawMode;
           final notices = widget.notices;
           // In the column modes the notices stand above the board and the
           // board measures only what they leave, so a banner shortens the
@@ -261,7 +269,7 @@ class _NightControlLayoutState extends State<NightControlLayout> {
       openPlanDrawer: drawerMode ? _openDrawer : null,
       closePlanDrawer: drawerMode ? _closeDrawer : null,
       child: switch (mode) {
-        NightControlMode.singleColumn => _singleColumn(colors),
+        NightControlMode.singleColumn => _singleColumn(colors, width),
         _ => _columns(colors, mode, drawerOpen, width),
       },
     );
@@ -385,22 +393,45 @@ class _NightControlLayoutState extends State<NightControlLayout> {
     ];
   }
 
-  Widget _singleColumn(SkotiqColors colors) {
+  Widget _singleColumn(SkotiqColors colors, double width) {
     final divider = BorderSide(color: colors.border);
+    final sideBySideInfo = width >= 640;
     final panelSlot = DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
+        border: Border(
+          top: divider,
+          left: sideBySideInfo ? divider : BorderSide.none,
+        ),
       ),
       child: _slot(widget.panel),
     );
     final planSlot = DecoratedBox(
       decoration: BoxDecoration(
         color: colors.well,
-        border: Border(top: BorderSide(color: colors.border)),
+        border: Border(top: divider),
       ),
       child: _slot(widget.left),
     );
+    final Widget infoSlots = sideBySideInfo
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: widget.planFirst
+                ? <Widget>[
+                    Expanded(flex: 42, child: planSlot),
+                    Expanded(flex: 58, child: panelSlot),
+                  ]
+                : <Widget>[
+                    Expanded(flex: 58, child: panelSlot),
+                    Expanded(flex: 42, child: planSlot),
+                  ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: widget.planFirst
+                ? <Widget>[planSlot, panelSlot]
+                : <Widget>[panelSlot, planSlot],
+          );
     return SingleChildScrollView(
       primary: false,
       child: Column(
@@ -413,13 +444,11 @@ class _NightControlLayoutState extends State<NightControlLayout> {
           if (widget.notices case final notices?) notices,
           if (widget.setup case final setup?) _slot(setup),
           if (widget.planFirst) ...<Widget>[
-            planSlot,
-            panelSlot,
+            infoSlots,
             _slot(widget.center),
           ] else ...<Widget>[
             _slot(widget.center),
-            panelSlot,
-            planSlot,
+            infoSlots,
           ],
         ],
       ),

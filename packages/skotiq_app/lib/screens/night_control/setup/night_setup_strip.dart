@@ -236,10 +236,13 @@ class _ExpandedRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = SkotiqTokens.spaceSm;
+        final textScale =
+            MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.45);
+        final minWidth = NightSetupStrip.minStepWidth * textScale;
         final share =
             (constraints.maxWidth - gap * (steps.length - 1)) / steps.length;
-        final scrolls = share < NightSetupStrip.minStepWidth;
-        final width = scrolls ? NightSetupStrip.minStepWidth : share;
+        final scrolls = share < minWidth;
+        final width = scrolls ? minWidth : share;
         final row = Row(
           children: <Widget>[
             for (final (i, step) in steps.indexed) ...<Widget>[
@@ -350,8 +353,10 @@ class _CollapsedRow extends ConsumerWidget {
     final colors = context.skotiqColors;
     final l10n = context.l10n;
     final radius = SkotiqTokens.borderRadiusButton;
-    return SizedBox(
-      height: NightSetupStrip.collapsedHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: NightSetupStrip.collapsedHeight,
+      ),
       child: SingleChildScrollView(
         primary: false,
         scrollDirection: Axis.horizontal,
