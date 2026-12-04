@@ -128,7 +128,7 @@ void main() {
       autoConnectWebSocket: false,
       httpClient: http,
     );
-    client = ProviderContainer(
+    client = createHeadlessTestContainer(
       overrides: [
         loggingServiceProvider.overrideWithValue(LoggingService()),
         liveStackingServiceProvider.overrideWith(

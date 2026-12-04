@@ -20,6 +20,7 @@ const _config = LiveStackingConfig(
   starDetectionSigma: 3.5,
   starDetectionMinSnr: 6.5,
   separateByFilter: false,
+  framing: LiveStackFraming.reference,
   temporalFlatsEnabled: false,
   autoFeedEnabled: false,
   maxHfrPx: 4.5,
@@ -35,6 +36,7 @@ void main() {
       _config.toBridge(temporalFlatReference: '/host/reference.fits'),
       const bridge.ApiLiveStackingConfig(
         temporalFlatReference: '/host/reference.fits',
+        framing: 'reference',
         sigmaClipEnabled: false,
         sigmaClipThreshold: 3.25,
         maxMatchStars: 150,
