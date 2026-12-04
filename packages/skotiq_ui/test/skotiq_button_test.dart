@@ -93,22 +93,29 @@ void main() {
       expect(heightOf(), height, reason: '$size');
     }
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: SkotiqTheme.dark.copyWith(platform: TargetPlatform.android),
-        home: Scaffold(
-          body: Center(
-            child: SkotiqButton(
-              label: 'Go',
-              size: ButtonSize.small,
-              onPressed: () {},
+    for (final (size, paintedHeight) in <(ButtonSize, double)>[
+      (ButtonSize.small, 32),
+      (ButtonSize.medium, 38),
+      (ButtonSize.large, 44),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SkotiqTheme.dark.copyWith(platform: TargetPlatform.android),
+          home: Scaffold(
+            body: Center(
+              child: SkotiqButton(label: 'Go', size: size, onPressed: () {}),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(heightOf(), SkotiqTokens.minTouchTarget);
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(SkotiqButton)).height,
+        greaterThanOrEqualTo(SkotiqTokens.minTouchTarget),
+        reason: '$size touch hit box',
+      );
+      expect(heightOf(), paintedHeight, reason: '$size touch painted face');
+    }
   });
 
   testWidgets('the start variant wears its own fill and ink', (tester) async {

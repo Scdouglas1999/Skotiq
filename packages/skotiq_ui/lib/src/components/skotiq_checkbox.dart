@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_design/skotiq_design.dart';
 
+import '../utils/touch_target.dart';
+
 /// Custom checkbox matching Skotiq theme semantics.
 class SkotiqCheckbox extends StatefulWidget {
   final bool value;
@@ -71,38 +73,50 @@ class _SkotiqCheckboxState extends State<SkotiqCheckbox> {
           ),
         },
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: isDisabled ? null : toggle,
           // See skotiq_switch.dart: a second tap node here reads to AT-SPI
           // as an unnamed disabled panel beside the checkbox.
           excludeFromSemantics: true,
-          child: AnimatedContainer(
-            duration: SkotiqTokens.durationQuick,
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              color: widget.value
-                  ? (isDisabled ? colors.surfaceHover : colors.primary)
-                  : Colors.transparent,
-              borderRadius: SkotiqTokens.borderRadiusXs,
-              border: Border.all(
-                color: _isFocused
-                    ? colors.primary
-                    : widget.value
-                    ? (isDisabled ? colors.border : colors.primary)
-                    : _uncheckedOutline(colors, isDisabled: isDisabled),
-                width: 2,
-              ),
-            ),
-            child: widget.value
-                ? Icon(
-                    LucideIcons.check,
-                    size: 12,
-                    color: isDisabled ? colors.textMuted : checkColor,
-                  )
-                : null,
-          ),
+          child: isDisabled
+              ? _box(colors, isDisabled: true, checkColor: checkColor)
+              : SkotiqTouchTarget.hitBox(
+                  context,
+                  _box(colors, isDisabled: false, checkColor: checkColor),
+                ),
         ),
       ),
     );
   }
+
+  Widget _box(
+    SkotiqColors colors, {
+    required bool isDisabled,
+    required Color checkColor,
+  }) => AnimatedContainer(
+    duration: SkotiqTokens.durationQuick,
+    width: 18,
+    height: 18,
+    decoration: BoxDecoration(
+      color: widget.value
+          ? (isDisabled ? colors.surfaceHover : colors.primary)
+          : Colors.transparent,
+      borderRadius: SkotiqTokens.borderRadiusXs,
+      border: Border.all(
+        color: _isFocused
+            ? colors.primary
+            : widget.value
+            ? (isDisabled ? colors.border : colors.primary)
+            : _uncheckedOutline(colors, isDisabled: isDisabled),
+        width: 2,
+      ),
+    ),
+    child: widget.value
+        ? Icon(
+            LucideIcons.check,
+            size: 12,
+            color: isDisabled ? colors.textMuted : checkColor,
+          )
+        : null,
+  );
 }

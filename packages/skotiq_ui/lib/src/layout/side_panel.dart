@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../components/skotiq_icon_button.dart';
@@ -5,6 +7,7 @@ import '../components/skotiq_tooltip.dart';
 import 'package:skotiq_design/skotiq_design.dart';
 import '../theme/skotiq_control_styles.dart';
 import '../tokens/shell_chrome_metrics.dart';
+import '../utils/touch_target.dart';
 
 /// One section of a [SidePanel]'s icon strip.
 @immutable
@@ -101,10 +104,13 @@ class SidePanel extends StatelessWidget {
     final strip = sections ?? const <SidePanelSection>[];
     final hasStrip = strip.isNotEmpty;
     final labeled = hasStrip && strip.every((s) => s.label != null);
-    final barWidth = labeled ? labeledStripWidth : stripWidth;
+    final iconStripWidth = SkotiqTouchTarget.isTouch(context)
+        ? math.max(stripWidth, SkotiqTokens.minTouchTarget + 1)
+        : stripWidth;
+    final barWidth = labeled ? labeledStripWidth : iconStripWidth;
     final width =
         this.width ??
-        defaultWidth + (labeled ? labeledStripWidth - stripWidth : 0);
+        defaultWidth + (hasStrip ? barWidth - stripWidth : 0);
 
     final content = Padding(
       padding: contentPadding,
@@ -221,11 +227,15 @@ class _LabeledStripButtonState extends State<_LabeledStripButton> {
     final foreground = SkotiqControlStyles.iconForeground(colors, states);
     final section = widget.section;
 
+    final buttonHeight = math.max(
+      _LabeledStripButton.height,
+      SkotiqTouchTarget.minExtent(context),
+    );
     final face = AnimatedContainer(
       duration: SkotiqTokens.durationFast,
       curve: SkotiqTokens.curveStandard,
       width: _LabeledStripButton.width,
-      height: _LabeledStripButton.height,
+      height: buttonHeight,
       decoration: BoxDecoration(
         color: SkotiqControlStyles.iconFill(colors, states),
         borderRadius: SkotiqTokens.borderRadiusSm,

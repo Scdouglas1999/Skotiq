@@ -61,6 +61,11 @@ void main() {
       ),
       SkotiqTokens.inputHeight,
     ),
+    'SkotiqCheckbox': (SkotiqCheckbox(value: false, onChanged: (_) {}), 18.0),
+    'SkotiqSwitch': (
+      SkotiqSwitch(value: false, onChanged: (_) {}),
+      SkotiqSwitchStyle.trackHeight,
+    ),
   };
 
   for (final entry in cases.entries) {

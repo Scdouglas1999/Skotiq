@@ -180,8 +180,17 @@ void main() {
       );
       await tester.pump();
 
-      final size = tester.getSize(find.byType(SkotiqSwitch));
-      expect(size.width, SkotiqSwitchStyle.compactTrackWidth);
+      final trackSize = tester.getSize(
+        find.descendant(
+          of: find.byType(SkotiqSwitch),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect(trackSize.width, SkotiqSwitchStyle.compactTrackWidth);
+      expect(
+        tester.getSize(find.byType(SkotiqSwitch)).height,
+        greaterThanOrEqualTo(SkotiqTokens.minTouchTarget),
+      );
     });
 
     testWidgets('hover darkens selected track', (tester) async {

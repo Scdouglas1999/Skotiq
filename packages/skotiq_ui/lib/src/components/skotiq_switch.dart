@@ -1,6 +1,7 @@
 import 'package:skotiq_design/skotiq_design.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/touch_target.dart';
 import 'skotiq_switch_style.dart';
 
 /// Canonical Skotiq toggle control — the visual switch only.
@@ -99,50 +100,54 @@ class _SkotiqSwitchState extends State<SkotiqSwitch> {
               ? SystemMouseCursors.click
               : SystemMouseCursors.basic,
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: isEnabled ? toggle : null,
             // Without this the detector publishes a second, role-less node
             // under the switch, which AT-SPI reads as an unnamed disabled
             // panel next to every toggle.
             excludeFromSemantics: true,
-            child: Opacity(
-              opacity: isEnabled ? 1.0 : SkotiqTokens.opacityDisabled,
-              child: AnimatedContainer(
-                duration: SkotiqTokens.durationNormal,
-                curve: SkotiqTokens.curvePrecise,
-                width: trackWidth,
-                height: trackHeight,
-                padding: const EdgeInsets.all(SkotiqSwitchStyle.trackPadding),
-                decoration: BoxDecoration(
-                  color: trackColor,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-                  // Keyboard focus has to be visible or reaching the control is
-                  // no better than not reaching it.
-                  border: Border.all(
-                    color: _isFocused ? colors.primary : trackBorder,
-                    width: _isFocused ? 2 : 1,
-                  ),
-                ),
-                child: AnimatedAlign(
+            child: SkotiqTouchTarget.hitBox(
+              context,
+              Opacity(
+                opacity: isEnabled ? 1.0 : SkotiqTokens.opacityDisabled,
+                child: AnimatedContainer(
                   duration: SkotiqTokens.durationNormal,
                   curve: SkotiqTokens.curvePrecise,
-                  alignment: widget.value
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: Container(
-                    width: thumbSize,
-                    height: thumbSize,
-                    decoration: BoxDecoration(
-                      color: thumbColor,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: ImageOverlayColors.shadow.withValues(
-                            alpha: 0.18,
+                  width: trackWidth,
+                  height: trackHeight,
+                  padding: const EdgeInsets.all(SkotiqSwitchStyle.trackPadding),
+                  decoration: BoxDecoration(
+                    color: trackColor,
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
+                    // Keyboard focus has to be visible or reaching the control is
+                    // no better than not reaching it.
+                    border: Border.all(
+                      color: _isFocused ? colors.primary : trackBorder,
+                      width: _isFocused ? 2 : 1,
+                    ),
+                  ),
+                  child: AnimatedAlign(
+                    duration: SkotiqTokens.durationNormal,
+                    curve: SkotiqTokens.curvePrecise,
+                    alignment: widget.value
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      width: thumbSize,
+                      height: thumbSize,
+                      decoration: BoxDecoration(
+                        color: thumbColor,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: ImageOverlayColors.shadow.withValues(
+                              alpha: 0.18,
+                            ),
+                            blurRadius: 2,
+                            offset: const Offset(0, 1),
                           ),
-                          blurRadius: 2,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

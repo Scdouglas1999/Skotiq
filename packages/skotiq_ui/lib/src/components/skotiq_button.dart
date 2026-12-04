@@ -186,10 +186,12 @@ class SkotiqButton extends StatefulWidget {
       style: _textStyleFor(size),
     );
     final iconSlot = hasIcon ? _iconSizeFor(size) + _buttonIconGap : 0.0;
-    return labelWidth +
+    final width =
+        labelWidth +
         iconSlot +
         2 * _horizontalPaddingFor(size) +
         2 * _buttonBorderWidth;
+    return math.max(width, SkotiqTouchTarget.minExtent(context));
   }
 
   @override
@@ -261,6 +263,21 @@ class _SkotiqButtonState extends State<SkotiqButton>
   /// re-flow every dense panel for no accessibility gain, since a mouse has
   /// none of the imprecision the guideline exists to absorb.
   double get _minInteractiveExtent => SkotiqTouchTarget.minExtent(context);
+
+  /// Painted height of the button face, separate from [_minInteractiveExtent].
+  ///
+  /// Desktop uses the compact Observatory scale (28 / 32 / 40). Touch uses
+  /// proportionate visual heights (32 / 38 / 44) centered inside the 48dp hit
+  /// box so small/medium/large hierarchy and toolbar breathing room survive
+  /// while every tap target still clears [SkotiqTokens.minTouchTarget].
+  double get _visualHeight {
+    if (_minInteractiveExtent <= 0) return widget.height;
+    return switch (widget.size) {
+      ButtonSize.small => 32.0,
+      ButtonSize.medium => 38.0,
+      ButtonSize.large => 44.0,
+    };
+  }
 
   double get _horizontalPadding => _horizontalPaddingFor(widget.size);
 
@@ -388,24 +405,33 @@ class _SkotiqButtonState extends State<SkotiqButton>
           // them, which the Linux AT-SPI bridge reports as an enabled
           // `button: Start Alignment` carrying no disabled marker.
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTapDown: isDisabled ? null : _handleTapDown,
             onTapUp: isDisabled ? null : _handleTapUp,
             onTapCancel: isDisabled ? null : _handleTapCancel,
             onTap: isDisabled ? null : widget.onPressed,
-            child: AnimatedBuilder(
-              animation: _scaleAnimation,
-              builder: (context, child) {
-                return Transform.scale(
-                  scale: _scaleAnimation.value,
-                  child: child,
-                );
-              },
-              // Disabled is one opacity over the resting face, so a disabled
-              // destructive is still recognisably the destructive one and a
-              // disabled primary is still the primary.
-              child: Opacity(
-                opacity: isDisabled ? SkotiqTokens.opacityDisabled : 1,
-                child: _box(colors, face),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: math.max(
+                  0.0,
+                  (_minInteractiveExtent - _visualHeight) / 2,
+                ),
+              ),
+              child: AnimatedBuilder(
+                animation: _scaleAnimation,
+                builder: (context, child) {
+                  return Transform.scale(
+                    scale: _scaleAnimation.value,
+                    child: child,
+                  );
+                },
+                // Disabled is one opacity over the resting face, so a disabled
+                // destructive is still recognisably the destructive one and a
+                // disabled primary is still the primary.
+                child: Opacity(
+                  opacity: isDisabled ? SkotiqTokens.opacityDisabled : 1,
+                  child: _box(colors, face),
+                ),
               ),
             ),
           ),
@@ -415,6 +441,10 @@ class _SkotiqButtonState extends State<SkotiqButton>
   }
 
   Widget _box(SkotiqColors colors, _ButtonFace face) {
+    final visualHeight = _visualHeight;
+    final chevronWidth = _minInteractiveExtent > 0
+        ? math.max(visualHeight, 36.0)
+        : visualHeight;
     // The focus ring is a STROKE painted in an overflowing Positioned rather
     // than a spread `BoxShadow` on the button itself. A spread shadow is a
     // *filled* round-rect painted behind the box, so on the `ghost` and
@@ -439,7 +469,6 @@ class _SkotiqButtonState extends State<SkotiqButton>
         AnimatedContainer(
           duration: SkotiqTokens.durationNormal,
           curve: SkotiqTokens.curveStandard,
-          height: widget.height,
           // No `alignment`: a Container that aligns its child takes the whole
           // slot it is offered, so every button in a `crossAxisAlignment:
           // start` Column — which hands its children LOOSE, not tight,
@@ -448,20 +477,25 @@ class _SkotiqButtonState extends State<SkotiqButton>
           // shrink-wraps the label row when the slot is loose and still fills
           // a tight one, where the row's own `mainAxisAlignment: center`
           // centers the label.
-          // Floor the tappable box on touch platforms. `constraints` rather
-          // than extra padding so the fill and border grow with it and the
-          // whole visible control is the target, not a small shape inside a
-          // larger invisible one.
-          width: widget._part == _SplitPart.chevron
-              ? math.max(widget.height, _minInteractiveExtent)
-              : null,
+          //
+          // Minimum-only height lets large accessibility text scales grow the
+          // button vertically instead of clipping the label, while the outer
+          // GestureDetector vertical padding keeps the interactive hit box at
+          // 48dp on touch platforms without turning small buttons into 48px
+          // painted slabs.
+          width: widget._part == _SplitPart.chevron ? chevronWidth : null,
           constraints: BoxConstraints(
-            minWidth: _minInteractiveExtent,
-            minHeight: _minInteractiveExtent,
+            minWidth: widget._part == _SplitPart.chevron
+                ? chevronWidth
+                : _minInteractiveExtent,
+            minHeight: visualHeight,
           ),
           padding: widget._part == _SplitPart.chevron
               ? EdgeInsets.zero
-              : EdgeInsets.symmetric(horizontal: _horizontalPadding),
+              : EdgeInsets.symmetric(
+                  horizontal: _horizontalPadding,
+                  vertical: SkotiqTokens.spaceXs,
+                ),
           decoration: BoxDecoration(
             color: face.fill,
             borderRadius: _radius,
@@ -469,6 +503,8 @@ class _SkotiqButtonState extends State<SkotiqButton>
           ),
           child: widget._part == _SplitPart.chevron
               ? Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
                   child: Icon(widget.icon, size: _iconSize, color: face.ink),
                 )
               : Row(
