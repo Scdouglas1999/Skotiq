@@ -210,8 +210,8 @@ class _NoTabs {
       await tester.pump();
       expect(tester.takeException(), isNull);
       final last = tester.getRect(find.byKey(const Key('a3')));
-      expect(last.right, lessThanOrEqualTo(360 - 24 + 1));
-      expect(last.right, greaterThan(360 - 24 - 2));
+      expect(last.right, lessThanOrEqualTo(360 - SkotiqTokens.spaceLg + 1));
+      expect(last.right, greaterThan(360 - SkotiqTokens.spaceLg - 2));
       final title = tester.getRect(
         find.text('Imaging with a deliberately long title'),
       );
