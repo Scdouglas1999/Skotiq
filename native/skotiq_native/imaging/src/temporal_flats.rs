@@ -116,7 +116,7 @@ struct Mesh {
 
 impl Mesh {
     fn new(width: usize, height: usize, patch: usize) -> Self {
-        // The sampling mesh always covers complete colour cells.
+        // The sampling mesh always covers complete color cells.
         let bin = patch
             * (((width * height) as f64 / 350_000.).sqrt() / patch as f64)
                 .ceil()
@@ -213,7 +213,7 @@ impl Mesh {
                 let x = i % self.width;
                 let y = i / self.width;
                 let mut depth = 0.0_f32;
-                // Include a small neighbourhood around a measured shadow so a
+                // Include a small neighborhood around a measured shadow so a
                 // slightly moved mote can produce a signed correction on its edge.
                 for yy in y.saturating_sub(1)..=(y + 1).min(self.height - 1) {
                     for xx in x.saturating_sub(1)..=(x + 1).min(self.width - 1) {
@@ -257,7 +257,7 @@ pub struct TemporalFlats {
 
 impl TemporalFlats {
     /// The reference is a calibrated master flat, in raw sensor orientation.
-    /// Mosaic masters are normalized separately by filter colour.
+    /// Mosaic masters are normalized separately by filter color.
     pub fn from_reference(
         reference: &ImageData,
         cfa: Option<ColorFilterArray>,
@@ -509,7 +509,7 @@ impl TemporalFlats {
             self.gain = None;
             return;
         }
-        // This is a *local* separation check. Near the centre of rotation
+        // This is a *local* separation check. Near the center of rotation
         // even a meridian flip may see the same sky on the same detector cell.
         let separation = ((2 * self.mesh.radius + 4) * self.mesh.bin) as f64;
         let minimum = separation * separation;
@@ -674,7 +674,7 @@ mod tests {
         assert!(flats.apply(&truncated).is_err());
     }
     #[test]
-    fn xtrans_colours_and_detector_pedestal_stay_distinct() {
+    fn xtrans_colors_and_detector_pedestal_stay_distinct() {
         let pattern = ColorFilterArray::parse("GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG").unwrap();
         let image = mono(|x, y| match pattern.color_at(x, y) {
             BayerColor::Red => 4000.,

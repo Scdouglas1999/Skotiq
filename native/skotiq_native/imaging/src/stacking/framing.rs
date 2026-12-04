@@ -96,7 +96,7 @@ mod tests {
         assert_eq!(
             aligned[(2 * 9 + 3) * 3 + 2],
             0.0,
-            "on-grid neighbour has zero weight"
+            "on-grid neighbor has zero weight"
         );
         assert_eq!(fresh.rectangle(), (0, 3, 9, 3));
     }

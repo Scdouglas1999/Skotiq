@@ -1609,7 +1609,7 @@ fn apply_transform_bilinear(
                     let p11 = frame_pixels[iy1 * stride + ix1 * channels + c];
 
                     let value = w00 * p00 + w10 * p10 + w01 * p01 + w11 * p11;
-                    // A missing neighbour with zero interpolation weight has no
+                    // A missing neighbor with zero interpolation weight has no
                     // bearing on an exactly on-grid sample.
                     row[x * channels + c] = if value.is_finite() {
                         value
@@ -1621,7 +1621,7 @@ fn apply_transform_bilinear(
                             .sum()
                     };
                 }
-                // Fractional samples beyond the final detector centre are edge
+                // Fractional samples beyond the final detector center are edge
                 // extended on the reference canvas, but lack full support.
                 if fx > (width - 1) as f64
                     || fy > (height - 1) as f64
