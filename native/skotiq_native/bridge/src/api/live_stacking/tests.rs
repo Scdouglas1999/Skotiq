@@ -1342,7 +1342,9 @@ fn color_preview_accepts_repeated_mono_slots_and_bounds_the_display() {
     );
     assert!(image
         .rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255));
     assert_eq!(render("R", Some("R"), 64).unwrap().rgba, image.rgba);
     let current = api_stacking_get_result(Some("R".into())).unwrap();
