@@ -45,131 +45,10 @@ class _ShareSessionDialog extends ConsumerWidget {
     // phone was holding an authenticated event socket.
     final connected = currentState.connectedClients;
 
-    return AlertDialog(
-      backgroundColor: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: SkotiqTokens.borderRadiusLg,
-        side: BorderSide(color: colors.border),
-      ),
-      title: Row(
-        children: [
-          Icon(SkotiqIcons.share, size: 20, color: colors.primary),
-          const SizedBox(width: 10),
-          Text(
-            'Remote access',
-            style: TextStyle(
-              color: colors.textPrimary,
-              fontSize: SkotiqTypography.fontSize18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-      content: ConstrainedBox(
-        constraints: Responsive.dialogConstraints(
-          context,
-          preferredWidth: ShellChromeMetrics.shareDialogPreferredWidth,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              currentState.bindLocalOnly
-                  ? 'Remote access is currently limited to this machine.'
-                  : currentState.requiresAuthentication
-                      ? 'Local access works immediately on this machine. Remote browsers on your LAN must pair before they can control the app.'
-                      : 'Remote access is available on your local network.',
-              style: TextStyle(
-                fontSize: SkotiqTypography.fontSize13,
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _UrlCard(
-              label: 'Local dashboard',
-              url: currentState.localUrl,
-              colors: colors,
-            ),
-            if (hasLanAccess) ...[
-              const SizedBox(height: 12),
-              _UrlCard(
-                label: currentState.requiresAuthentication
-                    ? 'LAN endpoint (paired devices only)'
-                    : 'LAN endpoint',
-                url: networkUrl,
-                colors: colors,
-              ),
-            ],
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: connected > 0
-                    ? colors.success.withValues(alpha: 0.08)
-                    : colors.surfaceAlt,
-                borderRadius: SkotiqTokens.borderRadiusLg,
-                border: Border.all(
-                  color: connected > 0
-                      ? colors.success.withValues(alpha: 0.3)
-                      : colors.border,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    LucideIcons.users,
-                    size: 14,
-                    color: connected > 0 ? colors.success : colors.textMuted,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    connected > 0
-                        ? '$connected $viewerLabel${connected == 1 ? '' : 's'} connected'
-                        : 'No viewers connected',
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize13,
-                      color: connected > 0 ? colors.success : colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (currentState.lastError.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colors.error.withValues(alpha: 0.08),
-                  borderRadius: SkotiqTokens.borderRadiusLg,
-                  border: Border.all(
-                    color: colors.error.withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      SkotiqIcons.warning,
-                      size: 14,
-                      color: colors.error,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        currentState.lastError,
-                        style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize12,
-                          color: colors.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return SkotiqDialog(
+      title: 'Remote access',
+      icon: SkotiqIcons.share,
+      width: SkotiqDialog.widthConfirm,
       actions: [
         SkotiqButton(
           label: 'Close',
@@ -178,6 +57,81 @@ class _ShareSessionDialog extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            currentState.bindLocalOnly
+                ? 'Remote access is currently limited to this machine.'
+                : currentState.requiresAuthentication
+                    ? 'Local access works immediately on this machine. Remote browsers on your LAN must pair before they can control the app.'
+                    : 'Remote access is available on your local network.',
+            style: SkotiqTypography.bodySm.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          _UrlCard(
+            label: 'Local dashboard',
+            url: currentState.localUrl,
+            colors: colors,
+          ),
+          if (hasLanAccess) ...[
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            _UrlCard(
+              label: currentState.requiresAuthentication
+                  ? 'LAN endpoint (paired devices only)'
+                  : 'LAN endpoint',
+              url: networkUrl,
+              colors: colors,
+            ),
+          ],
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          Container(
+            padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
+            decoration: BoxDecoration(
+              color: connected > 0
+                  ? colors.success.withValues(alpha: 0.08)
+                  : colors.surfaceAlt,
+              borderRadius: SkotiqTokens.borderRadiusLg,
+              border: Border.all(
+                color: connected > 0
+                    ? colors.success.withValues(alpha: 0.3)
+                    : colors.border,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  LucideIcons.users,
+                  size: 14,
+                  color: connected > 0 ? colors.success : colors.textMuted,
+                ),
+                const SizedBox(width: SkotiqTokens.spaceSm),
+                Expanded(
+                  child: Text(
+                    connected > 0
+                        ? '$connected $viewerLabel${connected == 1 ? '' : 's'} connected'
+                        : 'No viewers connected',
+                    style: SkotiqTypography.bodySm.copyWith(
+                      color: connected > 0 ? colors.success : colors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (currentState.lastError.isNotEmpty) ...[
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            SkotiqBanner(
+              title: 'Remote access error',
+              message: currentState.lastError,
+              tone: BannerTone.error,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

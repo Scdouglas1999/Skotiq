@@ -125,43 +125,33 @@ class _ConnectionStaleBannerState extends ConsumerState<ConnectionStaleBanner> {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            TextButton(
+            const SizedBox(width: SkotiqTokens.spaceSm),
+            SkotiqButton(
               onPressed: _retrying || !canRetry ? null : _handleRetry,
-              child: Text(
-                _retrying
-                    ? 'Retrying…'
-                    : canRetry
-                        ? 'Retry'
-                        : 'Reconnect required',
-                style: TextStyle(
-                  color:
-                      _retrying || !canRetry ? fg.withValues(alpha: 0.5) : fg,
-                  fontSize: SkotiqTypography.fontSize12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              label: _retrying
+                  ? 'Retrying…'
+                  : canRetry
+                      ? 'Retry'
+                      : 'Reconnect required',
+              variant: ButtonVariant.ghost,
+              size: ButtonSize.small,
+              isLoading: _retrying,
             ),
             // A desktop linked to a rig that went away must not be stuck
             // waiting for it: it can restart as this computer's own host.
             if (lostHost != null &&
                 canSwitchRole(ref) &&
                 ref.watch(remoteLaunchTargetProvider) != null)
-              TextButton(
+              SkotiqButton(
                 key: const ValueKey('staleBanner.useThisComputer'),
                 onPressed: () => useThisComputerInstead(
                   context,
                   ref,
                   rigName: ref.read(remoteLaunchTargetProvider)?.name,
                 ),
-                child: Text(
-                  'Use this computer instead',
-                  style: TextStyle(
-                    color: fg,
-                    fontSize: SkotiqTypography.fontSize12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                label: 'Use this computer instead',
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
               ),
           ],
         ),

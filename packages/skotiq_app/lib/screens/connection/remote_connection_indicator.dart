@@ -486,9 +486,11 @@ class _RemoteConnectionSheetState
     final latency = hostLink?.lastLatency;
     final canSwitch = canSwitchRole(ref);
 
-    return Padding(
-      padding: SkotiqTokens.dialogPadding,
-      child: Column(
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: SkotiqTokens.dialogPadding,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -674,6 +676,7 @@ class _RemoteConnectionSheetState
             ),
           ),
         ],
+      ),
       ),
     );
   }

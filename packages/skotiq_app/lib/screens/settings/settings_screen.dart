@@ -273,7 +273,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   constraints.maxWidth < _splitPaneMinWidth);
           return singlePane
               ? _buildMobileLayout(colors, groups)
-              : _buildDesktopLayout(colors, groups);
+              : _buildDesktopLayout(
+                  colors,
+                  groups,
+                  narrowDetail: constraints.hasBoundedWidth &&
+                      constraints.maxWidth < _splitNarrowDetailWidth,
+                );
         },
       ),
     );
@@ -283,6 +288,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// worth showing. Below it the detail pane cannot hold a settings row at
   /// its design width, so the single-pane (list -> detail) flow is used.
   static const double _splitPaneMinWidth = 720;
+
+  /// Below this split width, the 240 px nav column leaves < 600 px for the
+  /// detail pane, so rows stack cleanly instead of squeezing controls.
+  static const double _splitNarrowDetailWidth = 840;
 
   Widget _buildMobileLayout(
     SkotiqColors colors,
@@ -306,37 +315,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Column(
       children: [
         // The detail pane is one step deeper than the list, so its header
-        // leads with the way back rather than the screen's own name.
-        Container(
-          height: ShellChromeMetrics.pageHeaderHeightNarrow,
-          padding: const EdgeInsets.symmetric(
-            horizontal: SkotiqTokens.spaceMd,
-          ),
+        // leads with the way back rather than the screen's own name. SafeArea
+        // wraps the min-height row (never trapped inside a fixed 48 px box)
+        // so status bars and large text scale never crush the back button.
+        DecoratedBox(
           decoration: BoxDecoration(
             color: colors.background,
             border: Border(bottom: BorderSide(color: colors.border)),
           ),
           child: SafeArea(
             bottom: false,
-            child: Row(
-              children: [
-                SkotiqIconButton(
-                  icon: LucideIcons.arrowLeft,
-                  tooltip: context.l10n.text('settingsBackToAll'),
-                  onPressed: () => setState(() => _mobileShowingDetail = false),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: ShellChromeMetrics.pageHeaderHeightNarrow,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SkotiqTokens.spaceMd,
                 ),
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                Expanded(
-                  child: Text(
-                    section.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SkotiqTypography.pageTitle.copyWith(
-                      color: colors.textPrimary,
+                child: Row(
+                  children: [
+                    SkotiqIconButton(
+                      icon: LucideIcons.arrowLeft,
+                      tooltip: context.l10n.text('settingsBackToAll'),
+                      onPressed: () =>
+                          setState(() => _mobileShowingDetail = false),
                     ),
-                  ),
+                    const SizedBox(width: SkotiqTokens.spaceSm),
+                    Expanded(
+                      child: Text(
+                        section.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SkotiqTypography.pageTitle.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -369,8 +387,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildDesktopLayout(
     SkotiqColors colors,
-    List<SettingsGroupDef> groups,
-  ) {
+    List<SettingsGroupDef> groups, {
+    required bool narrowDetail,
+  }) {
     final results = _searchResults(groups);
     final searching = _query.trim().isNotEmpty;
 
@@ -420,7 +439,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     SettingsScopeNotice.forSection(_selected),
                     Expanded(
                       child: SettingsFormScope(
-                        narrow: false,
+                        narrow: narrowDetail,
                         authority: ref.watch(backendProvider),
                         child: SettingsRowHighlight(
                           rowTitle: _highlightRow,

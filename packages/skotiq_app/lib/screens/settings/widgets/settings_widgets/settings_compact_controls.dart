@@ -99,7 +99,7 @@ class _SettingsCompactSliderState extends State<SettingsCompactSlider> {
         children: [
           SizedBox(
             width: sliderWidth,
-            child: Slider(
+            child: SkotiqSlider(
               value: shown,
               min: widget.min,
               max: widget.max,
@@ -109,8 +109,8 @@ class _SettingsCompactSliderState extends State<SettingsCompactSlider> {
             ),
           ),
           const SizedBox(width: SkotiqTokens.spaceSm),
-          SizedBox(
-            width: labelWidth,
+          ConstrainedBox(
+            constraints: BoxConstraints(minWidth: labelWidth),
             child: Text(
               widget.format(shown),
               style: (narrow
