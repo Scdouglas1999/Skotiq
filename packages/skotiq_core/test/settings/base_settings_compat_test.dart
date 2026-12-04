@@ -59,6 +59,7 @@ const Set<String> _addedSinceBase = {
   'image_grading_star_count_drop_percent',
   // The phone's demo rig switch, kept on this device.
   'demo_rig',
+  'live_stack_framing',
 };
 
 /// A row the base build seeded that a fresh install no longer has: the dark
@@ -83,6 +84,7 @@ const Set<String> _wireAddedSinceBase = {
   'imageGradingStarCountDropPercent',
   'centeringToleranceArcsec',
   'demoRig',
+  'liveStackFraming',
 };
 
 /// A default changed on purpose since the base build. A stored row still
