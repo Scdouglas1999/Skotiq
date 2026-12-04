@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:skotiq_core/errors.dart' show userFacingError;
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -38,10 +39,6 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   bool _cameraActionPending = false;
   bool _permissionBlocked = false;
   String? _cameraError;
-
-  SkotiqColors _colors(BuildContext context) {
-    return Theme.of(context).extension<SkotiqColors>() ?? SkotiqColors.dark;
-  }
 
   @override
   void initState() {
@@ -174,7 +171,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         _confirming = false;
         _hasScanned = false;
         context.showErrorSnackBar(
-          'Could not read this QR code: $error',
+          'Could not read this QR code: ${userFacingError(error)}',
           duration: const Duration(seconds: 4),
         );
         return;
@@ -183,93 +180,84 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   }
 
   Future<bool> _confirmConnection(QrConnectionData data) async {
-    final colors = _colors(context);
-    final result = await showModalBottomSheet<bool>(
+    final colors = SkotiqColors.of(context);
+    final result = await showAdaptiveModal<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: colors.background.withValues(alpha: 0.72),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(SkotiqTokens.radiusLg),
-        ),
-      ),
-      builder: (context) {
+      builder: (modalContext) {
+        final maxHeight = MediaQuery.sizeOf(modalContext).height * 0.85;
         return SafeArea(
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.surfaceElevated,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SkotiqTokens.radiusLg),
-              ),
-              border: Border(top: BorderSide(color: colors.border)),
-              boxShadow: SkotiqTokens.shadowLg,
-            ),
-            padding: SkotiqTokens.dialogPadding,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Confirm pairing',
-                  style: SkotiqTypography.h4.copyWith(
-                    color: colors.textPrimary,
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 480),
+            child: SingleChildScrollView(
+              padding: SkotiqTokens.dialogPadding,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Confirm pairing',
+                    style: SkotiqTypography.sectionTitle.copyWith(
+                      color: colors.textPrimary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: SkotiqTokens.spaceLg),
-                SkotiqCard(
-                  padding: SkotiqTokens.cardPadding,
-                  variant: CardVariant.elevated,
-                  child: Text.rich(
-                    TextSpan(
-                      style: SkotiqTypography.body.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                      children: [
-                        const TextSpan(text: 'Connect to '),
-                        TextSpan(
-                          text: '${data.host}:${data.webPort}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                  const SizedBox(height: SkotiqTokens.spaceLg),
+                  SkotiqCard(
+                    padding: SkotiqTokens.cardPadding,
+                    variant: CardVariant.elevated,
+                    child: Text.rich(
+                      TextSpan(
+                        style: SkotiqTypography.body.copyWith(
+                          color: colors.textPrimary,
                         ),
-                        const TextSpan(text: '?\n\nServer fingerprint: '),
-                        TextSpan(
-                          text: data.shortFingerprint,
-                          style: SkotiqTypography.mono.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w600,
+                        children: [
+                          const TextSpan(text: 'Connect to '),
+                          TextSpan(
+                            text: '${data.host}:${data.webPort}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
+                          const TextSpan(text: '?\n\nServer fingerprint: '),
+                          TextSpan(
+                            text: data.shortFingerprint,
+                            style: SkotiqTypography.mono.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: SkotiqTokens.spaceMd),
+                  Text(
+                    'Verify this fingerprint matches the desktop app before continuing.',
+                    style: SkotiqTypography.bodySm.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: SkotiqTokens.spaceXl),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SkotiqButton(
+                          onPressed: () =>
+                              Navigator.of(modalContext).pop(false),
+                          label: 'Cancel',
+                          variant: ButtonVariant.secondary,
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: SkotiqTokens.spaceMd),
-                Text(
-                  'Verify this fingerprint matches the desktop app before continuing.',
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: SkotiqTokens.space2xl),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SkotiqButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        label: 'Cancel',
-                        variant: ButtonVariant.secondary,
                       ),
-                    ),
-                    const SizedBox(width: SkotiqTokens.spaceMd),
-                    Expanded(
-                      child: SkotiqButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        label: 'Connect',
+                      const SizedBox(width: SkotiqTokens.spaceMd),
+                      Expanded(
+                        child: SkotiqButton(
+                          onPressed: () =>
+                              Navigator.of(modalContext).pop(true),
+                          label: 'Connect',
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -280,69 +268,98 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _colors(context);
+    final colors = SkotiqColors.of(context);
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.textPrimary,
-        title: const Text('Scan QR Code'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        actions: [
-          if (_controller case final controller?)
-            ValueListenableBuilder<MobileScannerState>(
-              valueListenable: controller,
-              builder: (context, camera, _) {
-                final ready = camera.isInitialized && camera.isRunning;
-                final torchAvailable =
-                    camera.torchState != TorchState.unavailable;
-                final canSwitch =
-                    camera.availableCameras == null ||
-                    camera.availableCameras! > 1;
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: Icon(
-                        camera.torchState == TorchState.on
-                            ? Icons.flash_on
-                            : Icons.flash_off,
-                      ),
-                      tooltip: torchAvailable
-                          ? 'Toggle torch'
-                          : 'Torch unavailable',
-                      onPressed:
-                          ready && torchAvailable && !_cameraActionPending
-                          ? () => _runCameraAction(
-                              'Could not toggle the torch',
-                              (value) => value.toggleTorch(),
-                            )
-                          : null,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.flip_camera_ios),
-                      tooltip: canSwitch
-                          ? 'Switch camera'
-                          : 'No second camera available',
-                      onPressed: ready && canSwitch && !_cameraActionPending
-                          ? () => _runCameraAction(
-                              'Could not switch cameras',
-                              (value) => value.switchCamera(),
-                            )
-                          : null,
-                    ),
-                  ],
-                );
-              },
-            ),
-        ],
-      ),
       body: Column(
         children: [
+          SafeArea(
+            bottom: false,
+            child: Container(
+              constraints: const BoxConstraints(
+                minHeight: ShellChromeMetrics.pageHeaderHeightNarrow,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: SkotiqTokens.spaceMd,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(bottom: BorderSide(color: colors.border)),
+              ),
+              child: Row(
+                children: [
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
+                    tooltip: 'Close scanner',
+                    size: IconButtonSize.sm,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
+                  Expanded(
+                    child: Text(
+                      'Scan QR Code',
+                      style: SkotiqTypography.pageTitle.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (_controller case final controller?)
+                    ValueListenableBuilder<MobileScannerState>(
+                      valueListenable: controller,
+                      builder: (context, camera, _) {
+                        final ready = camera.isInitialized && camera.isRunning;
+                        final torchAvailable =
+                            camera.torchState != TorchState.unavailable;
+                        final canSwitch =
+                            camera.availableCameras == null ||
+                            camera.availableCameras! > 1;
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SkotiqIconButton(
+                              icon: camera.torchState == TorchState.on
+                                  ? LucideIcons.zap
+                                  : LucideIcons.zapOff,
+                              size: IconButtonSize.sm,
+                              tooltip: torchAvailable
+                                  ? 'Toggle torch'
+                                  : 'Torch unavailable',
+                              onPressed:
+                                  ready &&
+                                      torchAvailable &&
+                                      !_cameraActionPending
+                                  ? () => _runCameraAction(
+                                      'Could not toggle the torch',
+                                      (value) => value.toggleTorch(),
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(width: SkotiqTokens.spaceXs),
+                            SkotiqIconButton(
+                              icon: LucideIcons.switchCamera,
+                              size: IconButtonSize.sm,
+                              tooltip: canSwitch
+                                  ? 'Switch camera'
+                                  : 'No second camera available',
+                              onPressed:
+                                  ready && canSwitch && !_cameraActionPending
+                                  ? () => _runCameraAction(
+                                      'Could not switch cameras',
+                                      (value) => value.switchCamera(),
+                                    )
+                                  : null,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
           Expanded(
             child: Stack(
               children: [
@@ -356,7 +373,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 else if (_cameraError != null)
                   Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(SkotiqTokens.space2xl),
                       child: _CameraRecovery(
                         message: _cameraError!,
                         showSettings: _permissionBlocked,
@@ -369,26 +386,30 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     controller: _controller,
                     onDetect: _onDetect,
                     overlayBuilder: (context, constraints) {
+                      final maxFit = (constraints.biggest.shortestSide -
+                              SkotiqTokens.space2xl)
+                          .clamp(80.0, 280.0);
                       final overlaySize =
                           (constraints.biggest.shortestSide * 0.65).clamp(
-                            200.0,
-                            280.0,
+                            80.0,
+                            maxFit,
                           );
                       return Center(
                         child: Container(
                           width: overlaySize,
                           height: overlaySize,
                           decoration: BoxDecoration(
-                            border: Border.all(color: colors.primary, width: 3),
-                            borderRadius: BorderRadius.circular(
-                              SkotiqTokens.radiusLg,
+                            border: Border.all(
+                              color: colors.primary,
+                              width: 2.5,
                             ),
+                            borderRadius: SkotiqTokens.borderRadiusLg,
                           ),
                         ),
                       );
                     },
                     errorBuilder: (context, error, _) => _CameraRecovery(
-                      message: 'The camera stopped: $error',
+                      message: 'The camera stopped: ${userFacingError(error)}',
                       showSettings:
                           error.errorCode ==
                           MobileScannerErrorCode.permissionDenied,
@@ -398,36 +419,44 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               ],
             ),
           ),
-          // Instructions, kept clear of the system navigation bar.
+          // Instructions, kept clear of the system navigation bar and cutouts.
           Container(
+            width: double.infinity,
             color: colors.surface,
-            padding: EdgeInsets.fromLTRB(
-              24,
-              24,
-              24,
-              24 + MediaQuery.viewPaddingOf(context).bottom,
-            ),
-            child: Column(
-              children: [
-                Text(
-                  'Scan the QR code on your imaging computer',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: SkotiqTypography.fontSize16,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SkotiqTokens.spaceXl,
+                  vertical: SkotiqTokens.spaceLg,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Scan the QR code on your imaging computer',
+                          textAlign: TextAlign.center,
+                          style: SkotiqTypography.sectionTitle.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: SkotiqTokens.spaceXs),
+                        Text(
+                          'Open Settings → Remote access and press Start pairing '
+                          'to show it.',
+                          textAlign: TextAlign.center,
+                          style: SkotiqTypography.bodySm.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Open Settings → Remote access and press Start pairing '
-                  'to show it.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: SkotiqTypography.fontSize13,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -449,44 +478,48 @@ class _CameraRecovery extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors =
-        Theme.of(context).extension<SkotiqColors>() ?? SkotiqColors.dark;
+    final colors = SkotiqColors.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.no_photography_outlined,
-              color: colors.warning,
-              size: 36,
-            ),
-            const SizedBox(height: SkotiqTokens.spaceMd),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.textSecondary),
-            ),
-            const SizedBox(height: SkotiqTokens.spaceLg),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: SkotiqTokens.spaceSm,
-              runSpacing: SkotiqTokens.spaceSm,
-              children: [
-                SkotiqButton(
-                  label: 'Retry camera',
-                  onPressed: () => unawaited(onRetry()),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(SkotiqTokens.space2xl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.cameraOff,
+                color: colors.warning,
+                size: SkotiqTokens.iconXl,
+              ),
+              const SizedBox(height: SkotiqTokens.spaceMd),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: SkotiqTypography.body.copyWith(
+                  color: colors.textSecondary,
                 ),
-                if (showSettings)
+              ),
+              const SizedBox(height: SkotiqTokens.spaceLg),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: SkotiqTokens.spaceSm,
+                runSpacing: SkotiqTokens.spaceSm,
+                children: [
                   SkotiqButton(
-                    label: 'Open settings',
-                    variant: ButtonVariant.secondary,
-                    onPressed: () => unawaited(openAppSettings()),
+                    label: 'Retry camera',
+                    onPressed: () => unawaited(onRetry()),
                   ),
-              ],
-            ),
-          ],
+                  if (showSettings)
+                    SkotiqButton(
+                      label: 'Open settings',
+                      variant: ButtonVariant.secondary,
+                      onPressed: () => unawaited(openAppSettings()),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

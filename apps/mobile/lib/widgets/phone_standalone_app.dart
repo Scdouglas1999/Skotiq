@@ -53,38 +53,24 @@ class PhoneAppErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = SkotiqLocalizations.of(context);
+    final colors = SkotiqColors.of(context);
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline,
-                size: 48,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.text('mobileErrorLoadingApp'),
-                style: const TextStyle(
-                  fontSize: SkotiqTypography.fontSize18,
-                  fontWeight: FontWeight.bold,
+      backgroundColor: colors.background,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: EmptyState(
+                icon: SkotiqIcons.error,
+                title: l10n.text('mobileErrorLoadingApp'),
+                body: 'Error: ${userFacingError(error)}',
+                action: SkotiqButton(
+                  onPressed: onRetry,
+                  label: l10n.text('mobileRetry'),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Error: ${userFacingError(error)}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: SkotiqTypography.fontSize12),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: onRetry,
-                child: Text(l10n.text('mobileRetry')),
-              ),
-            ],
+            ),
           ),
         ),
       ),

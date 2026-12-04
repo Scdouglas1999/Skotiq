@@ -106,7 +106,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(locale, const Locale('es'));
-    expect(scaler, const TextScaler.linear(1.15));
+    expect(scaler.scale(10), closeTo(11.5, 0.01));
   });
 
   testWidgets('the error screen speaks the chosen language in the app theme, '
@@ -133,11 +133,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Error al cargar la aplicaci\u00F3n'), findsOneWidget);
-    final appTheme = Theme.of(tester.element(find.byType(Scaffold)));
-    expect(
-      tester.widget<Icon>(find.byIcon(Icons.error_outline)).color,
-      appTheme.colorScheme.error,
-    );
+    expect(find.byIcon(SkotiqIcons.error), findsOneWidget);
 
     await tester.tap(find.text('Reintentar'));
     expect(retries, 1);

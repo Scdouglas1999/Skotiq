@@ -88,10 +88,7 @@ class PhoneAlertSwitchesSection extends ConsumerWidget {
         _ => const [
           SettingRow(
             title: "Reading this phone's switches from the host",
-            trailing: SizedBox.square(
-              dimension: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            trailing: SkotiqMark(motion: SkotiqMarkMotion.loading, size: 18),
           ),
         ],
       },

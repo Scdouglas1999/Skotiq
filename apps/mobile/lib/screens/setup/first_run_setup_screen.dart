@@ -512,37 +512,44 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
                 SkotiqButton(
                   label: 'Skip',
                   variant: ButtonVariant.ghost,
+                  size: PageHeader.actionButtonSize,
                   onPressed: _busy ? null : _finish,
                 ),
               ],
             ),
             Expanded(
-              child: Stepper(
-                currentStep: _activeStep,
-                controlsBuilder: (context, details) => const SizedBox.shrink(),
-                onStepTapped: _busy
-                    ? null
-                    : (step) => setState(() => _activeStep = step),
-                steps: [
-                  Step(
-                    title: const Text('Capture folder'),
-                    isActive: _activeStep == 0,
-                    state: _outputPathState,
-                    content: _buildImagePathStep(colors),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Stepper(
+                    currentStep: _activeStep,
+                    controlsBuilder: (context, details) =>
+                        const SizedBox.shrink(),
+                    onStepTapped: _busy
+                        ? null
+                        : (step) => setState(() => _activeStep = step),
+                    steps: [
+                      Step(
+                        title: const Text('Capture folder'),
+                        isActive: _activeStep == 0,
+                        state: _outputPathState,
+                        content: _buildImagePathStep(colors),
+                      ),
+                      Step(
+                        title: const Text('Star catalogs'),
+                        isActive: _activeStep == 1,
+                        state: _catalogsState,
+                        content: _buildCatalogsStep(colors),
+                      ),
+                      Step(
+                        title: const Text('Equipment profile'),
+                        isActive: _activeStep == 2,
+                        state: _profileState,
+                        content: _buildProfileStep(colors),
+                      ),
+                    ],
                   ),
-                  Step(
-                    title: const Text('Star catalogs'),
-                    isActive: _activeStep == 1,
-                    state: _catalogsState,
-                    content: _buildCatalogsStep(colors),
-                  ),
-                  Step(
-                    title: const Text('Equipment profile'),
-                    isActive: _activeStep == 2,
-                    state: _profileState,
-                    content: _buildProfileStep(colors),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -630,14 +637,11 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
           enableSuggestions: false,
         ),
         const SizedBox(height: SkotiqTokens.spaceSm),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SkotiqButton(
-            onPressed: _busy ? null : _browseImageOutputPath,
-            label: 'Browse the rig',
-            icon: SkotiqIcons.folderOpen,
-            variant: ButtonVariant.secondary,
-          ),
+        SkotiqButton(
+          onPressed: _busy ? null : _browseImageOutputPath,
+          label: 'Browse the rig',
+          icon: SkotiqIcons.folderOpen,
+          variant: ButtonVariant.secondary,
         ),
         const SizedBox(height: SkotiqTokens.spaceLg),
         SkotiqButton(
