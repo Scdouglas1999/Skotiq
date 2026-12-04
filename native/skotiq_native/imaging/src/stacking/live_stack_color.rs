@@ -43,15 +43,29 @@ impl LiveColorPlane {
         })
     }
 
-    /// Read live means and Temporal Flats residuals directly into the small
-    /// snapshot. An arbitrary additive output pedestal disappears in balancing.
+    /// Detector bin needed to fit a slot's currently visible field. A color
+    /// render takes the largest of these across its distinct filter slots.
+    pub fn sampling_bin(width: u32, height: u32, max_dimension: u32) -> u32 {
+        width
+            .max(height)
+            .div_ceil(max_dimension.clamp(1, 2048))
+            .max(1)
+    }
+
     pub fn from_stacker(stacker: &LiveStacker, max_dimension: u32) -> Result<Self, String> {
-        if stacker.channels != 1 || stacker.frame_count() == 0 {
-            return Err("A color channel needs an accumulated monochrome filter.".into());
+        let (_, _, width, height) = stacker.framing_rect();
+        Self::from_stacker_binned(stacker, Self::sampling_bin(width, height, max_dimension))
+    }
+
+    /// Area-average each selected slot at the same detector sampling before
+    /// star matching, even if their individually framed fields differ in size.
+    pub fn from_stacker_binned(stacker: &LiveStacker, bin: u32) -> Result<Self, String> {
+        if bin == 0 || stacker.channels != 1 || stacker.frame_count() == 0 {
+            return Err(
+                "A color channel needs an accumulated monochrome filter and a positive bin.".into(),
+            );
         }
         let (ox, oy, w, h) = stacker.framing_rect();
-        let limit = max_dimension.clamp(1, 2048);
-        let bin = w.max(h).div_ceil(limit).max(1);
         let reference = stacker.framing() == LiveStackFraming::Reference;
         let (width, height) = if reference {
             (w.div_ceil(bin), h.div_ceil(bin))
