@@ -453,7 +453,9 @@ mod tests {
         let combined = compose_live_rgb(&a, &a, &a, None).unwrap();
         assert!(combined
             .pixels
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .all(|p| p[0] == p[1] && p[1] == p[2]));
         assert!(compose_live_rgb(&b, &a, &a, None).is_err());
     }

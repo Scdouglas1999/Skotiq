@@ -438,7 +438,11 @@ mod tests {
             let x = i % width;
             let y = i / width;
             15.0 * ((x as f64 * 0.075).sin() + (y as f64 * 0.059).cos())
-                + if (x / 17 + y / 19) % 2 == 0 { 11. } else { 0. }
+                + if (x / 17 + y / 19).is_multiple_of(2) {
+                    11.
+                } else {
+                    0.
+                }
         };
         let dust = |i: usize| {
             let x = (i % width) as f64 - 92.;
