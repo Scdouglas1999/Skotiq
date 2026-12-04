@@ -11,6 +11,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
+import '../../../harness/mock_database.dart';
+
 /// The real notifier, parked on a chosen state.
 ///
 /// Subclassed rather than replaced because the provider is typed to
@@ -48,6 +50,7 @@ ProviderContainer _container({
 }) {
   final container = ProviderContainer(
     overrides: <Override>[
+      inMemoryDatabaseOverride(),
       liveStackingProvider.overrideWith(
         (ref) => _FakeLiveStacking(ref, stack),
       ),
