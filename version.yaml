@@ -5,5 +5,5 @@
 # fails CI when they differ.
 
 version: "9.5.0"
-build_number: 53
+build_number: 54
 channel: "stable"  # stable, beta, alpha
