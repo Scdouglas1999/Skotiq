@@ -122,8 +122,12 @@ class _Service extends DarkroomBuildService {
   @override
   Future<List<DarkroomBuildGroup>> prepare(List<DbCapturedImage> frames,
       {bool shareFlats = true,
+      bool temporalFlats = false,
       Map<String, String> selectedFlats = const {}}) async {
-    final groups = await super.prepare(frames);
+    final groups = await super.prepare(frames,
+        shareFlats: shareFlats,
+        temporalFlats: temporalFlats,
+        selectedFlats: selectedFlats);
     for (final g in groups) {
       if (g.filter == 'L' || g.filter == 'B') {
         g.calibration['flat'] = '/flats/${g.filter}_master.fits';
