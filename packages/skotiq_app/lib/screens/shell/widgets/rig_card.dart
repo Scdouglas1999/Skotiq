@@ -813,10 +813,12 @@ class _RigRowState extends State<_RigRow> {
         label: label,
         child: MenuItemButton(
           onPressed: widget.route != null ? () => _go(context) : null,
-          style: const ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(Size(264, 40)),
+          child: ExcludeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 240, minHeight: 40),
+              child: SizedBox(width: 240, child: row),
+            ),
           ),
-          child: ExcludeSemantics(child: SizedBox(width: 240, child: row)),
         ),
       );
     }

@@ -222,36 +222,11 @@ class _MiniControlButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        // The tap lived on a bare gesture wrapper, which publishes an action
-        // and no role, so assistive tech read a live control as an inert
-        // disabled panel. The flags are only published when given.
-        child: Semantics(
-            button: true,
-            enabled: isEnabled,
-            child: InkWell(
-              onTap: isEnabled ? onPressed : null,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-              child: Container(
-                width: 40,
-                height: 40,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                decoration: BoxDecoration(
-                  color: isEnabled ? colors.surfaceAlt : colors.surface,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: isEnabled ? colors.textPrimary : colors.textMuted,
-                ),
-              ),
-            )),
-      ),
+    return SkotiqIconButton(
+      icon: icon,
+      tooltip: tooltip,
+      size: IconButtonSize.md,
+      onPressed: isEnabled ? onPressed : null,
     );
   }
 }

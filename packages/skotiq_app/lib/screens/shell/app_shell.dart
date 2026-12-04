@@ -321,6 +321,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     final currentIndex = _getCurrentIndex(context);
     final railLocation = _getRailLocation(context);
 
+    final isRedNight = ref.watch(
+      appSettingsProvider.select((s) => s.valueOrNull?.theme == 'red_night'),
+    );
+    final bottomNavBadges = {
+      if (!ref.watch(railAnyDeviceConnectedProvider)) AppRoute.equipment,
+      if (ref.watch(railWeatherUnsafeProvider)) AppRoute.weather,
+    };
+    void toggleRedNight(bool enable) {
+      ref
+          .read(appSettingsProvider.notifier)
+          .setTheme(enable ? 'red_night' : 'dark');
+    }
+
     return Builder(
       builder: (context) {
         final layout = ShellLayout.of(context);
@@ -437,6 +450,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                                       vertical: true,
                                       currentRoute: railLocation,
                                       onRouteSelected: goToRoute,
+                                      badgedRoutes: bottomNavBadges,
+                                      isRedNight: isRedNight,
+                                      onToggleRedNight: toggleRedNight,
+                                      onOpenCommandPalette: () =>
+                                          showCommandPalette(context),
                                     ),
                                   if (!useBottomNav)
                                     FocusTraversalOrder(
@@ -588,6 +606,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                               SkotiqBottomNavigation(
                                 currentRoute: railLocation,
                                 onRouteSelected: goToRoute,
+                                badgedRoutes: bottomNavBadges,
+                                isRedNight: isRedNight,
+                                onToggleRedNight: toggleRedNight,
+                                onOpenCommandPalette: () =>
+                                    showCommandPalette(context),
                               ),
                           ],
                         ),
