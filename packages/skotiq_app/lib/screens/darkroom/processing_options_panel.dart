@@ -38,9 +38,11 @@ class ProcessingOptionsPanel extends StatelessWidget {
       SkotiqSwitchRow(
         key: const ValueKey('processing_temporal_flats'),
         label: 'Temporal Flats',
-        subtitle: 'Refine a reference flat using the movement of the sky across the lights.',
+        subtitle:
+            'Refine a reference flat using the movement of the sky across the lights.',
         value: value.temporalFlats,
-        onChanged: enabled ? (v) => onChanged(value.copyWith(temporalFlats: v)) : null,
+        onChanged:
+            enabled ? (v) => onChanged(value.copyWith(temporalFlats: v)) : null,
       ),
       const SizedBox(height: 8),
       Text('Normalization', style: style),

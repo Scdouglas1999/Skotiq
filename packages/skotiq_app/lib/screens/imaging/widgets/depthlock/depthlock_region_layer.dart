@@ -249,10 +249,10 @@ class _DepthLockRegionLayerState extends ConsumerState<DepthLockRegionLayer> {
     return region == null
         ? local
         : region.topLeft +
-              local.scale(
-                region.width / widget.imageSize.width,
-                region.height / widget.imageSize.height,
-              );
+            local.scale(
+              region.width / widget.imageSize.width,
+              region.height / widget.imageSize.height,
+            );
   }
 
   double get _handleTolerance =>

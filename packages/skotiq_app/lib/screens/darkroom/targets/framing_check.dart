@@ -212,8 +212,10 @@ class _DarkroomFramingCheckState extends ConsumerState<DarkroomFramingCheck> {
         for (final f in kept)
           if (!missing.contains(f)) f
       ];
-      final processing = await ref.read(darkroomProcessingOptionsProvider.future);
-      final groups = await service.prepare(here, temporalFlats: processing.temporalFlats);
+      final processing =
+          await ref.read(darkroomProcessingOptionsProvider.future);
+      final groups =
+          await service.prepare(here, temporalFlats: processing.temporalFlats);
       if (groups.isEmpty) {
         throw StateError('No kept light frames to build from.');
       }

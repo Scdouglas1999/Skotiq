@@ -5,10 +5,10 @@
 mod airmass;
 pub mod background_extraction;
 pub mod calibration;
-mod common_coverage;
 pub mod calibration_master_stream;
 pub mod calibration_masters;
 pub mod color_calibration;
+mod common_coverage;
 pub mod deconvolution;
 pub mod defect_map;
 pub mod depthlock;
