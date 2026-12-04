@@ -2,6 +2,21 @@
 
 Persistent working instructions for agents in this repo.
 
+## Where work starts
+
+The primary checkout (`~/Documents/Nightshade2`) stays on `main`. Run
+`python3 scripts/agent_start_check.py` at the start of a task and follow what
+it says.
+
+New work goes on a branch in a worktree from up-to-date `origin/main`:
+
+    git worktree add .worktrees/<name> -b <name> origin/main
+
+Never switch the primary checkout off `main` to start work. Do not build on
+`release/*` or any branch behind main unless the user names it; releases are
+tags (`vX.Y.Z`). When the work is merged, delete its branch and remove its
+worktree.
+
 ## Before changing code
 
 Read `.claude/skills/skotiq-dev/SKILL.md` first (Claude agents load it as the `skotiq-dev`
