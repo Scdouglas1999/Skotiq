@@ -8,11 +8,11 @@ extension _GuidingWideLayout on _GuidingScreenState {
   /// Right side-panel width (06 §Guiding; 05 §15 side panel without a strip).
   static const double _sidePanelWidth = 300;
 
-  /// Below this the three columns cannot each hold their content, so the
-  /// screen reflows to the stacked tab layout rather than shrinking the graph
-  /// to a sliver. It is the shell's own layout breakpoint so the page agrees
-  /// with the chrome around it.
-  static const double _threeColumnMinWidth = SkotiqTokens.breakpointTablet;
+  /// Below this pane width the three columns (224 + 300 + gutters = ~580 px)
+  /// leave too little width for the guide graph and overflow on 768 dp portrait
+  /// tablets beside their 64 px nav rail. Reflow to the tabbed two-pane layout
+  /// below 960 px so the graph always has >= 380 px.
+  static const double _threeColumnMinWidth = 960.0;
 
   Widget _buildDesktopLayout(
     SkotiqColors colors,

@@ -57,15 +57,16 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
 
   late TabController _tabController;
 
-  /// True when the viewport cannot hold the three columns.
+  /// True when the pane cannot hold the three columns.
   ///
-  /// Two ways in: a phone in either orientation, and a window narrower than
-  /// the three columns, where 224 + 300 of fixed columns plus the gutters
-  /// leave the graph a sliver and a sliver of a plot is worse than a reflow.
-  bool _isNarrowViewport(BuildContext context) {
+  /// Two ways in: a phone in either orientation, and a pane narrower than
+  /// the three columns (measured on the screen's own available width, after
+  /// any tablet navigation rail), where 224 + 300 of fixed columns plus the
+  /// gutters leave the graph overflowing or crushed to a sliver.
+  bool _isNarrowViewport(BuildContext context, [double? availableWidth]) {
+    final width = availableWidth ?? MediaQuery.sizeOf(context).width;
     return ShellLayout.of(context).isPhone ||
-        MediaQuery.sizeOf(context).width <
-            _GuidingWideLayout._threeColumnMinWidth;
+        width < _GuidingWideLayout._threeColumnMinWidth;
   }
 
   void _selectTab(int index) {
@@ -116,16 +117,6 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
     ref.watch(phd2ControllerProvider);
     final settingsAsync = ref.watch(appSettingsProvider);
 
-    // A phone is a phone in either orientation — a large phone held in
-    // landscape is ~932 px wide yet must NOT get the three columns (they
-    // overflow). Branch on the shortest side so portrait AND landscape phones
-    // both take the reflowed layout, and on the shell breakpoint so a narrow
-    // desktop window reflows too.
-    final narrow = _isNarrowViewport(context);
-    // PageHeader gives the tabs their own row only below ITS breakpoint. A
-    // phone in landscape (844 x 390) is above that yet still takes the
-    // reflowed body, and squeezing the tab strip into the header row there
-    // scrolls the last tab out of reach — so it gets the `bottom` slot.
     final headerIsNarrow = ShellLayout.of(context).narrowWindow;
 
     return Scaffold(
@@ -137,50 +128,58 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
       backgroundColor: colors.background,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            PageHeader(
-              key: TourTarget.guidingStatusBar.key,
-              icon: SkotiqIcons.guider,
-              title: 'Guiding',
-              // Below the breakpoint the header keeps the title, the state
-              // chip and the two actions; the connection sentence and the
-              // button labels are the content that goes, not the type size.
-              context: narrow ? null : _connectionLabel(isConnected),
-              tabs: narrow && headerIsNarrow ? _buildNarrowTabs() : null,
-              bottom:
-                  narrow && !headerIsNarrow ? _buildTabStripRow(colors) : null,
-              actions: _buildHeaderActions(isConnected, phd2State, narrow),
-            ),
-            if (settingsAsync.hasError)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  SkotiqTokens.space2xl,
-                  SkotiqTokens.spaceMd,
-                  SkotiqTokens.space2xl,
-                  0,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final narrow = _isNarrowViewport(context, constraints.maxWidth);
+            return Column(
+              children: [
+                PageHeader(
+                  key: TourTarget.guidingStatusBar.key,
+                  icon: SkotiqIcons.guider,
+                  title: 'Guiding',
+                  // Below the breakpoint the header keeps the title, the state
+                  // chip and the two actions; the connection sentence and the
+                  // button labels are the content that goes, not the type size.
+                  context: narrow ? null : _connectionLabel(isConnected),
+                  tabs: narrow
+                      ? _buildNarrowTabs(
+                          horizontalPadding:
+                              headerIsNarrow ? SkotiqTokens.spaceLg : 0,
+                        )
+                      : null,
+                  actions: _buildHeaderActions(isConnected, phd2State, narrow),
                 ),
-                child: SkotiqBanner(
-                  title: 'Guiding defaults unavailable.',
-                  message: 'Settle and dither edits are disabled. '
-                      '${settingsAsync.error}',
-                  tone: BannerTone.error,
-                  action: SkotiqButton(
-                    label: 'Retry',
-                    variant: ButtonVariant.secondary,
-                    size: ButtonSize.small,
-                    onPressed: () => ref.invalidate(appSettingsProvider),
+                if (settingsAsync.hasError)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SkotiqTokens.space2xl,
+                      SkotiqTokens.spaceMd,
+                      SkotiqTokens.space2xl,
+                      0,
+                    ),
+                    child: SkotiqBanner(
+                      title: 'Guiding defaults unavailable.',
+                      message: 'Settle and dither edits are disabled. '
+                          '${settingsAsync.error}',
+                      tone: BannerTone.error,
+                      action: SkotiqButton(
+                        label: 'Retry',
+                        variant: ButtonVariant.secondary,
+                        size: ButtonSize.small,
+                        onPressed: () => ref.invalidate(appSettingsProvider),
+                      ),
+                    ),
                   ),
+                Expanded(
+                  child: narrow
+                      ? _buildMobileLayout(
+                          colors, isConnected, phd2State, guideStats)
+                      : _buildDesktopLayout(
+                          colors, isConnected, phd2State, guideStats),
                 ),
-              ),
-            Expanded(
-              child: narrow
-                  ? _buildMobileLayout(
-                      colors, isConnected, phd2State, guideStats)
-                  : _buildDesktopLayout(
-                      colors, isConnected, phd2State, guideStats),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

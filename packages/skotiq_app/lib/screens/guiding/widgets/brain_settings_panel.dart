@@ -319,47 +319,21 @@ class _BrainSettingsPanelState extends State<BrainSettingsPanel> {
           const SizedBox(width: 12),
           Expanded(
             flex: 1,
-            child: SizedBox(
-              height: 32,
-              child: TextField(
-                controller: controller,
-                readOnly: !widget.isEditing || _isBusy,
-                style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize12,
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
-                textAlign: TextAlign.center,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusSm),
-                    borderSide: BorderSide(color: colors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusSm),
-                    borderSide: BorderSide(color: colors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusSm),
-                    borderSide: BorderSide(color: colors.primary, width: 1.5),
-                  ),
-                  fillColor: colors.surface,
-                  filled: true,
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    _hasChanges = true;
-                    _errorText = null;
-                  });
-                },
+            child: SkotiqTextField(
+              controller: controller,
+              enabled: widget.isEditing && !_isBusy,
+              dense: true,
+              mono: true,
+              textAlign: TextAlign.center,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              onChanged: (value) {
+                setState(() {
+                  _hasChanges = true;
+                  _errorText = null;
+                });
+              },
             ),
           ),
         ],
@@ -506,7 +480,7 @@ class _BrainSettingsPanelState extends State<BrainSettingsPanel> {
     bool isPrimary = false,
   }) {
     final isDisabled = onPressed == null;
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+    final onPrimary = colors.onPrimary;
 
     return Semantics(
       // A hand-rolled button: the InkWell carries the tap and nothing else, so

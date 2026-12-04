@@ -48,26 +48,9 @@ extension _GuidingNarrowLayout on _GuidingScreenState {
     AdaptiveTab(label: 'Settings', icon: SkotiqIcons.settings),
   ];
 
-  /// The tab strip on a row of its own, mirroring the one [PageHeader] paints
-  /// below its own breakpoint (background + bottom hairline), for the sizes
-  /// where the header keeps its single row but the body has still reflowed.
-  Widget _buildTabStripRow(SkotiqColors colors) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: SkotiqTokens.space2xl,
-      ),
-      decoration: BoxDecoration(
-        color: colors.background,
-        border: Border(bottom: BorderSide(color: colors.border)),
-      ),
-      child: _buildNarrowTabs(),
-    );
-  }
-
-  Widget _buildNarrowTabs() {
+  Widget _buildNarrowTabs({double horizontalPadding = SkotiqTokens.spaceLg}) {
     return AdaptiveTabBar(
-      // Its own edge-to-edge row: keep the first tab off the screen edge.
-      horizontalPadding: SkotiqTokens.spaceLg,
+      horizontalPadding: horizontalPadding,
       selectedIndex: _tabController.index,
       onSelected: (i) {
         _selectTab(i);
