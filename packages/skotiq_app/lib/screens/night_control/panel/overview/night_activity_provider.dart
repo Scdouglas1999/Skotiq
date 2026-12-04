@@ -17,6 +17,7 @@ import 'package:skotiq_core/bridge_events.dart'
         InstructionProgressDetail_Autofocus,
         InstructionProgressDetail_Center,
         InstructionProgressDetail_Exposure,
+        InstructionProgressDetail_FlipHold,
         InstructionProgressDetail_MeridianFlip,
         InstructionProgressDetail_SmartExposure;
 import '../../night_format.dart';
@@ -70,6 +71,7 @@ NightActivityKind resolveNightActivity({
   InstructionProgressDetail? detail,
   bool autofocusRunning = false,
   bool flipping = false,
+  bool waitingForFlip = false,
   FlipStep? flipStep,
   CenteringState centering = CenteringState.idle,
   bool exposing = false,
@@ -118,6 +120,7 @@ NightActivityKind resolveNightActivity({
       manualAction == ManualActionId.flip) {
     return NightActivityKind.flip;
   }
+  if (waitingForFlip) return NightActivityKind.waiting;
   if (exposing) return NightActivityKind.capture;
   if (settling ||
       activity == NodeActivity.guide ||
@@ -149,6 +152,8 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
   final id = progress.currentNodeId;
   final structured =
       ended(id) ? null : progress.nodeProgressStructuredDetail[id];
+  final waitingForFlip = !ended(id) &&
+      progress.nodeLatestReport[id] is InstructionProgressDetail_FlipHold;
   final percent = progress.nodeProgressPercent[id];
   // A completed sub-operation must not keep its panel when capture resumes.
   final current = percent != null && percent >= 100 ? null : structured;
@@ -165,6 +170,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
     detail: current,
     autofocusRunning: ref.watch(autofocusOverlayProvider).isRunning,
     flipping: flipping,
+    waitingForFlip: waitingForFlip,
     flipStep: flipStep,
     centering: center.state,
     exposing: camera.isExposing,
@@ -315,6 +321,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
           '${recovery.attemptCount} / ${recovery.maxAttempts}'));
     }
   } else if (kind == NightActivityKind.waiting) {
+    if (waitingForFlip) titleKey = 'nightActivityFlipWait';
     detail = progress.nodeProgressDetail[id] ?? progress.currentNodeName;
   } else if (kind == NightActivityKind.failed ||
       kind == NightActivityKind.paused ||

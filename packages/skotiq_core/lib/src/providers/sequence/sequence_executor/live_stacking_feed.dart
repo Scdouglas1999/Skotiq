@@ -107,15 +107,18 @@ class LiveStackingFeed {
         ),
       );
     } else {
-      _chain = previous.then(
-        (_) => _feedManualOptInFrame(
+      // Submit immediately: the notifier serializes these by stack generation,
+      // so a frame waiting behind the backfill cannot enter a replacement stack.
+      _chain = Future.wait([
+        previous,
+        _feedManualOptInFrame(
           savePath: savePath,
           exposureSecs: exposureSecs,
           filterName: filterName,
           hfr: event.hfr,
           starCount: event.starCount,
         ),
-      );
+      ]);
     }
   }
 
@@ -181,6 +184,7 @@ class LiveStackingFeed {
     try {
       await _stacker().addFrameFromFile(
         savePath,
+        captured: true,
         filter: filterName,
         exposureSecs: exposureSecs,
         hfr: hfr,

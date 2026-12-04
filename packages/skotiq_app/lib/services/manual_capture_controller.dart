@@ -372,6 +372,7 @@ class ManualCaptureController extends Notifier<ManualCaptureState> {
       unawaited(
         ref.read(liveStackingProvider.notifier).addFrameFromFile(
               filePath,
+              captured: true,
               filter: image.settings.filter,
               exposureSecs: image.settings.exposureTime,
               hfr: image.stats.hfr,

@@ -99,6 +99,7 @@ class DarkroomBuildGroup {
     required this.warnings,
     this.night,
     this.equipment,
+    this.autoFlat = false,
   });
   final String label;
   final String filter;
@@ -112,6 +113,8 @@ class DarkroomBuildGroup {
   /// Camera and optics, for display.
   final String? equipment;
 
+  bool autoFlat;
+
   bool get hasFlat => calibration['flat'] != null;
 
   Map<String, dynamic> toJson() => {
@@ -119,6 +122,7 @@ class DarkroomBuildGroup {
     'filter': filter,
     'calibration': calibration,
     'warnings': warnings,
+    'autoFlat': autoFlat,
     'lights': [
       for (final f in frames)
         {
@@ -216,6 +220,7 @@ class DarkroomBuildService {
     required this.masters,
     FrameHeaderReader readHeader = readFrameHeader,
     this.processingSettings,
+    this.findTemporalFlat,
     DarkroomFreeSpace? freeSpace,
   }) : _readHeader = readHeader,
        _freeSpace =
@@ -227,6 +232,8 @@ class DarkroomBuildService {
   final CalibrationLibrary library;
   final IntegratedMastersDao masters;
   final Future<DarkroomProcessingOptions> Function()? processingSettings;
+  final Future<String?> Function(String lightPath, {String? filter})?
+  findTemporalFlat;
   final FrameHeaderReader _readHeader;
   final DarkroomFreeSpace _freeSpace;
   bool _running = false;
@@ -241,6 +248,7 @@ class DarkroomBuildService {
   Future<List<DarkroomBuildGroup>> prepare(
     List<DbCapturedImage> frames, {
     bool shareFlats = true,
+    bool temporalFlats = false,
     Map<String, String> selectedFlats = const {},
   }) async {
     final lights = frames.where((f) => f.isAcceptedLight).toList();
@@ -308,15 +316,19 @@ class DarkroomBuildService {
           ),
           includeRemote: false,
         );
-        final flat =
+        final pinnedFlat =
             selectedFlats[flatSetupKey(
               f.filter,
               f.gain,
               f.offset,
               f.binX,
               f.binY,
-            )] ??
-            matches.flat?.record.filePath;
+            )];
+        final temporalReference = pinnedFlat == null && temporalFlats
+            ? await findTemporalFlat?.call(f.filePath, filter: f.filter)
+            : null;
+        final flat =
+            pinnedFlat ?? temporalReference ?? matches.flat?.record.filePath;
         final darkAndBias = lightDarkAndBias(
           dark: matches.dark?.record,
           biasPath: matches.bias?.record.filePath,
@@ -329,6 +341,7 @@ class DarkroomBuildService {
             night: night,
             equipment: '${camera(f)} · ${optics(f)}',
             frames: cluster,
+            autoFlat: pinnedFlat == null,
             calibration: {
               if (darkAndBias.darkPath != null) 'dark': darkAndBias.darkPath,
               if (darkAndBias.scaleDark) 'scaleDark': true,
@@ -390,6 +403,7 @@ class DarkroomBuildService {
       if (kind == 'dark' || kind == 'bias') {
         g.calibration.remove('darkTemperatureToleranceC');
       }
+      if (kind == 'flat') g.autoFlat = false;
       if (path == null) {
         g.calibration.remove(kind);
       } else {
@@ -520,6 +534,7 @@ class DarkroomBuildService {
       'normalization': processing.nativeNormalization,
     },
     'rejection': 'auto',
+    if (processing.temporalFlats) 'temporalFlats': true,
     if (processing.nativeDrizzle != null) 'drizzle': processing.nativeDrizzle,
     'memoryBudgetMb': darkroomSpoolMemoryBudgetMb,
     'masterFitsPath': masterFitsPath,
@@ -635,6 +650,7 @@ class DarkroomBuildService {
       groups.putIfAbsent(group.filter, () => []).add({
         'label': group.label,
         'calibration': group.calibration,
+        if (group.toJson()['temporalFlats'] == false) 'temporalFlats': false,
         'lights': lights,
         'files': {for (final f in files) f: inputs[f]},
       });
@@ -662,6 +678,47 @@ class DarkroomBuildService {
     };
   }
 
+  // Resolve automatic flats when the build runs so turning on Temporal Flats
+  // after framing also uses the nearest matching reference. A manual choice
+  // (including no flat) stays in the plan. The resolved file participates in
+  // the same on-disk input signatures as every other calibration master.
+  Future<DarkroomBuildPlan> _temporalReferences(DarkroomBuildPlan plan) async {
+    final find = findTemporalFlat;
+    if (!plan.processing.temporalFlats || find == null) return plan;
+    final groups = <Map<String, dynamic>>[];
+    for (final group in plan.groups) {
+      final calibration = group.calibration;
+      final old = group.toJson()..remove('temporalFlats');
+      var adapt = true;
+      if (group.autoFlat != false && group.lights.isNotEmpty) {
+        final flat = await find(group.lights.first.path, filter: group.filter);
+        if (group.autoFlat == true && flat != null) {
+          calibration['flat'] = flat;
+        } else {
+          // A pre-option plan does not distinguish a pin from an automatic
+          // choice. Keep its flat and learn only if the library confirms it.
+          adapt = flat != null && flat == calibration['flat'];
+        }
+      }
+      groups.add({
+        ...old,
+        'calibration': calibration,
+        if (!adapt) 'temporalFlats': false,
+      });
+    }
+    return DarkroomBuildPlan.fromJson({
+      ...plan.toJson(),
+      'groups': groups,
+      'noFlatFilters': [
+        for (final filter in plan.filters)
+          if (groups
+              .where((g) => g['filter'] == filter)
+              .every((g) => (g['calibration'] as Map)['flat'] == null))
+            filter,
+      ],
+    });
+  }
+
   /// Build every filter of [buildPlan] into [directory] and export the common
   /// crop.
   ///
@@ -683,10 +740,11 @@ class DarkroomBuildService {
     if (_running) {
       throw StateError('A master build is already running.');
     }
-    final plan = buildPlan.toJson();
     _running = true;
     _stop = false;
     try {
+      buildPlan = await _temporalReferences(buildPlan);
+      final plan = buildPlan.toJson();
       await directory.create(recursive: true);
       final inputs = await _inputs(buildPlan);
       final journal = File(p.join(directory.path, 'plan.json'));
@@ -817,7 +875,9 @@ class DarkroomBuildService {
                 'path': selected.first.lights.first.path,
                 'calibration': selected.first.calibration,
               },
-              groups: [for (final g in selected) g.toJson()],
+              groups: [
+                for (final g in selected) g.toJson()..remove('autoFlat'),
+              ],
               minOverlap: buildPlan.minOverlap,
               maxEccentricity: buildPlan.maxEccentricity,
               processing: buildPlan.processing,
@@ -1194,7 +1254,13 @@ class DarkroomBuildService {
     Map<String, String> selectedFlats = const {},
   }) async {
     await _requireCalibration(
-      await prepare(frames, shareFlats: false, selectedFlats: selectedFlats),
+      await prepare(
+        frames,
+        shareFlats: false,
+        selectedFlats: selectedFlats,
+        temporalFlats:
+            (await processingSettings?.call())?.temporalFlats ?? false,
+      ),
     );
   }
 
@@ -1229,9 +1295,12 @@ class DarkroomBuildService {
     bool requireCalibration = true,
     Map<String, String> selectedFlats = const {},
   }) async {
+    final processing =
+        await processingSettings?.call() ?? const DarkroomProcessingOptions();
     final groups = await prepare(
       frames,
       shareFlats: !requireCalibration,
+      temporalFlats: processing.temporalFlats,
       selectedFlats: selectedFlats,
     );
     if (groups.isEmpty) {
@@ -1246,6 +1315,7 @@ class DarkroomBuildService {
       for (final kind in [null, 'flat', 'dark', 'bias']) {
         if (kind != null) {
           if (g.calibration.remove(kind) == null) continue;
+          if (kind == 'flat') g.autoFlat = false;
           warnings.add('${g.label}: left out the $kind master. $failure');
         }
         try {
@@ -1283,8 +1353,7 @@ class DarkroomBuildService {
           ? saved.referencePath!
           : chooseReference(groups),
       minRetainedArea: minRetainedArea,
-      processing:
-          await processingSettings?.call() ?? const DarkroomProcessingOptions(),
+      processing: processing,
       excluded: [
         for (final f in frames.where((f) => !f.isAccepted))
           {

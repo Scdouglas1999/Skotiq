@@ -288,9 +288,14 @@ final depthLockStackSelectionProvider = Provider<DepthLockSelection>((ref) {
     );
   }
 
+  final slot = stack.activeFilterStack;
+  final referenceWidth = slot?.referenceWidth ?? stack.previewWidth;
+  final referenceHeight = slot?.referenceHeight ?? stack.previewHeight;
+  final left = slot?.originX ?? 0;
+  final top = slot?.originY ?? 0;
   final Size stackSize = Size(
-    stack.previewWidth.toDouble(),
-    stack.previewHeight.toDouble(),
+    referenceWidth.toDouble(),
+    referenceHeight.toDouble(),
   );
   final AsyncValue<DepthLockReferenceInfo?> info = ref.watch(
     depthLockStackReferenceProvider,
@@ -316,8 +321,12 @@ final depthLockStackSelectionProvider = Provider<DepthLockSelection>((ref) {
           'reference sub ${p.basename(referencePath)} is not a mono sub.',
     );
   }
-  if (reference.width != stack.previewWidth ||
-      reference.height != stack.previewHeight) {
+  if (reference.width != referenceWidth ||
+      reference.height != referenceHeight ||
+      left < 0 ||
+      top < 0 ||
+      left + stack.previewWidth > referenceWidth ||
+      top + stack.previewHeight > referenceHeight) {
     return DepthLockSelection(
       imageSize: stackSize,
       blocker:

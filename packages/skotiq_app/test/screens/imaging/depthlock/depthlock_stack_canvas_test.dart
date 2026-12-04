@@ -6,6 +6,7 @@
 // rectangles come out in stack pixel coordinates whatever the zoom and pan,
 // and the moment the two grids could disagree the tool is blocked.
 
+import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -102,6 +103,7 @@ Future<ProviderContainer> _pumpCanvas(
 
   final container = ProviderContainer(
     overrides: <Override>[
+      inMemoryDatabaseOverride(),
       depthLockBackendProvider.overrideWithValue(backend),
       depthLockEventStreamProvider.overrideWithValue(
         const Stream<SkotiqEvent>.empty(),
@@ -280,6 +282,47 @@ void main() {
     expect(magnified.left, closeTo(from.dx, 1));
     expect(magnified.bottom, closeTo(to.dy, 1));
   });
+
+  testWidgets(
+    'regions on an intersection crop stay in the reference sub grid',
+    (tester) async {
+      final stack = _running().copyWith(
+        selectedFilterKey: 'B',
+        filterStacks: {
+          'B': const FilterStackSnapshot(
+            filterKey: 'B',
+            previewWidth: _stackWidth,
+            previewHeight: _stackHeight,
+            originX: 30,
+            originY: 17,
+            referenceWidth: 260,
+            referenceHeight: 190,
+          ),
+        },
+      );
+      final container = await _pumpCanvas(
+        tester,
+        stack: stack,
+        backend: FakeDepthLockBackend()
+          ..referenceInfo = _referenceInfo(width: 260, height: 190),
+      );
+      final selection = container.read(depthLockStackSelectionProvider);
+      expect(selection.canSelect, isTrue);
+      expect(selection.imageSize, const Size(260, 190));
+      await _dragStackRect(
+        tester,
+        from: const Offset(20, 60),
+        to: const Offset(80, 120),
+        zoomLevel: 1,
+        panOffset: Offset.zero,
+      );
+      final rect = container.read(depthLockRegionDraftProvider).structure!;
+      expect(rect.left, closeTo(50, 1));
+      expect(rect.top, closeTo(77, 1));
+      expect(rect.right, closeTo(110, 1));
+      expect(rect.bottom, closeTo(137, 1));
+    },
+  );
 
   testWidgets('a stack and a reference of different sizes is blocked', (
     tester,

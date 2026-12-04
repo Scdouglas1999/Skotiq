@@ -41,6 +41,14 @@ enum StackingApi implements ApiEndpoint {
     ),
   ),
   preview(ApiRoute.get('/api/stacking/preview', resource: ApiResource.system)),
+  colorPreview(
+    ApiRoute.get(
+      '/api/stacking/color-preview',
+      resource: ApiResource.system,
+      timeout: ApiTimeout.slowRead,
+      bucket: ApiBucket.imageDownload,
+    ),
+  ),
   previewFilter(
     ApiRoute.get(
       '/api/stacking/filters/<filterKey>/preview',

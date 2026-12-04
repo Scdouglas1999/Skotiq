@@ -95,7 +95,8 @@ class _TopPills extends ConsumerWidget {
 
     FramePillText? left;
     if (showLiveStack) {
-      left = nightLiveStackStatusPill(ref.watch(liveStackingProvider));
+      left = nightLiveStackStatusPill(ref.watch(liveStackingProvider),
+          choice: ref.watch(liveStackColorChoiceProvider));
     } else if (selected != null) {
       left = _stripPill(context, selected);
     } else if (af != null) {

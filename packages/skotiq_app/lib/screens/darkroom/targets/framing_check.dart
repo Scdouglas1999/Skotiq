@@ -212,7 +212,8 @@ class _DarkroomFramingCheckState extends ConsumerState<DarkroomFramingCheck> {
         for (final f in kept)
           if (!missing.contains(f)) f
       ];
-      final groups = await service.prepare(here);
+      final processing = await ref.read(darkroomProcessingOptionsProvider.future);
+      final groups = await service.prepare(here, temporalFlats: processing.temporalFlats);
       if (groups.isEmpty) {
         throw StateError('No kept light frames to build from.');
       }
@@ -237,6 +238,7 @@ class _DarkroomFramingCheckState extends ConsumerState<DarkroomFramingCheck> {
       }
       for (final m in gone) {
         m.group.calibration.remove(m.kind);
+        if (m.kind == 'flat') m.group.autoFlat = false;
         if (m.kind == 'dark') m.group.calibration.remove('scaleDark');
         m.group.warnings.add(
           'Built without the ${m.kind} master, which is not on this '
@@ -246,7 +248,7 @@ class _DarkroomFramingCheckState extends ConsumerState<DarkroomFramingCheck> {
       await service.checkCalibration(groups);
       final plan = service.plan(
         target: _key,
-        processing: await ref.read(darkroomProcessingOptionsProvider.future),
+        processing: processing,
         groups: groups,
         referencePath: DarkroomBuildService.chooseReference(groups),
         excluded: [

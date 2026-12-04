@@ -20,6 +20,8 @@ import 'live_stack/live_stack_side_panel.dart';
 import '../../../widgets/image_preview/preview_viewport.dart';
 import 'session_stack_plan.dart';
 import '../../../widgets/live_stack/stacked_image_source.dart';
+import '../../../widgets/live_stack/live_stack_color_view.dart';
+import '../../../services/live_stack_color_provider.dart';
 import '../../../widgets/live_stack/live_stack_open_in_darkroom.dart';
 
 /// Where the live stack canvas is zoomed and panned to.
@@ -64,8 +66,22 @@ class LiveStackCanvas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.skotiqColors;
     final stack = ref.watch(liveStackingProvider);
+    if (!stack.isActiveOrArmed) return _singleFilter(context, ref, stack);
+    final color = ref.watch(liveStackColorChoiceProvider).mode !=
+        LiveStackViewMode.single;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const LiveStackColorControls(),
+      Expanded(
+          child: color
+              ? const LiveStackColorCanvas()
+              : _singleFilter(context, ref, stack)),
+    ]);
+  }
+
+  Widget _singleFilter(
+      BuildContext context, WidgetRef ref, LiveStackingState stack) {
+    final colors = context.skotiqColors;
     final view = ref.watch(stackCanvasViewProvider);
     final darkroom = ref.watch(liveStackDarkroomProvider);
 
@@ -73,6 +89,21 @@ class LiveStackCanvas extends ConsumerWidget {
         stack.previewWidth <= 0 ||
         stack.previewHeight <= 0) {
       final isRunning = stack.status == LiveStackingStatus.running;
+      final active = stack.activeFilterStack;
+      if (isRunning &&
+          stack.config.framing == LiveStackFraming.intersection &&
+          active != null &&
+          active.referenceWidth > 0 &&
+          active.stats.stackedFrameCount > 0 &&
+          active.previewData?.isEmpty == true) {
+        return const Center(
+            child: EmptyState(
+          icon: SkotiqIcons.layers,
+          title: 'No common field',
+          body:
+              'The stacked frames have no shared area. Select Reference frame to see the full canvas.',
+        ));
+      }
       final plan = ref.watch(sessionStackPlanProvider);
       final currentFilePath = ref.watch(
         currentImageProvider.select((img) => img?.filePath),
@@ -96,9 +127,8 @@ class LiveStackCanvas extends ConsumerWidget {
                   ? 'Waiting for the first stacked frame'
                   : 'No stack running',
               body: isRunning
-                  ? 'Live stacking is armed — your next captured frame becomes '
-                      'the reference for its filter and subsequent frames stack '
-                      'automatically.'
+                  ? 'During a run, stacking starts with tonight’s saved lights '
+                      'for this target. New lights join as they arrive.'
                   : plan != null
                       ? 'Stack tonight\'s frames or arm live stacking to build '
                           'per-filter integrations as exposures arrive.'
@@ -184,8 +214,14 @@ class LiveStackCanvas extends ConsumerWidget {
                     zoomLevel: geometry.displayScale,
                     imageOffset: geometry.imageOffset,
                     imageSize: geometry.imageSize,
-                    // The stack shares its reference sub's pixel grid, so
-                    // the sub's astrometry is the stack's astrometry.
+                    // Drafts and saved goals stay in reference-sub pixels even
+                    // when the live crop changes or its display is downsampled.
+                    referenceRegion: Rect.fromLTWH(
+                      (stack.activeFilterStack?.originX ?? 0).toDouble(),
+                      (stack.activeFilterStack?.originY ?? 0).toDouble(),
+                      stack.previewWidth.toDouble(),
+                      stack.previewHeight.toDouble(),
+                    ),
                     geometry:
                         ref.watch(depthLockStackSelectionProvider).geometry,
                   );
@@ -385,7 +421,7 @@ class _StackCanvasToolbarState extends ConsumerState<_StackCanvasToolbar> {
                     : SkotiqIcons.visible,
                 tooltip: darkroom.compareBeforeAfter
                     ? 'Show Live Darkroom result'
-                    : 'Peek raw auto-stretch',
+                    : 'Show the standard live preview',
                 size: IconButtonSize.sm,
                 selected: darkroom.compareBeforeAfter,
                 onPressed: () => ref
@@ -516,7 +552,7 @@ class _StackStatusGlass extends StatelessWidget {
                 isRenderingDarkroom
                     ? 'Darkroom…'
                     : comparingRaw
-                        ? 'Raw STF'
+                        ? 'Standard preview'
                         : 'Darkroom',
                 style: SkotiqTypography.monoCaption.copyWith(
                   color: comparingRaw ? colors.textSecondary : colors.primary,

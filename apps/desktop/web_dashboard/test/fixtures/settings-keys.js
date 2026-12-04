@@ -163,4 +163,5 @@ const SKOTIQ_SETTINGS = Object.freeze({
   "adaptiveSwapDefaultThreshold": "adaptiveSwapDefaultThreshold",
   "adaptiveSwapDefaultHysteresisSecs": "adaptiveSwapDefaultHysteresisSecs",
   "conditionsScoreWeights": "conditionsScoreWeights",
+  "liveStackFraming": "liveStackFraming",
 });

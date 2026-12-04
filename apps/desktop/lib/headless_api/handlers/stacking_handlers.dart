@@ -45,6 +45,7 @@ class StackingHandlers implements RouteSource {
     StackingApi.resultFilter: (Request request, String key) =>
         handleResult(request, _requiredSlot(key)),
     StackingApi.preview: handlePreview,
+    StackingApi.colorPreview: handleColorPreview,
     StackingApi.previewFilter: (Request request, String key) =>
         handlePreview(request, _requiredSlot(key)),
     StackingApi.saveMaster: handleSaveMaster,
@@ -142,15 +143,16 @@ class StackingHandlers implements RouteSource {
   /// POST /api/stacking/start
   /// Body: `{ config?: {...}, referencePath?: "host-path" }`
   /// With a referencePath the stack starts immediately from that host frame.
-  /// Without one, stacking is "armed": the next light frame a run saves
-  /// becomes its filter's reference and later ones are added.
+  /// Without one, the host queues this target’s earlier lights during a run
+  /// and accepts new frames as they arrive.
   Future<Response> handleStart(Request request, [String? slot]) async {
     // Arming with defaults needs no body, so tolerate an empty/absent one
     // rather than forcing clients to POST a bare `{}`.
     final payload = await readJsonObjectOrEmpty(request);
+    final defaults = await _stack.defaultConfig();
     final requestedConfig =
-        configFromJson(optionalObject(payload, 'config'), defaults: _config) ??
-        _config;
+        configFromJson(optionalObject(payload, 'config'), defaults: defaults) ??
+        defaults;
     final rawReferencePath = optionalString(
       payload,
       'referencePath',
@@ -169,8 +171,11 @@ class StackingHandlers implements RouteSource {
           config: requestedConfig,
         );
       }
-      // Reset an existing stack before restarting.
-      if (_armed || _service.isActive) {
+      // A second client arming the same run joins its in-progress catch-up.
+      final restart =
+          referencePath?.isNotEmpty == true ||
+          (payload['config'] != null && requestedConfig != _stackState.config);
+      if (_armed ? restart : _service.isActive) {
         try {
           await _stack.stop(throwOnFailure: true);
         } catch (e, stackTrace) {
@@ -189,17 +194,11 @@ class StackingHandlers implements RouteSource {
         return jsonOk({'status': 'started', 'stats': _statsToJson(stats)});
       }
       await _stack.arm(config: _config);
-      // Armed with no reference frame yet: nothing has stacked, so report a
-      // complete zero-valued stats object. The remote client
-      // ([NetworkBackend.stackingStart]) treats every start response as a
-      // protocol-authority boundary and requires a well-formed `stats` — a
-      // missing one is a protocol error, not an implicit zero — so it must
-      // always be present, even in the armed branch.
       return jsonOk({
         'status': 'armed',
         'message':
-            'Stacking armed; the next captured frame becomes the reference.',
-        'stats': _statsToJson(const LiveStackingStats()),
+            'Stacking armed. Earlier lights from this run and new captures will be stacked.',
+        'stats': _statsToJson(_stackState.stats),
       });
     });
   }
@@ -237,6 +236,11 @@ class StackingHandlers implements RouteSource {
         'width': result.width,
         'height': result.height,
         'channels': result.channels,
+        'originX': result.originX,
+        'originY': result.originY,
+        'referenceWidth': result.referenceWidth,
+        'referenceHeight': result.referenceHeight,
+        'revision': result.revision,
         'stats': _statsToJson(result.stats),
       });
     });
@@ -340,6 +344,11 @@ class StackingHandlers implements RouteSource {
       'width': result.width,
       'height': result.height,
       'channels': result.channels,
+      'originX': result.originX,
+      'originY': result.originY,
+      'referenceWidth': result.referenceWidth,
+      'referenceHeight': result.referenceHeight,
+      'revision': result.revision,
       'stats': _statsToJson(result.stats),
     });
   }
@@ -369,7 +378,54 @@ class StackingHandlers implements RouteSource {
         'x-stack-width': result.width.toString(),
         'x-stack-height': result.height.toString(),
         'x-stack-channels': result.channels.toString(),
+        'x-stack-origin-x': result.originX.toString(),
+        'x-stack-origin-y': result.originY.toString(),
+        'x-stack-reference-width': result.referenceWidth.toString(),
+        'x-stack-reference-height': result.referenceHeight.toString(),
+        'x-stack-revision': result.revision.toString(),
         'x-stack-endian': 'little',
+      },
+    );
+  }
+
+  /// Render all chosen slots together on the imaging host, including for
+  /// linked viewers that only have a mono preview of the selected filter.
+  Future<Response> handleColorPreview(Request request) async {
+    final query = request.url.queryParameters;
+    final red = requireLiveStackSlot(query['red'] ?? '');
+    final green = requireLiveStackSlot(query['green'] ?? '');
+    final blue = requireLiveStackSlot(query['blue'] ?? '');
+    final luminance = query.containsKey('luminance')
+        ? requireLiveStackSlot(query['luminance']!)
+        : null;
+    final limit =
+        optionalQueryInt(
+          query,
+          'maxDimension',
+          min: 1,
+          max: maxLiveStackColorDimension,
+        ) ??
+        defaultLiveStackColorDimension;
+    final frame = await container.read(liveStackColorRendererProvider)(
+      red: red,
+      green: green,
+      blue: blue,
+      luminance: luminance,
+      maxDimension: limit,
+    );
+    return contentResponse(
+      frame.rgba,
+      contentType: 'application/octet-stream',
+      contentLength: frame.rgba.length,
+      headers: {
+        'cache-control': 'no-store',
+        'x-stack-format': 'rgba8',
+        'x-stack-width': frame.width.toString(),
+        'x-stack-height': frame.height.toString(),
+        'x-stack-origin-x': frame.originX.toString(),
+        'x-stack-origin-y': frame.originY.toString(),
+        'x-stack-reference-width': frame.referenceWidth.toString(),
+        'x-stack-reference-height': frame.referenceHeight.toString(),
       },
     );
   }
@@ -540,7 +596,7 @@ class StackingHandlers implements RouteSource {
     final payload = await readJsonObject(request);
     final parsed = configFromJson(
       optionalObject(payload, 'config'),
-      defaults: _config,
+      defaults: await _stack.defaultConfig(),
     );
     if (parsed == null) {
       throw BadRequestError(
@@ -580,13 +636,15 @@ class StackingHandlers implements RouteSource {
       }
       // The next saved frame establishes a new reference. Release every old
       // slot together before arming again; a native reset keeps its reference.
-      if (_started || _service.isActive) {
+      if (_armed || _service.isActive) {
         final wasArmed = _armed;
         // The stack keeps its own settings; POST /config applies at the next
         // start.
         final config = _stackState.config;
         await _stack.stop(throwOnFailure: true);
-        if (wasArmed) await _stack.arm(config: config);
+        if (wasArmed) {
+          await _stack.arm(config: config, includeEarlierFrames: false);
+        }
       }
       return jsonOk({'status': 'reset'});
     });
@@ -652,7 +710,7 @@ class StackingHandlers implements RouteSource {
     return jsonOk({
       'status': 'armed',
       'message':
-          'Stacking armed; the next captured frame becomes the reference.',
+          'Stacking armed. Earlier lights from this run and new captures will be stacked.',
       'stats': _statsToJson(const LiveStackingStats()),
     });
   }
@@ -742,6 +800,14 @@ class StackingHandlers implements RouteSource {
     required LiveStackingConfig defaults,
   }) {
     if (json == null) return null;
+    final framingWord = optionalString(json, 'framing', maxLength: 16);
+    final framing = framingWord == null
+        ? defaults.framing
+        : LiveStackFraming.fromWire(framingWord) ??
+              (throw BadRequestError(
+                field: 'framing',
+                expected: 'intersection or reference',
+              ));
     final sensorModeWord = optionalString(
       json,
       'sensorMode',
@@ -818,6 +884,7 @@ class StackingHandlers implements RouteSource {
           optionalDouble(json, 'starDetectionMinSnr', min: 0.5, max: 500) ??
           defaults.starDetectionMinSnr,
       sensorMode: sensorMode,
+      framing: framing,
       bayerPattern: bayerPattern,
       demosaicQuality: demosaicQuality,
       // The feeder's gates for the frames of this host's run. A key the
@@ -825,6 +892,9 @@ class StackingHandlers implements RouteSource {
       // the host's.
       separateByFilter:
           optionalBool(json, 'separateByFilter') ?? defaults.separateByFilter,
+      temporalFlatsEnabled:
+          optionalBool(json, 'temporalFlatsEnabled') ??
+          defaults.temporalFlatsEnabled,
       autoFeedEnabled:
           optionalBool(json, 'autoFeedEnabled') ?? defaults.autoFeedEnabled,
       maxHfrPx: json.containsKey('maxHfrPx')

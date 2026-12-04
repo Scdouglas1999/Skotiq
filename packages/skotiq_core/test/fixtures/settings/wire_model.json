@@ -140,7 +140,8 @@
     "adaptiveSwapEnabledByDefault",
     "adaptiveSwapDefaultThreshold",
     "adaptiveSwapDefaultHysteresisSecs",
-    "conditionsScoreWeights"
+    "conditionsScoreWeights",
+    "liveStackFraming"
   ],
   "keys": {
     "location": {
@@ -2539,6 +2540,23 @@
       "int map": "{\"a\":2.0}",
       "location": "{\"latitude\":1.5,\"longitude\":-2.25,\"elevation\":300.0}",
       "list": "throws _TypeError"
+    },
+    "liveStackFraming": {
+      "default": "\"intersection\"",
+      "absent": "\"intersection\"",
+      "null": "\"intersection\"",
+      "true": "refused",
+      "int": "refused",
+      "negative int": "refused",
+      "double": "refused",
+      "string": "\"text\"",
+      "empty string": "\"\"",
+      "enum name": "\"failOpen\"",
+      "bool map": "refused",
+      "double map": "refused",
+      "int map": "refused",
+      "location": "refused",
+      "list": "refused"
     }
   }
 }

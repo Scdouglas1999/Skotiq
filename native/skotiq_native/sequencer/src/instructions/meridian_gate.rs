@@ -251,6 +251,7 @@ async fn wait_for_flip(
                 fires_in_secs: fire_in_secs,
                 hour_angle_hours: ha,
                 threshold_min,
+                tracking_stop_message: None,
             };
             tracing::info!("{}", hold.detail_text());
             control.report_detail(hold);

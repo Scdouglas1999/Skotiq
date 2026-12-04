@@ -429,6 +429,8 @@ typedef struct wire_cst_observer_location {
 } wire_cst_observer_location;
 
 typedef struct wire_cst_api_live_stacking_config {
+  struct wire_cst_list_prim_u_8_strict *framing;
+  struct wire_cst_list_prim_u_8_strict *temporal_flat_reference;
   bool sigma_clip_enabled;
   double sigma_clip_threshold;
   uint32_t max_match_stars;
@@ -1884,6 +1886,10 @@ typedef struct wire_cst_api_live_stacking_stats {
 } wire_cst_api_live_stacking_stats;
 
 typedef struct wire_cst_api_live_stack_filter_summary {
+  uint32_t origin_x;
+  uint32_t origin_y;
+  uint32_t reference_width;
+  uint32_t reference_height;
   struct wire_cst_list_prim_u_8_strict *filter_key;
   uint32_t width;
   uint32_t height;
@@ -2233,6 +2239,10 @@ typedef struct wire_cst_api_live_stacking_master {
 } wire_cst_api_live_stacking_master;
 
 typedef struct wire_cst_api_live_stacking_result {
+  uint32_t origin_x;
+  uint32_t origin_y;
+  uint32_t reference_width;
+  uint32_t reference_height;
   uint32_t width;
   uint32_t height;
   uint32_t channels;
@@ -2244,6 +2254,10 @@ typedef struct wire_cst_api_live_stacking_result {
 } wire_cst_api_live_stacking_result;
 
 typedef struct wire_cst_api_stretched_preview {
+  uint32_t origin_x;
+  uint32_t origin_y;
+  uint32_t reference_width;
+  uint32_t reference_height;
   uint32_t width;
   uint32_t height;
   uint32_t channels;
@@ -3659,14 +3673,17 @@ void frbgen_skotiq_bridge_wire__crate__api__sky_atlas__regions__api_sky_atlas_re
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame(int64_t port_,
                                                                                   struct wire_cst_list_prim_u_8_strict *filter_key,
-                                                                                  struct wire_cst_list_prim_u_8_strict *image_path);
+                                                                                  struct wire_cst_list_prim_u_8_strict *image_path,
+                                                                                  struct wire_cst_list_prim_u_8_strict *temporal_flat_reference,
+                                                                                  struct wire_cst_list_prim_u_8_strict *temporal_dark_reference);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data(int64_t port_,
                                                                                             struct wire_cst_list_prim_u_8_strict *filter_key,
                                                                                             uint32_t width,
                                                                                             uint32_t height,
                                                                                             struct wire_cst_list_prim_u_16_loose *data,
-                                                                                            double pedestal);
+                                                                                            double pedestal,
+                                                                                            struct wire_cst_list_prim_u_8_strict *temporal_flat_reference);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_frame_count(void);
 
@@ -3679,6 +3696,13 @@ void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stat
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_is_active(void);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_list_filters(int64_t port_);
+
+void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_color_preview(int64_t port_,
+                                                                                             struct wire_cst_list_prim_u_8_strict *red,
+                                                                                             struct wire_cst_list_prim_u_8_strict *green,
+                                                                                             struct wire_cst_list_prim_u_8_strict *blue,
+                                                                                             struct wire_cst_list_prim_u_8_strict *luminance,
+                                                                                             uint32_t max_dimension);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_preview_rgba(int64_t port_,
                                                                                             struct wire_cst_list_prim_u_8_strict *filter_key,
@@ -3694,7 +3718,8 @@ void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_mas
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start(int64_t port_,
                                                                               struct wire_cst_list_prim_u_8_strict *filter_key,
                                                                               struct wire_cst_list_prim_u_8_strict *reference_image_path,
-                                                                              struct wire_cst_api_live_stacking_config *config);
+                                                                              struct wire_cst_api_live_stacking_config *config,
+                                                                              struct wire_cst_list_prim_u_8_strict *temporal_dark_reference);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_from_data(int64_t port_,
                                                                                         struct wire_cst_list_prim_u_8_strict *filter_key,
@@ -4361,6 +4386,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_is_active);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_list_filters);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_color_preview);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_preview_rgba);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_master_fits);

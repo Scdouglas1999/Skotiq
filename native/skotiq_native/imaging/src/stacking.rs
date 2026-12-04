@@ -13,6 +13,13 @@ use crate::{
 };
 use rayon::prelude::*;
 
+mod framing;
+pub mod live_stack_color;
+use framing::Coverage;
+pub use framing::LiveStackFraming;
+mod sky_match;
+mod sky_residual;
+
 /// Whether the incoming frames originate from a monochrome sensor or a
 /// one-shot-color (OSC) sensor with a Bayer color-filter array.
 ///
@@ -43,6 +50,7 @@ pub enum SensorMode {
 
 #[derive(Debug, Clone)]
 pub struct LiveStackConfig {
+    pub framing: LiveStackFraming,
     /// Sigma threshold for pixel rejection (e.g. 2.5 means reject > 2.5 sigma from running mean)
     pub sigma_clip_threshold: f64,
     pub sigma_clip_enabled: bool,
@@ -85,6 +93,7 @@ pub struct LiveStackConfig {
 impl Default for LiveStackConfig {
     fn default() -> Self {
         Self {
+            framing: LiveStackFraming::Intersection,
             sigma_clip_threshold: 2.5,
             sigma_clip_enabled: true,
             max_match_stars: 100,
@@ -278,25 +287,15 @@ impl AffineTransform {
     }
 }
 
-/// Running statistics per pixel for sigma clipping
-/// Stores sum and sum-of-squares to compute mean and variance incrementally.
-#[derive(Debug, Clone)]
+/// Weighted Welford moments. The weight sums give the unbiased denominator
+/// even when a cloud-veiled frame contributes less than a clear exposure.
+#[derive(Debug, Clone, Default)]
 struct PixelAccumulator {
-    sum: f64,
-    /// Running sum of squared pixel values (for variance)
-    sum_sq: f64,
-    /// Number of accepted values
+    mean: f64,
+    m2: f32,
+    weight: f32,
+    weight_sq: f32,
     count: u32,
-}
-
-impl Default for PixelAccumulator {
-    fn default() -> Self {
-        Self {
-            sum: 0.0,
-            sum_sq: 0.0,
-            count: 0,
-        }
-    }
 }
 
 /// Per-frame alignment & rejection metrics captured for the most recently
@@ -313,6 +312,21 @@ pub struct FrameTelemetry {
     pub sigma_rejected_pixels: u64,
 }
 
+struct AlignmentFit {
+    transform: AffineTransform,
+    residual: f64,
+    inliers: usize,
+    matched: usize,
+}
+
+impl AlignmentFit {
+    fn accepted(&self, config: &LiveStackConfig) -> bool {
+        self.inliers >= config.min_matched_pairs
+            && self.residual.is_finite()
+            && self.residual <= config.max_alignment_residual_px
+    }
+}
+
 pub struct LiveStacker {
     width: u32,
     height: u32,
@@ -324,8 +338,11 @@ pub struct LiveStacker {
     /// Per-pixel accumulators for sigma-clipping
     /// Length: width * height * channels
     accumulators: Vec<PixelAccumulator>,
+    coverage: Coverage,
 
     config: LiveStackConfig,
+    reference_noise: f64,
+    sky_residual: Option<sky_residual::SkyResidual>,
 
     stats: StackingStats,
 
@@ -335,6 +352,7 @@ pub struct LiveStacker {
 
     /// Centroid of reference stars for transform computation
     ref_centroid: (f64, f64),
+    last_alignment: AffineTransform,
 
     /// The reference frame's filter. A stack is of one filter: a frame whose
     /// header names another is left out (see [`LiveStacker::filter`]).
@@ -363,6 +381,50 @@ fn filter_phrase(filter: Option<&str>) -> String {
 }
 
 impl LiveStacker {
+    fn align_stars(&self, frame_stars: &[DetectedStar]) -> AlignmentFit {
+        let config = &self.config;
+        let fit = |project: &dyn Fn(f64, f64) -> (f64, f64)| {
+            let matches = match_stars(
+                &self.reference_stars,
+                frame_stars,
+                config.max_match_stars,
+                config.match_radius_px,
+                config.match_flux_tolerance,
+                project,
+            );
+            let (transform, residual, inliers) =
+                fit_transform_robust(&matches, self.ref_centroid, config.min_matched_pairs);
+            AlignmentFit {
+                transform,
+                residual,
+                inliers,
+                matched: matches.len(),
+            }
+        };
+        let nearby = fit(&|x, y| self.last_alignment.apply(x, y));
+        if nearby.accepted(config) {
+            return nearby;
+        }
+
+        // After a flip the next sub can be half a turn from the previous one.
+        // Triangle matching predicts where to search. The same flux, rigid-fit
+        // and residual checks still decide which pixels enter the stack.
+        use crate::registration::{solve_registration_from_stars, RegistrationConfig};
+        let mut geometry = RegistrationConfig::default();
+        geometry.max_stars_for_matching =
+            geometry.max_stars_for_matching.min(config.max_match_stars);
+        geometry.min_inliers = geometry.min_inliers.max(config.min_matched_pairs);
+        if let Ok((model, _)) =
+            solve_registration_from_stars(&self.reference_stars, frame_stars, &geometry)
+        {
+            let reacquired = fit(&|x, y| model.apply(x, y));
+            if reacquired.accepted(config) {
+                return reacquired;
+            }
+        }
+        nearby
+    }
+
     /// Create a new live stacker initialized with the reference frame.
     ///
     /// The reference frame defines the coordinate system that all subsequent
@@ -446,10 +508,18 @@ impl LiveStacker {
         let accumulators: Vec<PixelAccumulator> = ref_pixels
             .par_iter()
             .map(|&val| val - ref_pedestal)
-            .map(|val| PixelAccumulator {
-                sum: val,
-                sum_sq: val * val,
-                count: 1,
+            .map(|val| {
+                if !val.is_finite() {
+                    PixelAccumulator::default()
+                } else {
+                    PixelAccumulator {
+                        mean: val,
+                        m2: 0.0,
+                        weight: 1.0,
+                        weight_sq: 1.0,
+                        count: 1,
+                    }
+                }
             })
             .collect();
 
@@ -458,12 +528,21 @@ impl LiveStacker {
             width,
             height,
             channels,
+            sky_residual: None,
+            reference_noise: sky_match::detector_noise(
+                &ref_pixels,
+                width as usize,
+                height as usize,
+                channels as usize,
+            ),
             reference_stars: ref_stars,
             accumulators,
+            coverage: Coverage::from_reference(width, height, channels as usize, &ref_pixels),
             config,
             stats: StackingStats::default(),
             provenance: StackProvenance::default(),
             ref_centroid,
+            last_alignment: AffineTransform::identity(),
             filter: reference_provenance.filter.clone(),
             last_frame_telemetry: Some(FrameTelemetry {
                 detected_stars: ref_star_count,
@@ -601,49 +680,37 @@ impl LiveStacker {
             ));
         }
 
-        // Step 2: Match stars
-        let matches = match_stars(
-            &self.reference_stars,
-            &frame_stars,
-            self.config.max_match_stars,
-            self.config.match_radius_px,
-            self.config.match_flux_tolerance,
-        );
-        let matched_pairs = matches.len() as u32;
+        let fit = self.align_stars(&frame_stars);
+        let AlignmentFit {
+            transform,
+            residual,
+            inliers: inlier_count,
+            matched: matched_pairs,
+        } = fit;
         if let Some(t) = self.last_frame_telemetry.as_mut() {
-            t.matched_pairs = matched_pairs;
+            t.matched_pairs = matched_pairs as u32;
         }
 
-        if matches.len() < self.config.min_matched_pairs {
+        if matched_pairs < self.config.min_matched_pairs {
             self.stats.rejected_alignment_failures += 1;
             tracing::warn!(
                 "Frame rejected: only {} star matches (need {})",
-                matches.len(),
+                matched_pairs,
                 self.config.min_matched_pairs
             );
             return Err(FrameRefusal::new(
                 FrameRefusalKind::Misaligned,
                 format!(
                     "Insufficient star matches for alignment: {} matched, {} required",
-                    matches.len(),
-                    self.config.min_matched_pairs
+                    matched_pairs, self.config.min_matched_pairs
                 ),
             ));
         }
 
-        // Step 3: Fit the transform robustly. Fitting over every
-        // nearest-neighbor pair lets a few mis-pairings from the 50px match
-        // radius dominate the least squares — see [`fit_transform_robust`],
-        // which first finds the largest set of pairs agreeing on one transform
-        // and then clips what remains. `residual` below is therefore the RMS
-        // over the surviving pairs, which is what the ceiling is meant to gate
-        // on.
-        let (transform, residual, inlier_count) =
-            fit_transform_robust(&matches, self.ref_centroid, self.config.min_matched_pairs);
         let rotation_deg = transform.sin_theta.atan2(transform.cos_theta).to_degrees();
         self.last_frame_telemetry = Some(FrameTelemetry {
             detected_stars,
-            matched_pairs,
+            matched_pairs: matched_pairs as u32,
             inlier_pairs: inlier_count as u32,
             alignment_residual_px: if residual.is_finite() { residual } else { 0.0 },
             shift_x_px: transform.tx,
@@ -657,7 +724,7 @@ impl LiveStacker {
             tracing::warn!(
                 "Frame rejected: only {} of {} star matches agree on one transform (need {})",
                 inlier_count,
-                matches.len(),
+                matched_pairs,
                 self.config.min_matched_pairs
             );
             return Err(FrameRefusal::new(
@@ -665,9 +732,7 @@ impl LiveStacker {
                 format!(
                     "Inconsistent star matches for alignment: {} of {} agree on one transform, \
                  {} required",
-                    inlier_count,
-                    matches.len(),
-                    self.config.min_matched_pairs
+                    inlier_count, matched_pairs, self.config.min_matched_pairs
                 ),
             ));
         }
@@ -676,7 +741,7 @@ impl LiveStacker {
         // large residual means even the surviving pairs do not agree on a
         // single affine transform, and accumulating the resampled frame would
         // permanently blur the stack.
-        if residual.is_finite() && residual > self.config.max_alignment_residual_px {
+        if !residual.is_finite() || residual > self.config.max_alignment_residual_px {
             self.stats.rejected_alignment_failures += 1;
             tracing::warn!(
                 "Frame rejected: alignment residual {:.2}px exceeds max {:.2}px \
@@ -684,7 +749,7 @@ impl LiveStacker {
                 residual,
                 self.config.max_alignment_residual_px,
                 inlier_count,
-                matches.len()
+                matched_pairs
             );
             return Err(FrameRefusal::new(
                 FrameRefusalKind::Misaligned,
@@ -698,12 +763,14 @@ impl LiveStacker {
         tracing::debug!(
             "Frame aligned: {} of {} matches, residual={:.2}px, tx={:.1}, ty={:.1}, rot={:.3}deg",
             inlier_count,
-            matches.len(),
+            matched_pairs,
             residual,
             transform.tx,
             transform.ty,
             transform.sin_theta.atan2(transform.cos_theta).to_degrees()
         );
+
+        self.last_alignment = transform;
 
         // Step 4: Extract frame pixels without their pedestal and apply transform
         let mut frame_pixels = frame.samples_f64();
@@ -712,16 +779,61 @@ impl LiveStacker {
                 .par_iter_mut()
                 .for_each(|v| *v -= provenance.pedestal);
         }
-        let aligned_pixels = apply_transform_bilinear(
+        let incoming_noise = if self.config.sigma_clip_enabled {
+            sky_match::detector_noise(
+                &frame_pixels,
+                self.width as usize,
+                self.height as usize,
+                self.channels as usize,
+            )
+        } else {
+            0.0
+        };
+        let mut aligned_pixels = apply_transform_bilinear(
             &frame_pixels,
             self.width as usize,
             self.height as usize,
             self.channels as usize,
             &transform,
+            &mut self.coverage,
         );
 
         // Step 5: Accumulate with optional sigma clipping
-        let sigma_rejected = self.accumulate_pixels(&aligned_pixels);
+        let (noise, weight) = if self.config.sigma_clip_enabled {
+            let (w, h, c) = (
+                self.width as usize,
+                self.height as usize,
+                self.channels as usize,
+            );
+            let throughput = sky_match::throughput(
+                &self.reference_stars,
+                &aligned_pixels,
+                &self.accumulators,
+                w,
+                h,
+                c,
+            );
+            let sky = self
+                .sky_residual
+                .as_ref()
+                .map(|m| m.brightness(|i| aligned_pixels[i] / throughput));
+            let scatter =
+                sky_match::match_sky(&mut aligned_pixels, &self.accumulators, w, h, c, throughput);
+            let weight = if self.reference_noise > 0.0 && incoming_noise > 0.0 {
+                (throughput * self.reference_noise / incoming_noise)
+                    .powi(2)
+                    .clamp(0.01, 100.0)
+            } else {
+                throughput.powi(2)
+            };
+            if let (Some(model), Some(sky)) = (&mut self.sky_residual, sky) {
+                model.observe(sky, weight, transform.cos_theta, |i| aligned_pixels[i]);
+            }
+            (scatter, weight)
+        } else {
+            ([0.0; 3], 1.0)
+        };
+        let sigma_rejected = self.accumulate_pixels(&aligned_pixels, noise, weight);
         if let Some(t) = self.last_frame_telemetry.as_mut() {
             t.sigma_rejected_pixels = sigma_rejected;
         }
@@ -743,7 +855,7 @@ impl LiveStacker {
         let aligned_count = self.stats.stacked_frame_count.saturating_sub(1).max(1) as f64;
         self.stats.avg_matched_pairs = self.stats.avg_matched_pairs
             * ((aligned_count - 1.0) / aligned_count)
-            + matches.len() as f64 / aligned_count;
+            + matched_pairs as f64 / aligned_count;
         self.stats.avg_alignment_residual = self.stats.avg_alignment_residual
             * ((aligned_count - 1.0) / aligned_count)
             + residual / aligned_count;
@@ -768,12 +880,13 @@ impl LiveStacker {
     /// interleaved order (`..., R, G, B, R, G, B, ...` for 3-channel frames).
     /// The `zip` below pairs each accumulator slot with exactly one aligned
     /// sample of the *same* channel, so every interleaved slot owns its own
-    /// `sum` / `sum_sq` / `count` and its own sigma-clip decision. No value
+    /// running moments, count, and sigma-clip decision. No value
     /// from one channel ever contributes to, or is rejected on behalf of,
     /// another channel — color balance is preserved and a per-channel
     /// outlier (e.g. a hot pixel in only the R plane) is clipped from that
     /// channel alone.
-    fn accumulate_pixels(&mut self, aligned_pixels: &[f64]) -> u64 {
+    fn accumulate_pixels(&mut self, aligned_pixels: &[f64], noise: [f64; 3], weight: f64) -> u64 {
+        let channels = self.channels as usize;
         let sigma_enabled = self.config.sigma_clip_enabled;
         let sigma_threshold = self.config.sigma_clip_threshold;
 
@@ -781,30 +894,37 @@ impl LiveStacker {
             .accumulators
             .par_iter_mut()
             .zip(aligned_pixels.par_iter())
-            .map(|(acc, &val)| {
+            .enumerate()
+            .map(|(i, (acc, &val))| {
                 // Skip NaN values (outside-of-frame pixels from transform)
-                if val.is_nan() {
+                if !val.is_finite() {
                     return 0u64;
                 }
 
                 if sigma_enabled && acc.count >= 3 {
                     // Sigma clipping: reject pixels that deviate too far from running mean
-                    let mean = acc.sum / acc.count as f64;
-                    let variance = if acc.count > 1 {
-                        (acc.sum_sq - (acc.sum * acc.sum) / acc.count as f64)
-                            / (acc.count as f64 - 1.0)
+                    let mean = acc.mean;
+                    let total = f64::from(acc.weight);
+                    let denominator = total - f64::from(acc.weight_sq) / total;
+                    let variance = if denominator > 0.0 {
+                        f64::from(acc.m2) / denominator
                     } else {
                         0.0
                     };
-                    let std_dev = variance.max(0.0).sqrt();
+                    // A nearly identical first few samples cannot set a tighter limit
+                    // than this exposure's measured sky noise.
+                    let std_dev = variance.max(0.0).sqrt().max(noise[i % channels]);
 
                     if std_dev > 0.0 && (val - mean).abs() > sigma_threshold * std_dev {
                         return 1u64; // rejected
                     }
                 }
 
-                acc.sum += val;
-                acc.sum_sq += val * val;
+                let delta = val - acc.mean;
+                acc.mean += delta * weight / (f64::from(acc.weight) + weight);
+                acc.m2 += (weight * delta * (val - acc.mean)) as f32;
+                acc.weight += weight as f32;
+                acc.weight_sq += (weight * weight) as f32;
                 acc.count += 1;
                 0u64
             })
@@ -818,14 +938,30 @@ impl LiveStacker {
     fn means(&self) -> Vec<f64> {
         self.accumulators
             .par_iter()
-            .map(|acc| {
-                if acc.count > 0 {
-                    acc.sum / acc.count as f64
-                } else {
-                    f64::NAN
-                }
-            })
+            .map(|acc| if acc.count > 0 { acc.mean } else { f64::NAN })
             .collect()
+    }
+
+    /// Begin observing registered mono exposures for the Temporal Flats display.
+    pub fn enable_temporal_sky_preview(&mut self) {
+        if self.channels != 1 || !self.config.sigma_clip_enabled {
+            return;
+        }
+        if let Some(mut model) =
+            sky_residual::SkyResidual::new(self.width as usize, self.height as usize)
+        {
+            let sample = |i: usize| self.accumulators[i].mean;
+            model.observe(model.brightness(sample), 1.0, 1.0, sample);
+            self.sky_residual = Some(model);
+        }
+    }
+
+    /// Apply only to the returned display pixels. Masters and Darkroom linear inputs
+    /// continue to read the unchanged accumulation.
+    pub fn apply_temporal_sky_preview(&self, pixels: &mut [u16]) {
+        if let Some(model) = &self.sky_residual {
+            model.apply(pixels);
+        }
     }
 
     /// The automatic output pedestal (ADU) the 16-bit stack carries so that
@@ -871,12 +1007,23 @@ impl LiveStacker {
         (result_f32, self.width, self.height, self.channels)
     }
 
+    /// Display input retains fractional and HDR samples, with the same sky
+    /// correction as the integer preview returned to linked clients.
+    pub fn get_current_preview_f32(&self) -> (Vec<f32>, u32, u32, u32) {
+        let (mut pixels, width, height, channels) = self.get_current_stack_f32();
+        if let Some(model) = &self.sky_residual {
+            model.apply_f32(&mut pixels);
+        }
+        (pixels, width, height, channels)
+    }
+
     /// Update runtime-mutable stacking parameters without resetting pixels.
     pub fn update_config(&mut self, next: LiveStackConfig) {
         // Every field is named, so a new one has to be sorted into runtime
         // tunable or fixed at start. The sensor and demosaic settings shaped
         // the reference already ingested and stay as the stack started.
         let LiveStackConfig {
+            framing,
             sigma_clip_threshold,
             sigma_clip_enabled,
             max_match_stars,
@@ -889,6 +1036,7 @@ impl LiveStacker {
             sensor_mode: _,
             demosaic_algorithm: _,
         } = next;
+        self.config.framing = framing;
         self.config.sigma_clip_enabled = sigma_clip_enabled;
         self.config.sigma_clip_threshold = sigma_clip_threshold;
         self.config.max_match_stars = max_match_stars;
@@ -919,6 +1067,11 @@ impl LiveStacker {
         let pixel_count = (self.width as usize) * (self.height as usize) * (self.channels as usize);
         let saved_filter = self.filter.clone();
         self.accumulators = vec![PixelAccumulator::default(); pixel_count];
+        self.coverage = Coverage::full(self.width, self.height);
+        if self.sky_residual.is_some() {
+            self.sky_residual =
+                sky_residual::SkyResidual::new(self.width as usize, self.height as usize);
+        }
         self.stats = StackingStats::default();
         // The reset drops every accumulated pixel, so the integration those
         // frames contributed goes with them: a new stack starts now.
@@ -926,6 +1079,20 @@ impl LiveStacker {
         self.provenance.set_filter(saved_filter.as_deref());
         self.last_frame_telemetry = None;
         tracing::info!("Live stacker reset");
+    }
+
+    pub fn framing(&self) -> LiveStackFraming {
+        self.config.framing
+    }
+
+    /// Zero-based origin and size on the reference grid. An empty intersection
+    /// has zero dimensions. Switching framing never changes the accumulation.
+    pub fn framing_rect(&self) -> (u32, u32, u32, u32) {
+        match self.config.framing {
+            LiveStackFraming::Reference => (0, 0, self.width, self.height),
+            LiveStackFraming::Intersection if self.frame_count() == 0 => (0, 0, 0, 0),
+            LiveStackFraming::Intersection => self.coverage.rectangle(),
+        }
     }
 
     pub fn frame_count(&self) -> u32 {
@@ -991,6 +1158,7 @@ fn match_stars(
     max_stars: usize,
     match_radius: f64,
     flux_tolerance: f64,
+    project: &dyn Fn(f64, f64) -> (f64, f64),
 ) -> Vec<StarMatch> {
     let match_radius_sq = match_radius * match_radius;
     let ref_count = ref_stars.len().min(max_stars);
@@ -1003,10 +1171,15 @@ fn match_stars(
     // Stars arrive sorted by flux (brightest first) from detect_stars, so a
     // strict `<` on distance resolves an exact tie towards the brighter star in
     // both directions — which keeps the two passes consistent with each other.
+    let positions: Vec<_> = frame_stars
+        .iter()
+        .map(|star| project(star.x, star.y))
+        .collect();
     for (ri, ref_star) in ref_stars.iter().take(max_stars).enumerate() {
         for (fi, frame_star) in frame_stars.iter().enumerate() {
-            let dx = ref_star.x - frame_star.x;
-            let dy = ref_star.y - frame_star.y;
+            let (x, y) = positions[fi];
+            let dx = ref_star.x - x;
+            let dy = ref_star.y - y;
             let dist_sq = dx * dx + dy * dy;
 
             if dist_sq > match_radius_sq {
@@ -1376,6 +1549,7 @@ fn apply_transform_bilinear(
     height: usize,
     channels: usize,
     transform: &AffineTransform,
+    coverage: &mut Coverage,
 ) -> Vec<f64> {
     let pixel_count = width * height * channels;
     let stride = width * channels;
@@ -1384,9 +1558,10 @@ fn apply_transform_bilinear(
     // For rotation matrix R(theta), R^-1 = R(-theta)
     let inv_cos = transform.cos_theta; // cos(-theta) = cos(theta)
     let inv_sin = -transform.sin_theta; // sin(-theta) = -sin(theta)
-    let result: Vec<f64> = (0..height)
-        .into_par_iter()
-        .flat_map(|y| {
+    let result: Vec<f64> = coverage
+        .rows_mut()
+        .enumerate()
+        .flat_map(|(y, mask)| {
             let mut row = vec![f64::NAN; width * channels];
 
             for x in 0..width {
@@ -1410,7 +1585,8 @@ fn apply_transform_bilinear(
                 // when the corresponding offset is 0 (exact on-grid), and it
                 // edge-extends otherwise.
                 if ix < 0 || iy < 0 || ix >= width as i64 || iy >= height as i64 {
-                    // Out of bounds: leave as NaN
+                    // Out of bounds: leave as NaN.
+                    Coverage::exclude(mask, x);
                     continue;
                 }
 
@@ -1432,7 +1608,28 @@ fn apply_transform_bilinear(
                     let p01 = frame_pixels[iy1 * stride + ix * channels + c];
                     let p11 = frame_pixels[iy1 * stride + ix1 * channels + c];
 
-                    row[x * channels + c] = w00 * p00 + w10 * p10 + w01 * p01 + w11 * p11;
+                    let value = w00 * p00 + w10 * p10 + w01 * p01 + w11 * p11;
+                    // A missing neighbour with zero interpolation weight has no
+                    // bearing on an exactly on-grid sample.
+                    row[x * channels + c] = if value.is_finite() {
+                        value
+                    } else {
+                        [(w00, p00), (w10, p10), (w01, p01), (w11, p11)]
+                            .into_iter()
+                            .filter(|(w, _)| *w > 0.)
+                            .map(|(w, p)| w * p)
+                            .sum()
+                    };
+                }
+                // Fractional samples beyond the final detector centre are edge
+                // extended on the reference canvas, but lack full support.
+                if fx > (width - 1) as f64
+                    || fy > (height - 1) as f64
+                    || row[x * channels..(x + 1) * channels]
+                        .iter()
+                        .any(|v| !v.is_finite())
+                {
+                    Coverage::exclude(mask, x);
                 }
             }
 
@@ -1553,6 +1750,61 @@ mod tests {
             },
             ..LiveStackConfig::default()
         }
+    }
+
+    #[test]
+    fn registers_a_dithered_field_on_both_sides_of_the_meridian() {
+        let field = osc_test_field();
+        let mut config = osc_test_config();
+        config.match_radius_px = 12.0;
+        config.min_matched_pairs = 5;
+        let mut stack = LiveStacker::new(&make_test_image(512, 512, &field), config).unwrap();
+
+        for offset in [0.0, 4.0] {
+            let rotated = field
+                .iter()
+                .map(|&(x, y, flux)| (511.0 - x + 23.0 + offset, 511.0 - y - 17.0, flux))
+                .collect::<Vec<_>>();
+            stack
+                .add_frame(&make_test_image(512, 512, &rotated), 0.0)
+                .unwrap();
+            let fit = stack.last_frame_telemetry().unwrap();
+            assert!(fit.rotation_deg.abs() > 179.0);
+            assert!(fit.inlier_pairs >= 5 && fit.alignment_residual_px < 0.5);
+        }
+        assert_eq!(stack.get_stats().stacked_frame_count, 3);
+    }
+
+    #[test]
+    fn changing_framing_preserves_full_pixels_and_rejected_frames_do_not_change_coverage() {
+        let field = osc_test_field();
+        let base = make_test_image(512, 512, &field);
+        let mut config = osc_test_config();
+        let mut stack = LiveStacker::new(&base, config.clone()).unwrap();
+        assert_eq!(stack.framing_rect(), (0, 0, 512, 512));
+        let shifted: Vec<_> = field
+            .iter()
+            .map(|&(x, y, b)| (x + 6.0, y + 3.0, b))
+            .collect();
+        stack
+            .add_frame(&make_test_image(512, 512, &shifted), 0.)
+            .unwrap();
+        let rect = stack.framing_rect();
+        assert!(rect.2 < 512 && rect.2 > 490 && rect.3 < 512 && rect.3 > 490);
+        assert_eq!(stack.get_current_stack().width, 512);
+        let bad = ImageData::from_u16(512, 512, 1, &vec![0; 512 * 512]);
+        assert!(stack.add_frame(&bad, 0.).is_err());
+        assert_eq!(stack.framing_rect(), rect);
+        config.framing = LiveStackFraming::Reference;
+        stack.update_config(config.clone());
+        assert_eq!(stack.framing_rect(), (0, 0, 512, 512));
+        config.framing = LiveStackFraming::Intersection;
+        stack.update_config(config);
+        assert_eq!(stack.framing_rect(), rect);
+        stack.reset();
+        assert_eq!(stack.framing_rect(), (0, 0, 0, 0));
+        stack.add_frame(&base, 0.).unwrap();
+        assert!(stack.framing_rect().2 >= 510);
     }
 
     #[test]
@@ -1689,7 +1941,14 @@ mod tests {
             sin_theta: 1.0,
         };
 
-        let aligned = apply_transform_bilinear(&frame_pixels, width, height, channels, &transform);
+        let aligned = apply_transform_bilinear(
+            &frame_pixels,
+            width,
+            height,
+            channels,
+            &transform,
+            &mut Coverage::full(width as u32, height as u32),
+        );
 
         assert_eq!(
             aligned[2 * width],
@@ -1759,8 +2018,106 @@ mod tests {
             },
         ];
 
-        let matches = match_stars(&ref_stars, &frame_stars, 50, 20.0, 0.5);
+        let matches = match_stars(&ref_stars, &frame_stars, 50, 20.0, 0.5, &|x, y| (x, y));
         assert_eq!(matches.len(), 2, "Should match both stars");
+    }
+
+    #[test]
+    fn stellar_throughput_preserves_a_faint_source_in_hazy_frames() {
+        let field: Vec<_> = (0..4)
+            .flat_map(|iy| {
+                (0..4).map(move |ix| {
+                    (
+                        55.0 + 100.0 * ix as f64 + iy as f64,
+                        55.0 + 100.0 * iy as f64 - ix as f64,
+                        12000.0 + (ix + iy * 4) as f64 * 600.0,
+                    )
+                })
+            })
+            .collect();
+        let field = make_test_image(512, 512, &field).as_u16().unwrap();
+        let exposure = |throughput: f64, sky: f64| {
+            let pixels: Vec<_> = field
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| {
+                    let x = (i % 512) as f64 - 243.0;
+                    let y = (i / 512) as f64 - 274.0;
+                    let diffuse = 400.0 * (-0.5 * (x * x + y * y) / 60.0f64.powi(2)).exp();
+                    (sky + throughput * (f64::from(v) - 1000.0 + diffuse)).round() as u16
+                })
+                .collect();
+            ImageData::from_u16(512, 512, 1, &pixels)
+        };
+        let reference = exposure(1.0, 1000.0);
+        let haze = exposure(0.58, 2400.0);
+        let mut stack = LiveStacker::new(&reference, osc_test_config()).unwrap();
+        for _ in 0..4 {
+            stack.add_frame(&haze, 0.0).unwrap();
+        }
+        let expected = reference.as_u16().unwrap();
+        let got = stack.get_current_stack().as_u16().unwrap();
+        for (cx, cy) in [(243, 274), (208, 244), (385, 322)] {
+            let delta = (cy - 5..cy + 5)
+                .flat_map(|y| (cx - 5..cx + 5).map(move |x| y * 512 + x))
+                .map(|i: usize| f64::from(got[i]) - f64::from(expected[i]))
+                .sum::<f64>()
+                / 100.0;
+            assert!(
+                delta.abs() < 6.0,
+                "source displaced by {delta} ADU at {cx},{cy}"
+            );
+        }
+    }
+
+    #[test]
+    fn rising_sky_keeps_diffuse_signal_and_rejects_a_cosmic_ray() {
+        let stars = make_test_image(512, 512, &osc_test_field())
+            .as_u16()
+            .unwrap();
+        let make_frame = |n: usize| {
+            let pixels: Vec<u16> = stars
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| {
+                    let x = (i % 512) as f64 / 511.0;
+                    let y = (i / 512) as f64 / 511.0;
+                    let galaxy = 220.0 * (-((x - 0.48).powi(2) + (y - 0.53).powi(2)) / 0.035).exp();
+                    let sky = n as f64 * (110.0 + 80.0 * x - 50.0 * y + 40.0 * x * y);
+                    let noise = (((i * 61 + n * 17) % 71) as f64 - 35.0) * 0.6;
+                    let cosmic = if n == 7 && i == 280 * 512 + 281 {
+                        15000.0
+                    } else {
+                        0.0
+                    };
+                    (f64::from(v) + galaxy + sky + noise + cosmic).round() as u16
+                })
+                .collect();
+            ImageData::from_u16(512, 512, 1, &pixels)
+        };
+        let reference = make_frame(0);
+        let mut stack = LiveStacker::new(&reference, osc_test_config()).unwrap();
+        for n in 1..8 {
+            stack.add_frame(&make_frame(n), 0.0).unwrap();
+        }
+        let last = stack.last_frame_telemetry().unwrap();
+        assert!(last.sigma_rejected_pixels < 512 * 512 / 10, "{last:?}");
+        assert_eq!(stack.accumulators[280 * 512 + 281].count, 7);
+        let result = stack.get_current_stack().as_u16().unwrap();
+        let expected = reference.as_u16().unwrap();
+        // The target center and unobscured sky both retain their reference ADU;
+        // in particular, the wide faint source is present in every exposure.
+        for (cx, cy) in [(246, 269), (33, 70), (444, 45), (440, 450)] {
+            let mean_delta = (cy - 8..cy + 8)
+                .flat_map(|y| (cx - 8..cx + 8).map(move |x| y * 512 + x))
+                .map(|i: usize| f64::from(result[i]) - f64::from(expected[i]))
+                .sum::<f64>()
+                / 256.0;
+            assert!(
+                mean_delta.abs() < 4.0,
+                "signal changed by {mean_delta} ADU at {cx},{cy}"
+            );
+        }
     }
 
     #[test]
@@ -2319,6 +2676,7 @@ mod tests {
             config.max_match_stars,
             config.match_radius_px,
             config.match_flux_tolerance,
+            &|x, y| (x, y),
         );
         assert!(
             mono_matches.len() >= config.min_matched_pairs,
@@ -2343,6 +2701,7 @@ mod tests {
             config.max_match_stars,
             config.match_radius_px,
             config.match_flux_tolerance,
+            &|x, y| (x, y),
         );
         assert!(
             rgb_matches.len() >= config.min_matched_pairs,
@@ -2400,11 +2759,14 @@ mod tests {
         // small and a single outlier is clearly rejected. count >= 3 is
         // required before sigma clipping engages.
         let mut stacker = LiveStacker {
+            sky_residual: None,
+            reference_noise: 0.0,
             width,
             height,
             channels: channels as u32,
             reference_stars: Vec::new(),
             accumulators: vec![PixelAccumulator::default(); slots],
+            coverage: Coverage::full(width, height),
             config: LiveStackConfig {
                 sigma_clip_enabled: true,
                 sigma_clip_threshold: 2.5,
@@ -2413,6 +2775,7 @@ mod tests {
             stats: StackingStats::default(),
             provenance: StackProvenance::default(),
             ref_centroid: (0.0, 0.0),
+            last_alignment: AffineTransform::identity(),
             filter: None,
             last_frame_telemetry: None,
         };
@@ -2425,7 +2788,7 @@ mod tests {
             [998.0, 998.0, 998.0, 998.0, 998.0, 998.0],
         ];
         for frame in &clean {
-            let rejected = stacker.accumulate_pixels(frame);
+            let rejected = stacker.accumulate_pixels(frame, [0.0; 3], 1.0);
             assert_eq!(rejected, 0, "clean frames should not be rejected");
         }
         for acc in &stacker.accumulators {
@@ -2436,7 +2799,7 @@ mod tests {
         // (index 0). Everything else is in-family.
         let mut outlier = [1000.0; 6];
         outlier[0] = 60000.0; // pixel 0, R channel
-        let rejected = stacker.accumulate_pixels(&outlier);
+        let rejected = stacker.accumulate_pixels(&outlier, [0.0; 3], 1.0);
         assert_eq!(
             rejected, 1,
             "exactly one pixel (R of px0) should be rejected"
@@ -2760,7 +3123,7 @@ mod tests {
             star(152.0, 61.0, 20000.0), // C'
         ];
 
-        let matches = match_stars(&ref_stars, &frame_stars, 100, 50.0, 0.7);
+        let matches = match_stars(&ref_stars, &frame_stars, 100, 50.0, 0.7, &|x, y| (x, y));
 
         assert_eq!(
             matches.len(),

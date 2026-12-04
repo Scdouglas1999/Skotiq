@@ -22,6 +22,11 @@ void main() {
                         onChanged: (v) => setState(() => value = v)),
                   )),
         )));
+    expect(value.temporalFlats, isFalse);
+    await tester.tap(find.text('Temporal Flats'));
+    await tester.pumpAndSettle();
+    expect(value.temporalFlats, isTrue);
+    expect(DarkroomProcessingOptions.fromJson(value.toJson()), value);
     await tester.tap(find.byKey(const ValueKey('processing_normalization')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Local').last);

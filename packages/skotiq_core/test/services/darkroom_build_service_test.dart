@@ -75,6 +75,7 @@ void main() {
 
   DarkroomBuildService makeService({
     Future<DarkroomProcessingOptions> Function()? processingSettings,
+    Future<String?> Function(String, {String? filter})? findTemporalFlat,
   }) => DarkroomBuildService(
     library: CalibrationLibraryService(
       db: db,
@@ -90,6 +91,7 @@ void main() {
     }),
     operation: native.call,
     processingSettings: processingSettings,
+    findTemporalFlat: findTemporalFlat,
   );
 
   setUp(() async {
@@ -140,6 +142,57 @@ void main() {
     native = FakeDarkroomNative(paths);
     service = makeService();
   });
+
+  test(
+    'Temporal Flats resolves automatic references and keeps explicit calibration choices',
+    () async {
+      expect(plan.processing.temporalFlats, isFalse);
+      final nearest = File('${folder.path}/nearest.fits')
+        ..writeAsStringSync('reference');
+      final pinned = File('${folder.path}/pinned.fits')
+        ..writeAsStringSync('pinned');
+      final lookedUp = <String>[];
+      final run = makeService(
+        findTemporalFlat: (path, {filter}) async {
+          lookedUp.add(filter!);
+          return filter == 'R' ? null : nearest.path;
+        },
+      );
+      final enabled = DarkroomBuildPlan.fromJson({
+        ...plan.toJson(),
+        'processing': plan.processing.copyWith(temporalFlats: true).toJson(),
+        'groups': [
+          for (final g in plan.groups)
+            {
+              ...g.toJson(),
+              'autoFlat': g.filter != 'L',
+              'calibration': {
+                ...g.calibration,
+                if (g.filter != 'B') 'flat': pinned.path,
+              },
+            },
+        ],
+      });
+      await run.run(
+        enabled,
+        Directory('${folder.path}/temporal'),
+        accepted: await run.previewRegistration(enabled),
+      );
+      expect(lookedUp, ['B', 'R']);
+      final requests = native.requests.where((r) => r['op'] == 'build');
+      expect(requests.length, 3);
+      for (final request in requests) {
+        expect(request['temporalFlats'], true);
+        final calibration = request['groups'][0]['calibration'] as Map;
+        if (request['filter'] == 'B') expect(calibration['flat'], nearest.path);
+        if (request['filter'] == 'L') expect(calibration['flat'], pinned.path);
+        if (request['filter'] == 'R') {
+          expect(calibration['flat'], pinned.path);
+          expect(request['groups'][0]['temporalFlats'], false);
+        }
+      }
+    },
+  );
 
   test(
     'saved processing options reject unsupported scales and survive execution',

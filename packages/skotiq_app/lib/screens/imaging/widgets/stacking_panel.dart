@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import '../../../services/live_stack_color_provider.dart';
+import '../../../widgets/live_stack/live_stack_color_view.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -157,10 +160,8 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
             );
       });
 
-  /// Arms the host's stacker: there is no local reference file on a linked
-  /// client, so the host's next captured frame becomes the reference and the
-  /// frames after it are fed automatically.
-  Future<void> _armHostStack() => _start(
+  /// The imaging host adds earlier and incoming lights from the run.
+  Future<void> _armStack() => _start(
         (_) => ref.read(liveStackingProvider.notifier).arm(
               config: ref.read(liveStackingProvider).config,
             ),
@@ -547,8 +548,8 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   ) =>
       opening.isCurrent && _stackSessionId() == sessionId;
 
-  String _startLabel(bool stacksOnHost, SessionStackPlan? plan) {
-    if (stacksOnHost) return _isStarting ? 'Starting...' : 'Start stacking';
+  String _startLabel(bool arm, SessionStackPlan? plan) {
+    if (arm) return _isStarting ? 'Starting...' : 'Start stacking';
     if (plan == null) {
       return _isStarting ? 'Starting...' : 'Start from a file…';
     }
@@ -608,6 +609,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     final stacksOnHost = ref.watch(isRemoteClientProvider);
     final plan = ref.watch(sessionStackPlanProvider);
     final stackState = ref.watch(liveStackingProvider);
+    final colorView = stackState.isActiveOrArmed &&
+        ref.watch(liveStackColorChoiceProvider).mode !=
+            LiveStackViewMode.single;
     final isRunning = stackState.status == LiveStackingStatus.running;
     final isError = stackState.status == LiveStackingStatus.error;
     final stats = stackState.stats;
@@ -629,7 +633,12 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     // a descendant's build.
     _maybeSeedOscDefaultsFromCamera(config);
 
-    ref.watch(sessionStateProvider.select((state) => state.dbSessionId));
+    final activeSession =
+        ref.watch(sessionStateProvider.select((state) => state.dbSessionId)) !=
+            null;
+    final inRun =
+        activeSession || ref.watch(sequenceExecutionStateProvider).isLive;
+    final armOnStart = stacksOnHost || inRun;
     ref.watch(allSessionsProvider);
     final stackSessionId = _stackSessionId();
 
@@ -675,6 +684,24 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
             head: PanelHead(label: 'Live stacking'),
             child: Column(
               children: [
+                const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Framing', style: SkotiqTypography.caption)),
+                const SizedBox(height: 4),
+                Semantics(
+                  label: 'Live stack framing',
+                  child: SkotiqDropdown.of<LiveStackFraming>(
+                    value: stackState.config.framing,
+                    options: LiveStackFraming.values,
+                    labelOf: (framing) => framing.label,
+                    onChanged: (framing) {
+                      ref.read(liveStackingProvider.notifier).updateConfig(
+                          stackState.config.copyWith(framing: framing));
+                    },
+                    dense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -722,10 +749,12 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                     child: Text(
                       stacksOnHost
                           ? 'Stacking runs on the imaging host. Press Start to '
-                              'arm it. The next captured frame becomes the '
-                              'reference and every frame after is stacked '
-                              'automatically, even while this device is asleep.'
-                          : _sessionStackLine(plan),
+                              'arm it. During a run, it adds tonight’s saved lights '
+                              'for this target, then new lights as they arrive, '
+                              'even while this device is asleep.'
+                          : inRun
+                              ? "Stack tonight’s saved lights for this target and add new lights as they arrive."
+                              : _sessionStackLine(plan),
                       style: SkotiqTypography.caption
                           .copyWith(color: widget.colors.textMuted),
                     ),
@@ -738,18 +767,18 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                   children: [
                     if (!isRunning)
                       SkotiqButton(
-                        label: _startLabel(stacksOnHost, plan),
+                        label: _startLabel(armOnStart, plan),
                         icon: SkotiqIcons.layers,
                         isLoading: _isStarting,
                         onPressed: _isStarting
                             ? null
-                            : stacksOnHost
-                                ? _armHostStack
+                            : armOnStart
+                                ? _armStack
                                 : plan != null
                                     ? () => _stackSessionFrames(plan)
                                     : _stackFromChosenFile,
                       ),
-                    if (!isRunning && stacksOnHost && plan != null)
+                    if (!isRunning && stacksOnHost && !inRun && plan != null)
                       SkotiqButton(
                         label: _isStarting
                             ? 'Adding tonight\'s frames…'
@@ -760,7 +789,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                             ? null
                             : () => _stackSessionFrames(plan),
                       ),
-                    if (!isRunning && !stacksOnHost)
+                    if (!isRunning && !armOnStart)
                       SkotiqButton(
                         key: const ValueKey('stacking_panel_arm_btn'),
                         label: 'Arm auto-stack',
@@ -772,7 +801,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                                 .arm(config: config)
                             : null,
                       ),
-                    if (!stacksOnHost && plan != null && !isRunning)
+                    if (!stacksOnHost && (inRun || plan != null) && !isRunning)
                       SkotiqButton(
                         label: 'Choose a file…',
                         icon: SkotiqIcons.folderOpen,
@@ -793,7 +822,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                         _canSaveMaster)
                       SkotiqButton(
                         key: const ValueKey('stacking_panel_save_master_btn'),
-                        label: 'Export master',
+                        label: colorView
+                            ? 'Export ${liveStackFilterDisplayName(stackState.viewedFilterKey)} master'
+                            : 'Export master',
                         icon: SkotiqIcons.save,
                         variant: ButtonVariant.ghost,
                         onPressed: () => _saveStackedMaster(
@@ -931,7 +962,12 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
           ),
           const SizedBox(height: 20),
 
+          if (widget.showPreview && stackState.isActiveOrArmed)
+            const LiveStackColorControls(),
+          if (widget.showPreview && colorView)
+            const SizedBox(height: 300, child: LiveStackColorCanvas()),
           if (widget.showPreview &&
+              !colorView &&
               stackState.previewData != null &&
               stackState.previewWidth > 0 &&
               stackState.previewHeight > 0)
@@ -1067,6 +1103,21 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                   },
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          SkotiqPanel(
+            head: const PanelHead(label: 'Calibration'),
+            child: SkotiqSwitchRow(
+              label: 'Temporal Flats',
+              subtitle: stackState.isActiveOrArmed
+                  ? 'Stop live stacking to change calibration.'
+                  : 'Adapt the closest compatible flat as lights arrive.',
+              value: config.temporalFlatsEnabled,
+              enabled: !stackState.isActiveOrArmed,
+              onChanged: (enabled) => ref
+                  .read(liveStackingProvider.notifier)
+                  .updateConfig(config.copyWith(temporalFlatsEnabled: enabled)),
             ),
           ),
         ],

@@ -7,6 +7,41 @@ import '../utils/logging_service.dart';
 import '../backend/network_backend.dart';
 import '../models/imaging/live_stacking_models.dart';
 
+typedef LiveStackColorRenderer =
+    Future<StretchedPreviewFrame> Function({
+      required String red,
+      required String green,
+      required String blue,
+      String? luminance,
+      required int maxDimension,
+    });
+
+Future<StretchedPreviewFrame> renderLocalLiveStackColor({
+  required String red,
+  required String green,
+  required String blue,
+  String? luminance,
+  required int maxDimension,
+}) async {
+  final frame = await bridge.apiStackingRenderColorPreview(
+    red: red,
+    green: green,
+    blue: blue,
+    luminance: luminance,
+    maxDimension: maxDimension,
+  );
+  return StretchedPreviewFrame(
+    width: frame.width,
+    height: frame.height,
+    channels: frame.channels,
+    originX: frame.originX,
+    originY: frame.originY,
+    referenceWidth: frame.referenceWidth,
+    referenceHeight: frame.referenceHeight,
+    rgba: frame.rgba,
+  );
+}
+
 /// The live stacker of the imaging host: this process's native stacker
 /// ([LocalLiveStackingService]) or the linked host's
 /// ([LinkedLiveStackingService]), chosen once by `liveStackingServiceProvider`.
@@ -98,8 +133,111 @@ class LocalLiveStackingService implements LiveStackingService {
   final LoggingService _logger;
   final SaveStackMasterFits _saveFitsMaster;
 
-  LocalLiveStackingService(this._logger, {SaveStackMasterFits? saveFitsMaster})
-    : _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
+  final Future<String?> Function(String path, String? filter)?
+  _findFlatForLight;
+  final Future<String?> Function(int width, int height, String? filter)?
+  _findFlatForCapture;
+  final Future<String?> Function(String path)? _findDarkForLight;
+  final _lastDark = <String?, String?>{};
+  final _temporalEnabled = <String?, bool>{};
+  String? _activeSlot;
+  final _lastReference = <String?, String?>{};
+
+  bool _enabledFor(String? filterKey) =>
+      _temporalEnabled[explicitLiveStackFilterKey(filterKey) ?? _activeSlot] ??
+      _temporalEnabled[null] ??
+      false;
+
+  String? _recordReference(String? filter, String? path) {
+    if (!_lastReference.containsKey(filter) || _lastReference[filter] != path) {
+      _lastReference[filter] = path;
+      _logger.info(
+        path == null
+            ? 'Temporal Flats found no compatible flat for ${filter ?? "this stack"}.'
+            : 'Temporal Flats reference: $path',
+        source: 'LiveStackingService',
+      );
+    }
+    return path;
+  }
+
+  LocalLiveStackingService(
+    this._logger, {
+    Future<String?> Function(String path, String? filter)? findFlatForLight,
+    Future<String?> Function(int width, int height, String? filter)?
+    findFlatForCapture,
+    Future<String?> Function(String path)? findDarkForLight,
+    SaveStackMasterFits? saveFitsMaster,
+  }) : _findFlatForLight = findFlatForLight,
+       _findFlatForCapture = findFlatForCapture,
+       _findDarkForLight = findDarkForLight,
+       _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
+
+  Future<String?> _flatForLight(
+    String path,
+    String? filter,
+    bool enabled,
+  ) async {
+    if (!enabled) return null;
+    try {
+      return _recordReference(
+        filter,
+        await _findFlatForLight?.call(path, filter),
+      );
+    } catch (error) {
+      _logger.warning(
+        'Temporal Flats lookup failed for $path: $error',
+        source: 'LiveStackingService',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> _darkForLight(
+    String path,
+    String? filter,
+    String? flat,
+  ) async {
+    if (flat == null) return null;
+    try {
+      final dark = await _findDarkForLight?.call(path);
+      if (dark != null && _lastDark[filter] != dark) {
+        _logger.info(
+          'Temporal Flats master dark: $dark',
+          source: 'LiveStackingService',
+        );
+      }
+      _lastDark[filter] = dark;
+      return dark;
+    } catch (error) {
+      _logger.warning(
+        'Temporal Flats master dark lookup failed for $path: $error',
+        source: 'LiveStackingService',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> _flatForCapture(
+    int width,
+    int height,
+    String? filter,
+    bool enabled,
+  ) async {
+    if (!enabled) return null;
+    try {
+      return _recordReference(
+        filter,
+        await _findFlatForCapture?.call(width, height, filter),
+      );
+    } catch (error) {
+      _logger.warning(
+        'Temporal Flats lookup failed for capture: $error',
+        source: 'LiveStackingService',
+      );
+      return null;
+    }
+  }
 
   @override
   bool get readsHost => false;
@@ -120,11 +258,23 @@ class LocalLiveStackingService implements LiveStackingService {
       '${filterKey != null ? ' (filter=$filterKey)' : ''}',
       source: 'LiveStackingService',
     );
+    final flat = await _flatForLight(
+      referenceImagePath,
+      filterKey,
+      config.temporalFlatsEnabled,
+    );
     final result = await bridge.apiStackingStart(
       filterKey: _startSlot(filterKey),
       referenceImagePath: referenceImagePath,
-      config: config.toBridge(),
+      config: config.toBridge(temporalFlatReference: flat),
+      temporalDarkReference: await _darkForLight(
+        referenceImagePath,
+        filterKey,
+        flat,
+      ),
     );
+    _activeSlot = _startSlot(filterKey);
+    _temporalEnabled[_activeSlot] = config.temporalFlatsEnabled;
     return LiveStackingStats.fromBridge(result);
   }
 
@@ -150,8 +300,17 @@ class LocalLiveStackingService implements LiveStackingService {
       height: height,
       data: data,
       pedestal: pedestal,
-      config: config.toBridge(),
+      config: config.toBridge(
+        temporalFlatReference: await _flatForCapture(
+          width,
+          height,
+          filterKey,
+          config.temporalFlatsEnabled,
+        ),
+      ),
     );
+    _activeSlot = _startSlot(filterKey);
+    _temporalEnabled[_activeSlot] = config.temporalFlatsEnabled;
     return LiveStackingStats.fromBridge(result);
   }
 
@@ -161,15 +320,19 @@ class LocalLiveStackingService implements LiveStackingService {
     String? filterKey,
   }) {
     _logAdd(_logger, imagePath, filterKey);
-    return _asCountedRejection(
-      () async => LiveStackingResult.fromBridge(
-        await bridge.apiStackingAddFrame(
-          filterKey: explicitLiveStackFilterKey(filterKey),
-          imagePath: imagePath,
-        ),
-      ),
-      () => getStats(filterKey: filterKey),
-    );
+    return _asCountedRejection(() async {
+      final enabled = _enabledFor(filterKey);
+      final flat = await _flatForLight(imagePath, filterKey, enabled);
+      final result = await bridge.apiStackingAddFrame(
+        filterKey: explicitLiveStackFilterKey(filterKey),
+        imagePath: imagePath,
+        temporalFlatReference: flat,
+        temporalDarkReference: await _darkForLight(imagePath, filterKey, flat),
+      );
+      _activeSlot = result.filterKey;
+      _temporalEnabled[_activeSlot] = enabled;
+      return LiveStackingResult.fromBridge(result);
+    }, () => getStats(filterKey: filterKey));
   }
 
   /// Add a frame to the stack from raw pixel data carrying [pedestal] ADU.
@@ -181,13 +344,22 @@ class LocalLiveStackingService implements LiveStackingService {
     String? filterKey,
   }) {
     return _asCountedRejection(() async {
+      final enabled = _enabledFor(filterKey);
       final result = await bridge.apiStackingAddFrameFromData(
         filterKey: explicitLiveStackFilterKey(filterKey),
         width: width,
         height: height,
         data: data,
         pedestal: pedestal,
+        temporalFlatReference: await _flatForCapture(
+          width,
+          height,
+          filterKey,
+          enabled,
+        ),
       );
+      _activeSlot = result.filterKey;
+      _temporalEnabled[_activeSlot] = enabled;
       return LiveStackingResult.fromBridge(result);
     }, () => getStats(filterKey: filterKey));
   }
@@ -216,6 +388,10 @@ class LocalLiveStackingService implements LiveStackingService {
       height: result.height,
       channels: result.channels,
       rgba: result.rgba,
+      originX: result.originX,
+      originY: result.originY,
+      referenceWidth: result.referenceWidth,
+      referenceHeight: result.referenceHeight,
     );
   }
 
@@ -310,6 +486,17 @@ class LocalLiveStackingService implements LiveStackingService {
   Future<void> stop({String? filterKey}) async {
     _logStop(_logger, filterKey);
     await bridge.apiStackingStop(filterKey: filterKey);
+    if (filterKey == null) {
+      _temporalEnabled.clear();
+      _lastReference.clear();
+      _activeSlot = null;
+    } else {
+      _temporalEnabled.remove(filterKey);
+      _lastReference.remove(filterKey);
+      if (_activeSlot == filterKey) {
+        _activeSlot = _temporalEnabled.keys.firstOrNull;
+      }
+    }
   }
 
   bool get isActive => bridge.apiStackingIsActive();
@@ -531,6 +718,10 @@ Future<StretchedPreviewFrame> stretchStackPreviewAsync({
     height: result.height,
     channels: result.channels,
     rgba: result.rgba,
+    originX: result.originX,
+    originY: result.originY,
+    referenceWidth: result.referenceWidth,
+    referenceHeight: result.referenceHeight,
   );
 }
 

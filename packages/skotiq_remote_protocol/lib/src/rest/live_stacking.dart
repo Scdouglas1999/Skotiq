@@ -26,6 +26,10 @@ String requireLiveStackSlot(String raw) {
   return key;
 }
 
+/// Display resolution bounds shared by the host and its linked viewers.
+const defaultLiveStackColorDimension = 1536;
+const maxLiveStackColorDimension = 2048;
+
 /// `StackingApi.reset` / `StackingApi.stop` (and the start body's slot): a
 /// named [filterKey] acts on that slot only; absent, blank or the dash acts
 /// on the whole stack.
@@ -105,6 +109,8 @@ class LiveStackConfigWire {
     required this.sensorMode,
     required this.bayerPattern,
     required this.demosaicQuality,
+    this.temporalFlatsEnabled = true,
+    this.framing = 'intersection',
     required this.separateByFilter,
     required this.autoFeedEnabled,
     required this.maxHfrPx,
@@ -123,6 +129,8 @@ class LiveStackConfigWire {
   final String sensorMode;
   final String? bayerPattern;
   final String demosaicQuality;
+  final bool temporalFlatsEnabled;
+  final String framing;
   final bool separateByFilter;
   final bool autoFeedEnabled;
   final double? maxHfrPx;
@@ -141,6 +149,8 @@ class LiveStackConfigWire {
     'sensorMode': sensorMode,
     'bayerPattern': ?bayerPattern,
     'demosaicQuality': demosaicQuality,
+    'temporalFlatsEnabled': temporalFlatsEnabled,
+    'framing': framing,
     'separateByFilter': separateByFilter,
     'autoFeedEnabled': autoFeedEnabled,
     'maxHfrPx': maxHfrPx,
@@ -166,6 +176,10 @@ class LiveStackConfigWire {
       sensorMode: requiredString(json, 'sensorMode', row),
       bayerPattern: optionalString(json, 'bayerPattern', row),
       demosaicQuality: requiredString(json, 'demosaicQuality', row),
+      framing: optionalString(json, 'framing', row) ?? 'intersection',
+      temporalFlatsEnabled: json.containsKey('temporalFlatsEnabled')
+          ? requiredBool(json, 'temporalFlatsEnabled', row)
+          : true,
       separateByFilter: requiredBool(json, 'separateByFilter', row),
       autoFeedEnabled: requiredBool(json, 'autoFeedEnabled', row),
       maxHfrPx: optionalDouble(json, 'maxHfrPx', row),

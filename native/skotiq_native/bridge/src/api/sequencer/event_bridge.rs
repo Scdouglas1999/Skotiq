@@ -1372,6 +1372,7 @@ mod reader_pin_tests {
                 fires_in_secs: -20.0,
                 hour_angle_hours: 0.05,
                 threshold_min: 5.0,
+                tracking_stop_message: None,
             }),
             step(ProgressDetail::Center {
                 attempt: 2,

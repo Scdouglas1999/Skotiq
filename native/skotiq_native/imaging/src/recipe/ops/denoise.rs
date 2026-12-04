@@ -308,7 +308,7 @@ fn low_pass_plane(
 
 /// One à trous low-pass pass: the separable B3-spline kernel with its taps
 /// spread by `spacing`, mirrored at the frame edges.
-fn low_pass(
+pub(crate) fn low_pass(
     plane: &[f64],
     width: usize,
     height: usize,

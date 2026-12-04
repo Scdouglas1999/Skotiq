@@ -280,6 +280,7 @@ impl From<&skotiq_sequencer::ProgressDetail> for InstructionProgressDetail {
                 fires_in_secs,
                 hour_angle_hours,
                 threshold_min,
+                ..
             } => Self::FlipHold {
                 exposure_secs: *exposure_secs,
                 fires_in_secs: *fires_in_secs,

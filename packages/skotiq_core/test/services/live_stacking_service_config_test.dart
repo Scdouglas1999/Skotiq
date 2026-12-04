@@ -7,6 +7,7 @@
 //   * LiveStackingResult defaults to a single channel (monochrome).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart';
 // Import the implementation path directly rather than the package barrel: the
 // barrel transitively pulls in the OSC seam/orchestrator wiring (sibling
 // components), so importing it here would couple this value-type test to
@@ -14,6 +15,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/imaging/live_stacking_models.dart';
 
 void main() {
+  test('Temporal Flats default on and survive preset and wire round trips', () {
+    const config = LiveStackingConfig();
+    expect(config.temporalFlatsEnabled, isTrue);
+    final off = config.copyWith(temporalFlatsEnabled: false);
+    expect(off, isNot(config));
+    final old = Map<String, dynamic>.from(config.toWireJson())
+      ..remove('temporalFlatsEnabled');
+    expect(
+      LiveStackingConfig.fromWire(
+        LiveStackConfigWire.fromJson(old),
+      ).temporalFlatsEnabled,
+      isTrue,
+    );
+    expect(
+      LiveStackingConfig.fromWire(
+        LiveStackConfigWire.fromJson(off.toWireJson()),
+      ).temporalFlatsEnabled,
+      isFalse,
+    );
+    expect(
+      LiveStackingPreset.balanced.applyTo(off).temporalFlatsEnabled,
+      isFalse,
+    );
+  });
+
   group('LiveStackingConfig color fields', () {
     test('defaults preserve historic mono behavior', () {
       const config = LiveStackingConfig();

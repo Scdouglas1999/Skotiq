@@ -173,6 +173,7 @@ abstract final class AppSettingDefs {
   static final DoubleSetting adaptiveSwapDefaultThreshold = kAppSettingsTable[157] as DoubleSetting;
   static final DoubleSetting adaptiveSwapDefaultHysteresisSecs = kAppSettingsTable[158] as DoubleSetting;
   static final DoubleMapSetting conditionsScoreWeights = kAppSettingsTable[159] as DoubleMapSetting;
+  static final TextSetting liveStackFraming = kAppSettingsTable[160] as TextSetting;
 }
 
 /// The application settings as one immutable value.
@@ -540,6 +541,8 @@ class AppSettingsState {
   /// Per-axis composer weights for the live ConditionsScore. Keys:
   /// `transparency` / `seeing` / `cloud` / `wind`. Stored as a JSON object.
   final Map<String, double> conditionsScoreWeights;
+  /// The initial rectangle shown and exported from a live stack.
+  final String liveStackFraming;
 
   const AppSettingsState({
     this.startMinimized = false,
@@ -699,6 +702,7 @@ class AppSettingsState {
     this.adaptiveSwapDefaultThreshold = 50.0,
     this.adaptiveSwapDefaultHysteresisSecs = 180.0,
     this.conditionsScoreWeights = const {'transparency': 0.4, 'seeing': 0.25, 'cloud': 0.25, 'wind': 0.1},
+    this.liveStackFraming = 'intersection',
   });
 
   /// A copy with the given fields replaced. A nullable field is
@@ -861,6 +865,7 @@ class AppSettingsState {
     double? adaptiveSwapDefaultThreshold,
     double? adaptiveSwapDefaultHysteresisSecs,
     Map<String, double>? conditionsScoreWeights,
+    String? liveStackFraming,
   }) {
     return AppSettingsState(
       startMinimized: startMinimized ?? this.startMinimized,
@@ -1020,6 +1025,7 @@ class AppSettingsState {
       adaptiveSwapDefaultThreshold: adaptiveSwapDefaultThreshold ?? this.adaptiveSwapDefaultThreshold,
       adaptiveSwapDefaultHysteresisSecs: adaptiveSwapDefaultHysteresisSecs ?? this.adaptiveSwapDefaultHysteresisSecs,
       conditionsScoreWeights: conditionsScoreWeights ?? this.conditionsScoreWeights,
+      liveStackFraming: liveStackFraming ?? this.liveStackFraming,
     );
   }
 
@@ -1184,6 +1190,7 @@ class AppSettingsState {
     'adaptiveSwapDefaultThreshold' => adaptiveSwapDefaultThreshold,
     'adaptiveSwapDefaultHysteresisSecs' => adaptiveSwapDefaultHysteresisSecs,
     'conditionsScoreWeights' => conditionsScoreWeights,
+    'liveStackFraming' => liveStackFraming,
     _ => throw ArgumentError.value(field, 'field', 'not a setting'),
   };
 
@@ -1347,6 +1354,7 @@ class AppSettingsState {
         'adaptiveSwapDefaultThreshold' => copyWith(adaptiveSwapDefaultThreshold: value as double),
         'adaptiveSwapDefaultHysteresisSecs' => copyWith(adaptiveSwapDefaultHysteresisSecs: value as double),
         'conditionsScoreWeights' => copyWith(conditionsScoreWeights: value as Map<String, double>),
+        'liveStackFraming' => copyWith(liveStackFraming: value as String),
         _ => throw ArgumentError.value(setting.field, 'setting'),
       };
 
@@ -1513,6 +1521,7 @@ class AppSettingsState {
       adaptiveSwapDefaultThreshold: valueOf(t[157]) as double,
       adaptiveSwapDefaultHysteresisSecs: valueOf(t[158]) as double,
       conditionsScoreWeights: valueOf(t[159]) as Map<String, double>,
+      liveStackFraming: valueOf(t[160]) as String,
     );
   }
 }

@@ -8,6 +8,7 @@ class DarkroomProcessingOptions {
     this.normalization = 'global',
     this.drizzleScale = 0,
     this.pixfrac = .9,
+    this.temporalFlats = false,
   });
 
   final String normalization;
@@ -15,12 +16,17 @@ class DarkroomProcessingOptions {
   /// Zero means conventional registration; 1–4 select drizzle output scale.
   final int drizzleScale;
   final double pixfrac;
+  final bool temporalFlats;
   int get outputScale => drizzleScale == 0 ? 1 : drizzleScale;
 
   factory DarkroomProcessingOptions.fromJson(Map value) {
     final normalization = value['normalization'] ?? 'global';
     final scale = value['drizzleScale'] ?? 0;
     final fraction = value['pixfrac'] ?? .9;
+    final temporal = value['temporalFlats'] ?? false;
+    if (temporal is! bool) {
+      throw const FormatException('Invalid Temporal Flats option.');
+    }
     if (!['global', 'local'].contains(normalization) ||
         scale is! int ||
         scale < 0 ||
@@ -35,6 +41,7 @@ class DarkroomProcessingOptions {
       normalization: normalization as String,
       drizzleScale: scale,
       pixfrac: fraction.toDouble(),
+      temporalFlats: temporal,
     );
   }
 
@@ -42,6 +49,7 @@ class DarkroomProcessingOptions {
     'normalization': normalization,
     'drizzleScale': drizzleScale,
     'pixfrac': pixfrac,
+    if (temporalFlats) 'temporalFlats': true,
   };
   Map<String, dynamic> get nativeNormalization => {
     'enabled': true,
@@ -55,11 +63,13 @@ class DarkroomProcessingOptions {
     String? normalization,
     int? drizzleScale,
     double? pixfrac,
+    bool? temporalFlats,
   }) => DarkroomProcessingOptions.fromJson({
     ...toJson(),
     if (normalization != null) 'normalization': normalization,
     if (drizzleScale != null) 'drizzleScale': drizzleScale,
     if (pixfrac != null) 'pixfrac': pixfrac,
+    if (temporalFlats != null) 'temporalFlats': temporalFlats,
   });
 
   static const settingsKey = 'darkroom.processing.options';
@@ -75,8 +85,10 @@ class DarkroomProcessingOptions {
       other is DarkroomProcessingOptions &&
       other.normalization == normalization &&
       other.drizzleScale == drizzleScale &&
-      other.pixfrac == pixfrac;
+      other.pixfrac == pixfrac &&
+      other.temporalFlats == temporalFlats;
 
   @override
-  int get hashCode => Object.hash(normalization, drizzleScale, pixfrac);
+  int get hashCode =>
+      Object.hash(normalization, drizzleScale, pixfrac, temporalFlats);
 }

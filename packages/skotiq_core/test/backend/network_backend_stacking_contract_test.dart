@@ -76,6 +76,54 @@ List<int> _le16(List<int> samples) {
 }
 
 void main() {
+  test(
+    'color preview carries the channel map and validates complete RGBA pixels',
+    () async {
+      const path = '/api/stacking/color-preview';
+      const headers = {
+        'x-stack-format': 'rgba8',
+        'x-stack-width': '2',
+        'x-stack-height': '1',
+        'x-stack-origin-x': '4',
+        'x-stack-origin-y': '2',
+        'x-stack-reference-width': '100',
+        'x-stack-reference-height': '80',
+      };
+      final fake = FakeNetworkClient()
+        ..setBinaryResponse(
+          path,
+          headers: headers,
+          bodyBytes: [255, 0, 2, 255, 3, 100, 4, 255],
+        );
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+      Future<StretchedPreviewFrame> render() =>
+          backend.remoteHost!.liveStack.renderColorPreview(
+            red: 'S II',
+            green: 'Hα',
+            blue: 'O III',
+            luminance: 'L',
+            maxDimension: 1536,
+          );
+      final frame = await render();
+      expect(frame.rgba, [255, 0, 2, 255, 3, 100, 4, 255]);
+      expect(frame.originX, 4);
+      expect(
+        fake.requests.last.url.queryParameters,
+        containsPair('green', 'Hα'),
+      );
+      expect(
+        fake.requests.last.url.queryParameters,
+        containsPair('luminance', 'L'),
+      );
+      fake.setBinaryResponse(
+        path,
+        headers: headers,
+        bodyBytes: [255, 0, 2, 255],
+      );
+      await expectLater(render(), throwsFormatException);
+    },
+  );
   group('NetworkBackend stacking: valid decode', () {
     test(
       'valid mono result decodes dimensions, channels, stats, pixels',
@@ -127,6 +175,69 @@ void main() {
         expect(result.data, samples);
       },
     );
+
+    test(
+      'crop headers describe the pixels when the host reframes between requests',
+      () async {
+        final fake = FakeNetworkClient()
+          ..setResponse('/api/stacking/result', body: jsonEncode(_meta()))
+          ..setBinaryResponse(
+            '/api/stacking/preview',
+            bodyBytes: _le16([33, 55]),
+            headers: {
+              'x-stack-width': '2',
+              'x-stack-height': '1',
+              'x-stack-origin-x': '2',
+              'x-stack-origin-y': '1',
+              'x-stack-reference-width': '4',
+              'x-stack-reference-height': '3',
+              'x-stack-revision': '18',
+            },
+          );
+        final backend = _backend(fake);
+        addTearDown(backend.dispose);
+        final result = await backend.remoteHost!.liveStack.stackingGetResult();
+        expect(
+          [
+            result.width,
+            result.height,
+            result.originX,
+            result.originY,
+            result.referenceWidth,
+            result.referenceHeight,
+            result.revision,
+          ],
+          [2, 1, 2, 1, 4, 3, 18],
+        );
+        expect(result.data, [33, 55]);
+      },
+    );
+
+    test('no shared area still identifies the reference canvas', () async {
+      final fake = FakeNetworkClient()
+        ..setResponse(
+          '/api/stacking/result',
+          body: jsonEncode({
+            ..._meta(width: 0, height: 0),
+            'referenceWidth': 4,
+            'referenceHeight': 3,
+          }),
+        )
+        ..setBinaryResponse('/api/stacking/preview');
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+      final result = await backend.remoteHost!.liveStack.stackingGetResult();
+      expect(result.data, isEmpty);
+      expect(
+        [
+          result.width,
+          result.height,
+          result.referenceWidth,
+          result.referenceHeight,
+        ],
+        [0, 0, 4, 3],
+      );
+    });
 
     test('little-endian byte order is decoded correctly', () async {
       // Raw bytes chosen so a big-endian misread would produce different

@@ -39,6 +39,9 @@ class FrameRegistrationTracker {
     );
   }
 
+  /// Wait for the inserts already in flight when a night stack was armed.
+  Future<void> settlePending() => Future.wait(_pending.keys.map(settled));
+
   /// Completes once every insert tracked for [filePath] has settled.
   Future<void> settled(String filePath) async {
     final set = _pending[filePath];

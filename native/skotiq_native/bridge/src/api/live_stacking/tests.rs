@@ -18,6 +18,8 @@ const IMG_H: u32 = 512;
 /// A mono session with the settings the app starts from.
 fn config() -> ApiLiveStackingConfig {
     ApiLiveStackingConfig {
+        framing: None,
+        temporal_flat_reference: None,
         sigma_clip_enabled: true,
         sigma_clip_threshold: 2.5,
         max_match_stars: 100,
@@ -296,7 +298,8 @@ fn osc_add_frame_from_data_keeps_three_channels() {
     api_stacking_start_from_data(None, IMG_W, IMG_H, cfa.clone(), 0.0, cfg).expect("osc start");
 
     // Feeding the identical CFA plane debayers and accumulates as RGB.
-    let added = api_stacking_add_frame_from_data(None, IMG_W, IMG_H, cfa, 0.0).expect("add frame");
+    let added =
+        api_stacking_add_frame_from_data(None, IMG_W, IMG_H, cfa, 0.0, None).expect("add frame");
     assert_eq!(added.channels, 3, "added OSC frame stays 3-channel");
     assert_eq!(added.data.len(), (IMG_W * IMG_H * 3) as usize);
     assert_eq!(
@@ -441,6 +444,308 @@ fn write_light_frame(path: &std::path::Path, exposure_secs: f64, date_obs: &str)
     skotiq_imaging::write_fits(path, &image, &header).expect("light frame written");
 }
 
+#[test]
+fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs_twice() {
+    let _guard = singleton_guard();
+    let scratch = tempfile::tempdir().unwrap();
+    let flat_path = scratch.path().join("flat.fits");
+    let file = scratch.path().join("light.fits");
+    let calibrated_file = scratch.path().join("calibrated.fits");
+    let width = IMG_W as usize;
+    let mut flat = vec![20000; (IMG_W * IMG_H) as usize];
+    for y in 230..270 {
+        flat[y * width + 230..y * width + 270].fill(10000);
+    }
+    skotiq_imaging::write_fits(
+        &flat_path,
+        &ImageData::from_u16(IMG_W, IMG_H, 1, &flat),
+        &skotiq_imaging::FitsHeader::new(),
+    )
+    .unwrap();
+    let raw = make_star_plane(IMG_W, IMG_H);
+    let im = ImageData::from_u16(IMG_W, IMG_H, 1, &raw);
+    let mut head = skotiq_imaging::FitsHeader::new();
+    skotiq_imaging::write_fits(&file, &im, &head).unwrap();
+    head.set_string("CALSTAT", "BDF");
+    skotiq_imaging::write_fits(&calibrated_file, &im, &head).unwrap();
+    let path = Some(flat_path.to_string_lossy().into_owned());
+    let key = Some("Temporal-test".to_string());
+    let config = ApiLiveStackingConfig {
+        framing: Some("reference".to_string()),
+        temporal_flat_reference: path.clone(),
+        ..base_config()
+    };
+    api_stacking_start(
+        key.clone(),
+        file.to_string_lossy().into_owned(),
+        config,
+        None,
+    )
+    .unwrap();
+    let sample = 250 * width + 250;
+    let start = api_stacking_get_result(key.clone()).unwrap();
+    assert_eq!(start.data[sample], 2 * raw[sample]);
+    let second = api_stacking_add_frame(
+        key.clone(),
+        calibrated_file.to_string_lossy().into_owned(),
+        path,
+        None,
+    )
+    .unwrap();
+    assert!((second.data[sample] as f32 - 1.5 * raw[sample] as f32).abs() < 15.);
+    let third =
+        api_stacking_add_frame_from_data(key.clone(), IMG_W, IMG_H, raw.clone(), 0., None).unwrap();
+    assert!((third.data[sample] as f32 - 4. / 3. * raw[sample] as f32).abs() < 15.);
+    let named = scratch.path().join("named-flat-light.fits");
+    let mut named_header = skotiq_imaging::FitsHeader::new();
+    named_header.set_string("FLATFILE", "flat.fits");
+    skotiq_imaging::write_fits(&named, &im, &named_header).unwrap();
+    let fourth = api_stacking_add_frame(
+        key.clone(),
+        named.to_string_lossy().into_owned(),
+        Some(flat_path.to_string_lossy().into_owned()),
+        None,
+    )
+    .unwrap();
+    assert!((fourth.data[sample] as f32 - 1.25 * raw[sample] as f32).abs() < 15.);
+    api_stacking_stop(key).unwrap();
+}
+
+#[test]
+fn local_rgba_renders_the_temporal_sky_preview_and_keeps_linear_means() {
+    let _guard = singleton_guard();
+    let dir = tempfile::tempdir().unwrap();
+    let flat = dir.path().join("flat.fits");
+    let (w, h) = (256, 256);
+    skotiq_imaging::write_fits(
+        &flat,
+        &ImageData::from_u16(w, h, 1, &vec![20000; (w * h) as usize]),
+        &skotiq_imaging::FitsHeader::new(),
+    )
+    .unwrap();
+    let flat = Some(flat.to_string_lossy().into_owned());
+    let key = Some("sky-parity".to_string());
+    let stars = make_star_plane(w, h);
+    let exposure = |sky: f64| {
+        stars
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| {
+                let x = (i % w as usize) as f64 - 142.0;
+                let y = (i / w as usize) as f64 - 201.0;
+                let dust = 0.16 * (-(x * x + y * y) / 430.0).exp();
+                (f64::from(s) - 1000.0 + sky * (1.0 - dust)).round() as u16
+            })
+            .collect::<Vec<_>>()
+    };
+    let levels = [450.0, 610.0, 1190.0, 960.0, 890.0, 530.0, 820.0];
+    let count = 20;
+    api_stacking_start_from_data(
+        key.clone(),
+        w,
+        h,
+        exposure(levels[0]),
+        0.0,
+        ApiLiveStackingConfig {
+            framing: Some("reference".to_string()),
+            temporal_flat_reference: flat.clone(),
+            ..base_config()
+        },
+    )
+    .unwrap();
+    for n in 1..count {
+        api_stacking_add_frame_from_data(
+            key.clone(),
+            w,
+            h,
+            exposure(levels[n % levels.len()]),
+            0.0,
+            flat.clone(),
+        )
+        .unwrap();
+    }
+    let (_, slot) = acquire_registry().get_handle(key.as_deref()).unwrap();
+    let (preview, linear) = {
+        let stack = slot.lock_stacker();
+        (
+            stack.get_current_preview_f32().0,
+            stack.get_current_stack_f32().0,
+        )
+    };
+    assert!(preview
+        .iter()
+        .zip(&linear)
+        .any(|(p, l)| (p - l).abs() > 5.0));
+    let wire = api_stacking_get_result(key.clone()).unwrap();
+    assert!(preview
+        .iter()
+        .zip(&wire.data)
+        .all(|(&p, &q)| (p - f32::from(q)).abs() <= 1.01));
+    let expected = stretch_live_stack_f32_preview(w, h, 1, &preview, count as u32, 128).unwrap();
+    let local = api_stacking_render_preview_rgba(key.clone(), 128).unwrap();
+    assert_eq!(local.rgba, expected.rgba);
+    assert_eq!(slot.lock_stacker().get_current_stack_f32().0, linear);
+    api_stacking_stop(key).unwrap();
+}
+
+#[test]
+fn matched_master_dark_removes_its_own_pedestal_and_preserves_faint_linear_samples() {
+    let scratch = tempfile::tempdir().unwrap();
+    let dark_path = scratch.path().join("master-dark.fits");
+    let mut header = skotiq_imaging::FitsHeader::new();
+    header.set_float("PEDESTAL", 5.0);
+    skotiq_imaging::write_fits(
+        &dark_path,
+        &ImageData::from_u16(2, 1, 1, &[105, 115]),
+        &header,
+    )
+    .unwrap();
+    let flat = Some("flat.fits");
+    let path = dark_path.to_str();
+    let mut models = LiveTemporalFlats::default();
+    let image = ImageData::from_u16(2, 1, 1, &[98, 140]);
+    let light_header = skotiq_imaging::FitsHeader::new();
+    let calibrated = models.subtract_dark(image.clone(), raw_dark_path(&light_header, flat, path));
+    assert_eq!(calibrated.samples_f32(), vec![-2.0, 30.0]);
+    for mark in ["CALSTAT", "DARKFILE", "BIASFILE", "FLATFILE"] {
+        let mut header = light_header.clone();
+        header.set_string(mark, "previous");
+        assert!(raw_dark_path(&header, flat, path).is_none());
+    }
+    assert!(raw_dark_path(&light_header, None, path).is_none());
+    let incompatible = ImageData::from_u16(1, 1, 1, &[77]);
+    assert_eq!(
+        models.subtract_dark(incompatible, path).samples_f32(),
+        vec![77.0]
+    );
+}
+
+#[test]
+fn framing_tracks_the_same_view_in_results_local_darkroom_and_wcs_master() {
+    let _guard = singleton_guard();
+    let dir = tempfile::tempdir().unwrap();
+    let key = Some("Framing-test".to_owned());
+    let (w, h) = (256_u32, 256_u32);
+    let samples = make_star_plane(w, h);
+    let mut head = skotiq_imaging::FitsHeader::new();
+    head.set_float("CRPIX1", 128.75);
+    head.set_float("CRPIX2", 126.5);
+    head.set_float("CRVAL1", 141.41);
+    head.set_string("CTYPE1", "RA---TAN-SIP");
+    head.set_float("A_2_0", 0.00012);
+    let reference = dir.path().join("reference.fits");
+    skotiq_imaging::write_fits(&reference, &ImageData::from_u16(w, h, 1, &samples), &head).unwrap();
+    api_stacking_start(
+        key.clone(),
+        reference.to_string_lossy().into_owned(),
+        base_config(),
+        None,
+    )
+    .unwrap();
+    let mut shifted = vec![1000; samples.len()];
+    for y in 0..h - 11 {
+        for x in 0..w - 13 {
+            shifted[(y * w + x) as usize] = samples[((y + 11) * w + x + 13) as usize];
+        }
+    }
+    let added = api_stacking_add_frame_from_data(key.clone(), w, h, shifted, 0., None).unwrap();
+    let common = api_stacking_get_result(key.clone()).unwrap();
+    assert!(common.origin_x > 0 && common.origin_y > 0);
+    assert_eq!((common.reference_width, common.reference_height), (w, h));
+    assert_eq!(
+        (added.width, added.height, added.origin_x, added.origin_y),
+        (
+            common.width,
+            common.height,
+            common.origin_x,
+            common.origin_y
+        )
+    );
+    assert_eq!(added.data, common.data);
+    let preview = api_stacking_render_preview_rgba(key.clone(), 0).unwrap();
+    assert_eq!(
+        (
+            preview.width,
+            preview.height,
+            preview.origin_x,
+            preview.origin_y
+        ),
+        (
+            common.width,
+            common.height,
+            common.origin_x,
+            common.origin_y
+        )
+    );
+    let summary = api_stacking_list_filters()
+        .into_iter()
+        .find(|s| s.filter_key == "Framing-test")
+        .unwrap();
+    assert_eq!(
+        (summary.width, summary.origin_x, summary.reference_width),
+        (common.width, common.origin_x, w)
+    );
+    let saved = dir.path().join("common.fits");
+    save_master_fits_for_filter(key.clone(), saved.to_string_lossy().into_owned()).unwrap();
+    let (master, header) = skotiq_imaging::read_frame(&saved).unwrap();
+    assert_eq!((master.width, master.height), (common.width, common.height));
+    assert_eq!(master.as_u16().unwrap(), common.data);
+    assert_eq!(
+        header.get_float("CRPIX1"),
+        Some(128.75 - f64::from(common.origin_x))
+    );
+    assert_eq!(
+        header.get_float("CRPIX2"),
+        Some(126.5 - f64::from(common.origin_y))
+    );
+    assert_eq!(header.get_float("CRVAL1"), Some(141.41));
+    assert_eq!(header.get_float("A_2_0"), Some(0.00012));
+    let (darkroom, first_id) = live_stack_op_image("Framing-test").unwrap();
+    assert_eq!(
+        (darkroom.width(), darkroom.height()),
+        (common.width, common.height)
+    );
+    assert_eq!(
+        darkroom.header().get_float("CRPIX1"),
+        header.get_float("CRPIX1")
+    );
+    api_stacking_update_config(
+        key.clone(),
+        ApiLiveStackingConfig {
+            framing: Some("reference".to_owned()),
+            ..base_config()
+        },
+    )
+    .unwrap();
+    let full = api_stacking_get_result(key.clone()).unwrap();
+    assert_eq!(
+        (full.width, full.height, full.origin_x, full.origin_y),
+        (w, h, 0, 0)
+    );
+    assert_eq!(
+        full.stats.stacked_frame_count,
+        common.stats.stacked_frame_count
+    );
+    assert!(full.revision > common.revision);
+    for y in 0..common.height as usize {
+        let start = (common.origin_y as usize + y) * w as usize + common.origin_x as usize;
+        let n = common.width as usize;
+        assert_eq!(
+            &full.data[start..start + n],
+            &common.data[y * n..(y + 1) * n]
+        );
+    }
+    let next = api_stacking_render_preview_rgba(key.clone(), 0).unwrap();
+    assert_eq!(
+        (next.width, next.height, next.origin_x, next.origin_y),
+        (w, h, 0, 0)
+    );
+    let (darkroom, new_id) = live_stack_op_image("Framing-test").unwrap();
+    assert_eq!((darkroom.width(), darkroom.height()), (w, h));
+    assert_ne!(new_id, first_id);
+    api_stacking_stop(key).unwrap();
+}
+
 /// Owner decision 8: the master saves as FITS, and its `EXPTIME` /
 /// `DATE-OBS` come from the frames the stacker really folded — including
 /// the reference frame, which contributes pixels like any other.
@@ -459,9 +764,14 @@ fn saved_master_sums_the_integration_of_the_frames_it_stacked() {
     // order the frames were handed to the stacker.
     write_light_frame(&second, 120.0, "2026-08-14T03:22:30");
 
-    api_stacking_start(None, reference.to_string_lossy().to_string(), base_config())
-        .expect("reference started the stack");
-    api_stacking_add_frame(None, second.to_string_lossy().to_string())
+    api_stacking_start(
+        None,
+        reference.to_string_lossy().to_string(),
+        base_config(),
+        None,
+    )
+    .expect("reference started the stack");
+    api_stacking_add_frame(None, second.to_string_lossy().to_string(), None, None)
         .expect("second frame stacked");
 
     let saved = save_master_fits_for_filter(None, master.to_string_lossy().to_string())
@@ -505,11 +815,12 @@ fn a_frame_file_of_another_filter_does_not_enter_the_stack() {
     let same = write("l2.fits", "L");
     let other = write("r1.fits", "R");
 
-    let started = api_stacking_start(None, reference, base_config()).expect("stack started");
+    let started = api_stacking_start(None, reference, base_config(), None).expect("stack started");
     assert_eq!(started.filter.as_deref(), Some("L"));
-    api_stacking_add_frame(None, same).expect("an L frame stacks");
+    api_stacking_add_frame(None, same, None, None).expect("an L frame stacks");
 
-    let refusal = api_stacking_add_frame(None, other).expect_err("an R frame is left out");
+    let refusal =
+        api_stacking_add_frame(None, other, None, None).expect_err("an R frame is left out");
     assert!(
         matches!(&refusal, SkotiqError { kind: crate::error::ErrorKind::LiveStackOtherFilter, message, .. }
             if message.starts_with(skotiq_imaging::stacking::OTHER_FILTER_REFUSAL)),
@@ -576,9 +887,15 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     assert!(api_stacking_is_active());
     assert_eq!(api_stacking_list_filters().len(), 2);
 
-    let r_l =
-        api_stacking_add_frame_from_data(Some("L".to_string()), IMG_W, IMG_H, data.clone(), 0.0)
-            .expect("add L frame 2");
+    let r_l = api_stacking_add_frame_from_data(
+        Some("L".to_string()),
+        IMG_W,
+        IMG_H,
+        data.clone(),
+        0.0,
+        None,
+    )
+    .expect("add L frame 2");
     assert_eq!(r_l.filter_key, "L");
     assert_eq!(r_l.stats.stacked_frame_count, 2);
     assert!(r_l.last_event.as_ref().is_some_and(|e| e.accepted));
@@ -729,6 +1046,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
             IMG_H,
             make_noisy_nebula_sub(i),
             0.0,
+            None,
         )
         .expect("add");
     }
@@ -743,6 +1061,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
             IMG_H,
             make_noisy_nebula_sub(i),
             0.0,
+            None,
         )
         .expect("add");
     }
@@ -759,17 +1078,9 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
 }
 
 #[test]
-fn stretch_above_16bit_ceiling_uses_the_white_point_clamp() {
-    // `white_point.clamp(black_point + 1e-4, 65535)` panics once the sky sits
-    // above that ceiling: black_point ≈ median, so the clamp's lower bound
-    // exceeds 65535. A flat field never gets there — MAD is 0, sigma_eff hits
-    // the `<= 1e-6` early return, and the clamp is not evaluated. The pedestal
-    // below is several ADU of repeating structure so both the global MAD and
-    // the dx=2 local difference are well above that floor (sigma_eff ≈ 21).
-    //
-    // Independent of the stretch code: the sky is the median sample, and a
-    // frame-count of 1 targets that sky at 0.14 (byte ~36). A linear
-    // early-return stretch of this symmetric pedestal lands at byte 128.
+fn stretch_maps_an_hdr_sky_pedestal_above_the_16bit_range() {
+    // A flat plane takes the linear fallback. The repeating structure gives
+    // this HDR sky a nonzero noise estimate and exercises the adaptive curve.
     let w = 64u32;
     let h = 64u32;
     let mut hdr = vec![0.0f32; (w * h) as usize];
@@ -837,25 +1148,31 @@ fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
     let headerless = write_with_filter("sub_nohdr.fits", None);
     let wrong_oiii = write_with_filter("sub_oiii.fits", Some("OIII"));
 
-    api_stacking_start(Some("Ha".to_string()), ref_ha, base_config()).expect("start Ha slot");
+    api_stacking_start(Some("Ha".to_string()), ref_ha, base_config(), None).expect("start Ha slot");
 
     // Short buffer rejected on add_frame_from_data too.
-    let add_err =
-        api_stacking_add_frame_from_data(Some("Ha".to_string()), IMG_W, IMG_H, vec![0u16; 4], 0.0)
-            .expect_err("short buffer must be rejected on add");
+    let add_err = api_stacking_add_frame_from_data(
+        Some("Ha".to_string()),
+        IMG_W,
+        IMG_H,
+        vec![0u16; 4],
+        0.0,
+        None,
+    )
+    .expect_err("short buffer must be rejected on add");
     assert!(add_err.to_string().contains("Invalid frame dimensions"));
 
     // Alias FITS ("H-alpha") and headerless FITS targeting explicit "Ha" slot succeed.
-    let r2 = api_stacking_add_frame(Some("Ha".to_string()), alias_ha)
+    let r2 = api_stacking_add_frame(Some("Ha".to_string()), alias_ha, None, None)
         .expect("H-alpha alias must align with Ha slot");
     assert_eq!(r2.stats.stacked_frame_count, 2);
 
-    let r3 = api_stacking_add_frame(Some("Ha".to_string()), headerless)
+    let r3 = api_stacking_add_frame(Some("Ha".to_string()), headerless, None, None)
         .expect("headerless FITS explicitly routed to Ha slot must stack");
     assert_eq!(r3.stats.stacked_frame_count, 3);
 
     // Different band ("OIII") must still be rejected even when explicitly routed to "Ha".
-    let err_oiii = api_stacking_add_frame(Some("Ha".to_string()), wrong_oiii)
+    let err_oiii = api_stacking_add_frame(Some("Ha".to_string()), wrong_oiii, None, None)
         .expect_err("OIII frame must not enter Ha stack");
     assert!(err_oiii.to_string().contains("OIII"));
 
@@ -915,8 +1232,13 @@ fn a_left_out_frame_is_raised_by_its_kind() {
 
 #[test]
 fn a_frame_file_that_cannot_be_read_is_raised_as_unreadable() {
-    let error = api_stacking_add_frame(None, "/nonexistent/skotiq/frame.fits".to_string())
-        .expect_err("no such file");
+    let error = api_stacking_add_frame(
+        None,
+        "/nonexistent/skotiq/frame.fits".to_string(),
+        None,
+        None,
+    )
+    .expect_err("no such file");
     assert!(
         matches!(&error, SkotiqError { kind: crate::error::ErrorKind::LiveStackUnreadable, message, .. }
             if message.starts_with("Failed to read frame image: ")),
@@ -981,4 +1303,60 @@ fn a_starless_reference_does_not_start_the_stack() {
         stack_not_started(StackerStartError::Unusable("Reference frame is empty".into())),
         SkotiqError { kind: crate::error::ErrorKind::Image, message: m, .. } if m == "Failed to initialize stacker: Reference frame is empty"
     ));
+}
+
+#[test]
+fn color_preview_accepts_repeated_mono_slots_and_bounds_the_display() {
+    let _guard = singleton_guard();
+    let _ = api_stacking_stop(None);
+    api_stacking_start_from_data(
+        Some("R".into()),
+        256,
+        192,
+        make_star_plane(256, 192),
+        0.0,
+        base_config(),
+    )
+    .unwrap();
+    let render = |red: &str, lum: Option<&str>, dim| {
+        api_stacking_render_color_preview(
+            red.into(),
+            "R".into(),
+            "R".into(),
+            lum.map(str::to_owned),
+            dim,
+        )
+    };
+    let original = api_stacking_get_result(Some("R".into())).unwrap();
+    assert!(render("R", None, 0).is_err());
+    assert!(render("R", None, 2049).is_err());
+    assert!(render("", None, 64).is_err());
+    assert!(render("R", Some("missing"), 64).is_err());
+    let image = render("R", Some("R"), 64).unwrap();
+    assert_eq!(image.channels, 3);
+    assert_eq!((image.reference_width, image.reference_height), (256, 192));
+    assert_eq!(image.width.max(image.height), 64);
+    assert_eq!(
+        image.rgba.len(),
+        image.width as usize * image.height as usize * 4
+    );
+    assert!(image
+        .rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255));
+    assert_eq!(render("R", Some("R"), 64).unwrap().rgba, image.rgba);
+    let current = api_stacking_get_result(Some("R".into())).unwrap();
+    assert_eq!(current.revision, original.revision);
+    assert_eq!(current.data, original.data);
+    api_stacking_stop(None).unwrap();
+    assert!(render("R", Some("R"), 64).is_err());
+
+    let mut replacement = make_star_plane(256, 192);
+    replacement.reverse();
+    api_stacking_start_from_data(Some("R".into()), 256, 192, replacement, 0.0, base_config())
+        .unwrap();
+    assert_ne!(render("R", Some("R"), 64).unwrap().rgba, image.rgba);
+    api_stacking_stop(None).unwrap();
 }

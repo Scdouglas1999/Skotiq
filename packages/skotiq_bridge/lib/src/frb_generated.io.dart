@@ -4326,6 +4326,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiLiveStackFilterSummary apiObj,
     wire_cst_api_live_stack_filter_summary wireObj,
   ) {
+    wireObj.origin_x = cst_encode_u_32(apiObj.originX);
+    wireObj.origin_y = cst_encode_u_32(apiObj.originY);
+    wireObj.reference_width = cst_encode_u_32(apiObj.referenceWidth);
+    wireObj.reference_height = cst_encode_u_32(apiObj.referenceHeight);
     wireObj.filter_key = cst_encode_String(apiObj.filterKey);
     wireObj.width = cst_encode_u_32(apiObj.width);
     wireObj.height = cst_encode_u_32(apiObj.height);
@@ -4366,6 +4370,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiLiveStackingConfig apiObj,
     wire_cst_api_live_stacking_config wireObj,
   ) {
+    wireObj.framing = cst_encode_opt_String(apiObj.framing);
+    wireObj.temporal_flat_reference = cst_encode_opt_String(
+      apiObj.temporalFlatReference,
+    );
     wireObj.sigma_clip_enabled = cst_encode_bool(apiObj.sigmaClipEnabled);
     wireObj.sigma_clip_threshold = cst_encode_f_64(apiObj.sigmaClipThreshold);
     wireObj.max_match_stars = cst_encode_u_32(apiObj.maxMatchStars);
@@ -4404,6 +4412,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiLiveStackingResult apiObj,
     wire_cst_api_live_stacking_result wireObj,
   ) {
+    wireObj.origin_x = cst_encode_u_32(apiObj.originX);
+    wireObj.origin_y = cst_encode_u_32(apiObj.originY);
+    wireObj.reference_width = cst_encode_u_32(apiObj.referenceWidth);
+    wireObj.reference_height = cst_encode_u_32(apiObj.referenceHeight);
     wireObj.width = cst_encode_u_32(apiObj.width);
     wireObj.height = cst_encode_u_32(apiObj.height);
     wireObj.channels = cst_encode_u_32(apiObj.channels);
@@ -4618,6 +4630,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiStretchedPreview apiObj,
     wire_cst_api_stretched_preview wireObj,
   ) {
+    wireObj.origin_x = cst_encode_u_32(apiObj.originX);
+    wireObj.origin_y = cst_encode_u_32(apiObj.originY);
+    wireObj.reference_width = cst_encode_u_32(apiObj.referenceWidth);
+    wireObj.reference_height = cst_encode_u_32(apiObj.referenceHeight);
     wireObj.width = cst_encode_u_32(apiObj.width);
     wireObj.height = cst_encode_u_32(apiObj.height);
     wireObj.channels = cst_encode_u_32(apiObj.channels);
@@ -16914,11 +16930,15 @@ class RustLibWire implements BaseWire {
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> image_path,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> temporal_flat_reference,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> temporal_dark_reference,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_add_frame(
       port_,
       filter_key,
       image_path,
+      temporal_flat_reference,
+      temporal_dark_reference,
     );
   }
 
@@ -16927,6 +16947,8 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
           )
@@ -16941,6 +16963,8 @@ class RustLibWire implements BaseWire {
               int,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
           >();
 
@@ -16951,6 +16975,7 @@ class RustLibWire implements BaseWire {
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
     double pedestal,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> temporal_flat_reference,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
       port_,
@@ -16959,6 +16984,7 @@ class RustLibWire implements BaseWire {
       height,
       data,
       pedestal,
+      temporal_flat_reference,
     );
   }
 
@@ -16972,6 +16998,7 @@ class RustLibWire implements BaseWire {
             ffi.Uint32,
             ffi.Pointer<wire_cst_list_prim_u_16_loose>,
             ffi.Double,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
           )
         >
       >(
@@ -16987,6 +17014,7 @@ class RustLibWire implements BaseWire {
               int,
               ffi.Pointer<wire_cst_list_prim_u_16_loose>,
               double,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
           >();
 
@@ -17081,6 +17109,52 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__live_stacking__api_stacking_list_filters =
       _wire__crate__api__live_stacking__api_stacking_list_filtersPtr
           .asFunction<void Function(int)>();
+
+  void wire__crate__api__live_stacking__api_stacking_render_color_preview(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> red,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> green,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> blue,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> luminance,
+    int max_dimension,
+  ) {
+    return _wire__crate__api__live_stacking__api_stacking_render_color_preview(
+      port_,
+      red,
+      green,
+      blue,
+      luminance,
+      max_dimension,
+    );
+  }
+
+  late final _wire__crate__api__live_stacking__api_stacking_render_color_previewPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Uint32,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_render_color_preview',
+      );
+  late final _wire__crate__api__live_stacking__api_stacking_render_color_preview =
+      _wire__crate__api__live_stacking__api_stacking_render_color_previewPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              int,
+            )
+          >();
 
   void wire__crate__api__live_stacking__api_stacking_render_preview_rgba(
     int port_,
@@ -17178,12 +17252,14 @@ class RustLibWire implements BaseWire {
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> reference_image_path,
     ffi.Pointer<wire_cst_api_live_stacking_config> config,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> temporal_dark_reference,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_start(
       port_,
       filter_key,
       reference_image_path,
       config,
+      temporal_dark_reference,
     );
   }
 
@@ -17195,6 +17271,7 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_api_live_stacking_config>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
           )
         >
       >(
@@ -17208,6 +17285,7 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_api_live_stacking_config>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
           >();
 
@@ -20565,6 +20643,10 @@ final class wire_cst_observer_location extends ffi.Struct {
 }
 
 final class wire_cst_api_live_stacking_config extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> framing;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> temporal_flat_reference;
+
   @ffi.Bool()
   external bool sigma_clip_enabled;
 
@@ -23089,6 +23171,18 @@ final class wire_cst_api_live_stacking_stats extends ffi.Struct {
 }
 
 final class wire_cst_api_live_stack_filter_summary extends ffi.Struct {
+  @ffi.Uint32()
+  external int origin_x;
+
+  @ffi.Uint32()
+  external int origin_y;
+
+  @ffi.Uint32()
+  external int reference_width;
+
+  @ffi.Uint32()
+  external int reference_height;
+
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key;
 
   @ffi.Uint32()
@@ -23711,6 +23805,18 @@ final class wire_cst_api_live_stacking_master extends ffi.Struct {
 
 final class wire_cst_api_live_stacking_result extends ffi.Struct {
   @ffi.Uint32()
+  external int origin_x;
+
+  @ffi.Uint32()
+  external int origin_y;
+
+  @ffi.Uint32()
+  external int reference_width;
+
+  @ffi.Uint32()
+  external int reference_height;
+
+  @ffi.Uint32()
   external int width;
 
   @ffi.Uint32()
@@ -23732,6 +23838,18 @@ final class wire_cst_api_live_stacking_result extends ffi.Struct {
 }
 
 final class wire_cst_api_stretched_preview extends ffi.Struct {
+  @ffi.Uint32()
+  external int origin_x;
+
+  @ffi.Uint32()
+  external int origin_y;
+
+  @ffi.Uint32()
+  external int reference_width;
+
+  @ffi.Uint32()
+  external int reference_height;
+
   @ffi.Uint32()
   external int width;
 

@@ -20,6 +20,8 @@ const _config = LiveStackingConfig(
   starDetectionSigma: 3.5,
   starDetectionMinSnr: 6.5,
   separateByFilter: false,
+  framing: LiveStackFraming.reference,
+  temporalFlatsEnabled: false,
   autoFeedEnabled: false,
   maxHfrPx: 4.5,
   minStarCount: 30,
@@ -31,8 +33,10 @@ const _config = LiveStackingConfig(
 void main() {
   test('every engine setting reaches the bridge config', () {
     expect(
-      _config.toBridge(),
+      _config.toBridge(temporalFlatReference: '/host/reference.fits'),
       const bridge.ApiLiveStackingConfig(
+        temporalFlatReference: '/host/reference.fits',
+        framing: 'reference',
         sigmaClipEnabled: false,
         sigmaClipThreshold: 3.25,
         maxMatchStars: 150,
@@ -54,7 +58,12 @@ void main() {
   test('the host wire body carries the engine settings and the feeder '
       'gates', () {
     expect(_config.toWireJson().keys.toSet(), {
-      ...frbFields('api/live_stacking.dart', 'ApiLiveStackingConfig'),
+      // The host resolves its master path from each light; only the switch travels.
+      ...frbFields(
+        'api/live_stacking.dart',
+        'ApiLiveStackingConfig',
+      ).difference({'temporalFlatReference'}),
+      'temporalFlatsEnabled',
       'separateByFilter',
       'autoFeedEnabled',
       'maxHfrPx',

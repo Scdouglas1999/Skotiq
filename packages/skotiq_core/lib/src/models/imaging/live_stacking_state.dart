@@ -34,11 +34,19 @@ class FilterStackSnapshot {
   final Uint16List? previewData;
   final int previewWidth;
   final int previewHeight;
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
   final int channels;
   final int lastFrameSigmaRejectedPixels;
   final int lastFrameTotalPixels;
   final String? referenceImagePath;
   final int revision;
+
+  /// Latest revision announced by a linked host, even for an unviewed slot.
+  /// [revision] describes this client's downloaded pixels.
+  final int? hostRevision;
   final List<LiveStackFrameEvent> events;
 
   const FilterStackSnapshot({
@@ -47,13 +55,19 @@ class FilterStackSnapshot {
     this.previewData,
     this.previewWidth = 0,
     this.previewHeight = 0,
+    this.originX = 0,
+    this.originY = 0,
+    int? referenceWidth,
+    int? referenceHeight,
     this.channels = 1,
     this.lastFrameSigmaRejectedPixels = 0,
     this.lastFrameTotalPixels = 0,
     this.referenceImagePath,
     this.revision = 0,
+    this.hostRevision,
     this.events = const [],
-  });
+  }) : referenceWidth = referenceWidth ?? previewWidth,
+       referenceHeight = referenceHeight ?? previewHeight;
 
   bool get hasPixels =>
       previewData != null && previewWidth > 0 && previewHeight > 0;
@@ -71,12 +85,17 @@ class FilterStackSnapshot {
     bool clearPreviewData = false,
     int? previewWidth,
     int? previewHeight,
+    int? originX,
+    int? originY,
+    int? referenceWidth,
+    int? referenceHeight,
     int? channels,
     int? lastFrameSigmaRejectedPixels,
     int? lastFrameTotalPixels,
     String? referenceImagePath,
     bool clearReferenceImagePath = false,
     int? revision,
+    int? hostRevision,
     List<LiveStackFrameEvent>? events,
   }) {
     return FilterStackSnapshot(
@@ -85,6 +104,10 @@ class FilterStackSnapshot {
       previewData: clearPreviewData ? null : (previewData ?? this.previewData),
       previewWidth: previewWidth ?? this.previewWidth,
       previewHeight: previewHeight ?? this.previewHeight,
+      originX: originX ?? this.originX,
+      originY: originY ?? this.originY,
+      referenceWidth: referenceWidth ?? this.referenceWidth,
+      referenceHeight: referenceHeight ?? this.referenceHeight,
       channels: channels ?? this.channels,
       lastFrameSigmaRejectedPixels:
           lastFrameSigmaRejectedPixels ?? this.lastFrameSigmaRejectedPixels,
@@ -93,6 +116,7 @@ class FilterStackSnapshot {
           ? null
           : (referenceImagePath ?? this.referenceImagePath),
       revision: revision ?? this.revision,
+      hostRevision: hostRevision ?? this.hostRevision,
       events: events ?? this.events,
     );
   }
@@ -284,14 +308,23 @@ class LiveStackSlotSummary {
     required this.stats,
     required this.width,
     required this.height,
+    this.originX = 0,
+    this.originY = 0,
+    int? referenceWidth,
+    int? referenceHeight,
     required this.channels,
     required this.revision,
-  });
+  }) : referenceWidth = referenceWidth ?? width,
+       referenceHeight = referenceHeight ?? height;
 
   final String filterKey;
   final LiveStackingStats stats;
   final int width;
   final int height;
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
   final int channels;
 
   /// Changes whenever the slot's pixels do.
@@ -302,6 +335,10 @@ class LiveStackSlotSummary {
     'stats': stats.toJson(),
     'width': width,
     'height': height,
+    'originX': originX,
+    'originY': originY,
+    'referenceWidth': referenceWidth,
+    'referenceHeight': referenceHeight,
     'channels': channels,
     'revision': revision,
   };
@@ -324,6 +361,14 @@ class LiveStackSlotSummary {
       stats: LiveStackingStats.fromJson(stats),
       width: count('width'),
       height: count('height'),
+      originX: json.containsKey('originX') ? count('originX') : 0,
+      originY: json.containsKey('originY') ? count('originY') : 0,
+      referenceWidth: json.containsKey('referenceWidth')
+          ? count('referenceWidth')
+          : count('width'),
+      referenceHeight: json.containsKey('referenceHeight')
+          ? count('referenceHeight')
+          : count('height'),
       channels: count('channels'),
       revision: count('revision'),
     );
@@ -354,6 +399,10 @@ class LiveStackSummary {
               stats: slot.stats,
               width: slot.previewWidth,
               height: slot.previewHeight,
+              originX: slot.originX,
+              originY: slot.originY,
+              referenceWidth: slot.referenceWidth,
+              referenceHeight: slot.referenceHeight,
               channels: slot.channels,
               revision: slot.revision,
             ),

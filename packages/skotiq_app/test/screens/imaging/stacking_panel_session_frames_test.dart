@@ -52,6 +52,13 @@ class _RecordingStacker extends LiveStackingNotifier {
 
   final fromFrames = <(String, List<String>)>[];
   final fromFile = <String>[];
+  int armed = 0;
+
+  @override
+  Future<void> arm(
+      {LiveStackingConfig? config, bool includeEarlierFrames = true}) async {
+    armed++;
+  }
 
   @override
   Future<void> startFromFrames(
@@ -111,6 +118,33 @@ void main() {
       expect(plan.referencePath, '/captures/f2.fits');
       expect(plan.referenceHfr, isNull);
     });
+  });
+
+  testWidgets('framing is selectable before a stack starts', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(420, 1400);
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(overrides: [
+      inMemoryDatabaseOverride(),
+      isRemoteModeProvider.overrideWithValue(false),
+      connectedCameraIdProvider.overrideWithValue(null),
+      recentSessionFramesProvider.overrideWithValue([]),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: const Scaffold(
+                body: StackingPanel(colors: SkotiqColors.dark)))));
+    await tester.pump();
+    expect(find.text('Framing'), findsOneWidget);
+    await tester.tap(find.text('Intersection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reference frame').last);
+    await tester.pumpAndSettle();
+    expect(container.read(liveStackingProvider).config.framing,
+        LiveStackFraming.reference);
   });
 
   testWidgets(
@@ -183,6 +217,15 @@ void main() {
       await tester.pump();
       expect(pickerCalls, 1);
       expect(stacker.fromFile, ['/picked.fits']);
+
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.running);
+      await tester.pump();
+      await tester.tap(find.text('Start stacking'));
+      await tester.pump();
+      expect(stacker.armed, 1);
+      expect(stacker.fromFrames, hasLength(1));
       expect(tester.takeException(), isNull);
     },
   );

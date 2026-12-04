@@ -7,7 +7,7 @@ import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `acquire_registry`, `add_to_slot`, `bump_revision`, `color_ingest`, `frame_refused`, `get_handle`, `ingest`, `install_slot`, `live_stack_identity`, `live_stack_op_image`, `lock_preview_cache`, `lock_stacker`, `new`, `normalize_filter_key`, `not_started`, `parse_bayer_pattern`, `read_meta`, `record_frame_event`, `register_darkroom_live_stack_resolver`, `resolve_existing_key`, `resolve_key`, `save_master_fits_for_filter`, `source_label_from_path`, `stack_not_started`, `stacker_config`, `stats_api_from_stacker`, `stretch_live_stack_f32_preview`, `sync_atomic_counters`, `write_meta`
+// These functions are ignored because they are not marked as `pub`: `acquire_registry`, `add_to_slot`, `already_flattened`, `bump_revision`, `color_ingest`, `frame_refused`, `get_handle`, `ingest`, `install_slot`, `live_stack_identity`, `live_stack_op_image`, `lock_preview_cache`, `lock_stacker`, `new`, `no_common_field`, `normalize_filter_key`, `not_started`, `parse_bayer_pattern`, `preview_pixels`, `raw_dark_path`, `read_meta`, `record_frame_event`, `register_darkroom_live_stack_resolver`, `resolve_existing_key`, `resolve_key`, `save_master_fits_for_filter`, `source_label_from_path`, `stack_not_started`, `stacker_config`, `stats_api_from_stacker`, `stretch_live_stack_f32_preview`, `strip_temporal_pedestal`, `sync_atomic_counters`, `update_slot_config`, `write_meta`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Admission`, `CachedRgbaPreview`, `ColorIngest`, `SlotHandle`, `SlotMeta`, `StackerRegistry`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -17,10 +17,12 @@ Future<ApiLiveStackingStats> apiStackingStart({
   String? filterKey,
   required String referenceImagePath,
   required ApiLiveStackingConfig config,
+  String? temporalDarkReference,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingStart(
   filterKey: filterKey,
   referenceImagePath: referenceImagePath,
   config: config,
+  temporalDarkReference: temporalDarkReference,
 );
 
 /// Start live stacking from a single-plane u16 reference frame in memory into
@@ -46,9 +48,13 @@ Future<ApiLiveStackingStats> apiStackingStartFromData({
 Future<ApiLiveStackingResult> apiStackingAddFrame({
   String? filterKey,
   required String imagePath,
+  String? temporalFlatReference,
+  String? temporalDarkReference,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingAddFrame(
   filterKey: filterKey,
   imagePath: imagePath,
+  temporalFlatReference: temporalFlatReference,
+  temporalDarkReference: temporalDarkReference,
 );
 
 /// Add a single-plane u16 frame in memory to the slot `filter_key` names (the
@@ -59,12 +65,14 @@ Future<ApiLiveStackingResult> apiStackingAddFrameFromData({
   required int height,
   required List<int> data,
   required double pedestal,
+  String? temporalFlatReference,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingAddFrameFromData(
   filterKey: filterKey,
   width: width,
   height: height,
   data: data,
   pedestal: pedestal,
+  temporalFlatReference: temporalFlatReference,
 );
 
 /// The current stack of the slot `filter_key` names (the active one when
@@ -98,6 +106,22 @@ Future<ApiStretchedPreview> apiStackingRenderPreviewRgba({
   required int maxDimension,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingRenderPreviewRgba(
   filterKey: filterKey,
+  maxDimension: maxDimension,
+);
+
+/// Align and stretch a preview from monochrome live filter slots.
+/// Slots may be assigned to multiple channels. The output is RGBA8.
+Future<ApiStretchedPreview> apiStackingRenderColorPreview({
+  required String red,
+  required String green,
+  required String blue,
+  String? luminance,
+  required int maxDimension,
+}) => RustLib.instance.api.crateApiLiveStackingApiStackingRenderColorPreview(
+  red: red,
+  green: green,
+  blue: blue,
+  luminance: luminance,
   maxDimension: maxDimension,
 );
 
@@ -152,6 +176,10 @@ int apiStackingFrameCount() =>
 
 /// Summary of one active per-filter stack slot.
 class ApiLiveStackFilterSummary {
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
   final String filterKey;
   final int width;
   final int height;
@@ -161,6 +189,10 @@ class ApiLiveStackFilterSummary {
   final ApiLiveStackingStats stats;
 
   const ApiLiveStackFilterSummary({
+    required this.originX,
+    required this.originY,
+    required this.referenceWidth,
+    required this.referenceHeight,
     required this.filterKey,
     required this.width,
     required this.height,
@@ -172,6 +204,10 @@ class ApiLiveStackFilterSummary {
 
   @override
   int get hashCode =>
+      originX.hashCode ^
+      originY.hashCode ^
+      referenceWidth.hashCode ^
+      referenceHeight.hashCode ^
       filterKey.hashCode ^
       width.hashCode ^
       height.hashCode ^
@@ -185,6 +221,10 @@ class ApiLiveStackFilterSummary {
       identical(this, other) ||
       other is ApiLiveStackFilterSummary &&
           runtimeType == other.runtimeType &&
+          originX == other.originX &&
+          originY == other.originY &&
+          referenceWidth == other.referenceWidth &&
+          referenceHeight == other.referenceHeight &&
           filterKey == other.filterKey &&
           width == other.width &&
           height == other.height &&
@@ -273,6 +313,11 @@ class ApiLiveStackFrameEvent {
 
 /// What the stacker is set up with.
 class ApiLiveStackingConfig {
+  /// Display and master field: intersection (default) or reference.
+  final String? framing;
+
+  /// Host-matched master for this reference exposure.
+  final String? temporalFlatReference;
   final bool sigmaClipEnabled;
   final double sigmaClipThreshold;
   final int maxMatchStars;
@@ -297,6 +342,8 @@ class ApiLiveStackingConfig {
   final DebayerAlgorithm demosaicQuality;
 
   const ApiLiveStackingConfig({
+    this.framing,
+    this.temporalFlatReference,
     required this.sigmaClipEnabled,
     required this.sigmaClipThreshold,
     required this.maxMatchStars,
@@ -313,6 +360,8 @@ class ApiLiveStackingConfig {
 
   @override
   int get hashCode =>
+      framing.hashCode ^
+      temporalFlatReference.hashCode ^
       sigmaClipEnabled.hashCode ^
       sigmaClipThreshold.hashCode ^
       maxMatchStars.hashCode ^
@@ -331,6 +380,8 @@ class ApiLiveStackingConfig {
       identical(this, other) ||
       other is ApiLiveStackingConfig &&
           runtimeType == other.runtimeType &&
+          framing == other.framing &&
+          temporalFlatReference == other.temporalFlatReference &&
           sigmaClipEnabled == other.sigmaClipEnabled &&
           sigmaClipThreshold == other.sigmaClipThreshold &&
           maxMatchStars == other.maxMatchStars &&
@@ -384,6 +435,10 @@ class ApiLiveStackingMaster {
 
 /// The current stack and the tally behind it.
 class ApiLiveStackingResult {
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
   final int width;
   final int height;
 
@@ -397,6 +452,10 @@ class ApiLiveStackingResult {
   final ApiLiveStackFrameEvent? lastEvent;
 
   const ApiLiveStackingResult({
+    required this.originX,
+    required this.originY,
+    required this.referenceWidth,
+    required this.referenceHeight,
     required this.width,
     required this.height,
     required this.channels,
@@ -409,6 +468,10 @@ class ApiLiveStackingResult {
 
   @override
   int get hashCode =>
+      originX.hashCode ^
+      originY.hashCode ^
+      referenceWidth.hashCode ^
+      referenceHeight.hashCode ^
       width.hashCode ^
       height.hashCode ^
       channels.hashCode ^
@@ -423,6 +486,10 @@ class ApiLiveStackingResult {
       identical(this, other) ||
       other is ApiLiveStackingResult &&
           runtimeType == other.runtimeType &&
+          originX == other.originX &&
+          originY == other.originY &&
+          referenceWidth == other.referenceWidth &&
+          referenceHeight == other.referenceHeight &&
           width == other.width &&
           height == other.height &&
           channels == other.channels &&
@@ -497,12 +564,20 @@ class ApiLiveStackingStats {
 
 /// Stretched RGBA8 preview returned from off-UI-thread worker pool rendering.
 class ApiStretchedPreview {
+  final int originX;
+  final int originY;
+  final int referenceWidth;
+  final int referenceHeight;
   final int width;
   final int height;
   final int channels;
   final Uint8List rgba;
 
   const ApiStretchedPreview({
+    required this.originX,
+    required this.originY,
+    required this.referenceWidth,
+    required this.referenceHeight,
     required this.width,
     required this.height,
     required this.channels,
@@ -511,13 +586,24 @@ class ApiStretchedPreview {
 
   @override
   int get hashCode =>
-      width.hashCode ^ height.hashCode ^ channels.hashCode ^ rgba.hashCode;
+      originX.hashCode ^
+      originY.hashCode ^
+      referenceWidth.hashCode ^
+      referenceHeight.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      channels.hashCode ^
+      rgba.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ApiStretchedPreview &&
           runtimeType == other.runtimeType &&
+          originX == other.originX &&
+          originY == other.originY &&
+          referenceWidth == other.referenceWidth &&
+          referenceHeight == other.referenceHeight &&
           width == other.width &&
           height == other.height &&
           channels == other.channels &&

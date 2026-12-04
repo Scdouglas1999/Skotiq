@@ -35,6 +35,7 @@ import '../../../services/night_session/night_camera_exposure.dart';
 import '../data/session/session_frames_provider.dart';
 import '../night_control_contracts.dart';
 import 'night_stage_live_stack.dart';
+import '../../../services/live_stack_color_provider.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import '../night_format.dart';
 
