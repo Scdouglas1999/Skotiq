@@ -67,6 +67,9 @@ apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionR
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	narrowbandEnabled: optionalBool(configJson, 'narrowbandEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	optionalBool(configJson, 'movingObjectsEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleSaveFullSequence	literal_null_coalesce	1	V0036	final isTemplate = optionalBool(payload, 'isTemplate') ?? false;
+apps/desktop/lib/headless_api/handlers/stacking_handlers.dart	handleColorPreview	literal_null_coalesce	1	R97-01	final blue = requireLiveStackSlot(query['blue'] ?? '');
+apps/desktop/lib/headless_api/handlers/stacking_handlers.dart	handleColorPreview	literal_null_coalesce	1	R97-01	final green = requireLiveStackSlot(query['green'] ?? '');
+apps/desktop/lib/headless_api/handlers/stacking_handlers.dart	handleColorPreview	literal_null_coalesce	1	R97-01	final red = requireLiveStackSlot(query['red'] ?? '');
 apps/desktop/lib/headless_api/handlers/static_file_handlers.dart	handleRoot	literal_null_coalesce	1	V0226	final accept = request.headers['accept'] ?? '';
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryBool(query, 'prioritizeIncomplete') ?? false;
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryDouble(query, 'minScore', min: 0, max: 100) ?? 0.0;
@@ -184,11 +187,13 @@ native/skotiq_native/bridge/src/api/live_stacking.rs	install_slot	unwrap_or_defa
 native/skotiq_native/bridge/src/api/live_stacking.rs	sync_atomic_counters	unwrap_or_literal	1	R91-03	.unwrap_or(0);
 native/skotiq_native/bridge/src/api/live_stacking/broadcast.rs	from	unwrap_or_default	1	V0782	auth_token: s.config.auth_token.clone().unwrap_or_default(),
 native/skotiq_native/bridge/src/api/live_stacking/broadcast.rs	from	unwrap_or_default	1	V0782	watermark_template: s.config.watermark_text.clone().unwrap_or_default(),
+native/skotiq_native/bridge/src/api/live_stacking/color_preview.rs	render	unwrap_or_literal	1	R97-02	.unwrap_or(1);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	a_frame_file_of_another_filter_does_not_enter_the_stack	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	auto_start_from_data_with_pattern_debayers_to_color	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	auto_start_from_data_without_pattern_is_mono	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	buffer_length_mismatch_and_filter_alias_routing_behave_safely	rust_let_underscore	1	R91-04	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	buffer_length_mismatch_and_filter_alias_routing_behave_safely	rust_let_underscore	2	R91-04	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	color_preview_accepts_repeated_mono_slots_and_bounds_the_display	rust_let_underscore	1	R97-04	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	every_demosaic_quality_ingests_with_consistent_geometry	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	mono_start_from_data_is_single_channel	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	multi_filter_stacks_darkroom_and_progressive_nebula_reveal	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
@@ -480,10 +485,10 @@ native/skotiq_native/imaging/src/difference_image.rs	estimate_psf_sigma	unwrap_o
 native/skotiq_native/imaging/src/difference_image.rs	residual_background	unwrap_or_literal	1	V0165	(vals.last().copied().unwrap_or(0.0) - vals.first().copied().unwrap_or(0.0)).abs();
 native/skotiq_native/imaging/src/frame_validation.rs	validate_image	unwrap_or_literal	1	V0055	let max_value = pixels.iter().copied().max().unwrap_or(0);
 native/skotiq_native/imaging/src/integration.rs	integrate_columns_weighted	unwrap_or_literal	1	V0121	let covered = f.coverage.map(|m| m.is_valid_at(loc)).unwrap_or(true);
+native/skotiq_native/imaging/src/live_stack_stretch.rs	render_preview	unwrap_or_default	1	R97-02	let sky = fit_sky(native_slice, w_usize, h_usize, ch as usize, c).unwrap_or_default();
 native/skotiq_native/imaging/src/master_accumulation.rs	fold_one	unwrap_or_literal	1	V0121	let covered = f.coverage.map(|m| m.is_valid_at(loc)).unwrap_or(true);
 native/skotiq_native/imaging/src/normalization.rs	is_valid	unwrap_or_literal	1	V0121	self.valid.get(index).copied().unwrap_or(false)
 native/skotiq_native/imaging/src/optimizer.rs	integration_curve	unwrap_or_literal	1	V0121	cum_exposure += exposures_s.get(idx).copied().unwrap_or(0.0).max(0.0);
-native/skotiq_native/imaging/src/recipe/composite/align.rs	overlap_rect	unwrap_or_literal	1	V0787	let left = stack.last().map(|&l| l + 1).unwrap_or(0);
 native/skotiq_native/imaging/src/recipe/ops/channel_combine.rs	apply_measured	unwrap_or_default	1	V0791	|role: FilterRole| -> Vec<Vec<f32>> { by_role.get(&role).cloned().unwrap_or_default() };
 native/skotiq_native/imaging/src/recipe/ops/channel_combine.rs	read_settings	unwrap_or_default	1	V0790	for (role, sigma) in raw.star_sigma.unwrap_or_default() {
 native/skotiq_native/imaging/src/sky_atlas.rs	atlas_fold_persists_and_query_recovers	rust_let_underscore	2	V0163	let _ = std::fs::remove_dir_all(&dir);
@@ -1432,6 +1437,8 @@ packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_presentation
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_presentation.dart	depthLockAllocationSummary	literal_null_coalesce	1	U2-07	value = DurationFormat.decimalHours((remainingHours[filter] ?? 0) * 3600);
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_progress.dart	build	literal_null_coalesce	1	V0763	'${report?.confirmationFrames ?? 0} of '
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_selection.dart	-	literal_null_coalesce	1	V0764	(stack.referenceImagePath?.trim().isNotEmpty ?? false)
+packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_selection.dart	-	literal_null_coalesce	1	R97-02	final left = slot?.originX ?? 0;
+packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_selection.dart	-	literal_null_coalesce	1	R97-02	final top = slot?.originY ?? 0;
 packages/skotiq_app/lib/screens/imaging/widgets/focus_model_curve_card/actions.dart	initState	literal_null_coalesce	1	V0121	text: widget.initialPosition?.toString() ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/focus_model_curve_card/actions.dart	initState	literal_null_coalesce	1	V0121	text: widget.initialTemperature?.toStringAsFixed(2) ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/focus_panel.dart	build	literal_null_coalesce	1	V0002	final currentPosition = focuserState.position ?? 0;
@@ -1441,6 +1448,8 @@ packages/skotiq_app/lib/screens/imaging/widgets/imaging_view_prefs.dart	hydrate	
 packages/skotiq_app/lib/screens/imaging/widgets/live_preview_area.dart	build	literal_null_coalesce	1	V0002	annotationSettingsObj?.showSolveResiduals ?? false;
 packages/skotiq_app/lib/screens/imaging/widgets/live_stack/live_stack_darkroom_panel.dart	build	literal_null_coalesce	1	R91-08	final hasPixels = (activeSnap?.hasPixels ?? false) ||
 packages/skotiq_app/lib/screens/imaging/widgets/live_stack_canvas.dart	_previewChannels	literal_null_coalesce	1	V0767	return (stack.previewData?.length ?? 0) >= pixels * 3 ? 3 : 1;
+packages/skotiq_app/lib/screens/imaging/widgets/live_stack_canvas.dart	buildViewport	literal_null_coalesce	1	R97-02	(stack.activeFilterStack?.originX ?? 0).toDouble(),
+packages/skotiq_app/lib/screens/imaging/widgets/live_stack_canvas.dart	buildViewport	literal_null_coalesce	1	R97-02	(stack.activeFilterStack?.originY ?? 0).toDouble(),
 packages/skotiq_app/lib/screens/imaging/widgets/panel_widgets.dart	build	literal_null_coalesce	1	V0002	value ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/preview_histogram_visibility.dart	_hydrate	literal_null_coalesce	1	V0804	state = prefs.getBool(previewHistogramVisiblePrefsKey) ?? false;
 packages/skotiq_app/lib/screens/imaging/widgets/rotator_panel.dart	_RotatorPanelState	literal_null_coalesce	1	V0002	_rotatorState.deviceId ?? '',
@@ -1825,6 +1834,7 @@ packages/skotiq_core/lib/src/backend/network_backend/host_files.dart	getHostCapt
 packages/skotiq_core/lib/src/backend/network_backend/host_files.dart	getHostCaptureDiskSpace	literal_null_coalesce	1	V0121	freeBytes: (json['freeBytes'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/backend/network_backend/host_files.dart	getHostCaptureDiskSpace	literal_null_coalesce	1	V0121	path: json['path'] as String? ?? '',
 packages/skotiq_core/lib/src/backend/network_backend/host_files.dart	getHostCaptureDiskSpace	literal_null_coalesce	1	V0121	totalBytes: (json['totalBytes'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/backend/network_backend/host_live_stack.dart	header	literal_null_coalesce	1	R97-01	final value = int.tryParse(response.headers['x-stack-$name'] ?? '');
 packages/skotiq_core/lib/src/backend/network_backend/host_notifications.dart	updateHomeAssistantHostSettings	literal_null_coalesce	1	V0121	if (replacePassword) 'password': replacementPassword ?? '',
 packages/skotiq_core/lib/src/backend/network_backend/host_rig_settings.dart	getSettingsStore	literal_null_coalesce	1	V0121	(key, value) => MapEntry(key.toString(), value?.toString() ?? ''),
 packages/skotiq_core/lib/src/backend/network_backend/host_rig_settings.dart	mergeSettingsStore	literal_null_coalesce	1	V0121	entry.key.toString(): entry.value?.toString() ?? '',
@@ -2377,6 +2387,7 @@ packages/skotiq_core/lib/src/providers/import_provider.dart	-	literal_null_coale
 packages/skotiq_core/lib/src/providers/import_provider.dart	-	literal_null_coalesce	1	V0243	final name = (row['name'] as String?)?.trim() ?? '';
 packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	_stackErrorText	empty_catch	1	R91-12	} catch (_) {
 packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	_stop	empty_catch	1	R91-12	} catch (_) {
+packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	applyConfig	empty_catch	1	R97-04	} catch (_) {
 packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	_applyAcceptedResult	literal_null_coalesce	1	R91-12	: ((previousSnap?.revision ?? 0) + 1);
 packages/skotiq_core/lib/src/providers/live_stacking_provider.dart	_recordLocalGateRejection	literal_null_coalesce	1	R91-12	final seq = (existing?.stats.totalFramesAttempted ?? 0) + 1;
 packages/skotiq_core/lib/src/providers/meridian_countdown_provider.dart	computeMeridianCountdown	guessed_now_timestamp	1	V0121	(nowUtc ?? DateTime.now().toUtc()),
@@ -2694,6 +2705,7 @@ packages/skotiq_core/lib/src/services/darkroom_build_jobs.dart	DarkroomBuildJob.
 packages/skotiq_core/lib/src/services/darkroom_build_service.dart	chooseReference	literal_null_coalesce	1	V0862	final lA = (a.filter ?? '').trim().toLowerCase() == 'l';
 packages/skotiq_core/lib/src/services/darkroom_build_service.dart	chooseReference	literal_null_coalesce	1	V0862	final lB = (b.filter ?? '').trim().toLowerCase() == 'l';
 packages/skotiq_core/lib/src/services/darkroom_build_service.dart	chooseReference	literal_null_coalesce	1	V0863	return (b.qualityScore ?? 0).compareTo(a.qualityScore ?? 0);
+packages/skotiq_core/lib/src/services/darkroom_build_service.dart	requireCompleteCalibration	literal_null_coalesce	1	R97-03	(await processingSettings?.call())?.temporalFlats ?? false,
 packages/skotiq_core/lib/src/services/darkroom_build_service.dart	shareFlatsWithinFilters	literal_null_coalesce	1	V0861	votes[path] = (votes[path] ?? 0) + g.frames.length;
 packages/skotiq_core/lib/src/services/darkroom_pass/pass_recorder.dart	_summary	literal_null_coalesce	1	V0818	startedAt: DateTime.fromMillisecondsSinceEpoch(log.startedAt ?? 0),
 packages/skotiq_core/lib/src/services/darkroom_pass/pass_recorder.dart	records	literal_null_coalesce	1	V0817	out[log.runId] = _summary(log, out[log.runId]?.path ?? '');
@@ -2703,6 +2715,7 @@ packages/skotiq_core/lib/src/services/darkroom_pass/pass_timeline.dart	fromLog	l
 packages/skotiq_core/lib/src/services/darkroom_pass/pass_timeline.dart	fromLog	literal_null_coalesce	1	V0821	s.start ??= at - Duration(milliseconds: i(x['ms']) ?? 0);
 packages/skotiq_core/lib/src/services/darkroom_pass/pass_timeline.dart	subCount	literal_null_coalesce	1	V0819	int get subCount => frames.isNotEmpty ? frames.length : (plannedSubs ?? 0);
 packages/skotiq_core/lib/src/services/darkroom_processing_options.dart	DarkroomProcessingOptions.fromJson	literal_null_coalesce	1	V0888	final scale = value['drizzleScale'] ?? 0;
+packages/skotiq_core/lib/src/services/darkroom_processing_options.dart	DarkroomProcessingOptions.fromJson	literal_null_coalesce	1	R97-03	final temporal = value['temporalFlats'] ?? false;
 packages/skotiq_core/lib/src/services/darkroom_registration_preview.dart	DarkroomFramePreview.fromJson	literal_null_coalesce	1	V0864	group: json['group'] as String? ?? '',
 packages/skotiq_core/lib/src/services/darkroom_registration_preview.dart	DarkroomLimitingFrame.fromJson	literal_null_coalesce	1	V0865	group: json['group'] as String? ?? '',
 packages/skotiq_core/lib/src/services/device_matching_service.dart	normalizeName	literal_null_coalesce	1	V0102	instanceStr = instanceMatch.group(0) ?? '';
@@ -3070,6 +3083,10 @@ packages/skotiq_core/lib/src/services/sync/sync_service.dart	loadConfig	literal_
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	loadConfig	literal_null_coalesce	1	V0121	await settingsDao.getSetting(SyncSettingsKeys.username) ?? '';
 packages/skotiq_core/lib/src/services/sync/webdav_sync_target.dart	_parseMultistatus	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/target_suggestion_service.dart	getSuggestionsForTonight	guessed_now_timestamp	1	V0033	observationTime: observationTime ?? DateTime.now(),
+packages/skotiq_core/lib/src/services/temporal_flat_reference_service.dart	DateTime.now	guessed_now_timestamp	1	R97-03	capturedAt ?? DateTime.now(),
+packages/skotiq_core/lib/src/services/temporal_flat_reference_service.dart	_sameGrid	literal_null_coalesce	1	R97-03	if ((light.integer(key) ?? 0) != (flat.integer(key) ?? 0)) return false;
+packages/skotiq_core/lib/src/services/temporal_flat_reference_service.dart	findForCapture	literal_null_coalesce	1	R97-03	filter: filter ?? '',
+packages/skotiq_core/lib/src/services/temporal_flat_reference_service.dart	findForLight	literal_null_coalesce	1	R97-03	filter: h.filter ?? filter ?? row?.filter ?? '',
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	'${settings.tnsApiKey?.trim() ?? ''}';
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	'${tnsBotName?.trim() ?? ''}|$tnsUseSandbox|'
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	return '${implementedSources.join(',')}|${tnsBotId ?? 0}|'
