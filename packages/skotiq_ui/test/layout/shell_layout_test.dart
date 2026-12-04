@@ -29,22 +29,29 @@ void main() {
       expect(_touch(1000, 599).isPhone, isTrue);
     });
 
-    test('a tablet never takes the side bar', () {
+    test('a tablet takes the side bar once its width reaches 768', () {
       final portrait = _touch(768, 1024);
       final landscape = _touch(1024, 768);
+      final foldable = _touch(690, 829);
       expect(portrait.deviceClass, DeviceClass.tablet);
       expect(landscape.deviceClass, DeviceClass.tablet);
-      expect(portrait.navigation, ShellNavKind.bottomBar);
-      expect(landscape.navigation, ShellNavKind.phoneRail);
-      expect(landscape.hasInstrumentBar, isFalse);
+      expect(portrait.navigation, ShellNavKind.sideBar);
+      expect(landscape.navigation, ShellNavKind.sideBar);
+      expect(landscape.hasInstrumentBar, isTrue);
+      expect(foldable.isPhone, isFalse);
+      expect(foldable.navigation, ShellNavKind.bottomBar);
       expect(_touch(1366, 1024).deviceClass, DeviceClass.desktop);
+      expect(_touch(1366, 1024).navigation, ShellNavKind.sideBar);
     });
 
-    test('the header is narrow by window width', () {
+    test('the header wraps tabs by width and keeps compact chrome on phones', () {
       expect(_touch(390, 844).narrowWindow, isTrue);
+      expect(_touch(390, 844).compactChrome, isTrue);
       expect(_touch(844, 390).narrowWindow, isFalse);
+      expect(_touch(844, 390).compactChrome, isTrue);
       expect(_touch(767, 1024).narrowWindow, isTrue);
       expect(_touch(768, 1024).narrowWindow, isFalse);
+      expect(_touch(768, 1024).compactChrome, isFalse);
     });
   });
 

@@ -11,6 +11,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
+import '../../app_frame.dart' show MultipliedTextScaler;
 import '../../localization/skotiq_localizations.dart';
 import '../../router/app_routes.dart';
 import 'command_palette/command_palette.dart';
@@ -320,9 +321,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     final currentIndex = _getCurrentIndex(context);
     final railLocation = _getRailLocation(context);
 
-    final isSideNavExpanded =
-        sidebarCollapsed != null ? !sidebarCollapsed : _fallbackSideNavExpanded;
-
     return Builder(
       builder: (context) {
         final layout = ShellLayout.of(context);
@@ -339,9 +337,21 @@ class _AppShellState extends ConsumerState<AppShell> {
         // status and settings at its end (ShellHeaderTrailing). A narrow
         // desktop window keeps its strip, which holds the window controls.
         final phoneChrome = layout.phoneChrome;
+        // Touch OS (phone or tablet) has no window frame and must keep status
+        // bar, cutouts, and gesture bars clear of every shell pane.
+        final ownsSystemInsets = !layout.drawsWindowFrame;
         // A phone on its side moves the bar to a rail down the left edge:
         // width it has to spare, height it does not.
         final phoneRail = layout.navigation == ShellNavKind.phoneRail;
+        // On medium touch tablets (768-1023 dp), keep the sidebar collapsed
+        // to the 64 px icon rail unless the user explicitly toggles it so the
+        // page keeps maximum width.
+        final effectiveSideNavExpanded = sidebarCollapsed != null
+            ? !sidebarCollapsed
+            : (layout.touchDevice &&
+                    layout.size.width < SkotiqTokens.breakpointDesktop
+                ? false
+                : _fallbackSideNavExpanded);
         void goToRoute(AppRoute route) {
           try {
             context.go(route.path);
@@ -391,12 +401,14 @@ class _AppShellState extends ConsumerState<AppShell> {
                       // them out of the MediaQuery the screens read, so a
                       // screen's own SafeArea cannot add them a second time.
                       SafeArea(
-                        top: phoneChrome,
-                        left: phoneChrome,
-                        right: phoneChrome,
-                        // With a rail there is no bottom bar to own the
-                        // system navigation inset, so the shell keeps it.
-                        bottom: phoneRail,
+                        top: ownsSystemInsets,
+                        left: ownsSystemInsets,
+                        right: ownsSystemInsets,
+                        // With a rail or tablet sidebar there is no bottom bar
+                        // to own the system navigation inset, so the shell
+                        // keeps it.
+                        bottom:
+                            ownsSystemInsets && (phoneRail || !useBottomNav),
                         child: Column(
                           children: [
                             // Mobile gear strip. Settings left the bottom bar
@@ -433,7 +445,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                         currentIndex: currentIndex,
                                         onTabSelected: (index) =>
                                             _onTabSelected(index, context),
-                                        isExpanded: isSideNavExpanded,
+                                        isExpanded: effectiveSideNavExpanded,
                                         onToggleExpanded: () {
                                           final currentSettings = ref
                                               .read(appSettingsProvider)
@@ -599,20 +611,29 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         );
 
-        if (!useBottomNav) return shell;
-        // Dynamic UI shrink for phones: scale text down as the screen's short
-        // side falls below a ~440px reference so dense cover screens (e.g. a
-        // foldable ~369px) fit more without manual zoom. Multiplies (respects)
-        // the user's own accessibility text scaling. Tablets (short side >=
-        // 440) and desktop are unscaled.
+        if (!useBottomNav && !layout.touchDevice) return shell;
+        // Dynamic UI shrink for narrow phones (< 390 dp short side, e.g.
+        // 320-360 dp SE/cover screens): gently scale down while preserving OS
+        // accessibility curves. Standard phones (>= 390 dp), tablets, and
+        // desktop stay unscaled.
         final mq = MediaQuery.of(context);
-        final uiScale = (mq.size.shortestSide / 440.0).clamp(0.82, 1.0);
-        // System-back policy (phone): primary tabs are go()-navigated, so the
-        // router usually has nothing to pop and a bare back gesture would
-        // finish the Activity from ANY screen. Order: a screen-registered
-        // interceptor (e.g. Settings' detail pane) → pop a pushed route
-        // (Flat Wizard, mosaic detail…) → return to Dashboard (Material
-        // back-to-home convention) → only from Dashboard leave the app.
+        final uiScale = layout.isPhone
+            ? (mq.size.shortestSide / 390.0).clamp(0.88, 1.0)
+            : 1.0;
+        final scaledShell = uiScale == 1.0
+            ? shell
+            : MediaQuery(
+                data: mq.copyWith(
+                  textScaler: MultipliedTextScaler(mq.textScaler, uiScale),
+                ),
+                child: shell,
+              );
+        // System-back policy (touch devices and narrow shells): primary tabs
+        // are go()-navigated, so the router usually has nothing to pop and a
+        // bare back gesture would finish the Activity from ANY screen. Order:
+        // a screen-registered interceptor (e.g. Settings' detail pane) → pop a
+        // pushed route (Flat Wizard, mosaic detail…) → return to Dashboard →
+        // only from Dashboard leave the app.
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
@@ -629,12 +650,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             }
             SystemNavigator.pop();
           },
-          child: MediaQuery(
-            data: mq.copyWith(
-              textScaler: TextScaler.linear(mq.textScaler.scale(1.0) * uiScale),
-            ),
-            child: shell,
-          ),
+          child: scaledShell,
         );
       },
     );

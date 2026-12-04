@@ -44,6 +44,7 @@ List<SideNavEntry> sideNavigationEntries(BuildContext context) {
   ShellNavGroup? currentGroup;
   for (var i = 0; i < ShellNavigation.rail.length; i++) {
     final dest = ShellNavigation.rail[i];
+    if (!dest.listedOnThisDevice) continue;
     if (dest.group != currentGroup) {
       currentGroup = dest.group!;
       final heading = currentGroup.label(l10n);

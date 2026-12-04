@@ -65,25 +65,33 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext buildContext) {
     final colors = SkotiqColors.of(buildContext);
-    // Below the breakpoint the header is 48 and the tabs move to their own
-    // scrollable row, because a title, a tab strip and an action will not
-    // share 700 px without one of them being cut.
-    final narrow = ShellLayout.of(buildContext).narrowWindow;
+    final layout = ShellLayout.of(buildContext);
+    // Below the breakpoint the header moves tabs to their own scrollable row,
+    // because a title, a tab strip and an action will not share 700 px without
+    // one of them being cut. Landscape phones keep tabs inline when wide enough
+    // while keeping the compact 48 px header height and compact gutters.
+    final narrow = layout.narrowWindow;
+    final compact = layout.compactChrome;
+    final horizontalPadding = !compact
+        ? SkotiqTokens.space2xl
+        : layout.size.width < 360
+        ? SkotiqTokens.spaceMd
+        : SkotiqTokens.spaceLg;
 
     // The hairline is chrome, not content: a 48 px header with a 1 px bottom
     // border leaves its row 47, one pixel short of the Android touch minimum.
-    // Add the hairline back on a touch
-    // platform. Desktop is unchanged.
+    // Add the hairline back on a touch platform. Desktop is unchanged.
     final double hairline = SkotiqTouchTarget.isTouch(buildContext)
         ? _hairlineWidth
         : 0;
+    final minHeaderHeight =
+        (compact
+            ? ShellChromeMetrics.pageHeaderHeightNarrow
+            : ShellChromeMetrics.pageHeaderHeight) +
+        hairline;
     final header = Container(
-      height:
-          (narrow
-              ? ShellChromeMetrics.pageHeaderHeightNarrow
-              : ShellChromeMetrics.pageHeaderHeight) +
-          hairline,
-      padding: const EdgeInsets.symmetric(horizontal: SkotiqTokens.space2xl),
+      constraints: BoxConstraints(minHeight: minHeaderHeight),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       // The window is one slate: a header separates from its page by space,
       // not a line. The hairline stays only under a tab strip, where it is the
       // rail the selected tab's underline sits on.

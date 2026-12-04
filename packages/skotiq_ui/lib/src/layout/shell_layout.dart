@@ -37,7 +37,8 @@ class ShellLayout {
   final Size size;
 
   /// A phone or tablet operating system: the device class is fixed by its
-  /// short side and the shell always navigates from a bottom bar or rail.
+  /// short side, while navigation switches to the full sidebar once a tablet
+  /// reaches the tablet width breakpoint.
   final bool touchDevice;
 
   /// The app draws its own window frame (a desktop window without system
@@ -79,8 +80,7 @@ class ShellLayout {
   }
 
   ShellNavKind get navigation {
-    final bottom =
-        touchDevice || isPhone || size.width < SkotiqTokens.breakpointTablet;
+    final bottom = isPhone || size.width < SkotiqTokens.breakpointTablet;
     if (!bottom) return ShellNavKind.sideBar;
     if (!drawsWindowFrame && size.width > size.height) {
       return ShellNavKind.phoneRail;
@@ -99,9 +99,14 @@ class ShellLayout {
   /// the top bar.
   bool get phoneChrome => usesBottomNavigation && !drawsWindowFrame;
 
-  /// Narrower than the tablet breakpoint: page headers are one 48 px row with
-  /// their tabs on a row of their own, and screens take the compact gutters.
+  /// Narrower than the tablet breakpoint: page headers move their tabs to a
+  /// row of their own, and screens take compact layouts.
   bool get narrowWindow => size.width < SkotiqTokens.breakpointTablet;
+
+  /// Phone in either orientation or a window narrower than the tablet
+  /// breakpoint: page headers use the 48 px compact height and compact
+  /// horizontal padding even on wide landscape phones.
+  bool get compactChrome => isPhone || narrowWindow;
 
   @override
   bool operator ==(Object other) =>

@@ -52,12 +52,15 @@ class SkotiqAppLook {
   /// automatic UI scale reads the window's pixel ratio from [context].
   Widget scaled(BuildContext context, Widget child) {
     final uiScale = _uiScaleOf(context);
-    if (uiScale == 1.0 && _fontScale == 1.0) return child;
-    // Text only: Flutter scales the widget tree for the display itself, and a
-    // Transform.scale over the whole tree causes rendering artifacts.
+    final factor = _fontScale * uiScale;
+    if (factor == 1.0) return child;
+    // Compose with the system TextScaler rather than replacing it so OS
+    // accessibility scaling (including Android 14+ / iOS nonlinear curves)
+    // stays intact.
+    final mq = MediaQuery.of(context);
     return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: TextScaler.linear(_fontScale * uiScale),
+      data: mq.copyWith(
+        textScaler: MultipliedTextScaler(mq.textScaler, factor),
       ),
       child: child,
     );
@@ -87,4 +90,28 @@ class SkotiqAppLook {
         return null;
     }
   }
+}
+
+/// Composes a constant multiplier over an existing [TextScaler] so OS
+/// accessibility curves remain intact.
+class MultipliedTextScaler extends TextScaler {
+  const MultipliedTextScaler(this.base, this.factor);
+
+  final TextScaler base;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  double get textScaleFactor => base.scale(1.0) * factor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MultipliedTextScaler &&
+      other.base == base &&
+      other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
 }

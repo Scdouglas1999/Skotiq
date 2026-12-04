@@ -208,9 +208,9 @@ abstract final class Responsive {
     return size.width / size.height;
   }
 
-  /// Picks a value by aspect-ratio band: portrait below 1.0, square from 0.8 to
-  /// 1.25, ultrawide above 2.0, landscape otherwise. [square] and [ultrawide]
-  /// fall back to [landscape].
+  /// Picks a value by aspect-ratio band: square from 0.8 to 1.25 when
+  /// [square] is given, portrait below 1.0, ultrawide above 2.0, landscape
+  /// otherwise. [ultrawide] falls back to [landscape].
   static T aspectValue<T>(
     BuildContext context, {
     required T portrait,
@@ -218,8 +218,8 @@ abstract final class Responsive {
     required T landscape,
     T? ultrawide,
   }) {
+    if (square != null && isSquareAspect(context)) return square;
     if (isPortrait(context)) return portrait;
-    if (isSquareAspect(context)) return square ?? landscape;
     if (isUltraWideAspect(context)) return ultrawide ?? landscape;
     return landscape;
   }
