@@ -452,6 +452,47 @@ mod tests {
     }
 
     #[test]
+    fn mature_and_single_frame_filters_register_across_a_sampling_threshold() {
+        let (w, h) = (1030, 384);
+        let stars = stars(w, h, 135, 919);
+        let frame = |shift: f64| {
+            let p = render_master(
+                w,
+                h,
+                &stars,
+                [0.3, 0.5, 0.2],
+                &similarity(0., shift, 0., w, h),
+                650.,
+                1.,
+                61,
+            );
+            crate::ImageData::from_f32(w, h, 1, &p)
+        };
+        let seed = frame(0.);
+        let mut mature = LiveStacker::new(&seed, Default::default()).unwrap();
+        mature.add_frame(&frame(16.), 0.).unwrap();
+        let single = LiveStacker::new(&seed, Default::default()).unwrap();
+        let requested = |s: &LiveStacker| {
+            let (_, _, width, height) = s.framing_rect();
+            LiveColorPlane::sampling_bin(width, height, 1024)
+        };
+        assert_eq!((requested(&mature), requested(&single)), (1, 2));
+        let bin = requested(&mature).max(requested(&single));
+        let m = LiveColorPlane::from_stacker_binned(&mature, bin).unwrap();
+        let g = LiveColorPlane::from_stacker_binned(&single, bin).unwrap();
+        let color = compose_live_rgb(&m, &g, &m, Some(&g)).unwrap();
+        assert_eq!(color.bin, 2);
+        assert!(color.width > 450 && color.height > 160);
+        assert!(!color.render_natural(1).unwrap().rgba.is_empty());
+
+        // The common bin follows the live fields: a completed crop recovers
+        // its finer sampling once the other channel has also acquired the dither.
+        let mut later = single;
+        later.add_frame(&frame(16.), 0.).unwrap();
+        assert_eq!(requested(&mature).max(requested(&later)), 1);
+    }
+
+    #[test]
     fn repeated_filter_mapping_is_neutral_and_featureless_distinct_filters_are_refused() {
         let plane = |v| {
             LiveColorPlane::new(
