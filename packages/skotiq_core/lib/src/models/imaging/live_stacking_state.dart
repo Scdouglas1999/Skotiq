@@ -43,6 +43,10 @@ class FilterStackSnapshot {
   final int lastFrameTotalPixels;
   final String? referenceImagePath;
   final int revision;
+
+  /// Latest revision announced by a linked host, even for an unviewed slot.
+  /// [revision] describes this client's downloaded pixels.
+  final int? hostRevision;
   final List<LiveStackFrameEvent> events;
 
   const FilterStackSnapshot({
@@ -60,6 +64,7 @@ class FilterStackSnapshot {
     this.lastFrameTotalPixels = 0,
     this.referenceImagePath,
     this.revision = 0,
+    this.hostRevision,
     this.events = const [],
   }) : referenceWidth = referenceWidth ?? previewWidth,
        referenceHeight = referenceHeight ?? previewHeight;
@@ -90,6 +95,7 @@ class FilterStackSnapshot {
     String? referenceImagePath,
     bool clearReferenceImagePath = false,
     int? revision,
+    int? hostRevision,
     List<LiveStackFrameEvent>? events,
   }) {
     return FilterStackSnapshot(
@@ -110,6 +116,7 @@ class FilterStackSnapshot {
           ? null
           : (referenceImagePath ?? this.referenceImagePath),
       revision: revision ?? this.revision,
+      hostRevision: hostRevision ?? this.hostRevision,
       events: events ?? this.events,
     );
   }

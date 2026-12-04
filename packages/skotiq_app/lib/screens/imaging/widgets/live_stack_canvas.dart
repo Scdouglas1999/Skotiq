@@ -20,6 +20,8 @@ import 'live_stack/live_stack_side_panel.dart';
 import '../../../widgets/image_preview/preview_viewport.dart';
 import 'session_stack_plan.dart';
 import '../../../widgets/live_stack/stacked_image_source.dart';
+import '../../../widgets/live_stack/live_stack_color_view.dart';
+import '../../../services/live_stack_color_provider.dart';
 import '../../../widgets/live_stack/live_stack_open_in_darkroom.dart';
 
 /// Where the live stack canvas is zoomed and panned to.
@@ -64,8 +66,22 @@ class LiveStackCanvas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.skotiqColors;
     final stack = ref.watch(liveStackingProvider);
+    if (!stack.isActiveOrArmed) return _singleFilter(context, ref, stack);
+    final color = ref.watch(liveStackColorChoiceProvider).mode !=
+        LiveStackViewMode.single;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const LiveStackColorControls(),
+      Expanded(
+          child: color
+              ? const LiveStackColorCanvas()
+              : _singleFilter(context, ref, stack)),
+    ]);
+  }
+
+  Widget _singleFilter(
+      BuildContext context, WidgetRef ref, LiveStackingState stack) {
+    final colors = context.skotiqColors;
     final view = ref.watch(stackCanvasViewProvider);
     final darkroom = ref.watch(liveStackDarkroomProvider);
 
@@ -206,9 +222,8 @@ class LiveStackCanvas extends ConsumerWidget {
                       stack.previewWidth.toDouble(),
                       stack.previewHeight.toDouble(),
                     ),
-                    geometry: ref
-                        .watch(depthLockStackSelectionProvider)
-                        .geometry,
+                    geometry:
+                        ref.watch(depthLockStackSelectionProvider).geometry,
                   );
                 },
               ],

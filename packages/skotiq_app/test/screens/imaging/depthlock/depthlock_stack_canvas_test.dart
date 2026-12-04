@@ -6,6 +6,7 @@
 // rectangles come out in stack pixel coordinates whatever the zoom and pan,
 // and the moment the two grids could disagree the tool is blocked.
 
+import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -102,6 +103,7 @@ Future<ProviderContainer> _pumpCanvas(
 
   final container = ProviderContainer(
     overrides: <Override>[
+      inMemoryDatabaseOverride(),
       depthLockBackendProvider.overrideWithValue(backend),
       depthLockEventStreamProvider.overrideWithValue(
         const Stream<SkotiqEvent>.empty(),

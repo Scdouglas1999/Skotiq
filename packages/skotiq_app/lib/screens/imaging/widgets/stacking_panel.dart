@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import '../../../services/live_stack_color_provider.dart';
+import '../../../widgets/live_stack/live_stack_color_view.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -606,6 +609,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     final stacksOnHost = ref.watch(isRemoteClientProvider);
     final plan = ref.watch(sessionStackPlanProvider);
     final stackState = ref.watch(liveStackingProvider);
+    final colorView = stackState.isActiveOrArmed &&
+        ref.watch(liveStackColorChoiceProvider).mode !=
+            LiveStackViewMode.single;
     final isRunning = stackState.status == LiveStackingStatus.running;
     final isError = stackState.status == LiveStackingStatus.error;
     final stats = stackState.stats;
@@ -816,7 +822,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                         _canSaveMaster)
                       SkotiqButton(
                         key: const ValueKey('stacking_panel_save_master_btn'),
-                        label: 'Export master',
+                        label: colorView
+                            ? 'Export ${liveStackFilterDisplayName(stackState.viewedFilterKey)} master'
+                            : 'Export master',
                         icon: SkotiqIcons.save,
                         variant: ButtonVariant.ghost,
                         onPressed: () => _saveStackedMaster(
@@ -954,7 +962,12 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
           ),
           const SizedBox(height: 20),
 
+          if (widget.showPreview && stackState.isActiveOrArmed)
+            const LiveStackColorControls(),
+          if (widget.showPreview && colorView)
+            const SizedBox(height: 300, child: LiveStackColorCanvas()),
           if (widget.showPreview &&
+              !colorView &&
               stackState.previewData != null &&
               stackState.previewWidth > 0 &&
               stackState.previewHeight > 0)

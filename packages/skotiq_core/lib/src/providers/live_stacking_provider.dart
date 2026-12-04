@@ -30,15 +30,12 @@ import 'logging_service_provider.dart';
 import '../models/imaging/live_stacking_models.dart';
 import '../models/imaging/live_stacking_state.dart';
 
-final _storedFramingProvider = StreamProvider<LiveStackFraming>((ref) {
-  return ref
+final _storedFramingProvider = FutureProvider<LiveStackFraming>((ref) async {
+  final raw = await ref
       .watch(databaseProvider)
       .settingsDao
-      .watchSetting(AppSettingDefs.liveStackFraming.key)
-      .map(
-        (raw) =>
-            LiveStackFraming.fromWire(raw) ?? LiveStackFraming.intersection,
-      );
+      .getSetting(AppSettingDefs.liveStackFraming.key);
+  return LiveStackFraming.fromWire(raw) ?? LiveStackFraming.intersection;
 });
 
 /// StateNotifier that manages the live stacking session.
@@ -401,7 +398,11 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
                       referenceWidth: slot.referenceWidth,
                       referenceHeight: slot.referenceHeight,
                     ))
-                .copyWith(stats: slot.stats, channels: slot.channels),
+                .copyWith(
+                  stats: slot.stats,
+                  channels: slot.channels,
+                  hostRevision: slot.revision,
+                ),
     };
     final keys = stacks.keys.toList()..sort(compareLiveStackFilters);
     final selected = stacks.containsKey(state.selectedFilterKey)
@@ -1494,6 +1495,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
           .read(databaseProvider)
           .settingsDao
           .setSetting(AppSettingDefs.liveStackFraming.key, config.framing.name);
+      if (mounted) _ref.invalidate(_storedFramingProvider);
     }
   }
 

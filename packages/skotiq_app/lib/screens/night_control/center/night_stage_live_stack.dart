@@ -14,6 +14,8 @@ import '../../../widgets/live_stack/live_stack_formatters.dart';
 import '../../../widgets/live_stack/live_stack_rgba_image.dart';
 import '../../../widgets/image_preview/preview_viewport.dart';
 import '../../../widgets/live_stack/stacked_image_source.dart';
+import '../../../widgets/live_stack/live_stack_color_view.dart';
+import '../../../services/live_stack_color_provider.dart';
 import '../../../widgets/live_stack/live_stack_open_in_darkroom.dart';
 
 /// Whether Night Control's stage shows the single captured sub or the active
@@ -165,6 +167,16 @@ class _NightStageLiveStackViewState
 
   @override
   Widget build(BuildContext context) {
+    final color = ref.watch(liveStackColorChoiceProvider).mode !=
+        LiveStackViewMode.single;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(
+          child: color ? const LiveStackColorCanvas() : _singleFilter(context)),
+      const LiveStackColorControls(),
+    ]);
+  }
+
+  Widget _singleFilter(BuildContext context) {
     final colors = context.skotiqColors;
     final stack = ref.watch(liveStackingProvider);
     final darkroom = ref.watch(liveStackDarkroomProvider);
@@ -319,7 +331,19 @@ class _NightStageLiveStackViewState
 }
 
 /// Top-left status summary pill when Night Control is viewing a live stack.
-FramePillText nightLiveStackStatusPill(LiveStackingState stack) {
+FramePillText nightLiveStackStatusPill(LiveStackingState stack,
+    {LiveStackColorChoice choice = const LiveStackColorChoice()}) {
+  if (choice.mode != LiveStackViewMode.single) {
+    final mapping = choice.resolve(liveMonoFilterKeys(stack));
+    final keys =
+        {mapping.red, mapping.green, mapping.blue, mapping.luminance}.nonNulls;
+    final frames = keys.fold<int>(
+        0, (n, key) => n + stack.filterStacks[key]!.stats.stackedFrameCount);
+    return FramePillText(
+        title: 'Live stack · ${choice.mode.label}',
+        time: '$frames frames',
+        dot: FramePillTone.good);
+  }
   final activeKey = stack.viewedFilterKey;
   final label = liveStackFilterDisplayName(activeKey);
   final frames = stack.stats.stackedFrameCount;

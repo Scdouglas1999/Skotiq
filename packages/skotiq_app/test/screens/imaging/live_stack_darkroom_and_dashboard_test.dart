@@ -20,6 +20,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/args_fixture.dart';
+import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import '../../../../skotiq_core/test/harness/fixture.dart';
 
 class _ScriptedDarkroomSeam implements DarkroomSeam {
@@ -213,6 +214,7 @@ Widget _wrap(
   return ProviderScope(
     key: scopeKey,
     overrides: [
+      inMemoryDatabaseOverride(),
       stackedPreviewStretchProvider.overrideWithValue(
         ({
           required int width,
@@ -291,6 +293,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.textContaining('Live stack · Ha'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 1));
     },
   );
 
@@ -459,6 +463,7 @@ void main() {
       late _TestLiveStackNotifier stackNotifier;
       final container = ProviderContainer(
         overrides: [
+          inMemoryDatabaseOverride(),
           darkroomSeamProvider.overrideWithValue(seam),
           liveStackingProvider.overrideWith((ref) {
             stackNotifier = _TestLiveStackNotifier(
@@ -526,6 +531,7 @@ void main() {
       final seam = _ScriptedDarkroomSeam();
       final container = ProviderContainer(
         overrides: [
+          inMemoryDatabaseOverride(),
           darkroomSeamProvider.overrideWithValue(seam),
           liveStackingProvider.overrideWith(
             (ref) => _TestLiveStackNotifier(ref, _twoFilterActiveState()),
@@ -565,6 +571,7 @@ void main() {
       final seam = _ScriptedDarkroomSeam(registryReply: reply);
       final container = ProviderContainer(
         overrides: [
+          inMemoryDatabaseOverride(),
           darkroomSeamProvider.overrideWithValue(seam),
           liveStackingProvider.overrideWith(
             (ref) => _TestLiveStackNotifier(ref, _twoFilterActiveState()),
