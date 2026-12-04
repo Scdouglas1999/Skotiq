@@ -87,9 +87,10 @@ class LiveStackColorControls extends ConsumerWidget {
                             displayed().assign(channel, key)),
                       ));
                 }),
-              PopupMenuButton<(ColorChannel, ColorChannel)>(
+              SkotiqMenuButton<(ColorChannel, ColorChannel)>(
                 tooltip: 'Swap color channels',
-                icon: const Icon(Icons.swap_horiz, size: 20),
+                icon: Icons.swap_horiz,
+                size: IconButtonSize.sm,
                 onSelected: (pair) {
                   final slots = displayed();
                   choose(
@@ -98,16 +99,14 @@ class LiveStackColorControls extends ConsumerWidget {
                           .assign(pair.$1, slots.at(pair.$2))
                           .assign(pair.$2, slots.at(pair.$1)));
                 },
-                itemBuilder: (_) => [
+                entries: [
                   for (final pair in const [
                     (ColorChannel.red, ColorChannel.green),
                     (ColorChannel.red, ColorChannel.blue),
                     (ColorChannel.green, ColorChannel.blue)
                   ])
-                    PopupMenuItem(
-                        value: pair,
-                        child: Text(
-                            'Swap ${pair.$1.label.toLowerCase()} and ${pair.$2.label.toLowerCase()}')),
+                    SkotiqMenuChoice(pair,
+                        'Swap ${pair.$1.label.toLowerCase()} and ${pair.$2.label.toLowerCase()}'),
                 ],
               ),
             ],
