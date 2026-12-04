@@ -377,18 +377,31 @@ class _CompactTabLayoutState extends ConsumerState<_CompactTabLayout>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Material(
-          color: widget.colors.surface,
-          child: TabBar(
-            controller: controller,
-            labelColor: widget.colors.primary,
-            unselectedLabelColor: widget.colors.textMuted,
-            indicatorColor: widget.colors.primary,
-            dividerColor: widget.colors.border,
-            labelStyle: SkotiqTypography.h6,
-            unselectedLabelStyle:
-                const TextStyle(fontSize: SkotiqTypography.fontSize12),
-            tabs: [for (final t in tabs) Tab(text: _tabLabels[t])],
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: widget.colors.surface,
+            border: Border(bottom: BorderSide(color: widget.colors.border)),
+          ),
+          child: AnimatedBuilder(
+            animation: controller.animation ?? controller,
+            builder: (context, _) => AdaptiveTabBar(
+              collapseLabelsWhenTight: false,
+              horizontalPadding: SkotiqTokens.spaceLg,
+              selectedIndex: controller.index,
+              onSelected: controller.animateTo,
+              tabs: [
+                for (final t in tabs)
+                  AdaptiveTab(
+                    label: _tabLabels[t]!,
+                    icon: switch (t) {
+                      PolarAlignmentBodyLayout.settingsTab =>
+                        SkotiqIcons.sliders,
+                      PolarAlignmentBodyLayout.runTab => SkotiqIcons.compass,
+                      _ => SkotiqIcons.target,
+                    },
+                  ),
+              ],
+            ),
           ),
         ),
         Expanded(

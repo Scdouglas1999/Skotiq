@@ -326,35 +326,42 @@ class _VisualizationsSection extends ConsumerWidget {
         SectionTitle(
           icon: LucideIcons.lineChart,
           title: 'Convergence',
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SkotiqIconButton(
-                icon: LucideIcons.barChart3,
-                tooltip: 'Histogram on the frame',
-                size: IconButtonSize.sm,
-                selected: state.showHistogramOverlay,
-                onPressed: () => notifier
-                    .toggleHistogramOverlay(!state.showHistogramOverlay),
-              ),
-              const SizedBox(width: SkotiqTokens.spaceXs),
-              SkotiqIconButton(
-                icon: LucideIcons.lineChart,
-                tooltip: 'ADU graph',
-                size: IconButtonSize.sm,
-                selected: state.showAduGraph,
-                onPressed: () => notifier.toggleAduGraph(!state.showAduGraph),
-              ),
-              const SizedBox(width: SkotiqTokens.spaceXs),
-              SkotiqIconButton(
-                icon: LucideIcons.list,
-                tooltip: 'Filter results',
-                size: IconButtonSize.sm,
-                selected: state.showFilterCards,
-                onPressed: () =>
-                    notifier.toggleFilterCards(!state.showFilterCards),
-              ),
-            ],
+          trailing: Builder(
+            builder: (context) {
+              final gap = SkotiqTouchTarget.isTouch(context)
+                  ? 0.0
+                  : SkotiqTokens.spaceXs;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SkotiqIconButton(
+                    icon: LucideIcons.barChart3,
+                    tooltip: 'Histogram on the frame',
+                    size: IconButtonSize.sm,
+                    selected: state.showHistogramOverlay,
+                    onPressed: () => notifier
+                        .toggleHistogramOverlay(!state.showHistogramOverlay),
+                  ),
+                  if (gap > 0) SizedBox(width: gap),
+                  SkotiqIconButton(
+                    icon: LucideIcons.lineChart,
+                    tooltip: 'ADU graph',
+                    size: IconButtonSize.sm,
+                    selected: state.showAduGraph,
+                    onPressed: () => notifier.toggleAduGraph(!state.showAduGraph),
+                  ),
+                  if (gap > 0) SizedBox(width: gap),
+                  SkotiqIconButton(
+                    icon: LucideIcons.list,
+                    tooltip: 'Filter results',
+                    size: IconButtonSize.sm,
+                    selected: state.showFilterCards,
+                    onPressed: () =>
+                        notifier.toggleFilterCards(!state.showFilterCards),
+                  ),
+                ],
+              );
+            },
           ),
         ),
 

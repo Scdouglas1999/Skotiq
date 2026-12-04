@@ -76,32 +76,44 @@ extension _ScreenShell on _PolarAlignmentScreenState {
       // the header over by 11px.
       icon: narrow ? null : SkotiqIcons.compass,
       title: 'Polar alignment',
-      // Roomy: the tabs ride in the header row. A phone: PageHeader moves
-      // them to a row of their own. Between the two the header row has no
-      // width left for a strip once the title and the actions are placed, so
-      // the tabs share the chips' strip under it.
+      // Roomy: the tabs ride in the header row. Below roomy (including phones),
+      // the method tabs and camera/mount status chips share ONE compact strip
+      // under the header instead of stacking two separate bars.
       //
       // A run owns its method and its devices, so while it runs the tabs and
       // the strip under the header are left out and the frame gets the room.
-      tabs: !isRunning && (roomy || narrow) ? modeTabs : null,
+      tabs: !isRunning && roomy ? modeTabs : null,
       bottom: roomy || isRunning
           ? null
           : Container(
               color: colors.background,
-              padding: const EdgeInsets.symmetric(
-                horizontal: SkotiqTokens.space2xl,
-                vertical: SkotiqTokens.spaceSm,
+              padding: EdgeInsets.symmetric(
+                horizontal: narrow ? SkotiqTokens.spaceLg : SkotiqTokens.space2xl,
+                vertical: SkotiqTokens.spaceXs,
               ),
               alignment: Alignment.centerLeft,
-              child: narrow
-                  ? _buildEquipmentIndicators(colors)
-                  : Row(
+              child: LayoutBuilder(
+                builder: (context, strip) {
+                  if (strip.maxWidth < 340) {
+                    return Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: SkotiqTokens.spaceSm,
+                      runSpacing: SkotiqTokens.spaceXs,
                       children: [
-                        Expanded(child: modeTabs),
-                        const SizedBox(width: SkotiqTokens.spaceMd),
+                        modeTabs,
                         _buildEquipmentIndicators(colors),
                       ],
-                    ),
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: modeTabs),
+                      const SizedBox(width: SkotiqTokens.spaceSm),
+                      _buildEquipmentIndicators(colors),
+                    ],
+                  );
+                },
+              ),
             ),
       actions: <Widget>[
         if (roomy) _buildEquipmentIndicators(colors),

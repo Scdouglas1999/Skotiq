@@ -165,7 +165,7 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
             key: TourTarget.polarExposure.key,
             children: [
               Expanded(
-                child: Slider(
+                child: SkotiqSlider(
                   value: config.exposureTime,
                   min: 1,
                   max: 30,
@@ -175,13 +175,14 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
                       : (v) => configNotifier.setExposureTime(v),
                 ),
               ),
-              SizedBox(
-                width: 40,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44),
                 child: Text(
                   QuantityFormat.exposure(config.exposureTime, space: false),
-                  style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize11,
-                      color: colors.textPrimary),
+                  textAlign: TextAlign.right,
+                  style: SkotiqTypography.monoCaption.copyWith(
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -215,7 +216,9 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
               const SizedBox(width: 8),
               Text(
                 'Common',
-                style: SkotiqTypography.h6.copyWith(color: colors.textPrimary),
+                style: SkotiqTypography.sectionTitle.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
             ],
           ),
@@ -247,7 +250,7 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
                 key: TourTarget.polarStepSize.key,
                 children: [
                   Expanded(
-                    child: Slider(
+                    child: SkotiqSlider(
                       value: config.stepSize,
                       min: 10,
                       max: 45,
@@ -257,13 +260,14 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
                           : (v) => configNotifier.setStepSize(v),
                     ),
                   ),
-                  SizedBox(
-                    width: 40,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 44),
                     child: Text(
                       '${config.stepSize.toInt()}°',
-                      style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize11,
-                          color: colors.textPrimary),
+                      textAlign: TextAlign.right,
+                      style: SkotiqTypography.monoCaption.copyWith(
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ),
                 ],
@@ -316,7 +320,9 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
               const SizedBox(width: 8),
               Text(
                 'Advanced',
-                style: SkotiqTypography.h6.copyWith(color: colors.textPrimary),
+                style: SkotiqTypography.sectionTitle.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
             ],
           ),
@@ -341,7 +347,7 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
               child: Row(
                 children: [
                   Expanded(
-                    child: Slider(
+                    child: SkotiqSlider(
                       value: config.solveTimeout,
                       min: 10,
                       max: 120,
@@ -351,13 +357,14 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
                           : (v) => configNotifier.setSolveTimeout(v),
                     ),
                   ),
-                  SizedBox(
-                    width: 40,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 44),
                     child: Text(
                       '${config.solveTimeout.toInt()}s',
-                      style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize11,
-                          color: colors.textPrimary),
+                      textAlign: TextAlign.right,
+                      style: SkotiqTypography.monoCaption.copyWith(
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ),
                 ],
@@ -390,7 +397,7 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
               child: Row(
                 children: [
                   Expanded(
-                    child: Slider(
+                    child: SkotiqSlider(
                       value: config.autoCompleteThreshold,
                       min: 10,
                       max: 120,
@@ -400,13 +407,14 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
                           : (v) => configNotifier.setAutoCompleteThreshold(v),
                     ),
                   ),
-                  SizedBox(
-                    width: 40,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 44),
                     child: Text(
                       '${config.autoCompleteThreshold.toInt()}"',
-                      style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize11,
-                          color: colors.textPrimary),
+                      textAlign: TextAlign.right,
+                      style: SkotiqTypography.monoCaption.copyWith(
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ),
                 ],
