@@ -23,6 +23,7 @@ mod frame_shape;
 mod frame_validation;
 pub mod frame_weighting;
 pub mod integration;
+pub use stacking::live_stack_color;
 pub mod live_stack_stretch;
 pub mod master_accumulation;
 pub mod mosaic_stitch;

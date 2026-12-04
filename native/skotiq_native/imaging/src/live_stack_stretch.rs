@@ -19,8 +19,22 @@ pub struct LiveStackPreview {
     pub rgba: Vec<u8>,
 }
 
+/// Remove only the broad illumination model validated on held-out sky patches.
+/// Each selected filter has its own illumination and sky offset.
+pub(crate) fn flatten_color_sky(data: &mut [f32], width: usize, height: usize) {
+    let Some(surface) = fit_sky(data, width, height, 1, 0) else {
+        return;
+    };
+    data.par_chunks_mut(width).enumerate().for_each(|(y, row)| {
+        for (x, value) in row.iter_mut().enumerate() {
+            let (nx, ny) = normalize_xy(x as f64, y as f64, width as u32, height as u32);
+            *value -= surface.variation(nx, ny) as f32;
+        }
+    });
+}
+
 /// Parallel area-average downscale for f32 mono or interleaved RGB images.
-fn downscale_f32_area(
+pub(crate) fn downscale_f32_area(
     width: u32,
     height: u32,
     channels: u32,
@@ -61,33 +75,24 @@ fn downscale_f32_area(
             for dx in 0..dst_w {
                 let sx0 = (dx * src_w) / dst_w;
                 let sx1 = (((dx + 1) * src_w) / dst_w).max(sx0 + 1).min(src_w);
-                let inv_area = 1.0_f64 / ((sy1 - sy0) * (sx1 - sx0)) as f64;
-                let dst_base = dx * ch;
-                if ch == 1 {
-                    let mut sum = 0.0_f64;
-                    for sy in sy0..sy1 {
-                        let row_off = sy * row_stride_src;
-                        for sx in sx0..sx1 {
-                            sum += data[row_off + sx] as f64;
+                let mut sum = [0.0_f64; 3];
+                let mut count = 0;
+                for sy in sy0..sy1 {
+                    let row = &data[sy * row_stride_src..(sy + 1) * row_stride_src];
+                    for pixel in row[sx0 * ch..sx1 * ch].chunks_exact(ch) {
+                        if pixel.iter().all(|v| v.is_finite()) {
+                            for c in 0..ch {
+                                sum[c] += f64::from(pixel[c]);
+                            }
+                            count += 1;
                         }
                     }
-                    dst_row[dst_base] = (sum * inv_area) as f32;
-                } else {
-                    let mut sum_r = 0.0_f64;
-                    let mut sum_g = 0.0_f64;
-                    let mut sum_b = 0.0_f64;
-                    for sy in sy0..sy1 {
-                        let row_off = sy * row_stride_src;
-                        for sx in sx0..sx1 {
-                            let idx = row_off + sx * 3;
-                            sum_r += data[idx] as f64;
-                            sum_g += data[idx + 1] as f64;
-                            sum_b += data[idx + 2] as f64;
-                        }
-                    }
-                    dst_row[dst_base] = (sum_r * inv_area) as f32;
-                    dst_row[dst_base + 1] = (sum_g * inv_area) as f32;
-                    dst_row[dst_base + 2] = (sum_b * inv_area) as f32;
+                }
+                // A partial reference-field bin uses its measured samples. A
+                // completely uncovered bin retains NaN through the stretch.
+                let inv_area = 1.0 / f64::from(count);
+                for c in 0..ch {
+                    dst_row[dx * ch + c] = (sum[c] * inv_area) as f32;
                 }
             }
         });

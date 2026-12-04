@@ -14,6 +14,7 @@ use crate::{
 use rayon::prelude::*;
 
 mod framing;
+pub mod live_stack_color;
 use framing::Coverage;
 pub use framing::LiveStackFraming;
 mod sky_match;

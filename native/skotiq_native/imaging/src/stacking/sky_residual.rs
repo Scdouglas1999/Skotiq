@@ -233,6 +233,25 @@ impl SkyResidual {
         });
     }
 
+    pub(super) fn offset_row(&self, y: usize) -> impl Fn(usize) -> f32 + '_ {
+        let fy = ((y as f32 + 0.5) / self.step as f32 - 0.5).clamp(0., (self.rows - 1) as f32);
+        let y0 = fy as usize;
+        let y1 = (y0 + 1).min(self.rows - 1);
+        let ty = fy - y0 as f32;
+        move |x| {
+            if self.correction.is_empty() {
+                return 0.;
+            }
+            let fx = ((x as f32 + 0.5) / self.step as f32 - 0.5).clamp(0., (self.cols - 1) as f32);
+            let x0 = fx as usize;
+            let x1 = (x0 + 1).min(self.cols - 1);
+            let tx = fx - x0 as f32;
+            let at = |row, col| self.correction[row * self.cols + col];
+            (at(y0, x0) * (1. - tx) + at(y0, x1) * tx) * (1. - ty)
+                + (at(y1, x0) * (1. - tx) + at(y1, x1) * tx) * ty
+        }
+    }
+
     fn apply_offsets<T: Send>(&self, pixels: &mut [T], add: impl Fn(&mut T, f32) + Sync) {
         if self.correction.is_empty() || pixels.len() != self.width * self.height {
             return;
@@ -241,21 +260,9 @@ impl SkyResidual {
             .par_chunks_mut(self.width)
             .enumerate()
             .for_each(|(y, row)| {
-                let fy =
-                    ((y as f32 + 0.5) / self.step as f32 - 0.5).clamp(0., (self.rows - 1) as f32);
-                let y0 = fy as usize;
-                let y1 = (y0 + 1).min(self.rows - 1);
-                let ty = fy - y0 as f32;
+                let offset = self.offset_row(y);
                 for (x, pixel) in row.iter_mut().enumerate() {
-                    let fx = ((x as f32 + 0.5) / self.step as f32 - 0.5)
-                        .clamp(0., (self.cols - 1) as f32);
-                    let x0 = fx as usize;
-                    let x1 = (x0 + 1).min(self.cols - 1);
-                    let tx = fx - x0 as f32;
-                    let at = |row, col| self.correction[row * self.cols + col];
-                    let d = (at(y0, x0) * (1. - tx) + at(y0, x1) * tx) * (1. - ty)
-                        + (at(y1, x0) * (1. - tx) + at(y1, x1) * tx) * ty;
-                    add(pixel, d);
+                    add(pixel, offset(x));
                 }
             });
     }
