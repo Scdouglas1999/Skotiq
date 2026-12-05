@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:skotiq_design/skotiq_design.dart';
+
+import '../utils/touch_target.dart';
 import '../theme/skotiq_decorations.dart';
 import '../theme/skotiq_icons.dart';
 import '../utils/field_width.dart';
@@ -301,37 +303,54 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
                 if (!_focusNode.hasFocus) _focusNode.requestFocus();
               }
             : null,
-        child: Container(
-          // The well grows only when the scaled line would not fit inside it.
-          height: wellHeight == null
-              ? null
-              : math.max(wellHeight, lineHeight + 2 * SkotiqTokens.spaceXs),
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(
-            horizontal: fieldHorizontalPadding,
-          ),
-          decoration: well,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              if (widget.prefixIcon != null) ...<Widget>[
-                ExcludeSemantics(
-                  child: Icon(
-                    widget.prefixIcon,
-                    size: fieldIconSize,
-                    color: _isFocused && widget.enabled
-                        ? colors.textSecondary
-                        : colors.textMuted,
+        child: _touchBox(
+          Container(
+            // The well grows only when the scaled line would not fit inside it.
+            height: wellHeight == null
+                ? null
+                : math.max(wellHeight, lineHeight + 2 * SkotiqTokens.spaceXs),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(
+              horizontal: fieldHorizontalPadding,
+            ),
+            decoration: well,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                if (widget.prefixIcon != null) ...<Widget>[
+                  ExcludeSemantics(
+                    child: Icon(
+                      widget.prefixIcon,
+                      size: fieldIconSize,
+                      color: _isFocused && widget.enabled
+                          ? colors.textSecondary
+                          : colors.textMuted,
+                    ),
                   ),
-                ),
-                const SizedBox(width: SkotiqTokens.spaceSm),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
+                ],
+                Expanded(child: input),
+                if (widget.suffixWidget != null) widget.suffixWidget!,
               ],
-              Expanded(child: input),
-              if (widget.suffixWidget != null) widget.suffixWidget!,
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  /// On a touch platform a standard single-line field sits centered in a
+  /// [SkotiqTouchTarget.minExtent] box, the split [SkotiqDropdown] makes: the
+  /// painted well keeps its height and the whole box focuses the field, so a
+  /// form's rows space evenly whichever control each row holds. A dense field
+  /// is for strips that are already one control tall and keeps its height.
+  Widget _touchBox(Widget well) {
+    final box = SkotiqTouchTarget.minExtent(context);
+    final wellHeight = widget.height;
+    if (widget.dense || wellHeight == null || box <= wellHeight) return well;
+    return SizedBox(
+      height: box,
+      child: Center(child: well),
     );
   }
 

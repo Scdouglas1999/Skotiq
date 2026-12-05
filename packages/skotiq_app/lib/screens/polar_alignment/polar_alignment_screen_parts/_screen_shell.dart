@@ -55,7 +55,8 @@ extension _ScreenShell on _PolarAlignmentScreenState {
       },
     );
 
-    final narrow = ShellLayout.of(context).narrowWindow;
+    final layout = ShellLayout.of(context);
+    final narrow = layout.narrowWindow;
 
     void toggleHistory() => uiNotifier.toggleHistoryPanel();
     final historyTooltip = ui.showHistoryPanel
@@ -71,10 +72,17 @@ extension _ScreenShell on _PolarAlignmentScreenState {
     }
 
     return PageHeader(
-      // No leading glyph on a phone: PageHeader's icon is inflexible, so at
-      // 360px it kept 28px the title block had already given away and pushed
-      // the header over by 11px.
-      icon: narrow ? null : SkotiqIcons.compass,
+      // Phone chrome has the system back and the bottom bar, so the header
+      // spends no width on a way out; a narrow desktop window gets the arrow
+      // where a way back belongs, before the title.
+      leading: roomy || layout.phoneChrome
+          ? null
+          : SkotiqIconButton(
+              icon: SkotiqIcons.arrowLeft,
+              tooltip: isRunning ? 'Stop alignment first' : 'Back',
+              onPressed: isRunning ? null : leave,
+            ),
+      icon: SkotiqIcons.compass,
       title: 'Polar alignment',
       // Roomy: the tabs ride in the header row. Below roomy (including phones),
       // the method tabs and camera/mount status chips share ONE compact strip
@@ -118,17 +126,8 @@ extension _ScreenShell on _PolarAlignmentScreenState {
       actions: <Widget>[
         if (roomy) _buildEquipmentIndicators(colors),
         // The way back, as a labeled header action — the shape the Darkroom
-        // editor and the mosaic screens use. A bare arrow between the title
-        // and History read as a stray glyph. While a run is in flight the way
-        // back is refused anyway, and on a phone a disabled control is width
-        // the Stop button needs.
-        if (!roomy && !(narrow && isRunning))
-          SkotiqIconButton(
-            icon: SkotiqIcons.arrowLeft,
-            tooltip: isRunning ? 'Stop alignment first' : 'Back',
-            onPressed: isRunning ? null : leave,
-          )
-        else if (roomy)
+        // editor and the mosaic screens use.
+        if (roomy)
           Tooltip(
             message: isRunning ? 'Stop alignment first' : 'Back',
             child: SkotiqButton(

@@ -33,9 +33,19 @@ void main() {
         ),
       );
 
+      final well = find
+          .descendant(
+            of: find.byType(SkotiqTextField),
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.decoration != null,
+            ),
+          )
+          .first;
+      expect(tester.getSize(well).height, SkotiqSearchField.height);
+      // A finger gets the full touch target around the 32px well.
       expect(
         tester.getSize(find.byType(SkotiqTextField)).height,
-        SkotiqSearchField.height,
+        SkotiqTokens.minTouchTarget,
       );
       expect(SkotiqSearchField.height, 32);
       expect(find.byTooltip('Clear search'), findsNothing);

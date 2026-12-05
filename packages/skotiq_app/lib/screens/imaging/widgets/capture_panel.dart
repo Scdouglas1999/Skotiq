@@ -160,45 +160,41 @@ class CapturePanel extends ConsumerWidget {
             // The explanation rides behind the help glyph, not under the row: a
             // FormRow is one line, and a paragraph of prose between two fields
             // is the screen explaining itself on every visit.
-            child: _WithHelp(
-              helpId: FieldHelpId.captureFrameType,
-              child: SkotiqDropdown(
-                value: exposureSettings.frameType.displayName,
-                items: FrameType.values.map((t) => t.displayName).toList(),
-                onChanged: (value) {
-                  if (value == null) return;
-                  final type = FrameType.values.firstWhere(
-                    (t) => t.displayName == value,
-                    orElse: () => FrameType.light,
-                  );
-                  ref.read(manualExposureSettingsUpdaterProvider).update(
-                        exposureSettings.copyWith(frameType: type),
-                      );
-                },
-              ),
+            labelTrailing: const _FieldHelp(FieldHelpId.captureFrameType),
+            child: SkotiqDropdown(
+              value: exposureSettings.frameType.displayName,
+              items: FrameType.values.map((t) => t.displayName).toList(),
+              onChanged: (value) {
+                if (value == null) return;
+                final type = FrameType.values.firstWhere(
+                  (t) => t.displayName == value,
+                  orElse: () => FrameType.light,
+                );
+                ref.read(manualExposureSettingsUpdaterProvider).update(
+                      exposureSettings.copyWith(frameType: type),
+                    );
+              },
             ),
           ),
           const SizedBox(height: FormRow.rowGap),
           FormRow(
             label: 'Binning',
-            child: _WithHelp(
-              helpId: FieldHelpId.captureBinning,
-              child: SkotiqDropdown(
-                value: currentBinning,
-                items: binningOffered
-                    ? binningOptions
-                    : [...binningOptions, currentBinning],
-                onChanged: (value) {
-                  if (value == null) return;
-                  final parts = value.split('x');
-                  ref.read(manualExposureSettingsUpdaterProvider).update(
-                        exposureSettings.copyWith(
-                          binningX: int.parse(parts[0]),
-                          binningY: int.parse(parts[1]),
-                        ),
-                      );
-                },
-              ),
+            labelTrailing: const _FieldHelp(FieldHelpId.captureBinning),
+            child: SkotiqDropdown(
+              value: currentBinning,
+              items: binningOffered
+                  ? binningOptions
+                  : [...binningOptions, currentBinning],
+              onChanged: (value) {
+                if (value == null) return;
+                final parts = value.split('x');
+                ref.read(manualExposureSettingsUpdaterProvider).update(
+                      exposureSettings.copyWith(
+                        binningX: int.parse(parts[0]),
+                        binningY: int.parse(parts[1]),
+                      ),
+                    );
+              },
             ),
           ),
           if (!binningOffered && cameraOffersKnown)
@@ -669,27 +665,20 @@ class _CaptureSavePathButtonState extends ConsumerState<CaptureSavePathButton> {
 /// `FormRow.help` renders the copy inline under the row, which turns a form of
 /// one-line rows into a wall of prose. The glyph keeps the explanation one
 /// hover away and the row one line tall.
-class _WithHelp extends StatelessWidget {
-  const _WithHelp({required this.helpId, required this.child});
+/// The help glyph for a capture field, shown beside its label.
+class _FieldHelp extends StatelessWidget {
+  const _FieldHelp(this.helpId);
 
   final FieldHelpId helpId;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final copy = helpFor(helpId);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(child: child),
-        const SizedBox(width: SkotiqTokens.spaceSm),
-        helpAffordance(
-          context,
-          title: copy.title,
-          body: copy.body,
-          position: SkotiqTooltipPosition.left,
-        ),
-      ],
+    return helpAffordance(
+      context,
+      title: copy.title,
+      body: copy.body,
+      position: SkotiqTooltipPosition.right,
     );
   }
 }

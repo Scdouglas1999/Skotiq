@@ -46,9 +46,14 @@ class PageHeader extends StatelessWidget {
   /// Tonight and Imaging headers for their 28 px status strip.
   final Widget? bottom;
 
+  /// A way back (or up) placed before the title, where every platform puts
+  /// it. Actions are for what the screen does; the way out is not one.
+  final Widget? leading;
+
   const PageHeader({
     super.key,
     required this.title,
+    this.leading,
     this.icon,
     this.context,
     this.tabs,
@@ -72,6 +77,15 @@ class PageHeader extends StatelessWidget {
     // while keeping the compact 48 px header height and compact gutters.
     final narrow = layout.narrowWindow;
     final compact = layout.compactChrome;
+    // On phone chrome the bottom bar already shows the screen's glyph, and
+    // the title needs the width: headers there carry no icon, so no screen
+    // shows one only when its actions happen to leave room.
+    final titleIcon = layout.phoneChrome ? null : icon;
+    // A touch icon button already pads its glyph out to a 48 px target, so
+    // touch headers set their actions closer than the pointer layout does.
+    final actionGap = compact && SkotiqTouchTarget.isTouch(buildContext)
+        ? SkotiqTokens.spaceXs
+        : SkotiqTokens.spaceSm;
     final horizontalPadding = !compact
         ? SkotiqTokens.space2xl
         : layout.size.width < 360
@@ -113,8 +127,16 @@ class PageHeader extends StatelessWidget {
       child: LayoutBuilder(
         builder: (_, constraints) => Row(
           children: [
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: SkotiqTokens.spaceXs),
+            ],
             if (tabs != null && !narrow) ...[
-              _titleBlock(colors, maxWidth: _titleCap(constraints.maxWidth)),
+              _titleBlock(
+                colors,
+                icon: titleIcon,
+                maxWidth: _titleCap(constraints.maxWidth),
+              ),
               const SizedBox(width: _titleToTabsGap),
               Expanded(child: tabs!),
             ] else
@@ -128,19 +150,19 @@ class PageHeader extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: _titleBlock(
                       colors,
+                      icon: titleIcon,
                       maxWidth: _titleCap(constraints.maxWidth),
                     ),
                   ),
                 ),
               ),
             for (var i = 0; i < actions.length; i++) ...[
-              if (i > 0) const SizedBox(width: SkotiqTokens.spaceSm),
+              if (i > 0) SizedBox(width: actionGap),
               actions[i],
             ],
             if (ShellHeaderTrailing.maybeOf(buildContext)
                 case final trailing?) ...[
-              if (actions.isNotEmpty)
-                const SizedBox(width: SkotiqTokens.spaceSm),
+              if (actions.isNotEmpty) SizedBox(width: actionGap),
               trailing,
             ],
           ],
@@ -179,7 +201,11 @@ class PageHeader extends StatelessWidget {
     return half < _titleMaxWidth ? half : _titleMaxWidth;
   }
 
-  Widget _titleBlock(SkotiqColors colors, {required double maxWidth}) {
+  Widget _titleBlock(
+    SkotiqColors colors, {
+    required IconData? icon,
+    required double maxWidth,
+  }) {
     // Intrinsic width up to a cap. A Flexible title split the free space with
     // the trailing Spacer and, being a loose fit, left its unused half AFTER
     // the actions — which then sat mid-row on every tab-less screen.

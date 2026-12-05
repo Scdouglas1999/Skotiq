@@ -89,8 +89,8 @@ void main() {
           .toList();
       expect(fields, hasLength(3));
 
-      final hudExposure = tester.getRect(find.byType(SkotiqTextField).at(0));
-      final hudGain = tester.getRect(find.byType(SkotiqTextField).at(1));
+      final hudExposure = tester.getRect(_well(0));
+      final hudGain = tester.getRect(_well(1));
       expect(hudExposure.height, fieldHeight);
       expect(hudGain.height, fieldHeight);
       expect(hudExposure.center.dy, closeTo(button.center.dy, 0.5));
@@ -100,7 +100,7 @@ void main() {
       expect(prefix.center.dy, closeTo(hudExposure.center.dy, 0.5));
 
       final label = tester.getRect(find.text('Exposure'));
-      final formField = tester.getRect(find.byType(SkotiqTextField).at(2));
+      final formField = tester.getRect(_well(2));
       expect(formField.height, fieldHeight);
       expect(label.center.dy, closeTo(formField.center.dy, 0.5));
     },
@@ -246,10 +246,7 @@ void main() {
         const SkotiqTextField(initialValue: '100', mono: true, dense: true),
       ),
     );
-    expect(
-      tester.getRect(find.byType(SkotiqTextField)).height,
-      fieldHeightDense,
-    );
+    expect(tester.getRect(_well()).height, fieldHeightDense);
     expect(
       lineBoxOffset(tester).abs(),
       lessThanOrEqualTo(0.5),
@@ -377,3 +374,14 @@ void main() {
     );
   });
 }
+
+/// The painted well of the [index]th [SkotiqTextField]. On a touch platform
+/// the field's box is 48 tall and the well keeps its own height inside it.
+Finder _well([int index = 0]) => find
+    .descendant(
+      of: find.byType(SkotiqTextField).at(index),
+      matching: find.byWidgetPredicate(
+        (w) => w is Container && w.decoration != null,
+      ),
+    )
+    .first;

@@ -22,6 +22,7 @@ class FormRow extends StatelessWidget {
     required this.child,
     this.labelWidth = defaultLabelWidth,
     this.help,
+    this.labelTrailing,
     this.stacked = false,
   });
 
@@ -45,6 +46,12 @@ class FormRow extends StatelessWidget {
   /// One short line under the control. Use sparingly — most rows do not need
   /// one, and a form of explanations is a form nobody reads.
   final String? help;
+
+  /// A small affordance that belongs to the label (a help glyph), drawn right
+  /// after the label text inside the label column. Kept out of the control
+  /// column so every control in a form ends at the same right edge whether
+  /// or not its row has help.
+  final Widget? labelTrailing;
 
   /// The label above the control, which then takes the form's full width.
   final bool stacked;
@@ -81,17 +88,34 @@ class FormRow extends StatelessWidget {
   Widget build(BuildContext context) {
     if (stacked) return _stacked(context);
     return LayoutBuilder(
-      builder: (context, constraints) =>
-          _row(context, resolveLabelWidth(labelWidth, constraints.maxWidth)),
+      builder: (context, constraints) => _row(
+        context,
+        resolveLabelWidth(labelWidth, constraints.maxWidth),
+        // In a narrow region the control column is a few words wide, so help
+        // indented under it wraps to a paragraph; there it spans the row.
+        helpIndented: constraints.maxWidth >= SkotiqTokens.compactRegionWidth,
+      ),
     );
   }
 
-  Widget _label(BuildContext context) => Text(
-    label,
-    style: SkotiqTypography.bodySm.copyWith(
-      color: context.skotiqColors.textSecondary,
-    ),
-  );
+  Widget _label(BuildContext context) {
+    final text = Text(
+      label,
+      style: SkotiqTypography.bodySm.copyWith(
+        color: context.skotiqColors.textSecondary,
+      ),
+    );
+    final trailing = labelTrailing;
+    if (trailing == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Flexible(child: text),
+        const SizedBox(width: SkotiqTokens.spaceXs),
+        trailing,
+      ],
+    );
+  }
 
   Widget _stacked(BuildContext context) {
     return Column(
@@ -114,7 +138,11 @@ class FormRow extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, double labelWidth) {
+  Widget _row(
+    BuildContext context,
+    double labelWidth, {
+    required bool helpIndented,
+  }) {
     final colors = context.skotiqColors;
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -137,7 +165,9 @@ class FormRow extends StatelessWidget {
         row,
         const SizedBox(height: SkotiqTokens.spaceXs),
         Padding(
-          padding: EdgeInsets.only(left: labelWidth + columnGap),
+          padding: EdgeInsets.only(
+            left: helpIndented ? labelWidth + columnGap : 0,
+          ),
           child: Text(
             help!,
             style: SkotiqTypography.caption.copyWith(color: colors.textMuted),

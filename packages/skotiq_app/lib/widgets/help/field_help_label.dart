@@ -119,7 +119,17 @@ Widget helpAffordance(
     child: Semantics(
       // The tooltip content is the accessible description for this icon.
       label: hasRich ? '$title. $body' : message,
-      child: icon,
+      // On touch the glyph alone is a 14 px target; pad it as far as a form
+      // row allows without making that row taller or its label wrap.
+      child: SkotiqTouchTarget.isTouch(context)
+          ? Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SkotiqTokens.spaceXs,
+                vertical: SkotiqTokens.spaceSm,
+              ),
+              child: icon,
+            )
+          : icon,
     ),
   );
 
