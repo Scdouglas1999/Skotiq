@@ -163,10 +163,12 @@ class NightSessionSection extends StatelessWidget {
         : nightDuration(session.elapsed!.inSeconds.toDouble());
     final parts = <String>[
       if (frames != null)
-        l10n.text(
-          'nightPanelFrames',
-          params: <String, String>{'count': '$frames'},
-        ),
+        frames == 1
+            ? l10n.text('nightPanelFramesOne')
+            : l10n.text(
+                'nightPanelFrames',
+                params: <String, String>{'count': '$frames'},
+              ),
       if (elapsed != null) elapsed,
     ];
     final title = l10n.text('nightPanelSession');

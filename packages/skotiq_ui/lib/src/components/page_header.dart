@@ -75,10 +75,7 @@ class PageHeader extends StatelessWidget {
     // because a title, a tab strip and an action will not share 700 px without
     // one of them being cut. Landscape phones keep tabs inline when wide enough
     // while keeping the compact 48 px header height and compact gutters.
-    // A phone on its side is short, not narrow: a second row for the tabs
-    // would cost a third of its height, so they stay in the header row.
-    final narrow =
-        layout.narrowWindow && !(layout.isPhone && layout.isLandscape);
+    final narrow = layout.narrowWindow;
     final compact = layout.compactChrome;
     // On phone chrome the bottom bar already shows the screen's glyph, and
     // the title needs the width: headers there carry no icon, so no screen

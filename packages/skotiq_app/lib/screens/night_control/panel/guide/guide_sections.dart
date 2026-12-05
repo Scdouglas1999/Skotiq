@@ -355,10 +355,12 @@ class NightGuideDitherSection extends ConsumerWidget {
                   ? null
                   : every == null
                       ? l10n.text('nightScopeGuideDitherOff')
-                      : l10n.text(
-                          'nightScopeGuideFrames',
-                          params: {'count': '$every'},
-                        ),
+                      : every == 1
+                          ? l10n.text('nightScopeGuideFramesOne')
+                          : l10n.text(
+                              'nightScopeGuideFrames',
+                              params: {'count': '$every'},
+                            ),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeGuideAmount'),

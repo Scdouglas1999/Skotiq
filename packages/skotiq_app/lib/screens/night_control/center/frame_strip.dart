@@ -216,10 +216,12 @@ class _EmptyStrip extends ConsumerWidget {
     final details = <String>[
       if (last.name != null) last.name!,
       if (frames != null)
-        l10n.text(
-          'nightCtrLastSessionFrames',
-          params: <String, String>{'count': '$frames'},
-        ),
+        frames == 1
+            ? l10n.text('nightCtrLastSessionFramesOne')
+            : l10n.text(
+                'nightCtrLastSessionFrames',
+                params: <String, String>{'count': '$frames'},
+              ),
       if (integration != null) integration,
       if (hfr != null)
         l10n.text(

@@ -125,7 +125,12 @@ class SkotiqSwitchRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Flexible(child: Text(label, style: effectiveLabelStyle)),
+        // The switch node carries this name; read here too it was heard twice.
+        Flexible(
+          child: ExcludeSemantics(
+            child: Text(label, style: effectiveLabelStyle),
+          ),
+        ),
         if (tooltip != null) ...[
           const SizedBox(width: SkotiqTokens.spaceXs),
           SkotiqTooltip(

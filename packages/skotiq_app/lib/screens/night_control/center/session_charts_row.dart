@@ -636,10 +636,12 @@ class _HfrChart extends ConsumerWidget {
       title: title,
       note: count == null
           ? null
-          : l10n.text(
-              'nightCtrChartHfrNote',
-              params: <String, String>{'count': '$count'},
-            ),
+          : count == 1
+              ? l10n.text('nightCtrChartHfrNoteOne')
+              : l10n.text(
+                  'nightCtrChartHfrNote',
+                  params: <String, String>{'count': '$count'},
+                ),
       body: _ChartBody(
         leftUnit: ' px',
         rightGrouped: true,

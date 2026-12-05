@@ -130,25 +130,20 @@ class _TopPills extends ConsumerWidget {
       liveStackingProvider.select((s) => s.isActiveOrArmed),
     );
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // The frame on the left and what is happening on the right; where the two
+    // do not fit side by side (a phone) the activity takes the next line
+    // rather than both being cut.
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: SkotiqTokens.spaceSm,
+      runSpacing: SkotiqTokens.spaceXs,
       children: <Widget>[
-        if (left != null)
-          Flexible(child: FramePill(text: left))
-        else
-          const SizedBox(),
-        if (liveStackActive) ...<Widget>[
-          const SizedBox(width: SkotiqTokens.spaceSm),
-          const NightStageLiveStackModePill(),
-        ],
-        const SizedBox(width: SkotiqTokens.spaceSm),
+        if (left != null) FramePill(text: left) else const SizedBox(),
+        if (liveStackActive) const NightStageLiveStackModePill(),
         if (right != null)
-          Flexible(
-            child: FramePill(
-              text: right,
-              liveRegion: right.dot == FramePillTone.active,
-            ),
+          FramePill(
+            text: right,
+            liveRegion: right.dot == FramePillTone.active,
           ),
       ],
     );
