@@ -465,6 +465,19 @@ void main() {
     expect(_pinnedStack(), findsNothing);
   });
 
+  testWidgets('scrolling back with animations disabled unpins cleanly',
+      (tester) async {
+    await _pumpTree(tester, _tallSequence(), disableAnimations: true);
+    await _scrollBy(tester, -400);
+    expect(_pinnedStack(), findsOneWidget);
+
+    await _scrollBy(tester, 400);
+    await _drain(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(_pinnedStack(), findsNothing);
+  });
+
   // Un-pinning happens on every upward scroll, and a stack that loses a row
   // between two frames reads as a glitch at the top of the canvas.
   testWidgets('an unpinned row leaves rather than vanishing', (tester) async {

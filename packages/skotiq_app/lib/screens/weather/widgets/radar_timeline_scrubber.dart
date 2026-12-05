@@ -303,6 +303,7 @@ class _RadarTimelineScrubberState extends ConsumerState<RadarTimelineScrubber>
       _FrameTime(
         frame: currentFrame,
         label: _formatTimestamp(currentFrame.timestamp),
+        shrinks: widget.stacked,
       ),
       _FrameCounter(index: currentIndex, total: widget.frames.length),
       if (widget.onSpeedChanged != null)
@@ -391,7 +392,11 @@ class _RadarTimelineScrubberState extends ConsumerState<RadarTimelineScrubber>
           ),
         ),
         const SizedBox(width: SkotiqTokens.spaceMd),
-        _FrameTime(frame: frame, label: _formatTimestamp(frame.timestamp)),
+        _FrameTime(
+          frame: frame,
+          label: _formatTimestamp(frame.timestamp),
+          shrinks: false,
+        ),
       ],
     );
   }
@@ -404,11 +409,25 @@ class _FrameTime extends StatelessWidget {
   final RadarFrame frame;
   final String label;
 
-  const _FrameTime({required this.frame, required this.label});
+  /// Whether the time may ellipsize: only where the parent bounds the width
+  /// (the stacked layout's wrap), never inside the wide layout's row.
+  final bool shrinks;
+
+  const _FrameTime({
+    required this.frame,
+    required this.label,
+    required this.shrinks,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
+    final readout = Readout(
+      value: label,
+      label: frame.isForecast ? 'Forecast' : 'Frame time',
+      size: ReadoutSize.sm,
+      valueColor: frame.isForecast ? colors.warning : null,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -420,12 +439,7 @@ class _FrameTime extends StatelessWidget {
           ),
           const SizedBox(width: SkotiqTokens.spaceXs),
         ],
-        Readout(
-          value: label,
-          label: frame.isForecast ? 'Forecast' : 'Frame time',
-          size: ReadoutSize.sm,
-          valueColor: frame.isForecast ? colors.warning : null,
-        ),
+        if (shrinks) Flexible(child: readout) else readout,
       ],
     );
   }

@@ -68,4 +68,48 @@ void main() {
     expect(corrected, [1]);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('stacked readouts fit a 214 dp card at 1.3x text',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 400);
+    addTearDown(() {
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetPhysicalSize();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 400),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 214,
+                  child: RadarTimelineScrubber(
+                    frames: [_frame(0), _frame(5), _frame(10)],
+                    currentIndex: 1,
+                    onFrameChanged: (_) {},
+                    isPlaying: false,
+                    onPlayPauseToggle: () {},
+                    onSpeedChanged: (_) {},
+                    stacked: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Frame 2 of 3'), findsOneWidget);
+  });
 }
