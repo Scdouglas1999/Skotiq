@@ -104,6 +104,13 @@ String _groupIdUnder(Sequence sequence, String parentId) {
   return entries.whereType<FoldedEntry>().single.group.id;
 }
 
+/// The Ledger's desktop metrics: these cases pin the tree to a desktop
+/// platform, where a row is 28 px rather than a touch target.
+Widget _onDesktop(BuildContext context, Widget child) => Theme(
+      data: Theme.of(context).copyWith(platform: TargetPlatform.linux),
+      child: child,
+    );
+
 Future<HarnessHandle> _pumpTree(
   WidgetTester tester,
   Sequence sequence, {
@@ -124,7 +131,8 @@ Future<HarnessHandle> _pumpTree(
         children: [
           BatchOperationsToolbar(colors: SkotiqColors.of(context)),
           Expanded(
-            child: SequenceTree(colors: SkotiqColors.of(context)),
+            child: _onDesktop(
+                context, SequenceTree(colors: SkotiqColors.of(context))),
           ),
         ],
       ),

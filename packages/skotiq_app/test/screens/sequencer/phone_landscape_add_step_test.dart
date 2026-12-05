@@ -70,6 +70,8 @@ void main() {
       );
     }
 
+    await tester.ensureVisible(add);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(add);
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NodePalette), findsOneWidget);

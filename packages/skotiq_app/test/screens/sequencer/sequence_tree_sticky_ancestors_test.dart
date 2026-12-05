@@ -118,6 +118,13 @@ Sequence _foldedRunSequence() {
   );
 }
 
+/// The Ledger's desktop metrics: these cases pin the tree to a desktop
+/// platform, where a row is 28 px rather than a touch target.
+Widget _onDesktop(BuildContext context, Widget child) => Theme(
+      data: Theme.of(context).copyWith(platform: TargetPlatform.linux),
+      child: child,
+    );
+
 Future<void> _pumpTree(
   WidgetTester tester,
   Sequence sequence, {
@@ -132,7 +139,8 @@ Future<void> _pumpTree(
     tester,
     Builder(
       builder: (context) {
-        final tree = SequenceTree(colors: SkotiqColors.of(context));
+        final tree =
+            _onDesktop(context, SequenceTree(colors: SkotiqColors.of(context)));
         if (!disableAnimations) return tree;
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),

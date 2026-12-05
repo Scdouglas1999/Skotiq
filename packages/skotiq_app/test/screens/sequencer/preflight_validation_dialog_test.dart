@@ -541,6 +541,44 @@ void main() {
     expect(find.text('Cannot start', findRichText: true), findsOneWidget);
   });
 
+  testWidgets('a 320 dp phone puts the counts under the verdict', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpDialog(
+      tester: tester,
+      size: const Size(320, 640),
+      issues: const [
+        ValidationIssue(
+          severity: ValidationSeverity.error,
+          category: ValidationCategory.equipment,
+          title: 'No plate solver',
+          description: 'No plate solver is set up.',
+        ),
+        ValidationIssue(
+          severity: ValidationSeverity.warning,
+          category: ValidationCategory.darkLibrary,
+          title: 'Missing Dark Frames',
+          description: 'No matching darks.',
+        ),
+        ValidationIssue(
+          severity: ValidationSeverity.info,
+          category: ValidationCategory.structure,
+          title: 'Loop Repeats Once',
+          description: 'Loop Repeats Once',
+        ),
+      ],
+    );
+
+    expect(tester.takeException(), isNull);
+    final verdict = find.text('Cannot start', findRichText: true);
+    final errors = find.text('1 error');
+    expect(tester.getTopLeft(errors).dy,
+        greaterThan(tester.getBottomLeft(verdict).dy));
+  });
+
   // A bare GestureDetector for the green primary printed `panel: Start anyway` —
   // no role, no state — right beside its own siblings `button: Re-check` and
   // `button: Cancel`, and could not be reached from the keyboard at all. The

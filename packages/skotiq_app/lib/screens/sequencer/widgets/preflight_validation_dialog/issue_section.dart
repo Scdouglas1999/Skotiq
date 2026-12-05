@@ -105,7 +105,7 @@ class _PreflightSectionState extends State<_PreflightSection> {
                       child: Row(
                         children: [
                           const Spacer(),
-                          widget.trailing!,
+                          Flexible(child: widget.trailing!),
                         ],
                       ),
                     ),

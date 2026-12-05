@@ -11,15 +11,17 @@ part of '../sequence_tree.dart';
 
 /// Fixed row height at 1.0x text scale. The whole point of Ledger mode: 40
 /// steps in ~1120 px instead of the ~3500 px comfortable cards take. Scales
-/// with the user's accessibility text scale so 1.35x+ text never clips.
+/// with the user's accessibility text scale so 1.35x+ text never clips, and
+/// is a full touch target on a touch screen.
 const double _ledgerRowHeight = 28.0;
 
 const double _ledgerHeaderHeight = 26.0;
 
-double _ledgerRowHeightFor(BuildContext context) => math.max(
+double _ledgerRowHeightFor(BuildContext context) => [
       _ledgerRowHeight,
+      SkotiqTouchTarget.minExtent(context),
       MediaQuery.textScalerOf(context).scale(_ledgerRowHeight),
-    );
+    ].reduce(math.max);
 
 double _ledgerHeaderHeightFor(BuildContext context) => math.max(
       _ledgerHeaderHeight,

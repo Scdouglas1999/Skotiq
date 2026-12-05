@@ -88,6 +88,13 @@ const double _ledgerRowHeight = 28.0;
   );
 }
 
+/// The Ledger's desktop metrics: these cases pin the tree to a desktop
+/// platform, where a row is 28 px rather than a touch target.
+Widget _onDesktop(BuildContext context, Widget child) => Theme(
+      data: Theme.of(context).copyWith(platform: TargetPlatform.linux),
+      child: child,
+    );
+
 Future<HarnessHandle> _pumpTree(
   WidgetTester tester, {
   required Sequence sequence,
@@ -119,8 +126,10 @@ Future<HarnessHandle> _pumpTree(
     tester,
     Builder(
       builder: (context) {
-        Widget build() =>
-            wrap(context, SequenceTree(colors: SkotiqColors.of(context)));
+        Widget build() => wrap(
+            context,
+            _onDesktop(
+                context, SequenceTree(colors: SkotiqColors.of(context))));
         final gate = mountTree;
         if (gate == null) return build();
         return ValueListenableBuilder<bool>(

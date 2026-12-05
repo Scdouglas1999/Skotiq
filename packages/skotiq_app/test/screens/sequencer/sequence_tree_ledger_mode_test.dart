@@ -79,6 +79,13 @@ const double _ledgerRowHeightForTest = 28.0;
   );
 }
 
+/// The Ledger's desktop metrics: these cases pin the tree to a desktop
+/// platform, where a row is 28 px rather than a touch target.
+Widget _onDesktop(BuildContext context, Widget child) => Theme(
+      data: Theme.of(context).copyWith(platform: TargetPlatform.linux),
+      child: child,
+    );
+
 Future<HarnessHandle> _pumpTree(
   WidgetTester tester,
   Sequence sequence, {
@@ -86,6 +93,7 @@ Future<HarnessHandle> _pumpTree(
   RunRecordNotifier? progressNotifier,
   PreSessionSimulationResult? simulation,
   ThemeData? theme,
+  bool onDesktop = true,
 }) async {
   final notifier = CurrentSequenceNotifier();
   // ignore: invalid_use_of_protected_member
@@ -94,7 +102,10 @@ Future<HarnessHandle> _pumpTree(
   final handle = await pumpAppScreen(
     tester,
     Builder(
-      builder: (context) => SequenceTree(colors: SkotiqColors.of(context)),
+      builder: (context) {
+        final tree = SequenceTree(colors: SkotiqColors.of(context));
+        return onDesktop ? _onDesktop(context, tree) : tree;
+      },
     ),
     size: size,
     theme: theme,
@@ -552,7 +563,7 @@ void main() {
     await _drainValidationDebounce(tester);
   });
 
-  // Touch (the test platform): marker, chevron, icon, gap, the 48 px actions
+  // Touch: marker, chevron, icon, gap, the 48 px actions
   // slot, the badge gutter and an 80 px name floor cost 191 px before any
   // column, and the touch columns are 64 / 48 / 74 / 62; the tree pads 20 px
   // a side. Ledger gives up columns before it gives up its rows: Count stays
@@ -576,7 +587,12 @@ void main() {
           count: 10,
         ),
       ]);
-      await _pumpTree(tester, built.sequence, size: Size(width, 900));
+      await _pumpTree(
+        tester,
+        built.sequence,
+        size: Size(width, 900),
+        onDesktop: false,
+      );
 
       expect(find.text('L subs'), findsOneWidget);
       if (columns == null) {

@@ -410,7 +410,17 @@ extension _PreFlightSectionBuilders on _PreFlightValidationDialogState {
         ),
     ];
 
-    return SkotiqBanner(
+    final countChips = counts.isEmpty
+        ? null
+        : Wrap(
+            spacing: SkotiqTokens.spaceXs,
+            runSpacing: SkotiqTokens.spaceXs,
+            children: counts,
+          );
+    // A phone's dialog has no room for the title and the counts on one line,
+    // so the counts sit under the banner there.
+    final countsBelow = countChips != null && Responsive.isPhone(context);
+    final banner = SkotiqBanner(
       tone: hasErrors
           ? BannerTone.error
           : hasWarnings
@@ -421,13 +431,17 @@ extension _PreFlightSectionBuilders on _PreFlightValidationDialogState {
           : hasWarnings
               ? 'Ready with warnings'
               : 'All checks passed',
-      action: counts.isEmpty
-          ? null
-          : Wrap(
-              spacing: SkotiqTokens.spaceXs,
-              runSpacing: SkotiqTokens.spaceXs,
-              children: counts,
-            ),
+      action: countsBelow ? null : countChips,
+    );
+    if (!countsBelow) return banner;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        banner,
+        const SizedBox(height: SkotiqTokens.spaceSm),
+        countChips,
+      ],
     );
   }
 
