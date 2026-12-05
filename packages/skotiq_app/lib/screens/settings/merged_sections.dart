@@ -8,7 +8,11 @@ import 'widgets/file_path_settings.dart';
 import 'widgets/focus_model_settings.dart';
 import 'widgets/predictive_af_settings.dart';
 import 'widgets/settings_widgets.dart'
-    show SettingsFormScope, SettingsSearchTarget, settingsPagePadding;
+    show
+        SettingsFormScope,
+        SettingsSearchTarget,
+        settingsPagePadding,
+        settingsPagePaddingOf;
 
 /// Stacks two existing settings widgets into one continuously-scrolling section.
 ///
@@ -64,29 +68,34 @@ class _MergedSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The same title + one-line context every other settings page has.
-          Padding(
-            padding: headerPadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: SkotiqTypography.sectionTitle.copyWith(
-                    color: colors.textPrimary,
+          // The same title + one-line context every other settings page has,
+          // left out on a phone as SettingsPage leaves it out: the screen's
+          // header already names the section.
+          if (!narrow)
+            Padding(
+              padding: headerPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: SkotiqTypography.sectionTitle.copyWith(
+                      color: colors.textPrimary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: SkotiqTokens.spaceXs),
-                Text(
-                  description,
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: colors.textSecondary,
+                  const SizedBox(height: SkotiqTokens.spaceXs),
+                  Text(
+                    description,
+                    style: SkotiqTypography.bodySm.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          _SubHeader(label: firstLabel),
+          // A band that would repeat the page title right under it says
+          // nothing; the first page then opens straight under the title.
+          if (firstLabel != title) _SubHeader(label: firstLabel),
           embedded(first),
           _SubHeader(label: secondLabel, withTopBorder: true),
           embedded(second),
@@ -121,9 +130,7 @@ class _SubHeader extends StatelessWidget {
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.symmetric(
-            horizontal: SettingsFormScope.narrowOf(context)
-                ? SkotiqTokens.space2xl
-                : 32,
+            horizontal: settingsPagePaddingOf(context).left,
             vertical: SkotiqTokens.spaceMd,
           ),
           decoration: BoxDecoration(

@@ -4,6 +4,7 @@ import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_app/screens/settings/merged_sections.dart';
 import 'package:skotiq_app/screens/settings/settings_catalog.dart';
 import 'package:skotiq_app/screens/settings/widgets/focus_model_settings.dart';
+import 'package:skotiq_app/screens/settings/widgets/autofocus_settings.dart';
 
 import '../../harness/harness.dart';
 
@@ -44,7 +45,9 @@ void main() {
     expect(find.byType(FocusModelSettings), findsOneWidget);
     expect(find.text('FOCUS MODEL'), findsOneWidget);
     // The two panes that were already mounted must survive the third slot.
-    expect(find.text('AUTOFOCUS'), findsOneWidget);
+    // The first opens under the page title, which names it.
+    expect(find.byType(AutofocusSettingsPage), findsOneWidget);
+    expect(find.text('Autofocus'), findsOneWidget);
     expect(find.text('PREDICTIVE AUTOFOCUS'), findsOneWidget);
   });
 

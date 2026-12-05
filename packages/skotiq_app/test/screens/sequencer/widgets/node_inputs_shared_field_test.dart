@@ -25,8 +25,19 @@ void main() {
     final field = tester.widget<SkotiqTextField>(find.byType(SkotiqTextField));
     expect(field.mono, isTrue);
     expect(field.suffix, 's');
+    // The painted well is the field height; on touch (the test platform) it
+    // sits centered in the 48 px touch box.
+    final well = find
+        .descendant(
+          of: find.byType(SkotiqTextField),
+          matching: find.byWidgetPredicate(
+            (w) => w is Container && w.decoration != null,
+          ),
+        )
+        .first;
+    expect(tester.getSize(well).height, SkotiqTokens.inputHeight);
     expect(tester.getSize(find.byType(SkotiqTextField)).height,
-        SkotiqTokens.inputHeight);
+        SkotiqTokens.minTouchTarget);
   });
 
   testWidgets('an out-of-range number draws the field error ring',

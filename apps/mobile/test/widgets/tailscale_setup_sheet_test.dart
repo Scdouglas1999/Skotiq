@@ -75,6 +75,8 @@ void main() {
           find.byType(TextField).first,
           'my-rig.tailnet.ts.net',
         );
+        await t.ensureVisible(find.text('HTTPS'));
+        await t.pumpAndSettle();
         await t.tap(find.text('HTTPS'));
         await t.pump();
         await _tapConnect(t);
