@@ -57,7 +57,7 @@ class _TriggerSection extends ConsumerWidget {
                 child: Text(
                   _label,
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
                   ),

@@ -67,7 +67,7 @@ class TargetGroupProperties extends ConsumerWidget {
           Text(
             'Target settings',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 13),
+              fontSize: SkotiqTypography.fontSize13,
               fontWeight: FontWeight.w600,
               color: colors.textPrimary,
             ),

@@ -158,7 +158,7 @@ class _CoordinateLookupSectionState
                       'Coordinates not set: this target still points at the '
                       '0h/+0° default. Look them up or enter RA/Dec above.',
                       style: TextStyle(
-                        fontSize: Responsive.fontSize(context, 12),
+                        fontSize: SkotiqTypography.fontSize12,
                         color: colors.warning,
                       ),
                     ),
@@ -262,7 +262,7 @@ class _CoordinateLookupSectionState
     return Text(
       text,
       style: TextStyle(
-        fontSize: Responsive.fontSize(context, 11),
+        fontSize: SkotiqTypography.fontSize11,
         color: isProblem ? colors.warning : colors.textMuted,
       ),
     );

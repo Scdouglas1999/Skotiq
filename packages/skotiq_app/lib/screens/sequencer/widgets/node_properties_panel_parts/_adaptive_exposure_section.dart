@@ -80,7 +80,7 @@ class _AdaptiveExposureSectionState
                   'Adaptive exposure',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
                     color: colors.textPrimary,

@@ -197,9 +197,15 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
             ? SkotiqTokens.minTouchTarget + _bottomBorderWidth
             : _canvasBarHeight + _bottomBorderWidth,
       ),
-      padding: EdgeInsets.symmetric(
-        horizontal: isPhone ? SkotiqTokens.spaceSm : SkotiqTokens.spaceMd,
-      ),
+      // On a phone the name starts on the page gutter the header and tabs
+      // use; the end keeps the narrower inset, since the last icon button's
+      // touch box already holds its glyph off the edge.
+      padding: isPhone
+          ? EdgeInsets.only(
+              left: PageHeader.gutterOf(context),
+              right: SkotiqTokens.spaceSm,
+            )
+          : const EdgeInsets.symmetric(horizontal: SkotiqTokens.spaceMd),
       decoration: BoxDecoration(
         color: colors.background,
         border: Border(

@@ -217,8 +217,8 @@ class _CardGrid extends StatelessWidget {
   static const double _gap = SkotiqTokens.spaceLg;
 
   static int _columnsFor(double width) {
-    if (width < 640) return 1;
-    if (width < 1100) return 2;
+    if (width < SkotiqTokens.breakpointPhone) return 1;
+    if (width < SkotiqTokens.twoColumnContentWidth) return 2;
     return 3;
   }
 

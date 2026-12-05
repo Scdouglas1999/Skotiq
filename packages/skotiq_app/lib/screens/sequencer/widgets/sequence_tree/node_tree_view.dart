@@ -1,5 +1,8 @@
 part of '../sequence_tree.dart';
 
+/// Stroke of the outline a container draws while a drag hovers over it.
+const double _kDropOutlineWidth = 1.5;
+
 class _NodeTreeView extends ConsumerWidget {
   final SkotiqColors colors;
   final Sequence sequence;
@@ -48,6 +51,8 @@ class _NodeTreeView extends ConsumerWidget {
     final node = sequence.nodes[nodeId];
     if (node == null) return const SizedBox.shrink();
     final phone = ShellLayout.of(context).isPhone;
+    // How far a container's children sit right of the container's row.
+    final indent = phone ? SkotiqTokens.spaceLg : SkotiqTokens.space2xl;
 
     final scrollKey = keyRegistry.putIfAbsent(nodeId, () => GlobalKey());
 
@@ -317,10 +322,12 @@ class _NodeTreeView extends ConsumerWidget {
                 ? BoxDecoration(
                     borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(
-                      color: colors.primary.withValues(alpha: 0.4),
-                      width: 1.5,
+                      color: colors.primary
+                          .withValues(alpha: SkotiqTokens.opacityBadgeBorder),
+                      width: _kDropOutlineWidth,
                     ),
-                    color: colors.primary.withValues(alpha: 0.04),
+                    color: colors.primary
+                        .withValues(alpha: SkotiqTokens.opacityTint),
                   )
                 : const BoxDecoration(),
             child: baseRow,
@@ -349,7 +356,7 @@ class _NodeTreeView extends ConsumerWidget {
         // Duration column, and Compact moves it to the inspector.
         if (isContainer && !isRoot && density.showsInlineExtras)
           Padding(
-            padding: EdgeInsets.only(left: phone ? 16 : 24, bottom: 2),
+            padding: EdgeInsets.only(left: indent, bottom: 2),
             child: Align(
               alignment: Alignment.centerRight,
               child: NodeDurationChip(
@@ -369,7 +376,11 @@ class _NodeTreeView extends ConsumerWidget {
         // loaded yet — so adding it here doesn't bloat empty trees.
         if (node is ExposureNode && density.showsInlineExtras)
           Padding(
-            padding: EdgeInsets.only(left: phone ? 24 : 36, right: 8),
+            padding: EdgeInsets.only(
+              left: indent +
+                  (phone ? SkotiqTokens.spaceSm : SkotiqTokens.spaceMd),
+              right: SkotiqTokens.spaceSm,
+            ),
             child: ExposureNodeThumbnailStrip(nodeId: nodeId),
           ),
 
@@ -385,7 +396,7 @@ class _NodeTreeView extends ConsumerWidget {
               // as well would double the indent and push the drop zones out of
               // line with the rows they sit between.
               padding: EdgeInsets.only(
-                left: isRoot || isLedger ? 0 : (phone ? 16 : 24),
+                left: isRoot || isLedger ? 0 : indent,
               ),
               child: DragTarget<Object>(
                 onWillAcceptWithDetails: (data) => isTreeDropPayload(data.data),
@@ -404,10 +415,13 @@ class _NodeTreeView extends ConsumerWidget {
                             borderRadius:
                                 BorderRadius.circular(SkotiqTokens.radiusLg),
                             border: Border.all(
-                              color: colors.primary.withValues(alpha: 0.4),
-                              width: 1.5,
+                              color: colors.primary.withValues(
+                                alpha: SkotiqTokens.opacityBadgeBorder,
+                              ),
+                              width: _kDropOutlineWidth,
                             ),
-                            color: colors.primary.withValues(alpha: 0.04),
+                            color: colors.primary
+                                .withValues(alpha: SkotiqTokens.opacityTint),
                           )
                         : const BoxDecoration(),
                     padding: isContainerHovered
@@ -456,22 +470,28 @@ class _NodeTreeView extends ConsumerWidget {
                           _AddStepLine(colors: colors, onPressed: onAddStep!)
                         else if (isRoot || (!hasChildren && isContainer))
                           Padding(
-                            padding: const EdgeInsets.only(
+                            padding: EdgeInsets.only(
                               top: SkotiqTokens.spaceMd,
-                              left: SkotiqTokens.spaceXs + 2,
+                              left: phone ? SkotiqTokens.spaceSm : 6,
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   LucideIcons.plus,
-                                  size: 14,
+                                  size: SkotiqTokens.iconXs,
                                   color: colors.textMuted,
                                 ),
                                 const SizedBox(width: SkotiqTokens.spaceSm),
                                 Flexible(
                                   child: Text(
                                     phone
-                                        ? 'Tap + to add a node'
+                                        // A phone has no palette to drag
+                                        // from; its Add a step button sits
+                                        // under the plan and adds into the
+                                        // selected container.
+                                        ? isRoot
+                                            ? 'Add a step with the button below'
+                                            : 'Select this, then add a step'
                                         : isRoot
                                             ? 'Drop a node here, or '
                                                 '${SkotiqTouchTarget.isTouch(context) ? 'double-tap' : 'double-click'}'
@@ -755,28 +775,27 @@ class _AddStepLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: SkotiqTokens.spaceXs),
-      child: Tooltip(
-        message: 'Add a step',
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(width: SkotiqTokens.spaceXs + 2),
-                Icon(LucideIcons.plus, size: 16, color: colors.primary),
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                Text(
-                  'Add a step',
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: colors.primary,
-                  ),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
+        child: ConstrainedBox(
+          constraints:
+              const BoxConstraints(minHeight: SkotiqTokens.minTouchTarget),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              Icon(LucideIcons.plus,
+                  size: SkotiqTokens.iconSm, color: colors.primary),
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              Text(
+                'Add a step',
+                style: SkotiqTypography.bodySm.copyWith(
+                  color: colors.primary,
                 ),
-                const SizedBox(width: SkotiqTokens.spaceMd),
-              ],
-            ),
+              ),
+              const SizedBox(width: SkotiqTokens.spaceMd),
+            ],
           ),
         ),
       ),

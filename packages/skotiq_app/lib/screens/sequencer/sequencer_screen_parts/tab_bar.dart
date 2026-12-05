@@ -69,10 +69,11 @@ class _SequencerPageHeader extends ConsumerWidget {
     final transport = ref.watch(sequencerRunTransportProvider);
     final blocking = validation.errorCount + validation.warningCount;
     final showsFix = !isPhone && !_runToStop(transport) && validation.hasErrors;
-    // Below 900 dp (portrait tablets, foldables), keep Last run and Preflight
-    // as icon buttons so the Builder / Templates / Saved tab labels stay whole.
-    final compactHeaderActions =
-        isPhone || MediaQuery.sizeOf(context).width < 900;
+    // Below the desktop breakpoint (portrait tablets, foldables), keep Last
+    // run and Preflight as icon buttons so the Builder / Templates / Saved tab
+    // labels stay whole.
+    final compactHeaderActions = isPhone ||
+        MediaQuery.sizeOf(context).width < SkotiqTokens.breakpointDesktop;
 
     return PageHeader(
       icon: SkotiqIcons.listOrdered,

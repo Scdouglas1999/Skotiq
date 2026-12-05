@@ -7,6 +7,7 @@ import '../../../localization/skotiq_localizations.dart';
 import '../../../services/run_control/run_control.dart';
 import '../../../services/sequence_action_service.dart';
 import '../../../tours/tour_target.dart';
+import '../../../widgets/run_status/run_transport_button.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../night_control/skip_step_guard.dart';
 
@@ -43,15 +44,13 @@ class MobilePlaybackBar extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // Play / Pause / Resume — the primary transport button.
-        _MobilePlaybackButton(
+        RunTransportButton(
           key: tourTarget ? TourTarget.sequencerTransport.key : null,
-          colors: colors,
           icon: transport.resumes ? LucideIcons.play : LucideIcons.pause,
           label:
               l10n.text(transport.resumes ? 'nightCtlResume' : 'nightCtlPause'),
-          isActive: canPause,
-          isEnabled: pauseResume,
-          isCompact: true,
+          active: canPause,
+          enabled: pauseResume,
           onPressed: () async {
             final service = ref.read(sequenceActionServiceProvider);
             final result =
@@ -73,24 +72,20 @@ class MobilePlaybackBar extends ConsumerWidget {
           semanticsLabel: l10n.text('runBarStopSemantics'),
           onConfirmed: stopSequence,
           faceSemantics: true,
-          face: (onPressed) => _MobilePlaybackButton(
-            colors: colors,
+          face: (onPressed) => RunTransportButton(
             icon: LucideIcons.square,
             label: l10n.text('nightCtlStop'),
-            isEnabled: canStop,
-            isCompact: true,
+            enabled: canStop,
             onPressed: onPressed ?? stopSequence,
           ),
         ),
 
         const SizedBox(width: SkotiqTokens.spaceXs),
 
-        _MobilePlaybackButton(
-          colors: colors,
+        RunTransportButton(
           icon: LucideIcons.skipForward,
           label: l10n.text('runBarSkip'),
-          isEnabled: transport.skip?.enabled == true,
-          isCompact: true,
+          enabled: transport.skip?.enabled == true,
           onPressed: () async {
             if (!await confirmSkipStep(context, ref)) return;
             if (!context.mounted) return;
@@ -100,81 +95,6 @@ class MobilePlaybackBar extends ConsumerWidget {
           },
         ),
       ],
-    );
-  }
-}
-
-class _MobilePlaybackButton extends StatelessWidget {
-  final SkotiqColors colors;
-  final IconData icon;
-  final String label;
-  final bool isActive;
-  final bool isEnabled;
-  final bool isCompact;
-  final VoidCallback onPressed;
-
-  const _MobilePlaybackButton({
-    super.key,
-    required this.colors,
-    required this.icon,
-    required this.label,
-    this.isActive = false,
-    this.isEnabled = true,
-    this.isCompact = false,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final effectiveEnabled = isEnabled;
-    final buttonSize = isCompact ? 40.0 : 44.0;
-
-    return Tooltip(
-      message: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: effectiveEnabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-          child: Container(
-            width: buttonSize,
-            height: buttonSize,
-            // 44 is the iOS minimum, and this bar is a phone surface, so
-            // Android's 48 applies.
-            constraints: const BoxConstraints(
-              minWidth: SkotiqTokens.minTouchTarget,
-              minHeight: SkotiqTokens.minTouchTarget,
-            ),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? SkotiqDecorations.statusChip(
-                      colors.success,
-                      borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusLg),
-                      bordered: false,
-                    ).color
-                  : effectiveEnabled
-                      ? colors.surfaceAlt
-                      : colors.surface,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-              border: Border.all(
-                color: isActive
-                    ? colors.success.withValues(alpha: 0.5)
-                    : colors.border,
-              ),
-            ),
-            child: Icon(
-              icon,
-              size: isCompact ? 16 : 18,
-              color: isActive
-                  ? colors.success
-                  : effectiveEnabled
-                      ? colors.textPrimary
-                      : colors.textMuted,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

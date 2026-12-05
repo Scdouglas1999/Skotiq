@@ -653,11 +653,9 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
     return EmptyState(
       icon: LucideIcons.workflow,
       title: 'Build your sequence',
-      body: addStep != null
+      body: addStep != null || belowTablet
           ? 'Start from a target, or add any step.'
-          : belowTablet
-              ? 'Tap + to add a node.'
-              : 'Drag a node from the palette, or double-click one.',
+          : 'Drag a node from the palette, or double-click one.',
       action: addStep == null
           ? addTarget
           : Wrap(

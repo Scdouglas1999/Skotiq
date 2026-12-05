@@ -130,149 +130,89 @@ class _SaveTemplateDialogState extends ConsumerState<_SaveTemplateDialog>
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = Responsive.isMobile(context);
-
-    final dialog = Dialog(
-      backgroundColor: widget.colors.surface,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
-      child: ConstrainedBox(
-        constraints: AdaptiveDialogConstraints.hybrid(
-          context,
-          designMaxWidth: 450,
-          designMaxHeight: 500,
+    return SkotiqDialog(
+      title: _isExistingTemplate ? 'Update template' : 'Save as template',
+      icon: LucideIcons.save,
+      width: SkotiqDialog.widthConfirm,
+      closeEnabled: !_isSaving,
+      actions: [
+        SkotiqButton(
+          onPressed: _isSaving ? null : () => Navigator.pop(context),
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
+          size: ButtonSize.small,
         ),
-        child: Padding(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        // An empty sequence produces an empty template, which then shows up
+        // in the catalog and applies to nothing. The info line states the
+        // reason in place.
+        SkotiqButton(
+          label: _isSaving
+              ? 'Saving...'
+              : _isExistingTemplate
+                  ? 'Update Template'
+                  : 'Save Template',
+          icon: _isSaving ? LucideIcons.loader : LucideIcons.save,
+          onPressed: _isSaving || _blockedAsEmpty ? null : _saveTemplate,
+          size: ButtonSize.small,
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _isExistingTemplate
+                ? 'Replace the saved template with these changes'
+                : 'Save this sequence for later reuse',
+            style: SkotiqTypography.bodySm.copyWith(
+              color: widget.colors.textMuted,
+            ),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          TemplateDetailsFields(
+            name: _nameController,
+            description: _descriptionController,
+            enabled: !_isSaving,
+          ),
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          Container(
+            padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
+            decoration: BoxDecoration(
+              color: widget.colors.surfaceAlt,
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
+            ),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: SkotiqDecorations.tintedBadge(
-                        widget.colors.primary,
-                        borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusLg),
-                      ),
-                      child: Icon(
-                        LucideIcons.save,
-                        size: 20,
-                        color: widget.colors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _isExistingTemplate
-                                ? 'Update Template'
-                                : 'Save as Template',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: SkotiqTypography.fontSize18,
-                              fontWeight: FontWeight.w700,
-                              color: widget.colors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            _isExistingTemplate
-                                ? 'Replace the saved template with these changes'
-                                : 'Save this sequence for later reuse',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: SkotiqTypography.fontSize12,
-                              color: widget.colors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                Icon(
+                  LucideIcons.info,
+                  size: SkotiqTokens.iconSm,
+                  color: widget.colors.info,
                 ),
-                const SizedBox(height: 24),
-                TemplateDetailsFields(
-                  name: _nameController,
-                  description: _descriptionController,
-                  enabled: !_isSaving,
-                ),
-                const SizedBox(height: 24),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: widget.colors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
+                const SizedBox(width: SkotiqTokens.spaceMd),
+                Expanded(
+                  child: Text(
+                    _blockedAsEmpty
+                        ? 'This sequence has no instructions yet. Add '
+                            'at least one node before saving it as a '
+                            'template.'
+                        : _isExistingTemplate
+                            ? 'This will replace the saved template '
+                                'with ${countLabel(_instructionCount, 'node')} '
+                                'from the editor.'
+                            : 'This will save '
+                                '${countLabel(_instructionCount, 'node')} '
+                                'from the current sequence.',
+                    style: SkotiqTypography.caption.copyWith(
+                      color: widget.colors.textSecondary,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.info,
-                          size: 16, color: widget.colors.info),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          _blockedAsEmpty
-                              ? 'This sequence has no instructions yet. Add '
-                                  'at least one node before saving it as a '
-                                  'template.'
-                              : _isExistingTemplate
-                                  ? 'This will replace the saved template '
-                                      'with ${countLabel(_instructionCount, 'node')} '
-                                      'from the editor.'
-                                  : 'This will save '
-                                      '${countLabel(_instructionCount, 'node')} '
-                                      'from the current sequence.',
-                          style: TextStyle(
-                            fontSize: SkotiqTypography.fontSize12,
-                            color: widget.colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    SkotiqButton(
-                      onPressed:
-                          _isSaving ? null : () => Navigator.pop(context),
-                      label: 'Cancel',
-                      variant: ButtonVariant.ghost,
-                      size: ButtonSize.small,
-                    ),
-                    const SizedBox(width: 12),
-                    // An empty sequence produces an empty template, which
-                    // then shows up in the catalog and applies to nothing.
-                    // The info line above states the reason in place.
-                    SkotiqButton(
-                      label: _isSaving
-                          ? 'Saving...'
-                          : _isExistingTemplate
-                              ? 'Update Template'
-                              : 'Save Template',
-                      icon: _isSaving ? LucideIcons.loader : LucideIcons.save,
-                      onPressed:
-                          _isSaving || _blockedAsEmpty ? null : _saveTemplate,
-                      size: ButtonSize.small,
-                    ),
-                  ],
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
-    return PopScope(canPop: !_isSaving, child: dialog);
   }
 }
 

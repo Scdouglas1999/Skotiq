@@ -34,8 +34,8 @@ class NodeQuickTimeButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onPressed,
         child: Container(
-          padding: EdgeInsets.symmetric(
-            vertical: Responsive.spacing(context, 8),
+          padding: const EdgeInsets.symmetric(
+            vertical: SkotiqTokens.spaceSm,
           ),
           decoration: BoxDecoration(
             color: colors.surfaceAlt,
@@ -437,9 +437,9 @@ class _NodeNumberInputState extends State<NodeNumberInput> {
         ),
         if (helperText != null)
           Padding(
-            padding: EdgeInsets.only(
-              top: Responsive.spacing(context, 4),
-              left: Responsive.spacing(context, 2),
+            padding: const EdgeInsets.only(
+              top: SkotiqTokens.spaceXs,
+              left: 2,
             ),
             child: Text(
               helperText,

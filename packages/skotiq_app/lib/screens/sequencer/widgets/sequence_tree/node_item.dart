@@ -225,13 +225,12 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
     // the steps the operator sees start at depth 1 and their children at 2.
     final isNested = widget.depth > 1;
     final verticalMargin = isMobile ? SkotiqTokens.spaceXs : 3.0;
-    final horizontalPadding =
-        isMobile ? SkotiqTokens.spaceMd + 2 : SkotiqTokens.spaceMd;
+    const horizontalPadding = SkotiqTokens.spaceMd;
     final verticalPadding = isMobile
-        ? SkotiqTokens.spaceMd + 2
+        ? SkotiqTokens.spaceMd
         : (isNested ? SkotiqTokens.spaceSm : SkotiqTokens.spaceSm + 2);
     final iconBoxSize = isMobile ? 40.0 : 28.0;
-    final iconSize = isMobile ? 20.0 : 14.0;
+    final iconSize = isMobile ? SkotiqTokens.iconMd : SkotiqTokens.iconXs;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -438,7 +437,9 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
               child: Container(
                 width: 4,
                 height: iconBoxSize,
-                margin: EdgeInsets.only(right: isMobile ? 12 : 10),
+                margin: EdgeInsets.only(
+                  right: isMobile ? SkotiqTokens.spaceMd : 10,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor,
                   borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),

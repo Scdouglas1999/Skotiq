@@ -233,7 +233,7 @@ class _WarmCameraProperties extends ConsumerWidget {
                 child: Text(
                   'Gradual warming prevents thermal shock while warming toward ${formatCelsius(node.targetTemp)}',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     color: colors.warning,
                   ),
                 ),
@@ -288,7 +288,7 @@ class _NotificationProperties extends ConsumerWidget {
 
     final selected =
         node.explicitTransports?.toSet() ?? <NotificationTransportKind>{};
-    final fontSize = Responsive.fontSize(context, 13);
+    const fontSize = SkotiqTypography.fontSize13;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -256,6 +256,16 @@ String _cell(WidgetTester tester, Finder region) {
     out.add((x, '$message${ink.onTap != null ? '+' : '-'}'));
   }
   for (final element in find
+      .descendant(of: region, matching: find.byType(SkotiqIconButton))
+      .evaluate()) {
+    final button = element.widget as SkotiqIconButton;
+    if (!_isTransport(button.tooltip) || _insideHold(tester, element)) {
+      continue;
+    }
+    final x = tester.getTopLeft(find.byWidget(button)).dx;
+    out.add((x, '${button.tooltip}${button.onPressed != null ? '+' : '-'}'));
+  }
+  for (final element in find
       .descendant(of: region, matching: find.byType(HoldToConfirmButton))
       .evaluate()) {
     final hold = element.widget as HoldToConfirmButton;

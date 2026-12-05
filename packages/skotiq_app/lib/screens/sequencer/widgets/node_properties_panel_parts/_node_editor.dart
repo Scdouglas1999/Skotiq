@@ -55,7 +55,7 @@ class _NodeEditor extends ConsumerWidget {
         opacity: canEdit ? 1.0 : SkotiqTokens.opacityDisabled,
         child: SingleChildScrollView(
           controller: scrollController,
-          padding: EdgeInsets.all(ShellLayout.of(context).isPhone ? 20 : 16),
+          padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
           child: IgnorePointer(
             ignoring: !canEdit,
             child: Column(

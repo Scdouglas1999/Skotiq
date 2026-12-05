@@ -487,7 +487,7 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
                 Text(
                   'Total: ${DurationFormat.seconds(node.totalDurationSecs, style: DurationStyle.short)}',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 13),
+                    fontSize: SkotiqTypography.fontSize13,
                     fontWeight: FontWeight.w500,
                     color: colors.primary,
                   ),
@@ -668,7 +668,7 @@ class _ExposureRecommendationCard extends StatelessWidget {
                 child: Text(
                   'Recommended exposure',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
                   ),
@@ -687,7 +687,7 @@ class _ExposureRecommendationCard extends StatelessWidget {
           Text(
             '${'${QuantityFormat.trimmed(recommended)}s'} · ${recommendation.limitingFactor.label}',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 12),
+              fontSize: SkotiqTypography.fontSize12,
               color: colors.textSecondary,
             ),
           ),
@@ -698,7 +698,7 @@ class _ExposureRecommendationCard extends StatelessWidget {
             Text(
               recommendation.rationale,
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textMuted,
               ),
             ),
@@ -708,7 +708,7 @@ class _ExposureRecommendationCard extends StatelessWidget {
             Text(
               recommendation.caveats.first,
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.warning,
               ),
             ),
@@ -748,7 +748,7 @@ class _LongValueWarning extends StatelessWidget {
               child: Text(
                 message,
                 style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 11),
+                  fontSize: SkotiqTypography.fontSize11,
                   color: colors.warning,
                 ),
               ),

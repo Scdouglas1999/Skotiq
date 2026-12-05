@@ -1,10 +1,5 @@
 part of '../sequencer_screen.dart';
 
-/// Minimum width at which the phone-landscape builder splits the tree and the
-/// properties pane side-by-side. One named source instead of a literal 560
-/// sprinkled through the layout.
-const double _kSequencerSplitMinWidth = 560.0;
-
 /// Shows the node palette as an adaptive modal. Single definition used by
 /// both the phone builder and the narrow-desktop rail so the presentation
 /// (design width / phone sheet) is defined once.
@@ -113,7 +108,7 @@ class _MobileBuilderLayout extends ConsumerWidget {
               builder: (context, constraints) {
                 final wideLandscape =
                     constraints.maxWidth > constraints.maxHeight &&
-                        constraints.maxWidth >= _kSequencerSplitMinWidth;
+                        constraints.maxWidth >= TwoPane.defaultMinSplitWidth;
                 // The split only while a step is selected, so the plan
                 // keeps the width for the ledger otherwise. Its close
                 // button (or tapping the step again) gives the width
@@ -122,7 +117,6 @@ class _MobileBuilderLayout extends ConsumerWidget {
                   return TwoPane(
                     startFlex: 3,
                     endFlex: 2,
-                    minSplitWidth: _kSequencerSplitMinWidth,
                     start: tree,
                     end: _LandscapePropertiesPane(colors: colors),
                   );
@@ -149,29 +143,22 @@ class _MobileBuilderLayout extends ConsumerWidget {
                   children: [
                     if (selectedNodeId != null) ...[
                       Expanded(
-                        child: Tooltip(
-                          message: 'Step properties',
-                          child: SkotiqButton(
-                            label: 'Properties',
-                            icon: LucideIcons.settings2,
-                            variant: ButtonVariant.secondary,
-                            onPressed: () =>
-                                showSequencerPropertiesSheet(context, colors),
-                          ),
+                        child: SkotiqButton(
+                          label: 'Properties',
+                          icon: LucideIcons.settings2,
+                          variant: ButtonVariant.secondary,
+                          onPressed: () =>
+                              showSequencerPropertiesSheet(context, colors),
                         ),
                       ),
                       const SizedBox(width: SkotiqTokens.spaceSm),
                     ],
                     Expanded(
-                      child: Tooltip(
-                        message: 'Add a step',
-                        child: SkotiqButton(
-                          label: 'Add a step',
-                          icon: LucideIcons.plus,
-                          variant: ButtonVariant.primary,
-                          onPressed: () =>
-                              showSequencerNodeSheet(context, colors),
-                        ),
+                      child: SkotiqButton(
+                        label: 'Add a step',
+                        icon: LucideIcons.plus,
+                        variant: ButtonVariant.primary,
+                        onPressed: () => showSequencerNodeSheet(context, colors),
                       ),
                     ),
                   ],

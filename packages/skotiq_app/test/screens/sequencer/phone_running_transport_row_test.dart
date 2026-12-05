@@ -11,6 +11,7 @@ import 'package:skotiq_app/screens/sequencer/widgets/sequence_toolbar.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/sequence_tree/ledger_columns.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../golden/surface_golden_harness.dart';
 import '../../harness/pump_app_screen.dart';
@@ -74,8 +75,7 @@ void main() {
             '($rect)',
       );
     }
-    // The add button was an unlabeled control to a screen reader.
-    expect(find.byTooltip('Add a step'), findsOneWidget);
+    expect(find.widgetWithText(SkotiqButton, 'Add a step'), findsOneWidget);
     expect(
       find.descendant(of: bar, matching: find.byTooltip('Undo')),
       findsNothing,

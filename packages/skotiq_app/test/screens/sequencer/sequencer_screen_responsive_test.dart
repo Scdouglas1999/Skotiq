@@ -100,7 +100,7 @@ void main() {
     expect(find.byType(SequenceTree), findsOneWidget);
 
     // Add-node affordance is reachable.
-    expect(find.byTooltip('Add a step'), findsWidgets);
+    expect(find.text('Add a step'), findsWidgets);
   }
 
   for (final (label, portrait) in phones) {

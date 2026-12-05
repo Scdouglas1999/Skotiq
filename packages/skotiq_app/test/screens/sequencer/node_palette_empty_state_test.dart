@@ -104,7 +104,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Search nodes…'),
+      find.widgetWithText(TextField, 'Search steps…'),
       _noMatch,
     );
     await tester.pump();

@@ -52,7 +52,7 @@ class TargetSchedulerProperties extends ConsumerWidget {
           Text(
             'Target scheduler',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 13),
+              fontSize: SkotiqTypography.fontSize13,
               fontWeight: FontWeight.w600,
               color: colors.textPrimary,
             ),
@@ -64,7 +64,7 @@ class TargetSchedulerProperties extends ConsumerWidget {
             'altitude, moon distance, transit proximity, darkness, and '
             'airmass.',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 11),
+              fontSize: SkotiqTypography.fontSize11,
               color: colors.textSecondary,
             ),
           ),
@@ -313,7 +313,7 @@ class _WeightSliderState extends State<_WeightSlider> {
             child: Text(
               widget.label,
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 12),
+                fontSize: SkotiqTypography.fontSize12,
                 color: colors.textPrimary,
               ),
             ),
@@ -347,7 +347,7 @@ class _WeightSliderState extends State<_WeightSlider> {
               shown.toStringAsFixed(2),
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textSecondary,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -393,7 +393,7 @@ class _WeightSumIndicator extends StatelessWidget {
                   : 'Weights do not sum to ~1.0 (sum ${sum.toStringAsFixed(2)}): '
                       'the scheduler still works, but the ranking will be biased.',
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textPrimary,
               ),
             ),
@@ -432,7 +432,7 @@ class _PreviewPlaceholder extends StatelessWidget {
       child: Text(
         message,
         style: TextStyle(
-          fontSize: Responsive.fontSize(context, 11),
+          fontSize: SkotiqTypography.fontSize11,
           color: colors.textSecondary,
         ),
       ),
@@ -602,7 +602,7 @@ class _AdaptiveSwapSection extends StatelessWidget {
           Text(
             'Per-tier acceptance floors',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 12),
+              fontSize: SkotiqTypography.fontSize12,
               fontWeight: FontWeight.w600,
               color: colors.textPrimary,
             ),
@@ -613,7 +613,7 @@ class _AdaptiveSwapSection extends StatelessWidget {
             'at or above its floor. Defaults: faint 70 / medium 50 / '
             'bright 30.',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 11),
+              fontSize: SkotiqTypography.fontSize11,
               color: colors.textSecondary,
             ),
           ),
@@ -699,7 +699,7 @@ class _TierOrderIndicator extends StatelessWidget {
               'Tier floors are out of order. Expected faint ≥ medium ≥ '
               'bright; faint targets normally need the cleanest sky.',
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textPrimary,
               ),
             ),
@@ -881,7 +881,7 @@ class _ScoreRow extends StatelessWidget {
                 Text(
                   score.target.name,
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
                   ),
@@ -891,7 +891,7 @@ class _ScoreRow extends StatelessWidget {
                   'airmass ${airmass == null ? '∞' : airmass.toStringAsFixed(2)} • '
                   'moon ${score.moonDistanceDeg.toStringAsFixed(0)}°',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 10),
+                    fontSize: SkotiqTypography.fontSize10,
                     color: colors.textSecondary,
                   ),
                 ),
@@ -899,7 +899,7 @@ class _ScoreRow extends StatelessWidget {
                   Text(
                     'Will not run now: $reason',
                     style: TextStyle(
-                      fontSize: Responsive.fontSize(context, 10),
+                      fontSize: SkotiqTypography.fontSize10,
                       color: colors.warning,
                     ),
                   ),
@@ -910,7 +910,7 @@ class _ScoreRow extends StatelessWidget {
           Text(
             score.totalScore.toStringAsFixed(0),
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 14),
+              fontSize: SkotiqTypography.fontSize14,
               fontWeight: FontWeight.w700,
               color: fillColor,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -919,7 +919,7 @@ class _ScoreRow extends StatelessWidget {
           Text(
             ' / 100',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 10),
+              fontSize: SkotiqTypography.fontSize10,
               color: colors.textSecondary,
             ),
           ),

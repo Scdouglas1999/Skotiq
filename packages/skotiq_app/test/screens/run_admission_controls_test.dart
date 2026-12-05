@@ -168,8 +168,8 @@ void main() {
 
     testWidgets('$when and the Imaging filter selector', (tester) async {
       await _pump(tester, const FilterWheelSelector(), run);
-      final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1));
-      expect(chip.onSelected == null, refused);
+      final chip = tester.widget<SkotiqChip>(find.byType(SkotiqChip).at(1));
+      expect(chip.enabled, !refused);
       expect(find.byTooltip(_runningFilter),
           refused ? findsOneWidget : findsNothing);
     });

@@ -48,7 +48,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    final add = find.byTooltip('Add a step');
+    final add = find.widgetWithText(InkWell, 'Add a step');
     expect(add, findsOneWidget);
     final addRect = tester.getRect(add);
     final tree = find.byType(SequenceTree);

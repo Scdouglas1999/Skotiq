@@ -32,7 +32,7 @@ class _IntegrationBudgetSection extends ConsumerWidget {
                 child: Text(
                   'Integration budget',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
                   ),

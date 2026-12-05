@@ -181,7 +181,7 @@ class _AutofocusProperties extends ConsumerWidget {
                       ? 'Using global AF settings'
                       : 'Using node overrides',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 11),
+                    fontSize: SkotiqTypography.fontSize11,
                     color: colors.textMuted,
                   ),
                 ),
@@ -215,7 +215,7 @@ class _AutofocusProperties extends ConsumerWidget {
         Text(
           'Autofocus will abort if it exceeds this duration (${(node.maxDurationSecs / 60).toStringAsFixed(0)} min)',
           style: TextStyle(
-            fontSize: Responsive.fontSize(context, 11),
+            fontSize: SkotiqTypography.fontSize11,
             color: colors.textMuted,
           ),
         ),
@@ -238,7 +238,7 @@ class _AutofocusProperties extends ConsumerWidget {
           Text(
             'Global settings (edit in Settings > Autofocus)',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 11),
+              fontSize: SkotiqTypography.fontSize11,
               fontWeight: FontWeight.w500,
               color: colors.textMuted,
             ),
@@ -275,14 +275,14 @@ class _AutofocusProperties extends ConsumerWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 12),
+              fontSize: SkotiqTypography.fontSize12,
               color: colors.textSecondary,
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 12),
+              fontSize: SkotiqTypography.fontSize12,
               fontWeight: FontWeight.w500,
               color: colors.textPrimary,
             ),
@@ -449,7 +449,7 @@ class _RotatorProperties extends ConsumerWidget {
               ? 'Rotates relative to current position'
               : 'Moves to absolute position angle',
           style: TextStyle(
-            fontSize: Responsive.fontSize(context, 12),
+            fontSize: SkotiqTypography.fontSize12,
             color: colors.textMuted,
             fontStyle: FontStyle.italic,
           ),
@@ -564,7 +564,7 @@ class _CoordinateReadout extends StatelessWidget {
       child: Text(
         '${CoordinateFormat.raReadout(raHours)}   ${CoordinateFormat.decReadout(decDeg)}',
         style: TextStyle(
-          fontSize: Responsive.fontSize(context, 11),
+          fontSize: SkotiqTypography.fontSize11,
           color: colors.textMuted,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
@@ -631,7 +631,7 @@ class _TargetResolutionPreview extends ConsumerWidget {
                             '${CoordinateFormat.raReadout(targetGroup.raHours)}   '
                             '${CoordinateFormat.decReadout(targetGroup.decDegrees)}',
                 style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 12),
+                  fontSize: SkotiqTypography.fontSize12,
                   color: resolved ? colors.success : colors.warning,
                 ),
               ),

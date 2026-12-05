@@ -666,21 +666,15 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     if (parent == null) return;
     final targetIndex = parent.childIds.indexOf(node.id) + offset;
 
-    showModalBottomSheet<void>(
+    showSkotiqSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: colors.background.withValues(alpha: 0.72),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(SkotiqTokens.radiusMd),
-        ),
-      ),
-      builder: (sheetContext) {
+      extent: const SkotiqSheetExtent(initial: 0.5, min: 0.3),
+      scrollableBuilder: (sheetContext, scrollController) {
         return _InsertNodePicker(
           colors: colors,
           parentId: parentId,
           index: targetIndex,
+          scrollController: scrollController,
           onDismiss: () => Navigator.of(sheetContext).pop(),
         );
       },
@@ -743,12 +737,14 @@ class _InsertNodePicker extends ConsumerStatefulWidget {
     required this.colors,
     required this.parentId,
     required this.index,
+    required this.scrollController,
     required this.onDismiss,
   });
 
   final SkotiqColors colors;
   final String parentId;
   final int index;
+  final ScrollController scrollController;
   final VoidCallback onDismiss;
 
   @override
@@ -786,188 +782,164 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
     // too.
     final filtered = rankNodePaletteMatches(categories, _query);
 
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.5,
-      minChildSize: 0.3,
-      maxChildSize: 0.9,
-      builder: (context, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            color: colors.surfaceElevated,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(SkotiqTokens.radiusMd),
-            ),
-            border: Border(top: BorderSide(color: colors.border)),
-            boxShadow: SkotiqTokens.shadowLg,
+    final scrollController = widget.scrollController;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Row(
+            children: [
+              Icon(
+                LucideIcons.plus,
+                size: SkotiqTokens.iconSm,
+                color: colors.primary,
+              ),
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              Text(
+                'Insert node',
+                style: SkotiqTypography.bodyStrong.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+            ],
           ),
-          child: SafeArea(
-            top: false,
-            child: Column(
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: colors.surfaceAlt,
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.plus, size: 16, color: colors.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Insert node',
-                        style: SkotiqTypography.h5
-                            .copyWith(color: colors.textPrimary),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceAlt,
-                      borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusLg),
-                      border: Border.all(color: colors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(LucideIcons.search,
-                            size: 15, color: colors.textMuted),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (value) =>
-                                setState(() => _query = value),
-                            style: TextStyle(
-                              fontSize: SkotiqTypography.fontSize13,
-                              color: colors.textPrimary,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Search nodes...',
-                              hintStyle: TextStyle(
-                                fontSize: SkotiqTypography.fontSize13,
-                                color: colors.textMuted,
-                              ),
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 10),
-                            ),
-                          ),
-                        ),
-                        if (_query.isNotEmpty)
-                          GestureDetector(
-                            onTap: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
-                            child: Icon(LucideIcons.x,
-                                size: 15, color: colors.textMuted),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+                Icon(LucideIcons.search, size: 15, color: colors.textMuted),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: filtered.isEmpty
-                      ? NodePaletteEmptyState(
-                          colors: colors,
-                          query: _query,
-                          onClear: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                        )
-                      : ListView(
-                          controller: scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          children: [
-                            for (final category in filtered) ...[
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-                                child: Text(
-                                  category.name,
-                                  style: TextStyle(
-                                    fontSize: SkotiqTypography.fontSize11,
-                                    fontWeight: FontWeight.w600,
-                                    color: colors.textMuted,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
-                              ),
-                              for (final item in category.items)
-                                Builder(builder: (context) {
-                                  final categoryColor =
-                                      nodePaletteCategoryColor(
-                                          category.group, colors);
-                                  return InkWell(
-                                    borderRadius: BorderRadius.circular(
-                                        SkotiqTokens.radiusLg),
-                                    onTap: () => _insert(item),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 10),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 28,
-                                            height: 28,
-                                            decoration:
-                                                SkotiqDecorations.tintedBadge(
-                                              categoryColor,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      SkotiqTokens.radiusMd),
-                                            ),
-                                            child: Icon(
-                                              nodeIcon(item.icon),
-                                              size: 14,
-                                              color: categoryColor,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  item.name,
-                                                  style: SkotiqTypography.label
-                                                      .copyWith(
-                                                          color: colors
-                                                              .textPrimary),
-                                                ),
-                                                Text(
-                                                  item.description,
-                                                  style: TextStyle(
-                                                    fontSize: SkotiqTypography
-                                                        .fontSize11,
-                                                    color: colors.textMuted,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                }),
-                            ],
-                            const SizedBox(height: 16),
-                          ],
-                        ),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    style: TextStyle(
+                      fontSize: SkotiqTypography.fontSize13,
+                      color: colors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Search nodes...',
+                      hintStyle: TextStyle(
+                        fontSize: SkotiqTypography.fontSize13,
+                        color: colors.textMuted,
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
                 ),
+                if (_query.isNotEmpty)
+                  GestureDetector(
+                    onTap: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                    child:
+                        Icon(LucideIcons.x, size: 15, color: colors.textMuted),
+                  ),
               ],
             ),
           ),
-        );
-      },
+        ),
+        Expanded(
+          child: filtered.isEmpty
+              ? NodePaletteEmptyState(
+                  colors: colors,
+                  query: _query,
+                  onClear: () {
+                    _searchController.clear();
+                    setState(() => _query = '');
+                  },
+                )
+              : ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (final category in filtered) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                        child: Text(
+                          category.name,
+                          style: TextStyle(
+                            fontSize: SkotiqTypography.fontSize11,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textMuted,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                      for (final item in category.items)
+                        Builder(builder: (context) {
+                          final categoryColor =
+                              nodePaletteCategoryColor(category.group, colors);
+                          return InkWell(
+                            borderRadius:
+                                BorderRadius.circular(SkotiqTokens.radiusLg),
+                            onTap: () => _insert(item),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 10),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: SkotiqDecorations.tintedBadge(
+                                      categoryColor,
+                                      borderRadius: BorderRadius.circular(
+                                          SkotiqTokens.radiusMd),
+                                    ),
+                                    child: Icon(
+                                      nodeIcon(item.icon),
+                                      size: 14,
+                                      color: categoryColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.name,
+                                          style: SkotiqTypography.label
+                                              .copyWith(
+                                                  color: colors.textPrimary),
+                                        ),
+                                        Text(
+                                          item.description,
+                                          style: TextStyle(
+                                            fontSize:
+                                                SkotiqTypography.fontSize11,
+                                            color: colors.textMuted,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                    const SizedBox(height: 16),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }

@@ -111,7 +111,7 @@ class _MeridianFlipProperties extends ConsumerWidget {
                       'Flip is triggered when the mount reports it has reached '
                       'its tracking / meridian limit. No threshold needed.',
                       style: TextStyle(
-                        fontSize: Responsive.fontSize(context, 12),
+                        fontSize: SkotiqTypography.fontSize12,
                         color: colors.info,
                       ),
                     ),
@@ -253,7 +253,7 @@ class _MeridianFlipProperties extends ConsumerWidget {
                 child: Text(
                   'Performs pier flip when target crosses meridian. Pauses guiding, flips, then optionally re-centers and refocuses.',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     color: colors.info,
                   ),
                 ),
@@ -462,7 +462,7 @@ class _PolarAlignmentProperties extends ConsumerWidget {
                 child: Text(
                   'Three-point polar alignment using plate solving. Calculates polar error and guides adjustments.',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
+                    fontSize: SkotiqTypography.fontSize12,
                     color: colors.info,
                   ),
                 ),

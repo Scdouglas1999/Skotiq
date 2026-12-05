@@ -48,7 +48,7 @@ class SmartExposureProperties extends ConsumerWidget {
           Text(
             'Smart Exposure',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 13),
+              fontSize: SkotiqTypography.fontSize13,
               fontWeight: FontWeight.w600,
               color: colors.textPrimary,
             ),
@@ -57,7 +57,7 @@ class SmartExposureProperties extends ConsumerWidget {
           Text(
             'One row per filter. Drag rows to reorder rotation.',
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 11),
+              fontSize: SkotiqTypography.fontSize11,
               color: colors.textMuted,
             ),
           ),
@@ -149,7 +149,7 @@ class SmartExposureProperties extends ConsumerWidget {
                   ? 'Round-robin: RGRGRG…'
                   : 'Drain each filter before moving on: RRRGGGBBB…',
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textMuted,
               ),
             ),
@@ -207,7 +207,7 @@ class SmartExposureProperties extends ConsumerWidget {
                         'ignored in this mode.'
                     : 'Takes Batch Size subs per filter before rotating to the next.',
                 style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 11),
+                  fontSize: SkotiqTypography.fontSize11,
                   color: colors.textMuted,
                 ),
               ),
@@ -246,7 +246,7 @@ class SmartExposureProperties extends ConsumerWidget {
                           'altitude): otherwise the '
                           'run will refuse to start.',
                           style: TextStyle(
-                            fontSize: Responsive.fontSize(context, 11),
+                            fontSize: SkotiqTypography.fontSize11,
                             color: colors.warning,
                           ),
                         ),
@@ -338,7 +338,7 @@ class _PlanList extends StatelessWidget {
               child: Text(
                 'No filter plans yet. Add one below.',
                 style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 12),
+                  fontSize: SkotiqTypography.fontSize12,
                   color: colors.textMuted,
                 ),
               ),
@@ -499,7 +499,7 @@ class _PlanRow extends ConsumerWidget {
                         child: Text(
                           '— looping',
                           style: TextStyle(
-                            fontSize: Responsive.fontSize(context, 12),
+                            fontSize: SkotiqTypography.fontSize12,
                             color: colors.textMuted,
                             fontStyle: FontStyle.italic,
                           ),
@@ -716,7 +716,7 @@ class _BudgetInputState extends State<_BudgetInput> {
         Text(
           'Integration Budget (optional)',
           style: TextStyle(
-            fontSize: Responsive.fontSize(context, 12),
+            fontSize: SkotiqTypography.fontSize12,
             color: colors.textPrimary,
             fontWeight: FontWeight.w500,
           ),
@@ -732,14 +732,14 @@ class _BudgetInputState extends State<_BudgetInput> {
           child: TextField(
             controller: _controller,
             style: TextStyle(
-              fontSize: Responsive.fontSize(context, 12),
+              fontSize: SkotiqTypography.fontSize12,
               color: colors.textPrimary,
             ),
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: 'e.g. 4h 30m, 2h, 90m (blank = no cap)',
               hintStyle: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textMuted,
               ),
             ),
@@ -761,7 +761,7 @@ class _BudgetInputState extends State<_BudgetInput> {
         Text(
           'Stops early once the budget is reached, regardless of unfilled counts.',
           style: TextStyle(
-            fontSize: Responsive.fontSize(context, 10),
+            fontSize: SkotiqTypography.fontSize10,
             color: colors.textMuted,
           ),
         ),
@@ -831,7 +831,7 @@ class _EstimateSummary extends ConsumerWidget {
                 child: Text(
                   integrationLine,
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 13),
+                    fontSize: SkotiqTypography.fontSize13,
                     fontWeight: FontWeight.w500,
                     color: colors.primary,
                   ),
@@ -850,7 +850,7 @@ class _EstimateSummary extends ConsumerWidget {
                 Text(
                   'Wall clock (approx): ${DurationFormat.seconds(wallClock, style: DurationStyle.short)}',
                   style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 11),
+                    fontSize: SkotiqTypography.fontSize11,
                     color: colors.textMuted,
                   ),
                 ),
@@ -862,7 +862,7 @@ class _EstimateSummary extends ConsumerWidget {
             Text(
               _planSummary(node),
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textMuted,
                 fontFamily: SkotiqTypography.fontFamilyMono,
               ),
@@ -877,7 +877,7 @@ class _EstimateSummary extends ConsumerWidget {
               'A bound depth goal can finish a filter before its count; this '
               'estimate assumes it does not.',
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 11),
+                fontSize: SkotiqTypography.fontSize11,
                 color: colors.textMuted,
               ),
             ),

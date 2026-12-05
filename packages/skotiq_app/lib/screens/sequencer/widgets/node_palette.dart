@@ -71,19 +71,13 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(
-          child: Container(
-            margin: const EdgeInsets.only(top: 12, bottom: 8),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: widget.colors.border,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-            ),
-          ),
-        ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(
+            SkotiqTokens.spaceLg,
+            0,
+            SkotiqTokens.spaceLg,
+            SkotiqTokens.spaceSm,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -91,68 +85,23 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                 children: [
                   Icon(
                     LucideIcons.layoutGrid,
-                    size: 18,
+                    size: SkotiqTokens.iconMd,
                     color: widget.colors.primary,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
                   Text(
-                    'Add node',
+                    'Add a step',
                     style: SkotiqTypography.sectionTitle.copyWith(
                       color: widget.colors.textPrimary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: widget.colors.surfaceAlt,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                  border: Border.all(color: widget.colors.border),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.search,
-                      size: 16,
-                      color: widget.colors.textMuted,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (value) =>
-                            setState(() => _searchQuery = value),
-                        style: SkotiqTypography.body.copyWith(
-                          color: widget.colors.textPrimary,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Search nodes…',
-                          hintStyle: SkotiqTypography.body.copyWith(
-                            color: widget.colors.textMuted,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                    if (_searchQuery.isNotEmpty)
-                      GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                        child: Icon(
-                          LucideIcons.x,
-                          size: 16,
-                          color: widget.colors.textMuted,
-                        ),
-                      ),
-                  ],
-                ),
+              const SizedBox(height: SkotiqTokens.spaceMd),
+              SkotiqSearchField(
+                controller: _searchController,
+                hint: 'Search steps…',
+                onChanged: (value) => setState(() => _searchQuery = value),
               ),
             ],
           ),
@@ -197,12 +146,12 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
   Widget _buildDesktopSidebarContent(
       List<NodePaletteCategory> filteredCategories) {
     return Builder(builder: (context) {
-      final headerIconSize = Responsive.iconSize(context, 16);
-      final searchIconSize = Responsive.iconSize(context, 15);
-      final tipIconSize = Responsive.iconSize(context, 14);
-      final headerPadding = Responsive.spacing(context, 16);
-      final searchPadding = Responsive.spacing(context, 12);
-      final tipPadding = Responsive.spacing(context, 12);
+      const headerIconSize = SkotiqTokens.iconSm;
+      const searchIconSize = SkotiqTokens.iconGlyphRow;
+      const tipIconSize = SkotiqTokens.iconXs;
+      const headerPadding = SkotiqTokens.spaceLg;
+      const searchPadding = SkotiqTokens.spaceMd;
+      const tipPadding = SkotiqTokens.spaceMd;
 
       return Container(
         decoration: BoxDecoration(
@@ -213,7 +162,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: EdgeInsets.all(headerPadding),
+              padding: const EdgeInsets.all(headerPadding),
               decoration: BoxDecoration(
                 border: Border(bottom: BorderSide(color: widget.colors.border)),
               ),
@@ -227,7 +176,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                         size: headerIconSize,
                         color: widget.colors.textMuted,
                       ),
-                      SizedBox(width: Responsive.spacing(context, 8)),
+                      const SizedBox(width: SkotiqTokens.spaceSm),
                       Expanded(
                         child: Text(
                           'Node palette',
@@ -255,9 +204,9 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                         ),
                     ],
                   ),
-                  SizedBox(height: Responsive.spacing(context, 12)),
+                  const SizedBox(height: SkotiqTokens.spaceMd),
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: searchPadding),
+                    padding: const EdgeInsets.symmetric(horizontal: searchPadding),
                     decoration: BoxDecoration(
                       color: widget.colors.surfaceAlt,
                       borderRadius:
@@ -271,7 +220,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                           size: searchIconSize,
                           color: widget.colors.textMuted,
                         ),
-                        SizedBox(width: Responsive.spacing(context, 8)),
+                        const SizedBox(width: SkotiqTokens.spaceSm),
                         Expanded(
                           child: TextField(
                             controller: _searchController,
@@ -287,8 +236,8 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                               ),
                               border: InputBorder.none,
                               isDense: true,
-                              contentPadding: EdgeInsets.symmetric(
-                                vertical: Responsive.spacing(context, 10),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 10,
                               ),
                             ),
                           ),
@@ -328,8 +277,8 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                         onClear: _clearSearch,
                       )
                     : ListView.builder(
-                        padding: EdgeInsets.symmetric(
-                          vertical: Responsive.spacing(context, 8),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: SkotiqTokens.spaceSm,
                         ),
                         itemCount: filteredCategories.length,
                         itemBuilder: (context, index) {
@@ -353,9 +302,9 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
             _PaletteColorLegend(colors: widget.colors),
 
             Container(
-              padding: EdgeInsets.all(tipPadding),
+              padding: const EdgeInsets.all(tipPadding),
               margin:
-                  EdgeInsets.fromLTRB(tipPadding, 0, tipPadding, tipPadding),
+                  const EdgeInsets.fromLTRB(tipPadding, 0, tipPadding, tipPadding),
               decoration: SkotiqDecorations.iconChip(
                 widget.colors.info,
                 borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
@@ -368,7 +317,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                     size: tipIconSize,
                     color: widget.colors.info,
                   ),
-                  SizedBox(width: Responsive.spacing(context, 8)),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
                   Expanded(
                     child: Text(
                       'Drag nodes to the tree, or tap + to add',
@@ -413,12 +362,13 @@ class _CategorySectionState extends ConsumerState<_CategorySection> {
   Widget build(BuildContext context) {
     final isMobile = widget.isMobile;
 
-    final badgeSize = isMobile ? 32.0 : Responsive.spacing(context, 28);
-    final badgeIconSize = isMobile ? 16.0 : Responsive.iconSize(context, 14);
-    final chevronSize = isMobile ? 18.0 : Responsive.iconSize(context, 15);
-    final hPadding = isMobile ? 16.0 : Responsive.spacing(context, 16);
-    final vPadding = isMobile ? 12.0 : Responsive.spacing(context, 10);
-    final itemPadding = isMobile ? 16.0 : Responsive.spacing(context, 12);
+    final badgeSize = isMobile ? SkotiqTokens.space3xl : 28.0;
+    final badgeIconSize = isMobile ? SkotiqTokens.iconSm : SkotiqTokens.iconXs;
+    final chevronSize =
+        isMobile ? SkotiqTokens.iconSm : SkotiqTokens.iconGlyphRow;
+    const hPadding = SkotiqTokens.spaceLg;
+    final vPadding = isMobile ? SkotiqTokens.spaceMd : 10.0;
+    final itemPadding = isMobile ? SkotiqTokens.spaceLg : SkotiqTokens.spaceMd;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -448,7 +398,7 @@ class _CategorySectionState extends ConsumerState<_CategorySection> {
                     color: widget.categoryColor,
                   ),
                 ),
-                SizedBox(width: Responsive.spacing(context, 10)),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     widget.category.name,
@@ -623,12 +573,12 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
 
   Widget _buildDesktopItem() {
     return Builder(builder: (context) {
-      final iconBoxSize = Responsive.spacing(context, 30);
-      final itemIconSize = Responsive.iconSize(context, 15);
-      final feedbackIconSize = Responsive.iconSize(context, 14);
-      final plusIconSize = Responsive.iconSize(context, 13);
-      final hPadding = Responsive.spacing(context, 10);
-      final vPadding = Responsive.spacing(context, 8);
+      const iconBoxSize = 30.0;
+      const itemIconSize = SkotiqTokens.iconGlyphRow;
+      const feedbackIconSize = SkotiqTokens.iconXs;
+      const plusIconSize = 13.0;
+      const hPadding = 10.0;
+      const vPadding = SkotiqTokens.spaceSm;
 
       return Draggable<NodePaletteItem>(
         data: widget.item,
@@ -636,7 +586,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
           color: Colors.transparent,
           child: Container(
             padding:
-                EdgeInsets.symmetric(horizontal: hPadding, vertical: vPadding),
+                const EdgeInsets.symmetric(horizontal: hPadding, vertical: vPadding),
             decoration: SkotiqDecorations.selectedSurface(
               widget.categoryColor,
               borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
@@ -650,7 +600,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
                   size: feedbackIconSize,
                   color: widget.categoryColor,
                 ),
-                SizedBox(width: Responsive.spacing(context, 8)),
+                const SizedBox(width: SkotiqTokens.spaceSm),
                 Text(
                   widget.item.label,
                   style: SkotiqTypography.bodySm.copyWith(
@@ -674,7 +624,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 margin: const EdgeInsets.only(top: 4),
-                padding: EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                     horizontal: hPadding, vertical: vPadding),
                 decoration: BoxDecoration(
                   color: _isHovered
@@ -703,7 +653,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
                         color: widget.categoryColor,
                       ),
                     ),
-                    SizedBox(width: Responsive.spacing(context, 10)),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
