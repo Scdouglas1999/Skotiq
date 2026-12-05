@@ -567,7 +567,8 @@ class NightChecklistSection extends StatelessWidget {
     SkotiqLocalizations l10n,
     SkotiqColors colors,
   ) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
+    final textScale =
+        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
     // Icons, not ✓ / ✕ glyphs: the UI faces have neither.
     final (mark, markKey, tone) = switch (item.state) {
       ChecklistItemState.ok => (
@@ -592,68 +593,77 @@ class NightChecklistSection extends StatelessWidget {
     final detailColor = item.state == ChecklistItemState.ok
         ? colors.textPrimary
         : nightToneColor(tone, colors);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        Expanded(
-          child: Semantics(
-            label: <String>[
-              title,
-              l10n.text(markKey),
-              if (detail != null) detail,
-            ].join(', '),
-            excludeSemantics: true,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                // Centered on the detail's first line.
-                SizedBox(
-                  width: 14,
-                  height: _captionLine * textScale,
-                  child: Icon(
-                    mark,
-                    size: 11,
-                    color: nightToneColor(tone, colors),
-                  ),
-                ),
-                const SizedBox(width: SkotiqTokens.spaceXs),
-                SizedBox(
-                  width: 62 * textScale,
-                  child: Text(
-                    title,
-                    style: SkotiqTypography.caption.copyWith(
-                      color: colors.textMuted,
+    // On touch an action makes its row a 48 px target, so every row that
+    // needs a look takes that height, action or not: those rows keep one
+    // rhythm, and the settled ones stay a compact list above them.
+    final rowFloor = item.state == ChecklistItemState.ok
+        ? 0.0
+        : SkotiqTouchTarget.minExtent(context);
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: rowFloor),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Expanded(
+            child: Semantics(
+              label: <String>[
+                title,
+                l10n.text(markKey),
+                if (detail != null) detail,
+              ].join(', '),
+              excludeSemantics: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  // Centered on the detail's first line.
+                  SizedBox(
+                    width: 14,
+                    height: _captionLine * textScale,
+                    child: Icon(
+                      mark,
+                      size: 11,
+                      color: nightToneColor(tone, colors),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(width: SkotiqTokens.spaceXs),
-                Expanded(
-                  // Two lines: the second half of a detail is why the row
-                  // matters ("solving and centering will fail").
-                  child: Text(
-                    detail ?? kReadoutUnknown,
-                    style: SkotiqTypography.caption.copyWith(
-                      color: detailColor,
+                  const SizedBox(width: SkotiqTokens.spaceXs),
+                  SizedBox(
+                    width: 62 * textScale,
+                    child: Text(
+                      title,
+                      style: SkotiqTypography.caption.copyWith(
+                        color: colors.textMuted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
+                  const SizedBox(width: SkotiqTokens.spaceXs),
+                  Expanded(
+                    // Two lines: the second half of a detail is why the row
+                    // matters ("solving and centering will fail").
+                    child: Text(
+                      detail ?? kReadoutUnknown,
+                      style: SkotiqTypography.caption.copyWith(
+                        color: detailColor,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        if (action != null) ...<Widget>[
-          const SizedBox(width: SkotiqTokens.spaceXs),
-          _ChecklistAction(
-            label: action,
-            semanticLabel: '$action, $title',
-            onPressed: () => onAction(item),
-          ),
+          if (action != null) ...<Widget>[
+            const SizedBox(width: SkotiqTokens.spaceXs),
+            _ChecklistAction(
+              label: action,
+              semanticLabel: '$action, $title',
+              onPressed: () => onAction(item),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

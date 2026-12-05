@@ -139,7 +139,7 @@ class GuideGraphAdvanced extends StatelessWidget {
       children: [
         // Graph controls and RMS stats
         _buildControlsBar(context),
-        const SizedBox(height: 4),
+        const SizedBox(height: SkotiqTokens.spaceXs),
         // Main graph
         Expanded(
           child: Container(
@@ -148,7 +148,7 @@ class GuideGraphAdvanced extends StatelessWidget {
               border: Border.all(color: colors.border),
               borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(SkotiqTokens.spaceSm),
             child: _plot(),
           ),
         ),
@@ -210,13 +210,17 @@ class GuideGraphAdvanced extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final colors = context.skotiqColors;
-        final isCompact = constraints.maxWidth < 450;
-        final isVeryCompact = constraints.maxWidth < 350;
+        // Below this the RMS readouts would scale down past legibility; the
+        // panel's statistics carry them instead.
+        final showRms = constraints.maxWidth >= _rmsMinWidth;
 
         return Container(
+          // On touch the selectors' 48 px hit boxes already give the row
+          // its height.
           padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 6 : 8,
-            vertical: 4,
+            horizontal: SkotiqTokens.spaceSm,
+            vertical:
+                SkotiqTouchTarget.isTouch(context) ? 0 : SkotiqTokens.spaceXs,
           ),
           decoration: BoxDecoration(
             color: colors.surfaceAlt,
@@ -224,35 +228,30 @@ class GuideGraphAdvanced extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // RMS Statistics - hide on very compact screens (shown elsewhere)
-              if (!isVeryCompact)
+              if (showRms) ...[
                 Flexible(
-                  child: ClipRect(
-                    child: _buildRmsStats(colors: colors, compact: isCompact),
-                  ),
+                  child: ClipRect(child: _buildRmsStats(colors: colors)),
                 ),
-              if (!isVeryCompact) SizedBox(width: isCompact ? 6 : 8),
-              // Time scale selector
+                const SizedBox(width: SkotiqTokens.spaceSm),
+              ] else
+                const Spacer(),
               _buildScaleSelector(
                 context: context,
                 colors: colors,
-                label: isCompact ? 'T:' : 'Time:',
+                label: 'Time',
                 value: timeScale.label,
                 items: GraphTimeScale.values,
                 onChanged: onTimeScaleChanged,
-                compact: isCompact,
               ),
-              SizedBox(width: isCompact ? 8 : 16),
-              // Y scale selector
+              const SizedBox(width: SkotiqTokens.spaceMd),
               _buildScaleSelector(
                 context: context,
                 colors: colors,
-                label: isCompact ? 'Y:' : 'Scale:',
+                label: 'Scale',
                 value: yScaleLabel(yScale, valueUnit),
                 items: GraphYScale.values,
                 labelOf: (s) => yScaleLabel(s, valueUnit),
                 onChanged: onYScaleChanged,
-                compact: isCompact,
               ),
             ],
           ),
@@ -261,8 +260,11 @@ class GuideGraphAdvanced extends StatelessWidget {
     );
   }
 
-  Widget _buildRmsStats({required SkotiqColors colors, bool compact = false}) {
-    final spacing = compact ? 8.0 : 16.0;
+  /// Bar width below which the RMS readouts leave the bar.
+  static const double _rmsMinWidth = 300;
+
+  Widget _buildRmsStats({required SkotiqColors colors}) {
+    const spacing = SkotiqTokens.spaceMd;
     // The caller already constrains this in a Flexible + ClipRect. When the
     // header row gets tight (narrow guiding panel, side-by-side with the scale
     // selectors), the three RMS readouts can exceed the Flexible's width and
@@ -280,24 +282,21 @@ class GuideGraphAdvanced extends StatelessWidget {
             rmsRa,
             colors.error,
             colors: colors,
-            compact: compact,
           ),
-          SizedBox(width: spacing),
+          const SizedBox(width: spacing),
           _buildRmsValue(
             'Dec',
             rmsDec,
             colors.info,
             colors: colors,
-            compact: compact,
           ),
-          SizedBox(width: spacing),
+          const SizedBox(width: spacing),
           _buildRmsValue(
             'Tot',
             rmsTotal,
             colors.textPrimary,
             colors: colors,
             bold: true,
-            compact: compact,
           ),
         ],
       ),
@@ -311,23 +310,22 @@ class GuideGraphAdvanced extends StatelessWidget {
     Color color, {
     required SkotiqColors colors,
     bool bold = false,
-    bool compact = false,
   }) {
-    final fontSize = compact ? 10.0 : 12.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '$label:',
-          style: TextStyle(color: colors.textSecondary, fontSize: fontSize),
+          label,
+          style: SkotiqTypography.caption.copyWith(
+            color: colors.textSecondary,
+          ),
         ),
-        const SizedBox(width: 2),
+        const SizedBox(width: SkotiqTokens.spaceXs),
         Text(
           value == null ? '—' : '${value.toStringAsFixed(2)}$rmsUnit',
-          style: TextStyle(
+          style: SkotiqTypography.readoutXs.copyWith(
             color: value == null ? colors.textMuted : color,
-            fontSize: fontSize,
-            fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            fontWeight: bold ? FontWeight.w600 : null,
           ),
         ),
       ],
@@ -341,24 +339,21 @@ class GuideGraphAdvanced extends StatelessWidget {
     required String value,
     required List<T> items,
     required void Function(T)? onChanged,
-    bool compact = false,
     String Function(T item)? labelOf,
   }) {
     final itemLabel = labelOf ?? (T item) => item.label;
-    final fontSize = compact ? 10.0 : 12.0;
-    final padding = compact
-        ? const EdgeInsets.symmetric(horizontal: 6, vertical: 3)
-        : const EdgeInsets.symmetric(horizontal: 8, vertical: 4);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
-          style: TextStyle(color: colors.textSecondary, fontSize: fontSize),
+          style: SkotiqTypography.caption.copyWith(
+            color: colors.textSecondary,
+          ),
         ),
-        const SizedBox(width: 4),
-        // The PAINTED pill keeps its compact 21dp height; only the hit box is
+        const SizedBox(width: SkotiqTokens.spaceXs),
+        // The painted pill keeps its compact height; only the hit box is
         // floored to the platform touch minimum, as SkotiqButton does: grow on
         // touch only, so the dense desktop graph header does not reflow. The
         // selected scale is in the control's NAME: on Linux AT-SPI publishes
@@ -403,7 +398,12 @@ class GuideGraphAdvanced extends StatelessWidget {
                     child: Center(
                       widthFactor: 1,
                       child: Container(
-                        padding: padding,
+                        padding: const EdgeInsets.only(
+                          left: SkotiqTokens.spaceSm,
+                          right: SkotiqTokens.spaceXs,
+                          top: SkotiqTokens.spaceXs,
+                          bottom: SkotiqTokens.spaceXs,
+                        ),
                         decoration: BoxDecoration(
                           color: colors.surfaceHover,
                           borderRadius:
@@ -414,15 +414,15 @@ class GuideGraphAdvanced extends StatelessWidget {
                           children: [
                             Text(
                               value,
-                              style: TextStyle(
+                              style: SkotiqTypography.readoutXs.copyWith(
                                 color: colors.textPrimary,
-                                fontSize: fontSize,
                               ),
                             ),
+                            const SizedBox(width: SkotiqTokens.spaceXs),
                             Icon(
-                              Icons.arrow_drop_down,
-                              color: colors.textPrimary,
-                              size: compact ? 14 : 16,
+                              SkotiqIcons.chevronDown,
+                              color: colors.textSecondary,
+                              size: SkotiqTokens.iconSm,
                             ),
                           ],
                         ),

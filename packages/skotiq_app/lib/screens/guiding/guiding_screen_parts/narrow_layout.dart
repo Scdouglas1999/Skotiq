@@ -17,9 +17,6 @@ extension _GuidingNarrowLayout on _GuidingScreenState {
   /// short viewport instead of spending it on padding.
   static const double _phoneCompactHeight = 380.0;
 
-  /// Width above which a landscape narrow viewport gets the graph and the
-  /// controls side by side instead of stacked.
-  static const double _twoPaneMinWidth = 560.0;
 
   /// Height below which neither the graph nor the tab chrome is usable, so the
   /// covered background is kept quiet instead of overflowing.
@@ -90,30 +87,27 @@ extension _GuidingNarrowLayout on _GuidingScreenState {
           }
           final isLandscape = constraints.maxWidth > constraints.maxHeight;
 
-          // The page is titled Guiding already, so the phone's graph panel
-          // carries no head of its own and gives that row to the plot.
+          // The page is titled Guiding already, so on a phone the graph sits
+          // on the page itself: no panel head and no frame around its own
+          // options row and plot surface.
           Widget graphPane(double gutter) => Padding(
                 padding: EdgeInsets.all(gutter),
-                child: LayoutBuilder(
-                  builder: (context, pane) => _buildGraphPanelBody(
-                    colors,
-                    guideStats,
-                    showHead: false,
-                    compact: pane.maxHeight <
-                        _GuidingSections._graphCompactPaneHeight,
-                  ),
+                child: KeyedSubtree(
+                  key: TourTarget.guidingRmsDisplay.key,
+                  child: _guideGraph(guideStats),
                 ),
               );
 
           // Landscape with enough width: graph beside the body. TwoPane keeps
           // both panes mounted so the graph keeps streaming, and each pane
           // already has the full viewport height to work with.
-          if (isLandscape && constraints.maxWidth >= _twoPaneMinWidth) {
+          if (isLandscape && constraints.maxWidth >= SkotiqTokens.compactRegionWidth) {
             return TwoPane(
               start: graphPane(SkotiqTokens.spaceMd),
               end: body,
               startFlex: 3,
               endFlex: 2,
+              minSplitWidth: SkotiqTokens.compactRegionWidth,
             );
           }
 

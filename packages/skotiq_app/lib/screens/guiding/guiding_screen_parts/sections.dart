@@ -25,33 +25,85 @@ extension _GuidingSections on _GuidingScreenState {
             ),
         ],
       ),
-      child: _well(
-        colors,
-        child: AspectRatio(
-          aspectRatio: 1,
-          child: starImage.when(
-            data: (image) => GuideStarView(
-              key: TourTarget.guidingStarView.key,
-              pixels: image.pixels,
-              width: image.width,
-              height: image.height,
-              starX: image.starX,
-              starY: image.starY,
-              snr: stats.snr,
-              showCrosshairs: true,
-              onStarSelected: isConnected ? _selectStar : null,
-              statusMessage: 'No star selected',
+      // A phone gives the square the full page width, which an empty view
+      // would spend on one sentence; it shows the empty state at its own
+      // height, with the step that gets an image, until there is one.
+      child: _isNarrowViewport(context) && !starImage.hasValue
+          ? _well(
+              colors,
+              child: KeyedSubtree(
+                key: TourTarget.guidingStarView.key,
+                child: _starEmptyState(isConnected, failed: starImage.hasError),
+              ),
+            )
+          : _well(
+              colors,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: starImage.when(
+                  data: (image) => GuideStarView(
+                    key: TourTarget.guidingStarView.key,
+                    pixels: image.pixels,
+                    width: image.width,
+                    height: image.height,
+                    starX: image.starX,
+                    starY: image.starY,
+                    snr: stats.snr,
+                    showCrosshairs: true,
+                    onStarSelected: isConnected ? _selectStar : null,
+                    statusMessage: 'No star selected',
+                  ),
+                  loading: () => GuideStarView(
+                    key: TourTarget.guidingStarView.key,
+                    statusMessage: _starViewIdleMessage(),
+                  ),
+                  error: (_, __) => GuideStarView(
+                    key: TourTarget.guidingStarView.key,
+                    statusMessage: 'Guide star image unavailable',
+                  ),
+                ),
+              ),
             ),
-            loading: () => GuideStarView(
-              key: TourTarget.guidingStarView.key,
-              statusMessage: _starViewIdleMessage(),
-            ),
-            error: (_, __) => GuideStarView(
-              key: TourTarget.guidingStarView.key,
-              statusMessage: 'Guide star image unavailable',
-            ),
-          ),
-        ),
+    );
+  }
+
+  /// The guide-star view before its first image, on a narrow viewport.
+  Widget _starEmptyState(bool isConnected, {required bool failed}) {
+    final controller = ref.read(phd2ControllerProvider);
+    if (failed) {
+      return EmptyState.error(
+        title: 'Guide star image unavailable',
+        onRetry: () => ref.read(starImageProvider.notifier).refresh(),
+      );
+    }
+    final phd2State = ref.watch(phd2StateProvider);
+    final acquiring = phd2State == Phd2State.looping ||
+        phd2State == Phd2State.guiding ||
+        phd2State == Phd2State.calibrating ||
+        phd2State == Phd2State.settling;
+    if (acquiring) {
+      return const EmptyState.compact(
+        icon: SkotiqIcons.star,
+        title: 'Waiting for the first frame',
+      );
+    }
+    if (!isConnected) {
+      return const EmptyState.compact(
+        icon: SkotiqIcons.star,
+        title: 'No guider connected',
+        body: 'Connect a guider to see its star here.',
+      );
+    }
+    return EmptyState.compact(
+      icon: SkotiqIcons.star,
+      title: 'No guide star yet',
+      body: 'Loop the guide camera to find one.',
+      action: SkotiqButton(
+        label: 'Loop',
+        icon: SkotiqIcons.refresh,
+        variant: ButtonVariant.secondary,
+        size: ButtonSize.small,
+        onPressed: controller.loop,
       ),
     );
   }
@@ -169,6 +221,24 @@ extension _GuidingSections on _GuidingScreenState {
     required bool showHead,
     required bool compact,
   }) {
+    final graph = _guideGraph(stats);
+    return SkotiqPanel(
+      key: TourTarget.guidingRmsDisplay.key,
+      padding: showHead
+          ? SkotiqTokens.paddingLg
+          : (compact ? SkotiqTokens.paddingXs : SkotiqTokens.paddingMd),
+      head: showHead
+          ? const PanelHead(label: 'Guide graph', icon: SkotiqIcons.chart)
+          : null,
+      // With a head the panel body is a Column, so the graph claims the
+      // remaining height as its flex child. Without one the panel IS the
+      // graph's box and an Expanded would have no Flex to attach to.
+      child: showHead ? Expanded(child: graph) : graph,
+    );
+  }
+
+  /// The graph with its options row, framed by the caller.
+  Widget _guideGraph(Phd2GuideStats stats) {
     final graphData = ref.watch(guideGraphProvider);
     final hasRmsSamples = stats.frameCount > 0;
     final scale = ref.watch(guideScaleProvider);
@@ -200,20 +270,7 @@ extension _GuidingSections on _GuidingScreenState {
       onTimeScaleChanged: _setTimeScale,
       onYScaleChanged: _setYScale,
     );
-
-    return SkotiqPanel(
-      key: TourTarget.guidingRmsDisplay.key,
-      padding: showHead
-          ? SkotiqTokens.paddingLg
-          : (compact ? SkotiqTokens.paddingXs : SkotiqTokens.paddingMd),
-      head: showHead
-          ? const PanelHead(label: 'Guide graph', icon: SkotiqIcons.chart)
-          : null,
-      // With a head the panel body is a Column, so the graph claims the
-      // remaining height as its flex child. Without one the panel IS the
-      // graph's box and an Expanded would have no Flex to attach to.
-      child: showHead ? Expanded(child: graph) : graph,
-    );
+    return graph;
   }
 
   Widget _buildControls(bool isConnected, Phd2State phd2State) {

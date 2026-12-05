@@ -4,7 +4,7 @@
 // `Semantics(button: true, label: label, value: value, excludeSemantics: true)`
 // drops the child `Text('5m')`, and `SemanticsProperties.value` is not
 // published on the Linux AT-SPI bridge for a plain button — the node then reads
-// `button: Time:` with the selected scale nowhere in the tree.
+// `button: Time` with the selected scale nowhere in the tree.
 //
 // The pin is on the NAME, because the name is the one field every bridge
 // publishes. The value stays set as well, for the platforms that do read it.
@@ -61,12 +61,12 @@ void main() {
     final names = _names(tester);
 
     expect(
-      names.where((n) => n.contains('Time:') && n.contains('5m')),
+      names.where((n) => n.contains('Time') && n.contains('5m')),
       isNotEmpty,
       reason: 'the X-axis selector must say WHICH span is selected',
     );
     expect(
-      names.where((n) => n.contains('Scale:') && n.contains('2')),
+      names.where((n) => n.contains('Scale') && n.contains('2')),
       isNotEmpty,
       reason: 'the Y-axis selector must say WHICH range is selected',
     );
@@ -76,7 +76,7 @@ void main() {
     void collect(SemanticsNode node) {
       final data = node.getSemanticsData();
       if (data.hasFlag(SemanticsFlag.isButton) &&
-          data.label.contains('Time:')) {
+          data.label.contains('Time')) {
         timeButtons.add(node);
       }
       node.visitChildren((child) {
