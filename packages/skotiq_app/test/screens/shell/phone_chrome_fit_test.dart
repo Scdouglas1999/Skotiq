@@ -173,8 +173,7 @@ void main() {
       );
     });
 
-    testWidgets('rows keep their dense height under a pointer',
-        (tester) async {
+    testWidgets('rows keep their dense height under a pointer', (tester) async {
       await pumpAppScreen(
         tester,
         const CommandPalette(),
@@ -296,7 +295,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
-  
+
     testWidgets('the phone pill keeps its count whole at large text',
         (tester) async {
       // The app's text face, so the label is as wide as on a phone.

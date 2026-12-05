@@ -348,7 +348,8 @@ class _VisualizationsSection extends ConsumerWidget {
                     tooltip: 'ADU graph',
                     size: IconButtonSize.sm,
                     selected: state.showAduGraph,
-                    onPressed: () => notifier.toggleAduGraph(!state.showAduGraph),
+                    onPressed: () =>
+                        notifier.toggleAduGraph(!state.showAduGraph),
                   ),
                   if (gap > 0) SizedBox(width: gap),
                   SkotiqIconButton(

@@ -249,8 +249,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                       const SizedBox(width: SkotiqTokens.spaceMd),
                       Expanded(
                         child: SkotiqButton(
-                          onPressed: () =>
-                              Navigator.of(modalContext).pop(true),
+                          onPressed: () => Navigator.of(modalContext).pop(true),
                           label: 'Connect',
                         ),
                       ),
@@ -386,9 +385,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     controller: _controller,
                     onDetect: _onDetect,
                     overlayBuilder: (context, constraints) {
-                      final maxFit = (constraints.biggest.shortestSide -
-                              SkotiqTokens.space2xl)
-                          .clamp(80.0, 280.0);
+                      final maxFit =
+                          (constraints.biggest.shortestSide -
+                                  SkotiqTokens.space2xl)
+                              .clamp(80.0, 280.0);
                       final overlaySize =
                           (constraints.biggest.shortestSide * 0.65).clamp(
                             80.0,

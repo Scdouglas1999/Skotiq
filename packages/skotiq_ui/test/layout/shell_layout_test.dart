@@ -44,15 +44,18 @@ void main() {
       expect(_touch(1366, 1024).navigation, ShellNavKind.sideBar);
     });
 
-    test('the header wraps tabs by width and keeps compact chrome on phones', () {
-      expect(_touch(390, 844).narrowWindow, isTrue);
-      expect(_touch(390, 844).compactChrome, isTrue);
-      expect(_touch(844, 390).narrowWindow, isFalse);
-      expect(_touch(844, 390).compactChrome, isTrue);
-      expect(_touch(767, 1024).narrowWindow, isTrue);
-      expect(_touch(768, 1024).narrowWindow, isFalse);
-      expect(_touch(768, 1024).compactChrome, isFalse);
-    });
+    test(
+      'the header wraps tabs by width and keeps compact chrome on phones',
+      () {
+        expect(_touch(390, 844).narrowWindow, isTrue);
+        expect(_touch(390, 844).compactChrome, isTrue);
+        expect(_touch(844, 390).narrowWindow, isFalse);
+        expect(_touch(844, 390).compactChrome, isTrue);
+        expect(_touch(767, 1024).narrowWindow, isTrue);
+        expect(_touch(768, 1024).narrowWindow, isFalse);
+        expect(_touch(768, 1024).compactChrome, isFalse);
+      },
+    );
   });
 
   group('desktop window', () {

@@ -50,6 +50,10 @@ void main() {
 
     final add = find.widgetWithText(InkWell, 'Add a step');
     expect(add, findsOneWidget);
+    // The add control ends the list; bring it on screen so the check below
+    // compares it with the rows it would sit over.
+    await tester.ensureVisible(add);
+    await tester.pump(const Duration(milliseconds: 300));
     final addRect = tester.getRect(add);
     final tree = find.byType(SequenceTree);
     final view = tester.getRect(tree);
@@ -57,6 +61,7 @@ void main() {
         .descendant(of: add, matching: find.byType(Text))
         .evaluate()
         .toSet();
+    expect(view.overlaps(addRect), isTrue);
     for (final element
         in find.descendant(of: tree, matching: find.byType(Text)).evaluate()) {
       if (own.contains(element)) continue;
@@ -70,8 +75,6 @@ void main() {
       );
     }
 
-    await tester.ensureVisible(add);
-    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(add);
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NodePalette), findsOneWidget);

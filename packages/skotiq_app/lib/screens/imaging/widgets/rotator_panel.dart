@@ -363,8 +363,7 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
                 '${minAngle.toStringAsFixed(1)} - ${maxAngle.toStringAsFixed(1)}',
             suffix: '°',
             mono: true,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             enabled: _isConnected && !_isCommandInFlight,
             onSubmitted: (_) {
               if (canGoTo) _goToAngle();
@@ -397,8 +396,7 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
             hint: 'Sky PA 0 - 360',
             suffix: '°',
             mono: true,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             enabled: syncEnabled,
             onSubmitted: (_) {
               if (syncEnabled) _syncToPa();

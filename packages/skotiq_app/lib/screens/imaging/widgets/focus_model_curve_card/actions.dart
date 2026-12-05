@@ -364,8 +364,7 @@ class _AddFocusPointDialogState extends State<_AddFocusPointDialog> {
             controller: _hfrController,
             label: 'HFR',
             mono: true,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
           const SizedBox(height: SkotiqTokens.spaceMd),
           SkotiqTextField(

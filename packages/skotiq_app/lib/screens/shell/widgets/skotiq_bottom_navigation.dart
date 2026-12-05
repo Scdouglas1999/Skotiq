@@ -64,8 +64,7 @@ class SkotiqBottomNavigation extends StatelessWidget {
     final l10n = context.l10n;
     final overflowIsCurrent = ShellNavigation.moreSheet
         .any((d) => ShellNavigation.hosts(d, currentRoute));
-    final moreHasBadge =
-        ShellNavigation.moreSheet.any(badgedRoutes.contains);
+    final moreHasBadge = ShellNavigation.moreSheet.any(badgedRoutes.contains);
 
     final items = <Widget>[
       for (final dest in ShellNavigation.phoneBar)

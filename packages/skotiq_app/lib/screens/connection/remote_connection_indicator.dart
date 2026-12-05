@@ -216,8 +216,7 @@ class _RemoteConnectionIndicatorState
         widthFactor: 1,
         heightFactor: 1,
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(horizontal: SkotiqTokens.spaceSm),
+          padding: const EdgeInsets.symmetric(horizontal: SkotiqTokens.spaceSm),
           child: SkotiqChip(
             label: showLabel ? 'Demo' : '',
             icon: LinkStatusLook.of(RemoteConnectionStatus.demoRig).chipIcon,
@@ -241,8 +240,7 @@ class _RemoteConnectionIndicatorState
         child: StatusDot(
           color: LinkStatusLook.of(status).color(context),
           live: status == RemoteConnectionStatus.connected,
-          variant:
-              pulsing ? StatusDotVariant.urgent : StatusDotVariant.static,
+          variant: pulsing ? StatusDotVariant.urgent : StatusDotVariant.static,
         ),
       ),
     );
@@ -479,192 +477,193 @@ class _RemoteConnectionSheetState
       child: SingleChildScrollView(
         padding: SkotiqTokens.dialogPadding,
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                LinkStatusLook.of(status).headerIcon,
-                size: 32,
-                color: LinkStatusLook.of(status).color(context),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Connection status',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      _description(
-                          status, hostLink, unansweredSeconds, linkedLaunch),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  LinkStatusLook.of(status).headerIcon,
+                  size: 32,
+                  color: LinkStatusLook.of(status).color(context),
                 ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Connection status',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        _description(
+                            status, hostLink, unansweredSeconds, linkedLaunch),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            if (hostLink != null) ...[
+              if (linkedLaunch?.name != null &&
+                  linkedLaunch!.name != hostLink.serverHost)
+                _row(theme, colors, 'Computer', linkedLaunch.name!),
+              _row(theme, colors, 'Host', hostLink.serverHost),
+              _row(theme, colors, 'Port', hostLink.serverPort.toString()),
+              _row(
+                theme,
+                colors,
+                'Reachable via',
+                TailnetDetector.isTailscaleEndpoint(hostLink.serverHost)
+                    ? 'Tailscale, from anywhere'
+                    : 'This network',
               ),
             ],
-          ),
-          const SizedBox(height: 24),
-          if (hostLink != null) ...[
-            if (linkedLaunch?.name != null &&
-                linkedLaunch!.name != hostLink.serverHost)
-              _row(theme, colors, 'Computer', linkedLaunch.name!),
-            _row(theme, colors, 'Host', hostLink.serverHost),
-            _row(theme, colors, 'Port', hostLink.serverPort.toString()),
-            _row(
-              theme,
-              colors,
-              'Reachable via',
-              TailnetDetector.isTailscaleEndpoint(hostLink.serverHost)
-                  ? 'Tailscale, from anywhere'
-                  : 'This network',
-            ),
-          ],
-          if (latency != null && status == RemoteConnectionStatus.connected)
-            _row(
-              theme,
-              colors,
-              'Latency',
-              '${(latency.inMicroseconds / 1000.0).round()} ms',
-            ),
-          const SizedBox(height: 16),
-          if (hostLink != null && status != RemoteConnectionStatus.notConnected)
-            SizedBox(
-              width: double.infinity,
-              child: SkotiqButton(
-                onPressed: _reconnecting ? null : _handleReconnect,
-                icon: LucideIcons.refreshCw,
-                label: _reconnecting ? 'Reconnecting...' : 'Reconnect now',
-                // The next thing to do only while the link is down; on a
-                // live link it is a tool, not the sheet's main action.
-                variant: status == RemoteConnectionStatus.connected
-                    ? ButtonVariant.secondary
-                    : ButtonVariant.primary,
+            if (latency != null && status == RemoteConnectionStatus.connected)
+              _row(
+                theme,
+                colors,
+                'Latency',
+                '${(latency.inMicroseconds / 1000.0).round()} ms',
               ),
-            ),
-          // A desktop LAUNCHED linked cannot drop to "no backend" and be useful:
-          // its role is fixed for the life of the process. Its way out is to
-          // restart as this computer's own host, and its way in to the link's
-          // settings is the Remote access page.
-          if (linkedLaunch != null && canSwitch) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SizedBox(
+            const SizedBox(height: 16),
+            if (hostLink != null &&
+                status != RemoteConnectionStatus.notConnected)
+              SizedBox(
                 width: double.infinity,
                 child: SkotiqButton(
-                  key: const ValueKey('connectionSheet.manageLink'),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    GoRouter.maybeOf(context)
-                        ?.goToSettings(SettingsSectionId.remoteAccess);
-                  },
-                  icon: LucideIcons.settings2,
-                  label: 'Manage link',
-                  variant: ButtonVariant.secondary,
+                  onPressed: _reconnecting ? null : _handleReconnect,
+                  icon: LucideIcons.refreshCw,
+                  label: _reconnecting ? 'Reconnecting...' : 'Reconnect now',
+                  // The next thing to do only while the link is down; on a
+                  // live link it is a tool, not the sheet's main action.
+                  variant: status == RemoteConnectionStatus.connected
+                      ? ButtonVariant.secondary
+                      : ButtonVariant.primary,
                 ),
               ),
-            ),
+            // A desktop LAUNCHED linked cannot drop to "no backend" and be useful:
+            // its role is fixed for the life of the process. Its way out is to
+            // restart as this computer's own host, and its way in to the link's
+            // settings is the Remote access page.
+            if (linkedLaunch != null && canSwitch) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SkotiqButton(
+                    key: const ValueKey('connectionSheet.manageLink'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      GoRouter.maybeOf(context)
+                          ?.goToSettings(SettingsSectionId.remoteAccess);
+                    },
+                    icon: LucideIcons.settings2,
+                    label: 'Manage link',
+                    variant: ButtonVariant.secondary,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SkotiqButton(
+                    key: const ValueKey('connectionSheet.useThisComputer'),
+                    onPressed: () => useThisComputerInstead(
+                      context,
+                      ref,
+                      rigName: linkedLaunch.name,
+                    ),
+                    icon: LucideIcons.monitor,
+                    label: 'Use this computer instead',
+                    variant: ButtonVariant.ghost,
+                  ),
+                ),
+              ),
+            ] else if (hostLink == null &&
+                activeBackend.hostPlace != HostPlace.none &&
+                canSwitch)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SkotiqButton(
+                    key: const ValueKey('connectionSheet.connectRig'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      openRigConnect(context, ref);
+                    },
+                    icon: LucideIcons.link,
+                    label: 'Connect to an imaging computer',
+                    variant: ButtonVariant.secondary,
+                  ),
+                ),
+              ),
+            if (hostLink != null &&
+                linkedLaunch == null &&
+                (status == RemoteConnectionStatus.connected ||
+                    status == RemoteConnectionStatus.notAnswering))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SkotiqButton(
+                    onPressed: _disconnecting ? null : _handleDisconnect,
+                    icon: LucideIcons.logOut,
+                    label: _disconnecting ? 'Disconnecting...' : 'Disconnect',
+                    variant: ButtonVariant.destructive,
+                  ),
+                ),
+              ),
+            // Sharing the session is an action ON this connection, so it lives
+            // on the control that owns the connection.
+            if (ref.watch(webServerStateProvider).isRunning)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SkotiqButton(
+                    onPressed: () => showShareSessionDialog(context),
+                    icon: SkotiqIcons.share,
+                    label: 'Share this session',
+                    variant: ButtonVariant.secondary,
+                  ),
+                ),
+              ),
+            // With no host at all, the way back to local mode, as on the shell
+            // banner and Settings > Connection. Gated on the host place, not
+            // on `status`: a local desktop is notConnected too, and is already
+            // in local mode.
+            if (activeBackend.hostPlace == HostPlace.none && canWorkLocally)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: WorkLocallyButton(
+                  icon: LucideIcons.hardDrive,
+                  fullWidth: true,
+                ),
+              ),
+            // Every sheet has a way out, a local desktop's included.
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: SizedBox(
-                width: double.infinity,
+              child: Align(
+                alignment: Alignment.centerRight,
                 child: SkotiqButton(
-                  key: const ValueKey('connectionSheet.useThisComputer'),
-                  onPressed: () => useThisComputerInstead(
-                    context,
-                    ref,
-                    rigName: linkedLaunch.name,
-                  ),
-                  icon: LucideIcons.monitor,
-                  label: 'Use this computer instead',
+                  onPressed: () => Navigator.of(context).pop(),
+                  label: 'Close',
                   variant: ButtonVariant.ghost,
                 ),
               ),
             ),
-          ] else if (hostLink == null &&
-              activeBackend.hostPlace != HostPlace.none &&
-              canSwitch)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: SkotiqButton(
-                  key: const ValueKey('connectionSheet.connectRig'),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    openRigConnect(context, ref);
-                  },
-                  icon: LucideIcons.link,
-                  label: 'Connect to an imaging computer',
-                  variant: ButtonVariant.secondary,
-                ),
-              ),
-            ),
-          if (hostLink != null &&
-              linkedLaunch == null &&
-              (status == RemoteConnectionStatus.connected ||
-                  status == RemoteConnectionStatus.notAnswering))
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: SkotiqButton(
-                  onPressed: _disconnecting ? null : _handleDisconnect,
-                  icon: LucideIcons.logOut,
-                  label: _disconnecting ? 'Disconnecting...' : 'Disconnect',
-                  variant: ButtonVariant.destructive,
-                ),
-              ),
-            ),
-          // Sharing the session is an action ON this connection, so it lives
-          // on the control that owns the connection.
-          if (ref.watch(webServerStateProvider).isRunning)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: SkotiqButton(
-                  onPressed: () => showShareSessionDialog(context),
-                  icon: SkotiqIcons.share,
-                  label: 'Share this session',
-                  variant: ButtonVariant.secondary,
-                ),
-              ),
-            ),
-          // With no host at all, the way back to local mode, as on the shell
-          // banner and Settings > Connection. Gated on the host place, not
-          // on `status`: a local desktop is notConnected too, and is already
-          // in local mode.
-          if (activeBackend.hostPlace == HostPlace.none && canWorkLocally)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: WorkLocallyButton(
-                icon: LucideIcons.hardDrive,
-                fullWidth: true,
-              ),
-            ),
-          // Every sheet has a way out, a local desktop's included.
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SkotiqButton(
-                onPressed: () => Navigator.of(context).pop(),
-                label: 'Close',
-                variant: ButtonVariant.ghost,
-              ),
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

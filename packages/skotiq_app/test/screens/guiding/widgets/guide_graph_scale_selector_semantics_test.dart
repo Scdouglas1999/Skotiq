@@ -75,8 +75,7 @@ void main() {
     final timeButtons = <SemanticsNode>[];
     void collect(SemanticsNode node) {
       final data = node.getSemanticsData();
-      if (data.hasFlag(SemanticsFlag.isButton) &&
-          data.label.contains('Time')) {
+      if (data.hasFlag(SemanticsFlag.isButton) && data.label.contains('Time')) {
         timeButtons.add(node);
       }
       node.visitChildren((child) {

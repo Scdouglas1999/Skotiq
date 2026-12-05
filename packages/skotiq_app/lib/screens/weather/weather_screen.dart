@@ -330,9 +330,8 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen>
 
           // Landscape phones: pair the radar map beside the scrolling
           // Conditions card so neither is crushed into a 120 dp band.
-          final landscapeSplit =
-              constraints.maxWidth > constraints.maxHeight &&
-                  constraints.maxWidth >= 560;
+          final landscapeSplit = constraints.maxWidth > constraints.maxHeight &&
+              constraints.maxWidth >= 560;
           if (landscapeSplit) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

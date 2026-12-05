@@ -96,7 +96,8 @@ extension _ScreenShell on _PolarAlignmentScreenState {
           : Container(
               color: colors.background,
               padding: EdgeInsets.symmetric(
-                horizontal: narrow ? SkotiqTokens.spaceLg : SkotiqTokens.space2xl,
+                horizontal:
+                    narrow ? SkotiqTokens.spaceLg : SkotiqTokens.space2xl,
                 vertical: SkotiqTokens.spaceXs,
               ),
               alignment: Alignment.centerLeft,

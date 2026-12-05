@@ -156,8 +156,7 @@ class _BannerContent extends StatelessWidget {
                   ? LucideIcons.alertOctagon
                   : LucideIcons.alertTriangle,
               title: _getTitle(),
-              message:
-                  actions.reason ?? 'Adverse weather conditions detected',
+              message: actions.reason ?? 'Adverse weather conditions detected',
               action: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: SkotiqTokens.spaceXs,

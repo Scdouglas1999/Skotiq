@@ -150,6 +150,29 @@ Finder _rowShellOf(Finder nameText) => find.ancestor(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('a touch screen gives every ledger row a 48 dp target',
+      (tester) async {
+    final built = _threeLevelSequence([
+      ExposureNode(
+        name: 'L subs',
+        filter: 'L',
+        durationSecs: 60,
+        count: 10,
+      ),
+    ]);
+    await _pumpTree(tester, built.sequence, onDesktop: false);
+
+    final row = find.ancestor(
+      of: find.text('L subs'),
+      matching: find.byWidgetPredicate(
+        (w) => w is SizedBox && w.height == 48.0 && w.width == null,
+      ),
+    );
+    expect(row, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _drainValidationDebounce(tester);
+  });
+
   testWidgets('renders ledger rows at 28 px with columns and a header',
       (tester) async {
     final built = _threeLevelSequence([

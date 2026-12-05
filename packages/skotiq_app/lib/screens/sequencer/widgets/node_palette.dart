@@ -206,7 +206,8 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                   ),
                   const SizedBox(height: SkotiqTokens.spaceMd),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: searchPadding),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: searchPadding),
                     decoration: BoxDecoration(
                       color: widget.colors.surfaceAlt,
                       borderRadius:
@@ -303,8 +304,8 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
 
             Container(
               padding: const EdgeInsets.all(tipPadding),
-              margin:
-                  const EdgeInsets.fromLTRB(tipPadding, 0, tipPadding, tipPadding),
+              margin: const EdgeInsets.fromLTRB(
+                  tipPadding, 0, tipPadding, tipPadding),
               decoration: SkotiqDecorations.iconChip(
                 widget.colors.info,
                 borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
@@ -585,8 +586,8 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
         feedback: Material(
           color: Colors.transparent,
           child: Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: hPadding, vertical: vPadding),
+            padding: const EdgeInsets.symmetric(
+                horizontal: hPadding, vertical: vPadding),
             decoration: SkotiqDecorations.selectedSurface(
               widget.categoryColor,
               borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),

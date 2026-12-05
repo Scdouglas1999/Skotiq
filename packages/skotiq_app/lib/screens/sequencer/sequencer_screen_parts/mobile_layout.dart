@@ -92,8 +92,7 @@ class _MobileBuilderLayout extends ConsumerWidget {
             key: TourTarget.sequencerToolbar.key,
             colors: colors,
             showStart: !transportLive,
-            transport:
-                transportLive ? MobilePlaybackBar(colors: colors) : null,
+            transport: transportLive ? MobilePlaybackBar(colors: colors) : null,
           ),
 
           // Live telemetry while executing: the one-line strip Imaging
@@ -158,7 +157,8 @@ class _MobileBuilderLayout extends ConsumerWidget {
                         label: 'Add a step',
                         icon: LucideIcons.plus,
                         variant: ButtonVariant.primary,
-                        onPressed: () => showSequencerNodeSheet(context, colors),
+                        onPressed: () =>
+                            showSequencerNodeSheet(context, colors),
                       ),
                     ),
                   ],

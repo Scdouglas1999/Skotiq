@@ -109,8 +109,7 @@ class SidePanel extends StatelessWidget {
         : stripWidth;
     final barWidth = labeled ? labeledStripWidth : iconStripWidth;
     final width =
-        this.width ??
-        defaultWidth + (hasStrip ? barWidth - stripWidth : 0);
+        this.width ?? defaultWidth + (hasStrip ? barWidth - stripWidth : 0);
 
     final content = Padding(
       padding: contentPadding,

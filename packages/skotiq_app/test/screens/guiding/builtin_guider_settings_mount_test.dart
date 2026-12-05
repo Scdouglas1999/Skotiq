@@ -68,7 +68,8 @@ void main() {
     expect(find.text('Active'), findsOneWidget);
   });
 
-  testWidgets('a phone reaches the settings on its Settings tab, with no '
+  testWidgets(
+      'a phone reaches the settings on its Settings tab, with no '
       'second gear in the header', (tester) async {
     await _pumpGuiding(tester, const Size(360, 780));
     expect(find.byType(BuiltinGuiderSettings), findsNothing);

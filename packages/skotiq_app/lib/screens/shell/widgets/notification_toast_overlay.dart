@@ -482,8 +482,8 @@ class _NotificationToastState extends State<_NotificationToast>
                                               ? '${widget.notification.title!} '
                                                   '(x${widget.repeatCount})'
                                               : widget.notification.title!,
-                                          style: SkotiqTypography.labelSm
-                                              .copyWith(
+                                          style:
+                                              SkotiqTypography.labelSm.copyWith(
                                             color: colors.textPrimary,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -491,8 +491,8 @@ class _NotificationToastState extends State<_NotificationToast>
                                       ],
                                       Text(
                                         widget.notification.message,
-                                        style: SkotiqTypography.captionSm
-                                            .copyWith(
+                                        style:
+                                            SkotiqTypography.captionSm.copyWith(
                                           color: colors.textSecondary,
                                         ),
                                         maxLines: 3,
