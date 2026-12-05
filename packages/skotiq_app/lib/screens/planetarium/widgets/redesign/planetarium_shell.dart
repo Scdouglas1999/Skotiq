@@ -457,34 +457,15 @@ extension _PlanetariumShell on _PlanetariumScreenState {
 
   /// Layers panel as a phone bottom sheet (full-width slide-up).
   void _showLayersSheet(BuildContext context, SkotiqColors colors) {
-    showModalBottomSheet(
+    showSkotiqSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.4,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (context, scrollController) => Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SkotiqTokens.radiusLg)),
-            border: Border.all(color: colors.border),
-          ),
-          child: SafeArea(
-            top: false,
-            child: LayersPanel(
-              showFov: _showFOV,
-              onToggleFov: () {
-                _update(() => _showFOV = !_showFOV);
-                Navigator.of(sheetContext).pop();
-              },
-              onClose: () => Navigator.of(sheetContext).pop(),
-            ),
-          ),
-        ),
+      scrollableBuilder: (sheetContext, scrollController) => LayersPanel(
+        showFov: _showFOV,
+        onToggleFov: () {
+          _update(() => _showFOV = !_showFOV);
+          Navigator.of(sheetContext).pop();
+        },
+        onClose: () => Navigator.of(sheetContext).pop(),
       ),
     );
   }

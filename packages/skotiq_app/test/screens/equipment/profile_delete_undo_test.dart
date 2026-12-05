@@ -149,7 +149,7 @@ void main() {
     expect(find.textContaining('undo this'), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(SkotiqDialog),
         matching: find.textContaining('Sky-Watcher Esprit 100ED'),
       ),
       findsOneWidget,

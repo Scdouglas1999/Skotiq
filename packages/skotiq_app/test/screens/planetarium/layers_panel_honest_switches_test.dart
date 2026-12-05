@@ -17,24 +17,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/planetarium/widgets/redesign/layers_panel.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/pump_app_screen.dart';
 
-/// Every [Switch] in the panel, in build order.
-Iterable<Switch> _switches(WidgetTester tester) =>
-    tester.widgetList<Switch>(find.byType(Switch));
+/// Every [SkotiqSwitch] in the panel, in build order.
+Iterable<SkotiqSwitch> _switches(WidgetTester tester) =>
+    tester.widgetList<SkotiqSwitch>(find.byType(SkotiqSwitch));
 
 /// The switch on the row whose label is [label], or null when the row renders
 /// something else in the trailing slot (e.g. an Install button).
-Switch? _switchFor(WidgetTester tester, String label) {
+SkotiqSwitch? _switchFor(WidgetTester tester, String label) {
   final row = find.ancestor(
     of: find.text(label),
     matching: find.byType(Row),
   );
   final switches =
-      find.descendant(of: row.first, matching: find.byType(Switch));
+      find.descendant(of: row.first, matching: find.byType(SkotiqSwitch));
   if (switches.evaluate().isEmpty) return null;
-  return tester.widget<Switch>(switches.first);
+  return tester.widget<SkotiqSwitch>(switches.first);
 }
 
 Future<void> _pumpPanel(

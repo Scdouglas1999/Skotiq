@@ -323,7 +323,7 @@ ReadinessItem _buildCriticalDevices({
   if (!hasProfile) {
     return const ReadinessItem(
       id: ReadinessItemId.criticalDevices,
-      title: 'Critical devices',
+      title: 'Camera and mount',
       detail:
           'No equipment profile is set up yet. '
           'Create a profile and connect your camera to begin.',
@@ -341,7 +341,7 @@ ReadinessItem _buildCriticalDevices({
     if (!mountConnected) {
       return const ReadinessItem(
         id: ReadinessItemId.criticalDevices,
-        title: 'Critical devices',
+        title: 'Camera and mount',
         detail:
             'Camera and mount are not connected. A connected camera is '
             'required before you can capture, and the mount is required '
@@ -353,7 +353,7 @@ ReadinessItem _buildCriticalDevices({
     }
     return const ReadinessItem(
       id: ReadinessItemId.criticalDevices,
-      title: 'Critical devices',
+      title: 'Camera and mount',
       detail:
           'Camera is not connected. A connected camera is required '
           'before you can capture.',
@@ -365,7 +365,7 @@ ReadinessItem _buildCriticalDevices({
   if (!mountConnected) {
     return const ReadinessItem(
       id: ReadinessItemId.criticalDevices,
-      title: 'Critical devices',
+      title: 'Camera and mount',
       detail:
           'Camera connected. Mount is not connected. You can capture '
           'but cannot slew or track until the mount is online.',
@@ -376,7 +376,7 @@ ReadinessItem _buildCriticalDevices({
   }
   return const ReadinessItem(
     id: ReadinessItemId.criticalDevices,
-    title: 'Critical devices',
+    title: 'Camera and mount',
     detail: 'Camera and mount are connected.',
     level: ReadinessLevel.ready,
   );

@@ -37,79 +37,31 @@ extension _PlanetariumScreenSheets on _PlanetariumScreenState {
   /// has no room for the always-visible side panel, so it lives behind a FAB.
   ///
   /// The tab bodies rely on a bounded height (they contain
-  /// `Expanded`/`ListView`), which the [DraggableScrollableSheet]'s sized child
-  /// provides.
+  /// `Expanded`/`ListView`), which the draggable sheet's sized child provides.
+  /// It opens at its full height: the panel's header and tabs need the room on
+  /// a short landscape window as much as on a portrait phone.
   void _showSidebarPanelSheet(BuildContext context, SkotiqColors colors) {
-    // On a very short landscape window (e.g. the Z Fold cover ~369px), open the
-    // sheet essentially full-height so the compact header leaves real room for
-    // the tab content; on a roomy portrait phone a smaller initial peek is fine.
-    final shortScreen = MediaQuery.of(context).size.height < 450;
-    showModalBottomSheet(
+    showSkotiqSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => DraggableScrollableSheet(
-        initialChildSize: shortScreen ? 0.97 : 0.85,
-        minChildSize: 0.4,
-        maxChildSize: 0.97,
-        expand: false,
-        builder: (context, scrollController) => Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SkotiqTokens.radiusLg)),
-            border: Border.all(color: colors.border),
-          ),
-          child: SafeArea(
-            top: false,
-            child: _planPanel(
-              colors,
-              leading: Center(
-                child: Container(
-                  margin: EdgeInsets.symmetric(vertical: shortScreen ? 5 : 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.textMuted,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      extent: const SkotiqSheetExtent(
+        initial: SkotiqTokens.sheetMaxHeightFraction,
       ),
+      scrollableBuilder: (sheetContext, scrollController) => _planPanel(colors),
     );
   }
 
   void _showMobileSearchDialog(BuildContext context, SkotiqColors colors) {
-    showModalBottomSheet(
+    showSkotiqSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.4,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (context, scrollController) => Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SkotiqTokens.radiusLg)),
-            border: Border.all(color: colors.border),
-          ),
-          child: MobileSearchSheet(
-            colors: colors,
-            scrollController: scrollController,
-            onObjectSelected: (obj) {
-              ref.read(selectedObjectProvider.notifier).selectObject(obj);
-              ref.read(skyViewStateProvider.notifier).lookAt(obj.coordinates);
-              Navigator.of(context).pop();
-            },
-            onCoordinatesChosen: () => Navigator.of(context).pop(),
-          ),
-        ),
+      scrollableBuilder: (sheetContext, scrollController) => MobileSearchSheet(
+        colors: colors,
+        scrollController: scrollController,
+        onObjectSelected: (obj) {
+          ref.read(selectedObjectProvider.notifier).selectObject(obj);
+          ref.read(skyViewStateProvider.notifier).lookAt(obj.coordinates);
+          Navigator.of(sheetContext).pop();
+        },
+        onCoordinatesChosen: () => Navigator.of(sheetContext).pop(),
       ),
     );
   }

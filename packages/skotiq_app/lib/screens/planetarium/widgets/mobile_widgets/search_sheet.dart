@@ -39,13 +39,6 @@ class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
     if (mounted) setState(() {});
   }
 
-  void _clearSearch() {
-    _search.reset();
-    _searchController.clear();
-    ref.read(objectSearchProvider.notifier).clear();
-    if (mounted) setState(() {});
-  }
-
   @override
   Widget build(BuildContext context) {
     final searchState = ref.watch(objectSearchProvider);
@@ -53,44 +46,16 @@ class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
+          padding: const EdgeInsets.fromLTRB(
+            SkotiqTokens.spaceLg,
+            0,
+            SkotiqTokens.spaceLg,
+            SkotiqTokens.spaceLg,
+          ),
+          child: SkotiqSearchField(
             controller: _searchController,
             autofocus: true,
-            style: TextStyle(
-                fontSize: SkotiqTypography.fontSize14,
-                color: widget.colors.textPrimary),
-            decoration: InputDecoration(
-              hintText: 'Search objects (M42, Orion, etc.)',
-              hintStyle: TextStyle(
-                  fontSize: SkotiqTypography.fontSize14,
-                  color: widget.colors.textMuted),
-              prefixIcon: Icon(SkotiqIcons.search,
-                  size: 18, color: widget.colors.textMuted),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? SkotiqIconButton(
-                      icon: SkotiqIcons.close,
-                      tooltip: 'Clear search',
-                      onPressed: _clearSearch,
-                    )
-                  : null,
-              filled: true,
-              fillColor: widget.colors.surfaceAlt,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                borderSide: BorderSide(color: widget.colors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                borderSide: BorderSide(color: widget.colors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                borderSide: BorderSide(color: widget.colors.primary),
-              ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            ),
+            hint: 'Search objects (M42, Orion, etc.)',
             onChanged: _onSearchChanged,
           ),
         ),

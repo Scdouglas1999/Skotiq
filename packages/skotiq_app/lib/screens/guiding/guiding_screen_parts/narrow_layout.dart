@@ -17,7 +17,6 @@ extension _GuidingNarrowLayout on _GuidingScreenState {
   /// short viewport instead of spending it on padding.
   static const double _phoneCompactHeight = 380.0;
 
-
   /// Height below which neither the graph nor the tab chrome is usable, so the
   /// covered background is kept quiet instead of overflowing.
   static const double _unusableHeight = 80.0;
@@ -37,8 +36,6 @@ extension _GuidingNarrowLayout on _GuidingScreenState {
 
   /// The three narrow-layout tabs. They live in the [PageHeader] (04 §4), not
   /// in a second header row of the screen's own.
-  static const int _settingsTab = 2;
-
   static const List<AdaptiveTab> _narrowTabs = [
     AdaptiveTab(label: 'Star view', icon: SkotiqIcons.star),
     AdaptiveTab(label: 'Controls', icon: SkotiqIcons.sliders),
@@ -101,7 +98,8 @@ extension _GuidingNarrowLayout on _GuidingScreenState {
           // Landscape with enough width: graph beside the body. TwoPane keeps
           // both panes mounted so the graph keeps streaming, and each pane
           // already has the full viewport height to work with.
-          if (isLandscape && constraints.maxWidth >= SkotiqTokens.compactRegionWidth) {
+          if (isLandscape &&
+              constraints.maxWidth >= SkotiqTokens.compactRegionWidth) {
             return TwoPane(
               start: graphPane(SkotiqTokens.spaceMd),
               end: body,
@@ -276,17 +274,33 @@ extension _GuidingNarrowLayout on _GuidingScreenState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              SkotiqButton(
-                key: TourTarget.guidingBrainButton.key,
-                label: _showSettingsPanel
-                    ? 'Hide brain settings'
-                    : 'Show brain settings',
-                icon: SkotiqIcons.brain,
-                variant: _showSettingsPanel
-                    ? ButtonVariant.primary
-                    : ButtonVariant.secondary,
-                size: ButtonSize.small,
-                onPressed: _toggleSettingsPanel,
+              Row(
+                children: [
+                  Expanded(
+                    child: SkotiqButton(
+                      label: 'Connection',
+                      icon: SkotiqIcons.settings,
+                      variant: ButtonVariant.secondary,
+                      size: ButtonSize.small,
+                      onPressed: _showConnectionDialog,
+                    ),
+                  ),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
+                  Expanded(
+                    child: SkotiqButton(
+                      key: TourTarget.guidingBrainButton.key,
+                      label: _showSettingsPanel
+                          ? 'Hide brain settings'
+                          : 'Brain settings',
+                      icon: SkotiqIcons.brain,
+                      variant: _showSettingsPanel
+                          ? ButtonVariant.primary
+                          : ButtonVariant.secondary,
+                      size: ButtonSize.small,
+                      onPressed: _toggleSettingsPanel,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: SkotiqTokens.spaceMd),
               SizedBox(

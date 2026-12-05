@@ -51,6 +51,10 @@ class NightHeaderBar extends ConsumerWidget {
   /// the controls wrap onto a row of their own.
   static const double minInlineInfoWidth = 220;
 
+  /// The same floor on a phone, where the info is the pill over the plan
+  /// line: below it the pill's state word and the plan name would both cut.
+  static const double phoneMinInlineInfoWidth = 144;
+
   /// The most of the info row the run pill takes.
   static const double pillShare = 0.6;
 
@@ -95,8 +99,14 @@ class NightHeaderBar extends ConsumerWidget {
             (strip == null ? 0 : timelineWidth + 2 * _gap + 1) -
             3 * _gap;
         final oneRow = !singleColumn && besideStrip >= minInfoWidth;
-        final inlineControls = phone ||
-            width - titleWidth - controlsWidth - 3 * _gap >= minInlineInfoWidth;
+        final trailingWidth = shellTrailing == null
+            ? 0.0
+            : SkotiqTokens.minTouchTarget + _controlGap;
+        final inlineControls = phone
+            ? width - controlsWidth - _gap - trailingWidth >=
+                phoneMinInlineInfoWidth
+            : width - titleWidth - controlsWidth - 3 * _gap >=
+                minInlineInfoWidth;
 
         final titleText = Semantics(
           header: true,
@@ -170,10 +180,14 @@ class NightHeaderBar extends ConsumerWidget {
                 ],
               ),
               if (!inlineControls && controls.isNotEmpty) ...<Widget>[
-                const SizedBox(height: SkotiqTokens.spaceSm),
+                // Phone glyphs are 48 dp boxes that space themselves.
+                if (!phone) const SizedBox(height: SkotiqTokens.spaceSm),
                 Wrap(
-                  spacing: _controlGap,
-                  runSpacing: _controlGap,
+                  // A phone keeps its controls at the end, where a wider
+                  // phone shows them beside the info.
+                  alignment: phone ? WrapAlignment.end : WrapAlignment.start,
+                  spacing: phone ? 0 : _controlGap,
+                  runSpacing: phone ? 0 : _controlGap,
                   children: <Widget>[for (final c in controls) c.widget],
                 ),
               ],
@@ -511,10 +525,10 @@ class _InfoRow extends ConsumerWidget {
             ),
         ],
       ),
-      // Stacked under the pill it has the row's full width and may take a
-      // second line: on a phone one line cut the time to dark, or the step
-      // and frame counts, to an ellipsis.
-      maxLines: stacked ? 2 : 1,
+      // Stacked under the pill it may wrap rather than cut the time to dark,
+      // or the step and frame counts, to an ellipsis: two lines where it has
+      // the row's width, three beside a phone's glyph buttons.
+      maxLines: stacked ? (Responsive.isPhone(context) ? 3 : 2) : 1,
       overflow: TextOverflow.ellipsis,
       softWrap: stacked,
     );

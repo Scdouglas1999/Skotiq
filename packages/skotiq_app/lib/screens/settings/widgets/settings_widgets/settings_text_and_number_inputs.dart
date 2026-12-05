@@ -264,7 +264,10 @@ class _SettingsValueFieldState<T> extends State<SettingsValueField<T>> {
     final codec = widget.codec;
     final narrow = SettingsFormScope.narrowOf(context);
     final designWidth = narrow
-        ? widget.narrowWidth ?? widget.width ?? widget.defaultNarrowWidth
+        ? widget.narrowWidth ??
+            (codec.textAlign == TextAlign.right
+                ? settingsNarrowControlWidth
+                : widget.width ?? widget.defaultNarrowWidth)
         : widget.width ?? widget.defaultWidth;
     final unit = codec.unit;
 

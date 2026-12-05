@@ -84,13 +84,7 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
 
   /// The built-in guider's settings: the Settings tab on a narrow viewport,
   /// the side panel otherwise.
-  void _showBuiltinSettings(bool narrow) {
-    if (narrow) {
-      _selectTab(_GuidingNarrowLayout._settingsTab);
-    } else {
-      setState(() => _showSettingsPanel = true);
-    }
-  }
+  void _showBuiltinSettings() => setState(() => _showSettingsPanel = true);
 
   @override
   void initState() {
@@ -238,17 +232,21 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
           isLoading: connecting,
           onPressed: onPressed,
         ),
-      SkotiqIconButton(
-        icon: SkotiqIcons.settings,
-        tooltip: isPhd2Guider ? 'PHD2 connection settings' : 'Guider settings',
-        onPressed: () => switch (_selectedGuiderKind()) {
-          GuiderKind.phd2 => _showConnectionDialog(),
-          GuiderKind.builtin => _showBuiltinSettings(narrow),
-          GuiderKind.demo ||
-          GuiderKind.external =>
-            context.go(AppRoute.equipment.path),
-        },
-      ),
+      // A narrow screen reaches the guider's settings from its Settings tab,
+      // whose gear would otherwise sit beside this one.
+      if (!narrow)
+        SkotiqIconButton(
+          icon: SkotiqIcons.settings,
+          tooltip:
+              isPhd2Guider ? 'PHD2 connection settings' : 'Guider settings',
+          onPressed: () => switch (_selectedGuiderKind()) {
+            GuiderKind.phd2 => _showConnectionDialog(),
+            GuiderKind.builtin => _showBuiltinSettings(),
+            GuiderKind.demo ||
+            GuiderKind.external =>
+              context.go(AppRoute.equipment.path),
+          },
+        ),
     ];
   }
 

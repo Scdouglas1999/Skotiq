@@ -16,7 +16,7 @@ const _report = ReadinessReport(
   items: [
     ReadinessItem(
       id: ReadinessItemId.criticalDevices,
-      title: 'Critical devices',
+      title: 'Camera and mount',
       detail: 'Camera is not connected.',
       level: ReadinessLevel.blocked,
       fix: ScreenDestination(AppScreen.equipment),
@@ -109,8 +109,8 @@ void main() {
     await tester.pumpWidget(_harness(_report));
     await tester.pump();
 
-    expect(find.text('Critical devices'), findsOneWidget);
-    expect(_dismissFor('Critical devices'), findsNothing);
+    expect(find.text('Camera and mount'), findsOneWidget);
+    expect(_dismissFor('Camera and mount'), findsNothing);
     // The caution row keeps its ✕ — the affordance is not removed wholesale.
     expect(_dismissFor('Plate solver'), findsOneWidget);
   });
@@ -148,7 +148,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Critical devices'), findsOneWidget);
+    expect(find.text('Camera and mount'), findsOneWidget);
     expect(find.text('Capture output folder'), findsOneWidget);
     expect(
       find.text('2 blockers'),

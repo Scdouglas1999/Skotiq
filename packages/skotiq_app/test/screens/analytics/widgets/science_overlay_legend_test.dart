@@ -35,7 +35,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(SkotiqDialog), findsOneWidget);
     expect(find.text('PSF heatmap'), findsOneWidget);
     expect(find.textContaining('FWHM'), findsWidgets);
   });
@@ -55,7 +55,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(SkotiqDialog), findsNothing);
   });
 
   testWidgets('inlineFor returns a renderable widget for clip_high',

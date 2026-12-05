@@ -96,6 +96,12 @@ EdgeInsets settingsPagePaddingOf(BuildContext context) =>
         ? SkotiqTokens.paddingLg
         : settingsPagePadding;
 
+/// The one width a number field and a dropdown take in the narrow layout,
+/// so the controls down a phone's settings page share a left edge. A
+/// dropdown whose longest option needs more grows to fit it; a call's
+/// desktop `width` does not apply here, only its `narrowWidth`.
+const double settingsNarrowControlWidth = 144;
+
 /// A settings leaf's padding in the split view.
 ///
 /// The top inset matches the nav column's, so the page's title starts level

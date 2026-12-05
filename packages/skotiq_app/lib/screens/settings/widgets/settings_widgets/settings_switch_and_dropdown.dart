@@ -207,7 +207,7 @@ class _SettingsChoiceState<T> extends State<SettingsChoice<T>> {
   Widget build(BuildContext context) {
     final narrow = SettingsFormScope.narrowOf(context);
     final designWidth = narrow
-        ? widget.narrowWidth ?? widget.width ?? 120.0
+        ? widget.narrowWidth ?? settingsNarrowControlWidth
         : widget.width ?? 140.0;
     final effectiveWidth = dialogMaxWidth(context, designWidth);
 

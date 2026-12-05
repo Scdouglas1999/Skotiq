@@ -27,7 +27,7 @@ import 'settings_provider.dart';
 /// connected. A disconnected camera or an unreadable settings store must
 /// surface as a blocking item rather than degrade to "ready".
 final readinessReportProvider = Provider<ReadinessReport>((ref) {
-  // Critical devices
+  // Camera and mount
   // A profile is "present" if any equipment profile exists. The active-profile
   // selector is derived from the same state, so watching the list is the
   // single, cheapest signal that the user has completed equipment setup.

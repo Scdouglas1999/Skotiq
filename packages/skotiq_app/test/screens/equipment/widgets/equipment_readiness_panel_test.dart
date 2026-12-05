@@ -11,7 +11,7 @@ const _blockedReport = ReadinessReport(
   items: [
     ReadinessItem(
       id: ReadinessItemId.criticalDevices,
-      title: 'Critical devices',
+      title: 'Camera and mount',
       detail: 'No equipment profile is set up yet.',
       level: ReadinessLevel.blocked,
       fix: ScreenDestination(AppScreen.equipment),
@@ -32,7 +32,7 @@ const _readyReport = ReadinessReport(
   items: [
     ReadinessItem(
       id: ReadinessItemId.criticalDevices,
-      title: 'Critical devices',
+      title: 'Camera and mount',
       detail: 'Camera and mount are connected.',
       level: ReadinessLevel.ready,
     ),
@@ -76,7 +76,7 @@ void main() {
     expect(find.text('Readiness'), findsOneWidget);
     expect(find.text('1 blocker'), findsOneWidget);
     // Per-item rows and their Fix actions render.
-    expect(find.text('Critical devices'), findsOneWidget);
+    expect(find.text('Camera and mount'), findsOneWidget);
     expect(find.text('Set up equipment'), findsOneWidget);
   });
 
@@ -104,7 +104,7 @@ void main() {
       items: [
         ReadinessItem(
           id: ReadinessItemId.criticalDevices,
-          title: 'Critical devices',
+          title: 'Camera and mount',
           detail: 'No equipment profile is set up yet.',
           level: ReadinessLevel.blocked,
           fix: ScreenDestination(AppScreen.equipment),
@@ -149,7 +149,7 @@ void main() {
     await tester.pump();
 
     // Blocked first, then cautions; all five are listed.
-    expect(find.text('Critical devices'), findsOneWidget);
+    expect(find.text('Camera and mount'), findsOneWidget);
     expect(find.text('Location'), findsOneWidget);
     expect(find.text('Capture folder'), findsOneWidget);
     expect(find.text('Plate solver'), findsOneWidget);
@@ -166,7 +166,7 @@ void main() {
     await tester.pumpWidget(_harness(_blockedReport));
     await tester.pump();
 
-    final titleBottom = tester.getBottomLeft(find.text('Critical devices')).dy;
+    final titleBottom = tester.getBottomLeft(find.text('Camera and mount')).dy;
     final fixTop = tester
         .getTopLeft(find.widgetWithText(SkotiqButton, 'Set up equipment'))
         .dy;

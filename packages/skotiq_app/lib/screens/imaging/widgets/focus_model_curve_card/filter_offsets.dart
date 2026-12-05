@@ -78,9 +78,8 @@ class _FilterOffsetsStrip extends ConsumerWidget {
     final hostScope = ref.backendScope();
     final activeProfileId =
         ref.read(activeEquipmentProfileProvider)?.id.toString();
-    final result = await showModalBottomSheet<int>(
+    final result = await showSkotiqSheet<int>(
       context: context,
-      isScrollControlled: true,
       builder: (_) => _FilterOffsetEditorSheet(
         filterName: filterName,
         currentOffset: currentOffset,
@@ -153,11 +152,11 @@ class _FilterOffsetEditorSheetState extends State<_FilterOffsetEditorSheet> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<SkotiqColors>()!;
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16,
-        right: 16,
-        top: 16,
+      padding: const EdgeInsets.fromLTRB(
+        SkotiqTokens.spaceLg,
+        SkotiqTokens.spaceSm,
+        SkotiqTokens.spaceLg,
+        SkotiqTokens.spaceLg,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -206,7 +205,6 @@ class _FilterOffsetEditorSheetState extends State<_FilterOffsetEditorSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
         ],
       ),
     );

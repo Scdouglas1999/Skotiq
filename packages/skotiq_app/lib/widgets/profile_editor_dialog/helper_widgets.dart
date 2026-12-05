@@ -101,6 +101,7 @@ class _EditorRow extends StatelessWidget {
     required this.label,
     required this.child,
     this.help,
+    this.labelHelp,
     this.trailing,
     this.maxControlWidth = profileEditorFieldMaxWidth,
   });
@@ -113,8 +114,10 @@ class _EditorRow extends StatelessWidget {
   /// One short line under the control.
   final String? help;
 
-  /// An affordance that belongs after the control (a help icon, a clear
-  /// button) rather than inside it.
+  /// A help glyph beside the label, so the fields keep one right edge.
+  final Widget? labelHelp;
+
+  /// An action on the control (a clear button) placed after it.
   final Widget? trailing;
 
   /// Widest the control may grow; the row leaves the rest empty.
@@ -130,6 +133,7 @@ class _EditorRow extends StatelessWidget {
       label: label,
       labelWidth: profileEditorLabelWidth,
       help: help,
+      labelTrailing: labelHelp,
       child: Row(
         children: [
           Flexible(child: named),

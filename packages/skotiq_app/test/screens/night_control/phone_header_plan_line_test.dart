@@ -1,5 +1,5 @@
 // On a phone, Tonight's plan line sits under the run pill beside three glyph
-// buttons. It may take two lines there, and breaks only between its parts,
+// buttons. It may wrap there, and breaks only between its parts,
 // so the time to dark before a run and the step and frame counts during one
 // are never cut to an ellipsis.
 import 'package:flutter/rendering.dart';

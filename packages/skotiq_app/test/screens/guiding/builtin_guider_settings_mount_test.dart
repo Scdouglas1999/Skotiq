@@ -68,12 +68,13 @@ void main() {
     expect(find.text('Active'), findsOneWidget);
   });
 
-  testWidgets('the phone header settings button opens the Settings tab',
-      (tester) async {
+  testWidgets('a phone reaches the settings on its Settings tab, with no '
+      'second gear in the header', (tester) async {
     await _pumpGuiding(tester, const Size(360, 780));
     expect(find.byType(BuiltinGuiderSettings), findsNothing);
+    expect(find.byTooltip('Guider settings'), findsNothing);
 
-    await tester.tap(find.byTooltip('Guider settings'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Settings')).first);
     await _frames(tester);
 
     expect(find.byType(BuiltinGuiderSettings), findsOneWidget);

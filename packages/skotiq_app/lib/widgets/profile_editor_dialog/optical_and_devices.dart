@@ -50,7 +50,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
           const SizedBox(height: _rowGap),
           _EditorRow(
             label: 'Focal length',
-            trailing: helpAffordance(
+            labelHelp: helpAffordance(
               context,
               title: EquipmentProfilesRows.focalLengthMm.title,
               body: "The telescope's NATIVE focal length in millimeters "
@@ -77,7 +77,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
           const SizedBox(height: _rowGap),
           _EditorRow(
             label: 'Aperture',
-            trailing: helpAffordance(
+            labelHelp: helpAffordance(
               context,
               title: EquipmentProfilesRows.apertureMm.title,
               body: 'The diameter of the telescope in millimeters. '
@@ -106,7 +106,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
           // Save quietly multiplied its focal length back up by 1/reducer.
           _EditorRow(
             label: 'Reducer / barlow',
-            trailing: helpAffordance(
+            labelHelp: helpAffordance(
               context,
               title: EquipmentProfilesRows.reducerBarlowFactor.title,
               body: 'The multiplier printed on the reducer or barlow. 0.8 '

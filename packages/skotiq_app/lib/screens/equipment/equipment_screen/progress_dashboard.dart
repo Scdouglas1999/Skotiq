@@ -320,8 +320,10 @@ class _DeviceDashboard extends ConsumerWidget {
         footer: _boundedFooter,
         child: EmptyState(
           icon: LucideIcons.layoutGrid,
-          title: 'No profile is selected',
-          body: 'Pick a profile to see the devices it connects.',
+          // The rail above already says no profile is selected; this says
+          // what to do about it.
+          title: 'Choose a profile',
+          body: 'Its devices show here once one is chosen.',
           action: SkotiqButton(
             label: 'Open profiles',
             variant: ButtonVariant.secondary,

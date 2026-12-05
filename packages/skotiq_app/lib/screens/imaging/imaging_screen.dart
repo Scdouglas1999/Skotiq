@@ -726,6 +726,8 @@ class _ControlsSheet extends StatelessWidget {
 /// The two share the row in halves. When Snapshot's label needs more than a
 /// half ("Snapshot (host)" on a 360 dp phone), Snapshot takes the width its
 /// label needs and Loop the rest, as long as Loop's own label still fits.
+/// Where even that cuts a label (the side pane of a phone on its side), both
+/// drop their icons before either word is cut.
 class _SheetCaptureButtons extends ConsumerWidget {
   const _SheetCaptureButtons({
     required this.isLooping,
@@ -765,45 +767,54 @@ class _SheetCaptureButtons extends ConsumerWidget {
       isSingleCapture: isSingleCapture,
       isStoppingCapture: isStoppingCapture,
     );
-    final loopButton = SkotiqButton(
-      key: TourTarget.imagingLoopButton.key,
-      label: loop.label,
-      icon: loop.icon,
-      size: ButtonSize.large,
-      variant: loop.variant,
-      semanticsHint: hint,
-      onPressed: loop.enabled ? onToggleLoop : null,
-    );
-    final snapshotButton = SkotiqButton(
-      key: TourTarget.imagingSnapshotButton.key,
-      label: snapshot.label,
-      icon: snapshot.icon,
-      size: ButtonSize.large,
-      variant: snapshot.variant,
-      isLoading: snapshot.loading,
-      semanticsHint: hint,
-      onPressed: snapshot.enabled ? onSnapshot : null,
-    );
+    SkotiqButton loopButton({required bool withIcon}) => SkotiqButton(
+          key: TourTarget.imagingLoopButton.key,
+          label: loop.label,
+          icon: withIcon ? loop.icon : null,
+          size: ButtonSize.large,
+          variant: loop.variant,
+          semanticsHint: hint,
+          onPressed: loop.enabled ? onToggleLoop : null,
+        );
+    SkotiqButton snapshotButton({required bool withIcon}) => SkotiqButton(
+          key: TourTarget.imagingSnapshotButton.key,
+          label: snapshot.label,
+          icon: withIcon ? snapshot.icon : null,
+          size: ButtonSize.large,
+          variant: snapshot.variant,
+          isLoading: snapshot.loading,
+          semanticsHint: hint,
+          onPressed: snapshot.enabled ? onSnapshot : null,
+        );
     return LayoutBuilder(
       builder: (context, constraints) {
         final half = (constraints.maxWidth - _gap) / 2;
-        double needs(String label) => SkotiqButton.measureWidth(
+        double needs(String label, {bool hasIcon = true}) =>
+            SkotiqButton.measureWidth(
               context,
               label: label,
-              hasIcon: true,
+              hasIcon: hasIcon,
               size: ButtonSize.large,
             ).ceilToDouble();
-        final snapshotNeeds = needs(snapshot.label);
-        final halves = snapshotNeeds <= half ||
-            snapshotNeeds + _gap + needs(loop.label) > constraints.maxWidth;
+        bool fits({required bool icons}) =>
+            needs(snapshot.label, hasIcon: icons) +
+                _gap +
+                needs(loop.label, hasIcon: icons) <=
+            constraints.maxWidth;
+        final withIcons = fits(icons: true) || !fits(icons: false);
+        final snapshotNeeds = needs(snapshot.label, hasIcon: withIcons);
+        final halves = snapshotNeeds <= half || !fits(icons: withIcons);
         return Row(
           children: <Widget>[
-            Expanded(child: loopButton),
+            Expanded(child: loopButton(withIcon: withIcons)),
             const SizedBox(width: _gap),
             if (halves)
-              Expanded(child: snapshotButton)
+              Expanded(child: snapshotButton(withIcon: withIcons))
             else
-              SizedBox(width: snapshotNeeds, child: snapshotButton),
+              SizedBox(
+                width: snapshotNeeds,
+                child: snapshotButton(withIcon: withIcons),
+              ),
           ],
         );
       },

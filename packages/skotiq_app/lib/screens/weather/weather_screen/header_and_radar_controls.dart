@@ -23,12 +23,18 @@ class _WeatherHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chip = SkotiqChip(
-      label: weatherSafetyChipLabel(
-        status: status,
-        monitoring: monitoring,
-        monitor: monitor,
-      ),
+    final label = weatherSafetyChipLabel(
+      status: status,
+      monitoring: monitoring,
+      monitor: monitor,
+    );
+    // A small phone's header cannot hold the title, the chip's words and
+    // both buttons: there the chip is its colored dot, and says its words
+    // on a long press and to a screen reader.
+    final dotOnly =
+        MediaQuery.sizeOf(context).width < SkotiqTokens.smallPhoneWidth;
+    final Widget chip = SkotiqChip(
+      label: dotOnly ? '' : label,
       tone: weatherSafetyChipTone(
         status: status,
         monitoring: monitoring,
@@ -36,6 +42,12 @@ class _WeatherHeader extends StatelessWidget {
       ),
       dot: true,
     );
+    final shownChip = dotOnly
+        ? Tooltip(
+            message: label,
+            child: Semantics(label: label, child: chip),
+          )
+        : chip;
     // Flexible only where the chip can run out of room: "Not monitored" plus
     // two 32 px buttons plus the title does not fit 360 px, and a header that
     // overflows is worse than a label that shortens. On a wide header a
@@ -48,7 +60,7 @@ class _WeatherHeader extends StatelessWidget {
         icon: SkotiqIcons.weather,
         title: 'Weather',
         actions: [
-          if (narrow) Flexible(child: chip) else chip,
+          if (narrow && !dotOnly) Flexible(child: shownChip) else shownChip,
           SkotiqIconButton(
             key: TourTarget.weatherRefreshButton.key,
             icon: SkotiqIcons.refresh,

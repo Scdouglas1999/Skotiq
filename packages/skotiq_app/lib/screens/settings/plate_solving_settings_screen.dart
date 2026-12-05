@@ -310,7 +310,6 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
     final showsQuickStart = !catalogMissing && !detection.hasAnySolver;
     return SettingsPage(
       key: TourTarget.settingsPlateSolving.key,
-      hideHeader: false,
       title: PlateSolvingRows.plateSolving.title,
       description:
           'Configure ASTAP / Astrometry.net for centering, framing, and '
@@ -341,17 +340,20 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
             linked: ref.watch(settingsAuthorityProvider).isLinked,
           ),
         ],
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerRight,
-          child: SkotiqButton(
-            label: uiState.rescanning ? 'Re-scanning…' : 'Re-scan',
-            icon: LucideIcons.refreshCw,
-            variant: ButtonVariant.secondary,
-            isLoading: uiState.rescanning,
-            onPressed: uiState.rescanning ? null : _rescan,
+        // The quick start ends in its own Re-scan.
+        if (!showsQuickStart) ...[
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          Align(
+            alignment: Alignment.centerRight,
+            child: SkotiqButton(
+              label: uiState.rescanning ? 'Re-scanning…' : 'Re-scan',
+              icon: LucideIcons.refreshCw,
+              variant: ButtonVariant.secondary,
+              isLoading: uiState.rescanning,
+              onPressed: uiState.rescanning ? null : _rescan,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 16),
         SettingsSection(
           title: PlateSolvingRows.astap.title,
@@ -604,27 +606,15 @@ class _NoSolverQuickStart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Why a solver is needed is the detection card's to say, right
+          // above; this panel is the steps.
           Text(
             'Get started in 3 steps',
-            style: SkotiqTypography.buttonSm.copyWith(
-              fontWeight: FontWeight.w700,
+            style: SkotiqTypography.bodyStrong.copyWith(
               color: colors.textPrimary,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            linked
-                ? 'Skotiq needs a plate solver on the imaging computer to '
-                    'center targets, verify framing, and run polar alignment. '
-                    'Install it there, not on this device, then Re-scan.'
-                : 'Skotiq needs a plate solver to center targets, verify '
-                    'framing, and run polar alignment. Follow these steps, '
-                    'then click Re-scan to detect the install.',
-            style: SkotiqTypography.caption.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: SkotiqTokens.spaceMd),
           _QuickStartStep(
             stepNumber: 1,
             title: PlateSolvingRows.installAstap.title,

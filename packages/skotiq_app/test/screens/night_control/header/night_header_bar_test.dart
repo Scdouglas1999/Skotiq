@@ -470,11 +470,11 @@ void main() {
         expect(glyphs, findsWidgets);
         expect(find.byType(SkotiqButton), findsNothing);
         // One row of controls and the strip: no title row, no button row.
-        // The plan line may take a second caption line (about 16 dp); a
-        // title or button row would add 40 or more.
+        // The plan line may take up to three caption lines (about 16 dp
+        // each); a title or button row would add 40 or more.
         expect(
           tester.getSize(find.byType(NightHeaderBar)).height,
-          lessThan(125),
+          lessThan(136),
         );
         expect(
           tester.getTopLeft(glyphs.first).dy,

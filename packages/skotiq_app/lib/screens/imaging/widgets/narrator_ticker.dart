@@ -174,16 +174,8 @@ class _NarratorTickerViewState extends State<_NarratorTickerView> {
   }
 
   Future<void> _openFeed() {
-    final colors = SkotiqColors.of(context);
-    return showModalBottomSheet<void>(
+    return showSkotiqSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(SkotiqTokens.radiusLg),
-        ),
-      ),
       builder: (sheetContext) =>
           _NarratorFeedSheet(sessionId: widget.sessionId),
     );
@@ -351,50 +343,47 @@ class _NarratorFeedSheet extends ConsumerWidget {
     final events = feed.valueOrNull ?? const <NarratorEvent>[];
     final maxHeight = MediaQuery.of(context).size.height * 0.7;
 
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SkotiqTokens.spaceLg,
+              0,
+              SkotiqTokens.spaceLg,
+              SkotiqTokens.spaceSm,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  NarratorVisuals.iconFor(NarratorCategory.discovery),
+                  size: 16,
+                  color: colors.accent,
+                ),
+                const SizedBox(width: SkotiqTokens.spaceMd),
+                Text(
+                  'Night narrator',
+                  style: SkotiqTypography.labelStrong
+                      .copyWith(color: colors.textPrimary),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: NarratorFeed(
+              events: events,
               padding: const EdgeInsets.fromLTRB(
                 SkotiqTokens.spaceLg,
-                SkotiqTokens.spaceMd,
+                0,
                 SkotiqTokens.spaceLg,
-                SkotiqTokens.spaceSm,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    NarratorVisuals.iconFor(NarratorCategory.discovery),
-                    size: 16,
-                    color: colors.accent,
-                  ),
-                  const SizedBox(width: SkotiqTokens.spaceMd),
-                  Text(
-                    'Night narrator',
-                    style: SkotiqTypography.labelStrong
-                        .copyWith(color: colors.textPrimary),
-                  ),
-                ],
+                SkotiqTokens.spaceLg,
               ),
             ),
-            Flexible(
-              child: NarratorFeed(
-                events: events,
-                padding: const EdgeInsets.fromLTRB(
-                  SkotiqTokens.spaceLg,
-                  0,
-                  SkotiqTokens.spaceLg,
-                  SkotiqTokens.spaceLg,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
