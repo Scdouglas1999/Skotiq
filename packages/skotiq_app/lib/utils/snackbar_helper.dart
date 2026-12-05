@@ -218,10 +218,15 @@ EdgeInsetsGeometry? _snackBarMargin(BuildContext context) {
       safeBottom;
   final lift = declared > shellChrome ? declared : shellChrome;
   // Right-aligned on a wide window, where the toast column already lives;
-  // full width minus the framework's own 15 px inset on a narrow one.
-  final left = width - _maxSnackBarWidth - 15 > 15
-      ? width - _maxSnackBarWidth - 15
-      : 15.0;
-  // Mirrors the framework's own floating-snackbar margin, plus the chrome.
-  return EdgeInsets.fromLTRB(left, 5, 15, 10 + lift);
+  // full width minus the side gutter on a narrow one.
+  const gutter = SkotiqTokens.spaceLg;
+  final left = width - _maxSnackBarWidth - gutter > gutter
+      ? width - _maxSnackBarWidth - gutter
+      : gutter;
+  return EdgeInsets.fromLTRB(
+    left,
+    SkotiqTokens.spaceXs,
+    gutter,
+    SkotiqTokens.spaceSm + lift,
+  );
 }

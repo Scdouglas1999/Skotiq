@@ -8,6 +8,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
 import '../../../router/app_routes.dart';
+import '../../../widgets/run_status/run_transport_button.dart';
 import '../../../widgets/run_status/sequence_status_visuals.dart';
 import '../../../services/run_control/run_control.dart';
 import '../../../services/sequence_action_service.dart';
@@ -148,12 +149,11 @@ class RunningSequenceMiniBar extends ConsumerWidget {
                       ),
                     )),
               ),
-              _MiniControlButton(
-                colors: colors,
+              RunTransportButton(
                 icon: transport.resumes ? LucideIcons.play : LucideIcons.pause,
-                tooltip: l10n.text(
+                label: l10n.text(
                     transport.resumes ? 'nightCtlResume' : 'nightCtlPause'),
-                isEnabled: canDrive,
+                enabled: canDrive,
                 onPressed: () async {
                   final service = ref.read(sequenceActionServiceProvider);
                   final result = transport.resumes
@@ -174,20 +174,18 @@ class RunningSequenceMiniBar extends ConsumerWidget {
                 semanticsLabel: l10n.text('runBarStopSemantics'),
                 onConfirmed: stopSequence,
                 faceSemantics: true,
-                face: (onPressed) => _MiniControlButton(
-                  colors: colors,
+                face: (onPressed) => RunTransportButton(
                   icon: LucideIcons.square,
-                  tooltip: l10n.text('nightCtlStop'),
-                  isEnabled: transport.stop?.enabled == true,
+                  label: l10n.text('nightCtlStop'),
+                  enabled: transport.stop?.enabled == true,
                   onPressed: onPressed ?? stopSequence,
                 ),
               ),
               const SizedBox(width: 6),
-              _MiniControlButton(
-                colors: colors,
+              RunTransportButton(
                 icon: LucideIcons.skipForward,
-                tooltip: l10n.text('runBarSkip'),
-                isEnabled: transport.skip?.enabled == true,
+                label: l10n.text('runBarSkip'),
+                enabled: transport.skip?.enabled == true,
                 onPressed: () async {
                   if (!await confirmSkipStep(context, ref)) return;
                   if (!context.mounted) return;
@@ -201,32 +199,6 @@ class RunningSequenceMiniBar extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _MiniControlButton extends StatelessWidget {
-  final SkotiqColors colors;
-  final IconData icon;
-  final String tooltip;
-  final bool isEnabled;
-  final VoidCallback onPressed;
-
-  const _MiniControlButton({
-    required this.colors,
-    required this.icon,
-    required this.tooltip,
-    required this.isEnabled,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SkotiqIconButton(
-      icon: icon,
-      tooltip: tooltip,
-      size: IconButtonSize.md,
-      onPressed: isEnabled ? onPressed : null,
     );
   }
 }

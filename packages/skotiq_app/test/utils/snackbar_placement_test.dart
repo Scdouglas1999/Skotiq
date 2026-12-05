@@ -121,22 +121,51 @@ void main() {
     await tester.pumpAndSettle();
 
     final bar = _barRect(tester);
-    expect(bar.left, closeTo(15, 0.5));
-    expect(bar.right, closeTo(405, 0.5));
+    expect(bar.left, closeTo(SkotiqTokens.spaceLg, 0.5));
+    expect(bar.right, closeTo(420 - SkotiqTokens.spaceLg, 0.5));
   });
 
   testWidgets('a tablet in portrait lifts the snackbar over its bottom bar',
       (tester) async {
+    // Narrower than the tablet breakpoint, so the shell navigates from a
+    // bottom bar.
+    tester.view.physicalSize = const Size(744, 1133);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final context = await _pumpHost(tester, touchDevice: true);
+    expect(ShellLayout.of(context).navigation, ShellNavKind.bottomBar);
+    context.showInfoSnackBar('Saved');
+    await tester.pumpAndSettle();
+
+    final bar = _barRect(tester);
+    expect(bar.bottom, lessThanOrEqualTo(1133 - BottomNavMetrics.barHeight));
+  });
+
+  testWidgets(
+      'a tablet on the sidebar shell lifts the snackbar over the sidebar '
+      'shell bottom chrome', (tester) async {
+    // At the tablet breakpoint and wider the shell navigates from the
+    // sidebar, so there is no bottom bar to clear.
     tester.view.physicalSize = const Size(800, 1280);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     final context = await _pumpHost(tester, touchDevice: true);
+    expect(ShellLayout.of(context).navigation, ShellNavKind.sideBar);
     context.showInfoSnackBar('Saved');
     await tester.pumpAndSettle();
 
     final bar = _barRect(tester);
-    expect(bar.bottom, lessThanOrEqualTo(1280 - BottomNavMetrics.barHeight));
+    expect(
+      bar.bottom,
+      lessThanOrEqualTo(
+        1280 -
+            ShellChromeMetrics.contentStackBottomChromeHeight(
+              useBottomNav: false,
+            ),
+      ),
+    );
   });
 
   testWidgets('a messenger kept across an await places its snackbar the same',

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,14 +58,27 @@ class _CommandPaletteRoute extends StatelessWidget {
   /// clicked the field looks where the field was.
   static const double _topInset = 96.0;
 
+  /// The palette opens from the More sheet on a phone, where there is no top
+  /// bar to sit under and every row of height counts.
+  static const double _compactTopInset = SkotiqTokens.spaceLg;
+
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final compact = ShellLayout.of(context).compactChrome;
+    // The route is on the root navigator, so it sees the system insets and
+    // the keyboard; the palette stays inside both, and its result list
+    // shrinks to the height that is left.
+    final gutter = compact ? SkotiqTokens.spaceSm : SkotiqTokens.spaceLg;
     return Align(
       alignment: Alignment.topCenter,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SkotiqTokens.spaceLg,
-        ).copyWith(top: _topInset),
+        padding: EdgeInsets.fromLTRB(
+          media.padding.left + gutter,
+          media.padding.top + (compact ? _compactTopInset : _topInset),
+          media.padding.right + gutter,
+          math.max(media.viewInsets.bottom, media.padding.bottom) + gutter,
+        ),
         child: const CommandPalette(),
       ),
     );
@@ -76,6 +91,21 @@ class CommandPalette extends ConsumerStatefulWidget {
 
   static const double width = 560.0;
   static const double inputHeight = 40.0;
+
+  /// A result row's height under a pointer.
+  static const double pointerRowHeight = 36.0;
+
+  /// A result row's height on [context]'s platform: the touch minimum on a
+  /// touch screen. Fixed per platform so the arrow keys can compute where the
+  /// selection is without measuring every row.
+  static double rowHeight(BuildContext context) => SkotiqTouchTarget.minExtent(
+        context,
+        desktopExtent: pointerRowHeight,
+      );
+
+  /// The input's height on [context]'s platform.
+  static double inputHeightFor(BuildContext context) =>
+      SkotiqTouchTarget.minExtent(context, desktopExtent: inputHeight);
 
   static const double maxResultsHeight = 420.0;
 
@@ -218,9 +248,10 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
   /// something off screen.
   void _revealSelected() {
     if (!_scrollController.hasClients) return;
-    final target = (_selectionIn(_currentEntries()) * _CommandRow.height) -
-        (CommandPalette.maxResultsHeight / 2) +
-        _CommandRow.height;
+    final rowHeight = CommandPalette.rowHeight(context);
+    final target = (_selectionIn(_currentEntries()) * rowHeight) -
+        (_scrollController.position.viewportDimension / 2) +
+        rowHeight;
     _scrollController.animateTo(
       target.clamp(0.0, _scrollController.position.maxScrollExtent),
       duration: SkotiqTokens.durationFast,
@@ -283,7 +314,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
 
   Widget _input(SkotiqColors colors) {
     return Container(
-      height: CommandPalette.inputHeight,
+      height: CommandPalette.inputHeightFor(context),
       padding: const EdgeInsets.symmetric(
         horizontal: SkotiqTokens.spaceMd,
       ),
@@ -347,8 +378,9 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
     // height: several hundred rows per keystroke for a one-letter query. Rows
     // that alone overflow the panel leave nothing to wrap, so that list fills
     // the panel and builds only the rows in view.
+    final rowHeight = CommandPalette.rowHeight(context);
     final fillsPanel =
-        entries.length * _CommandRow.height >= CommandPalette.maxResultsHeight;
+        entries.length * rowHeight >= CommandPalette.maxResultsHeight;
     return ListView.builder(
       controller: _scrollController,
       shrinkWrap: !fillsPanel,
@@ -378,6 +410,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
               ),
             _CommandRow(
               entry: entry,
+              height: rowHeight,
               isSelected: index == selected,
               colors: colors,
               onTap: () => _invoke(entry),
@@ -400,20 +433,20 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
 /// a merely hovered row takes `surfaceHover`, like any hoverable row.
 class _CommandRow extends StatefulWidget {
   final CommandEntry entry;
+
+  /// [CommandPalette.rowHeight] for the platform.
+  final double height;
   final bool isSelected;
   final SkotiqColors colors;
   final VoidCallback onTap;
 
   const _CommandRow({
     required this.entry,
+    required this.height,
     required this.isSelected,
     required this.colors,
     required this.onTap,
   });
-
-  /// Fixed so the arrow keys can compute where the selection is without
-  /// measuring every row.
-  static const double height = 36.0;
 
   @override
   State<_CommandRow> createState() => _CommandRowState();
@@ -452,7 +485,7 @@ class _CommandRowState extends State<_CommandRow> {
         child: GestureDetector(
           onTap: entry.enabled ? widget.onTap : null,
           child: Container(
-            height: _CommandRow.height,
+            height: widget.height,
             margin: const EdgeInsets.symmetric(
               horizontal: SkotiqTokens.spaceSm,
             ),
@@ -469,36 +502,46 @@ class _CommandRowState extends State<_CommandRow> {
                       : Colors.transparent),
               borderRadius: SkotiqTokens.borderRadiusSm,
             ),
-            child: Row(
-              children: [
-                Icon(
-                  entry.icon,
-                  size: SkotiqTokens.iconSm,
-                  color: entry.enabled ? colors.textMuted : foreground,
-                ),
-                const SizedBox(width: SkotiqTokens.spaceMd),
-                Expanded(
-                  child: Text(
-                    entry.label,
-                    style: SkotiqTypography.bodySm.copyWith(
-                      color: foreground,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: [
+                  Icon(
+                    entry.icon,
+                    size: SkotiqTokens.iconSm,
+                    color: entry.enabled ? colors.textMuted : foreground,
                   ),
-                ),
-                if (hint != null) ...[
                   const SizedBox(width: SkotiqTokens.spaceMd),
-                  Text(
-                    hint,
-                    style: SkotiqTypography.captionSm.copyWith(
-                      color: colors.textMuted,
+                  Expanded(
+                    child: Text(
+                      entry.label,
+                      style: SkotiqTypography.bodySm.copyWith(
+                        color: foreground,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                     ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
                   ),
+                  if (hint != null) ...[
+                    const SizedBox(width: SkotiqTokens.spaceMd),
+                    // A hint (a disabled row's reason can be a sentence)
+                    // takes at most half the row, so it ellipsizes on a
+                    // phone rather than pushing the row past its edge.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth / 2,
+                      ),
+                      child: Text(
+                        hint,
+                        style: SkotiqTypography.captionSm.copyWith(
+                          color: colors.textMuted,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

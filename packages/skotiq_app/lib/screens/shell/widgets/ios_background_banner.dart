@@ -34,42 +34,33 @@ class IosBackgroundBanner extends ConsumerWidget {
 
     final criticalAlertsOn = ref.watch(iosCriticalAlertsAuthorizedProvider);
 
-    final colors = SkotiqColors.of(context);
-    final warningColor = colors.warning;
-    final onWarning = colors.background;
+    // The first sentence is the title, the rest the detail.
+    final String title;
+    final String? message;
+    if (criticalAlertsOn) {
+      title = 'iOS pauses live monitoring while this app is in the background, '
+          'but critical safety alerts (weather unsafe, guide loss, mount '
+          'parked, equipment disconnect) will still wake your device.';
+      message = null;
+    } else {
+      title = 'iOS may pause monitoring while this app is in the background, '
+          'and Critical Alerts are not granted.';
+      message = 'Safety alerts may be silenced by Focus or the ringer switch. '
+          'Keep the app in the foreground or grant Critical Alerts in '
+          'Settings.';
+    }
 
-    final message = criticalAlertsOn
-        ? 'iOS pauses live monitoring while this app is in the background, '
-            'but critical safety alerts (weather unsafe, guide loss, mount '
-            'parked, equipment disconnect) will still wake your device.'
-        : 'iOS may pause monitoring while this app is in the background, '
-            'and Critical Alerts are not granted. Safety alerts may be '
-            'silenced by Focus or the ringer switch. Keep the app in the '
-            'foreground or grant Critical Alerts in Settings.';
-
-    return SafeArea(
-      bottom: false,
-      child: Material(
-        color: warningColor,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Icon(Icons.info_outline, size: 18, color: onWarning),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  message,
-                  style: TextStyle(
-                    color: onWarning,
-                    fontSize: SkotiqTypography.fontSize12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SkotiqTokens.spaceSm,
+        SkotiqTokens.spaceXs,
+        SkotiqTokens.spaceSm,
+        0,
+      ),
+      child: SkotiqBanner(
+        tone: BannerTone.warning,
+        title: title,
+        message: message,
       ),
     );
   }

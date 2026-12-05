@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
@@ -93,39 +94,30 @@ class _ConnectionStaleBannerState extends ConsumerState<ConnectionStaleBanner> {
     final hostLink = ref.watch(linkedHostLinkProvider);
     final canRetry = hostLink != null;
 
-    final colors = SkotiqColors.of(context);
-    final bg = colors.warning;
-    final fg = colors.background;
+    final showUseThisComputer = lostHost != null &&
+        canSwitchRole(ref) &&
+        ref.watch(remoteLaunchTargetProvider) != null;
 
-    return Material(
-      color: bg,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SkotiqTokens.spaceSm,
+        SkotiqTokens.spaceXs,
+        SkotiqTokens.spaceSm,
+        0,
+      ),
+      child: SkotiqBanner(
+        tone: BannerTone.warning,
+        icon: LucideIcons.refreshCw,
+        title: lostHost != null
+            ? 'Lost connection to $lostHost, reconnecting…'
+            : '${hostLink?.serverHost ?? 'The imaging host'} has not '
+                'answered for $unansweredSeconds s.',
+        message: 'Device values and run state shown are the last known, not '
+            'live.',
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: SkotiqTokens.spaceXs,
           children: [
-            SizedBox(
-              width: 14,
-              height: 14,
-              child: SkotiqSpinner(size: 14, color: fg),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                lostHost != null
-                    ? 'Lost connection to $lostHost, reconnecting… Device '
-                        'values and run state shown are the last known, not '
-                        'live.'
-                    : '${hostLink?.serverHost ?? 'The imaging host'} has not '
-                        'answered for $unansweredSeconds s. Device values and '
-                        'run state shown are the last known, not live.',
-                style: TextStyle(
-                  color: fg,
-                  fontSize: SkotiqTypography.fontSize12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(width: SkotiqTokens.spaceSm),
             SkotiqButton(
               onPressed: _retrying || !canRetry ? null : _handleRetry,
               label: _retrying
@@ -133,15 +125,13 @@ class _ConnectionStaleBannerState extends ConsumerState<ConnectionStaleBanner> {
                   : canRetry
                       ? 'Retry'
                       : 'Reconnect required',
-              variant: ButtonVariant.ghost,
+              variant: ButtonVariant.secondary,
               size: ButtonSize.small,
               isLoading: _retrying,
             ),
             // A desktop linked to a rig that went away must not be stuck
             // waiting for it: it can restart as this computer's own host.
-            if (lostHost != null &&
-                canSwitchRole(ref) &&
-                ref.watch(remoteLaunchTargetProvider) != null)
+            if (showUseThisComputer)
               SkotiqButton(
                 key: const ValueKey('staleBanner.useThisComputer'),
                 onPressed: () => useThisComputerInstead(

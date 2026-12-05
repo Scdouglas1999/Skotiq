@@ -36,6 +36,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'languageEnglish': 'English',
     'languageSpanish': 'Spanish',
     'mobileConnectTitle': 'Connect to your imaging computer',
+    'mobileConnectionFailed': 'Connection failed',
     'mobileConnectBody':
         'This phone runs the rig through Skotiq on the computer at the telescope. Keep Skotiq open there and both on the same Wi-Fi.',
     'mobileLookingOnWifi': 'Looking for it on this Wi-Fi\u2026',
@@ -61,8 +62,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'mobileNoSessionTokenMissing':
         'This host requires an access token or paired-device QR code.',
     'mobileConnectionError': 'Connection error: {error}',
+    'mobileNothingFoundTitle': 'No computer answered on this Wi-Fi',
     'mobileNothingFound':
-        'No imaging computer answered on this Wi-Fi. Check that Skotiq is open on it and that both are on the same network, then scan its QR code or enter its address. Away from home, use Tailscale or a relay below. If it still is not found, its firewall may be blocking UDP 45679 and TCP 8080.',
+        'Check that Skotiq is open on it, then scan its QR code or enter its address. Away from home, use Tailscale or a relay below. If it still is not found, its firewall may be blocking UDP 45679 and TCP 8080.',
     'mobileDiscoveryFailed':
         'Discovery failed: {error}\n\nTry entering the IP address manually or scan QR code.',
     'mobileSessionLost':
@@ -582,6 +584,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'commonDone': 'Done',
     'commonUndo': 'Undo',
     'commonClose': 'Close',
+    'commonMoreActions': 'More actions',
     // First-night wizard chrome (replay-only walkthrough).
     'firstNightWizardTitle': 'First night walkthrough',
     'firstNightWizardSkipForever': 'Skip forever',
@@ -1934,6 +1937,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'languageEnglish': 'Ingl\u00E9s',
     'languageSpanish': 'Espa\u00F1ol',
     'mobileConnectTitle': 'Con\u00E9ctate a tu PC de captura',
+    'mobileConnectionFailed': 'No se pudo conectar',
     'mobileConnectBody':
         'Este tel\u00E9fono controla el equipo a trav\u00E9s de Skotiq en el PC del telescopio. Mant\u00E9n Skotiq abierto all\u00ED y ambos en la misma red Wi-Fi.',
     'mobileLookingOnWifi': 'Busc\u00E1ndolo en esta red Wi-Fi\u2026',
@@ -1959,8 +1963,10 @@ final Map<String, Map<String, String>> _localizedValues = {
     'mobileNoSessionTokenMissing':
         'Este equipo pide un token de acceso o el c\u00F3digo QR de un dispositivo vinculado.',
     'mobileConnectionError': 'Error de conexi\u00F3n: {error}',
+    'mobileNothingFoundTitle':
+        'Ning\u00FAn ordenador respondi\u00F3 en esta red Wi-Fi',
     'mobileNothingFound':
-        'Ning\u00FAn ordenador de captura respondi\u00F3 en esta red Wi-Fi. Comprueba que Skotiq est\u00E1 abierto en \u00E9l y que ambos est\u00E1n en la misma red; despu\u00E9s escanea su c\u00F3digo QR o escribe su direcci\u00F3n. Fuera de casa, usa Tailscale o un rel\u00E9 (abajo). Si sigue sin aparecer, puede que su cortafuegos bloquee UDP 45679 y TCP 8080.',
+        'Comprueba que Skotiq est\u00E1 abierto en \u00E9l; despu\u00E9s escanea su c\u00F3digo QR o escribe su direcci\u00F3n. Fuera de casa, usa Tailscale o un rel\u00E9 (abajo). Si sigue sin aparecer, puede que su cortafuegos bloquee UDP 45679 y TCP 8080.',
     'mobileDiscoveryFailed':
         'La b\u00FAsqueda fall\u00F3: {error}\n\nEscribe la direcci\u00F3n IP a mano o escanea el c\u00F3digo QR.',
     'mobileSessionLost':
@@ -2496,6 +2502,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'commonDone': 'Listo',
     'commonUndo': 'Deshacer',
     'commonClose': 'Cerrar',
+    'commonMoreActions': 'M\u00E1s acciones',
     // First-night wizard chrome (replay-only walkthrough).
     'firstNightWizardTitle': 'Guía de la primera noche',
     'firstNightWizardSkipForever': 'Omitir para siempre',

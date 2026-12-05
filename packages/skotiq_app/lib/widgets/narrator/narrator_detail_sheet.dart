@@ -17,16 +17,8 @@ Future<void> showNarratorDetailSheet(
   BuildContext context,
   NarratorEvent event,
 ) {
-  final colors = SkotiqColors.of(context);
-  return showModalBottomSheet<void>(
+  return showSkotiqSheet<void>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: colors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(SkotiqTokens.radiusLg),
-      ),
-    ),
     builder: (sheetContext) => _NarratorDetailSheet(event: event),
   );
 }
@@ -44,129 +36,114 @@ class _NarratorDetailSheet extends StatelessWidget {
     final explainer = narratorExplainerFor(event.type);
     final action = narratorActionFor(event.type);
 
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          SkotiqTokens.spaceLg,
-          SkotiqTokens.spaceMd,
-          SkotiqTokens.spaceLg,
-          SkotiqTokens.spaceLg,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: SkotiqTokens.spaceLg),
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                Icon(icon, size: 18, color: accent),
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                Text(
-                  _categoryLabel(event.category),
-                  style: SkotiqTypography.labelStrongSm.copyWith(
-                    color: accent,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const Spacer(),
-                if (event.pinned)
-                  Text(
-                    'PINNED',
-                    style: SkotiqTypography.labelQuiet.copyWith(
-                      color: colors.textMuted,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: SkotiqTokens.spaceMd),
-            Text(
-              event.headline,
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontSize: SkotiqTypography.fontSize14,
-                fontWeight: FontWeight.w700,
-                height: 1.35,
-              ),
-            ),
-            if (event.body != null && event.body!.isNotEmpty) ...[
-              const SizedBox(height: SkotiqTokens.spaceSm),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        SkotiqTokens.spaceLg,
+        SkotiqTokens.spaceSm,
+        SkotiqTokens.spaceLg,
+        SkotiqTokens.spaceLg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: accent),
+              const SizedBox(width: SkotiqTokens.spaceSm),
               Text(
-                event.body!,
-                style: SkotiqTypography.body.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.45,
-                ),
-              ),
-            ],
-            if (event.evidence != null) ...[
-              const SizedBox(height: SkotiqTokens.spaceLg),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
-                decoration: BoxDecoration(
-                  color: colors.surfaceAlt,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-                  border:
-                      Border.all(color: colors.border.withValues(alpha: 0.6)),
-                ),
-                child: Align(
-                  alignment: Alignment.center,
-                  child: NarratorEvidenceViz(
-                    evidence: event.evidence!,
-                    accent: accent,
-                    emphasized: event.severity == NarratorSeverity.celebrate,
-                    large: true,
-                  ),
-                ),
-              ),
-            ],
-            if (explainer != null) ...[
-              const SizedBox(height: SkotiqTokens.spaceLg),
-              Text(
-                'WHY THIS MATTERS',
-                style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize10,
-                  fontWeight: FontWeight.w700,
+                _categoryLabel(event.category),
+                style: SkotiqTypography.labelStrongSm.copyWith(
+                  color: accent,
                   letterSpacing: 0.6,
-                  color: colors.textMuted,
                 ),
               ),
-              const SizedBox(height: SkotiqTokens.spaceSm),
-              Text(
-                explainer,
-                style: SkotiqTypography.body.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.5,
+              const Spacer(),
+              if (event.pinned)
+                Text(
+                  'PINNED',
+                  style: SkotiqTypography.labelQuiet.copyWith(
+                    color: colors.textMuted,
+                    letterSpacing: 0.8,
+                  ),
                 ),
-              ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: SkotiqTokens.spaceLg),
-              SizedBox(
-                width: double.infinity,
-                child: SkotiqButton(
-                  label: action.label,
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    context.push(action.route);
-                  },
-                ),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          Text(
+            event.headline,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: SkotiqTypography.fontSize14,
+              fontWeight: FontWeight.w700,
+              height: 1.35,
+            ),
+          ),
+          if (event.body != null && event.body!.isNotEmpty) ...[
+            const SizedBox(height: SkotiqTokens.spaceSm),
+            Text(
+              event.body!,
+              style: SkotiqTypography.body.copyWith(
+                color: colors.textSecondary,
+                height: 1.45,
               ),
-            ],
+            ),
           ],
-        ),
+          if (event.evidence != null) ...[
+            const SizedBox(height: SkotiqTokens.spaceLg),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
+              decoration: BoxDecoration(
+                color: colors.surfaceAlt,
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
+                border: Border.all(color: colors.border.withValues(alpha: 0.6)),
+              ),
+              child: Align(
+                alignment: Alignment.center,
+                child: NarratorEvidenceViz(
+                  evidence: event.evidence!,
+                  accent: accent,
+                  emphasized: event.severity == NarratorSeverity.celebrate,
+                  large: true,
+                ),
+              ),
+            ),
+          ],
+          if (explainer != null) ...[
+            const SizedBox(height: SkotiqTokens.spaceLg),
+            Text(
+              'WHY THIS MATTERS',
+              style: TextStyle(
+                fontSize: SkotiqTypography.fontSize10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: colors.textMuted,
+              ),
+            ),
+            const SizedBox(height: SkotiqTokens.spaceSm),
+            Text(
+              explainer,
+              style: SkotiqTypography.body.copyWith(
+                color: colors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+          ],
+          if (action != null) ...[
+            const SizedBox(height: SkotiqTokens.spaceLg),
+            SizedBox(
+              width: double.infinity,
+              child: SkotiqButton(
+                label: action.label,
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  context.push(action.route);
+                },
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

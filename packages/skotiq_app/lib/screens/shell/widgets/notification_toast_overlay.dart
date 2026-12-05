@@ -10,6 +10,7 @@ import 'package:skotiq_core/services.dart';
 
 import '../../../router/app_routes.dart';
 import '../../../utils/transient_bottom_inset.dart';
+import 'autofocus_progress_overlay.dart';
 
 /// One rendered toast: the newest notification of its kind, plus every id
 /// collapsed into it.
@@ -44,7 +45,8 @@ class _ToastGroup {
 /// Overlay widget that displays toast notifications from [uiNotificationProvider].
 ///
 /// Features:
-/// - Positioned at bottom-right on desktop, bottom-center on mobile
+/// - Positioned at bottom-right on desktop, bottom-center on a phone, where it
+///   spans the width between the gutters up to [maxWidth]
 /// - Auto-dismiss with configurable duration
 /// - Stacking (max 3 visible at a time)
 /// - Identical toasts collapse into one row with a "xN" count
@@ -53,6 +55,16 @@ class _ToastGroup {
 /// - Animated entrance/exit
 class NotificationToastOverlay extends ConsumerStatefulWidget {
   const NotificationToastOverlay({super.key});
+
+  /// The widest a toast grows.
+  static const double maxWidth = 360.0;
+
+  /// The narrowest a toast is on a pointer screen, so a short message still
+  /// reads as a card rather than a chip.
+  static const double minWidth = 280.0;
+
+  /// The distance from the content edges.
+  static const double gutter = SkotiqTokens.spaceLg;
 
   @override
   ConsumerState<NotificationToastOverlay> createState() =>
@@ -237,16 +249,27 @@ class _NotificationToastOverlayState
     // number here therefore lifts slightly further than strictly required —
     // deliberately, because over-clearing is invisible and under-clearing is
     // the defect.
+    // With nothing declared the toasts stand above the minimized autofocus
+    // pill, which rests in the same corner of this Stack. The Stack already
+    // ends above the bottom bar and the mini bar.
+    //
+    // On a phone the column is anchored to both gutters and centered, so a
+    // toast is never wider than the screen.
+    final phone = ShellLayout.of(context).isPhone;
+    final restingLift = AutofocusProgressOverlay.restingClearance(context);
     return ValueListenableBuilder<double>(
       valueListenable: TransientBottomInset.currentInset,
       builder: (context, inset, _) => Positioned(
-        bottom: inset > 0 ? inset + 8 : 56,
-        right: 16,
+        bottom: inset > 0 ? inset + SkotiqTokens.spaceSm : restingLift,
+        left: phone ? NotificationToastOverlay.gutter : null,
+        right: NotificationToastOverlay.gutter,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment:
+              phone ? CrossAxisAlignment.center : CrossAxisAlignment.end,
           children: visibleGroups.map((group) {
             return _NotificationToast(
+              fillWidth: phone,
               // Keyed on the GROUP, not the newest member: a repeat lifts the
               // count on the card already on screen instead of replacing it
               // with a fresh one that replays the entrance animation.
@@ -275,9 +298,13 @@ class _NotificationToast extends StatefulWidget {
   final bool isDismissing;
   final VoidCallback onDismiss;
 
+  /// Takes the full width offered, up to [NotificationToastOverlay.maxWidth].
+  final bool fillWidth;
+
   const _NotificationToast({
     super.key,
     required this.notification,
+    this.fillWidth = false,
     this.repeatCount = 1,
     required this.isDismissing,
     required this.onDismiss,
@@ -375,7 +402,7 @@ class _NotificationToastState extends State<_NotificationToast>
         );
       },
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceSm),
         child: Material(
           color: Colors.transparent,
           // The tap lived on a bare gesture wrapper, which publishes an action
@@ -388,22 +415,28 @@ class _NotificationToastState extends State<_NotificationToast>
                 onTap: widget.onDismiss,
                 borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 child: Container(
-                  constraints: const BoxConstraints(
-                    maxWidth: 360,
-                    minWidth: 280,
+                  constraints: BoxConstraints(
+                    maxWidth: NotificationToastOverlay.maxWidth,
+                    minWidth: widget.fillWidth
+                        ? NotificationToastOverlay.maxWidth
+                        : NotificationToastOverlay.minWidth,
                   ),
                   decoration: BoxDecoration(
                     color: _getBackgroundColor(colors),
                     borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(
-                      color: accentColor.withValues(alpha: 0.3),
+                      color: accentColor.withValues(
+                        alpha: SkotiqTokens.opacityStrong,
+                      ),
                       width: 1,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: ImageOverlayColors.shadow.withValues(alpha: 0.3),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+                        color: ImageOverlayColors.shadow.withValues(
+                          alpha: SkotiqTokens.opacityStrong,
+                        ),
+                        blurRadius: SkotiqTokens.spaceMd,
+                        offset: const Offset(0, SkotiqTokens.spaceXs),
                       ),
                     ],
                   ),
@@ -413,24 +446,26 @@ class _NotificationToastState extends State<_NotificationToast>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 4,
-                          constraints: const BoxConstraints(minHeight: 48),
+                          width: SkotiqTokens.spaceXs,
+                          constraints: const BoxConstraints(
+                            minHeight: SkotiqTokens.minTouchTarget,
+                          ),
                           color: accentColor,
                         ),
                         Flexible(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
+                              horizontal: SkotiqTokens.spaceMd,
+                              vertical: SkotiqTokens.spaceSm,
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   _getIcon(),
                                   color: accentColor,
-                                  size: 18,
+                                  size: SkotiqTokens.iconSm,
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: SkotiqTokens.spaceSm),
                                 Flexible(
                                   child: Column(
                                     crossAxisAlignment:
@@ -447,20 +482,18 @@ class _NotificationToastState extends State<_NotificationToast>
                                               ? '${widget.notification.title!} '
                                                   '(x${widget.repeatCount})'
                                               : widget.notification.title!,
-                                          style: TextStyle(
+                                          style: SkotiqTypography.labelSm
+                                              .copyWith(
                                             color: colors.textPrimary,
                                             fontWeight: FontWeight.w600,
-                                            fontSize:
-                                                SkotiqTypography.fontSize12,
                                           ),
                                         ),
-                                        const SizedBox(height: 2),
                                       ],
                                       Text(
                                         widget.notification.message,
-                                        style: TextStyle(
+                                        style: SkotiqTypography.captionSm
+                                            .copyWith(
                                           color: colors.textSecondary,
-                                          fontSize: SkotiqTypography.fontSize11,
                                         ),
                                         maxLines: 3,
                                         overflow: TextOverflow.ellipsis,
@@ -483,7 +516,7 @@ class _NotificationToastState extends State<_NotificationToast>
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: SkotiqTokens.spaceSm),
                                 MouseRegion(
                                   cursor: SystemMouseCursors.click,
                                   // The tap lived on a bare gesture wrapper, which publishes an action
@@ -496,11 +529,13 @@ class _NotificationToastState extends State<_NotificationToast>
                                       child: GestureDetector(
                                         onTap: widget.onDismiss,
                                         child: Padding(
-                                          padding: const EdgeInsets.all(4),
+                                          padding: const EdgeInsets.all(
+                                            SkotiqTokens.spaceXs,
+                                          ),
                                           child: Icon(
                                             LucideIcons.x,
                                             color: colors.textMuted,
-                                            size: 14,
+                                            size: SkotiqTokens.iconXs,
                                           ),
                                         ),
                                       )),

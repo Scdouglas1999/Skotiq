@@ -39,10 +39,9 @@ class RemoteConnectionIndicator extends ConsumerStatefulWidget {
   /// When true, render only the icon (used in tight AppBar slots).
   final bool compact;
 
-  /// When true, render an ambient ~10px status **dot** only — no pill, no
-  /// label. Used by the immersive phone shell, where a dedicated connection
-  /// strip would waste the very short cover-screen height; the dot sits in a
-  /// corner overlay (zero layout cost) and still opens the detail sheet on tap.
+  /// When true, render a [StatusDot] only — no pill, no label — in a
+  /// touch-minimum square that opens the detail sheet. Used at the end of
+  /// every phone header, where a labeled chip would crowd the page title.
   final bool dot;
 
   const RemoteConnectionIndicator({
@@ -185,6 +184,8 @@ class _RemoteConnectionIndicatorState
           params: {'description': description},
         ),
         child: GestureDetector(
+          // The whole box is the target, not only the painted dot or chip.
+          behavior: HitTestBehavior.opaque,
           onTap: () => _showDetails(context),
           child: status == RemoteConnectionStatus.demoRig &&
                   (widget.dot || widget.compact)
@@ -199,72 +200,49 @@ class _RemoteConnectionIndicatorState
     );
   }
 
-  /// A small "Demo" badge in place of the dot or the icon: a dot's color
+  /// A small "Demo" chip in place of the dot or the icon: a dot's color
   /// alone would not tell a screenshot of the demo rig from a real one.
   ///
-  /// On a phone the word is dropped. The tinted flask still sets it apart.
+  /// In compact chrome (a phone, a narrow window) the word is dropped: it
+  /// would crowd the page title, and the tinted flask still sets it apart.
   Widget _buildDemoBadge(BuildContext context) {
-    final color =
-        LinkStatusLook.of(RemoteConnectionStatus.demoRig).color(context);
-    final showLabel =
-        MediaQuery.sizeOf(context).width >= SkotiqTokens.compactRegionWidth;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: SkotiqTokens.spaceSm,
-        vertical: SkotiqTokens.spaceSm,
+    final showLabel = !ShellLayout.of(context).compactChrome;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: SkotiqTokens.minTouchTarget,
+        minHeight: SkotiqTokens.minTouchTarget,
       ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SkotiqTokens.spaceSm,
-          vertical: SkotiqTokens.spaceXs,
-        ),
-        decoration: SkotiqDecorations.chip(
-          SkotiqColors.of(context),
-          tone: color,
-          radius: SkotiqTokens.radiusLg,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.flaskConical, size: 14, color: color),
-            if (showLabel) ...[
-              const SizedBox(width: SkotiqTokens.spaceXs),
-              Text(
-                'Demo',
-                style: SkotiqTypography.labelQuiet.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: SkotiqTokens.spaceSm),
+          child: SkotiqChip(
+            label: showLabel ? 'Demo' : '',
+            icon: LinkStatusLook.of(RemoteConnectionStatus.demoRig).chipIcon,
+            tone: ChipTone.info,
+          ),
         ),
       ),
     );
   }
 
+  /// The link as a [StatusDot] centered in a touch-minimum square: live with
+  /// its halo when connected, pulsing while the link is being made or the
+  /// host is slow to answer.
   Widget _buildDot(BuildContext context, RemoteConnectionStatus status) {
-    final color = LinkStatusLook.of(status).color(context);
     final pulsing = status == RemoteConnectionStatus.connecting ||
         status == RemoteConnectionStatus.reconnecting ||
         status == RemoteConnectionStatus.notAnswering;
-    // A transparent hit area around a small visible dot: a full touch-target
-    // height, so it stays tappable in a phone header without claiming width.
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 19),
-      child: Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: pulsing ? 0.6 : 0.4),
-              blurRadius: pulsing ? 6 : 3,
-              spreadRadius: pulsing ? 1 : 0,
-            ),
-          ],
+    return SizedBox.square(
+      dimension: SkotiqTokens.minTouchTarget,
+      child: Center(
+        child: StatusDot(
+          color: LinkStatusLook.of(status).color(context),
+          live: status == RemoteConnectionStatus.connected,
+          variant:
+              pulsing ? StatusDotVariant.urgent : StatusDotVariant.static,
         ),
       ),
     );
@@ -279,7 +257,7 @@ class _RemoteConnectionIndicatorState
     // (connected, retrying, offline, error), so it stays for those.
     final isResting = status == RemoteConnectionStatus.notConnected;
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(SkotiqTokens.spaceSm),
       decoration: isResting
           ? const BoxDecoration()
           : SkotiqDecorations.statusChip(
@@ -287,7 +265,11 @@ class _RemoteConnectionIndicatorState
               borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               bordered: false,
             ),
-      child: Icon(LinkStatusLook.of(status).chipIcon, size: 20, color: color),
+      child: Icon(
+        LinkStatusLook.of(status).chipIcon,
+        size: SkotiqTokens.iconMd,
+        color: color,
+      ),
     );
   }
 
@@ -299,7 +281,10 @@ class _RemoteConnectionIndicatorState
     final color = LinkStatusLook.of(status).color(context);
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SkotiqTokens.spaceMd,
+        vertical: SkotiqTokens.spaceSm,
+      ),
       decoration: SkotiqDecorations.statusChip(
         color,
         borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
@@ -405,6 +390,9 @@ class _RemoteConnectionSheetState
     extends ConsumerState<_RemoteConnectionSheet> {
   bool _reconnecting = false;
   bool _disconnecting = false;
+
+  /// The label column of the detail rows.
+  static const double _detailLabelWidth = 100.0;
 
   /// The reconnect in progress; a host change drops it.
   late final _reconnects = ref.backendScopes(alive: () => mounted);
@@ -688,12 +676,12 @@ class _RemoteConnectionSheetState
     String value,
   ) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceMd),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: _detailLabelWidth,
             child: Text(
               label,
               style: theme.textTheme.bodyMedium?.copyWith(

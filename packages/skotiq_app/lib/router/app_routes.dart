@@ -168,7 +168,7 @@ enum AppRoute {
   polarAlignment(
     '/polar-alignment',
     label: EnglishLabel('Polar alignment'),
-    icon: LucideIcons.compass,
+    icon: LucideIcons.rotate3d,
     palette: true,
     keywords: ['polar', 'align', 'drift', 'tppa'],
     showsItself: {ShellOverlay.polarAlignmentRun},

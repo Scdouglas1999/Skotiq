@@ -116,7 +116,7 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
                   if (canPop) ...[
                     SkotiqIconButton(
                       icon: LucideIcons.arrowLeft,
-                      tooltip: l10n.text('back'),
+                      tooltip: l10n.text('commonBack'),
                       size: IconButtonSize.sm,
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
@@ -397,11 +397,8 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
   Future<void> _showRowMenu(SavedServer server) async {
     final colors = SkotiqColors.of(context);
     final l10n = context.l10n;
-    final action = await showModalBottomSheet<_RowMenuAction>(
+    final action = await showSkotiqSheet<_RowMenuAction>(
       context: context,
-      backgroundColor: colors.surface,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) {
         // Offer a one-tap "connect over Tailscale" only when the rig has a
         // distinct tailnet path (a dual-homed rig whose primary host is the
@@ -410,78 +407,63 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
         final remoteHost = server.preferredRemoteHost;
         final showConnectTailscale =
             remoteHost != null && remoteHost != server.host;
-        final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.85;
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxHeight),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                SkotiqTokens.spaceLg,
-                0,
-                SkotiqTokens.spaceLg,
-                SkotiqTokens.spaceLg,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (showConnectTailscale)
-                        _ServerSheetActionRow(
-                          icon: LucideIcons.radioTower,
-                          iconColor: colors.primary,
-                          label: l10n.text('tailscaleConnect'),
-                          subtitle: remoteHost,
-                          onTap: () => Navigator.of(
-                            sheetContext,
-                          ).pop(_RowMenuAction.connectTailscale),
-                        ),
-                      _ServerSheetActionRow(
-                        icon: LucideIcons.edit,
-                        iconColor: colors.textSecondary,
-                        label: l10n.text('savedServersRename'),
-                        onTap: () => Navigator.of(
-                          sheetContext,
-                        ).pop(_RowMenuAction.rename),
-                      ),
-                      _ServerSheetActionRow(
-                        icon: LucideIcons.fileText,
-                        iconColor: colors.textSecondary,
-                        label: l10n.text('savedServersEditNotes'),
-                        onTap: () => Navigator.of(
-                          sheetContext,
-                        ).pop(_RowMenuAction.notes),
-                      ),
-                      _ServerSheetActionRow(
-                        icon: LucideIcons.radioTower,
-                        iconColor: colors.textSecondary,
-                        label: server.hasTailscaleHost
-                            ? l10n.text('savedServersEditTailscale')
-                            : l10n.text('savedServersAddTailscale'),
-                        subtitle: server.hasTailscaleHost
-                            ? server.tailscaleHost!
-                            : l10n.text('savedServersTailscaleSubtitle'),
-                        onTap: () => Navigator.of(
-                          sheetContext,
-                        ).pop(_RowMenuAction.tailscaleHost),
-                      ),
-                      _ServerSheetActionRow(
-                        icon: LucideIcons.trash,
-                        iconColor: colors.error,
-                        label: l10n.text('savedServersRemove'),
-                        labelColor: colors.error,
-                        onTap: () => Navigator.of(
-                          sheetContext,
-                        ).pop(_RowMenuAction.remove),
-                      ),
-                    ],
-                  ),
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            SkotiqTokens.spaceLg,
+            0,
+            SkotiqTokens.spaceLg,
+            SkotiqTokens.spaceLg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showConnectTailscale)
+                _ServerSheetActionRow(
+                  icon: LucideIcons.radioTower,
+                  iconColor: colors.primary,
+                  label: l10n.text('tailscaleConnect'),
+                  subtitle: remoteHost,
+                  onTap: () => Navigator.of(
+                    sheetContext,
+                  ).pop(_RowMenuAction.connectTailscale),
                 ),
+              _ServerSheetActionRow(
+                icon: LucideIcons.edit,
+                iconColor: colors.textSecondary,
+                label: l10n.text('savedServersRename'),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_RowMenuAction.rename),
               ),
-            ),
+              _ServerSheetActionRow(
+                icon: LucideIcons.fileText,
+                iconColor: colors.textSecondary,
+                label: l10n.text('savedServersEditNotes'),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_RowMenuAction.notes),
+              ),
+              _ServerSheetActionRow(
+                icon: LucideIcons.radioTower,
+                iconColor: colors.textSecondary,
+                label: server.hasTailscaleHost
+                    ? l10n.text('savedServersEditTailscale')
+                    : l10n.text('savedServersAddTailscale'),
+                subtitle: server.hasTailscaleHost
+                    ? server.tailscaleHost!
+                    : l10n.text('savedServersTailscaleSubtitle'),
+                onTap: () => Navigator.of(
+                  sheetContext,
+                ).pop(_RowMenuAction.tailscaleHost),
+              ),
+              _ServerSheetActionRow(
+                icon: LucideIcons.trash,
+                iconColor: colors.error,
+                label: l10n.text('savedServersRemove'),
+                labelColor: colors.error,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_RowMenuAction.remove),
+              ),
+            ],
           ),
         );
       },
@@ -716,7 +698,7 @@ class _EditTextDialogState extends State<_EditTextDialog> {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-      final field = Column(
+    final field = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -942,7 +924,7 @@ class _SavedServerRow extends StatelessWidget {
             SkotiqIconButton(
               icon: LucideIcons.moreVertical,
               size: IconButtonSize.sm,
-              tooltip: l10n.text('moreActions'),
+              tooltip: l10n.text('commonMoreActions'),
               onPressed: busy ? null : onLongPress,
             ),
           ],

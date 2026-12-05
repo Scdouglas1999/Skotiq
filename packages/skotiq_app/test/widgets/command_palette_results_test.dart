@@ -36,10 +36,13 @@ void main() {
 
     await search(tester, 'mosaic');
     final short = paletteHeight(tester);
+    final inputHeight = CommandPalette.inputHeightFor(
+      tester.element(find.byType(CommandPalette)),
+    );
 
     expect(
       short,
-      lessThan(CommandPalette.inputHeight + CommandPalette.maxResultsHeight),
+      lessThan(inputHeight + CommandPalette.maxResultsHeight),
       reason: 'the panel kept the full results height for a short list',
     );
 
@@ -49,7 +52,7 @@ void main() {
     expect(
       long,
       lessThanOrEqualTo(
-        CommandPalette.inputHeight + CommandPalette.maxResultsHeight + 2,
+        inputHeight + CommandPalette.maxResultsHeight + 2,
       ),
       reason: 'a long list still stops at the maximum and scrolls',
     );

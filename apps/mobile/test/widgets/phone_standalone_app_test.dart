@@ -73,7 +73,10 @@ void main() {
         .widget<SnackBar>(find.byType(SnackBar))
         .margin!
         .resolve(TextDirection.ltr);
-    expect(margin.bottom, 10 + ShellChromeMetrics.statusBarHeight);
+    expect(
+      margin.bottom,
+      SkotiqTokens.spaceSm + ShellChromeMetrics.statusBarHeight,
+    );
   });
 
   testWidgets('speaks the chosen language at the chosen font size', (

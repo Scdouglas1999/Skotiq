@@ -11,7 +11,6 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../../app_frame.dart' show MultipliedTextScaler;
 import '../../localization/skotiq_localizations.dart';
 import '../../router/app_routes.dart';
 import 'command_palette/command_palette.dart';
@@ -635,22 +634,6 @@ class _AppShellState extends ConsumerState<AppShell> {
         );
 
         if (!useBottomNav && !layout.touchDevice) return shell;
-        // Dynamic UI shrink for narrow phones (< 390 dp short side, e.g.
-        // 320-360 dp SE/cover screens): gently scale down while preserving OS
-        // accessibility curves. Standard phones (>= 390 dp), tablets, and
-        // desktop stay unscaled.
-        final mq = MediaQuery.of(context);
-        final uiScale = layout.isPhone
-            ? (mq.size.shortestSide / 390.0).clamp(0.88, 1.0)
-            : 1.0;
-        final scaledShell = uiScale == 1.0
-            ? shell
-            : MediaQuery(
-                data: mq.copyWith(
-                  textScaler: MultipliedTextScaler(mq.textScaler, uiScale),
-                ),
-                child: shell,
-              );
         // System-back policy (touch devices and narrow shells): primary tabs
         // are go()-navigated, so the router usually has nothing to pop and a
         // bare back gesture would finish the Activity from ANY screen. Order:
@@ -673,7 +656,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             }
             SystemNavigator.pop();
           },
-          child: scaledShell,
+          child: shell,
         );
       },
     );

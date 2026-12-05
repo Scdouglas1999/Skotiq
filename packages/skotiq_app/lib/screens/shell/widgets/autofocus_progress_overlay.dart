@@ -32,6 +32,37 @@ import '../../../utils/snackbar_helper.dart';
 class AutofocusProgressOverlay extends ConsumerStatefulWidget {
   const AutofocusProgressOverlay({super.key});
 
+  /// The minimized pill's height under a pointer; on a touch screen it is the
+  /// touch minimum, so the pill's own buttons fit inside it.
+  static const double minimizedPointerHeight = 40.0;
+
+  /// The minimized pill's width under a pointer; on a touch screen it is
+  /// wider, by what its finger-sized buttons take, so the progress label
+  /// keeps its room.
+  static const double minimizedPointerWidth = 200.0;
+  static const double minimizedTouchWidth = 232.0;
+
+  /// The minimized pill's width on [context]'s platform.
+  static double minimizedWidth(BuildContext context) =>
+      SkotiqTouchTarget.isTouch(context)
+          ? minimizedTouchWidth
+          : minimizedPointerWidth;
+
+  /// The minimized pill's height on [context]'s platform.
+  static double minimizedHeight(BuildContext context) =>
+      SkotiqTouchTarget.isTouch(context)
+          ? SkotiqTokens.minTouchTarget
+          : minimizedPointerHeight;
+
+  /// How far above the bottom of the content area the minimized pill's top
+  /// edge rests, for anything floating in the same corner to stand above it.
+  static double restingClearance(BuildContext context) =>
+      ShellChromeMetrics.floatingOverlayBottomInset(
+        context,
+        useBottomNav: ShellLayout.of(context).usesBottomNavigation,
+      ) +
+      minimizedHeight(context);
+
   @override
   ConsumerState<AutofocusProgressOverlay> createState() =>
       _AutofocusProgressOverlayState();
@@ -41,14 +72,21 @@ class _AutofocusProgressOverlayState
     extends ConsumerState<AutofocusProgressOverlay>
     with SingleTickerProviderStateMixin {
   // Drag offset from bottom-right corner (dy clamped to shell chrome in build).
-  Offset _offset = const Offset(16, 16);
+  Offset _offset = const Offset(SkotiqTokens.spaceLg, SkotiqTokens.spaceLg);
   bool _offsetInitialized = false;
   late AnimationController _pulseController;
 
   static const double _expandedWidth = 360.0;
   static const double _expandedHeight = 320.0;
-  static const double _minimizedWidth = 200.0;
-  static const double _minimizedHeight = 40.0;
+
+  /// Below this card height the chart keeps [_compactChartHeight] and the
+  /// card's content scrolls, rather than squeezing the chart to nothing (a
+  /// phone on its side has about 300 dp of content height).
+  static const double _roomyHeight = 240.0;
+  static const double _compactChartHeight = 120.0;
+
+  /// The space kept between the card and the content area's edges.
+  static const double _edgeMargin = SkotiqTokens.spaceSm;
 
   /// On a phone the window starts as the minimized pill, because expanded it
   /// covers most of whatever screen is open; this is whether the operator
@@ -78,7 +116,7 @@ class _AutofocusProgressOverlayState
     // from the real run state, matching _SequenceIndicator in the status bar.
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: SkotiqTokens.durationShimmer,
     );
   }
 
@@ -99,7 +137,14 @@ class _AutofocusProgressOverlayState
     // as low as it.
     final screenWidth = MediaQuery.sizeOf(context).width;
     _offset = Offset(
-      useBottomNav ? math.max(16.0, screenWidth - _minimizedWidth - 16) : 16,
+      useBottomNav
+          ? math.max(
+              SkotiqTokens.spaceLg,
+              screenWidth -
+                  AutofocusProgressOverlay.minimizedWidth(context) -
+                  SkotiqTokens.spaceLg,
+            )
+          : SkotiqTokens.spaceLg,
       ShellChromeMetrics.floatingOverlayBottomInset(
         context,
         useBottomNav: useBottomNav,
@@ -126,14 +171,26 @@ class _AutofocusProgressOverlayState
       return const SizedBox.shrink();
     }
 
+    // The card is sized against the content area it floats in, not the
+    // window: the bottom bar, the mini bar and the banners all take height
+    // from it. The inner Stack hit-tests only the card, so the rest of the
+    // area stays the screen's.
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, area) => Stack(
+          children: [_card(context, overlayState, area.biggest)],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(
+    BuildContext context,
+    AutofocusOverlayState overlayState,
+    Size area,
+  ) {
     final colors = SkotiqColors.of(context);
     final isMinimized = _minimized(context, overlayState);
-
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final maxWidth = math.max(0.0, screenWidth - 16);
-    final width =
-        math.min(isMinimized ? _minimizedWidth : _expandedWidth, maxWidth);
-    final height = isMinimized ? _minimizedHeight : _expandedHeight;
     final useBottomNav = ShellLayout.of(context).usesBottomNavigation;
     final minBottomInset = ShellChromeMetrics.floatingOverlayBottomInset(
       context,
@@ -141,22 +198,42 @@ class _AutofocusProgressOverlayState
       margin: 0,
     );
 
+    final width = math.min(
+      isMinimized
+          ? AutofocusProgressOverlay.minimizedWidth(context)
+          : _expandedWidth,
+      math.max(0.0, area.width - _edgeMargin),
+    );
+    final bottom = math.max(
+      minBottomInset,
+      math.min(_offset.dy, area.height - _edgeMargin),
+    );
+    final height = isMinimized
+        ? AutofocusProgressOverlay.minimizedHeight(context)
+        : math.max(
+            0.0,
+            math.min(_expandedHeight, area.height - bottom - _edgeMargin),
+          );
+    final phone = Responsive.isPhone(context);
+
     return Positioned(
-      // Kept on screen when the pill opens wider than where it was dragged.
-      right: _offset.dx.clamp(0.0, math.max(0.0, screenWidth - width)),
-      bottom: _offset.dy,
+      // Kept on screen, off the edge, when the pill opens wider than where it
+      // was dragged.
+      right: _offset.dx.clamp(
+        0.0,
+        math.max(0.0, area.width - width - _edgeMargin),
+      ),
+      bottom: math.max(0.0, math.min(bottom, area.height - height)),
       child: GestureDetector(
-        onPanUpdate: Responsive.isPhone(context)
+        onPanUpdate: phone
             ? null
             : (details) {
-                final screenSize = MediaQuery.sizeOf(context);
                 // Drag range, floored against its own start: a short
                 // viewport (the overlay plus the bottom-nav inset taller
                 // than the screen) would otherwise invert these bounds and
                 // throw out of the drag handler.
-                final maxDx = math.max(0.0, screenSize.width - width);
-                final maxDy =
-                    math.max(minBottomInset, screenSize.height - height);
+                final maxDx = math.max(0.0, area.width - width);
+                final maxDy = math.max(minBottomInset, area.height - height);
                 setState(() {
                   _offset = Offset(
                     (_offset.dx - details.delta.dx).clamp(0, maxDx),
@@ -166,7 +243,7 @@ class _AutofocusProgressOverlayState
                 });
               },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: SkotiqTokens.durationSmooth,
           width: width,
           height: height,
           decoration: BoxDecoration(
@@ -174,15 +251,16 @@ class _AutofocusProgressOverlayState
             borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: overlayState.isRunning
-                  ? colors.primary.withValues(alpha: 0.6)
+                  ? colors.primary.withValues(alpha: SkotiqTokens.opacityMuted)
                   : colors.border,
-              width: overlayState.isRunning ? 2 : 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: ImageOverlayColors.shadow.withValues(alpha: 0.3),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+                color: ImageOverlayColors.shadow.withValues(
+                  alpha: SkotiqTokens.opacityStrong,
+                ),
+                blurRadius: SkotiqTokens.spaceMd,
+                offset: const Offset(0, SkotiqTokens.spaceXs),
               ),
             ],
           ),
@@ -197,204 +275,242 @@ class _AutofocusProgressOverlayState
 
   Widget _buildMinimized(
       SkotiqColors colors, AutofocusOverlayState overlayState) {
-    return Material(
-      color: Colors.transparent,
-      // The tap lived on a bare gesture wrapper, which publishes an action
-      // and no role, so assistive tech read a live control as an inert
-      // disabled panel. The flags are only published when given.
-      child: Semantics(
-          button: true,
-          enabled: true,
-          child: InkWell(
-            onTap: _toggleMinimized,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  if (overlayState.isRunning)
-                    AnimatedBuilder(
-                      animation: _pulseController,
-                      builder: (context, child) {
-                        return Icon(
-                          LucideIcons.focus,
-                          size: 16,
-                          color: Color.lerp(
-                            colors.primary,
-                            colors.primary.withValues(alpha: 0.4),
-                            _pulseController.value,
-                          ),
-                        );
-                      },
-                    )
-                  else
-                    Icon(
-                      LucideIcons.focus,
-                      size: 16,
-                      color: overlayState.result != null
-                          ? colors.success
-                          : colors.textMuted,
-                    ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      overlayState.isRunning
-                          ? 'AF: ${overlayState.currentPoint}/${overlayState.totalPoints}'
-                          : (overlayState.result != null
-                              ? 'AF: HFR ${overlayState.result!.bestHfr.toStringAsFixed(2)}'
-                              : 'AF: ${overlayState.status}'),
-                      style: TextStyle(
-                        fontSize: SkotiqTypography.fontSize11,
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  _buildCloseButton(colors, overlayState),
-                ],
-              ),
+    return Semantics(
+      button: true,
+      enabled: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _toggleMinimized,
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: SkotiqTokens.spaceMd,
+              right: SkotiqTokens.spaceXs,
             ),
-          )),
+            child: Row(
+              children: [
+                if (overlayState.isRunning)
+                  AnimatedBuilder(
+                    animation: _pulseController,
+                    builder: (context, child) {
+                      return Icon(
+                        LucideIcons.focus,
+                        size: SkotiqTokens.iconSm,
+                        color: Color.lerp(
+                          colors.primary,
+                          colors.primary.withValues(
+                            alpha: SkotiqTokens.opacityDisabled,
+                          ),
+                          _pulseController.value,
+                        ),
+                      );
+                    },
+                  )
+                else
+                  Icon(
+                    LucideIcons.focus,
+                    size: SkotiqTokens.iconSm,
+                    color: overlayState.result != null
+                        ? colors.success
+                        : colors.textMuted,
+                  ),
+                const SizedBox(width: SkotiqTokens.spaceSm),
+                Expanded(
+                  child: Text(
+                    overlayState.isRunning
+                        ? 'AF: ${overlayState.currentPoint}/${overlayState.totalPoints}'
+                        : (overlayState.result != null
+                            ? 'AF: HFR ${overlayState.result!.bestHfr.toStringAsFixed(2)}'
+                            : 'AF: ${overlayState.status}'),
+                    style: SkotiqTypography.labelQuiet.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                _buildCloseButton(colors, overlayState),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildExpanded(
       SkotiqColors colors, AutofocusOverlayState overlayState) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildTitleBar(colors, overlayState),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-            child: Container(
-              decoration: BoxDecoration(
-                color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-              ),
-              child: overlayState.vcurvePoints.isEmpty
-                  ? Center(
-                      child: overlayState.isRunning
-                          ? Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: const SkotiqMark(
-                                      motion: SkotiqMarkMotion.loading,
-                                      size: 20),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Waiting for data...',
-                                  style: TextStyle(
-                                    fontSize: SkotiqTypography.fontSize10,
-                                    color: colors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Text(
-                              'No data',
-                              style: TextStyle(
-                                fontSize: SkotiqTypography.fontSize10,
-                                color: colors.textMuted,
-                              ),
+    final chart = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SkotiqTokens.spaceMd,
+        vertical: SkotiqTokens.spaceXs,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surfaceAlt,
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+        ),
+        child: overlayState.vcurvePoints.isEmpty
+            ? Center(
+                child: overlayState.isRunning
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SkotiqMark(
+                            motion: SkotiqMarkMotion.loading,
+                            size: SkotiqTokens.iconMd,
+                          ),
+                          const SizedBox(height: SkotiqTokens.spaceSm),
+                          Text(
+                            'Waiting for data...',
+                            style: SkotiqTypography.overline.copyWith(
+                              color: colors.textMuted,
+                              fontWeight: FontWeight.w400,
+                              letterSpacing: 0,
                             ),
-                    )
-                  : VCurveChart(
-                      density: VCurveChartDensity.compact,
-                      series: [
-                        VCurveSeries(
-                          points: overlayState.vcurvePoints.toChartSamples(),
-                          color: colors.primary,
-                          label: 'Autofocus',
-                          vertexPosition: overlayState.result?.bestPosition,
-                          vertexColor: colors.success,
-                          highlightLatest: overlayState.isRunning,
+                          ),
+                        ],
+                      )
+                    : Text(
+                        'No data',
+                        style: SkotiqTypography.overline.copyWith(
+                          color: colors.textMuted,
+                          fontWeight: FontWeight.w400,
+                          letterSpacing: 0,
                         ),
-                      ],
-                      focusRange: overlayState.focusRange?.toChartRange(),
-                    ),
-            ),
-          ),
-        ),
-        _buildStatsRow(colors, overlayState),
-        if (overlayState.isRunning && overlayState.totalPoints > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-            child: LinearProgressIndicator(
-              value: overlayState.currentPoint / overlayState.totalPoints,
-              backgroundColor: colors.surfaceAlt,
-              valueColor: AlwaysStoppedAnimation(colors.primary),
-              minHeight: 3,
-            ),
-          ),
+                      ),
+              )
+            : VCurveChart(
+                density: VCurveChartDensity.compact,
+                series: [
+                  VCurveSeries(
+                    points: overlayState.vcurvePoints.toChartSamples(),
+                    color: colors.primary,
+                    label: 'Autofocus',
+                    vertexPosition: overlayState.result?.bestPosition,
+                    vertexColor: colors.success,
+                    highlightLatest: overlayState.isRunning,
+                  ),
+                ],
+                focusRange: overlayState.focusRange?.toChartRange(),
+              ),
+      ),
+    );
+
+    final footer = <Widget>[
+      _buildStatsRow(colors, overlayState),
+      if (overlayState.isRunning && overlayState.totalPoints > 0)
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-          child: Text(
-            overlayState.status,
-            style: TextStyle(
-              fontSize: SkotiqTypography.fontSize10,
-              color: overlayState.hasError ? colors.error : colors.textMuted,
-            ),
-            overflow: TextOverflow.ellipsis,
+          padding: const EdgeInsets.fromLTRB(
+            SkotiqTokens.spaceMd,
+            0,
+            SkotiqTokens.spaceMd,
+            SkotiqTokens.spaceXs,
+          ),
+          child: SkotiqProgressBar(
+            value: overlayState.currentPoint / overlayState.totalPoints,
+            style: SkotiqProgressStyle.thin,
           ),
         ),
-      ],
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          SkotiqTokens.spaceMd,
+          0,
+          SkotiqTokens.spaceMd,
+          SkotiqTokens.spaceSm,
+        ),
+        child: Text(
+          overlayState.status,
+          style: SkotiqTypography.overline.copyWith(
+            color: overlayState.hasError ? colors.error : colors.textMuted,
+            fontWeight: FontWeight.w400,
+            letterSpacing: 0,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    ];
+
+    // The chart takes the room the card has, or, on a card too short for
+    // that (and while the card grows open), keeps a readable height and the
+    // content scrolls.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final title = _buildTitleBar(colors, overlayState);
+        if (constraints.maxHeight >= _roomyHeight) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [title, Expanded(child: chart), ...footer],
+          );
+        }
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              SizedBox(height: _compactChartHeight, child: chart),
+              ...footer,
+            ],
+          ),
+        );
+      },
     );
   }
 
   Widget _buildTitleBar(
       SkotiqColors colors, AutofocusOverlayState overlayState) {
     return Container(
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      // Holds the icon buttons, which reach the touch minimum on a touch
+      // screen.
+      constraints: BoxConstraints(
+        minHeight: SkotiqTouchTarget.minExtent(
+          context,
+          desktopExtent: SkotiqTokens.space3xl,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: SkotiqTokens.spaceSm),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
         border: Border(
-          bottom: BorderSide(color: colors.border, width: 1),
+          bottom: BorderSide(color: colors.border),
         ),
       ),
       child: Row(
         children: [
-          if (overlayState.isRunning)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: SizedBox(
-                width: 12,
-                height: 12,
-                child: SkotiqSpinner(size: 12, color: colors.primary),
+          Padding(
+            padding: const EdgeInsets.only(right: SkotiqTokens.spaceSm),
+            child: overlayState.isRunning
+                ? SkotiqSpinner(
+                    size: SkotiqTokens.iconXs,
+                    color: colors.primary,
+                  )
+                : Icon(
+                    LucideIcons.focus,
+                    size: SkotiqTokens.iconXs,
+                    color: overlayState.result != null
+                        ? colors.success
+                        : colors.textMuted,
+                  ),
+          ),
+          Expanded(
+            child: Text(
+              'Autofocus',
+              style: SkotiqTypography.labelSm.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
               ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Icon(
-                LucideIcons.focus,
-                size: 14,
-                color: overlayState.result != null
-                    ? colors.success
-                    : colors.textMuted,
-              ),
-            ),
-          Text(
-            'Autofocus',
-            style: TextStyle(
-              fontSize: SkotiqTypography.fontSize12,
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const Spacer(),
-          _buildIconButton(
+          SkotiqIconButton(
             icon: LucideIcons.minus,
             tooltip: 'Minimize',
+            size: IconButtonSize.sm,
             onPressed: _toggleMinimized,
-            colors: colors,
           ),
-          const SizedBox(width: 2),
           _buildCloseButton(colors, overlayState),
         ],
       ),
@@ -404,7 +520,10 @@ class _AutofocusProgressOverlayState
   Widget _buildStatsRow(
       SkotiqColors colors, AutofocusOverlayState overlayState) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SkotiqTokens.spaceMd,
+        vertical: SkotiqTokens.spaceXs,
+      ),
       child: Row(
         children: [
           _StatBadge(
@@ -414,7 +533,7 @@ class _AutofocusProgressOverlayState
                 : '--',
             colors: colors,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: SkotiqTokens.spaceSm),
           _StatBadge(
             label: 'HFR',
             value: overlayState.currentHfr > 0
@@ -422,7 +541,7 @@ class _AutofocusProgressOverlayState
                 : '--',
             colors: colors,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: SkotiqTokens.spaceSm),
           _StatBadge(
             label: 'Best',
             value: overlayState.bestHfr > 0
@@ -431,7 +550,7 @@ class _AutofocusProgressOverlayState
             colors: colors,
             highlight: true,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: SkotiqTokens.spaceSm),
           _StatBadge(
             label: 'Stars',
             value:
@@ -443,35 +562,6 @@ class _AutofocusProgressOverlayState
     );
   }
 
-  Widget _buildIconButton({
-    required IconData icon,
-    required VoidCallback onPressed,
-    required SkotiqColors colors,
-    String? tooltip,
-  }) {
-    final button = Material(
-      color: Colors.transparent,
-      // The tap lived on a bare gesture wrapper, which publishes an action
-      // and no role, so assistive tech read a live control as an inert
-      // disabled panel. The flags are only published when given.
-      child: Semantics(
-          button: true,
-          enabled: true,
-          label: tooltip,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: Icon(icon, size: 14, color: colors.textMuted),
-            ),
-          )),
-    );
-    if (tooltip == null) return button;
-    return Tooltip(message: tooltip, child: button);
-  }
-
   Widget _buildCloseButton(
     SkotiqColors colors,
     AutofocusOverlayState overlayState,
@@ -481,29 +571,29 @@ class _AutofocusProgressOverlayState
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildCancelButton(colors),
-          const SizedBox(width: 2),
-          _buildIconButton(
+          _buildCancelButton(),
+          SkotiqIconButton(
             icon: LucideIcons.x,
             tooltip: 'Hide panel',
+            size: IconButtonSize.sm,
             onPressed: () => ref.read(autofocusOverlayProvider.notifier).hide(),
-            colors: colors,
           ),
         ],
       );
     }
-    return _buildIconButton(
+    return SkotiqIconButton(
       icon: LucideIcons.x,
       tooltip: 'Dismiss',
+      size: IconButtonSize.sm,
       onPressed: () => ref.read(autofocusOverlayProvider.notifier).dismiss(),
-      colors: colors,
     );
   }
 
-  Widget _buildCancelButton(SkotiqColors colors) {
-    return _buildIconButton(
+  Widget _buildCancelButton() {
+    return SkotiqIconButton(
       icon: LucideIcons.square,
       tooltip: 'Cancel autofocus',
+      size: IconButtonSize.sm,
       onPressed: () {
         unawaited(
           ref.read(deviceServiceProvider).cancelAutofocus().catchError((
@@ -517,7 +607,6 @@ class _AutofocusProgressOverlayState
           }),
         );
       },
-      colors: colors,
     );
   }
 }
@@ -539,7 +628,7 @@ class _StatBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        padding: const EdgeInsets.all(SkotiqTokens.spaceXs),
         decoration: highlight
             ? SkotiqDecorations.emphasisSurface(
                 colors.primary,
@@ -554,18 +643,20 @@ class _StatBadge extends StatelessWidget {
           children: [
             Text(
               label,
-              style: TextStyle(
-                fontSize: SkotiqTypography.fontSize9,
+              style: SkotiqTypography.overline.copyWith(
                 color: colors.textMuted,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0,
               ),
+              maxLines: 1,
             ),
             Text(
               value,
-              style: TextStyle(
-                fontSize: SkotiqTypography.fontSize11,
-                fontWeight: FontWeight.w600,
+              style: SkotiqTypography.labelStrongSm.copyWith(
                 color: highlight ? colors.primary : colors.textPrimary,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

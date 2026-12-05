@@ -26,7 +26,7 @@ class _WeatherAlertBannerState extends ConsumerState<WeatherAlertBanner>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: SkotiqTokens.durationSlow,
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -45,7 +45,6 @@ class _WeatherAlertBannerState extends ConsumerState<WeatherAlertBanner>
 
   @override
   Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
     final safetyState = ref.watch(weatherSafetyProvider);
     final status = safetyState.status;
     // A forecast is advisory: it is shown as a warning, never as critical.
@@ -86,7 +85,6 @@ class _WeatherAlertBannerState extends ConsumerState<WeatherAlertBanner>
                   Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero)
                       .animate(_animationController),
               child: _BannerContent(
-                colors: colors,
                 alertLevel: alertLevel,
                 actions: safetyState.actions,
                 onSnooze: () {
@@ -106,41 +104,17 @@ class _WeatherAlertBannerState extends ConsumerState<WeatherAlertBanner>
 }
 
 class _BannerContent extends StatelessWidget {
-  final SkotiqColors colors;
   final AlertLevel alertLevel;
   final WeatherSafetyActions actions;
   final VoidCallback onSnooze;
   final VoidCallback onTap;
 
   const _BannerContent({
-    required this.colors,
     required this.alertLevel,
     required this.actions,
     required this.onSnooze,
     required this.onTap,
   });
-
-  Color _getAccentColor() {
-    switch (alertLevel) {
-      case AlertLevel.warning:
-        return colors.warning;
-      case AlertLevel.critical:
-        return colors.error;
-      default:
-        return colors.warning;
-    }
-  }
-
-  IconData _getIcon() {
-    switch (alertLevel) {
-      case AlertLevel.warning:
-        return LucideIcons.alertTriangle;
-      case AlertLevel.critical:
-        return LucideIcons.alertOctagon;
-      default:
-        return LucideIcons.cloud;
-    }
-  }
 
   String _getTitle() {
     if (actions.advisoryOnly) return 'Weather forecast';
@@ -156,158 +130,59 @@ class _BannerContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = _getAccentColor();
-    final icon = _getIcon();
-    final title = _getTitle();
-    final message = actions.reason ?? 'Adverse weather conditions detected';
     final isCritical = alertLevel == AlertLevel.critical;
+    final colors = SkotiqColors.of(context);
 
-    final onAccent =
-        isCritical ? accentColor : Theme.of(context).colorScheme.onError;
-    final titleColor = isCritical ? colors.textPrimary : onAccent;
-    final messageColor = isCritical
-        ? colors.textSecondary
-        : Theme.of(context).colorScheme.onError.withValues(alpha: 0.9);
-    final chevronColor =
-        isCritical ? colors.textMuted : onAccent.withValues(alpha: 0.7);
-
-    // The tap lived on a bare gesture wrapper, which publishes an action
-    // and no role, so assistive tech read a live control as an inert
-    // disabled panel. The flags are only published when given.
-    return Semantics(
+    // The banner opens the Weather screen. Snooze is a button of its own,
+    // which wins the tap over the banner, at the touch minimum on a phone.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SkotiqTokens.spaceSm,
+        SkotiqTokens.spaceXs,
+        SkotiqTokens.spaceSm,
+        0,
+      ),
+      child: Semantics(
         button: true,
         enabled: true,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: isCritical
-                ? BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.20),
-                    border: Border(
-                      top: BorderSide(color: accentColor, width: 1.8),
-                      bottom: BorderSide(
-                        color: accentColor.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  )
-                : BoxDecoration(
-                    color: accentColor,
-                    boxShadow: [
-                      BoxShadow(
-                        color: accentColor.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: onAccent,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize13,
-                          fontWeight: FontWeight.w700,
-                          color: titleColor,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        message,
-                        style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize11,
-                          color: messageColor,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                _SnoozeButton(
-                  onPressed: onSnooze,
-                  inverted: isCritical,
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 18,
-                  color: chevronColor,
-                ),
-              ],
-            ),
-          ),
-        ));
-  }
-}
-
-class _SnoozeButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  final bool inverted;
-
-  const _SnoozeButton({
-    required this.onPressed,
-    this.inverted = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
-    final background = inverted
-        ? colors.error.withValues(alpha: 0.12)
-        : Theme.of(context).colorScheme.onError.withValues(alpha: 0.2);
-    final foreground = inverted
-        ? colors.textPrimary
-        : Theme.of(context).colorScheme.onError.withValues(alpha: 0.9);
-
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-      // The tap lived on a bare gesture wrapper, which publishes an action
-      // and no role, so assistive tech read a live control as an inert
-      // disabled panel. The flags are only published when given.
-      child: Semantics(
-          button: true,
-          enabled: true,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Row(
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SkotiqBanner(
+              tone: isCritical ? BannerTone.error : BannerTone.warning,
+              icon: isCritical
+                  ? LucideIcons.alertOctagon
+                  : LucideIcons.alertTriangle,
+              title: _getTitle(),
+              message:
+                  actions.reason ?? 'Adverse weather conditions detected',
+              action: Row(
                 mainAxisSize: MainAxisSize.min,
+                spacing: SkotiqTokens.spaceXs,
                 children: [
-                  Icon(
-                    LucideIcons.bellOff,
-                    size: 12,
-                    color: foreground,
+                  SkotiqButton(
+                    key: const ValueKey('weatherBanner.snooze'),
+                    label: 'Snooze',
+                    icon: LucideIcons.bellOff,
+                    variant: ButtonVariant.secondary,
+                    size: ButtonSize.small,
+                    onPressed: onSnooze,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Snooze',
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize11,
-                      fontWeight: FontWeight.w600,
-                      color: foreground,
+                  ExcludeSemantics(
+                    child: Icon(
+                      LucideIcons.chevronRight,
+                      size: SkotiqTokens.iconSm,
+                      color: colors.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
-          )),
+          ),
+        ),
+      ),
     );
   }
 }

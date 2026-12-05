@@ -8,6 +8,7 @@ import 'package:skotiq_app/screens/weather/widgets/weather_alert_banner.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/harness.dart';
 
@@ -19,6 +20,10 @@ class _FixedSafetyNotifier extends WeatherSafetyNotifier {
   }
 
   bool _pinned = false;
+  int snoozes = 0;
+
+  @override
+  void snooze(Duration duration, {String? reason}) => snoozes++;
 
   @override
   set state(WeatherSafetyState value) {
@@ -41,18 +46,24 @@ WeatherSafetyState _critical({
     );
 
 void main() {
+  late _FixedSafetyNotifier notifier;
+
   Future<HarnessHandle> pumpBanner(
-      WidgetTester tester, WeatherSafetyState safety) async {
+    WidgetTester tester,
+    WeatherSafetyState safety, {
+    Size size = const Size(1280, 800),
+  }) async {
     final handle = await pumpAppScreen(
       tester,
       const WeatherAlertBanner(),
+      size: size,
       registerTearDown: false,
       extraOverrides: [
         backendProvider.overrideWith(
           (ref) => TestBackendNotifier(ref, DisconnectedBackend()),
         ),
         weatherSafetyProvider.overrideWith(
-          (ref) => _FixedSafetyNotifier(ref, safety),
+          (ref) => notifier = _FixedSafetyNotifier(ref, safety),
         ),
       ],
     );
@@ -70,14 +81,14 @@ void main() {
       (tester) async {
     final handle =
         await pumpBanner(tester, _critical(monitoringEnabled: false));
-    expect(find.text('Weather Critical'), findsNothing);
+    expect(find.textContaining('Weather Critical'), findsNothing);
     await dispose(tester, handle);
   });
 
   testWidgets('monitoring on shows the banner at a critical level',
       (tester) async {
     final handle = await pumpBanner(tester, _critical(monitoringEnabled: true));
-    expect(find.text('Weather Critical'), findsOneWidget);
+    expect(find.textContaining('Weather Critical'), findsOneWidget);
     await dispose(tester, handle);
   });
 
@@ -88,7 +99,7 @@ void main() {
       tester,
       _critical(monitoringEnabled: true, status: WeatherSafetyStatus.safe),
     );
-    expect(find.text('Weather Critical'), findsNothing);
+    expect(find.textContaining('Weather Critical'), findsNothing);
     await dispose(tester, handle);
   });
 
@@ -106,8 +117,39 @@ void main() {
         currentAlertLevel: AlertLevel.critical,
       ),
     );
-    expect(find.text('Weather Critical'), findsNothing);
-    expect(find.text('Weather forecast'), findsOneWidget);
+    expect(find.textContaining('Weather Critical'), findsNothing);
+    expect(find.textContaining('Weather forecast'), findsOneWidget);
+    await dispose(tester, handle);
+  });
+
+  testWidgets('Snooze is a touch-sized button that does not open Weather',
+      (tester) async {
+    final handle = await pumpBanner(
+      tester,
+      _critical(monitoringEnabled: true),
+      size: const Size(360, 740),
+    );
+    final snooze = find.byKey(const ValueKey('weatherBanner.snooze'));
+    expect(
+      tester.getSize(snooze).height,
+      greaterThanOrEqualTo(SkotiqTokens.minTouchTarget),
+    );
+
+    // A tap near the edge of the button is still the button's. The harness
+    // has no router, so a tap that also reached the banner would throw.
+    final rect = tester.getRect(snooze);
+    await tester.tapAt(rect.topLeft + const Offset(2, 2));
+    await tester.tapAt(rect.center);
+    await tester.pump();
+    expect(notifier.snoozes, 2);
+    expect(tester.takeException(), isNull);
+
+    // The rest of the banner still opens Weather (here: reaches for the
+    // router the harness does not have).
+    await tester.tap(find.textContaining('Weather Critical'));
+    await tester.pump();
+    expect(tester.takeException(), isNotNull);
+    expect(notifier.snoozes, 2);
     await dispose(tester, handle);
   });
 }

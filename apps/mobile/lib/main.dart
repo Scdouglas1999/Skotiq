@@ -351,11 +351,7 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      icon,
-                      size: SkotiqTokens.iconMd,
-                      color: textSecondary,
-                    ),
+                    Icon(icon, size: SkotiqTokens.iconMd, color: textSecondary),
                     const SizedBox(width: SkotiqTokens.spaceMd),
                     Expanded(
                       child: Column(
@@ -452,7 +448,15 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
                         alignment: Alignment.centerLeft,
                         child: SkotiqLockup(markSize: 20),
                       ),
-                      const SizedBox(height: SkotiqTokens.space3xl),
+                      // A short phone spends less above the title, so the
+                      // first way to connect stays above the fold.
+                      SizedBox(
+                        height:
+                            MediaQuery.sizeOf(context).height <
+                                SkotiqTokens.breakpointPhone
+                            ? SkotiqTokens.spaceLg
+                            : SkotiqTokens.space3xl,
+                      ),
                       Text(
                         l10n.text('mobileConnectTitle'),
                         style: SkotiqTypography.pageTitle.copyWith(
@@ -491,14 +495,14 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
                             ],
                           ),
                         ),
+                      if (busy) const SizedBox(height: SkotiqTokens.spaceLg),
 
                       if (error != null) ...[
-                        if (busy) const SizedBox(height: SkotiqTokens.spaceMd),
                         SkotiqBanner(
                           tone: bannerTone,
                           title: problem is ConnectNothingFound
-                              ? l10n.text('mobileConnectTitle')
-                              : l10n.text('connectionFailed'),
+                              ? l10n.text('mobileNothingFoundTitle')
+                              : l10n.text('mobileConnectionFailed'),
                           message: error,
                         ),
                         if (connection.mismatchedHost case final host?
