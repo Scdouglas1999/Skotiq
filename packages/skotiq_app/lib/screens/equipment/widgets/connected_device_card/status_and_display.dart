@@ -286,16 +286,8 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
     return value > label ? value : label;
   }
 
-  double _measure(String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
+  double _measure(String text, TextStyle style) =>
+      measureTextWidth(context, text: text, style: style);
 
   List<_DeviceMetric> _getMetrics() {
     switch (widget.type) {

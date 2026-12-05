@@ -26,41 +26,17 @@ class NodePaletteEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.searchX, size: 28, color: colors.textMuted),
-            const SizedBox(height: 12),
-            Text(
-              'No nodes match "${query.trim()}"',
-              textAlign: TextAlign.center,
-              style: SkotiqTypography.label.copyWith(
-                color: colors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Try a shorter term, or clear the search to browse every '
-              'category.',
-              textAlign: TextAlign.center,
-              style: SkotiqTypography.caption.copyWith(
-                color: colors.textMuted,
-              ),
-            ),
-            const SizedBox(height: 12),
-            SkotiqButton(
-              label: 'Clear search',
-              icon: LucideIcons.x,
-              onPressed: onClear,
-              variant: ButtonVariant.ghost,
-              size: ButtonSize.small,
-            ),
-          ],
-        ),
+    return EmptyState.compact(
+      icon: LucideIcons.searchX,
+      title: 'No nodes match "${query.trim()}"',
+      body: 'Try a shorter term, or clear the search to browse every '
+          'category.',
+      action: SkotiqButton(
+        label: 'Clear search',
+        icon: LucideIcons.x,
+        onPressed: onClear,
+        variant: ButtonVariant.ghost,
+        size: ButtonSize.small,
       ),
     );
   }

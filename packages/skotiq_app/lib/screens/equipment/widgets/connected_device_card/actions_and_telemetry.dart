@@ -151,17 +151,12 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
   double _actionWidth(Widget action) {
     if (action is _FilterDropdown) return _FilterDropdown.width;
     if (action is! _ActionButton) return _unmeasurableActionWidth;
-    final painter = TextPainter(
-      text: TextSpan(
-        text: action.label,
-        style: SkotiqTypography.buttonSm,
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width + _actionButtonPadding;
+    return measureTextWidth(
+          context,
+          text: action.label,
+          style: SkotiqTypography.buttonSm,
+        ) +
+        _actionButtonPadding;
   }
 
   /// Returns the settings action for the current device type, or `null` if

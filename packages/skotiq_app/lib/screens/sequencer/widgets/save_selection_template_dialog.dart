@@ -149,7 +149,7 @@ class _SaveSelectionAsTemplateDialogState
           Icon(LucideIcons.bookmark, size: 20, color: colors.primary),
           const SizedBox(width: SkotiqTokens.spaceMd),
           Text(
-            'Save as Template',
+            'Save as template',
             style: SkotiqTypography.sectionTitle.copyWith(
               color: colors.textPrimary,
             ),

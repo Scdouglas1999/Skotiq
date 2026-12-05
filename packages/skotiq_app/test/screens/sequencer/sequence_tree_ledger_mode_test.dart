@@ -283,7 +283,7 @@ void main() {
     // branch is the desktop path.)
     await tester.tap(find.text('L subs'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
-    expect(find.text('Insert Above'), findsOneWidget);
+    expect(find.text('Insert above'), findsOneWidget);
     await _drainValidationDebounce(tester);
   });
 

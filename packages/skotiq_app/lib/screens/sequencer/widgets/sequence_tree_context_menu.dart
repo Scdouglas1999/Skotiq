@@ -193,14 +193,14 @@ class SequenceTreeContextMenu extends ConsumerWidget {
       _entry(
         _TreeMenuAction.insertAbove,
         LucideIcons.arrowUpToLine,
-        'Insert Above',
+        'Insert above',
         disabledReason: isRoot ? rootDisabledReason : null,
         canEdit: canEdit,
       ),
       _entry(
         _TreeMenuAction.insertBelow,
         LucideIcons.arrowDownToLine,
-        'Insert Below',
+        'Insert below',
         disabledReason: isRoot ? rootDisabledReason : null,
         canEdit: canEdit,
       ),
@@ -230,14 +230,14 @@ class SequenceTreeContextMenu extends ConsumerWidget {
       _entry(
         _TreeMenuAction.groupSequential,
         LucideIcons.listOrdered,
-        'Group into Sequential Container',
+        'Group into sequential container',
         disabledReason: groupDisabledReason,
         canEdit: canEdit,
       ),
       _entry(
         _TreeMenuAction.groupParallel,
         LucideIcons.gitBranch,
-        'Group into Parallel Container',
+        'Group into parallel container',
         disabledReason: parallelGroupDisabledReason,
         canEdit: canEdit,
       ),
@@ -327,13 +327,13 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         _entry(
           _FoldMenuAction.insertAbove,
           LucideIcons.arrowUpToLine,
-          'Insert Above',
+          'Insert above',
           canEdit: canEdit,
         ),
         _entry(
           _FoldMenuAction.insertBelow,
           LucideIcons.arrowDownToLine,
-          'Insert Below',
+          'Insert below',
           canEdit: canEdit,
         ),
         const SkotiqMenuDivider(),
@@ -363,13 +363,13 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         _entry(
           _FoldMenuAction.groupSequential,
           LucideIcons.listOrdered,
-          'Group into Sequential Container',
+          'Group into sequential container',
           canEdit: canEdit,
         ),
         _entry(
           _FoldMenuAction.groupParallel,
           LucideIcons.gitBranch,
-          'Group into Parallel Container',
+          'Group into parallel container',
           canEdit: canEdit,
         ),
         const SkotiqMenuDivider(),
@@ -785,69 +785,40 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
     final scrollController = widget.scrollController;
     return Column(
       children: [
+        // The same header and search as the phone's Add a step sheet.
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: Row(
-            children: [
-              Icon(
-                LucideIcons.plus,
-                size: SkotiqTokens.iconSm,
-                color: colors.primary,
-              ),
-              const SizedBox(width: SkotiqTokens.spaceSm),
-              Text(
-                'Insert node',
-                style: SkotiqTypography.bodyStrong.copyWith(
-                  color: colors.textPrimary,
-                ),
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(
+            SkotiqTokens.spaceLg,
+            0,
+            SkotiqTokens.spaceLg,
+            SkotiqTokens.spaceMd,
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-              border: Border.all(color: colors.border),
-            ),
-            child: Row(
-              children: [
-                Icon(LucideIcons.search, size: 15, color: colors.textMuted),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _query = value),
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize13,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    LucideIcons.plus,
+                    size: SkotiqTokens.iconMd,
+                    color: colors.primary,
+                  ),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
+                  Text(
+                    'Insert a step',
+                    style: SkotiqTypography.sectionTitle.copyWith(
                       color: colors.textPrimary,
                     ),
-                    decoration: InputDecoration(
-                      hintText: 'Search nodes...',
-                      hintStyle: TextStyle(
-                        fontSize: SkotiqTypography.fontSize13,
-                        color: colors.textMuted,
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
                   ),
-                ),
-                if (_query.isNotEmpty)
-                  GestureDetector(
-                    onTap: () {
-                      _searchController.clear();
-                      setState(() => _query = '');
-                    },
-                    child:
-                        Icon(LucideIcons.x, size: 15, color: colors.textMuted),
-                  ),
-              ],
-            ),
+                ],
+              ),
+              const SizedBox(height: SkotiqTokens.spaceMd),
+              SkotiqSearchField(
+                controller: _searchController,
+                hint: 'Search steps…',
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -862,18 +833,22 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                 )
               : ListView(
                   controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SkotiqTokens.spaceMd,
+                  ),
                   children: [
                     for (final category in filtered) ...[
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                        padding: const EdgeInsets.fromLTRB(
+                          SkotiqTokens.spaceXs,
+                          SkotiqTokens.spaceMd,
+                          SkotiqTokens.spaceXs,
+                          SkotiqTokens.spaceSm,
+                        ),
                         child: Text(
                           category.name,
-                          style: TextStyle(
-                            fontSize: SkotiqTypography.fontSize11,
-                            fontWeight: FontWeight.w600,
+                          style: SkotiqTypography.overline.copyWith(
                             color: colors.textMuted,
-                            letterSpacing: 0.4,
                           ),
                         ),
                       ),
@@ -887,12 +862,14 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                             onTap: () => _insert(item),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 10),
+                                horizontal: SkotiqTokens.spaceSm,
+                                vertical: SkotiqTokens.spaceSm,
+                              ),
                               child: Row(
                                 children: [
                                   Container(
-                                    width: 28,
-                                    height: 28,
+                                    width: SkotiqTokens.iconButtonSizeSm,
+                                    height: SkotiqTokens.iconButtonSizeSm,
                                     decoration: SkotiqDecorations.tintedBadge(
                                       categoryColor,
                                       borderRadius: BorderRadius.circular(
@@ -900,11 +877,11 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                                     ),
                                     child: Icon(
                                       nodeIcon(item.icon),
-                                      size: 14,
+                                      size: SkotiqTokens.iconSm,
                                       color: categoryColor,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  const SizedBox(width: SkotiqTokens.spaceMd),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -918,11 +895,9 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                                         ),
                                         Text(
                                           item.description,
-                                          style: TextStyle(
-                                            fontSize:
-                                                SkotiqTypography.fontSize11,
-                                            color: colors.textMuted,
-                                          ),
+                                          style: SkotiqTypography.caption
+                                              .copyWith(
+                                                  color: colors.textMuted),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -935,7 +910,7 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                           );
                         }),
                     ],
-                    const SizedBox(height: 16),
+                    const SizedBox(height: SkotiqTokens.spaceLg),
                   ],
                 ),
         ),

@@ -326,7 +326,7 @@ void main() {
     });
   });
 
-  group('Save as Template on an empty sequence', () {
+  group('Save as template on an empty sequence', () {
     Future<void> openDialog(WidgetTester tester) async {
       final notifier = CurrentSequenceNotifier();
       // ignore: invalid_use_of_protected_member

@@ -158,10 +158,10 @@ void main() {
 
     // Menu should be open and the node should be selected as a side
     // effect of opening it (matches OS conventions).
-    expect(find.text('Insert Above'), findsOneWidget);
+    expect(find.text('Insert above'), findsOneWidget);
     expect(find.text('Duplicate'), findsOneWidget);
-    expect(find.text('Group into Sequential Container'), findsOneWidget);
-    expect(find.text('Group into Parallel Container'), findsOneWidget);
+    expect(find.text('Group into sequential container'), findsOneWidget);
+    expect(find.text('Group into parallel container'), findsOneWidget);
     expect(find.text('Disable'), findsOneWidget); // child starts enabled
     expect(find.text('Delete'), findsOneWidget);
     expect(container.read(selectedNodeIdProvider), t.childId);
@@ -192,7 +192,7 @@ void main() {
     expect(parent.childIds.length, 2);
   });
 
-  testWidgets('Group into Sequential Container wraps the node', (tester) async {
+  testWidgets('Group into sequential container wraps the node', (tester) async {
     final t = _containerWithOneChild();
     final container = _seed(t.sequence);
 
@@ -208,7 +208,7 @@ void main() {
     );
 
     await _openMenu(tester, find.text('row'));
-    await tester.tap(find.text('Group into Sequential Container'));
+    await tester.tap(find.text('Group into sequential container'));
     await tester.pumpAndSettle();
 
     final seq = container.read(currentSequenceProvider)!;
@@ -223,7 +223,7 @@ void main() {
   });
 
   testWidgets(
-      'Group into Parallel Container is disabled for a single node and '
+      'Group into parallel container is disabled for a single node and '
       'leaves the tree unchanged', (tester) async {
     // A parallel branch of one is semantically a no-op, so the menu now
     // gates "Group into Parallel Container" behind a 2+ contiguous-sibling
@@ -247,7 +247,7 @@ void main() {
 
     // The disabled PopupMenuItem renders its label muted; tapping it is a
     // no-op (Flutter swallows taps on disabled menu items).
-    await tester.tap(find.text('Group into Parallel Container'));
+    await tester.tap(find.text('Group into parallel container'));
     await tester.pumpAndSettle();
 
     final seq = container.read(currentSequenceProvider)!;
@@ -258,7 +258,7 @@ void main() {
   });
 
   testWidgets(
-      'Group into Parallel Container wraps a 2+ contiguous sibling selection',
+      'Group into parallel container wraps a 2+ contiguous sibling selection',
       (tester) async {
     final t = _containerWithTwoChildren();
     final container = _seed(t.sequence);
@@ -280,7 +280,7 @@ void main() {
     );
 
     await _openMenu(tester, find.text('row'));
-    await tester.tap(find.text('Group into Parallel Container'));
+    await tester.tap(find.text('Group into parallel container'));
     await tester.pumpAndSettle();
 
     final seq = container.read(currentSequenceProvider)!;
@@ -531,7 +531,7 @@ void main() {
     );
 
     await _openMenu(tester, find.text('row'));
-    await tester.tap(find.text('Insert Below'));
+    await tester.tap(find.text('Insert below'));
     await tester.pumpAndSettle();
 
     // Lower-case so the query echoed in the search field cannot be confused
@@ -593,7 +593,7 @@ void main() {
     );
 
     await _openMenu(tester, find.text('row'));
-    await tester.tap(find.text('Insert Below'));
+    await tester.tap(find.text('Insert below'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).last, 'zzzqqq');

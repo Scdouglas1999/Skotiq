@@ -93,7 +93,7 @@ void main() {
 /// Both entry points open the one dialog: the same fields, the category's
 /// palette name, an icon choice, and the step's name to start from.
 void expectTheOneDialog(WidgetTester tester, {required String name}) {
-  expect(find.text('Save as Template'), findsOneWidget);
+  expect(find.text('Save as template'), findsOneWidget);
   expect(find.byType(TemplateDetailsFields), findsOneWidget);
   expect(find.text('Icon'), findsOneWidget);
   expect(find.bySemanticsLabel('puzzle icon'), findsOneWidget);

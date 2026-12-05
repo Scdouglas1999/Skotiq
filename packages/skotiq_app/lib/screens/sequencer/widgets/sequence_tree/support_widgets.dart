@@ -350,7 +350,7 @@ class _NodeOverflowMenu extends ConsumerWidget {
         // Save as Template is read-only (it copies the subtree to the
         // snippet library; it does not mutate the current sequence), so it
         // stays enabled even while the sequence is running.
-        const SkotiqMenuChoice(_NodeMenuAction.saveSnippet, 'Save as Template'),
+        const SkotiqMenuChoice(_NodeMenuAction.saveSnippet, 'Save as template'),
       ],
       onSelected: (action) {
         switch (action) {

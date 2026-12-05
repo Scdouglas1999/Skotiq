@@ -231,7 +231,7 @@ extension _WizardShell on _QuickStartWizardDialogState {
                             ? _saveAsTemplate
                             : null,
                         icon: LucideIcons.save,
-                        label: 'Save as Template',
+                        label: 'Save as template',
                         variant: ButtonVariant.secondary,
                         isLoading: _finishingAsTemplate == true,
                       ),
