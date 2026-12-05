@@ -74,6 +74,10 @@ class _SequencerPageHeader extends ConsumerWidget {
     // labels stay whole.
     final compactHeaderActions = isPhone ||
         MediaQuery.sizeOf(context).width < SkotiqTokens.breakpointDesktop;
+    final showsCount = blocking > 0 && !showsFix;
+    // A phone header has no room for both: the count chip opens Preflight,
+    // so it stands in for the Preflight button while there are issues.
+    final showsPreflightButton = !(isPhone && showsCount);
 
     return PageHeader(
       icon: SkotiqIcons.listOrdered,
@@ -100,11 +104,12 @@ class _SequencerPageHeader extends ConsumerWidget {
             tooltip: 'Last run',
             onPressed: () => openLastRun(context, ref),
           ),
-          SkotiqIconButton(
-            icon: LucideIcons.listChecks,
-            tooltip: 'Preflight',
-            onPressed: openPreflight,
-          ),
+          if (showsPreflightButton)
+            SkotiqIconButton(
+              icon: LucideIcons.listChecks,
+              tooltip: 'Preflight',
+              onPressed: openPreflight,
+            ),
         ] else ...[
           SkotiqButton(
             label: 'Last run',
@@ -126,7 +131,7 @@ class _SequencerPageHeader extends ConsumerWidget {
         // button-with-badge would be a second button style on the page.
         // While the transport button reads "Fix 2 errors" the chip would
         // say it twice.
-        if (blocking > 0 && !showsFix)
+        if (showsCount)
           Semantics(
             button: true,
             enabled: true,

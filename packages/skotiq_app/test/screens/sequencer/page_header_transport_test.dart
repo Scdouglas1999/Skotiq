@@ -58,6 +58,7 @@ List<Override> _overrides(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  group('phone', _phoneHeaderTests);
 
   // Desktop width: the chip is deliberately desktop/tablet-only (a phone
   // surfaces run state through the playback bar instead).
@@ -175,5 +176,45 @@ void main() {
     );
     expect(find.text('Start'), findsNothing);
     expect(find.text('Fix 1 error'), findsOneWidget);
+  });
+}
+
+void _phoneHeaderTests() {
+  const phone = Size(360, 760);
+  const warning = ValidationIssue(
+    severity: ValidationSeverity.warning,
+    category: ValidationCategory.targets,
+    title: 'Low altitude',
+    description: 'The target is low',
+  );
+
+  Future<void> pumpPhone(
+    WidgetTester tester, {
+    List<ValidationIssue> issues = const [],
+  }) async {
+    await pumpAppScreen(
+      tester,
+      const SequencerScreen(),
+      size: phone,
+      extraOverrides: _overrides(SequenceExecutionState.idle, issues: issues),
+      settle: false,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+  }
+
+  Finder inHeader(Finder finder) =>
+      find.descendant(of: find.byType(PageHeader), matching: finder);
+
+  testWidgets('a phone header with issues lets the count open Preflight',
+      (tester) async {
+    await pumpPhone(tester, issues: const [warning]);
+    expect(inHeader(find.byTooltip('Preflight')), findsNothing);
+    expect(find.bySemanticsLabel('1 preflight issue'), findsOneWidget);
+  });
+
+  testWidgets('a phone header without issues keeps the Preflight button',
+      (tester) async {
+    await pumpPhone(tester);
+    expect(inHeader(find.byTooltip('Preflight')), findsOneWidget);
   });
 }
