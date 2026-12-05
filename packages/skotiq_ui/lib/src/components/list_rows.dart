@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
+import '../utils/touch_target.dart';
 import 'readout.dart';
 
 /// Icon size at the head of a list row, in logical pixels (05 §9: 15 muted).
@@ -20,7 +21,8 @@ const double _rowIconSize = SkotiqTokens.iconGlyphRow;
 /// which is then one of the two actions.
 ///
 /// 8px vertical padding and a hairline underneath; a [selected] row trades the
-/// hairline for the accent ring every selected surface uses.
+/// hairline for the accent ring every selected surface uses. On a touch
+/// platform a tappable row is at least [SkotiqTokens.minTouchTarget] tall.
 class ListRow extends StatefulWidget {
   const ListRow({
     super.key,
@@ -168,6 +170,14 @@ class _ListRowState extends State<ListRow> {
     );
 
     if (tappable) {
+      // A tappable row is a touch target on a touch platform: the tap area
+      // itself grows, not only the paint.
+      body = ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: SkotiqTouchTarget.minExtent(context),
+        ),
+        child: body,
+      );
       body = Semantics(
         button: true,
         // Semantics publishes isEnabled only when the field is given; without

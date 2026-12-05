@@ -104,6 +104,9 @@ class FormRow extends StatelessWidget {
       style: SkotiqTypography.bodySm.copyWith(
         color: context.skotiqColors.textSecondary,
       ),
+      // A wrapped label is as wide as its longest line, so a trailing
+      // glyph sits beside the words, not at the column's far edge.
+      textWidthBasis: TextWidthBasis.longestLine,
     );
     final trailing = labelTrailing;
     if (trailing == null) return text;

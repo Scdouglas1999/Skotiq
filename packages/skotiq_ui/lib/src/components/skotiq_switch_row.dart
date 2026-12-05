@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
+import 'list_rows.dart';
 import 'skotiq_switch.dart';
 import 'skotiq_tooltip.dart';
 
@@ -10,12 +11,14 @@ import 'skotiq_tooltip.dart';
 /// Use [expanded: true] (default) for full-width rows: label left, switch right.
 /// Use [expanded: false] for compact inline toolbars.
 ///
-/// Does not include a leading icon — for icon + title + subtitle rows in the
-/// settings app, compose [SettingRow] with [SettingsSwitch] as the trailing
-/// widget instead.
+/// An optional [icon] leads the label as a 15px muted glyph, the way a
+/// [ListRow] icon does, so a switch row lines up in a list of rows.
 class SkotiqSwitchRow extends StatelessWidget {
   final String label;
   final String? subtitle;
+
+  /// An optional leading glyph in `textMuted`, sized like a [ListRow] icon.
+  final IconData? icon;
   final String? tooltip;
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -29,6 +32,7 @@ class SkotiqSwitchRow extends StatelessWidget {
     super.key,
     required this.label,
     this.subtitle,
+    this.icon,
     this.tooltip,
     required this.value,
     this.onChanged,
@@ -51,7 +55,20 @@ class SkotiqSwitchRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       onTap: _switchEnabled ? () => onChanged!(!value) : null,
-      child: _buildLabel(colors),
+      child: icon == null
+          ? _buildLabel(colors)
+          : Row(
+              mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: SkotiqTokens.iconGlyphRow,
+                  color: colors.textMuted,
+                ),
+                const SizedBox(width: ListRow.gap),
+                Flexible(child: _buildLabel(colors)),
+              ],
+            ),
     );
 
     // The label is a sibling of the switch, so assistive tech announced

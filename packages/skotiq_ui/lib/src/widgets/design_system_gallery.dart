@@ -1054,7 +1054,8 @@ class _ObservatorySectionsState extends State<_ObservatorySections> {
         ShowcaseSection.plain(
           title: 'Side panel',
           child: SizedBox(
-            height: 280,
+            // Holds the panel's rows at their touch height too.
+            height: 296,
             child: Row(
               children: [
                 const Spacer(),

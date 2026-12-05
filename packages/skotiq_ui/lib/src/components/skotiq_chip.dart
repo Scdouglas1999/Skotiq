@@ -72,6 +72,8 @@ class SkotiqChip extends StatelessWidget {
          'a removable chip is not also a toggle',
        );
 
+  /// The chip's text. Empty draws the [icon] (or the dot) alone, for a chip
+  /// whose meaning a tooltip or the surrounding control names.
   final String label;
 
   /// An optional leading icon, drawn at 12px in the tone color.
@@ -161,20 +163,22 @@ class SkotiqChip extends StatelessWidget {
                   ? dotColor!
                   : dotColor!.withValues(alpha: SkotiqTokens.opacityDisabled),
             ),
-            const SizedBox(width: innerGap),
+            if (icon != null || label.isNotEmpty)
+              const SizedBox(width: innerGap),
           ],
           if (icon != null) ...<Widget>[
             Icon(icon, size: _chipIconSize, color: foreground),
-            const SizedBox(width: innerGap),
+            if (label.isNotEmpty) const SizedBox(width: innerGap),
           ],
-          Flexible(
-            child: Text(
-              label,
-              style: textStyle().copyWith(color: foreground),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          if (label.isNotEmpty)
+            Flexible(
+              child: Text(
+                label,
+                style: textStyle().copyWith(color: foreground),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
           if (onDeleted != null) ...<Widget>[
             const SizedBox(width: SkotiqTokens.spaceXs),
             Icon(LucideIcons.x, size: _chipIconSize, color: foreground),

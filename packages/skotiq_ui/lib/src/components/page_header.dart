@@ -75,7 +75,10 @@ class PageHeader extends StatelessWidget {
     // because a title, a tab strip and an action will not share 700 px without
     // one of them being cut. Landscape phones keep tabs inline when wide enough
     // while keeping the compact 48 px header height and compact gutters.
-    final narrow = layout.narrowWindow;
+    // A phone on its side is short, not narrow: a second row for the tabs
+    // would cost a third of its height, so they stay in the header row.
+    final narrow =
+        layout.narrowWindow && !(layout.isPhone && layout.isLandscape);
     final compact = layout.compactChrome;
     // On phone chrome the bottom bar already shows the screen's glyph, and
     // the title needs the width: headers there carry no icon, so no screen
@@ -86,11 +89,7 @@ class PageHeader extends StatelessWidget {
     final actionGap = compact && SkotiqTouchTarget.isTouch(buildContext)
         ? SkotiqTokens.spaceXs
         : SkotiqTokens.spaceSm;
-    final horizontalPadding = !compact
-        ? SkotiqTokens.space2xl
-        : layout.size.width < 360
-        ? SkotiqTokens.spaceMd
-        : SkotiqTokens.spaceLg;
+    final horizontalPadding = gutterOf(buildContext);
 
     // The hairline is chrome, not content: a 48 px header with a 1 px bottom
     // border leaves its row 47, one pixel short of the Android touch minimum.
@@ -190,6 +189,16 @@ class PageHeader extends StatelessWidget {
         if (bottom != null) bottom!,
       ],
     );
+  }
+
+  /// The page's side gutter: the header's padding, which a bar right under
+  /// the header uses too so its first word lines up with the title.
+  static double gutterOf(BuildContext context) {
+    final layout = ShellLayout.of(context);
+    if (!layout.compactChrome) return SkotiqTokens.space2xl;
+    return layout.size.width < SkotiqTokens.smallPhoneWidth
+        ? SkotiqTokens.spaceMd
+        : SkotiqTokens.spaceLg;
   }
 
   /// The title block.

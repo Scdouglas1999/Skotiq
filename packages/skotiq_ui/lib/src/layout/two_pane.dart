@@ -33,8 +33,13 @@ class TwoPane extends StatelessWidget {
   /// Flex weight of [end] in the landscape split.
   final int endFlex;
 
-  /// Minimum width before a side-by-side split is allowed. Defaults to 560.
+  /// Minimum width before a side-by-side split is allowed. Defaults to
+  /// [defaultMinSplitWidth].
   final double minSplitWidth;
+
+  /// 560 - the narrowest region that still fits two usable panes side by
+  /// side. A region width, never a device class.
+  static const double defaultMinSplitWidth = 560;
 
   /// Gap between the two panes (both orientations).
   final double spacing;
@@ -55,7 +60,7 @@ class TwoPane extends StatelessWidget {
     required this.end,
     this.startFlex = 1,
     this.endFlex = 1,
-    this.minSplitWidth = 560,
+    this.minSplitWidth = defaultMinSplitWidth,
     this.spacing = 0,
     this.splitOnlyInLandscape = true,
     this.portraitStartHeightFraction,

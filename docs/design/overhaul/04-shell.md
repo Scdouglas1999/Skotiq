@@ -110,7 +110,7 @@ becomes the four `ShellRouteDestination`s above; `overflowDestinations` becomes 
 destination without a slot PLUS `ShellNavigation.settings`; `isBottomNavRoute` follows;
 `ShellChromeMetrics.contentStackBottomChromeHeight()` returns `BottomNavMetrics.barHeight` alone
 below 768 px (there is no compact status bar any more). Bar height 64, item =
-28 px pill (48 wide, radius 14) with 21 px icon + 11 px / 500 label; selected pill filled
+28 px pill (48 wide, fully rounded) with 20 px icon + 11 px / 500 label (`navLabel`); selected pill filled
 `primary` 12% with icon and label in `primary`.
 
 ## 4. Page header (56 px, inside every screen)

@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
-import '../utils/responsive_utils.dart';
 
 /// Layout metrics for app shell chrome (title bar, status bar, bottom nav).
 ///
@@ -102,9 +101,6 @@ abstract final class ShellChromeMetrics {
   /// Rail width with labels.
   static const double railWidthExpanded = SkotiqTokens.sidebarExpanded;
 
-  /// Base max width for device-name text in status pills before ellipsis.
-  static const double statusPillValueMaxWidth = 120.0;
-
   /// Preferred width for the remote-access share dialog content.
   static const double shareDialogPreferredWidth = 420.0;
 
@@ -133,12 +129,6 @@ abstract final class ShellChromeMetrics {
   }) {
     return (useBottomNav ? 0.0 : MediaQuery.paddingOf(context).bottom) + margin;
   }
-
-  /// Scales [statusPillValueMaxWidth] for viewport size with sane bounds.
-  static double scaledStatusPillValueMaxWidth(BuildContext context) {
-    final scaled = statusPillValueMaxWidth * Responsive.scaleFactor(context);
-    return scaled.clamp(72.0, 180.0);
-  }
 }
 
 /// Bottom navigation strip metrics used by [SkotiqBottomNavigation].
@@ -147,63 +137,19 @@ abstract final class BottomNavMetrics {
 
   static const double barHeight = 64.0;
 
+  /// The rail that replaces the bar on a phone held on its side: wide enough
+  /// for a slot's pill and its label.
+  static const double railWidth = 76.0;
+
   /// The selected-state pill behind a slot's icon: 48 x 28, fully rounded.
   static const double itemPillWidth = 48.0;
   static const double itemPillHeight = 28.0;
-
-  static const double itemGap = 8.0;
-  static const double listHorizontalPadding = 10.0;
-  static const double listVerticalPadding = 8.0;
-
-  static const double itemWidthMin = 84.0;
-  static const double itemWidthMax = 116.0;
-
-  static const double breakpointSlots8 = 960.0;
-  static const double breakpointSlots7 = 780.0;
-  static const double breakpointSlots6 = 640.0;
-  static const double breakpointSlots5 = 520.0;
-
-  /// Aspect ratio (width/height) above which fewer slots are shown.
-  static const double narrowAspectRatioThreshold = 0.56;
-
-  static const double visibleSlotsUltraWide = 8.0;
-  static const double visibleSlotsWide = 7.0;
-  static const double visibleSlotsMedium = 6.0;
-  static const double visibleSlotsNarrow = 5.25;
-  static const double visibleSlotsPortrait = 4.6;
-  static const double visibleSlotsDefault = 4.15;
-
-  static const Duration scrollAnimationDuration = Duration(milliseconds: 220);
 
   static const Duration itemSelectionAnimationDuration = Duration(
     milliseconds: 180,
   );
 
-  static const EdgeInsets itemPadding = EdgeInsets.symmetric(
-    horizontal: 10,
-    vertical: 8,
-  );
-
-  /// The pill is fully rounded, so its radius is half its height.
-  static const double itemBorderRadius = itemPillHeight / 2;
-  static const double itemIconSize = 21.0;
-  static const double itemIconLabelGap = 4.0;
-  static const double itemLabelFontSize = 11.0;
-
-  /// Computes per-item width from viewport and screen size.
-  static double itemWidth(Size screenSize, double viewportWidth) {
-    final aspectRatio = screenSize.width / screenSize.height;
-    final visibleSlots = switch (viewportWidth) {
-      >= breakpointSlots8 => visibleSlotsUltraWide,
-      >= breakpointSlots7 => visibleSlotsWide,
-      >= breakpointSlots6 => visibleSlotsMedium,
-      >= breakpointSlots5 => visibleSlotsNarrow,
-      _ when aspectRatio > narrowAspectRatioThreshold => visibleSlotsPortrait,
-      _ => visibleSlotsDefault,
-    };
-
-    const horizontalInset = listHorizontalPadding * 2;
-    final computed = (viewportWidth - horizontalInset) / visibleSlots;
-    return computed.clamp(itemWidthMin, itemWidthMax);
-  }
+  static const double itemBorderRadius = SkotiqTokens.radiusFull;
+  static const double itemIconSize = SkotiqTokens.iconMd;
+  static const double itemIconLabelGap = SkotiqTokens.spaceXs;
 }

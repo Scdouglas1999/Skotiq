@@ -81,8 +81,8 @@ void main() {
     });
 
     test('bottom nav item metrics are tokenized', () {
-      expect(BottomNavMetrics.itemIconSize, 21.0);
-      expect(BottomNavMetrics.itemLabelFontSize, 11.0);
+      expect(BottomNavMetrics.itemIconSize, SkotiqTokens.iconMd);
+      expect(BottomNavMetrics.itemBorderRadius, SkotiqTokens.radiusFull);
       expect(
         BottomNavMetrics.itemSelectionAnimationDuration,
         const Duration(milliseconds: 180),

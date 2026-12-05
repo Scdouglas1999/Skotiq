@@ -442,9 +442,10 @@ class _SkotiqButtonState extends State<SkotiqButton>
 
   Widget _box(SkotiqColors colors, _ButtonFace face) {
     final visualHeight = _visualHeight;
-    final chevronWidth = _minInteractiveExtent > 0
-        ? math.max(visualHeight, 36.0)
-        : visualHeight;
+    // The chevron half is the only route to the split button's other modes,
+    // so its face is as wide as the touch hit box; only its height follows
+    // the proportionate touch scale.
+    final chevronWidth = math.max(visualHeight, _minInteractiveExtent);
     // The focus ring is a STROKE painted in an overflowing Positioned rather
     // than a spread `BoxShadow` on the button itself. A spread shadow is a
     // *filled* round-rect painted behind the box, so on the `ghost` and

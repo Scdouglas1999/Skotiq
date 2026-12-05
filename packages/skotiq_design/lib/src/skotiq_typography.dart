@@ -439,6 +439,17 @@ abstract final class SkotiqTypography {
     letterSpacing: 0.1,
   );
 
+  /// Navigation label - the word under a phone bottom-bar or rail slot.
+  /// 11px, Medium, tight line height so five slots fit a 64px bar.
+  static const TextStyle navLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.2,
+    letterSpacing: 0.2,
+  );
+
   /// Label strong - Emphasized small label / inline value (13px, Semi-bold).
   ///
   /// The semibold-small style for a strong key/value label or list-row title:

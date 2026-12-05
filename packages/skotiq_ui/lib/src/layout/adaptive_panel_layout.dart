@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
+import 'adaptive_modal.dart' show SkotiqSheetHandle;
 import '../utils/responsive_utils.dart';
 import '../utils/shell_back_dispatcher.dart';
 
@@ -573,19 +574,7 @@ class _PhoneSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                margin: const EdgeInsets.symmetric(
-                  vertical: SkotiqTokens.spaceSm,
-                ),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-                ),
-              ),
-            ),
+            const SkotiqSheetHandle(),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(

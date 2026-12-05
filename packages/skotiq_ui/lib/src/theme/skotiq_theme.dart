@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/skotiq_switch_style.dart';
+import '../layout/adaptive_modal.dart' show SkotiqSheet;
 import 'package:skotiq_design/skotiq_design.dart';
 
 /// App-specific theme modes including red night for astronomy.
@@ -544,16 +545,20 @@ class SkotiqTheme {
         behavior: SnackBarBehavior.floating,
         elevation: 0,
       ),
+      // The same look as showSkotiqSheet, so a plain showModalBottomSheet
+      // matches it.
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.surfaceElevated,
+        backgroundColor: colors.surface,
+        modalBackgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(SkotiqTokens.radiusLg),
-          ),
-          side: BorderSide(color: colors.border),
-        ),
+        modalElevation: 0,
+        modalBarrierColor: SkotiqSheet.scrimColor,
+        shape: SkotiqSheet.shape(colors),
+        clipBehavior: Clip.antiAlias,
+        constraints: SkotiqSheet.constraints,
+        dragHandleColor: colors.border,
+        dragHandleSize: SkotiqSheet.handleSize,
       ),
       extensions: [colors],
     );

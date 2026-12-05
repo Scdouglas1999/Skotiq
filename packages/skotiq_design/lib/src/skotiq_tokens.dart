@@ -280,6 +280,10 @@ abstract final class SkotiqTokens {
   /// 1024 - from here up the window is a desktop.
   static const double breakpointDesktop = 1024.0;
 
+  /// 360 - a window narrower than this is a small phone: page gutters
+  /// tighten and header chips drop their words.
+  static const double smallPhoneWidth = 360.0;
+
   /// 480 - a component region narrower than this stacks or compacts its
   /// parts. A region width, never a device class.
   static const double compactRegionWidth = 480.0;
@@ -352,6 +356,16 @@ abstract final class SkotiqTokens {
 
   /// 36px - the icon button in a side panel's vertical section strip.
   static const double iconButtonSizeStrip = 36.0;
+
+  /// 36 x 4 - the one drag handle at the top of a bottom sheet.
+  static const double sheetHandleWidth = 36.0;
+  static const double sheetHandleHeight = 4.0;
+
+  /// The tallest a bottom sheet grows, as a fraction of the screen height.
+  static const double sheetMaxHeightFraction = 0.92;
+
+  /// 640px - the widest a bottom sheet grows; on a wider screen it centers.
+  static const double sheetMaxWidth = 640.0;
 
   // Shadows & elevation
   //
