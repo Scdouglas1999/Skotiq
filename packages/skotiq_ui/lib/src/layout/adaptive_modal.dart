@@ -116,7 +116,7 @@ class SkotiqSheetExtent {
 /// these too, so a plain `showModalBottomSheet` matches [showSkotiqSheet].
 abstract final class SkotiqSheet {
   /// Black at [SkotiqTokens.opacityScrim], the scrim behind every modal.
-  static final Color scrimColor = Colors.black.withValues(
+  static final Color scrimColor = ImageOverlayColors.shadow.withValues(
     alpha: SkotiqTokens.opacityScrim,
   );
 

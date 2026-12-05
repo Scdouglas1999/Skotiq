@@ -519,7 +519,7 @@ class CapturePanel extends ConsumerWidget {
                                 ? (value) {
                                     ref
                                         .read(parkMountOnEndProvider.notifier)
-                                        .state = value ?? false;
+                                        .state = value == true;
                                   }
                                 : null,
                           ),
