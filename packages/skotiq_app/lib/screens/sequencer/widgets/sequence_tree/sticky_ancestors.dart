@@ -286,8 +286,16 @@ class _PinTransitionState extends State<_PinTransition>
   }
 
   void _onStatusChanged(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed && !widget.visible) {
-      widget.onExited();
+    if (status != AnimationStatus.dismissed || widget.visible) return;
+    final onExited = widget.onExited;
+    // With animations off the exit has no duration and lands inside
+    // didUpdateWidget, mid-build, where the stack and the tree it tells may
+    // not rebuild; it is reported once the frame is done.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => onExited());
+    } else {
+      onExited();
     }
   }
 

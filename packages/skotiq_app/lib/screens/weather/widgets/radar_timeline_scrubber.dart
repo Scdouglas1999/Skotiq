@@ -304,15 +304,12 @@ class _RadarTimelineScrubberState extends ConsumerState<RadarTimelineScrubber>
         frame: currentFrame,
         label: _formatTimestamp(currentFrame.timestamp),
       ),
-      const SizedBox(width: SkotiqTokens.spaceLg),
       _FrameCounter(index: currentIndex, total: widget.frames.length),
-      if (widget.onSpeedChanged != null) ...[
-        const SizedBox(width: SkotiqTokens.spaceLg),
+      if (widget.onSpeedChanged != null)
         _SpeedSelector(
           speed: widget.playbackSpeed,
           onChanged: widget.onSpeedChanged!,
         ),
-      ],
     ];
 
     final track = _ScrubTrack(
@@ -341,7 +338,13 @@ class _RadarTimelineScrubberState extends ConsumerState<RadarTimelineScrubber>
             ],
           ),
           const SizedBox(height: SkotiqTokens.spaceXs),
-          Row(children: readouts),
+          // A narrow card or large text wraps the speed below the readouts.
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: SkotiqTokens.spaceLg,
+            runSpacing: SkotiqTokens.spaceXs,
+            children: readouts,
+          ),
         ],
       );
     }
@@ -352,7 +355,10 @@ class _RadarTimelineScrubberState extends ConsumerState<RadarTimelineScrubber>
         const SizedBox(width: SkotiqTokens.spaceMd),
         Expanded(child: track),
         const SizedBox(width: SkotiqTokens.spaceMd),
-        ...readouts,
+        for (final (i, readout) in readouts.indexed) ...[
+          if (i > 0) const SizedBox(width: SkotiqTokens.spaceLg),
+          readout,
+        ],
       ],
     );
   }
