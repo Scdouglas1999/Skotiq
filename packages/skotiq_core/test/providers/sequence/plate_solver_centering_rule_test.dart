@@ -13,10 +13,26 @@ import 'package:skotiq_core/src/providers/plate_solver_provider.dart';
 import 'package:skotiq_core/src/providers/profiles_provider.dart';
 import 'package:skotiq_core/src/models/equipment_profile_model.dart';
 import 'package:skotiq_core/src/providers/sequence/rules/plate_solver_rules.dart';
+import 'package:skotiq_core/src/providers/settings_provider.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 import 'package:skotiq_core/src/providers/sequence/sequence_validation.dart';
 import 'package:skotiq_core/src/models/sequence/validation/validation_issue.dart';
 
 final _probeProvider = Provider<Ref>((ref) => ref);
+
+class _Settings extends AppSettingsNotifier {
+  @override
+  Future<AppSettingsState> build() async => const AppSettingsState();
+}
+
+final _preflightProvider = Provider<SequenceValidatorService>((ref) {
+  return SequenceValidatorService(
+    ref: ref,
+    syncRules: const [],
+    refAwareRules: [PlateSolverForCenteringRule()],
+    asyncRules: const [],
+  );
+});
 
 ProviderContainer _containerWith({
   required AsyncValue<PlateSolverDetection> detection,
@@ -232,4 +248,31 @@ void main() {
     expect(issues.single.severity, ValidationSeverity.info);
     expect(issues.single.title, 'Plate solver not checked');
   });
+
+  test(
+    'pre-flight waits for a probe that answers late and judges its answer',
+    () async {
+      final probe = Completer<PlateSolverDetection>();
+      final container = ProviderContainer(
+        overrides: [
+          appSettingsProvider.overrideWith(_Settings.new),
+          plateSolverDetectionProvider.overrideWith((ref) => probe.future),
+          plateSolverPreferenceProvider.overrideWith(
+            (ref) async => const PlateSolverPreference(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final validation = container
+          .read(_preflightProvider)
+          .validate(_centeringSequence());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      probe.complete(const PlateSolverDetection());
+      final result = await validation;
+
+      expect(result.issues.single.title, 'No plate solver');
+      expect(result.issues.single.severity, ValidationSeverity.error);
+    },
+  );
 }

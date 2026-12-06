@@ -197,29 +197,41 @@ class SequenceValidatorService {
     await _ref.read(appSettingsProvider.future);
     // Plate-solver detection probes the disk. Pre-flight waits for its answer
     // so the centering rule judges a result, not a probe still running; a
-    // failed probe leaves the value unknown and the rule reports that.
-    try {
-      await Future.wait<Object?>([
-        _ref.read(plateSolverDetectionProvider.future),
-        _ref.read(plateSolverPreferenceProvider.future),
-      ]).timeout(_solverProbeWait);
-    } catch (e) {
-      Log.warning(
-        'Pre-flight could not read the plate-solver status: $e',
-        source: 'SequenceValidator',
-      );
-    }
-
+    // failed probe leaves the value unknown and the rule reports that. Both
+    // providers are auto-dispose, so they are held until the rules have read
+    // them.
+    final held = [
+      _ref.listen(plateSolverDetectionProvider, (_, _) {}),
+      _ref.listen(plateSolverPreferenceProvider, (_, _) {}),
+    ];
     final issues = <ValidationIssue>[];
-    final ctx = ValidationContext(_ref, preflight: true);
-    for (final rule in _syncRules) {
-      issues.addAll(rule.validate(sequence));
-    }
-    for (final rule in _refAwareRules) {
-      issues.addAll(rule.validate(sequence, ctx));
-    }
-    for (final rule in _asyncRules) {
-      issues.addAll(await rule.validate(sequence, ctx));
+    try {
+      try {
+        await Future.wait<Object?>([
+          _ref.read(plateSolverDetectionProvider.future),
+          _ref.read(plateSolverPreferenceProvider.future),
+        ]).timeout(_solverProbeWait);
+      } catch (e) {
+        Log.warning(
+          'Pre-flight could not read the plate-solver status: $e',
+          source: 'SequenceValidator',
+        );
+      }
+
+      final ctx = ValidationContext(_ref, preflight: true);
+      for (final rule in _syncRules) {
+        issues.addAll(rule.validate(sequence));
+      }
+      for (final rule in _refAwareRules) {
+        issues.addAll(rule.validate(sequence, ctx));
+      }
+      for (final rule in _asyncRules) {
+        issues.addAll(await rule.validate(sequence, ctx));
+      }
+    } finally {
+      for (final subscription in held) {
+        subscription.close();
+      }
     }
     return ValidationResult(issues: issues, validatedAt: DateTime.now());
   }
