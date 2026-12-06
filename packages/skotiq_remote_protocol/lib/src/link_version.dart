@@ -8,7 +8,7 @@ import 'wire/routes/update_api.dart';
 
 /// The Skotiq release this build is. `version.yaml` is the source; the
 /// version-consistency audit fails CI when this differs from it.
-const String skotiqRelease = '9.8.0';
+const String skotiqRelease = '9.9.0';
 
 /// A client links only to a host of the same Skotiq release.
 ///

@@ -9,6 +9,10 @@ Engineering cross-references in the form `(§N.M)` point at the
 `docs/plans/2026-05-09-v250-audit-fixes.md` v2.5.0 pre-release audit and are
 intended for code reviewers rather than end users.
 
+## [9.9.0] — 2026-12-06
+
+Tonight before a run gets its own board on a phone; the phone looks for your imaging computer on the network, tells you what happened while the link was down, and offers the link wherever nothing is linked; and places that showed ready, safe or done with nothing reporting it (weather without data, the watch complication, focus readiness, pre-flight without a simulation, stale device dots, the Equipment header, Framing without a site, end-of-night delivery, first-run setup and the last onboarding step) now say what they don't know. Update the imaging host first, then each linked client. See the [release notes](release/v9.9.0.md).
+
 ## [9.8.0] — 2026-12-05
 
 The phone app is rebuilt on the desktop's shared controls, colors and spacing, and every screen fits phones from 320 dp through foldables and tablets, upright or on their side, at the system text size; red night covers every screen; the Sequencer's phone layout is reworked; and the app calls each part of a sequence a step everywhere. Update the imaging host first, then each linked client. See the [release notes](release/v9.8.0.md).
