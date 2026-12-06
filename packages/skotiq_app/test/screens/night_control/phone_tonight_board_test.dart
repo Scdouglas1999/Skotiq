@@ -4,7 +4,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/screens/night_control/data/plan/night_header_provider.dart';
 import 'package:skotiq_app/screens/night_control/data/session/setup_steps_provider.dart';
+import 'package:skotiq_app/services/run_control/run_control.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/screens/night_control/night_control_layout.dart';
 import 'package:skotiq_app/screens/night_control/phone/phone_tonight_board.dart';
@@ -236,6 +238,39 @@ void main() {
     final last = find.byKey(const ValueKey<String>('phoneMore.plan'));
     await _scrollTo(tester, last);
     expect(tester.takeException(), isNull);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('an armed start shows its time and Cancel on the plan card', (
+    tester,
+  ) async {
+    final armedAt = NightFixtures.at(19, 2);
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightRunPhaseProvider.overrideWithValue(NightRunPhase.armed),
+        nightHeaderProvider.overrideWithValue(
+          NightHeaderVm(
+            phase: NightRunPhase.armed,
+            planName: 'M74 Plan',
+            armedStartAt: armedAt,
+            startAtDark: const RunControl.enabled(),
+            startNow: const RunControl.enabled(),
+          ),
+        ),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PhoneTonightBoard), findsOneWidget);
+    expect(find.text('Starts at dark · 19:02'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('phoneCancelArmed')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('phoneStartAtDark')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('phoneStartNow')), findsOneWidget);
     await unmountNightShell(tester);
   });
 
