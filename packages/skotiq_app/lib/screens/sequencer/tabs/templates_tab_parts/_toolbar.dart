@@ -47,6 +47,8 @@ class _TemplatesToolbarState extends ConsumerState<_TemplatesToolbar> {
           ref.read(templateSearchProvider.notifier).state = value,
     );
     const category = _CategoryFilter();
+    // On a phone the page header leaves this tab's Save to the toolbar.
+    final savesHere = ShellLayout.of(context).isPhone;
 
     if (widget.compact) {
       return Column(
@@ -61,6 +63,7 @@ class _TemplatesToolbarState extends ConsumerState<_TemplatesToolbar> {
                 tooltip: 'Quick start',
                 onPressed: _openWizard,
               ),
+              if (savesHere) const SaveAsTemplateButton(iconOnly: true),
             ],
           ),
           const SizedBox(height: SkotiqTokens.spaceSm),
@@ -103,6 +106,10 @@ class _TemplatesToolbarState extends ConsumerState<_TemplatesToolbar> {
           size: ButtonSize.small,
           onPressed: _openWizard,
         ),
+        if (savesHere) ...[
+          const SizedBox(width: SkotiqTokens.spaceSm),
+          const SaveAsTemplateButton(iconOnly: true),
+        ],
       ],
     );
   }
@@ -113,7 +120,7 @@ class _TemplatesToolbarState extends ConsumerState<_TemplatesToolbar> {
 class SaveAsTemplateButton extends ConsumerWidget {
   const SaveAsTemplateButton({super.key, this.iconOnly = false});
 
-  /// A phone header has room for a glyph, not the words.
+  /// A phone toolbar has room for a glyph, not the words.
   final bool iconOnly;
 
   void _save(BuildContext context, WidgetRef ref) {

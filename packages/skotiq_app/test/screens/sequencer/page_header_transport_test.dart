@@ -212,6 +212,18 @@ void _phoneHeaderTests() {
     expect(find.bySemanticsLabel('1 preflight issue'), findsOneWidget);
   });
 
+  testWidgets('a phone keeps the Templates Save in the tab, not the header',
+      (tester) async {
+    await pumpPhone(tester);
+    await tester.tap(find.byTooltip('Templates'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    expect(inHeader(find.byTooltip('Save as template')), findsNothing);
+    expect(find.byTooltip('Save as template'), findsOneWidget);
+  });
+
   testWidgets('a phone header without issues keeps the Preflight button',
       (tester) async {
     await pumpPhone(tester);

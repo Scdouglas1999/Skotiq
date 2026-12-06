@@ -52,6 +52,8 @@ class _LibraryToolbarState extends ConsumerState<_LibraryToolbar> {
         ref.watch(sequenceTagUniverseProvider).valueOrNull ?? const <String>[];
     final selectedTags = ref.watch(sequenceTagFilterProvider);
 
+    // On a phone the page header leaves this tab's Save to the toolbar.
+    final savesHere = ShellLayout.of(context).isPhone;
     final searchField = SkotiqSearchField(
       controller: _search,
       hint: 'Search sequences',
@@ -93,7 +95,15 @@ class _LibraryToolbarState extends ConsumerState<_LibraryToolbar> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          searchField,
+          Row(
+            children: [
+              Expanded(child: searchField),
+              if (savesHere) ...[
+                const SizedBox(width: SkotiqTokens.spaceSm),
+                const SaveCurrentSequenceButton(iconOnly: true),
+              ],
+            ],
+          ),
           const SizedBox(height: SkotiqTokens.spaceXs),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -122,6 +132,7 @@ class _LibraryToolbarState extends ConsumerState<_LibraryToolbar> {
             children: chips,
           ),
         ),
+        if (savesHere) const SaveCurrentSequenceButton(iconOnly: true),
       ],
     );
   }

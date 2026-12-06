@@ -144,11 +144,13 @@ class _SequencerPageHeader extends ConsumerWidget {
               ),
             ),
           ),
-        // The selected tab's own action: what it saves into its list.
-        if (selectedTab == SequencerTab.sequences)
-          SaveCurrentSequenceButton(iconOnly: isPhone)
-        else if (selectedTab == SequencerTab.templates)
-          SaveAsTemplateButton(iconOnly: isPhone),
+        // The selected tab's own action: what it saves into its list. A
+        // phone header has no room for it beside the title, so on a phone it
+        // sits in the tab's own toolbar instead.
+        if (!isPhone && selectedTab == SequencerTab.sequences)
+          const SaveCurrentSequenceButton()
+        else if (!isPhone && selectedTab == SequencerTab.templates)
+          const SaveAsTemplateButton(),
         if (!isPhone)
           ..._transportActions(
             transport: transport,
