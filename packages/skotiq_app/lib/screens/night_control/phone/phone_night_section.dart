@@ -253,11 +253,20 @@ class _Band extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // The label takes the wider side of the now marker, so the
+                  // marker never runs through it.
                   if (windows.isEmpty && emptyText != null)
-                    Positioned.fill(
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      left: showNow && nowX < width / 2 ? nowX + 8 : 0,
+                      right:
+                          showNow && nowX >= width / 2 ? width - nowX + 8 : 0,
                       child: Center(
                         child: Text(
                           emptyText!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: SkotiqTypography.caption.copyWith(
                             color: colors.textSecondary,
                           ),
