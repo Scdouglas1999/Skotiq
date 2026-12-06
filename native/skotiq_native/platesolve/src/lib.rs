@@ -2549,13 +2549,22 @@ mod tests {
         assert!(error.to_string().contains("timed out"), "{error}");
         assert!(started.elapsed() < std::time::Duration::from_secs(3));
         let pid = std::fs::read_to_string(pid_file).unwrap();
-        assert!(!std::process::Command::new("kill")
-            .args(["-0", pid.trim()])
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .unwrap()
-            .success());
+        // The probe runs under the relay, so init reaps it after the group
+        // kill; it may stay a zombie for a moment.
+        let alive = || {
+            std::process::Command::new("kill")
+                .args(["-0", pid.trim()])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        };
+        let reap_by = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while alive() && std::time::Instant::now() < reap_by {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(!alive(), "the hung probe is still running");
         std::fs::write(&script, "#!/bin/sh\nprintf 'ASTAP test CLI\\n'\n").unwrap();
         let info = super::verify_solver_with_timeout(&script, 1).unwrap();
         assert_eq!(info.flavor, "ASTAP");
