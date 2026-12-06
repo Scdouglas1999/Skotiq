@@ -59,11 +59,14 @@ class WatchComplicationSnapshot {
   /// `idle` / `paused` / `stopping` / `completed` / `failed`.
   final String jobState;
 
-  /// True when the weather-safety subsystem says it is safe to image.
-  final bool weatherSafe;
+  /// The weather-safety verdict: true safe, false unsafe, null when there is
+  /// no verdict from a reading (sent as JSON null; the watch tints it
+  /// neutral).
+  final bool? weatherSafe;
 
-  /// Human-readable shorthand for the weather alert level — "Clear",
-  /// "Watch", "Warning", "Critical". Empty when no sample is available.
+  /// What the badge says: the alert level ("Clear", "Watch", "Warning",
+  /// "Critical"), "Unsafe", or why there is no verdict ("No reading", "Off",
+  /// "No data", "Snoozed").
   final String weatherLabel;
 
   Map<String, Object?> toJson() => <String, Object?>{

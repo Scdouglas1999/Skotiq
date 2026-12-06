@@ -323,20 +323,25 @@ class NightConditionsSection extends StatelessWidget {
     final l10n = SkotiqLocalizations.of(context);
     final (String? note, MetricGridTone? tone) = conditions.verdictUnknown
         ? (l10n.text('nightPanelSafetyUnknown'), MetricGridTone.warning)
-        : switch (conditions.source) {
-            ConditionsSource.none => (
-                l10n.text('nightPanelNoWeatherSource'),
-                MetricGridTone.warning,
-              ),
-            ConditionsSource.device || ConditionsSource.internet => switch (
-                  conditions.safe) {
-                true => (l10n.text('nightPanelSafe'), MetricGridTone.good),
-                false => (l10n.text('nightPanelUnsafe'), MetricGridTone.bad),
-                null => conditions.source == ConditionsSource.internet
-                    ? (l10n.text('nightPanelInternetOnly'), null)
-                    : (null, null),
-              },
-          };
+        : conditions.noData
+            ? (l10n.text('nightPanelSafetyNoData'), MetricGridTone.warning)
+            : switch (conditions.source) {
+                ConditionsSource.none => (
+                    l10n.text('nightPanelNoWeatherSource'),
+                    MetricGridTone.warning,
+                  ),
+                ConditionsSource.device || ConditionsSource.internet => switch (
+                      conditions.safe) {
+                    true => (l10n.text('nightPanelSafe'), MetricGridTone.good),
+                    false => (
+                        l10n.text('nightPanelUnsafe'),
+                        MetricGridTone.bad
+                      ),
+                    null => conditions.source == ConditionsSource.internet
+                        ? (l10n.text('nightPanelInternetOnly'), null)
+                        : (null, null),
+                  },
+              };
     final title = l10n.text('nightPanelConditions');
     return NightPanelSection(
       title: title,

@@ -343,6 +343,7 @@ class NightConditionsVm extends Equatable {
     this.notes = const <NightText>[],
     this.skyOverride = NightSkyOverride.none,
     this.verdictUnknown = false,
+    this.noData = false,
   });
 
   final ConditionsSource source;
@@ -350,6 +351,10 @@ class NightConditionsVm extends Equatable {
   /// The verdict cannot be known (the imaging host is out of reach); shown
   /// as unknown rather than read as safe or unsafe.
   final bool verdictUnknown;
+
+  /// Monitoring is on but no weather source reports; shown as "no data"
+  /// rather than as safe.
+  final bool noData;
 
   /// The weather-safety verdict; null when no evaluator has one.
   final bool? safe;
@@ -369,6 +374,7 @@ class NightConditionsVm extends Equatable {
   List<Object?> get props => <Object?>[
         source,
         verdictUnknown,
+        noData,
         safe,
         metrics,
         notes,

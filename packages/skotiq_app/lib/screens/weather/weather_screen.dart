@@ -179,6 +179,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen>
                 status: safetyState.status,
                 monitoring: safetyState.monitoringEnabled,
                 monitor: safetyState.safetyMonitorReading,
+                noData: safetyState.safeWithoutData,
                 onRefresh: _refreshWeatherData,
                 onSettingsTap: () =>
                     openSettings(context, SettingsSectionId.weatherSafety),

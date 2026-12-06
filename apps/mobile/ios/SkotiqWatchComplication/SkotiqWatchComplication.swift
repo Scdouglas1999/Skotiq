@@ -55,16 +55,25 @@ private extension SkotiqWatchComplicationEntry {
 
     /// Tint color for the weather badge. Unsafe weather is always
     /// danger-red regardless of the imaging state — the operator needs
-    /// to see that even while the rig is mid-exposure.
+    /// to see that even while the rig is mid-exposure. No verdict is
+    /// neutral, never green.
     var weatherTint: Color {
-        return weatherSafe ? SkotiqWatchBrand.success : SkotiqWatchBrand.danger
+        switch weatherSafe {
+        case .some(true): return SkotiqWatchBrand.success
+        case .some(false): return SkotiqWatchBrand.danger
+        case .none: return SkotiqWatchBrand.textSecondary
+        }
     }
 
     /// Short status string for the inline complication, e.g. "Clear" or
-    /// "Unsafe". Empty when no weather sample is available.
+    /// "Unsafe".
     var weatherShort: String {
         if weatherLabel.isEmpty {
-            return weatherSafe ? "Clear" : "Unsafe"
+            switch weatherSafe {
+            case .some(true): return "Clear"
+            case .some(false): return "Unsafe"
+            case .none: return "No reading"
+            }
         }
         return weatherLabel
     }

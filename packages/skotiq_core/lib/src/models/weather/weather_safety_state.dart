@@ -335,6 +335,15 @@ class WeatherSafetyState {
 
   bool get isSafe => status == WeatherSafetyStatus.safe;
 
+  /// Safe only because the fail mode lets missing data pass: monitoring is
+  /// on, but no weather source reported anything. Surfaces show this as
+  /// "no data", never as a green "safe".
+  bool get safeWithoutData =>
+      monitoringEnabled &&
+      !hostVerdictUnavailable &&
+      status == WeatherSafetyStatus.safe &&
+      dataSource == SafetyDataSource.unavailable;
+
   /// The unsafe verdict rests only on a forecast: it warns, or holds the run
   /// when [forecastHoldsRun], and never parks or ends it.
   bool get advisoryOnly =>

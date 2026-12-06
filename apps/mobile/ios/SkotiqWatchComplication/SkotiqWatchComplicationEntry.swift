@@ -68,12 +68,13 @@ public struct SkotiqWatchComplicationEntry: TimelineEntry {
 
     // MARK: - Weather fields
 
-    /// True when the weather-safety subsystem says it is currently safe
-    /// to image. Drives the inline / rectangular widget tint.
-    public let weatherSafe: Bool
+    /// The weather-safety verdict: true safe, false unsafe, nil when there
+    /// is no verdict from a reading. Drives the inline / rectangular widget
+    /// tint; nil is neutral.
+    public let weatherSafe: Bool?
 
-    /// Human-readable shorthand for the alert level — "Clear", "Watch",
-    /// "Warning", "Critical". Empty when no weather sample is available.
+    /// What the badge says: the alert level, "Unsafe", or why there is no
+    /// verdict ("No reading", "Off", "No data", "Snoozed").
     public let weatherLabel: String
 
     public init(
@@ -84,7 +85,7 @@ public struct SkotiqWatchComplicationEntry: TimelineEntry {
         framesTotal: Int,
         currentFilter: String,
         jobState: String,
-        weatherSafe: Bool,
+        weatherSafe: Bool?,
         weatherLabel: String
     ) {
         self.date = date
@@ -111,7 +112,7 @@ public struct SkotiqWatchComplicationEntry: TimelineEntry {
         framesTotal: 0,
         currentFilter: "",
         jobState: "idle",
-        weatherSafe: true,
+        weatherSafe: nil,
         weatherLabel: ""
     )
 

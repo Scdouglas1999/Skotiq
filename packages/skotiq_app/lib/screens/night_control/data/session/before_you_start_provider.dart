@@ -408,22 +408,38 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
                 actionKey: 'nightSessionActionSettings',
                 destination: _weather,
               )
-            : _row(
-                ChecklistItemId.weather,
-                safe == false
-                    ? ChecklistItemState.attention
-                    : ChecklistItemState.ok,
-                'nightSessionCheckWeather',
-                detail: NightText(
-                  safe == null
-                      ? 'nightSessionCheckWeatherDevice'
-                      : safe
-                          ? 'nightSessionCheckWeatherSafe'
-                          : 'nightSessionCheckWeatherUnsafe',
-                ),
-                actionKey: safe == false ? 'nightSessionActionSettings' : null,
-                destination: safe == false ? _weather : null,
-              ),
+            // No verdict reached this machine, or none was reported: not
+            // ticked as a device reporting.
+            : safety.hostUnknown || safety.noData
+                ? _row(
+                    ChecklistItemId.weather,
+                    ChecklistItemState.attention,
+                    'nightSessionCheckWeather',
+                    detail: NightText(
+                      safety.hostUnknown
+                          ? 'nightWeatherHostUnknown'
+                          : 'nightWeatherDecidedByNoData',
+                    ),
+                    actionKey: 'nightSessionActionSettings',
+                    destination: _weather,
+                  )
+                : _row(
+                    ChecklistItemId.weather,
+                    safe == false
+                        ? ChecklistItemState.attention
+                        : ChecklistItemState.ok,
+                    'nightSessionCheckWeather',
+                    detail: NightText(
+                      safe == null
+                          ? 'nightSessionCheckWeatherDevice'
+                          : safe
+                              ? 'nightSessionCheckWeatherSafe'
+                              : 'nightSessionCheckWeatherUnsafe',
+                    ),
+                    actionKey:
+                        safe == false ? 'nightSessionActionSettings' : null,
+                    destination: safe == false ? _weather : null,
+                  ),
       );
     case ConditionsSource.internet:
       rows.add(

@@ -29,7 +29,12 @@ class NightSafetyReading {
     this.starEvidence,
     this.starsOutweighForecast = false,
     this.hostUnknown = false,
+    this.noData = false,
   });
+
+  /// Monitoring is on but no weather source reports: the fail mode lets the
+  /// run continue, so there is no verdict to show as safe.
+  final bool noData;
 
   /// On a remote client the host's verdict could not be read: the safety
   /// state is unknown, which is not the same as unsafe.
@@ -69,11 +74,13 @@ class NightSafetyReading {
       other.overrideReason == overrideReason &&
       other.starEvidence == starEvidence &&
       other.starsOutweighForecast == starsOutweighForecast &&
-      other.hostUnknown == hostUnknown;
+      other.hostUnknown == hostUnknown &&
+      other.noData == noData;
 
   @override
   int get hashCode => Object.hash(
         hostUnknown,
+        noData,
         monitoring,
         safe,
         decidedBy,
@@ -98,6 +105,13 @@ NightSafetyReading nightSafetyReadingFrom(WeatherSafetyState state) {
   }
   if (!state.monitoringEnabled) {
     return const NightSafetyReading(monitoring: false);
+  }
+  if (state.safeWithoutData) {
+    return const NightSafetyReading(
+      monitoring: true,
+      noData: true,
+      decidedBy: WeatherDecisionSource.noData,
+    );
   }
   final snoozed = state.status == WeatherSafetyStatus.snoozed;
   return NightSafetyReading(
@@ -253,6 +267,7 @@ final nightConditionsProvider = Provider<NightConditionsVm>((ref) {
         source: source,
         safe: safe,
         verdictUnknown: reading.hostUnknown,
+        noData: reading.noData,
         notes: notes,
         skyOverride: skyOverride,
         metrics: <MetricVm>[
@@ -294,6 +309,7 @@ final nightConditionsProvider = Provider<NightConditionsVm>((ref) {
         source: source,
         safe: safe,
         verdictUnknown: reading.hostUnknown,
+        noData: reading.noData,
         notes: <NightText>[
           if (sky != null) ...nightSkyNowNotes(sky, ref.watch(clockProvider)),
           ...notes,
@@ -312,6 +328,7 @@ final nightConditionsProvider = Provider<NightConditionsVm>((ref) {
         source: source,
         safe: safe,
         verdictUnknown: reading.hostUnknown,
+        noData: reading.noData,
         notes: notes,
         skyOverride: skyOverride,
       );

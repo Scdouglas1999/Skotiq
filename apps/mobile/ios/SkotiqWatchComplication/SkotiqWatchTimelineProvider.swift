@@ -46,7 +46,7 @@ private struct SnapshotPayload: Decodable {
     let framesTotal: Int
     let currentFilter: String
     let jobState: String
-    let weatherSafe: Bool
+    let weatherSafe: Bool?
     let weatherLabel: String
 }
 

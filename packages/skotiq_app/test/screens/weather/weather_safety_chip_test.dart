@@ -32,4 +32,23 @@ void main() {
       });
     }
   });
+
+  test('safe only because no source reported reads "No data" in warning', () {
+    expect(
+      weatherSafetyChipLabel(
+        status: WeatherSafetyStatus.safe,
+        monitoring: true,
+        noData: true,
+      ),
+      'No data',
+    );
+    expect(
+      weatherSafetyChipTone(
+        status: WeatherSafetyStatus.safe,
+        monitoring: true,
+        noData: true,
+      ),
+      ChipTone.warning,
+    );
+  });
 }

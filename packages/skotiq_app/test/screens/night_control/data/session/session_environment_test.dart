@@ -281,6 +281,47 @@ void main() {
     });
   });
 
+  group('no weather data under a permissive fail mode', () {
+    const passedWithoutData = WeatherSafetyState(
+      status: WeatherSafetyStatus.safe,
+      actions: WeatherSafetyActions.safe,
+      currentAlertLevel: AlertLevel.clear,
+      dataSource: SafetyDataSource.unavailable,
+    );
+
+    test('a verdict no source reported is no data, not safe', () {
+      final reading = nightSafetyReadingFrom(passedWithoutData);
+      expect(reading.noData, isTrue);
+      expect(reading.safe, isNull);
+      expect(reading.decidedBy, WeatherDecisionSource.noData);
+    });
+
+    test('fail closed with no data stays unsafe', () {
+      final reading = nightSafetyReadingFrom(
+        passedWithoutData.copyWith(status: WeatherSafetyStatus.unsafe),
+      );
+      expect(reading.noData, isFalse);
+      expect(reading.safe, isFalse);
+    });
+
+    test('Conditions says no data', () async {
+      final h = await sessionHarness(
+        overrides: <Override>[
+          ..._readyRig(),
+          nightSkyNowProvider.overrideWithValue(_modelSky(4)),
+          nightSafetyReadingProvider.overrideWithValue(
+            nightSafetyReadingFrom(passedWithoutData),
+          ),
+        ],
+      );
+      final vm = h.read(nightConditionsProvider);
+      expect(vm.noData, isTrue);
+      expect(vm.safe, isNull);
+      expect(
+          vm.notes.map((n) => n.key), contains('nightWeatherDecidedByNoData'));
+    });
+  });
+
   group('guide series', () {
     test('pixels, and a sample missing an axis is dropped', () async {
       final h = await sessionHarness();
@@ -491,6 +532,30 @@ void main() {
       expect(weather.actionLabel!.key, 'nightSessionActionSettings');
       expect(AppRoutes.locationOf(weather.destination!),
           '/settings?section=weather-safety');
+    });
+
+    test('a device with no safety verdict is not ticked as reporting',
+        () async {
+      final h = await sessionHarness(
+        overrides: <Override>[
+          ..._readyRig(),
+          weatherStateProvider.overrideWith(
+            (ref) => FixedWeather(
+              ref,
+              const WeatherState(
+                connectionState: DeviceConnectionState.connected,
+              ),
+            ),
+          ),
+          nightSafetyReadingProvider.overrideWithValue(
+            const NightSafetyReading(monitoring: true, noData: true),
+          ),
+        ],
+      );
+      final items = await _checklist(h);
+      final weather = _item(items, ChecklistItemId.weather);
+      expect(weather.state, ChecklistItemState.attention);
+      expect(weather.detail!.key, 'nightWeatherDecidedByNoData');
     });
 
     // The mount is polled every 2 s and its coordinates move between polls.

@@ -12,9 +12,14 @@ String weatherSafetyStatusText({
   required WeatherSafetyStatus status,
   required bool monitoring,
   bool safetyMonitor = false,
+  bool noData = false,
   DateTime? snoozeUntil,
   required DateTime now,
 }) {
+  if (noData) {
+    return 'No weather source is reporting. The fail mode lets the run '
+        'continue without a safety reading.';
+  }
   if (!monitoring) {
     // The standard Weather Unsafe trigger reads a connected safety monitor
     // whether or not weather safety is on.
@@ -73,7 +78,8 @@ String weatherPolicyArmedLabel({
 ///
 /// The long form lives in the conditions HUD; this is the glanceable version,
 /// and it keeps the monitoring-off distinction —
-/// "Not monitored" is not "Safe". With weather monitoring off, a connected
+/// "Not monitored" is not "Safe", and neither is "No data" (the fail mode
+/// passing a verdict no source reported). With weather monitoring off, a connected
 /// safety monitor still guards the run (the Weather Unsafe trigger reads it),
 /// so its reading is the verdict; "Not monitored" only when nothing watches.
 @visibleForTesting
@@ -81,7 +87,9 @@ String weatherSafetyChipLabel({
   required WeatherSafetyStatus status,
   required bool monitoring,
   SafetySourceReading monitor = SafetySourceReading.absent,
+  bool noData = false,
 }) {
+  if (noData) return 'No data';
   if (!monitoring) {
     return switch (monitor) {
       SafetySourceReading.safe => 'Safe',
@@ -100,13 +108,16 @@ String weatherSafetyChipLabel({
 }
 
 /// The tone of the header chip. Monitoring-off is neutral, not green: nothing
-/// was measured, so there is no status to color.
+/// was measured, so there is no status to color. Safe for want of data is a
+/// warning.
 @visibleForTesting
 ChipTone weatherSafetyChipTone({
   required WeatherSafetyStatus status,
   required bool monitoring,
   SafetySourceReading monitor = SafetySourceReading.absent,
+  bool noData = false,
 }) {
+  if (noData) return ChipTone.warning;
   if (!monitoring) {
     return switch (monitor) {
       SafetySourceReading.safe => ChipTone.success,
@@ -135,15 +146,17 @@ class _SafetyDisclosure extends ConsumerWidget {
     final safetyState = ref.watch(weatherSafetyProvider);
     final status = safetyState.status;
     final monitoring = safetyState.monitoringEnabled;
+    final noData = safetyState.safeWithoutData;
 
     // Safe + monitoring is the ordinary case and the chip already says so;
     // repeating it here would be the app explaining itself twice (02 rule 5).
-    final needsSentence = !monitoring || status != WeatherSafetyStatus.safe;
+    final needsSentence =
+        noData || !monitoring || status != WeatherSafetyStatus.safe;
     if (!needsSentence) return const SizedBox.shrink();
 
     final tone = !monitoring
         ? colors.textMuted
-        : status == WeatherSafetyStatus.snoozed
+        : noData || status == WeatherSafetyStatus.snoozed
             ? colors.warning
             : colors.error;
 
@@ -156,7 +169,7 @@ class _SafetyDisclosure extends ConsumerWidget {
             Icon(
               !monitoring
                   ? SkotiqIcons.shieldOff
-                  : status == WeatherSafetyStatus.unsafe
+                  : noData || status == WeatherSafetyStatus.unsafe
                       ? SkotiqIcons.shieldAlert
                       : SkotiqIcons.shieldOk,
               size: SkotiqTokens.iconSm,
@@ -170,6 +183,7 @@ class _SafetyDisclosure extends ConsumerWidget {
                   monitoring: monitoring,
                   safetyMonitor: safetyState.safetyMonitorReading !=
                       SafetySourceReading.absent,
+                  noData: noData,
                   snoozeUntil: safetyState.snoozeUntil,
                   now: ref.watch(clockProvider).instant,
                 ),

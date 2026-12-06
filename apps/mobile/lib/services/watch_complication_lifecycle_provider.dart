@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -62,19 +63,54 @@ class WatchComplicationLifecycleController {
   /// not as they were when the listener that scheduled the publish fired.
   WatchComplicationSnapshot _buildSnapshot() {
     final run = _ref.read(phoneRunSnapshotProvider);
-    final safety = _ref.read(weatherSafetyProvider);
+    final weather = weatherForComplication(_ref.read(weatherSafetyProvider));
     return WatchComplicationSnapshot(
       targetName: PhoneRunSnapshot.nativeText(run.target),
       framesCompleted: run.framesCompleted,
       framesTotal: run.framesTotal,
       currentFilter: PhoneRunSnapshot.nativeText(run.filter),
       jobState: run.jobState,
-      weatherSafe: safety.isSafe,
-      weatherLabel: _alertLabel(safety.currentAlertLevel),
+      weatherSafe: weather.safe,
+      weatherLabel: weather.label,
     );
   }
 
-  String _alertLabel(AlertLevel level) {
+  /// The complication's weather badge: a verdict only when one was reached
+  /// from a reading. No evaluation yet, no link to the host, monitoring off
+  /// and a fail mode passing missing data all have no verdict (null), and
+  /// the label says which.
+  @visibleForTesting
+  static ({bool? safe, String label}) weatherForComplication(
+    WeatherSafetyState state,
+  ) {
+    if (state.hostVerdictUnavailable || state.lastEvaluation == null) {
+      return (safe: null, label: 'No reading');
+    }
+    if (!state.monitoringEnabled) {
+      // A connected safety monitor still guards the run with monitoring off.
+      return switch (state.safetyMonitorReading) {
+        SafetySourceReading.safe => (safe: true, label: 'Safe'),
+        SafetySourceReading.unsafe => (safe: false, label: 'Unsafe'),
+        _ => (safe: null, label: 'Off'),
+      };
+    }
+    if (state.safeWithoutData) return (safe: null, label: 'No data');
+    return switch (state.status) {
+      WeatherSafetyStatus.safe => (
+        safe: true,
+        label: _alertLabel(state.currentAlertLevel),
+      ),
+      WeatherSafetyStatus.unsafe => (
+        safe: false,
+        label: state.currentAlertLevel == AlertLevel.clear
+            ? 'Unsafe'
+            : _alertLabel(state.currentAlertLevel),
+      ),
+      WeatherSafetyStatus.snoozed => (safe: null, label: 'Snoozed'),
+    };
+  }
+
+  static String _alertLabel(AlertLevel level) {
     switch (level) {
       case AlertLevel.clear:
         return 'Clear';

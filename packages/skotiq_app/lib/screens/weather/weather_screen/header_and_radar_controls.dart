@@ -8,6 +8,9 @@ class _WeatherHeader extends StatelessWidget {
   final WeatherSafetyStatus status;
   final bool monitoring;
   final SafetySourceReading monitor;
+
+  /// Safe only because the fail mode passes missing data.
+  final bool noData;
   final VoidCallback onRefresh;
   final VoidCallback onSettingsTap;
   final bool isLoading;
@@ -16,6 +19,7 @@ class _WeatherHeader extends StatelessWidget {
     required this.status,
     required this.monitoring,
     required this.monitor,
+    this.noData = false,
     required this.onRefresh,
     required this.onSettingsTap,
     required this.isLoading,
@@ -27,6 +31,7 @@ class _WeatherHeader extends StatelessWidget {
       status: status,
       monitoring: monitoring,
       monitor: monitor,
+      noData: noData,
     );
     // A small phone's header cannot hold the title, the chip's words and
     // both buttons: there the chip is its colored dot, and says its words
@@ -39,6 +44,7 @@ class _WeatherHeader extends StatelessWidget {
         status: status,
         monitoring: monitoring,
         monitor: monitor,
+        noData: noData,
       ),
       dot: true,
     );

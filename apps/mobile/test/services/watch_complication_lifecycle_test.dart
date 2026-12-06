@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_mobile/services/watch_complication_lifecycle_provider.dart'
     show WatchComplicationLifecycleController;
 import 'package:skotiq_mobile/services/watch_complication_service.dart';
+import 'package:skotiq_core/models.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -81,6 +82,77 @@ void main() {
       expect(json, contains('"jobState":"exposing"'));
       expect(json, contains('"weatherSafe":false'));
       expect(json, contains('"weatherLabel":"Warning"'));
+    });
+  });
+
+  group('the weather badge', () {
+    final evaluated = DateTime(2026, 12, 6, 22);
+    final checkedSafe = WeatherSafetyState(
+      status: WeatherSafetyStatus.safe,
+      actions: WeatherSafetyActions.safe,
+      currentAlertLevel: AlertLevel.clear,
+      lastEvaluation: evaluated,
+    );
+    final weatherFor =
+        WatchComplicationLifecycleController.weatherForComplication;
+
+    test('a checked safe verdict is green with its alert level', () {
+      expect(weatherFor(checkedSafe), (safe: true, label: 'Clear'));
+    });
+
+    test('nothing evaluated yet has no verdict', () {
+      expect(weatherFor(WeatherSafetyState.initial()), (
+        safe: null,
+        label: 'No reading',
+      ));
+    });
+
+    test('no link to the host has no verdict', () {
+      expect(
+        weatherFor(
+          WeatherSafetyState.initial().copyWith(
+            hostVerdictUnavailable: true,
+            lastEvaluation: evaluated,
+          ),
+        ),
+        (safe: null, label: 'No reading'),
+      );
+    });
+
+    test('monitoring off has no verdict', () {
+      expect(weatherFor(checkedSafe.copyWith(monitoringEnabled: false)), (
+        safe: null,
+        label: 'Off',
+      ));
+    });
+
+    test('a fail mode passing missing data has no verdict', () {
+      expect(
+        weatherFor(
+          checkedSafe.copyWith(dataSource: SafetyDataSource.unavailable),
+        ),
+        (safe: null, label: 'No data'),
+      );
+    });
+
+    test('an unsafe verdict never reads "Clear"', () {
+      expect(
+        weatherFor(checkedSafe.copyWith(status: WeatherSafetyStatus.unsafe)),
+        (safe: false, label: 'Unsafe'),
+      );
+    });
+
+    test('no verdict is sent as JSON null', () {
+      final snap = WatchComplicationSnapshot(
+        targetName: '',
+        framesCompleted: 0,
+        framesTotal: 0,
+        currentFilter: '',
+        jobState: 'idle',
+        weatherSafe: null,
+        weatherLabel: 'No reading',
+      );
+      expect(snap.encode(), contains('"weatherSafe":null'));
     });
   });
 

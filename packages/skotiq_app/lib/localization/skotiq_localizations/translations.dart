@@ -1385,6 +1385,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelUnknown': 'unknown',
     'nightPanelUnsafe': 'Unsafe',
     'nightPanelSafetyUnknown': 'Unknown',
+    'nightPanelSafetyNoData': 'No data',
     'nightWeatherHostUnknown':
         'No link to the imaging host, so its safety verdict is not known.',
     'nightWeatherForecastHolds':
@@ -3417,6 +3418,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelUnknown': 'desconocido',
     'nightPanelUnsafe': 'No seguro',
     'nightPanelSafetyUnknown': 'Desconocido',
+    'nightPanelSafetyNoData': 'Sin datos',
     'nightWeatherHostUnknown':
         'Sin enlace con el equipo de captura: no se conoce su veredicto de '
             'seguridad.',
