@@ -3,6 +3,8 @@
 // night, its equipment and either what to image or the loaded plan with its
 // start buttons. Every tool the wide layouts show stays one tap away: the
 // panel tabs and the plan column open in sheets.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -15,6 +17,7 @@ import '../data/plan/plan_progress_provider.dart';
 import '../data/session/equipment_summary_provider.dart';
 import '../../../services/run_control/run_control.dart';
 import '../../connection/link_status.dart';
+import '../../connection/remote_connection_indicator.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import 'phone_night_section.dart';
@@ -339,32 +342,53 @@ class _Header extends ConsumerWidget {
           ),
           const SizedBox(width: SkotiqTokens.spaceSm),
           Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SkotiqTokens.spaceMd,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusFull),
-                border: Border.all(color: colors.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  PhoneDot(color: dot, size: 7),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      pill,
-                      style: SkotiqTypography.bodySm.copyWith(
-                        color: colors.textSecondary,
+            // The pill is the link's handle: it opens the connection sheet
+            // (Reconnect now, another computer, Disconnect).
+            child: Semantics(
+              button: true,
+              hint: l10n.text('phoneHostPillHint'),
+              child: InkWell(
+                key: const ValueKey('phoneHostPill'),
+                customBorder: const StadiumBorder(),
+                onTap: () => unawaited(showRemoteConnectionSheet(context)),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: SkotiqTokens.minTouchTarget,
+                  ),
+                  child: Align(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SkotiqTokens.spaceMd,
+                        vertical: 6,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius:
+                            BorderRadius.circular(SkotiqTokens.radiusFull),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          PhoneDot(color: dot, size: 7),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              pill,
+                              style: SkotiqTypography.bodySm.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),

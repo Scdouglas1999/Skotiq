@@ -327,16 +327,18 @@ class _RemoteConnectionIndicatorState
   /// opposite edge comes up clipped — the header visible and every control
   /// under it not. It centers on desktop like every other modal, and still
   /// presents as a sheet on a phone.
-  void _showDetails(BuildContext context) {
-    unawaited(
-      showAdaptiveModal<void>(
-        context: context,
-        designWidth: 460,
-        builder: (_) => const _RemoteConnectionSheet(),
-      ),
-    );
-  }
+  void _showDetails(BuildContext context) =>
+      unawaited(showRemoteConnectionSheet(context));
 }
+
+/// The link's detail sheet: its state, Reconnect now, another computer and
+/// Disconnect. Every surface that shows the link opens this one.
+Future<void> showRemoteConnectionSheet(BuildContext context) =>
+    showAdaptiveModal<void>(
+      context: context,
+      designWidth: 460,
+      builder: (_) => const _RemoteConnectionSheet(),
+    );
 
 class _LatencyBadge extends StatelessWidget {
   final Duration latency;
@@ -603,6 +605,26 @@ class _RemoteConnectionSheetState
                     },
                     icon: LucideIcons.link,
                     label: 'Connect to an imaging computer',
+                    variant: ButtonVariant.secondary,
+                  ),
+                ),
+              ),
+            // Linked in the app (not launched linked): another computer is
+            // the connect screen, as on the Not linked card.
+            if (hostLink != null && linkedLaunch == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SkotiqButton(
+                    key: const ValueKey('connectionSheet.otherRig'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      openRigConnect(context, ref);
+                    },
+                    icon: LucideIcons.arrowLeftRight,
+                    label: SkotiqLocalizations.of(context)
+                        .text('connectionSheetOtherRig'),
                     variant: ButtonVariant.secondary,
                   ),
                 ),

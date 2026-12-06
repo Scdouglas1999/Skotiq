@@ -1024,6 +1024,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageTitle': 'What to image',
     'phoneImageUpAllNight': 'up all night',
     'phoneLinkAction': 'Link to your imaging computer',
+    'connectionSheetOtherRig': 'Link a different computer',
+    'phoneHostPillHint': 'Connection: reconnect, link another computer or disconnect',
     'phoneLinkTitle': 'Not linked yet',
     'phoneLinkWhy':
         'Your site, equipment, plate solver, weather and capture folder live '
@@ -3023,6 +3025,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageTitle': 'Qué fotografiar',
     'phoneImageUpAllNight': 'visible toda la noche',
     'phoneLinkAction': 'Vincular con tu ordenador de captura',
+    'connectionSheetOtherRig': 'Vincular otro ordenador',
+    'phoneHostPillHint': 'Conexión: reconectar, vincular otro ordenador o desconectar',
     'phoneLinkTitle': 'Aún sin vincular',
     'phoneLinkWhy':
         'Tu sitio, el equipo, la resolución de placas, el tiempo y la carpeta '

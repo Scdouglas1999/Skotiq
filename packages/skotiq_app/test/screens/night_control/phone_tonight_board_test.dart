@@ -389,6 +389,31 @@ void main() {
     await unmountNightShell(tester);
   });
 
+  testWidgets('the host pill opens the connection sheet', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        isRemoteClientProvider.overrideWithValue(true),
+        linkStatusProvider
+            .overrideWithValue(RemoteConnectionStatus.notAnswering),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    final pill = find.byKey(const ValueKey<String>('phoneHostPill'));
+    expect(pill, findsOneWidget);
+    expect(
+      tester.getSize(pill).height,
+      greaterThanOrEqualTo(SkotiqTokens.minTouchTarget),
+    );
+    await tester.tap(pill);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Connection status'), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
   testWidgets('a refused start names its button beside one that can start', (
     tester,
   ) async {
