@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart' show ConnectPairingFailed;
+import 'package:skotiq_remote_protocol/client.dart';
 
 import '../../utils/snackbar_helper.dart';
 import 'link_rig_dialog.dart';
@@ -23,6 +24,23 @@ final openRigConnectProvider = StateProvider<void Function(BuildContext)>(
 /// Opens the link flow [openRigConnectProvider] names for this app.
 void openRigConnect(BuildContext context, WidgetRef ref) =>
     ref.read(openRigConnectProvider)(context);
+
+/// Looks for imaging computers on the local network, the full list each time
+/// it changes; the stream ends when the look ends. A provider so widget tests
+/// answer offline.
+final rigBrowserProvider = Provider<Stream<List<DiscoveredServer>> Function()>(
+  (_) => () => RigDiscovery.browse(),
+);
+
+/// Links to [server], a computer found on the network, through this app's
+/// own link flow: the desktop's link dialog pairing with it, or the phone's
+/// connection screen linking to it.
+final linkFoundRigProvider =
+    StateProvider<void Function(BuildContext, DiscoveredServer)>(
+  (ref) => (context, server) => unawaited(
+        showLinkRigDialog(context, request: LinkRigRequest.pair(server)),
+      ),
+);
 
 /// Opens the code pairing that grants admin access, where this app linked to
 /// the host itself: a desktop repairs its remembered link, a phone pairs the

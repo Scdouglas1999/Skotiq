@@ -36,6 +36,15 @@ final List<Override> phoneConnectionOverrides = [
     (ref) =>
         (_) => ref.read(rigConnectionProvider).showConnectionScreen(),
   ),
+  // The connection screen comes up first, so its progress, pairing prompt
+  // and any problem show where they always do.
+  linkFoundRigProvider.overrideWith(
+    (ref) => (_, server) {
+      final connection = ref.read(rigConnectionProvider)
+        ..showConnectionScreen();
+      unawaited(connection.connect(server));
+    },
+  ),
 ];
 
 /// Navigator of the connection screen's [MaterialApp]. Its dialogs and the QR

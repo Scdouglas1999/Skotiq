@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/connection/link_status.dart';
+import 'package:skotiq_app/screens/connection/rig_connect_entry.dart';
+import 'package:skotiq_remote_protocol/client.dart' show DiscoveredServer;
 import 'package:skotiq_app/screens/night_control/data/plan/night_header_provider.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/plan_progress_provider.dart';
 import 'package:skotiq_app/screens/night_control/center/frame_stage.dart';
@@ -447,6 +449,9 @@ void main() {
         ..._ready(),
         phoneNoHostProvider.overrideWithValue(true),
         phoneSetupProvider.overrideWithValue(_fresh()),
+        rigBrowserProvider.overrideWithValue(
+          () => Stream<List<DiscoveredServer>>.value(const []),
+        ),
       ],
       railCollapsed: true,
       size: _phone,
@@ -460,6 +465,72 @@ void main() {
     final more = find.byKey(const ValueKey<String>('phoneMore.panel'));
     await _scrollTo(tester, more);
     expect(more, findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('the link card lists a computer found on the network', (
+    tester,
+  ) async {
+    DiscoveredServer? linked;
+    final server = DiscoveredServer(
+      host: '192.168.1.22',
+      webPort: 8099,
+      name: 'nslaptop',
+      platform: 'windows',
+    );
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        phoneNoHostProvider.overrideWithValue(true),
+        phoneSetupProvider.overrideWithValue(_fresh()),
+        rigBrowserProvider.overrideWithValue(
+          () => Stream<List<DiscoveredServer>>.value(
+            <DiscoveredServer>[server],
+          ),
+        ),
+        linkFoundRigProvider.overrideWith(
+          (ref) => (_, found) => linked = found,
+        ),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('nslaptop'), findsOneWidget);
+    expect(find.text('Other ways to link'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('phoneLinkLooking')), findsNothing);
+    await tester
+        .tap(find.byKey(const ValueKey<String>('phoneLinkFound.192.168.1.22')));
+    expect(linked, same(server));
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('the link card says when the network has none, and looks again',
+      (tester) async {
+    var looks = 0;
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        phoneNoHostProvider.overrideWithValue(true),
+        phoneSetupProvider.overrideWithValue(_fresh()),
+        rigBrowserProvider.overrideWithValue(() {
+          looks++;
+          return Stream<List<DiscoveredServer>>.value(const []);
+        }),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    await tester.pump();
+    expect(find.text('None found on this network.'), findsOneWidget);
+    expect(find.text('Link to your imaging computer'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('phoneLinkLookAgain')));
+    await tester.pump();
+    expect(looks, 2);
     await unmountNightShell(tester);
   });
 

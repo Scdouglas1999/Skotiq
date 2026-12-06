@@ -11,6 +11,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_remote_protocol/client.dart' show DiscoveredServer;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
@@ -43,13 +44,58 @@ import 'phone_widgets.dart';
 
 /// A phone linked to no imaging computer: what linking brings, and the
 /// app's one way to link.
-class PhoneLinkCard extends ConsumerWidget {
+class PhoneLinkCard extends ConsumerStatefulWidget {
   const PhoneLinkCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PhoneLinkCard> createState() => _PhoneLinkCardState();
+}
+
+/// Looks on the network as the card appears, so a computer on the same
+/// network is one tap away; the button keeps every other way to link
+/// (address, QR code, relay).
+class _PhoneLinkCardState extends ConsumerState<PhoneLinkCard> {
+  StreamSubscription<List<DiscoveredServer>>? _browse;
+  List<DiscoveredServer> _found = const <DiscoveredServer>[];
+  bool _looking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _look();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_browse?.cancel());
+    super.dispose();
+  }
+
+  void _look() {
+    unawaited(_browse?.cancel());
+    setState(() {
+      _looking = true;
+      _found = const <DiscoveredServer>[];
+    });
+    void done() {
+      if (mounted) setState(() => _looking = false);
+    }
+
+    _browse = ref.read(rigBrowserProvider)().listen(
+      (list) {
+        if (mounted) setState(() => _found = list);
+      },
+      onDone: done,
+      onError: (Object _) => done(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = SkotiqLocalizations.of(context);
     final colors = context.skotiqColors;
+    final caption =
+        SkotiqTypography.bodySm.copyWith(color: colors.textSecondary);
     return PhoneCard(
       key: const ValueKey<String>('phoneLinkCard'),
       child: Column(
@@ -78,13 +124,130 @@ class PhoneLinkCard extends ConsumerWidget {
             style: SkotiqTypography.body.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: SkotiqTokens.spaceMd),
+          for (final server in _found)
+            Padding(
+              padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceSm),
+              child: _FoundRig(
+                server: server,
+                onLink: () => ref.read(linkFoundRigProvider)(context, server),
+              ),
+            ),
+          if (_looking)
+            Padding(
+              padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceMd),
+              child: Row(
+                key: const ValueKey<String>('phoneLinkLooking'),
+                children: <Widget>[
+                  const SizedBox.square(
+                    dimension: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: SkotiqTokens.spaceSm),
+                  Expanded(
+                    child: Text(l10n.text('phoneLinkLooking'), style: caption),
+                  ),
+                ],
+              ),
+            )
+          else if (_found.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceSm),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: SkotiqTokens.spaceSm,
+                children: <Widget>[
+                  Text(l10n.text('phoneLinkNoneFound'), style: caption),
+                  SkotiqButton(
+                    key: const ValueKey<String>('phoneLinkLookAgain'),
+                    label: l10n.text('phoneLinkLookAgain'),
+                    icon: LucideIcons.refreshCw,
+                    variant: ButtonVariant.ghost,
+                    onPressed: _look,
+                  ),
+                ],
+              ),
+            ),
           SkotiqButton(
             key: const ValueKey<String>('phoneLink'),
-            label: l10n.text('phoneLinkAction'),
+            label: l10n.text(
+              _found.isEmpty ? 'phoneLinkAction' : 'phoneLinkOtherWays',
+            ),
             icon: LucideIcons.link,
-            variant: ButtonVariant.primary,
+            // A computer found here is the next step; the connect screen
+            // stays for an address, a QR code or the relay.
+            variant: _found.isEmpty
+                ? ButtonVariant.primary
+                : ButtonVariant.secondary,
             size: ButtonSize.large,
             onPressed: () => openRigConnect(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One computer found on the network, with Link.
+class _FoundRig extends StatelessWidget {
+  const _FoundRig({required this.server, required this.onLink});
+
+  final DiscoveredServer server;
+  final VoidCallback onLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkotiqLocalizations.of(context);
+    final colors = context.skotiqColors;
+    final about = <String>[
+      server.host,
+      if (server.platform case final platform? when platform.isNotEmpty)
+        platform,
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        SkotiqTokens.spaceMd,
+        SkotiqTokens.spaceSm,
+        SkotiqTokens.spaceSm,
+        SkotiqTokens.spaceSm,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(LucideIcons.monitor, size: 20, color: colors.textSecondary),
+          const SizedBox(width: SkotiqTokens.spaceSm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  server.displayName,
+                  style: SkotiqTypography.body.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  about,
+                  style: SkotiqTypography.bodySm
+                      .copyWith(color: colors.textSecondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          SkotiqButton(
+            key: ValueKey<String>('phoneLinkFound.${server.host}'),
+            label: l10n.text('phoneLinkFoundAction'),
+            variant: ButtonVariant.primary,
+            onPressed: onLink,
           ),
         ],
       ),

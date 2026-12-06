@@ -1025,6 +1025,11 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageUpAllNight': 'up all night',
     'phoneLinkAction': 'Link to your imaging computer',
     'connectionSheetOtherRig': 'Link a different computer',
+    'phoneLinkLooking': 'Looking for imaging computers on this network…',
+    'phoneLinkNoneFound': 'None found on this network.',
+    'phoneLinkLookAgain': 'Look again',
+    'phoneLinkFoundAction': 'Link',
+    'phoneLinkOtherWays': 'Other ways to link',
     'phoneHostPillHint': 'Connection: reconnect, link another computer or disconnect',
     'phoneLinkTitle': 'Not linked yet',
     'phoneLinkWhy':
@@ -3026,6 +3031,11 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageUpAllNight': 'visible toda la noche',
     'phoneLinkAction': 'Vincular con tu ordenador de captura',
     'connectionSheetOtherRig': 'Vincular otro ordenador',
+    'phoneLinkLooking': 'Buscando ordenadores de captura en esta red…',
+    'phoneLinkNoneFound': 'No se encontró ninguno en esta red.',
+    'phoneLinkLookAgain': 'Buscar de nuevo',
+    'phoneLinkFoundAction': 'Vincular',
+    'phoneLinkOtherWays': 'Otras formas de vincular',
     'phoneHostPillHint': 'Conexión: reconectar, vincular otro ordenador o desconectar',
     'phoneLinkTitle': 'Aún sin vincular',
     'phoneLinkWhy':
