@@ -1285,14 +1285,14 @@ packages:
       path: "../desktop"
       relative: true
     source: path
-    version: "9.8.0+56"
+    version: "9.5.0+48"
   skotiq_mobile:
     dependency: "direct dev"
     description:
       path: "../mobile"
       relative: true
     source: path
-    version: "9.8.0+56"
+    version: "9.5.0+48"
   skotiq_planetarium:
     dependency: "direct overridden"
     description:
