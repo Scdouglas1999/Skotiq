@@ -31,29 +31,24 @@ class PhoneSection extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              Expanded(
-                flex: 3,
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: SkotiqTypography.sectionTitle.copyWith(
-                      fontSize: 17,
-                      color: colors.textPrimary,
-                    ),
+              // Titles are a word or three; the note gets the rest.
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: SkotiqTypography.sectionTitle.copyWith(
+                    fontSize: 17,
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
-              if (trailing case final trailing?) ...<Widget>[
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                Flexible(
-                  flex: 2,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: trailing,
-                  ),
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: trailing ?? const SizedBox.shrink(),
                 ),
-              ],
+              ),
             ],
           ),
           const SizedBox(height: SkotiqTokens.spaceSm),

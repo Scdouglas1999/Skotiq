@@ -510,10 +510,11 @@ class PhoneWhatToImage extends ConsumerWidget {
             onPressed: best,
           ),
           const SizedBox(height: SkotiqTokens.spaceXs),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: SkotiqTokens.spaceLg,
             children: <Widget>[
               PhoneLink(label: l10n.text('phoneImageSaved'), onPressed: saved),
-              const Spacer(),
               PhoneLink(label: l10n.text('phoneImageAll'), onPressed: all),
             ],
           ),
@@ -681,13 +682,14 @@ class PhonePlanCard extends ConsumerWidget {
           const SizedBox(height: SkotiqTokens.spaceMd),
           _StartControls(header: header),
           const SizedBox(height: SkotiqTokens.spaceXs),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: SkotiqTokens.spaceLg,
             children: <Widget>[
               PhoneLink(
                 label: l10n.text('nightCtlEditPlan'),
                 onPressed: () => context.go(AppRoute.sequencer.path),
               ),
-              const Spacer(),
               PhoneLink(
                 key: const ValueKey<String>('phonePlanDetails'),
                 label: l10n.text('phonePlanDetails'),

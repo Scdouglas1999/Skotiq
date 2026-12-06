@@ -6,13 +6,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:skotiq_core/models.dart' show DeviceConnectionState;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
 import '../center/frame_stage.dart';
-import '../data/plan/night_plan_inputs.dart';
+import '../data/plan/plan_progress_provider.dart';
+import '../data/session/equipment_summary_provider.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import 'phone_night_section.dart';
@@ -89,14 +89,15 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
     final l10n = SkotiqLocalizations.of(context);
     final colors = context.skotiqColors;
     final setup = ref.watch(phoneSetupProvider);
-    final planLoaded = ref.watch(nightPlanTreeProvider) != null;
-    final cameraConnected = ref.watch(
-      cameraStateProvider.select(
-        (c) => c.connectionState == DeviceConnectionState.connected,
-      ),
+    final planLoaded = ref.watch(nightPlanProgressProvider) != null;
+    final equipment = ref.watch(nightEquipmentProvider);
+    final cameraUp = equipment.any(
+      (r) =>
+          r.kind == EquipmentKind.camera && r.status != EquipmentStatus.absent,
     );
     final hasFrame = ref.watch(nightStageImageProvider) != null;
-    final rigNamed = ref.watch(rigDevicesProvider).total > 0;
+    final rigNamed = ref.watch(rigDevicesProvider).total > 0 ||
+        equipment.any((r) => r.status != EquipmentStatus.absent);
 
     const gap = SizedBox(height: SkotiqTokens.space2xl);
     final sections = <Widget>[
@@ -132,7 +133,7 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
         const PhoneWhatToImage(),
         gap,
       ],
-      if (cameraConnected || hasFrame) ...<Widget>[
+      if (cameraUp || hasFrame) ...<Widget>[
         const PhoneCameraSection(),
         gap,
       ],

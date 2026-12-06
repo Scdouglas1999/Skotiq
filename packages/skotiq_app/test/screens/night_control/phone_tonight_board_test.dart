@@ -1,0 +1,264 @@
+// A phone before the run shows its own board. Nothing the wide layouts show
+// is lost: each setup tool has a tile, the plan's start buttons are on the
+// plan card, and the six panel tabs and the plan column open in sheets.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/screens/night_control/data/session/setup_steps_provider.dart';
+import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
+import 'package:skotiq_app/screens/night_control/night_control_layout.dart';
+import 'package:skotiq_app/screens/night_control/phone/phone_tonight_board.dart';
+import 'package:skotiq_app/screens/night_control/phone/phone_tonight_data.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
+
+import 'fixtures/night_fixtures.dart';
+import 'night_screen_test_support.dart';
+
+const Size _phone = Size(412, 900);
+
+List<Override> _ready() => <Override>[
+      ...nightScreenOverrides(NightScreenState.ready),
+      phonePlanTargetsProvider.overrideWithValue(<PhonePlanTarget>[
+        PhonePlanTarget(
+          name: 'M74',
+          raHours: 1.611,
+          decDegrees: 15.783,
+          start: NightFixtures.at(19, 2),
+          filters: const <String>['Ha', 'OIII'],
+          frames: 60,
+        ),
+      ]),
+    ];
+
+ChecklistItemVm _open(ChecklistItemId id, String title, String action) =>
+    ChecklistItemVm(
+      id: id,
+      state: ChecklistItemState.attention,
+      title: NightText(title),
+      actionLabel: NightText(action),
+    );
+
+/// A rig with nothing set: no site, folder, profile, solver, weather or
+/// alerts.
+PhoneSetupVm _fresh() => PhoneSetupVm(
+      steps: <PhoneSetupStep>[
+        PhoneSetupStep(
+          id: PhoneSetupStepId.site,
+          done: false,
+          item: _open(ChecklistItemId.site, 'nightSessionCheckSite',
+              'nightSessionActionSetSite'),
+        ),
+        PhoneSetupStep(
+          id: PhoneSetupStepId.folder,
+          done: false,
+          item: _open(ChecklistItemId.disk, 'nightSessionCheckDisk',
+              'nightSessionActionChoose'),
+        ),
+        PhoneSetupStep(
+          id: PhoneSetupStepId.equipment,
+          done: false,
+          item: _open(ChecklistItemId.camera, 'nightSessionCheckCamera',
+              'nightSessionActionConnect'),
+        ),
+        PhoneSetupStep(
+          id: PhoneSetupStepId.solver,
+          done: false,
+          item: _open(ChecklistItemId.solver, 'nightSessionCheckSolver',
+              'nightSessionActionSetUp'),
+        ),
+        PhoneSetupStep(
+          id: PhoneSetupStepId.weather,
+          done: false,
+          item: _open(ChecklistItemId.weather, 'nightSessionCheckWeather',
+              'nightSessionActionAdd'),
+        ),
+        PhoneSetupStep(
+          id: PhoneSetupStepId.alerts,
+          done: false,
+          item: _open(ChecklistItemId.alerts, 'nightSessionCheckAlerts',
+              'nightSessionActionTurnOn'),
+        ),
+      ],
+      rest: const <ChecklistItemVm>[],
+    );
+
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byType(PhoneTonightBoard),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('a phone with a plan loaded shows the board, not the columns', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: _ready(),
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PhoneTonightBoard), findsOneWidget);
+    expect(find.byType(NightControlLayout), findsNothing);
+    // The panel tabs wait in a sheet.
+    expect(find.byType(PanelTabStrip), findsNothing);
+    expect(find.byKey(const ValueKey<String>('phonePlanCard')), findsOneWidget);
+    expect(find.text('M74'), findsWidgets);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('every setup tool and the site have a tile', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: _ready(),
+      railCollapsed: true,
+      size: _phone,
+    );
+    for (final id in NightSetupStepId.values) {
+      final tile = find.byKey(ValueKey<String>('phoneTool.${id.name}'));
+      await _scrollTo(tester, tile);
+      expect(tile, findsOneWidget, reason: id.name);
+    }
+    expect(
+        find.byKey(const ValueKey<String>('phoneTool.site')), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('the panel opens in a sheet with all six tabs', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: _ready(),
+      railCollapsed: true,
+      size: _phone,
+    );
+    final row = find.byKey(const ValueKey<String>('phoneMore.panel'));
+    await _scrollTo(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PanelTabStrip), findsOneWidget);
+    for (final label in <String>[
+      'Overview',
+      'Camera',
+      'Focus',
+      'Mount',
+      'Guide',
+      'Solve',
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byType(PanelTabStrip),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('asking Tonight for a panel tab opens the sheet at that tab', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: _ready(),
+      railCollapsed: true,
+      size: _phone,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PhoneTonightBoard)),
+    );
+    container.read(nightPanelTabProvider.notifier).state = NightPanelTab.mount;
+    container.read(nightPanelRevealProvider.notifier).state++;
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    expect(find.byType(PanelTabStrip), findsOneWidget);
+    expect(container.read(nightPanelTabProvider), NightPanelTab.mount);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('the plan column opens in a sheet', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: _ready(),
+      railCollapsed: true,
+      size: _phone,
+    );
+    final row = find.byKey(const ValueKey<String>('phoneMore.plan'));
+    await _scrollTo(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Steps'), findsWidgets);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('a fresh rig leads with the six setup steps', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        phoneSetupProvider.overrideWithValue(_fresh()),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Set up your rig'), findsOneWidget);
+    expect(find.text('0 of 6'), findsOneWidget);
+    for (final id in PhoneSetupStepId.values) {
+      final step = find.byKey(ValueKey<String>('phoneSetup.${id.name}'));
+      await _scrollTo(tester, step);
+      expect(step, findsOneWidget, reason: id.name);
+    }
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('a narrow phone with large text lays out whole', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpNightShell(
+      tester,
+      overrides: _ready(),
+      railCollapsed: true,
+      size: const Size(320, 700),
+    );
+    expect(tester.takeException(), isNull);
+    final last = find.byKey(const ValueKey<String>('phoneMore.plan'));
+    await _scrollTo(tester, last);
+    expect(tester.takeException(), isNull);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('during a run a phone keeps the run layout', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: nightScreenOverrides(NightScreenState.running),
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(find.byType(PhoneTonightBoard), findsNothing);
+    expect(find.byType(NightControlLayout), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('a wide window before a run keeps the columns', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: _ready(),
+      railCollapsed: true,
+    );
+    expect(find.byType(PhoneTonightBoard), findsNothing);
+    expect(find.byType(NightControlLayout), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+}
