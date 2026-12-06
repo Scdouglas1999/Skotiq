@@ -143,7 +143,7 @@ void main() {
       );
       expect(result.modified.length, 1);
       final kindChange = result.modified.single.changes.firstWhere(
-        (c) => c.field == 'Node kind',
+        (c) => c.field == 'Step kind',
       );
       expect(kindChange.oldValue, 'TakeExposure');
       expect(kindChange.newValue, 'Dither');

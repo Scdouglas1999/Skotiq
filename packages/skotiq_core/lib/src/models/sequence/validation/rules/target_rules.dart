@@ -105,7 +105,7 @@ class EmptyTargetRule implements SequenceValidator {
           description: 'Target "${target.targetName}" has no instructions.',
           affectedNodeId: target.id,
           resolutionHint:
-              'Add exposure or other instruction nodes to the target.',
+              'Add exposure or other instruction steps to the target.',
         ),
       );
     }
@@ -505,7 +505,7 @@ class NoTargetForExposuresRule implements SequenceValidator {
         title: 'No Targets Defined',
         description:
             'Exposures exist but no target is defined. The mount will image at its current position.',
-        resolutionHint: 'Add a Target Group node with coordinates.',
+        resolutionHint: 'Add a Target Group step with coordinates.',
       ),
     ];
   }

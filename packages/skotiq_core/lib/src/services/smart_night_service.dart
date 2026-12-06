@@ -525,7 +525,7 @@ class SmartNightService {
       warnings.add(
         'Cloud / rain probability '
         '${(context.rainOrCloudProbability! * 100).toStringAsFixed(0)}% '
-        'within tonight\'s window. A Cloud Arriving recovery node was '
+        'within tonight\'s window. A Cloud Arriving recovery step was '
         'added so the executor can safely park if the storm rolls in.',
       );
     }

@@ -164,7 +164,7 @@ void main() {
       );
 
       expect(result.success, isFalse);
-      expect(result.message, contains('Invalid plugin node configuration'));
+      expect(result.message, contains('Invalid plugin step configuration'));
       expect(
         plugin.lastNode,
         isNull,

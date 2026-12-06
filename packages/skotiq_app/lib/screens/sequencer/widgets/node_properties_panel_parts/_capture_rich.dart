@@ -425,7 +425,7 @@ class _TransportMultiSelect extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Empty = use the matrix\'s default for "Custom" notifications. Tick one or more to override per-node.',
+          'Empty = use the matrix\'s default for "Custom" notifications. Tick one or more to override per-step.',
           style: TextStyle(
             fontSize: SkotiqTypography.fontSize11,
             color: colors.textMuted,

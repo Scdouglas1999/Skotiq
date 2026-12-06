@@ -337,8 +337,8 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
       padding: EdgeInsets.all(isMobile ? 16 : 12),
       child: Tooltip(
         message: hasSelection
-            ? 'Create a reusable snippet from the selected node'
-            : 'Select a node in the sequence to create a snippet',
+            ? 'Create a reusable snippet from the selected step'
+            : 'Select a step in the sequence to create a snippet',
         child: Material(
           color: Colors.transparent,
           child: InkWell(

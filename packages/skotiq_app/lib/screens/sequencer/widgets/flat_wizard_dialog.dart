@@ -415,7 +415,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
             _results.clear();
             _snapshot = null;
             _errorMessage = 'The sequence or equipment configuration changed. '
-                'Recalculate before generating flat nodes.';
+                'Recalculate before generating flat steps.';
           });
         }
       }
@@ -447,7 +447,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
         _invalidateCalibration();
         _errorMessage =
             'The sequence or equipment configuration changed. Recalculate '
-            'before generating flat nodes.';
+            'before generating flat steps.';
       });
       return;
     }
@@ -468,7 +468,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
         );
 
     if (nodes.isEmpty) {
-      context.showInfoSnackBar('No flat nodes were generated.');
+      context.showInfoSnackBar('No flat steps were generated.');
       return;
     }
 
@@ -481,14 +481,14 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
       });
     } catch (error) {
       context.showErrorSnackBar(
-        'Could not add flat nodes: ${userFacingError(error)}',
+        'Could not add flat steps: ${userFacingError(error)}',
       );
       return;
     }
 
     context.showInfoSnackBar(
       'Added ${nodes.length} calibrated flat capture '
-      'node${nodes.length == 1 ? '' : 's'}. '
+      'step${nodes.length == 1 ? '' : 's'}. '
       'Save the sequence to persist them.',
     );
     Navigator.of(context).pop();

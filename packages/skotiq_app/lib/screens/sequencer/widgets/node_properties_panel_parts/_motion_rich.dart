@@ -179,7 +179,7 @@ class _AutofocusProperties extends ConsumerWidget {
                 child: Text(
                   node.useSettingsDefaults
                       ? 'Using global AF settings'
-                      : 'Using node overrides',
+                      : 'Using step overrides',
                   style: TextStyle(
                     fontSize: SkotiqTypography.fontSize11,
                     color: colors.textMuted,
@@ -625,7 +625,7 @@ class _TargetResolutionPreview extends ConsumerWidget {
                         'coordinates.'
                     : coordinatesUnset
                         ? 'Target "${targetGroup.targetName}" has no '
-                            'coordinates set. This node has nowhere to point.\n'
+                            'coordinates set. This step has nowhere to point.\n'
                             'Look up or enter RA/Dec in the target editor.'
                         : 'Will use target: ${targetGroup.targetName}\n'
                             '${CoordinateFormat.raReadout(targetGroup.raHours)}   '

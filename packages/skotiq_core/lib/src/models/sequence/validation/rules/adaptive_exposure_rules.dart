@@ -145,7 +145,7 @@ class AdaptiveExposureNoFilterEnabledRule implements SequenceValidator {
               'is disabled. No filter will actually be adapted.',
           affectedNodeId: node.id,
           resolutionHint:
-              'Enable adaptive exposure for at least one filter, or remove the per-node config.',
+              'Enable adaptive exposure for at least one filter, or remove the per-step config.',
         ),
       );
     }

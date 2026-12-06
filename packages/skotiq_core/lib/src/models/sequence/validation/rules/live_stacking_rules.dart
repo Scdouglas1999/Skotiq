@@ -45,11 +45,11 @@ class LiveStackingNoExposureRule implements SequenceValidator {
           title: 'Live Stacking has nothing to broadcast',
           description:
               'Live Stacking "${node.name}" is in this sequence but there are no '
-              'Exposure or Smart Exposure nodes. The broadcast will arm but no '
+              'Exposure or Smart Exposure steps. The broadcast will arm but no '
               'frames will be stacked.',
           affectedNodeId: node.id,
           resolutionHint:
-              'Add at least one Exposure or Smart Exposure node alongside Live '
+              'Add at least one Exposure or Smart Exposure step alongside Live '
               'Stacking.',
         ),
       );

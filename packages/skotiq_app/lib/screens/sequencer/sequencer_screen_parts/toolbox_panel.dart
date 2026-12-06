@@ -104,7 +104,7 @@ class _ToolboxPanelState extends ConsumerState<_ToolboxPanel>
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: SegmentedControl(
-                      segments: const ['Nodes', 'Snippets', 'Targets'],
+                      segments: const ['Steps', 'Snippets', 'Targets'],
                       selectedIndex: activeIndex,
                       onSelected: _tabController.animateTo,
                     ),

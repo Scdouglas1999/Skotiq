@@ -80,7 +80,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(
-      find.byTooltip('Create a reusable snippet from the selected node'),
+      find.byTooltip('Create a reusable snippet from the selected step'),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

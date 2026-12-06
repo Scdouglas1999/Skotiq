@@ -43,14 +43,14 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    final search = find.widgetWithText(TextField, 'Search nodes…');
+    final search = find.widgetWithText(TextField, 'Search steps…');
     expect(search, findsOneWidget);
 
     await tester.enterText(search, _noMatch);
     await tester.pump();
 
     expect(find.byType(NodePaletteEmptyState), findsOneWidget);
-    expect(find.text('No nodes match "$_noMatch"'), findsOneWidget);
+    expect(find.text('No steps match "$_noMatch"'), findsOneWidget);
 
     // The clear affordance has to actually restore the catalog.
     await tester.tap(find.text('Clear search'));
@@ -78,7 +78,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Search nodes…'),
+      find.widgetWithText(TextField, 'Search steps…'),
       _noMatch,
     );
     await tester.pump();

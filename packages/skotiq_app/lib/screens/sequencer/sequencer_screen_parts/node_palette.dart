@@ -44,7 +44,7 @@ class _NodePaletteContentState extends ConsumerState<_NodePaletteContent> {
           ),
           child: SkotiqTextField(
             controller: _searchController,
-            hint: 'Search nodes…',
+            hint: 'Search steps…',
             prefixIcon: LucideIcons.search,
             dense: true,
             onChanged: (value) => setState(() => _searchQuery = value),

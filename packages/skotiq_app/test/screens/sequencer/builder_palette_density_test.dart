@@ -91,7 +91,7 @@ void main() {
     await _pumpBuilder(tester, seeded.overrides);
 
     expect(find.text('Filter / exp'), findsNothing);
-    expect(find.textContaining('Drop a node here'), findsOneWidget);
+    expect(find.textContaining('Drop a step here'), findsOneWidget);
 
     final root = seeded.notifier.state!.rootNode!;
     seeded.notifier.addNode(

@@ -494,7 +494,7 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
           ? '$counted per pass • loop repeats until its stop condition'
           : counted;
     } else {
-      planLabel = 'No exposure nodes under this target';
+      planLabel = 'No exposure steps under this target';
     }
 
     if (!showLiveBar) {

@@ -339,7 +339,7 @@ class SequenceSerializer {
     final profile = _ref.read(activeEquipmentProfileProvider);
     if (profile == null) {
       _surfaceFilterLookupWarning(
-        'Filter wheel profile not active; node will use filter name '
+        'Filter wheel profile not active; step will use filter name '
         '"$filterName" literally without a wheel index. Connect a filter '
         'wheel + activate its profile to enable index-based filter selection.',
       );
@@ -353,7 +353,7 @@ class SequenceSerializer {
         : _ref.read(filterWheelStateProvider).filterNames;
     if (filterNames.isEmpty) {
       _surfaceFilterLookupWarning(
-        'Active profile has no filter list configured; node will use '
+        'Active profile has no filter list configured; step will use '
         'filter name "$filterName" literally. Configure the filter wheel '
         'slot names in the equipment profile.',
       );
@@ -363,7 +363,7 @@ class SequenceSerializer {
     if (index != null) return index;
     _surfaceFilterLookupWarning(
       'Filter "$filterName" not found in active profile '
-      '(available: ${filterNames.join(", ")}); node will use the literal '
+      '(available: ${filterNames.join(", ")}); step will use the literal '
       'name without a wheel index.',
     );
     return null;

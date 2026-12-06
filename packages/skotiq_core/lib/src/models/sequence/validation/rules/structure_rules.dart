@@ -22,7 +22,7 @@ class EmptySequenceRule implements SequenceValidator {
           description:
               'The sequence has no runnable instructions. Add at least one instruction to run.',
           resolutionHint:
-              'Add exposure or other instruction nodes to the sequence.',
+              'Add exposure or other instruction steps to the sequence.',
         ),
       ];
     }
@@ -47,9 +47,9 @@ class MissingRootNodeRule implements SequenceValidator {
         ValidationIssue(
           severity: ValidationSeverity.error,
           category: ValidationCategory.structure,
-          title: 'No Root Node',
-          description: 'The sequence has no root node to execute.',
-          resolutionHint: 'Ensure the sequence has a root node.',
+          title: 'No Root Step',
+          description: 'The sequence has no root step to execute.',
+          resolutionHint: 'Ensure the sequence has a root step.',
         ),
       ];
     }
@@ -94,12 +94,12 @@ class OrphanedNodesRule implements SequenceValidator {
       ValidationIssue(
         severity: ValidationSeverity.warning,
         category: ValidationCategory.structure,
-        title: 'Orphaned Nodes',
+        title: 'Orphaned Steps',
         description:
-            '${orphaned.length} node${orphaned.length == 1 ? '' : 's'} '
+            '${orphaned.length} step${orphaned.length == 1 ? '' : 's'} '
             '${orphaned.length == 1 ? 'is' : 'are'} not connected to the '
             'sequence.',
-        resolutionHint: 'Remove unused nodes or connect them to a parent.',
+        resolutionHint: 'Remove unused steps or connect them to a parent.',
       ),
     ];
   }
@@ -130,7 +130,7 @@ class EmptyContainerRule implements SequenceValidator {
             title: 'Empty Container',
             description: '${node.name} is empty and will be skipped.',
             affectedNodeId: node.id,
-            resolutionHint: 'Add child nodes or remove the empty container.',
+            resolutionHint: 'Add child steps or remove the empty container.',
           ),
         );
       }

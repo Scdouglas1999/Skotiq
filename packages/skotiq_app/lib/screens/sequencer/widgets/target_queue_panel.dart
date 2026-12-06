@@ -358,7 +358,7 @@ class _TargetQueuePanelState extends ConsumerState<TargetQueuePanel> {
             child: _SectionSentence(
               colors: colors,
               text: 'No targets in this sequence yet. Drop a Target from the '
-                  'Nodes tab, or pick one below.',
+                  'Steps tab, or pick one below.',
             ),
           )
         else

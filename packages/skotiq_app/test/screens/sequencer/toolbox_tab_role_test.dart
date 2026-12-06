@@ -1,7 +1,7 @@
 // The Sequencer palette switch must publish a role and a state on the node
 // that carries the label, the one an AT-SPI client reads. A Material `TabBar`
 // puts the tab role on an ancestor, so its label node dumps as
-// `panel: Nodes / Tab 1 of 3`.
+// `panel: Steps / Tab 1 of 3`.
 //
 // The third pane is named for what it holds: the app has three things called
 // a queue (the planetarium wishlist, the autopilot's scheduler queue and this
@@ -52,7 +52,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    const segments = ['Nodes', 'Snippets', 'Targets'];
+    const segments = ['Steps', 'Snippets', 'Targets'];
     for (final label in segments) {
       final data = tester.getSemantics(find.text(label)).getSemanticsData();
       expect(data.label, label, reason: 'the "$label" node carries its name');
@@ -62,8 +62,8 @@ void main() {
       expect(
         // ignore: deprecated_member_use
         data.hasFlag(SemanticsFlag.isSelected),
-        label == 'Nodes',
-        reason: 'the Nodes pane opens first; only its segment is selected',
+        label == 'Steps',
+        reason: 'the Steps pane opens first; only its segment is selected',
       );
     }
 

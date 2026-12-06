@@ -97,7 +97,7 @@ void main() {
   testWidgets('renders unsupported section when there are unsupported nodes',
       (tester) async {
     await _pump(tester, _fakeResult(withUnsupported: true, forcedImport: true));
-    expect(find.textContaining('Unsupported nodes'), findsOneWidget);
+    expect(find.textContaining('Unsupported steps'), findsOneWidget);
     expect(find.textContaining('Vendor voodoo step'), findsOneWidget);
     // Force-import badge in the header.
     expect(find.text('Force import'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
       _fakeResult(withDropped: true, withUnsupported: true, forcedImport: true),
     );
     expect(find.textContaining('Dropped'), findsAtLeastNWidgets(1));
-    expect(find.textContaining('Unsupported nodes'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('Unsupported steps'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('cancel button returns a canceled decision', (tester) async {

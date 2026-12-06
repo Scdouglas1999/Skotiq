@@ -931,7 +931,7 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
                 ),
                 _SummaryRow(
                   icon: LucideIcons.list,
-                  label: 'Sequence nodes',
+                  label: 'Sequence steps',
                   value: '${plan.sequence.nodes.length}',
                   colors: colors,
                 ),

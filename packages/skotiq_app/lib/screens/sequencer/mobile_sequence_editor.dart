@@ -71,7 +71,7 @@ class _MobileSequenceEditorState extends ConsumerState<MobileSequenceEditor> {
             child: EmptyState(
               icon: LucideIcons.fileWarning,
               title: 'Sequence is empty',
-              body: 'Tap the + button to add your first node.',
+              body: 'Tap the + button to add your first step.',
             ),
           ),
           Positioned(
@@ -552,7 +552,7 @@ class _AddNodeFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Add node',
+      message: 'Add step',
       child: SkotiqButton(
         label: 'Add step',
         icon: LucideIcons.plus,

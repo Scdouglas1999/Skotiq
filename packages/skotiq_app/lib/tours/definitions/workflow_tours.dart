@@ -167,7 +167,7 @@ const List<TourStep> _automatedImaging = [
     id: 'ai_add_blocks',
     title: 'Add sequence blocks',
     description:
-        'Add nodes from the palette on the left to the sequence. Start with a Target node, then add Take exposures nodes for your frames. Each node configures one part of your workflow.',
+        'Add steps from the palette on the left to the sequence. Start with a Target step, then add Take exposures steps for your frames. Each step configures one part of your workflow.',
     target: TourTarget.sequencerNodePalette,
     side: TourCardSide.right,
   ),
@@ -175,7 +175,7 @@ const List<TourStep> _automatedImaging = [
     id: 'ai_configure',
     title: 'Configure capture settings',
     description:
-        'Select a Take exposures node to configure it here. Set the filter, exposure time, gain, and number of frames. Add more of them for different filters (LRGB, narrowband).',
+        'Select a Take exposures step to configure it here. Set the filter, exposure time, gain, and number of frames. Add more of them for different filters (LRGB, narrowband).',
     target: TourTarget.sequencerPropertiesPanel,
     side: TourCardSide.left,
   ),
@@ -183,7 +183,7 @@ const List<TourStep> _automatedImaging = [
     id: 'ai_run',
     title: 'Run the sequence',
     description:
-        'Start runs your sequence once preflight passes; while a check is failing the button names what to fix instead. Skotiq then runs each node in order, handling equipment control and image saving.',
+        'Start runs your sequence once preflight passes; while a check is failing the button names what to fix instead. Skotiq then runs each step in order, handling equipment control and image saving.',
     target: TourTarget.sequencerTransport,
     side: TourCardSide.bottom,
   ),

@@ -64,7 +64,7 @@ Future<bool> confirmAndDeleteSequenceNode({
         // recovery instruction that only sometimes applies is worse than
         // none.
         descendants == 0
-            ? 'This node will be removed from the sequence. '
+            ? 'This step will be removed from the sequence. '
                 'Recover it with Undo in the toolbar${shortcutSuffix('Z', or: true)}.'
             : descendants == 1
                 ? 'This will also remove its 1 descendant. '

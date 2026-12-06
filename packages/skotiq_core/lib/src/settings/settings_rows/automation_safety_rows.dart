@@ -8,7 +8,7 @@ enum SequencerRows with SettingsRowEntry {
     SettingsRowText(
       'Disable broadcast everywhere',
       subtitle:
-          'Master kill switch: every LiveStacking node will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.',
+          'Master kill switch: every LiveStacking step will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.',
     ),
   ),
   defaultStackMethod(
@@ -28,7 +28,7 @@ enum SequencerRows with SettingsRowEntry {
     SettingsRowText(
       'Public by default',
       subtitle:
-          'Off → new nodes start with auth required. Turn on only if you routinely run public outreach events.',
+          'Off → new steps start with auth required. Turn on only if you routinely run public outreach events.',
     ),
   ),
   defaultThumbnailSize(
@@ -247,7 +247,7 @@ enum SequencerRows with SettingsRowEntry {
     SettingsRowText(
       'Polar alignment stale after',
       subtitle:
-          'If the last polar alignment is older than this, the wizard prepends a fresh alignment node.',
+          'If the last polar alignment is older than this, the wizard prepends a fresh alignment step.',
     ),
   );
 
@@ -342,7 +342,7 @@ enum AdaptiveConditionsRows with SettingsRowEntry {
     SettingsRowText(
       'Enabled for new schedulers',
       subtitle:
-          'New TargetScheduler nodes start with adaptive swap enabled and use the score floor below. Existing nodes are not changed.',
+          'New TargetScheduler steps start with adaptive swap enabled and use the score floor below. Existing steps are not changed.',
     ),
   ),
   scoreFloor(

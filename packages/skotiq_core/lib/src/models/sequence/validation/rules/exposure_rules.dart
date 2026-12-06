@@ -168,8 +168,8 @@ class NoExposuresRule implements SequenceValidator {
         category: ValidationCategory.exposures,
         title: 'No Exposures',
         description:
-            'No exposure nodes found. The sequence will run but capture no images.',
-        resolutionHint: 'Add Exposure nodes to capture images.',
+            'No exposure steps found. The sequence will run but capture no images.',
+        resolutionHint: 'Add Exposure steps to capture images.',
       ),
     ];
   }

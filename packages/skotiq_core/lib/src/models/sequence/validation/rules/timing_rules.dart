@@ -22,9 +22,9 @@ class WaitTimePastRule implements SequenceValidator {
           category: ValidationCategory.timing,
           title: 'Wait Time Passed',
           description:
-              'Wait node "${node.name}" is set for a time that has already passed.',
+              'Wait step "${node.name}" is set for a time that has already passed.',
           affectedNodeId: node.id,
-          resolutionHint: 'Update the wait time or remove the node.',
+          resolutionHint: 'Update the wait time or remove the step.',
         ),
       );
     }
@@ -57,11 +57,11 @@ class WaitTimeUnconfiguredRule implements SequenceValidator {
           category: ValidationCategory.timing,
           title: 'Wait Has No Time Set',
           description:
-              'Wait node "${node.name}" has no wait time and no twilight '
+              'Wait step "${node.name}" has no wait time and no twilight '
               'condition, so it will complete instantly instead of waiting.',
           affectedNodeId: node.id,
           resolutionHint:
-              'Pick a "Wait Until" time or a twilight condition on the node, '
+              'Pick a "Wait Until" time or a twilight condition on the step, '
               'or remove it.',
         ),
       );

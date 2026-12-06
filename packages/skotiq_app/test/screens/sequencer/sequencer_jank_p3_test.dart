@@ -81,7 +81,7 @@ Future<HarnessHandle> _pumpBuilder(WidgetTester tester) async {
 
 /// The NODE-PALETTE rows currently on screen, top to bottom.
 ///
-/// Scoped to the palette column (the one owning the "Search nodes…" field)
+/// Scoped to the palette column (the one owning the "Search steps…" field)
 /// — the same words appear in the snippet palette and the tree, and a global
 /// `find.text` picks those up and scrambles the order under test.
 List<String> _paletteRowOrder(WidgetTester tester, List<String> candidates) {
@@ -95,7 +95,7 @@ List<String> _paletteRowOrder(WidgetTester tester, List<String> candidates) {
   // result list.
   Finder? list;
   final columns = find.ancestor(
-    of: find.text('Search nodes…'),
+    of: find.text('Search steps…'),
     matching: find.byType(Column),
   );
   for (final element in columns.evaluate()) {
@@ -124,7 +124,7 @@ List<String> _paletteRowOrder(WidgetTester tester, List<String> candidates) {
 
 Future<void> _searchPalette(WidgetTester tester, String query) async {
   final search = find.ancestor(
-    of: find.text('Search nodes…'),
+    of: find.text('Search steps…'),
     matching: find.byType(TextField),
   );
   expect(search, findsOneWidget, reason: 'palette search field must exist');
@@ -321,8 +321,8 @@ void main() {
       // Root + container + exposure = 3 map entries, 2 real instructions.
       // The count is one clause of the canvas bar's summary chip
       // ("1 target · 2 nodes · ~12m"), not a chip of its own.
-      expect(find.textContaining('2 nodes'), findsOneWidget);
-      expect(find.text('3 nodes'), findsNothing);
+      expect(find.textContaining('2 steps'), findsOneWidget);
+      expect(find.text('3 steps'), findsNothing);
     });
   });
 
@@ -358,7 +358,7 @@ void main() {
     testWidgets('says zero instructions instead of "1 nodes"', (tester) async {
       await openDialog(tester);
 
-      expect(find.textContaining('1 nodes'), findsNothing);
+      expect(find.textContaining('1 steps'), findsNothing);
       expect(
         find.textContaining('no instructions yet'),
         findsOneWidget,

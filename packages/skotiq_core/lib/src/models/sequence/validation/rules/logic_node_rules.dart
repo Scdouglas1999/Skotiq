@@ -40,12 +40,12 @@ class RecoveryNodeConfigRule implements SequenceValidator {
             category: ValidationCategory.structure,
             title: 'Recovery Has No Trigger',
             description:
-                'Recovery node "${node.name}" has no trigger configured. '
+                'Recovery step "${node.name}" has no trigger configured. '
                 'It will never fire.',
             affectedNodeId: node.id,
             resolutionHint:
                 'Set a trigger type (HFR degraded, guiding failed, meridian '
-                'flip, etc.) in the node properties.',
+                'flip, etc.) in the step properties.',
           ),
         );
       }
@@ -58,11 +58,11 @@ class RecoveryNodeConfigRule implements SequenceValidator {
             category: ValidationCategory.structure,
             title: 'Custom Branch Has No Children',
             description:
-                'Recovery node "${node.name}" is set to "custom branch" but '
-                'has no child nodes to execute when the trigger fires.',
+                'Recovery step "${node.name}" is set to "custom branch" but '
+                'has no child steps to execute when the trigger fires.',
             affectedNodeId: node.id,
             resolutionHint:
-                'Add child nodes describing the recovery sequence, or change '
+                'Add child steps describing the recovery sequence, or change '
                 'the recovery action to a built-in (Retry, Pause, etc.).',
           ),
         );
@@ -109,7 +109,7 @@ class CloudTriggerConfigRule implements SequenceValidator {
                 category: ValidationCategory.structure,
                 title: 'Invalid Cloud Cover Threshold',
                 description:
-                    'Recovery node "${node.name}" has a max cloud cover of '
+                    'Recovery step "${node.name}" has a max cloud cover of '
                     '${node.cloudCoverMaxPercent}%, which is outside the '
                     'valid range [0, 100].',
                 affectedNodeId: node.id,
@@ -125,7 +125,7 @@ class CloudTriggerConfigRule implements SequenceValidator {
                 category: ValidationCategory.structure,
                 title: 'Negative Cloud Cover Duration',
                 description:
-                    'Recovery node "${node.name}" has a negative cloud-cover '
+                    'Recovery step "${node.name}" has a negative cloud-cover '
                     'duration (${node.cloudCoverDurationSecs}s). Use 0 to '
                     'fire immediately.',
                 affectedNodeId: node.id,
@@ -142,7 +142,7 @@ class CloudTriggerConfigRule implements SequenceValidator {
                 category: ValidationCategory.structure,
                 title: 'Invalid Cloud Opening Duration',
                 description:
-                    'Recovery node "${node.name}" requires a positive minimum '
+                    'Recovery step "${node.name}" requires a positive minimum '
                     'opening duration but is set to '
                     '${node.cloudOpeningMinDurationSecs}s. The trigger would '
                     'never fire (or fire on every tick).',
@@ -161,7 +161,7 @@ class CloudTriggerConfigRule implements SequenceValidator {
                 category: ValidationCategory.structure,
                 title: 'Invalid Cloud Lead Time',
                 description:
-                    'Recovery node "${node.name}" has a non-positive '
+                    'Recovery step "${node.name}" has a non-positive '
                     'minutes-before value (${node.cloudMinutesBefore}).',
                 affectedNodeId: node.id,
                 resolutionHint: 'Set Minutes Before to a positive value.',
@@ -177,7 +177,7 @@ class CloudTriggerConfigRule implements SequenceValidator {
                 category: ValidationCategory.structure,
                 title: 'Invalid Cloud Lead Time',
                 description:
-                    'Recovery node "${node.name}" has a non-positive '
+                    'Recovery step "${node.name}" has a non-positive '
                     'minutes-before value (${node.cloudMinutesBefore}).',
                 affectedNodeId: node.id,
                 resolutionHint: 'Set Minutes Before to a positive value.',
@@ -192,7 +192,7 @@ class CloudTriggerConfigRule implements SequenceValidator {
                 category: ValidationCategory.structure,
                 title: 'Invalid Cloud Coverage Threshold',
                 description:
-                    'Recovery node "${node.name}" has a coverage threshold of '
+                    'Recovery step "${node.name}" has a coverage threshold of '
                     '${node.cloudCoverageThresholdPercent}%, which is outside '
                     'the valid range [0, 100].',
                 affectedNodeId: node.id,
@@ -234,7 +234,7 @@ class ParallelNodeRequiredSuccessesRule implements SequenceValidator {
             category: ValidationCategory.structure,
             title: 'Parallel Requires Too Many Successes',
             description:
-                'Parallel node "${node.name}" requires $required successful '
+                'Parallel step "${node.name}" requires $required successful '
                 'branches but only has ${node.childIds.length}. It cannot '
                 'succeed.',
             affectedNodeId: node.id,
@@ -273,12 +273,12 @@ class ConditionalNodeEmptyBranchRule implements SequenceValidator {
           category: ValidationCategory.structure,
           title: 'Conditional Has No Branch',
           description:
-              'Conditional "${node.name}" has no child nodes. It will '
+              'Conditional "${node.name}" has no child steps. It will '
               'evaluate its condition but never execute anything.',
           affectedNodeId: node.id,
           resolutionHint:
-              'Add child nodes to the conditional, or remove the empty '
-              'node.',
+              'Add child steps to the conditional, or remove the empty '
+              'step.',
         ),
       );
     }
@@ -439,7 +439,7 @@ class NoOpLogicNodeRule implements SequenceValidator {
             resolutionHint:
                 'Choose a condition (altitude, time, guiding RMS, HFR, '
                 'weather, moon separation or safety monitor), or replace the '
-                'node with a plain container.',
+                'step with a plain container.',
           ),
         );
       }

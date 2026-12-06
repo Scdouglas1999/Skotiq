@@ -83,7 +83,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     // refused for the same reason.
     final skip = ref.read(sequencerRunTransportProvider).skip;
     final skipBlocked = skip == null
-        ? 'Start the sequence to skip ahead to a specific node.'
+        ? 'Start the sequence to skip ahead to a specific step.'
         : skip.disabledReason?.resolve(SkotiqLocalizations.of(context));
 
     if (group != null) {
@@ -136,14 +136,14 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     // returned without any feedback.
     final isRoot = node.parentId == null;
     const rootDisabledReason =
-        'Cannot insert above/below the root sequence node.';
+        'Cannot insert above/below the root sequence step.';
 
     // Group into ...: forbid grouping the root node itself, same reason.
     // For non-root nodes, the multi-select grouping helper validates that
     // the selection shares a parent; we don't need to pre-check that
     // here because the menu item is being opened on a single node.
     final groupDisabledReason =
-        isRoot ? 'Cannot group the root sequence node into a container.' : null;
+        isRoot ? 'Cannot group the root sequence step into a container.' : null;
 
     // "Group into Parallel" only makes sense for 2+ adjacent siblings —
     // wrapping a single node in a Parallel container is a no-op semantically
@@ -152,13 +152,13 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     final parallelGroupDisabledReason = groupDisabledReason ??
         (_contiguousSiblingSelectionCount(sequence, node, selectedIds) >= 2
             ? null
-            : 'Select 2+ adjacent nodes to group in parallel.');
+            : 'Select 2+ adjacent steps to group in parallel.');
 
     // Duplicate / Delete also don't make sense for the root — the editor
     // ignores `removeNode(root)` silently which is the same audit
     // complaint. Surface the same way.
     final rootOnlyDisabledReason = isRoot
-        ? 'This action is not available on the root sequence node.'
+        ? 'This action is not available on the root sequence step.'
         : null;
 
     // Reorder. Node order is load-bearing in a sequence (unpark must precede
@@ -169,10 +169,10 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     final parent = isRoot ? null : sequence.nodes[node.parentId];
     final siblingIndex = parent?.childIds.indexOf(node.id) ?? -1;
     final moveUpDisabledReason = rootOnlyDisabledReason ??
-        (siblingIndex <= 0 ? 'Already the first node in its container.' : null);
+        (siblingIndex <= 0 ? 'Already the first step in its container.' : null);
     final moveDownDisabledReason = rootOnlyDisabledReason ??
         (siblingIndex < 0 || siblingIndex >= (parent!.childIds.length - 1)
-            ? 'Already the last node in its container.'
+            ? 'Already the last step in its container.'
             : null);
 
     return [
@@ -186,7 +186,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         'Skip to here',
         mutating: false,
         disabledReason: skipBlocked ??
-            (isRoot ? 'Cannot skip to the root sequence node.' : null),
+            (isRoot ? 'Cannot skip to the root sequence step.' : null),
         canEdit: canEdit,
       ),
       const SkotiqMenuDivider(),
@@ -595,14 +595,14 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         // The root node has no parent — wrapping the root is not a thing
         // we expose. Defensive: surface this rather than no-op.
         _showSnackBar(
-            context, "Can't group the root sequence node into a container.");
+            context, "Can't group the root sequence step into a container.");
         return;
       }
       sharedParent ??= p;
       if (sharedParent != p) {
         _showSnackBar(
             context,
-            'Selection spans multiple parents. Move the selected nodes '
+            'Selection spans multiple parents. Move the selected steps '
             'under one container before grouping.');
         return;
       }

@@ -135,7 +135,7 @@ class _RunDecisionsSliverState extends ConsumerState<RunDecisionsSliver> {
           'At ${ClockFormat.dateHms(d.timestamp.toLocal())}: ${d.summary}')
       ..writeln()
       ..writeln('Category: ${d.category.displayLabel}');
-    if (d.nodeId != null) body.writeln('Node: ${d.nodeId}');
+    if (d.nodeId != null) body.writeln('Step: ${d.nodeId}');
     if (d.details.isNotEmpty) {
       body
         ..writeln()

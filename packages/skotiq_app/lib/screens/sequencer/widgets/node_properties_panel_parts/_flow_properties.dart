@@ -593,7 +593,7 @@ class _ParallelProperties extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'All child nodes will execute simultaneously. Node succeeds when required number of children complete.',
+                  'All child steps will execute simultaneously. Step succeeds when required number of children complete.',
                   style: TextStyle(
                     fontSize: SkotiqTypography.fontSize11,
                     color: colors.info,

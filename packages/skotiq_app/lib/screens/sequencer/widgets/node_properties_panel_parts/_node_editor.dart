@@ -11,7 +11,7 @@ class _EmptySelection extends StatelessWidget {
   Widget build(BuildContext context) {
     return const EmptyState(
       icon: LucideIcons.mousePointerClick,
-      title: 'Select a node',
+      title: 'Select a step',
       body: 'Its settings appear here.',
     );
   }
@@ -102,7 +102,7 @@ class _NodeEditor extends ConsumerWidget {
                 SizedBox(
                   width: double.infinity,
                   child: SkotiqButton(
-                    label: 'Delete node',
+                    label: 'Delete step',
                     icon: LucideIcons.trash2,
                     variant: ButtonVariant.destructive,
                     size: ButtonSize.small,

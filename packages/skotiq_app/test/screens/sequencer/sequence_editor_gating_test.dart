@@ -109,10 +109,10 @@ void main() {
       final ok = await withSequenceMutation(
         capturedContext,
         capturedRef,
-        operationName: 'duplicate node',
+        operationName: 'duplicate step',
         action: () async {
           throw SequenceLockedException(
-            attemptedOperation: 'duplicate node',
+            attemptedOperation: 'duplicate step',
             executionState: SequenceExecutionState.running,
           );
         },
@@ -123,7 +123,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 750));
 
       expect(ok, isFalse);
-      expect(find.textContaining('Could not duplicate node'), findsOneWidget);
+      expect(find.textContaining('Could not duplicate step'), findsOneWidget);
     });
 
     testWidgets(
@@ -194,7 +194,7 @@ void main() {
           category: ValidationCategory.targets,
           title: 'No target',
           description: 'Add at least one target.',
-          resolutionHint: 'Add a Target Group node with coordinates.',
+          resolutionHint: 'Add a Target Group step with coordinates.',
         ),
         ValidationIssue(
           severity: ValidationSeverity.warning,
@@ -234,7 +234,7 @@ void main() {
       expect(find.text('Targets'), findsOneWidget);
       expect(find.text('Equipment'), findsOneWidget);
       // Resolution hint renders.
-      expect(find.text('Add a Target Group node with coordinates.'),
+      expect(find.text('Add a Target Group step with coordinates.'),
           findsOneWidget);
 
       // Force button returns true when tapped — used by the save-file

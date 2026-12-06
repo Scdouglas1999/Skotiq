@@ -99,7 +99,7 @@ class SequenceTimeline extends ConsumerWidget {
       ),
       child: Center(
         child: Text(
-          'No sequence nodes to visualize',
+          'No sequence steps to visualize',
           style: TextStyle(
             fontSize: SkotiqTypography.fontSize12,
             color: colors.textMuted,

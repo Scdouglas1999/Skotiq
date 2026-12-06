@@ -493,10 +493,10 @@ class _NodeTreeView extends ConsumerWidget {
                                             ? 'Add a step with the button below'
                                             : 'Select this, then add a step'
                                         : isRoot
-                                            ? 'Drop a node here, or '
+                                            ? 'Drop a step here, or '
                                                 '${SkotiqTouchTarget.isTouch(context) ? 'double-tap' : 'double-click'}'
                                                 ' one in the palette'
-                                            : 'Drop a node here',
+                                            : 'Drop a step here',
                                     style: SkotiqTypography.bodySm.copyWith(
                                       color: colors.textMuted,
                                     ),

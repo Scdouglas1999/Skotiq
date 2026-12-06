@@ -66,7 +66,7 @@ class BatchOperationsToolbar extends ConsumerWidget {
                           .read(multiSelectedNodeIdsProvider.notifier)
                           .copySelected();
                       context.showInfoSnackBar(
-                        '$count node${count == 1 ? '' : 's'} copied',
+                        '$count step${count == 1 ? '' : 's'} copied',
                         duration: const Duration(seconds: 2),
                       );
                     },
@@ -88,7 +88,7 @@ class BatchOperationsToolbar extends ConsumerWidget {
                             _showCountSnackBar(
                               context,
                               colors,
-                              'Pasted $pasted node${pasted == 1 ? '' : 's'}',
+                              'Pasted $pasted step${pasted == 1 ? '' : 's'}',
                             );
                           }
                         : null,
@@ -109,7 +109,7 @@ class BatchOperationsToolbar extends ConsumerWidget {
                             _showCountSnackBar(
                               context,
                               colors,
-                              '$count node${count == 1 ? '' : 's'} enabled',
+                              '$count step${count == 1 ? '' : 's'} enabled',
                             );
                           }
                         : null,
@@ -128,7 +128,7 @@ class BatchOperationsToolbar extends ConsumerWidget {
                             _showCountSnackBar(
                               context,
                               colors,
-                              '$count node${count == 1 ? '' : 's'} disabled',
+                              '$count step${count == 1 ? '' : 's'} disabled',
                             );
                           }
                         : null,
@@ -196,9 +196,9 @@ class BatchOperationsToolbar extends ConsumerWidget {
     // Point at the toolbar button, not only the keystroke: Ctrl+Z needs
     // keyboard focus inside the builder subtree, the Undo button never does.
     final body = descendants == 0
-        ? 'This will remove the selected node${count == 1 ? '' : 's'}. '
+        ? 'This will remove the selected step${count == 1 ? '' : 's'}. '
             'Recover them with Undo in the toolbar${shortcutSuffix('Z', or: true)}.'
-        : 'This will remove $count node${count == 1 ? '' : 's'} plus their '
+        : 'This will remove $count step${count == 1 ? '' : 's'} plus their '
             '$descendants descendant${descendants == 1 ? '' : 's'}. '
             'Recover them with Undo in the toolbar${shortcutSuffix('Z', or: true)}.';
 
@@ -207,7 +207,7 @@ class BatchOperationsToolbar extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: colors.surface,
         title: Text(
-          'Delete $count node${count == 1 ? '' : 's'}?',
+          'Delete $count step${count == 1 ? '' : 's'}?',
           style: TextStyle(color: colors.textPrimary),
         ),
         content: ConstrainedBox(
@@ -240,7 +240,7 @@ class BatchOperationsToolbar extends ConsumerWidget {
               } catch (error) {
                 if (context.mounted) {
                   context.showErrorSnackBar(
-                    'Failed to delete nodes: ${userFacingError(error)}',
+                    'Failed to delete steps: ${userFacingError(error)}',
                     duration: const Duration(seconds: 4),
                   );
                 }

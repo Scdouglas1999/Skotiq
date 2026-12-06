@@ -287,7 +287,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
               // state, but the overflow menu and any future caller must not
               // be able to open a dialog whose Save is a no-op.
               context.showErrorSnackBar(
-                'Add an exposure node first. Triggers are stored on the '
+                'Add an exposure step first. Triggers are stored on the '
                 'exposure that runs them.',
               );
               return;
@@ -297,15 +297,15 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
               builder: (_) => TriggerConfigurationDialog(
                 initialTriggers: currentExposureTriggers(),
                 appliesTo: exposureNodes.length == 1
-                    ? 'Applies to the exposure node '
+                    ? 'Applies to the exposure step '
                         '"${exposureNodes.single.name}".'
                     : triggersDiffer
                         ? 'Applies to all ${exposureNodes.length} exposure '
-                            'nodes in this sequence. They hold different '
-                            'triggers now; these are the first node\'s, and '
-                            'saving gives every node this list.'
+                            'steps in this sequence. They hold different '
+                            'triggers now; these are the first step\'s, and '
+                            'saving gives every step this list.'
                         : 'Applies to all ${exposureNodes.length} exposure '
-                            'nodes in this sequence.',
+                            'steps in this sequence.',
               ),
             );
             if (result == null) return;
@@ -332,7 +332,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
               // user expected, not a bare claim of success.
               context.showInfoSnackBar(
                 'Exposure triggers applied to '
-                '${countLabel(exposureNodes.length, 'exposure node')}. '
+                '${countLabel(exposureNodes.length, 'exposure step')}. '
                 'Save${shortcutSuffix('S')} to keep them.',
               );
             }
@@ -657,7 +657,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
             _ToolbarAction(
               icon: LucideIcons.bellRing,
               label: exposureNodes.isEmpty
-                  ? 'Exposure triggers (add an exposure node first)'
+                  ? 'Exposure triggers (add an exposure step first)'
                   : 'Exposure triggers$lockedTooltipSuffix',
               onPressed: canEdit && exposureNodes.isNotEmpty
                   ? openExposureTriggers
@@ -1189,7 +1189,7 @@ class _CanvasBarMeta extends ConsumerWidget {
         ref.watch(currentPlanTimingProvider)?.total.inSeconds ?? 0;
     final summary = <String>[
       countLabel(current.targetHeaders.length, 'target'),
-      countLabel(visibleInstructionCount(current), 'node'),
+      countLabel(visibleInstructionCount(current), 'step'),
       if (openEnd != null)
         formatNodeRollup(Duration.zero, openEnd)
       else if (totalSecs > 0)

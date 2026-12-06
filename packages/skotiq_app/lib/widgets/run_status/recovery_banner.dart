@@ -380,7 +380,7 @@ class _RecoveryActionButtonsState extends State<_RecoveryActionButtons> {
           const SizedBox(width: SkotiqTokens.spaceSm),
           SkotiqButton(
             key: const Key('recovery_skip_node'),
-            label: 'Skip node',
+            label: 'Skip step',
             icon: LucideIcons.skipForward,
             size: ButtonSize.small,
             variant: ButtonVariant.secondary,

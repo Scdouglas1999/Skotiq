@@ -217,7 +217,7 @@ class _SciencePhotometryPropertiesState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'This node produces a calibrated light curve you can '
+                      'This step produces a calibrated light curve you can '
                       'export straight to AAVSO.',
                       style: SkotiqTypography.labelStrongSm
                           .copyWith(color: colors.textPrimary),
@@ -612,7 +612,7 @@ class _SciencePhotometryPropertiesState
                 Expanded(
                   child: Text(
                     'Negative cadence gap is impossible. The executor '
-                    'will reject this node at validation.',
+                    'will reject this step at validation.',
                     style: SkotiqTypography.labelStrongSm
                         .copyWith(color: colors.warning),
                   ),

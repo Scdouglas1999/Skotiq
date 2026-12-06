@@ -690,7 +690,7 @@ class _LedgerRowState extends ConsumerState<_LedgerRow> {
       expanded: widget.isContainer ? !widget.isCollapsed : null,
       label:
           _semanticsLabel(columns: columns, summary: summary, status: status),
-      hint: 'Select node. More actions include reorder and wrap commands.',
+      hint: 'Select step. More actions include reorder and wrap commands.',
       child: Focus(
         focusNode: _focusNode,
         skipTraversal: true,

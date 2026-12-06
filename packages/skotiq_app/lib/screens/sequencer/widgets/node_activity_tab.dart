@@ -366,7 +366,7 @@ class NodeActivityTab extends ConsumerWidget {
           : Padding(
               padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
               child: Text(
-                'Nothing has run for this node yet.',
+                'Nothing has run for this step yet.',
                 style: SkotiqTypography.bodySm.copyWith(
                   color: colors.textMuted,
                 ),
@@ -778,7 +778,7 @@ class _SubtreeActivitySection extends ConsumerWidget {
         child: Text(
           hasPlan
               ? '$frameLabel · $length'
-              : 'No exposures planned under this node.',
+              : 'No exposures planned under this step.',
           style: SkotiqTypography.bodySm.copyWith(
             color: colors.textMuted,
           ),

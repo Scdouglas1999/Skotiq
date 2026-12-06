@@ -62,7 +62,7 @@ class _AdaptiveConditionsSettingsState
         return SettingsPage(
           title: AdaptiveConditionsRows.adaptiveConditions.title,
           description:
-              'Defaults for sky-conditions target swapping in new scheduler nodes',
+              'Defaults for sky-conditions target swapping in new scheduler steps',
           children: [
             SettingsSection(
               title: AdaptiveConditionsRows.swapDefaults.title,

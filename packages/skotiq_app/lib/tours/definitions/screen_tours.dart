@@ -329,7 +329,7 @@ const List<TourStep> _sequencerTour = [
     id: 'st_tab_builder',
     title: 'Builder tab',
     description:
-        'Create and edit sequences in the Builder. Add nodes from the palette to the sequence and configure each step of your workflow.',
+        'Create and edit sequences in the Builder. Add steps from the palette to the sequence and configure each step of your workflow.',
     target: TourTarget.sequencerTabBuilder,
     side: TourCardSide.bottom,
   ),
@@ -343,9 +343,9 @@ const List<TourStep> _sequencerTour = [
   ),
   TourStep(
     id: 'st_node_palette',
-    title: 'Node palette',
+    title: 'Step palette',
     description:
-        'Drag nodes from here onto the canvas. Choose from Target nodes, Capture nodes, Autofocus, Filter changes, Dither, and more.',
+        'Drag steps from here onto the canvas. Choose from Target steps, Capture steps, Autofocus, Filter changes, Dither, and more.',
     target: TourTarget.sequencerNodePalette,
     side: TourCardSide.right,
   ),
@@ -353,23 +353,23 @@ const List<TourStep> _sequencerTour = [
     id: 'st_canvas',
     title: 'Sequence canvas',
     description:
-        'Your sequence, top to bottom. Drop nodes here from the palette, or double-click one in the palette to add it. A node runs the nodes inside it, and the sequence runs from the top.',
+        'Your sequence, top to bottom. Drop steps here from the palette, or double-click one in the palette to add it. A step runs the steps inside it, and the sequence runs from the top.',
     target: TourTarget.sequencerCanvas,
     side: TourCardSide.left,
   ),
   TourStep(
     id: 'st_target_node',
-    title: 'Target nodes',
+    title: 'Target steps',
     description:
-        'Target nodes slew to objects and center using plate solving. Add coordinates manually or import from the Planetarium or Framing screens.',
+        'Target steps slew to objects and center using plate solving. Add coordinates manually or import from the Planetarium or Framing screens.',
     target: TourTarget.sequencerTargetNode,
     side: TourCardSide.left,
   ),
   TourStep(
     id: 'st_capture_node',
-    title: 'Capture nodes',
+    title: 'Capture steps',
     description:
-        'Capture nodes take your images. Configure filter, exposure, gain, and frame count. Add multiple Capture nodes for multi-filter imaging.',
+        'Capture steps take your images. Configure filter, exposure, gain, and frame count. Add multiple Capture steps for multi-filter imaging.',
     target: TourTarget.sequencerCaptureNode,
     side: TourCardSide.left,
   ),
@@ -377,7 +377,7 @@ const List<TourStep> _sequencerTour = [
     id: 'st_properties_panel',
     title: 'Properties panel',
     description:
-        'Select any node to view and edit its properties here. Set exposure times, filter selections, loop counts, and advanced options.',
+        'Select any step to view and edit its properties here. Set exposure times, filter selections, loop counts, and advanced options.',
     target: TourTarget.sequencerPropertiesPanel,
     side: TourCardSide.left,
   ),
@@ -470,7 +470,7 @@ const List<TourStep> _planetariumTour = [
     id: 'pt_add_sequence',
     title: 'Add to Sequencer',
     description:
-        'Add the object directly to your sequence as a new target. Skotiq creates a target node with proper coordinates ready for capture.',
+        'Add the object directly to your sequence as a new target. Skotiq creates a target step with proper coordinates ready for capture.',
     target: TourTarget.planetariumAddToSequence,
     side: TourCardSide.top,
   ),

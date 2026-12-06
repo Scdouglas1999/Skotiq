@@ -656,7 +656,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
       title: 'Build your sequence',
       body: addStep != null || belowTablet
           ? 'Start from a target, or add any step.'
-          : 'Drag a node from the palette, or double-click one.',
+          : 'Drag a step from the palette, or double-click one.',
       action: addStep == null
           ? addTarget
           : Wrap(

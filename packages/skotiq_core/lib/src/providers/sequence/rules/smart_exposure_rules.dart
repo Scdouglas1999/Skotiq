@@ -45,13 +45,13 @@ class SmartExposureFilterWheelMissingRule implements RefAwareSequenceValidator {
           ? '$wheelLabel is connected but reports no filter slots, and $profileLabel, so its rows have nothing to select.'
           : 'the active equipment profile "${profile!.name}" assigns a filter wheel but lists no filters, so its rows have nothing to select.';
       hint =
-          'Edit the active profile and add at least one filter, or remove the SmartExposure node.';
+          'Edit the active profile and add at least one filter, or remove the SmartExposure step.';
     } else {
       title = 'No filter wheel for SmartExposure';
       cause =
           'no filter wheel is connected and $profileLabel, so there are no filters for its rows to select.';
       hint =
-          'Connect the filter wheel or add its filters to the active profile, or remove the SmartExposure node.';
+          'Connect the filter wheel or add its filters to the active profile, or remove the SmartExposure step.';
     }
 
     final issues = <ValidationIssue>[];

@@ -241,7 +241,7 @@ class SmartExposureProperties extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           'Nothing bounds this loop. Set an integration budget '
-                          'below, or place this node under a target with an end '
+                          'below, or place this step under a target with an end '
                           'condition (ends-when, ends-before or maximum '
                           'altitude): otherwise the '
                           'run will refuse to start.',

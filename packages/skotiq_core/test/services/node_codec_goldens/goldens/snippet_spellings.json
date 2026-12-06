@@ -176,7 +176,7 @@
       3
     ]
   },
-  "FlatWizard": "error SnippetDeserializationException: SnippetDeserializationException: Snippet \"Probe\" references unknown node type \"FlatWizard\". The snippet may have been authored by a newer version of Skotiq.",
+  "FlatWizard": "error SnippetDeserializationException: SnippetDeserializationException: Snippet \"Probe\" references unknown step type \"FlatWizard\". The snippet may have been authored by a newer version of Skotiq.",
   "HomeMount": {
     "class": "HomeMountNode",
     "nodeType": "HomeMount",
@@ -268,7 +268,7 @@
       false
     ]
   },
-  "Mosaic": "error SnippetDeserializationException: SnippetDeserializationException: Snippet \"Probe\" references unknown node type \"Mosaic\". The snippet may have been authored by a newer version of Skotiq.",
+  "Mosaic": "error SnippetDeserializationException: SnippetDeserializationException: Snippet \"Probe\" references unknown step type \"Mosaic\". The snippet may have been authored by a newer version of Skotiq.",
   "MoveRotator": {
     "class": "RotatorNode",
     "nodeType": "MoveRotator",
@@ -284,7 +284,7 @@
       false
     ]
   },
-  "NoSuchNode": "error SnippetDeserializationException: SnippetDeserializationException: Snippet \"Probe\" references unknown node type \"NoSuchNode\". The snippet may have been authored by a newer version of Skotiq.",
+  "NoSuchNode": "error SnippetDeserializationException: SnippetDeserializationException: Snippet \"Probe\" references unknown step type \"NoSuchNode\". The snippet may have been authored by a newer version of Skotiq.",
   "Notification": {
     "class": "NotificationNode",
     "nodeType": "Notification",

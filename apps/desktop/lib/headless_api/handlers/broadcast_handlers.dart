@@ -283,7 +283,7 @@ class BroadcastHandlers implements RouteSource {
     final offlineBanner = state.active
         ? ''
         : '<div class="banner">The broadcast is not currently armed. '
-              'It will start once the operator adds a Live Stacking node '
+              'It will start once the operator adds a Live Stacking step '
               'to their running sequence.</div>';
 
     final initialTarget = escapeText(state.currentTarget ?? '—');

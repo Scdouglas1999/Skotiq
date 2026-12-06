@@ -32,12 +32,12 @@ class LiveStackingGloballyDisabledRule implements RefAwareSequenceValidator {
           title: 'Live Stacking is globally disabled',
           description:
               'Live Stacking "${node.name}" is enabled, but Live Stacking is '
-              'globally disabled in Settings; this node will arm nothing and '
+              'globally disabled in Settings; this step will arm nothing and '
               'the broadcast endpoint will return 404.',
           affectedNodeId: node.id,
           resolutionHint:
               'Turn off "Disable Live Stacking everywhere" in Sequencer '
-              'Settings, or remove this Live Stacking node.',
+              'Settings, or remove this Live Stacking step.',
         ),
       );
     }

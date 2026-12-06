@@ -177,7 +177,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${result.totalNodes} source nodes parsed',
+                  '${result.totalNodes} source steps parsed',
                   style: TextStyle(
                       fontSize: SkotiqTypography.fontSize12,
                       color: colors.textMuted),
@@ -448,7 +448,7 @@ class _UnsupportedSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionTitle(
-          title: 'Unsupported nodes (${unsupported.length})',
+          title: 'Unsupported steps (${unsupported.length})',
           subtitle: forced
               ? 'These were skipped because force-import was requested. '
                   'Your sequence will run without them.'

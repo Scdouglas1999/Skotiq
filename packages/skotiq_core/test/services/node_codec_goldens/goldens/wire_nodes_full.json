@@ -652,6 +652,6 @@
     }
   },
   "warnings": [
-    "Filter wheel profile not active; node will use filter name \"R\" literally without a wheel index. Connect a filter wheel + activate its profile to enable index-based filter selection."
+    "Filter wheel profile not active; step will use filter name \"R\" literally without a wheel index. Connect a filter wheel + activate its profile to enable index-based filter selection."
   ]
 }

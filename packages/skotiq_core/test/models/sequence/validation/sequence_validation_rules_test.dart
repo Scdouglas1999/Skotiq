@@ -79,7 +79,7 @@ void main() {
       final s = Sequence.create(name: 'NoRoot', nodes: {exp.id: exp});
       final issues = rule.validate(s);
       expect(issues.single.severity, ValidationSeverity.error);
-      expect(issues.single.title, 'No Root Node');
+      expect(issues.single.title, 'No Root Step');
     });
 
     test('clean when root is present', () {
@@ -107,7 +107,7 @@ void main() {
       final issues = rule.validate(s);
       expect(issues, hasLength(1));
       expect(issues.single.severity, ValidationSeverity.warning);
-      expect(issues.single.title, 'Orphaned Nodes');
+      expect(issues.single.title, 'Orphaned Steps');
     });
 
     test('clean when all nodes are reachable', () {

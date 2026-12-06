@@ -64,7 +64,7 @@ void main() {
       (tester) async {
     final handle = await pumpAt(tester, laptop);
     expect(_showProperties(), findsOneWidget);
-    expect(find.text('Select a node'), findsNothing);
+    expect(find.text('Select a step'), findsNothing);
 
     handle.container.read(selectedNodeIdProvider.notifier).state = _exposure.id;
     await tester.pumpAndSettle();

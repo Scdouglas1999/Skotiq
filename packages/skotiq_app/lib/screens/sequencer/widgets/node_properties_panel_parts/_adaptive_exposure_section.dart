@@ -89,7 +89,7 @@ class _AdaptiveExposureSectionState
               ),
               const SizedBox(width: 8),
               Text(
-                _hasOverride ? 'Per-node' : 'Inherit',
+                _hasOverride ? 'Per-step' : 'Inherit',
                 style: TextStyle(
                     fontSize: SkotiqTypography.fontSize10,
                     color: colors.textMuted),

@@ -211,10 +211,10 @@ class _DiscordConfigDialogState extends State<_DiscordConfigDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SkotiqBanner(
-                  title: 'Per-node webhooks',
+                  title: 'Per-step webhooks',
                   message:
-                      'This plugin adds a "Discord Webhook" sequence node. Each '
-                      'node carries its own webhook URL, so the same sequence '
+                      'This plugin adds a "Discord Webhook" sequence step. Each '
+                      'step carries its own webhook URL, so the same sequence '
                       'can post different steps to different channels. The URL '
                       'below is a default and test webhook. To post run events '
                       'instead, set Discord up on the Notifications page.',

@@ -228,7 +228,7 @@ class MeridianFlipTriggerRule implements RefAwareSequenceValidator {
             'This sequence has targets and runs for over 2 hours but has no meridian flip trigger. '
             'If targets cross the meridian during imaging, the mount may hit its tracking limits.',
         resolutionHint:
-            'Add a Meridian flip node to the sequence, or turn on automatic flips in '
+            'Add a Meridian flip step to the sequence, or turn on automatic flips in '
             'Settings > Sequencer > Meridian flip.',
       ),
     ];

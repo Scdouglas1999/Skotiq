@@ -203,7 +203,7 @@ class _IntegrationsBody extends ConsumerWidget {
       description:
           'Connect Skotiq to outside services. Route observatory events to '
           'chat and push, and manage the bundled plugins that add sequence '
-          'nodes for Discord, Pushover, and Home Assistant.',
+          'steps for Discord, Pushover, and Home Assistant.',
       children: [
         _NotificationCrossLinkSection(
           title: IntegrationsRows.sendRunEventsDiscord.title,

@@ -288,7 +288,7 @@ class SequenceFileService {
     for (final entry in nodesMap.entries) {
       if (entry.value is! Map) {
         throw FormatException(
-          'Sequence node "${entry.key}" must be a JSON object, '
+          'Sequence step "${entry.key}" must be a JSON object, '
           'got ${entry.value.runtimeType}',
         );
       }
@@ -297,7 +297,7 @@ class SequenceFileService {
           nodeJson['nodeType'] is! String ||
           (nodeJson['nodeType'] as String).trim().isEmpty) {
         throw FormatException(
-          'Sequence node "${entry.key}" missing required string field "nodeType"',
+          'Sequence step "${entry.key}" missing required string field "nodeType"',
         );
       }
     }

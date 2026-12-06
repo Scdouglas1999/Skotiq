@@ -64,7 +64,7 @@ Future<HarnessHandle> _pumpBuilder(WidgetTester tester) async {
 /// parks primary focus on a TextField), then click the node row.
 Future<void> _searchThenSelectRow(WidgetTester tester) async {
   final search = find.ancestor(
-    of: find.text('Search nodes…'),
+    of: find.text('Search steps…'),
     matching: find.byType(TextField),
   );
   expect(search, findsOneWidget, reason: 'palette search field must exist');
@@ -259,7 +259,7 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Delete 1 node?'), findsOneWidget);
+    expect(find.text('Delete 1 step?'), findsOneWidget);
     expect(find.textContaining('Undo in the toolbar'), findsOneWidget);
     expect(find.textContaining('cannot be undone except'), findsNothing);
     // Drain live validation's 500 ms debounce so the binding does not

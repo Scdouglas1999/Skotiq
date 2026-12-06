@@ -234,7 +234,7 @@ class CanonicalNodeMapper {
       final record = UnsupportedNodeRecord(
         sourceType: node.sourceType,
         name: node.name,
-        reason: 'Failed to map "${node.sourceType}" to a Skotiq node',
+        reason: 'Failed to map "${node.sourceType}" to a Skotiq step',
       );
       unsupported.add(record);
       if (forceUnsupported) {

@@ -176,7 +176,7 @@
       3
     ]
   },
-  "FlatWizard": "error FormatException: FormatException: Unsupported sequence node type: FlatWizard",
+  "FlatWizard": "error FormatException: FormatException: Unsupported sequence step type: FlatWizard",
   "HomeMount": {
     "class": "HomeMountNode",
     "nodeType": "HomeMount",
@@ -268,7 +268,7 @@
       false
     ]
   },
-  "Mosaic": "error FormatException: FormatException: Unsupported sequence node type: Mosaic",
+  "Mosaic": "error FormatException: FormatException: Unsupported sequence step type: Mosaic",
   "MoveRotator": {
     "class": "RotatorNode",
     "nodeType": "MoveRotator",
@@ -284,7 +284,7 @@
       false
     ]
   },
-  "NoSuchNode": "error FormatException: FormatException: Unsupported sequence node type: NoSuchNode",
+  "NoSuchNode": "error FormatException: FormatException: Unsupported sequence step type: NoSuchNode",
   "Notification": {
     "class": "NotificationNode",
     "nodeType": "Notification",
@@ -913,7 +913,7 @@
       false
     ]
   },
-  "smartexposurenode": "error FormatException: FormatException: Unsupported sequence node type: smartexposurenode",
+  "smartexposurenode": "error FormatException: FormatException: Unsupported sequence step type: smartexposurenode",
   "take-exposure": {
     "class": "ExposureNode",
     "nodeType": "TakeExposure",
@@ -972,7 +972,7 @@
   },
   "targetgroup": "error FormatException: FormatException: Target node missing required fields",
   "targetheader": "error FormatException: FormatException: Target node missing required fields",
-  "targetschedulernode": "error FormatException: FormatException: Unsupported sequence node type: targetschedulernode",
+  "targetschedulernode": "error FormatException: FormatException: Unsupported sequence step type: targetschedulernode",
   "waitTime": {
     "class": "WaitTimeNode",
     "nodeType": "WaitForTime",

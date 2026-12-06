@@ -138,7 +138,7 @@ void main() {
         _notifier(c).addNode(_target('M31', id: 'm31'));
         fail('expected SequenceLockedException');
       } on SequenceLockedException catch (e) {
-        expect(e.attemptedOperation, 'add node');
+        expect(e.attemptedOperation, 'add step');
         expect(e.executionState, SequenceExecutionState.running);
         expect(e.message, contains('Stop the sequence first'));
       }

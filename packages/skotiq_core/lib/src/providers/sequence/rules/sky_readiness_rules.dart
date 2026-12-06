@@ -141,7 +141,7 @@ class DaylightGateRule implements RefAwareSequenceValidator {
             'sequence would fail on its first exposure with zero frames '
             'captured.',
         resolutionHint:
-            'Start after dark, or add a Wait node set to a twilight condition '
+            'Start after dark, or add a Wait step set to a twilight condition '
             'so the run holds until the sky is dark. Daytime flats, darks and '
             'bias frames are unaffected.',
       ),

@@ -246,7 +246,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
             label: widget.node.name,
             value: summaryA11yText.isNotEmpty ? summaryA11yText : null,
             hint:
-                'Select node. More actions include reorder and wrap commands.',
+                'Select step. More actions include reorder and wrap commands.',
             child: Focus(
               focusNode: _rowFocusNode,
               skipTraversal: true,

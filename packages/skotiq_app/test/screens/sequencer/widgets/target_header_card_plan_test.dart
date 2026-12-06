@@ -289,6 +289,6 @@ void main() {
 
     await _pumpCard(tester, container, target);
 
-    expect(find.text('No exposure nodes under this target'), findsOneWidget);
+    expect(find.text('No exposure steps under this target'), findsOneWidget);
   });
 }

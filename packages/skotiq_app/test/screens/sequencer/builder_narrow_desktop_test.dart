@@ -96,7 +96,7 @@ void main() {
     expect(tester.takeException(), isNull);
     // The palette's tab strip is only rendered when the panel is expanded, so
     // finding its labels proves the wide layout did not collapse anything.
-    expect(find.text('Nodes'), findsOneWidget);
+    expect(find.text('Steps'), findsOneWidget);
     expect(find.text('Snippets'), findsOneWidget);
     expect(find.text('Targets'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
@@ -116,7 +116,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    for (final label in const ['Nodes', 'Snippets', 'Targets']) {
+    for (final label in const ['Steps', 'Snippets', 'Targets']) {
       final data = tester.getSemantics(find.text(label)).getSemanticsData();
       expect(
         // ignore: deprecated_member_use
@@ -147,7 +147,7 @@ void main() {
     expect(strip, findsOneWidget,
         reason: 'the palette stays open with its tab strip at 1000px');
     final stripRect = tester.getRect(strip);
-    for (final label in const ['Nodes', 'Snippets', 'Targets']) {
+    for (final label in const ['Steps', 'Snippets', 'Targets']) {
       final rect = tester.getRect(find.text(label));
       expect(
         rect.left,

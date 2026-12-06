@@ -600,7 +600,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NodePaletteEmptyState), findsOneWidget);
-    expect(find.text('No nodes match "zzzqqq"'), findsOneWidget);
+    expect(find.text('No steps match "zzzqqq"'), findsOneWidget);
 
     // The clear button has to actually restore the catalog, or the
     // operator is stranded in a sheet with no visible way back.

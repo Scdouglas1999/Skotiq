@@ -390,7 +390,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text('Nothing has run for this node yet.'),
+      find.text('Nothing has run for this step yet.'),
       findsOneWidget,
       reason: 'run #2 has not reached this node. Run #1\'s 4/4 must be gone',
     );
@@ -494,7 +494,7 @@ void main() {
     await tester.pump();
     // An unrun node's Activity body is the muted empty-state sentence.
     expect(
-      find.text('Nothing has run for this node yet.'),
+      find.text('Nothing has run for this step yet.'),
       findsOneWidget,
     );
 
@@ -502,7 +502,7 @@ void main() {
     select(expB.id);
     await tester.pump();
     expect(
-      find.text('Nothing has run for this node yet.'),
+      find.text('Nothing has run for this step yet.'),
       findsOneWidget,
       reason: 'same-category selection should keep the Activity tab',
     );
@@ -522,7 +522,7 @@ void main() {
     select(expB.id);
     await tester.pump();
     expect(
-      find.text('Nothing has run for this node yet.'),
+      find.text('Nothing has run for this step yet.'),
       findsOneWidget,
       reason: 'the instruction category should restore Activity',
     );

@@ -73,7 +73,7 @@ class NodeNotesTab extends ConsumerWidget {
                 NodePropertyField(
                   colors: colors,
                   label: 'Comment',
-                  helpText: 'Shown as an italic line under this node in the '
+                  helpText: 'Shown as an italic line under this step in the '
                       'tree. Ctrl+Enter saves.',
                   child: _NodeCommentEditor(node: node, colors: colors),
                 ),
@@ -211,7 +211,7 @@ class _NodeCommentEditorState extends ConsumerState<_NodeCommentEditor> {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Node comment',
+      label: 'Step comment',
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: SkotiqTokens.spaceMd,
@@ -242,7 +242,7 @@ class _NodeCommentEditorState extends ConsumerState<_NodeCommentEditor> {
               color: widget.colors.textPrimary,
             ),
             decoration: InputDecoration(
-              hintText: 'Add a note for this node…',
+              hintText: 'Add a note for this step…',
               hintStyle: SkotiqTypography.bodySm.copyWith(
                 color: widget.colors.textMuted,
               ),

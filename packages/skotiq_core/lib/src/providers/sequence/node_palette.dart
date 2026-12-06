@@ -154,7 +154,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
         NodePaletteItem(
           name: 'Target',
           icon: 'target',
-          description: 'Root node containing imaging instructions for a target',
+          description: 'Root step containing imaging instructions for a target',
           createNode: () => TargetHeaderNode(
             targetName: 'New Target',
             raHours: 0,
@@ -612,7 +612,7 @@ List<NodePaletteCategory> _buildPluginPaletteCategories(
                   label: paletteSentenceCase(blueprint.name),
                   icon: blueprint.iconHint,
                   description: blueprint.description.isEmpty
-                      ? '${blueprint.pluginName} plugin node'
+                      ? '${blueprint.pluginName} plugin step'
                       : blueprint.description,
                   createNode: () => PluginInstructionNode(
                     name: blueprint.name,

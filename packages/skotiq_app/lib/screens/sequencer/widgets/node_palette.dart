@@ -179,7 +179,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                       const SizedBox(width: SkotiqTokens.spaceSm),
                       Expanded(
                         child: Text(
-                          'Node palette',
+                          'Step palette',
                           style: SkotiqTypography.sectionTitle.copyWith(
                             color: widget.colors.textPrimary,
                           ),
@@ -231,7 +231,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                               color: widget.colors.textPrimary,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Search nodes…',
+                              hintText: 'Search steps…',
                               hintStyle: SkotiqTypography.bodySm.copyWith(
                                 color: widget.colors.textMuted,
                               ),
@@ -321,7 +321,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                   const SizedBox(width: SkotiqTokens.spaceSm),
                   Expanded(
                     child: Text(
-                      'Drag nodes to the tree, or tap + to add',
+                      'Drag steps to the tree, or tap + to add',
                       style: SkotiqTypography.caption.copyWith(
                         color: widget.colors.info,
                       ),

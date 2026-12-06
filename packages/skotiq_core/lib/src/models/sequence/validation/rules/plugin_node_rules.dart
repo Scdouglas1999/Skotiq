@@ -26,12 +26,12 @@ class PluginNodeConfigurationRule implements SequenceValidator {
           ValidationIssue(
             severity: ValidationSeverity.error,
             category: ValidationCategory.settings,
-            title: 'Plugin node identity is incomplete',
+            title: 'Plugin step identity is incomplete',
             description:
-                'Plugin node "${node.name}" is missing its plugin id or node '
+                'Plugin step "${node.name}" is missing its plugin id or step '
                 'type id, so the runtime cannot resolve an implementation.',
             resolutionHint:
-                'Remove the node and add it again from the Plugins palette.',
+                'Remove the step and add it again from the Plugins palette.',
             affectedNodeId: node.id,
             code: 'plugin_node_identity_missing',
           ),
@@ -50,10 +50,10 @@ class PluginNodeConfigurationRule implements SequenceValidator {
             category: ValidationCategory.settings,
             title: 'Plugin configuration is invalid',
             description:
-                'Plugin node "${node.name}" does not contain a valid JSON '
+                'Plugin step "${node.name}" does not contain a valid JSON '
                 'object: $error',
             resolutionHint:
-                'Open the node properties and enter a JSON object such as {}.',
+                'Open the step properties and enter a JSON object such as {}.',
             affectedNodeId: node.id,
             code: 'plugin_node_config_invalid',
           ),
@@ -68,7 +68,7 @@ class PluginNodeConfigurationRule implements SequenceValidator {
             category: ValidationCategory.timing,
             title: 'Plugin timeout is outside the supported range',
             description:
-                'Plugin node "${node.name}" has timeout_secs=$timeout. The '
+                'Plugin step "${node.name}" has timeout_secs=$timeout. The '
                 'supported range is 0-$maxTimeoutSecs seconds; 0 uses the '
                 'runtime default.',
             resolutionHint:

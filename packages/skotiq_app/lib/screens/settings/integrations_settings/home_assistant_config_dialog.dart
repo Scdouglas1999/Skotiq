@@ -116,7 +116,7 @@ class _HomeAssistantConfigDialogState
               children: [
                 Text(
                   'Connect to your Home Assistant instance with a long-lived '
-                  'access token. Sequence nodes can then turn entities on/off '
+                  'access token. Sequence steps can then turn entities on/off '
                   'to automate dew heaters, dome shutters, and lighting.',
                   style: SkotiqTypography.bodySm
                       .copyWith(color: colors.textSecondary),

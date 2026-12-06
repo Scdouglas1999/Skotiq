@@ -97,7 +97,7 @@ class _NarrowNodePaletteRail extends ConsumerWidget {
           Divider(height: 1, color: colors.border),
           SkotiqIconButton(
             icon: LucideIcons.moreHorizontal,
-            tooltip: 'More nodes…',
+            tooltip: 'More steps…',
             onPressed: onShowFullPalette,
           ),
         ],

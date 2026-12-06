@@ -626,7 +626,7 @@ final _pluginKind = NodeKind<PluginInstructionNode>(
   },
   diff: [
     NodeDiffLine.of(_pluginId, 'Plugin id'),
-    NodeDiffLine.of(_pluginNodeTypeId, 'Node type id'),
+    NodeDiffLine.of(_pluginNodeTypeId, 'Step type id'),
     NodeDiffLine.of(_pluginConfig, 'Config'),
     NodeDiffLine.of(_pluginTimeout, 'Timeout (s)', _orDefault),
   ],

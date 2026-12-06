@@ -615,7 +615,7 @@ class ImportSequenceFlow {
     final fmt = result.sourceFormat.displayName;
     final buffer = StringBuffer(
       'Imported from $fmt: dropped ${dropped.length} '
-      'node${dropped.length == 1 ? '' : 's'} with no Skotiq equivalent:',
+      'step${dropped.length == 1 ? '' : 's'} with no Skotiq equivalent:',
     );
     for (final d in dropped.take(20)) {
       buffer.write('\n- ${d.sourceType} "${d.name}" (${d.reason.name})');
@@ -661,7 +661,7 @@ class ImportSequenceFlow {
           children: [
             Icon(LucideIcons.alertTriangle, color: colors.warning, size: 18),
             const SizedBox(width: 8),
-            const Text('Unsupported nodes'),
+            const Text('Unsupported steps'),
           ],
         ),
         content: ConstrainedBox(
@@ -674,7 +674,7 @@ class ImportSequenceFlow {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'This file uses ${unsupported.length} node '
+                'This file uses ${unsupported.length} step '
                 'type${unsupported.length == 1 ? '' : 's'} Skotiq '
                 "doesn't support. Importing them as-is would leave your "
                 'sequence incomplete.',
@@ -698,7 +698,7 @@ class ImportSequenceFlow {
                         color: colors.textMuted)),
               const SizedBox(height: 12),
               Text(
-                'You can force-import anyway. Unsupported nodes will be '
+                'You can force-import anyway. Unsupported steps will be '
                 'dropped and listed in the summary so you can re-create them '
                 'manually.',
                 style: TextStyle(

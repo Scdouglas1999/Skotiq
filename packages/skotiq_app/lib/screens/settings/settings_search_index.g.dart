@@ -22,7 +22,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Influence of star sharpness and atmospheric steadiness.',
     'Influence of wind speed when choosing whether to stay on target.',
     'Minimum seconds between adaptive target swaps. Range 0-3600.',
-    'New TargetScheduler nodes start with adaptive swap enabled and use the score floor below. Existing nodes are not changed.',
+    'New TargetScheduler steps start with adaptive swap enabled and use the score floor below. Existing steps are not changed.',
     'Score floor',
     'Score weights',
     'Seeing weight',
@@ -714,11 +714,11 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Flip when hour angle exceeds this value',
     'Hour angle threshold',
     'How many exposures between autofocus runs when the wizard picks frame-based cadence.',
-    'If the last polar alignment is older than this, the wizard prepends a fresh alignment node.',
+    'If the last polar alignment is older than this, the wizard prepends a fresh alignment step.',
     'Include flats at end',
     'Integration budget per target',
     'Live stacking & broadcast',
-    'Master kill switch: every LiveStacking node will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.',
+    'Master kill switch: every LiveStacking step will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.',
     'Max retries',
     'Meridian flip',
     'Minutes before limit',
@@ -727,7 +727,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Notes & journal',
     'Number of frames between dithers',
     'Number of retry attempts if flip fails',
-    'Off → new nodes start with auth required. Turn on only if you routinely run public outreach events.',
+    'Off → new steps start with auth required. Turn on only if you routinely run public outreach events.',
     'Off: when guiding RMS goes over its limit, a centering or recenter cannot solve, a dither does not settle, a post-flip check fails, the guide star cannot be re-acquired (imaging goes on unguided) or the camera cooler falls short of its set-point, you are notified and the run keeps imaging. On: each of these pauses or ends the run. Weather, dawn, a cooler fault and the other safety rules act either way.',
     'On failure',
     'Output dimensions for the broadcast JPEG. Smaller is phone-friendly; larger preserves more detail.',
@@ -828,7 +828,7 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Wind weight',
     'Minimum seconds between adaptive target swaps. Range 0-3600.':
         'Swap hysteresis',
-    'New TargetScheduler nodes start with adaptive swap enabled and use the score floor below. Existing nodes are not changed.':
+    'New TargetScheduler steps start with adaptive swap enabled and use the score floor below. Existing steps are not changed.':
         'Enabled for new schedulers',
     'When the live conditions score falls below this 0-100 floor, the scheduler can swap to a better target.':
         'Score floor',
@@ -1159,14 +1159,14 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Flip when hour angle exceeds this value': 'Hour angle threshold',
     'How many exposures between autofocus runs when the wizard picks frame-based cadence.':
         'Autofocus cadence (frames)',
-    'If the last polar alignment is older than this, the wizard prepends a fresh alignment node.':
+    'If the last polar alignment is older than this, the wizard prepends a fresh alignment step.':
         'Polar alignment stale after',
-    'Master kill switch: every LiveStacking node will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.':
+    'Master kill switch: every LiveStacking step will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.':
         'Disable broadcast everywhere',
     'Move mount slightly between exposures': 'Enable dithering',
     'Number of frames between dithers': 'Dither every',
     'Number of retry attempts if flip fails': 'Max retries',
-    'Off → new nodes start with auth required. Turn on only if you routinely run public outreach events.':
+    'Off → new steps start with auth required. Turn on only if you routinely run public outreach events.':
         'Public by default',
     'Off: when guiding RMS goes over its limit, a centering or recenter cannot solve, a dither does not settle, a post-flip check fails, the guide star cannot be re-acquired (imaging goes on unguided) or the camera cooler falls short of its set-point, you are notified and the run keeps imaging. On: each of these pauses or ends the run. Weather, dawn, a cooler fault and the other safety rules act either way.':
         'Stop the run for quality problems',

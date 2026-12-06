@@ -54,7 +54,7 @@ class SnippetDeserializationException extends SequenceEditorException {
     required this.unknownType,
     required this.snippetName,
   }) : super(
-         'Snippet "$snippetName" references unknown node type "$unknownType". '
+         'Snippet "$snippetName" references unknown step type "$unknownType". '
          'The snippet may have been authored by a newer version of Skotiq.',
        );
 

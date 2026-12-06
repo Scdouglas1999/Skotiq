@@ -255,7 +255,7 @@ class _ContentsCard extends StatelessWidget {
             'public issue.'
       ),
       ('Active equipment profile', 'profile.json: devices, optics, defaults'),
-      ('Current sequence', 'sequence.json: name, tree shape, node metadata'),
+      ('Current sequence', 'sequence.json: name, tree shape, step metadata'),
       ('System info', 'system_info.json: OS, Dart version, app version'),
       (
         'Device connection list',

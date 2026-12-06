@@ -28,7 +28,7 @@ class NodePaletteEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return EmptyState.compact(
       icon: LucideIcons.searchX,
-      title: 'No nodes match "${query.trim()}"',
+      title: 'No steps match "${query.trim()}"',
       body: 'Try a shorter term, or clear the search to browse every '
           'category.',
       action: SkotiqButton(

@@ -462,7 +462,7 @@ extension _PreFlightSectionBuilders on _PreFlightValidationDialogState {
           'across ${diff.added.length} added, '
           '${diff.removed.length} removed, '
           '${diff.modified.length} modified '
-          'node${diff.modified.length == 1 ? '' : 's'}.',
+          'step${diff.modified.length == 1 ? '' : 's'}.',
       action: SkotiqButton(
         label: 'View changes',
         icon: SkotiqIcons.visible,

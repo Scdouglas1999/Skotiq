@@ -44,14 +44,14 @@ class PluginNodeAvailabilityRule implements RefAwareSequenceValidator {
         ValidationIssue(
           severity: ValidationSeverity.error,
           category: ValidationCategory.settings,
-          title: 'Plugin node is unavailable',
+          title: 'Plugin step is unavailable',
           description:
-              'Plugin node "${node.name}" requires ${node.pluginId} / '
-              '${node.nodeTypeId}, but that enabled node type is not loaded '
+              'Plugin step "${node.name}" requires ${node.pluginId} / '
+              '${node.nodeTypeId}, but that enabled step type is not loaded '
               'on the imaging host.',
           resolutionHint:
               'Enable the bundled plugin in Settings > Integrations, or '
-              'remove and replace this node with one available in the '
+              'remove and replace this step with one available in the '
               'Plugins palette.',
           affectedNodeId: node.id,
           code: 'plugin_node_unavailable',

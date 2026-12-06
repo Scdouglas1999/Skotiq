@@ -38,7 +38,7 @@ extension _SequenceDiffNodeFields on SequenceDiffService {
     // doesn't do this, but imports may). Flag it as a kind change and
     // skip type-specific comparison.
     if (a.runtimeType != b.runtimeType) {
-      out.add(FieldChange('Node kind', a.nodeType, b.nodeType));
+      out.add(FieldChange('Step kind', a.nodeType, b.nodeType));
       return out;
     }
 

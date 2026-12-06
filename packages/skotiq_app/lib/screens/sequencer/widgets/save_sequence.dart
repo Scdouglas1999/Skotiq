@@ -349,7 +349,7 @@ class _SaveSequenceDialogState extends ConsumerState<SaveSequenceDialog>
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Saving ${countLabel(widget.sequence.nodes.length, 'node')}',
+                        'Saving ${countLabel(widget.sequence.nodes.length, 'step')}',
                         style: TextStyle(
                           fontSize: SkotiqTypography.fontSize12,
                           color: colors.textSecondary,

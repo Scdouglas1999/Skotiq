@@ -244,7 +244,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                         Text(
                           progress.currentNodeName ??
                               (isPaused
-                                  ? 'Paused: no active node'
+                                  ? 'Paused: no active step'
                                   : 'Starting...'),
                           style: SkotiqTypography.labelStrong
                               .copyWith(color: widget.colors.textPrimary),

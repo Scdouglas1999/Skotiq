@@ -124,7 +124,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
   /// with 0 frames.
   void addNode(SequenceNode node, {String? parentId, int? index}) {
     if (_currentSequence == null) return;
-    _ensureEditable('add node');
+    _ensureEditable('add step');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);
@@ -399,7 +399,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
   /// (see [Sequence.countDescendants]).
   void removeNode(String nodeId) {
     if (_currentSequence == null) return;
-    _ensureEditable('remove node');
+    _ensureEditable('remove step');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);
@@ -448,7 +448,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
 
   void updateNode(SequenceNode node) {
     if (_currentSequence == null) return;
-    _ensureEditable('update node');
+    _ensureEditable('update step');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);
@@ -531,7 +531,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
   /// every node in the tree because of the clone-and-rescan pattern.
   void reorderNodes(String parentId, int oldIndex, int newIndex) {
     if (_currentSequence == null) return;
-    _ensureEditable('reorder nodes');
+    _ensureEditable('reorder steps');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);
@@ -579,7 +579,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
       return;
     }
 
-    _ensureEditable('move node');
+    _ensureEditable('move step');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);
@@ -619,7 +619,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
     final node = _currentSequence!.nodes[nodeId];
     if (node == null) return;
 
-    _ensureEditable('duplicate node');
+    _ensureEditable('duplicate step');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);
@@ -754,7 +754,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
       }
     }
 
-    _ensureEditable('group selected nodes');
+    _ensureEditable('group selected steps');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);
@@ -833,7 +833,7 @@ extension CurrentSequenceTreeEditing on CurrentSequenceNotifier {
     final parent = _currentSequence!.nodes[parentId];
     if (parent == null) return;
 
-    _ensureEditable('wrap node');
+    _ensureEditable('wrap step');
     _saveUndo();
 
     final newNodes = Map<String, SequenceNode>.from(_currentSequence!.nodes);

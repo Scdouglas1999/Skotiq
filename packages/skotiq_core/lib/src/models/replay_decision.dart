@@ -58,7 +58,7 @@ enum DecisionCategory {
       case DecisionCategory.frameRejected:
         return 'Frame rejected';
       case DecisionCategory.pluginNodeInvoked:
-        return 'Plugin node';
+        return 'Plugin step';
       case DecisionCategory.manualIntervention:
         return 'Operator';
       case DecisionCategory.systemEvent:

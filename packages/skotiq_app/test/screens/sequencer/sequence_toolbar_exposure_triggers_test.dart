@@ -63,7 +63,7 @@ void main() {
       await _pumpToolbar(tester, withExposure: false);
 
       await openCanvasBarMenu(tester);
-      const label = 'Exposure triggers (add an exposure node first)';
+      const label = 'Exposure triggers (add an exposure step first)';
       expect(canvasBarAction(label), findsOneWidget);
 
       // Disabled, not merely labeled: tapping must not open the dialog.
@@ -86,7 +86,7 @@ void main() {
       expect(find.byType(TriggerConfigurationDialog), findsOneWidget);
       // The dialog states what it is editing.
       expect(
-        find.text('Applies to the exposure node "Lum".'),
+        find.text('Applies to the exposure step "Lum".'),
         findsOneWidget,
       );
 

@@ -90,7 +90,7 @@ Future<void> _showSnippetRejectedDialog(
         ),
       ],
       child: Text(
-        'Snippet "${e.snippetName}" contains unknown node type '
+        'Snippet "${e.snippetName}" contains unknown step type '
         '"${e.unknownType}". This may be from a newer version of '
         'Skotiq. The snippet was not imported.',
         style: TextStyle(

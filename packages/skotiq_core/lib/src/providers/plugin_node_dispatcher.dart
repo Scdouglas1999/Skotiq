@@ -139,7 +139,7 @@ PluginNodeDispatchResult _invalidConfig(
   PluginNodeDispatchRequest request,
   String reason,
 ) {
-  final message = 'Invalid plugin node configuration: $reason';
+  final message = 'Invalid plugin step configuration: $reason';
   return PluginNodeDispatchResult(
     success: false,
     message: message,

@@ -147,7 +147,7 @@ class SmartExposureUnboundedLoopRule implements SequenceValidator {
               'run will refuse to start.',
           affectedNodeId: node.id,
           resolutionHint:
-              'Set an integration budget on the node, or give the target it '
+              'Set an integration budget on the step, or give the target it '
               'sits under an ends-when, ends-before or maximum-altitude '
               'condition.',
         ),

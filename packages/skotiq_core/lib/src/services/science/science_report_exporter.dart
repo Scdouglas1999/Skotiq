@@ -235,7 +235,7 @@ class ScienceReportExporter {
       return '## Light curve\n'
           'No photometry measurements were recorded for this session. Live '
           'reduction has to be enabled on the capture (Science Photometry '
-          'node, or Science → live reduction) for a light curve to exist.';
+          'step, or Science → live reduction) for a light curve to exist.';
     }
     final targets = rows
         .where((r) => r.role == 'target')

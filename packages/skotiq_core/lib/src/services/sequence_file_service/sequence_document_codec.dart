@@ -57,11 +57,11 @@ extension _SequenceFileEncoder on SequenceFileService {
   SequenceNode _jsonToNode(Map<String, dynamic> json, {String? fallbackId}) {
     final rawType = json['nodeType'] as String?;
     if (rawType == null || rawType.trim().isEmpty) {
-      throw const FormatException('Sequence node missing nodeType');
+      throw const FormatException('Sequence step missing nodeType');
     }
     final kind = NodeKind.forDocumentName(rawType);
     if (kind == null) {
-      throw FormatException('Unsupported sequence node type: $rawType');
+      throw FormatException('Unsupported sequence step type: $rawType');
     }
     return kind
         .decodeFields(json, NodeStore.document)

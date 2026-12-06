@@ -466,7 +466,7 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
             labelOf: triggerActionName,
             onChanged: (v) => setState(() => _action = v),
             label: 'Action',
-            helperText: 'Checked after each exposure node. Notify tells '
+            helperText: 'Checked after each exposure step. Notify tells '
                 'you once each time the condition starts to hold, and the '
                 'run keeps imaging. Pause and End the run act only when '
                 '"Stop the run for quality problems" is on in Settings > '

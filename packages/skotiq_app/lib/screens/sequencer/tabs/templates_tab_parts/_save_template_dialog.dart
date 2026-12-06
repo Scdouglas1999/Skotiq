@@ -193,14 +193,14 @@ class _SaveTemplateDialogState extends ConsumerState<_SaveTemplateDialog>
                   child: Text(
                     _blockedAsEmpty
                         ? 'This sequence has no instructions yet. Add '
-                            'at least one node before saving it as a '
+                            'at least one step before saving it as a '
                             'template.'
                         : _isExistingTemplate
                             ? 'This will replace the saved template '
-                                'with ${countLabel(_instructionCount, 'node')} '
+                                'with ${countLabel(_instructionCount, 'step')} '
                                 'from the editor.'
                             : 'This will save '
-                                '${countLabel(_instructionCount, 'node')} '
+                                '${countLabel(_instructionCount, 'step')} '
                                 'from the current sequence.',
                     style: SkotiqTypography.caption.copyWith(
                       color: widget.colors.textSecondary,

@@ -300,7 +300,7 @@ void main() {
 
       expect(
         find.text('No targets in this sequence yet. Drop a Target from the '
-            'Nodes tab, or pick one below.'),
+            'Steps tab, or pick one below.'),
         findsOneWidget,
       );
       // The wishlist section stays visible so its purpose is readable even
@@ -317,7 +317,7 @@ void main() {
       expect(find.text('IN THIS SEQUENCE'), findsOneWidget);
       expect(
         find.text('No targets in this sequence yet. Drop a Target from the '
-            'Nodes tab, or pick one below.'),
+            'Steps tab, or pick one below.'),
         findsOneWidget,
       );
     });

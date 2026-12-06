@@ -401,7 +401,7 @@ class SnippetFileService {
       issues.add(
         const SnippetImportIssue(
           field: 'nodeData',
-          message: 'Snippet contains no nodes',
+          message: 'Snippet contains no steps',
         ),
       );
       return;
@@ -412,7 +412,7 @@ class SnippetFileService {
         issues.add(
           SnippetImportIssue(
             field: 'nodeData[$i]',
-            message: 'Each node must be a JSON object, got ${node.runtimeType}',
+            message: 'Each step must be a JSON object, got ${node.runtimeType}',
           ),
         );
         continue;
@@ -422,7 +422,7 @@ class SnippetFileService {
         issues.add(
           SnippetImportIssue(
             field: 'nodeData[$i].nodeType',
-            message: 'Each node must have a non-empty "nodeType" string',
+            message: 'Each step must have a non-empty "nodeType" string',
           ),
         );
       }
