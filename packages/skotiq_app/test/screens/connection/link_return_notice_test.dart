@@ -100,6 +100,9 @@ void main() {
     container.read(status.notifier).state = RemoteConnectionStatus.reconnecting;
     await tester.pump();
     container.read(frames.notifier).state = 9;
+    // A reconnect handshakes again on its way back.
+    container.read(status.notifier).state = RemoteConnectionStatus.connecting;
+    await tester.pump();
     container.read(status.notifier).state = RemoteConnectionStatus.connected;
     await tester.pump();
     expect(find.textContaining('frames came in'), findsNothing);

@@ -111,16 +111,24 @@ class _LinkReturnNoticeState extends ConsumerState<LinkReturnNotice> {
       _settle?.cancel();
       // The first moment it went down counts, not each change while down.
       if (previous == RemoteConnectionStatus.connected && _drop == null) {
+        // The link was quiet from the host's last answer, before the phone
+        // noticed.
+        final quiet = ref.read(hostUnansweredSecondsProvider).valueOrNull ?? 0;
         _drop = (
-          at: ref.read(clockProvider).now(),
+          at: ref.read(clockProvider).now().subtract(Duration(seconds: quiet)),
           frames: _frames(),
           lifecycle: _lifecycle(),
         );
       }
       return;
     }
+    // A reconnect handshakes again on its way back: still the same dropout.
+    if (next == RemoteConnectionStatus.connecting) {
+      _settle?.cancel();
+      return;
+    }
     if (next != RemoteConnectionStatus.connected) {
-      // Unlinked or linked elsewhere: nothing to report back about.
+      // Unlinked, or the demo rig: nothing to report back about.
       _settle?.cancel();
       _drop = null;
       return;

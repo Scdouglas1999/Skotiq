@@ -1034,6 +1034,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageUpAllNight': 'up all night',
     'phoneLinkAction': 'Link to your imaging computer',
     'connectionSheetOtherRig': 'Link a different computer',
+    'connectionSheetDisconnectPhone': 'Disconnect to link another computer',
     'linkBack': 'Back in touch with the imaging computer after {away}.',
     'linkBackFrame1': '1 frame came in meanwhile.',
     'linkBackFrames': '{count} frames came in meanwhile.',
@@ -1048,7 +1049,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneLinkFoundAction': 'Link',
     'phoneLinkOtherWays': 'Other ways to link',
     'phoneHostPillHint':
-        'Connection: reconnect, link another computer or disconnect',
+        'Connection: reconnect, or disconnect to link another computer',
     'phoneLinkTitle': 'Not linked yet',
     'phoneLinkWhy':
         'Your site, equipment, plate solver, weather and capture folder live '
@@ -3058,6 +3059,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageUpAllNight': 'visible toda la noche',
     'phoneLinkAction': 'Vincular con tu ordenador de captura',
     'connectionSheetOtherRig': 'Vincular otro ordenador',
+    'connectionSheetDisconnectPhone': 'Desconectar para vincular otro ordenador',
     'linkBack': 'De nuevo en contacto con el ordenador de captura tras {away}.',
     'linkBackFrame1': 'Mientras tanto llegó 1 toma.',
     'linkBackFrames': 'Mientras tanto llegaron {count} tomas.',
@@ -3072,7 +3074,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneLinkFoundAction': 'Vincular',
     'phoneLinkOtherWays': 'Otras formas de vincular',
     'phoneHostPillHint':
-        'Conexión: reconectar, vincular otro ordenador o desconectar',
+        'Conexión: reconectar, o desconectar para vincular otro ordenador',
     'phoneLinkTitle': 'Aún sin vincular',
     'phoneLinkWhy':
         'Tu sitio, el equipo, la resolución de placas, el tiempo y la carpeta '

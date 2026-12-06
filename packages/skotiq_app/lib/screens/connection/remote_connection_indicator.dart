@@ -473,6 +473,7 @@ class _RemoteConnectionSheetState
     );
     final latency = hostLink?.lastLatency;
     final canSwitch = canSwitchRole(ref);
+    final onPhone = ref.watch(launchRoleProvider) == LaunchRole.mobile;
 
     return SafeArea(
       top: false,
@@ -611,7 +612,9 @@ class _RemoteConnectionSheetState
               ),
             // Linked in the app (not launched linked): another computer is
             // the connect screen, as on the Not linked card.
-            if (hostLink != null && linkedLaunch == null)
+            // On a phone, letting go of the link is how another computer is
+            // linked: its connect screen comes up, so Disconnect says so.
+            if (hostLink != null && linkedLaunch == null && !onPhone)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: SizedBox(
@@ -640,7 +643,12 @@ class _RemoteConnectionSheetState
                   child: SkotiqButton(
                     onPressed: _disconnecting ? null : _handleDisconnect,
                     icon: LucideIcons.logOut,
-                    label: _disconnecting ? 'Disconnecting...' : 'Disconnect',
+                    label: _disconnecting
+                        ? 'Disconnecting...'
+                        : onPhone
+                            ? SkotiqLocalizations.of(context)
+                                .text('connectionSheetDisconnectPhone')
+                            : 'Disconnect',
                     variant: ButtonVariant.destructive,
                   ),
                 ),
