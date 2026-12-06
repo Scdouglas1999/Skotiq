@@ -39,7 +39,12 @@ class FirstRunSetupNeeds {
     required this.missingImageOutputPath,
     required this.missingProfiles,
     required this.missingCatalogs,
+    this.checkedHost = true,
   });
+
+  /// False when no host was asked (setup already done, or no host linked):
+  /// nothing is known to be missing, and nothing is known to be in place.
+  final bool checkedHost;
 
   bool get hasAnyMissing =>
       missingImageOutputPath || missingProfiles || missingCatalogs;
@@ -48,6 +53,7 @@ class FirstRunSetupNeeds {
     missingImageOutputPath: false,
     missingProfiles: false,
     missingCatalogs: false,
+    checkedHost: false,
   );
 }
 
@@ -145,11 +151,12 @@ class _FirstRunSetupGateState extends ConsumerState<FirstRunSetupGate> {
   }
 
   Future<void> _check() async {
-    final linked = ref.read(isRemoteModeProvider);
     FirstRunSetupNeeds needs;
     try {
       needs = await ref.read(shouldRunFirstRunSetupProvider.future);
-      if (linked && !needs.hasAnyMissing) {
+      // Setup is marked done only from a host that was asked and lacks
+      // nothing, never from a check that had no host to ask.
+      if (needs.checkedHost && !needs.hasAnyMissing) {
         final prefs = await ref.read(mobilePreferencesProvider.future);
         await prefs.setFirstRunCompleted(true);
       }
@@ -566,11 +573,14 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
       ? StepState.complete
       : StepState.indexed;
 
-  /// Ticked once the host has accepted at least one download. A skipped step
-  /// stays unticked, because plate solving really is unavailable.
-  StepState get _catalogsState =>
-      !widget.needs.missingCatalogs || _catalogsInFlight.isNotEmpty
+  /// Ticked only when the host already had a catalog. A download the host
+  /// accepted is still running, so the step shows it in progress rather than
+  /// done; a skipped step stays unticked, because plate solving really is
+  /// unavailable.
+  StepState get _catalogsState => !widget.needs.missingCatalogs
       ? StepState.complete
+      : _catalogsInFlight.isNotEmpty
+      ? StepState.editing
       : StepState.indexed;
 
   /// From the profile list read back from the host when there is one: a

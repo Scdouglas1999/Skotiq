@@ -73,6 +73,11 @@ void main() {
       expect(FirstRunSetupNeeds.none.missingProfiles, isFalse);
       expect(FirstRunSetupNeeds.none.missingCatalogs, isFalse);
     });
+
+    test('the none sentinel says no host was checked', () {
+      // The gate marks setup done only from a host that was asked.
+      expect(FirstRunSetupNeeds.none.checkedHost, isFalse);
+    });
   });
 
   group('MobilePreferences.firstRunCompleted', () {
@@ -546,6 +551,40 @@ void main() {
 
       expect(statesOf(tester).last, StepState.complete);
     });
+
+    testWidgets('a catalog download still running is not ticked', (
+      tester,
+    ) async {
+      final backend = _DownloadingCatalogBackend();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            backendProvider.overrideWith(
+              (ref) => _TestBackendNotifier(ref, backend),
+            ),
+          ],
+          child: MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: FirstRunSetupScreen(
+              needs: const FirstRunSetupNeeds(
+                missingImageOutputPath: false,
+                missingProfiles: false,
+                missingCatalogs: true,
+              ),
+              onCompleted: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A catalog plate solving needs comes selected.
+      await tester.tap(find.text('Install and continue'));
+      await tester.pumpAndSettle();
+
+      expect(backend.downloads, ['stars']);
+      expect(statesOf(tester)[1], StepState.editing);
+    });
   });
 
   testWidgets('with no profile, Set up equipment ends setup into Equipment', (
@@ -869,6 +908,48 @@ class _DetectionFailureBackend extends NetworkBackend {
   Future<RemoteCatalogStatusResponse> getCatalogStatus() {
     throw StateError('catalog status endpoint unavailable');
   }
+}
+
+class _DownloadingCatalogBackend extends NetworkBackend {
+  _DownloadingCatalogBackend()
+    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false) {
+    RemoteHost.attach(
+      this,
+      domains: [
+        _FakeCatalogs(
+          this,
+          download: downloadCatalog,
+          available: listAvailableCatalogs,
+        ),
+      ],
+    );
+  }
+
+  final List<String> downloads = [];
+
+  Future<RemoteJob> downloadCatalog(String name) async {
+    downloads.add(name);
+    return RemoteJob.fromJson({
+      'jobId': 'job-1',
+      'operation': 'catalog_download',
+      'status': 'queued',
+    });
+  }
+
+  Future<List<RemoteAvailableCatalog>> listAvailableCatalogs() async => [
+    RemoteAvailableCatalog.fromJson({
+      'name': 'stars',
+      'displayName': 'HYG Star Database',
+      'description': 'Stars',
+      'sizeBytes': 1000,
+      'requiredForPlateSolve': true,
+    }),
+  ];
+
+  @override
+  Future<List<EquipmentProfileModel>> getProfiles() async => const [
+    EquipmentProfileModel(id: 1, name: 'Observatory'),
+  ];
 }
 
 class _TestBackendNotifier extends BackendNotifier {
