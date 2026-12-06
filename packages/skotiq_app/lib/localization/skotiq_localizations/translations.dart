@@ -3059,7 +3059,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageUpAllNight': 'visible toda la noche',
     'phoneLinkAction': 'Vincular con tu ordenador de captura',
     'connectionSheetOtherRig': 'Vincular otro ordenador',
-    'connectionSheetDisconnectPhone': 'Desconectar para vincular otro ordenador',
+    'connectionSheetDisconnectPhone':
+        'Desconectar para vincular otro ordenador',
     'linkBack': 'De nuevo en contacto con el ordenador de captura tras {away}.',
     'linkBackFrame1': 'Mientras tanto llegó 1 toma.',
     'linkBackFrames': 'Mientras tanto llegaron {count} tomas.',

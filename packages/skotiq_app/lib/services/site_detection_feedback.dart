@@ -31,7 +31,7 @@ Future<void> detectSiteAndTell(
       case SiteEstimated():
         await _offerEstimate(context, detection, accept);
       case SiteDetected():
-        final elevation = ref.read(appSettingsProvider).value?.elevation ?? 0;
+        final elevation = ref.read(appSettingsProvider).value?.elevation;
         context.showSuccessSnackBar(
           'Coordinates set to ${detection.where}. '
           '${detection.fix.explanation} '
@@ -39,7 +39,9 @@ Future<void> detectSiteAndTell(
             final m? => 'Elevation set to ${m.toStringAsFixed(0)} m from '
                 'the GPS fix.',
             null => detection.keptElevation
-                ? 'Elevation kept at ${elevation.toStringAsFixed(0)} m.'
+                ? elevation == null
+                    ? 'Elevation kept.'
+                    : 'Elevation kept at ${elevation.toStringAsFixed(0)} m.'
                 : 'Elevation cleared to 0 m. Enter the elevation for this '
                     'site.',
           }} '

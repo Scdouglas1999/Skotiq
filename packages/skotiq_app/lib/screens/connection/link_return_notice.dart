@@ -52,7 +52,8 @@ String? linkReturnMessage(
       ? framesAfter - framesBefore
       : null;
   final runChanged = before != after && _imaging(before);
-  if (away < linkReturnQuietUnder && (taken ?? 0) <= 0 && !runChanged) {
+  final gained = taken != null && taken > 0;
+  if (away < linkReturnQuietUnder && !gained && !runChanged) {
     return null;
   }
   final parts = <String>[
@@ -62,7 +63,7 @@ String? linkReturnMessage(
         'away': DurationFormat.of(away, style: DurationStyle.short),
       },
     ),
-    if (taken != null && taken > 0)
+    if (gained)
       l10n.text(
         taken == 1 ? 'linkBackFrame1' : 'linkBackFrames',
         params: <String, String>{'count': '$taken'},
@@ -113,9 +114,10 @@ class _LinkReturnNoticeState extends ConsumerState<LinkReturnNotice> {
       if (previous == RemoteConnectionStatus.connected && _drop == null) {
         // The link was quiet from the host's last answer, before the phone
         // noticed.
-        final quiet = ref.read(hostUnansweredSecondsProvider).valueOrNull ?? 0;
+        final quiet = ref.read(hostUnansweredSecondsProvider).valueOrNull;
+        final now = ref.read(clockProvider).now();
         _drop = (
-          at: ref.read(clockProvider).now().subtract(Duration(seconds: quiet)),
+          at: quiet == null ? now : now.subtract(Duration(seconds: quiet)),
           frames: _frames(),
           lifecycle: _lifecycle(),
         );
