@@ -886,10 +886,22 @@ class _StartControls extends ConsumerWidget {
     final darkOnClock =
         darkAt == null ? null : ref.watch(clockProvider).wallClockOf(darkAt);
 
+    // Each refusal names its button while the other one can start, so a
+    // reason under a filled Start at dark is not read as about it.
+    final oneEnabled = atDark?.enabled == true || now?.enabled == true;
     final reasons = <String>{
-      for (final control in <RunControl?>[atDark, now])
+      for (final (control, name) in <(RunControl?, String)>[
+        (atDark, l10n.text('nightActStartAtDark')),
+        (now, l10n.text('nightCtlStartNow')),
+      ])
         if (control != null && !control.enabled)
-          if (control.disabledReason case final reason?) reason.resolve(l10n),
+          if (control.disabledReason case final reason?)
+            oneEnabled
+                ? l10n.text(
+                    'phoneStartRefused',
+                    params: {'button': name, 'reason': reason.resolve(l10n)},
+                  )
+                : reason.resolve(l10n),
     };
 
     final Widget? first;

@@ -389,6 +389,30 @@ void main() {
     await unmountNightShell(tester);
   });
 
+  testWidgets('a refused start names its button beside one that can start', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightHeaderProvider.overrideWithValue(
+          const NightHeaderVm(
+            phase: NightRunPhase.ready,
+            planName: 'M74 Plan',
+            startAtDark: RunControl.enabled(),
+            startNow: RunControl.disabled(NightText('ncPlanConnectCamera')),
+          ),
+        ),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Start now: Connect the camera first'), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
   testWidgets('during a run a phone keeps the run layout', (tester) async {
     await pumpNightShell(
       tester,

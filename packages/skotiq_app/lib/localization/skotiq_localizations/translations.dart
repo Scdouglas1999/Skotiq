@@ -1066,6 +1066,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneSetupWeather': 'Weather source',
     'phoneSetupWeatherWhy': 'optional · lets safety react to cloud',
     'phoneSnapshot': 'Snapshot',
+    'phoneStartRefused': '{button}: {reason}',
     'phoneStartAtDarkAt': 'Start at dark · {time}',
     'phoneToCheck': '{count} to check',
     'phoneToolSite': 'Site',
@@ -3061,6 +3062,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneSetupWeatherWhy':
         'opcional · permite a la seguridad reaccionar a las nubes',
     'phoneSnapshot': 'Toma',
+    'phoneStartRefused': '{button}: {reason}',
     'phoneStartAtDarkAt': 'Empezar al anochecer · {time}',
     'phoneToCheck': '{count} por revisar',
     'phoneToolSite': 'Sitio',
