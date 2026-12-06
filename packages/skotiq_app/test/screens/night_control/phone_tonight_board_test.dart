@@ -4,7 +4,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/screens/connection/link_status.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/night_header_provider.dart';
+import 'package:skotiq_app/screens/night_control/data/plan/plan_progress_provider.dart';
+import 'package:skotiq_app/screens/night_control/center/frame_stage.dart';
+import 'package:skotiq_app/screens/night_control/center/manual_action_bar.dart';
+import 'package:skotiq_app/screens/night_control/phone/phone_sections.dart';
+import 'package:skotiq_core/providers.dart' show isRemoteClientProvider;
 import 'package:skotiq_app/screens/night_control/data/session/setup_steps_provider.dart';
 import 'package:skotiq_app/services/run_control/run_control.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
@@ -271,6 +277,115 @@ void main() {
     expect(
         find.byKey(const ValueKey<String>('phoneStartAtDark')), findsNothing);
     expect(find.byKey(const ValueKey<String>('phoneStartNow')), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('an open sheet closes when the run starts', (tester) async {
+    final phase = StateProvider<NightRunPhase>((_) => NightRunPhase.ready);
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightRunPhaseProvider.overrideWith((ref) => ref.watch(phase)),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    final row = find.byKey(const ValueKey<String>('phoneMore.panel'));
+    await _scrollTo(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    expect(find.byType(PanelTabStrip), findsOneWidget);
+    ProviderScope.containerOf(tester.element(find.byType(PanelTabStrip)))
+        .read(phase.notifier)
+        .state = NightRunPhase.running;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PhoneTonightBoard), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('a tab asked for before Tonight was built opens on arrival', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightPanelRevealProvider.overrideWith((ref) => 1),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    expect(find.byType(PanelTabStrip), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('with no plan the board offers what to image', (tester) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightPlanProgressProvider.overrideWithValue(null),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey<String>('phonePlanCard')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('phoneMore.plan')), findsNothing);
+    final picks = find.byType(PhoneWhatToImage);
+    await _scrollTo(tester, picks);
+    expect(
+      find.descendant(of: picks, matching: find.text('Open a saved sequence')),
+      findsOneWidget,
+    );
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('the camera section has Snapshot, Loop and the tools', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightStageImageProvider.overrideWithValue(starField()),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    final snapshot = find.byKey(const ValueKey<String>('phoneSnapshot'));
+    await _scrollTo(tester, snapshot);
+    expect(snapshot, findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('phoneLoop')), findsOneWidget);
+    expect(find.byType(ManualActionBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('a phone linked to nothing says so in the header', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        isRemoteClientProvider.overrideWithValue(true),
+        phoneHostIdentityProvider.overrideWithValue(null),
+        linkStatusProvider
+            .overrideWithValue(RemoteConnectionStatus.notConnected),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('This computer'), findsNothing);
+    expect(find.textContaining('Not connected'), findsWidgets);
     await unmountNightShell(tester);
   });
 

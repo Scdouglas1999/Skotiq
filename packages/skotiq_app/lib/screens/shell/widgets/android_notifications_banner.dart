@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:skotiq_core/models.dart' show AppScreen;
+import 'package:skotiq_core/providers.dart' show currentScreenProvider;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
-import '../../../router/app_routes.dart';
 import '../../../services/android_alert_permission.dart';
 import '../../../services/run_control/run_control.dart';
 
@@ -35,7 +35,7 @@ class AndroidNotificationsBanner extends ConsumerWidget {
     // or checks, with the reason, so the banner would say it twice.
     if (phone &&
         ref.watch(nightRunPhaseProvider).isBeforeRun &&
-        GoRouter.maybeOf(context)?.state.uri.path == AppRoute.tonight.path) {
+        ref.watch(currentScreenProvider) == AppScreen.dashboard) {
       return const SizedBox.shrink();
     }
     final request = ref.watch(androidNotificationsRequestProvider);

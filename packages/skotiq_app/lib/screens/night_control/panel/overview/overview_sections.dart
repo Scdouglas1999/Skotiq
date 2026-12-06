@@ -525,10 +525,15 @@ class NightChecklistSection extends StatelessWidget {
     super.key,
     required this.items,
     required this.onAction,
+    this.titled = true,
   });
 
   final List<ChecklistItemVm> items;
   final ValueChanged<ChecklistItemVm> onAction;
+
+  /// False where the rows open under a "Before you start" heading of their
+  /// own (the phone's board): only the rows are drawn.
+  final bool titled;
 
   @override
   Widget build(BuildContext context) {
@@ -536,6 +541,16 @@ class NightChecklistSection extends StatelessWidget {
     final colors = context.skotiqColors;
     final open = items.where((i) => i.state != ChecklistItemState.ok).length;
     final blocked = items.any((i) => i.state == ChecklistItemState.blocked);
+    if (!titled) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: SkotiqTokens.spaceXs,
+        children: <Widget>[
+          for (final item in items) _row(context, item, l10n, colors),
+        ],
+      );
+    }
     return NightPanelSection(
       title: l10n.text('nightPanelBeforeYouStart'),
       trailing: items.isEmpty

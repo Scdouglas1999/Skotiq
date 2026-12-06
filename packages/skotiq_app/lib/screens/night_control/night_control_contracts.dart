@@ -74,6 +74,11 @@ final nightPanelTabProvider =
 /// page scrolls it into view.
 final nightPanelRevealProvider = StateProvider<int>((ref) => 0);
 
+/// The last [nightPanelRevealProvider] count the screen acted on. A request
+/// made from another screen (the command palette) comes before Tonight is
+/// built; the phone's board opens the panel for it when it mounts.
+final nightPanelRevealSeenProvider = StateProvider<int>((ref) => 0);
+
 /// Opens [tab] for the operator and brings the panel into view.
 void nightOpenPanelTab(WidgetRef ref, NightPanelTab tab) {
   ref.read(nightPanelTabProvider.notifier).state = tab;

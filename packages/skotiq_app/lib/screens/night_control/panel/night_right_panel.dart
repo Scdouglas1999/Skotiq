@@ -98,7 +98,13 @@ class NightRightPanel extends ConsumerWidget {
         NightControlDensity.maybeOf(context)?.slotsScrollThemselves ?? true;
     // The column layouts show the panel already; the single column scrolls
     // the page to it.
-    ref.listen<int>(nightPanelRevealProvider, (_, __) {
+    ref.listen<int>(nightPanelRevealProvider, (_, next) {
+      // The panel is on screen: the request is answered here.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          ref.read(nightPanelRevealSeenProvider.notifier).state = next;
+        }
+      });
       if (scrolls) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;

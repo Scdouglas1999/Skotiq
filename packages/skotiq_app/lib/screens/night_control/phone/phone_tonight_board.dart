@@ -13,6 +13,8 @@ import '../../../localization/skotiq_localizations.dart';
 import '../center/frame_stage.dart';
 import '../data/plan/plan_progress_provider.dart';
 import '../data/session/equipment_summary_provider.dart';
+import '../../../services/run_control/run_control.dart';
+import '../../connection/link_status.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import 'phone_night_section.dart';
@@ -48,6 +50,23 @@ class PhoneTonightBoard extends ConsumerStatefulWidget {
 class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
   bool _panelOpen = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // A request made before Tonight was built (the command palette's
+    // "Tonight › Focus" from another screen) opens the panel now.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final asked = ref.read(nightPanelRevealProvider);
+      if (asked != ref.read(nightPanelRevealSeenProvider)) _answerReveal(asked);
+    });
+  }
+
+  void _answerReveal(int count) {
+    ref.read(nightPanelRevealSeenProvider.notifier).state = count;
+    _showPanel();
+  }
+
   /// Opens the panel at [tab], or switches the open one to it.
   void _openPanel(NightPanelTab tab) {
     ref.read(nightPanelTabProvider.notifier).state = tab;
@@ -62,7 +81,7 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
       await showPhoneNightSheet(
         context,
         label: l10n.text('phonePanelSheet'),
-        child: widget.panel(),
+        child: _ClosesWhenRunStarts(child: widget.panel()),
       );
     } finally {
       _panelOpen = false;
@@ -72,7 +91,7 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
   Future<void> _showPlanColumn() => showPhoneNightSheet(
         context,
         label: SkotiqLocalizations.of(context).text('nightPlanDrawer'),
-        child: widget.planColumn(),
+        child: _ClosesWhenRunStarts(child: widget.planColumn()),
       );
 
   @override
@@ -80,9 +99,9 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
     // Whatever asks Tonight to show a panel tab (an action button, a setup
     // tool, a checklist row, a shortcut, the command palette) lands in the
     // panel's sheet.
-    ref.listen<int>(nightPanelRevealProvider, (_, __) {
+    ref.listen<int>(nightPanelRevealProvider, (_, next) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _showPanel();
+        if (mounted) _answerReveal(next);
       });
     });
 
@@ -122,7 +141,10 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
           (!setup.showsCard ||
               setup.rest
                   .any((i) => i.state != ChecklistItemState.ok))) ...<Widget>[
-        PhoneBeforeYouStart(items: setup.rest, planLoaded: planLoaded),
+        PhoneBeforeYouStart(
+          items: setup.rest,
+          devicesOfferConnect: rigNamed && PhoneEquipmentSection.collapses(ref),
+        ),
         gap,
       ],
       if (rigNamed) ...<Widget>[
@@ -204,6 +226,26 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
   }
 }
 
+/// A sheet of the board closes once the run starts (an armed start at dark,
+/// or a start from another window): the run layout that replaces the board
+/// shows the panel and the plan itself.
+class _ClosesWhenRunStarts extends ConsumerWidget {
+  const _ClosesWhenRunStarts({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<bool>(
+      nightRunPhaseProvider.select((p) => p.isBeforeRun),
+      (_, beforeRun) {
+        if (!beforeRun) Navigator.of(context).maybePop();
+      },
+    );
+    return child;
+  }
+}
+
 /// "Tonight", the date, and the host with how many devices it has up.
 class _Header extends ConsumerWidget {
   const _Header();
@@ -215,13 +257,40 @@ class _Header extends ConsumerWidget {
     final today = ref.watch(clockProvider).now();
     final rig = ref.watch(phoneHostIdentityProvider);
     final devices = ref.watch(rigDevicesProvider).connected;
-    final host = phoneHostName(l10n, rig);
-    final pill = devices == 0
-        ? host
-        : l10n.text(
-            devices == 1 ? 'phoneHostDevice1' : 'phoneHostDevices',
-            params: {'host': host, 'count': '$devices'},
-          );
+    final remoteClient = ref.watch(isRemoteClientProvider);
+    final status = ref.watch(linkStatusProvider);
+    final look = LinkStatusLook.of(status);
+    final host = phoneHostName(
+      l10n,
+      rig,
+      remoteClient: remoteClient,
+      status: status,
+    );
+    // The rig runs here, or the link is up: name it and count its devices.
+    // Otherwise the dot and words are the link chip's own.
+    final live = !remoteClient || status == RemoteConnectionStatus.connected;
+    final String pill;
+    final Color dot;
+    if (live) {
+      final name = host ?? look.settingsLabel(l10n);
+      pill = devices == 0
+          ? name
+          : l10n.text(
+              devices == 1 ? 'phoneHostDevice1' : 'phoneHostDevices',
+              params: {'host': name, 'count': '$devices'},
+            );
+      dot = colors.success;
+    } else {
+      final state = status == RemoteConnectionStatus.demoRig
+          ? null
+          : look.chipLabel(
+              l10n,
+              ref.watch(hostUnansweredSecondsProvider).valueOrNull,
+            );
+      pill = <String>[if (host != null) host, if (state != null) state]
+          .join(' · ');
+      dot = look.color(context);
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         SkotiqTokens.spaceLg,
@@ -270,7 +339,7 @@ class _Header extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  PhoneDot(color: colors.success, size: 7),
+                  PhoneDot(color: dot, size: 7),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(

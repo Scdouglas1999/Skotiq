@@ -54,7 +54,8 @@ class PhoneSetupVm {
   }
 }
 
-const Set<ChecklistItemId> _deviceRows = <ChecklistItemId>{
+/// The checklist rows that are about one device being connected.
+const Set<ChecklistItemId> phoneDeviceRows = <ChecklistItemId>{
   ChecklistItemId.camera,
   ChecklistItemId.filterWheel,
   ChecklistItemId.focuser,
@@ -134,7 +135,7 @@ final phoneSetupProvider = Provider<PhoneSetupVm>((ref) {
     for (final item in items)
       if (!shown.contains(item) &&
           !(site != null && item.id == ChecklistItemId.dawn) &&
-          !(!equipmentDone && _deviceRows.contains(item.id)))
+          !(!equipmentDone && phoneDeviceRows.contains(item.id)))
         item,
   ];
   return PhoneSetupVm(steps: steps, rest: rest);

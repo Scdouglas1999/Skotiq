@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../localization/skotiq_localizations.dart';
@@ -61,6 +63,20 @@ RemoteConnectionStatus linkStatusFor({
       return RemoteConnectionStatus.error;
   }
 }
+
+/// [linkStatusFor] over the app's own link, as it changes.
+final linkStatusProvider = Provider<RemoteConnectionStatus>((ref) {
+  final linked = ref.watch(linkedHostLinkProvider) != null;
+  return linkStatusFor(
+    linkState: linked
+        ? ref.watch(networkBackendConnectionStateProvider).valueOrNull ??
+            BackendConnectionState.connecting
+        : null,
+    unansweredSeconds: ref.watch(hostUnansweredSecondsProvider).valueOrNull,
+    hostPlace: ref.watch(backendProvider).hostPlace,
+    linkedLaunch: ref.watch(remoteLaunchTargetProvider) != null,
+  );
+});
 
 enum _Tone { success, warning, error, muted, info }
 

@@ -16,6 +16,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../localization/skotiq_localizations.dart';
 import '../../../router/app_routes.dart';
 import '../../../router/planner_route.dart';
+import '../../../services/connect_all_action.dart';
 import '../../../services/night_actions/armed_start_provider.dart';
 import '../../../services/night_actions/night_action_controller.dart';
 import '../../../router/settings_sections.dart';
@@ -36,6 +37,7 @@ import '../panel/overview/checklist_action.dart';
 import '../panel/overview/overview_sections.dart';
 import '../setup/night_setup_strip.dart';
 import 'phone_tonight_data.dart';
+import '../../connection/link_status.dart';
 import 'phone_widgets.dart';
 
 /// The imaging computer this phone drives: its name, what it is and the
@@ -49,7 +51,15 @@ class PhoneHostCard extends ConsumerWidget {
     final colors = context.skotiqColors;
     final host = ref.watch(phoneHostIdentityProvider);
     final free = ref.watch(nightCaptureFreeBytesProvider);
-    final name = phoneHostName(l10n, host);
+    final name = phoneHostName(
+      l10n,
+      host,
+      remoteClient: ref.watch(isRemoteClientProvider),
+      status: ref.watch(linkStatusProvider),
+    );
+    // Linked to nothing: the header says so, and there is no computer to
+    // describe.
+    if (name == null) return const SizedBox.shrink();
     final about = <String>[
       l10n.text('phoneHostRole'),
       if (host?.platform case final platform? when platform.isNotEmpty)
@@ -122,8 +132,22 @@ class PhoneHostCard extends ConsumerWidget {
 }
 
 /// The host as the header pill and the host card name it.
-String phoneHostName(SkotiqLocalizations l10n, PhoneHostIdentity? host) =>
-    host?.name ?? l10n.text('phoneHostThisComputer');
+/// The name the board gives the computer running the rig: the linked host's
+/// own name, "Demo rig" for the phone's simulated one, "This computer" when
+/// the rig runs in this app, and null for a client linked to nothing.
+String? phoneHostName(
+  SkotiqLocalizations l10n,
+  PhoneHostIdentity? host, {
+  required bool remoteClient,
+  required RemoteConnectionStatus status,
+}) {
+  if (host != null) return host.name;
+  if (!remoteClient) return l10n.text('phoneHostThisComputer');
+  if (status == RemoteConnectionStatus.demoRig) {
+    return l10n.text('linkStatusDemoRig');
+  }
+  return null;
+}
 
 /// "Set up your rig": the six first-night steps, the next one's button
 /// filled. Each button is the checklist row's own action.
@@ -313,26 +337,90 @@ class PhoneEquipmentSection extends ConsumerWidget {
         EquipmentKind.rotator => NightPanelTab.overview,
       };
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = SkotiqLocalizations.of(context);
-    final colors = context.skotiqColors;
+  /// The devices the section shows: every one connected, and every one the
+  /// profile assigns.
+  static List<EquipmentRowVm> rowsOf(WidgetRef ref) {
     final assigned = ref.watch(rigDevicesProvider).assigned.toSet();
-    final rows = <EquipmentRowVm>[
+    return <EquipmentRowVm>[
       for (final row in ref.watch(nightEquipmentProvider))
         if (row.status != EquipmentStatus.absent ||
             assigned.contains(_type(row.kind)))
           row,
     ];
+  }
+
+  /// Whether the section is one "Nothing connected yet" row with Connect.
+  static bool collapses(WidgetRef ref) {
+    final rows = rowsOf(ref);
+    return rows.isNotEmpty &&
+        ref.watch(activeEquipmentProfileProvider) != null &&
+        rows.every((r) => r.status == EquipmentStatus.absent);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = SkotiqLocalizations.of(context);
+    final colors = context.skotiqColors;
+    final rows = rowsOf(ref);
     if (rows.isEmpty) return const SizedBox.shrink();
     final profile = ref.watch(activeEquipmentProfileProvider);
+    final trailing = PhoneLink(
+      label: profile?.name ?? l10n.text('phoneEquipmentManage'),
+      semanticLabel: l10n.text('phoneEquipmentManage'),
+      onPressed: () => context.go(AppRoute.equipment.path),
+    );
+    // Nothing up yet: one line and its Connect, not a tile per device
+    // saying the same thing.
+    if (profile != null && collapses(ref)) {
+      final kinds = rows
+          .map((r) => l10n.text(NightEquipmentSection.kindKey(r.kind)))
+          .join(', ');
+      return PhoneSection(
+        title: l10n.text('phoneEquipmentTitle'),
+        trailing: trailing,
+        child: PhoneCard(
+          key: const ValueKey<String>('phoneEquipment.down'),
+          child: Row(
+            children: <Widget>[
+              PhoneDot(color: colors.textMuted),
+              const SizedBox(width: SkotiqTokens.spaceMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      l10n.text('phoneEquipmentNoneUp'),
+                      style: SkotiqTypography.body.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      kinds,
+                      style: SkotiqTypography.bodySm.copyWith(
+                        color: colors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              SkotiqButton(
+                key: const ValueKey<String>('phoneEquipment.connect'),
+                label: l10n.text('nightSessionActionConnect'),
+                variant: ButtonVariant.primary,
+                onPressed: () => unawaited(
+                  runConnectAllForProfile(context, ref, profile),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return PhoneSection(
       title: l10n.text('phoneEquipmentTitle'),
-      trailing: PhoneLink(
-        label: profile?.name ?? l10n.text('phoneEquipmentManage'),
-        semanticLabel: l10n.text('phoneEquipmentManage'),
-        onPressed: () => context.go(AppRoute.equipment.path),
-      ),
+      trailing: trailing,
       child: PhoneGrid(
         columns: 2,
         children: <Widget>[
@@ -921,11 +1009,14 @@ class PhoneBeforeYouStart extends StatefulWidget {
   const PhoneBeforeYouStart({
     super.key,
     required this.items,
-    required this.planLoaded,
+    this.devicesOfferConnect = false,
   });
 
   final List<ChecklistItemVm> items;
-  final bool planLoaded;
+
+  /// The equipment section already offers Connect for every device, so a
+  /// device's blocking row waits in the fold instead of repeating it.
+  final bool devicesOfferConnect;
 
   @override
   State<PhoneBeforeYouStart> createState() => _PhoneBeforeYouStartState();
@@ -942,8 +1033,18 @@ class _PhoneBeforeYouStartState extends State<PhoneBeforeYouStart> {
     if (items.isEmpty) return const SizedBox.shrink();
     final blocked =
         items.where((i) => i.state == ChecklistItemState.blocked).toList();
-    final looks =
-        items.where((i) => i.state == ChecklistItemState.attention).toList();
+    final promoted = <ChecklistItemVm>[
+      for (final item in blocked)
+        if (!(widget.devicesOfferConnect && phoneDeviceRows.contains(item.id)))
+          item,
+    ];
+    final looks = <ChecklistItemVm>[
+      for (final item in items)
+        if (item.state == ChecklistItemState.attention ||
+            (item.state == ChecklistItemState.blocked &&
+                !promoted.contains(item)))
+          item,
+    ];
     final String note;
     final Color noteColor;
     if (blocked.isNotEmpty) {
@@ -972,12 +1073,16 @@ class _PhoneBeforeYouStartState extends State<PhoneBeforeYouStart> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            for (final item in blocked) _blockedRow(context, ref, l10n, item),
+            for (final item in promoted) _blockedRow(context, ref, l10n, item),
             PhoneMoreRow(
               key: const ValueKey<String>('phoneChecks.fold'),
               title: title,
               detail: names,
-              dot: looks.isEmpty ? colors.success : colors.warning,
+              dot: looks.isEmpty
+                  ? colors.success
+                  : looks.any((i) => i.state == ChecklistItemState.blocked)
+                      ? colors.error
+                      : colors.warning,
               expanded: _open,
               onTap: () => setState(() => _open = !_open),
             ),
@@ -987,6 +1092,7 @@ class _PhoneBeforeYouStartState extends State<PhoneBeforeYouStart> {
                 child: PhoneCard(
                   padding: EdgeInsets.zero,
                   child: NightChecklistSection(
+                    titled: false,
                     items: items,
                     onAction: (item) =>
                         unawaited(runNightChecklistAction(context, ref, item)),
