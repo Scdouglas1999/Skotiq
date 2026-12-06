@@ -112,7 +112,7 @@ void main() {
     );
   });
 
-  testWidgets('mount connected: the section is Ready with no excuse text',
+  testWidgets('mount connected: the section raises no mount excuse',
       (tester) async {
     await pumpRail(tester, mount: DeviceConnectionState.connected);
 
@@ -122,7 +122,10 @@ void main() {
       findsNothing,
     );
     expect(find.text('Slew & center'), findsOneWidget);
-    expect(find.text('Ready'), findsOneWidget);
+    // This harness sets no observing site, so the target's altitude is
+    // unknown; "Ready" with a site is pinned in
+    // framing_goto_readiness_test.dart.
+    expect(find.text('Altitude unknown'), findsOneWidget);
   });
 
   testWidgets('no target still reports "No target", not the mount',

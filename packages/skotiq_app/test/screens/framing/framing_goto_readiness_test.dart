@@ -73,6 +73,7 @@ Future<void> pumpRail(
   WidgetTester tester, {
   required FramingTarget target,
   required MountState mount,
+  AppSettingsState site = _site,
 }) async {
   await pumpAppScreen(
     tester,
@@ -86,7 +87,7 @@ Future<void> pumpRail(
         (ref) => _SeededFraming(ref, FramingState(target: target)),
       ),
       mountStateProvider.overrideWith((ref) => _SeededMount(ref, mount)),
-      appSettingsProvider.overrideWith(() => _SeededSettings(_site)),
+      appSettingsProvider.overrideWith(() => _SeededSettings(site)),
       framingFOVProvider.overrideWith(
         (ref) async => const FramingEquipmentResult(
             status: FramingEquipmentStatus.noProfile),
@@ -177,5 +178,21 @@ void main() {
           'park state we have never been told',
     );
     expect(_slewEnabled(tester), isFalse);
+  });
+
+  testWidgets('without a site the altitude is unknown, not Ready', (
+    tester,
+  ) async {
+    await pumpRail(
+      tester,
+      target: _highTarget,
+      mount: _mount(connected: true, parked: false),
+      site: const AppSettingsState(),
+    );
+
+    expect(_gotoStatus('Ready'), findsNothing);
+    expect(_gotoStatus('Altitude unknown'), findsOneWidget);
+    expect(find.textContaining('Set your observing site'), findsOneWidget);
+    expect(_slewEnabled(tester), isTrue);
   });
 }

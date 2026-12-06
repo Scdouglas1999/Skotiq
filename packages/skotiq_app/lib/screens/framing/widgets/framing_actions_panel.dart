@@ -145,8 +145,9 @@ class _FramingTelescopeSectionState
     // Altitude is advisory, not a gate: a target below the horizon now will
     // rise, and the operator may want the mount pre-pointed. But "Ready" over
     // a target under the ground would be false, so the note says which it is.
-    // Null means no configured site, in which case we claim nothing. Measured
-    // at the AIM - the slew destination - not the view center.
+    // Null means no configured site (or settings still loading): the altitude
+    // is unknown, so the note says so rather than "Ready". Measured at the
+    // AIM - the slew destination - not the view center.
     final targetAltitudeDeg = _targetAltitudeDeg(aimTarget);
     final isBelowHorizon = targetAltitudeDeg != null && targetAltitudeDeg < 0;
 
@@ -165,6 +166,9 @@ class _FramingTelescopeSectionState
       statusColor = colors.warning;
     } else if (isBelowHorizon) {
       status = 'Below horizon';
+      statusColor = colors.warning;
+    } else if (targetAltitudeDeg == null) {
+      status = 'Altitude unknown';
       statusColor = colors.warning;
     } else {
       status = 'Ready';
@@ -211,6 +215,11 @@ class _FramingTelescopeSectionState
                 'Slew points the mount at the target. Centering it, and '
                 'solving the latest camera frame below, need ASTAP or '
                 'Astrometry.net.',
+          ),
+        if (canSlew && targetAltitudeDeg == null)
+          const FramingNote(
+            'Set your observing site in Settings to check whether the target '
+            'is above the horizon.',
           ),
         // Advisory, and shown even when the slew is allowed: the mount will
         // happily drive into the ground.
