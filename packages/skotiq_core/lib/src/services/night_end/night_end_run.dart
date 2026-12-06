@@ -128,31 +128,26 @@ class NightEndRun {
 
   bool get finished => finishedAt != null;
 
-  /// The delivery step over every target, for a one-line history.
+  /// The delivery step over every target, for a one-line history. Ranked as
+  /// [build] is: done only when no target is still running, pending, failed
+  /// or waiting. The first matching target's detail goes with it.
   NightEndStep get deliver {
     final steps = [for (final t in targets) t.deliver];
     if (steps.isEmpty) {
       return const NightEndStep(NightEndStepState.skipped, 'Nothing built.');
     }
-    if (steps.any((s) => s.state == NightEndStepState.running)) {
-      return const NightEndStep(NightEndStepState.running);
-    }
-    if (steps.any((s) => s.state == NightEndStepState.failed)) {
-      return NightEndStep(
-        NightEndStepState.failed,
-        steps.firstWhere((s) => s.state == NightEndStepState.failed).detail,
-      );
-    }
-    if (steps.any((s) => s.state == NightEndStepState.done)) {
-      return const NightEndStep(NightEndStepState.done);
-    }
-    if (steps.every((s) => s.state == NightEndStepState.skipped)) {
-      return NightEndStep(NightEndStepState.skipped, steps.first.detail);
-    }
-    return NightEndStep(
+    for (final state in [
+      NightEndStepState.running,
       NightEndStepState.pending,
-      steps.firstWhere((s) => s.state == NightEndStepState.pending).detail,
-    );
+      NightEndStepState.failed,
+      NightEndStepState.waiting,
+      NightEndStepState.done,
+    ]) {
+      for (final step in steps) {
+        if (step.state == state) return NightEndStep(state, step.detail);
+      }
+    }
+    return NightEndStep(NightEndStepState.skipped, steps.first.detail);
   }
 
   /// The build step over every target.
