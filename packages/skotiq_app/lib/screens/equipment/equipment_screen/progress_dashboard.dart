@@ -206,24 +206,48 @@ class _ConnectionStatusSummary extends ConsumerWidget {
     // bar read "My Equipment 4/4" — two numbers, one screen, no explanation, and
     // the five extra devices silently vanished on the next launch.
     final sessionOnly = rig.sessionOnly.length;
+    final offline = _offlineAssigned(rig);
+    final chip = equipmentConnectionChip(rig);
 
+    final connectedText =
+        '$connectedCount device${connectedCount == 1 ? '' : 's'} connected';
+    final offlineText = offline == 0
+        ? ''
+        : ' $offline of the active profile\'s devices '
+            '${offline == 1 ? 'is' : 'are'} not connected.';
     return Tooltip(
       message: sessionOnly > 0
-          ? '$connectedCount device${connectedCount == 1 ? '' : 's'} connected, '
-              'of which $sessionOnly ${sessionOnly == 1 ? 'is' : 'are'} not '
-              'saved to the active profile and will not reconnect on the next '
-              'launch.'
-          : '$connectedCount device${connectedCount == 1 ? '' : 's'} connected, '
-              'all saved to the active profile.',
-      child: SkotiqChip(
-        label: sessionOnly > 0
-            ? '$connectedCount connected · $sessionOnly unsaved'
-            : '$connectedCount connected',
-        tone: sessionOnly > 0 ? ChipTone.warning : ChipTone.success,
-        dot: true,
-      ),
+          ? '$connectedText, of which $sessionOnly '
+              '${sessionOnly == 1 ? 'is' : 'are'} not saved to the active '
+              'profile and will not reconnect on the next launch.$offlineText'
+          : offline > 0
+              ? '$connectedText.$offlineText'
+              : '$connectedText, all saved to the active profile.',
+      child: SkotiqChip(label: chip.label, tone: chip.tone, dot: true),
     );
   }
+}
+
+/// The profile's devices that are down. Counted per device, not as assigned
+/// minus connected: session-only connections would hide them.
+int _offlineAssigned(RigDevices rig) =>
+    rig.devices.where((d) => d.assigned && !d.connected).length;
+
+/// The header chip for a rig with at least one device connected: green only
+/// when every device the active profile names is connected and every
+/// connection is saved to it.
+@visibleForTesting
+({String label, ChipTone tone}) equipmentConnectionChip(RigDevices rig) {
+  final offline = _offlineAssigned(rig);
+  final sessionOnly = rig.sessionOnly.length;
+  return (
+    label: [
+      '${rig.connected} connected',
+      if (offline > 0) '$offline offline',
+      if (sessionOnly > 0) '$sessionOnly unsaved',
+    ].join(' · '),
+    tone: sessionOnly > 0 || offline > 0 ? ChipTone.warning : ChipTone.success,
+  );
 }
 
 class _DeviceDashboard extends ConsumerWidget {
