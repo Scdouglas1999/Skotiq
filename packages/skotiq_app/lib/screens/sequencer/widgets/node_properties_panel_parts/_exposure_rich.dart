@@ -341,64 +341,53 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
             ),
           ),
 
-          Row(
-            children: [
-              if (sensitivity.hasGain)
-                Expanded(
-                  child: NodePropertyField(
-                    colors: colors,
-                    label: _isGainProfileDefault()
-                        ? '${sensitivity.label} (profile)'
-                        : sensitivity.label,
-                    child: SensitivityField(
-                      value: _effectiveGain(profile),
-                      sensitivity: sensitivity,
-                      onChanged: setGain,
-                      gainField: (_) => NodeNumberInput(
-                        colors: colors,
-                        value: _effectiveGain(profile).toDouble(),
-                        min: ExposureFieldLimits.gain.min.toDouble(),
-                        max: ExposureFieldLimits.gain.max.toDouble(),
-                        isProfileDefault: _isGainProfileDefault(),
-                        hintText: _isGainProfileDefault() &&
-                                profile?.defaultGain != null
-                            ? 'Profile: ${profile!.defaultGain}'
-                            : null,
-                        onChanged: (value) => setGain(value.toInt()),
-                      ),
-                    ),
-                  ),
-                ),
-              if (sensitivity.hasOffset) ...[
-                if (sensitivity.hasGain) const SizedBox(width: 12),
-                Expanded(
-                  child: NodePropertyField(
-                    colors: colors,
-                    label: _isOffsetProfileDefault()
-                        ? 'Offset (profile)'
-                        : 'Offset',
-                    child: NodeNumberInput(
-                      colors: colors,
-                      value: _effectiveOffset(profile).toDouble(),
-                      min: ExposureFieldLimits.offset.min.toDouble(),
-                      max: ExposureFieldLimits.offset.max.toDouble(),
-                      isProfileDefault: _isOffsetProfileDefault(),
-                      hintText: _isOffsetProfileDefault() &&
-                              profile?.defaultOffset != null
-                          ? 'Profile: ${profile!.defaultOffset}'
+          // Gain and offset are full rows, like every other field.
+          if (sensitivity.hasGain)
+            NodePropertyField(
+              colors: colors,
+              label: _isGainProfileDefault()
+                  ? '${sensitivity.label} (profile)'
+                  : sensitivity.label,
+              child: SensitivityField(
+                value: _effectiveGain(profile),
+                sensitivity: sensitivity,
+                onChanged: setGain,
+                gainField: (_) => NodeNumberInput(
+                  colors: colors,
+                  value: _effectiveGain(profile).toDouble(),
+                  min: ExposureFieldLimits.gain.min.toDouble(),
+                  max: ExposureFieldLimits.gain.max.toDouble(),
+                  isProfileDefault: _isGainProfileDefault(),
+                  hintText:
+                      _isGainProfileDefault() && profile?.defaultGain != null
+                          ? 'Profile: ${profile!.defaultGain}'
                           : null,
-                      onChanged: (value) {
-                        final offset = value.toInt();
-                        setState(() => _userOverrides.add('offset'));
-                        ref.commitExposureEdit(node.copyWith(offset: offset),
-                            offset: offset);
-                      },
-                    ),
-                  ),
+                  onChanged: (value) => setGain(value.toInt()),
                 ),
-              ],
-            ],
-          ),
+              ),
+            ),
+          if (sensitivity.hasOffset)
+            NodePropertyField(
+              colors: colors,
+              label: _isOffsetProfileDefault() ? 'Offset (profile)' : 'Offset',
+              child: NodeNumberInput(
+                colors: colors,
+                value: _effectiveOffset(profile).toDouble(),
+                min: ExposureFieldLimits.offset.min.toDouble(),
+                max: ExposureFieldLimits.offset.max.toDouble(),
+                isProfileDefault: _isOffsetProfileDefault(),
+                hintText:
+                    _isOffsetProfileDefault() && profile?.defaultOffset != null
+                        ? 'Profile: ${profile!.defaultOffset}'
+                        : null,
+                onChanged: (value) {
+                  final offset = value.toInt();
+                  setState(() => _userOverrides.add('offset'));
+                  ref.commitExposureEdit(node.copyWith(offset: offset),
+                      offset: offset);
+                },
+              ),
+            ),
 
           // The step's own read mode; the profile's default otherwise. Shown
           // for a camera that lists read modes, and for a step that already
