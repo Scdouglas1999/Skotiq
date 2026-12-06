@@ -217,4 +217,19 @@ void main() {
     );
     expect(issues, isEmpty);
   });
+
+  test('pre-flight says an unanswered probe was not checked, without '
+      'blocking', () {
+    final container = _containerWith(
+      detection: const AsyncValue<PlateSolverDetection>.loading(),
+    );
+    addTearDown(container.dispose);
+
+    final issues = PlateSolverForCenteringRule().validate(
+      _centeringSequence(),
+      ValidationContext(container.read(_probeProvider), preflight: true),
+    );
+    expect(issues.single.severity, ValidationSeverity.info);
+    expect(issues.single.title, 'Plate solver not checked');
+  });
 }

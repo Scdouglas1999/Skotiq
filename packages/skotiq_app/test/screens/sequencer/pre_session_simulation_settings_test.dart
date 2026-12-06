@@ -31,6 +31,11 @@ class _FakeSettingsNotifier extends AppSettingsNotifier {
       );
 }
 
+class _NoSiteSettingsNotifier extends AppSettingsNotifier {
+  @override
+  Future<AppSettingsState> build() async => const AppSettingsState();
+}
+
 class _LowHorizonSettingsNotifier extends AppSettingsNotifier {
   @override
   Future<AppSettingsState> build() async => const AppSettingsState(
@@ -184,6 +189,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('never rises above'), findsOneWidget);
+  });
+
+  testWidgets('with no simulation the verdict does not claim every check',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          sequencerOverheadConfigProvider.overrideWithValue(
+            const SequenceOverheadConfig(),
+          ),
+          currentSequenceProvider.overrideWith(_SeedingNotifier.new),
+          appSettingsProvider.overrideWith(_NoSiteSettingsNotifier.new),
+          sequenceValidatorProvider.overrideWith((ref) => _FakeValidator()),
+        ],
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: Scaffold(
+            body: PreFlightValidationDialog(onStartSequence: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('All checks passed', findRichText: true), findsNothing);
+    expect(
+      find.text('Checks passed; the run was not simulated', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('The sequence is ready to run.'), findsNothing);
   });
 
   testWidgets('visual timeline surfaces simulation issues without segments',

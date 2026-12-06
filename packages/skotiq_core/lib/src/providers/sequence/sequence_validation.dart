@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/sequence/sequence_models.dart';
 import '../../models/sequence/validation/structural_rules.dart';
 import '../../models/sequence/validation/validation_issue.dart';
+import '../../utils/logging_service.dart';
+import '../plate_solver_provider.dart';
 import '../settings_provider.dart';
 // "Who owns the rig" — unattended autopilot vs a hand-started run.
 import 'rules/autopilot_rules.dart';
@@ -40,7 +44,13 @@ import 'rules/weather_safety_rules.dart';
 /// types into the rule constructors.
 class ValidationContext {
   final Ref ref;
-  const ValidationContext(this.ref);
+
+  /// The full pre-flight ([SequenceValidatorService.validate]), which waits
+  /// for slow inputs first; false for the live in-tree check. A rule whose
+  /// input is still unknown says so in pre-flight and stays silent live.
+  final bool preflight;
+
+  const ValidationContext(this.ref, {this.preflight = false});
 }
 
 /// Variant of [SequenceValidator] that needs `Ref` to read providers (e.g.
@@ -136,6 +146,10 @@ final sequenceValidatorProvider =
       );
     });
 
+/// How long pre-flight waits for the plate-solver probe before reporting the
+/// solver as not checked.
+const Duration _solverProbeWait = Duration(seconds: 10);
+
 /// Service that runs all registered validators against a sequence.
 ///
 /// Has two modes:
@@ -181,9 +195,23 @@ class SequenceValidatorService {
     // silently skip strictness, dark-library, clock, cooler, and alignment
     // checks while settings are still loading.
     await _ref.read(appSettingsProvider.future);
+    // Plate-solver detection probes the disk. Pre-flight waits for its answer
+    // so the centering rule judges a result, not a probe still running; a
+    // failed probe leaves the value unknown and the rule reports that.
+    try {
+      await Future.wait<Object?>([
+        _ref.read(plateSolverDetectionProvider.future),
+        _ref.read(plateSolverPreferenceProvider.future),
+      ]).timeout(_solverProbeWait);
+    } catch (e) {
+      Log.warning(
+        'Pre-flight could not read the plate-solver status: $e',
+        source: 'SequenceValidator',
+      );
+    }
 
     final issues = <ValidationIssue>[];
-    final ctx = ValidationContext(_ref);
+    final ctx = ValidationContext(_ref, preflight: true);
     for (final rule in _syncRules) {
       issues.addAll(rule.validate(sequence));
     }

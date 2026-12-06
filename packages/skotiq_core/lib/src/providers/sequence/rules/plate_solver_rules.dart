@@ -14,8 +14,9 @@ import '../../../models/sequence/validation/validation_issue.dart';
 /// nothing checked it BEFORE the run: pre-flight reported "Ready with
 /// buried in History → Session summary.
 ///
-/// Silent when the detection probe has not answered yet: an unknown solver
-/// state must not block a run that would have succeeded.
+/// An unknown solver state must not block a run that would have succeeded,
+/// and must not pass as a solver found either: pre-flight notes that it was
+/// not checked; the live check stays silent until the probe answers.
 class PlateSolverForCenteringRule implements RefAwareSequenceValidator {
   @override
   String get name => 'PlateSolverForCentering';
@@ -28,7 +29,9 @@ class PlateSolverForCenteringRule implements RefAwareSequenceValidator {
     final ref = ctx.ref;
     final detection = ref.read(plateSolverDetectionProvider).valueOrNull;
     final preference = ref.read(plateSolverPreferenceProvider).valueOrNull;
-    if (detection == null || preference == null) return const [];
+    if (detection == null || preference == null) {
+      return ctx.preflight ? const [_solverNotChecked] : const [];
+    }
     if (detection.supports(preference.choice)) return const [];
 
     return const [
@@ -47,6 +50,18 @@ class PlateSolverForCenteringRule implements RefAwareSequenceValidator {
     ];
   }
 }
+
+const _solverNotChecked = ValidationIssue(
+  severity: ValidationSeverity.info,
+  category: ValidationCategory.equipment,
+  title: 'Plate solver not checked',
+  description:
+      'The check for an installed plate solver did not answer, so it is not '
+      'known whether the Center step can solve.',
+  resolutionHint:
+      'Open Settings > Plate solving to see the solver status, then run '
+      'pre-flight again.',
+);
 
 /// Missing optics must be visible before the solver searches for the scale.
 class PlateSolveFocalLengthRule implements RefAwareSequenceValidator {

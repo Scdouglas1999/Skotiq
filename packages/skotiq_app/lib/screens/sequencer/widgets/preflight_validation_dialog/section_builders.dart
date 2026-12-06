@@ -229,11 +229,17 @@ extension _PreFlightSectionBuilders on _PreFlightValidationDialogState {
           _buildSimulationSection(colors),
           const SizedBox(height: SkotiqTokens.space2xl),
 
+          // Without a simulation the timing checks did not run, so the
+          // empty state says only what was checked.
           if (result.issues.isEmpty && !hasSimulationIssues)
-            const EmptyState.compact(
-              icon: SkotiqIcons.success,
+            EmptyState.compact(
+              icon:
+                  _simulation == null ? SkotiqIcons.info : SkotiqIcons.success,
               title: 'No issues found',
-              body: 'The sequence is ready to run.',
+              body: _simulation == null
+                  ? 'The rule checks found nothing, but the run was not '
+                      'simulated, so its timing was not checked.'
+                  : 'The sequence is ready to run.',
             )
           else ...[
             ...sections,
@@ -420,17 +426,24 @@ extension _PreFlightSectionBuilders on _PreFlightValidationDialogState {
     // A phone's dialog has no room for the title and the counts on one line,
     // so the counts sit under the banner there.
     final countsBelow = countChips != null && Responsive.isPhone(context);
+    // A passing verdict with no simulation is not "all checks": the
+    // timing checks did not run.
+    final simulated = simulation != null;
     final banner = SkotiqBanner(
       tone: hasErrors
           ? BannerTone.error
           : hasWarnings
               ? BannerTone.warning
-              : BannerTone.success,
+              : simulated
+                  ? BannerTone.success
+                  : BannerTone.info,
       title: hasErrors
           ? 'Cannot start'
           : hasWarnings
               ? 'Ready with warnings'
-              : 'All checks passed',
+              : simulated
+                  ? 'All checks passed'
+                  : 'Checks passed; the run was not simulated',
       action: countsBelow ? null : countChips,
     );
     if (!countsBelow) return banner;
