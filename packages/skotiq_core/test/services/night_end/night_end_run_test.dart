@@ -51,6 +51,15 @@ void main() {
       expect(step.detail, 'The folder is gone.');
     });
 
+    test('a failure outranks a target still to go', () {
+      final step = _run(const [
+        NightEndStep(NightEndStepState.pending),
+        NightEndStep(NightEndStepState.failed, 'The folder is gone.'),
+      ]).deliver;
+      expect(step.state, NightEndStepState.failed);
+      expect(step.detail, 'The folder is gone.');
+    });
+
     test('every target delivered is done', () {
       expect(
         _run(const [

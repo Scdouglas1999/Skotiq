@@ -128,9 +128,10 @@ class NightEndRun {
 
   bool get finished => finishedAt != null;
 
-  /// The delivery step over every target, for a one-line history. Ranked as
-  /// [build] is: done only when no target is still running, pending, failed
-  /// or waiting. The first matching target's detail goes with it.
+  /// The delivery step over every target, for a one-line history: done only
+  /// when no target is still running, failed, pending or waiting. A failure
+  /// outranks what is still to go, so its reason reaches the history line.
+  /// The first matching target's detail goes with it.
   NightEndStep get deliver {
     final steps = [for (final t in targets) t.deliver];
     if (steps.isEmpty) {
@@ -138,8 +139,8 @@ class NightEndRun {
     }
     for (final state in [
       NightEndStepState.running,
-      NightEndStepState.pending,
       NightEndStepState.failed,
+      NightEndStepState.pending,
       NightEndStepState.waiting,
       NightEndStepState.done,
     ]) {
