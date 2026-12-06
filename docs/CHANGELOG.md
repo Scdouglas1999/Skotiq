@@ -9,6 +9,10 @@ Engineering cross-references in the form `(§N.M)` point at the
 `docs/plans/2026-05-09-v250-audit-fixes.md` v2.5.0 pre-release audit and are
 intended for code reviewers rather than end users.
 
+## [9.8.0] — 2026-12-05
+
+The phone app is rebuilt on the desktop's shared controls, colors and spacing, and every screen fits phones from 320 dp through foldables and tablets, upright or on their side, at the system text size; red night covers every screen; the Sequencer's phone layout is reworked; and the app calls each part of a sequence a step everywhere. Update the imaging host first, then each linked client. See the [release notes](release/v9.8.0.md).
+
 ## [9.7.0] — 2026-12-04
 
 Reference-backed Temporal Flats correct live stacking and the Darkroom, sky and throughput are matched before live-stack rejection, the live preview stretches with a natural asinh curve that keeps faint structure, live-stack framing is chosen and persisted with registered coordinates and WCS, mono filter stacks combine into registered live color previews for the host and linked viewers, and Tonight names meridian holds while live stacking recovers the night's lights. Update the imaging host first, then each linked client. See the [release notes](release/v9.7.0.md).

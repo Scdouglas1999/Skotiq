@@ -1,5 +1,5 @@
 #define MyAppName "Skotiq"
-#define MyAppVersion "9.7.0"
+#define MyAppVersion "9.8.0"
 #define MyAppPublisher "Skotiq"
 #define MyAppExeName "skotiq.exe"
 #define ReleaseDir "..\\build\\windows\\x64\\runner\\Release"

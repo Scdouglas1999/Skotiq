@@ -4,12 +4,13 @@
 
 The [latest public release on GitHub](https://github.com/Scdouglas1999/Skotiq/releases/latest) includes downloads for Windows, Linux and Android.
 
-This source tree is **Skotiq 9.7.0**. Its release notes cover Temporal Flats, the live preview stretch, live-stack framing, live color previews, and meridian holds on Tonight. [9.7.0 release notes](v9.7.0.md)
+This source tree is **Skotiq 9.8.0**. Its release notes cover the phone app on the shared design system, layouts that fit every phone, foldable and tablet, the Sequencer on a phone, and the step wording. [9.8.0 release notes](v9.8.0.md)
 
 [Changelog](../CHANGELOG.md) · [Compatibility](../known-limitations.md)
 
 ## Earlier releases
 
+- [9.7.0](v9.7.0.md)
 - [9.6.1](v9.6.1.md)
 - [9.6.0](v9.6.0.md)
 - [9.5.0](v9.5.0.md)
