@@ -23,6 +23,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/autofocus_progress_provider.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
+import 'package:skotiq_core/src/providers/equipment/focuser_state_provider.dart';
 import 'package:skotiq_core/src/models/operation_type.dart';
 import 'package:skotiq_core/src/providers/operation_progress_provider.dart';
 
@@ -222,6 +223,11 @@ void main() {
         expect(state.result?.bestHfr, 3.79);
         expect(state.result?.curveFitQuality, 0.94);
         expect(state.result?.focusData.single.starCount, 812);
+        expect(
+          container.read(autofocusResultProvider)?.bestPosition,
+          45359,
+          reason: "a run's autofocus is this session's latest focus",
+        );
       },
     );
 

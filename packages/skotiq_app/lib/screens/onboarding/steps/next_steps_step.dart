@@ -18,10 +18,11 @@ import '../../../router/app_routes.dart';
 /// Terminal "what's next" step shown after the equipment profile is created.
 ///
 /// By the time this renders the rig already exists and is the active profile —
-/// [OnboardingNotifier.complete] ran on the summary step. This step celebrates
-/// that, summarizes the rig the user just built, and offers the three natural
-/// next actions: capture first light, take the first-night walkthrough, or
-/// review the readiness checklist.
+/// [OnboardingNotifier.complete] ran on the summary step. This step says the
+/// profile is saved (nothing has been connected or checked yet, so it does not
+/// claim the rig is ready), summarizes the rig the user just built, and offers
+/// the three natural next actions: capture first light, take the first-night
+/// walkthrough, or review the readiness checklist.
 ///
 /// Every action routes through [onNavigate], which retires the wizard
 /// (marks the tutorial complete, wipes the draft, flips the bootstrap gate) and
@@ -62,10 +63,11 @@ class OnboardingNextStepsStep extends ConsumerWidget {
           // panel inside a panel.
           const SectionTitle(
             icon: LucideIcons.rocket,
-            title: "You're all set",
+            title: 'Profile saved',
           ),
           Text(
-            '$profileName is active and ready to image.',
+            '$profileName is the active profile. Connect your gear and check '
+            'the readiness checklist before imaging.',
             style: SkotiqTypography.bodySm.copyWith(
               color: colors.textSecondary,
             ),

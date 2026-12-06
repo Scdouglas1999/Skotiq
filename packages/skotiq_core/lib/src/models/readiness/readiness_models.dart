@@ -94,10 +94,11 @@ enum ReadinessItemId {
   /// A plate solver (ASTAP / astrometry.net) is installed and ready.
   plateSolver,
 
-  /// The dark library has coverage matching the current configuration.
+  /// The dark library holds at least one master dark. Whether one matches a
+  /// plan's exposures is checked by pre-flight.
   darkLibrary,
 
-  /// Focus state is known (a focus run has been performed this session).
+  /// Focus state is known (an autofocus has succeeded this session).
   focusState,
 }
 
@@ -255,9 +256,9 @@ const Destination _equipment = ScreenDestination(AppScreen.equipment);
 /// - [outputPathSet]: a capture output directory is configured.
 /// - [plateSolverReady]: a plate solver is installed and (for ASTAP) has a
 ///   catalog (see `PlateSolverDetection.astapReady` / `hasAnySolver`).
-/// - [darkLibraryHasCoverage]: the dark library has frames matching the
-///   current configuration.
-/// - [focusKnown]: focus has been established (a focus run has succeeded).
+/// - [darkLibraryHasCoverage]: the dark library holds at least one master
+///   dark.
+/// - [focusKnown]: an autofocus has succeeded this session.
 /// - [offlineProfileDevices]: display names of device slots the active profile
 ///   assigns that are NOT connected right now (camera and mount excluded — they
 ///   have their own item). Empty means every assigned device is up.
@@ -532,9 +533,9 @@ ReadinessItem _buildPlateSolver({required bool plateSolverReady}) {
 
 /// Dark library.
 ///
-/// CAUTION when there is no matching dark coverage: imaging works, but
-/// calibration will be limited until darks are captured for this
-/// configuration. Routes to Settings → End-of-night calibration, whose
+/// CAUTION when the library holds no master dark: imaging works, but
+/// calibration will be limited until darks are captured. Matching a plan's
+/// exposures is pre-flight's check, so READY claims only that masters exist. Routes to Settings → End-of-night calibration, whose
 /// "Take darks and bias now" captures them.
 ReadinessItem _buildDarkLibrary({required bool darkLibraryHasCoverage}) {
   if (!darkLibraryHasCoverage) {
@@ -542,8 +543,8 @@ ReadinessItem _buildDarkLibrary({required bool darkLibraryHasCoverage}) {
       id: ReadinessItemId.darkLibrary,
       title: 'Dark library',
       detail:
-          'No matching dark frames for your current camera settings. '
-          'Capture darks for proper calibration.',
+          'No master darks in the library yet. Capture darks for proper '
+          'calibration.',
       level: ReadinessLevel.caution,
       fix: SettingsDestination(SettingsTopic.endOfNightCalibration),
       fixLabel: 'Take darks and bias',
@@ -552,15 +553,17 @@ ReadinessItem _buildDarkLibrary({required bool darkLibraryHasCoverage}) {
   return const ReadinessItem(
     id: ReadinessItemId.darkLibrary,
     title: 'Dark library',
-    detail: 'Dark library has coverage for your current configuration.',
+    detail:
+        'Master darks are in the library. Pre-flight checks they match your '
+        "plan's exposures.",
     level: ReadinessLevel.ready,
   );
 }
 
 /// Focus state.
 ///
-/// CAUTION when focus has not been established this session: you can capture,
-/// but frames may be soft until you run autofocus or set focus manually.
+/// CAUTION until an autofocus succeeds this session: you can capture, but
+/// frames may be soft.
 /// Routes to the Equipment screen (focuser controls).
 ReadinessItem _buildFocusState({required bool focusKnown}) {
   if (!focusKnown) {
@@ -568,8 +571,8 @@ ReadinessItem _buildFocusState({required bool focusKnown}) {
       id: ReadinessItemId.focusState,
       title: 'Focus',
       detail:
-          'Focus has not been established yet. Run autofocus or set focus '
-          'manually before imaging for sharp frames.',
+          'No autofocus has run this session. Run autofocus before imaging '
+          'for sharp frames.',
       level: ReadinessLevel.caution,
       fix: _equipment,
       fixLabel: 'Adjust focus',
@@ -578,7 +581,7 @@ ReadinessItem _buildFocusState({required bool focusKnown}) {
   return const ReadinessItem(
     id: ReadinessItemId.focusState,
     title: 'Focus',
-    detail: 'Focus has been established.',
+    detail: 'Autofocus succeeded this session.',
     level: ReadinessLevel.ready,
   );
 }

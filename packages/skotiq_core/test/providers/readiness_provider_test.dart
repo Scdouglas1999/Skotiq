@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/models/backend/autofocus_result.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart';
 import 'package:skotiq_core/src/models/equipment/equipment_models.dart';
 import 'package:skotiq_core/src/models/plate_solver.dart';
@@ -101,6 +102,16 @@ const _coveredStats = DarkLibraryStats(
   masterCount: 1,
 );
 
+const _sessionAutofocus = AutofocusResult(
+  bestPosition: 5000,
+  bestHfr: 2.1,
+  focusData: [],
+  method: 'vcurve',
+  timestamp: 0,
+  curveFitQuality: 0.95,
+  backlashApplied: false,
+);
+
 const _emptyStats = DarkLibraryStats(
   totalEntries: 0,
   darkCount: 0,
@@ -123,6 +134,7 @@ ProviderContainer _container({
   DarkLibraryStats darkStats = _coveredStats,
   DeviceConnectionState focuser = _connected,
   int? focuserPosition = 5000,
+  AutofocusResult? autofocus = _sessionAutofocus,
   List<String> offlineProfileDevices = const <String>[],
   // Default = a populated profile (camera, mount, focuser, guider) so the
   // happy path is a real pass, not the vacuous one an empty profile produced.
@@ -171,6 +183,7 @@ ProviderContainer _container({
           FocuserState(connectionState: focuser, position: focuserPosition),
         ),
       ),
+      autofocusResultProvider.overrideWith((ref) => autofocus),
       appSettingsProvider.overrideWith(
         () => _FakeAppSettingsNotifier(settings),
       ),
@@ -399,8 +412,9 @@ void main() {
       expect(report.overall, ReadinessLevel.caution);
     });
 
-    test('focuser connected but no position -> focusState caution', () async {
-      final container = _container(focuserPosition: null);
+    test('a focuser position without an autofocus this session -> focusState '
+        'caution', () async {
+      final container = _container(autofocus: null);
       final report = await _resolveReport(container);
 
       expect(

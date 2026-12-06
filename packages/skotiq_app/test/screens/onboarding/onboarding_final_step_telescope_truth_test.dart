@@ -47,6 +47,13 @@ Future<ProviderContainer> _pumpFinalStep(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('the closing step claims a saved profile, not a ready rig',
+      (tester) async {
+    await _pumpFinalStep(tester);
+    expect(find.text('Profile saved'), findsOneWidget);
+    expect(find.textContaining('ready to image'), findsNothing);
+  });
+
   testWidgets('an untouched library scope is named plainly', (tester) async {
     final container = await _pumpFinalStep(tester);
     final preset =

@@ -65,19 +65,21 @@ final readinessReportProvider = Provider<ReadinessReport>((ref) {
       solverDetection.supports(solverPreference.choice);
 
   // Dark library
-  // Coverage is satisfied once at least one master dark exists. The stats
-  // provider re-runs whenever the library changes; loading/error -> false.
+  // Satisfied once at least one master dark exists; whether one matches a
+  // plan's exposures is the pre-flight check's question. The stats provider
+  // re-runs whenever the library changes; loading/error -> false.
   final stats = ref.watch(darkLibraryStatsProvider).valueOrNull;
   final darkLibraryHasCoverage = stats != null && stats.masterCount > 0;
 
   // Focus state
-  // Focus is "known" only when the focuser is connected AND it reports a
-  // current position. A connected focuser that has never reported a position
-  // is treated as unknown (caution), never assumed in focus.
-  final focuser = ref.watch(focuserStateProvider);
+  // Focus is "known" only when the focuser is connected AND an autofocus has
+  // succeeded this session. A position alone says where the focuser is, not
+  // that the stars are sharp there.
+  final focuserConnected =
+      ref.watch(focuserStateProvider.select((f) => f.connectionState)) ==
+      DeviceConnectionState.connected;
   final focusKnown =
-      focuser.connectionState == DeviceConnectionState.connected &&
-      focuser.position != null;
+      focuserConnected && ref.watch(autofocusResultProvider) != null;
 
   // Other assigned profile devices
   // Camera and mount are already covered by the critical-devices item, so they

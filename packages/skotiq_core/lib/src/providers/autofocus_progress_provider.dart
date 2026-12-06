@@ -7,6 +7,7 @@ import '../models/autofocus_progress.dart';
 import '../backend/bridge_event_codec.dart';
 import '../backend/bridge_events.dart' show EquipmentEvent_PropertyChanged;
 import 'backend_provider.dart';
+import 'equipment/focuser_state_provider.dart';
 import '../models/operation_type.dart';
 import 'operation_progress_provider.dart';
 import '../models/backend/backend_types.dart';
@@ -247,6 +248,9 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState>
         if (result == null) {
           onAutofocusFailed(message ?? 'Autofocus finished without a result');
         } else {
+          // A run's autofocus is this session's latest focus, as a manual
+          // run's is.
+          _ref.read(autofocusResultProvider.notifier).state = result;
           onAutofocusCompleted(result);
         }
       case 'Canceled':

@@ -76,4 +76,6 @@ class FocuserStateNotifier extends DeviceSlotNotifier<FocuserState>
   }
 }
 
+/// The latest successful autofocus of this session, manual or from a run;
+/// null until one succeeds.
 final autofocusResultProvider = StateProvider<AutofocusResult?>((ref) => null);
