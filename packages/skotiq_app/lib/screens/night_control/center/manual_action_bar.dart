@@ -39,7 +39,10 @@ ManualActionId? _linkedAction(WidgetRef ref) {
 }
 
 class ManualActionBar extends ConsumerWidget {
-  const ManualActionBar({super.key});
+  const ManualActionBar({super.key, this.leaveOut = const <ManualActionId>{}});
+
+  /// Actions that have their own buttons beside the bar.
+  final Set<ManualActionId> leaveOut;
 
   static const double height = 44;
 
@@ -101,10 +104,11 @@ class ManualActionBar extends ConsumerWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: <Widget>[
-                    for (final action in actions) ...<Widget>[
-                      _ActionButton(action: action, hideSub: hideSubs),
-                      const SizedBox(width: 6),
-                    ],
+                    for (final action in actions)
+                      if (!leaveOut.contains(action.id)) ...<Widget>[
+                        _ActionButton(action: action, hideSub: hideSubs),
+                        const SizedBox(width: 6),
+                      ],
                     const _LiveStackActionButton(),
                     const SizedBox(width: 6),
                     if (state.isBusy)

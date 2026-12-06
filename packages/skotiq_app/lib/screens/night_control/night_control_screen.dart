@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'critical_event_banner.dart';
 import '../../widgets/run_status/recovery_banner.dart';
@@ -22,6 +23,7 @@ import 'panel/guide/night_guide_tab.dart';
 import 'panel/mount/night_mount_tab.dart';
 import 'panel/night_right_panel.dart';
 import 'panel/solve/night_solve_tab.dart';
+import 'phone/phone_tonight_board.dart';
 import '../../services/night_session/night_recent_solves.dart';
 import '../../services/run_control/run_control.dart';
 import 'run_warnings_banner.dart';
@@ -44,6 +46,35 @@ class NightControlScreen extends ConsumerWidget {
     // Before a run the phone leads with the plan and readiness; once frames
     // come in, with the frame.
     final planFirst = ref.watch(nightRunPhaseProvider).isBeforeRun;
+
+    const notices = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        MountGuardBanner(),
+        EndOfNightCapBanner(),
+        RunDashboardRecoveryBanner(),
+        RunDashboardCriticalBanner(),
+        NightRunWarningsBanner(),
+      ],
+    );
+    const panel = NightRightPanel(
+      mountTab: NightMountTab(),
+      guideTab: NightGuideTab(),
+      solveTab: NightSolveTab(),
+    );
+
+    // A phone before the run gets its own board; the panel and the plan
+    // column open from it in sheets.
+    if (planFirst && ShellLayout.of(context).isPhone) {
+      return NightControlShortcuts(
+        child: PhoneTonightBoard(
+          notices: notices,
+          panel: () => panel,
+          planColumn: () => const NightLeftColumn(),
+        ),
+      );
+    }
 
     return NightControlShortcuts(
       child: NightControlLayout(

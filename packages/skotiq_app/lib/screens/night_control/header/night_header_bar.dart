@@ -407,7 +407,7 @@ class NightHeaderBar extends ConsumerWidget {
             glyph: LucideIcons.moon,
             iconOnly: iconOnly,
             control: control,
-            onPressed: () => _armStartAtDark(context, ref),
+            onPressed: () => armNightStartAtDark(context, ref),
           ),
         );
       }
@@ -435,42 +435,6 @@ class NightHeaderBar extends ConsumerWidget {
     final result = await command(ref.read(sequenceActionServiceProvider));
     if (!context.mounted) return;
     context.showCommandActionResult(result);
-  }
-
-  /// Arming goes through the same pre-flight as Start now, checked as if
-  /// the run started at dark; an error there leaves nothing armed.
-  static Future<void> _armStartAtDark(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final l10n = SkotiqLocalizations.of(context);
-    final dark = ref.read(nightAstroDarkProvider);
-    final darkOnClock =
-        dark == null ? null : ref.read(clockProvider).wallClockOf(dark);
-    return showDialog<void>(
-      context: context,
-      builder: (_) => PreFlightValidationDialog(
-        armOnly: true,
-        simulationStart: dark?.toLocal(),
-        startLabel: darkOnClock == null
-            ? l10n.text('nightActStartAtDark')
-            : l10n.text(
-                'nightScrArmButton',
-                params: {'time': ClockFormat.hm(darkOnClock)},
-              ),
-        onStartSequence: () async {
-          final api = ref.read(nightActionApiProvider);
-          await api.armStartAtDark();
-          if (!context.mounted) return;
-          // The controller clears its error when arming succeeds, so an
-          // error now is this attempt's refusal.
-          final error = api.state.error;
-          if (error != null) {
-            context.showErrorSnackBar(error.resolve(l10n));
-          }
-        },
-      ),
-    );
   }
 }
 
@@ -979,4 +943,40 @@ class _ReasonTooltip extends StatelessWidget {
     if (text == null) return child;
     return SkotiqTooltip(message: text, child: child);
   }
+}
+
+/// Arming goes through the same pre-flight as Start now, checked as if
+/// the run started at dark; an error there leaves nothing armed.
+Future<void> armNightStartAtDark(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final l10n = SkotiqLocalizations.of(context);
+  final dark = ref.read(nightAstroDarkProvider);
+  final darkOnClock =
+      dark == null ? null : ref.read(clockProvider).wallClockOf(dark);
+  return showDialog<void>(
+    context: context,
+    builder: (_) => PreFlightValidationDialog(
+      armOnly: true,
+      simulationStart: dark?.toLocal(),
+      startLabel: darkOnClock == null
+          ? l10n.text('nightActStartAtDark')
+          : l10n.text(
+              'nightScrArmButton',
+              params: {'time': ClockFormat.hm(darkOnClock)},
+            ),
+      onStartSequence: () async {
+        final api = ref.read(nightActionApiProvider);
+        await api.armStartAtDark();
+        if (!context.mounted) return;
+        // The controller clears its error when arming succeeds, so an
+        // error now is this attempt's refusal.
+        final error = api.state.error;
+        if (error != null) {
+          context.showErrorSnackBar(error.resolve(l10n));
+        }
+      },
+    ),
+  );
 }

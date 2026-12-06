@@ -1,0 +1,292 @@
+// Tonight on a phone before a run: one calm column that leads with what the
+// operator came to do. A new rig gets the setup steps; a set-up rig gets the
+// night, its equipment and either what to image or the loaded plan with its
+// start buttons. Every tool the wide layouts show stays one tap away: the
+// panel tabs and the plan column open in sheets.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_core/models.dart' show DeviceConnectionState;
+import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
+
+import '../../../localization/skotiq_localizations.dart';
+import '../center/frame_stage.dart';
+import '../data/plan/night_plan_inputs.dart';
+import '../night_control_contracts.dart';
+import '../night_control_layout.dart';
+import 'phone_night_section.dart';
+import 'phone_sections.dart';
+import 'phone_sheets.dart';
+import 'phone_tonight_data.dart';
+import 'phone_widgets.dart';
+
+class PhoneTonightBoard extends ConsumerStatefulWidget {
+  const PhoneTonightBoard({
+    super.key,
+    required this.notices,
+    required this.panel,
+    required this.planColumn,
+  });
+
+  /// The run's banners, under the header.
+  final Widget notices;
+
+  /// Builds the tabbed panel for its sheet.
+  final Widget Function() panel;
+
+  /// Builds the plan column (target, plan, steps, coming up) for its sheet.
+  final Widget Function() planColumn;
+
+  /// The widest the column grows, on a phone on its side.
+  static const double maxContentWidth = 640;
+
+  @override
+  ConsumerState<PhoneTonightBoard> createState() => _PhoneTonightBoardState();
+}
+
+class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
+  bool _panelOpen = false;
+
+  /// Opens the panel at [tab], or switches the open one to it.
+  void _openPanel(NightPanelTab tab) {
+    ref.read(nightPanelTabProvider.notifier).state = tab;
+    _showPanel();
+  }
+
+  Future<void> _showPanel() async {
+    if (_panelOpen) return;
+    _panelOpen = true;
+    final l10n = SkotiqLocalizations.of(context);
+    try {
+      await showPhoneNightSheet(
+        context,
+        label: l10n.text('phonePanelSheet'),
+        child: widget.panel(),
+      );
+    } finally {
+      _panelOpen = false;
+    }
+  }
+
+  Future<void> _showPlanColumn() => showPhoneNightSheet(
+        context,
+        label: SkotiqLocalizations.of(context).text('nightPlanDrawer'),
+        child: widget.planColumn(),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    // Whatever asks Tonight to show a panel tab (an action button, a setup
+    // tool, a checklist row, a shortcut, the command palette) lands in the
+    // panel's sheet.
+    ref.listen<int>(nightPanelRevealProvider, (_, __) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showPanel();
+      });
+    });
+
+    final l10n = SkotiqLocalizations.of(context);
+    final colors = context.skotiqColors;
+    final setup = ref.watch(phoneSetupProvider);
+    final planLoaded = ref.watch(nightPlanTreeProvider) != null;
+    final cameraConnected = ref.watch(
+      cameraStateProvider.select(
+        (c) => c.connectionState == DeviceConnectionState.connected,
+      ),
+    );
+    final hasFrame = ref.watch(nightStageImageProvider) != null;
+    final rigNamed = ref.watch(rigDevicesProvider).total > 0;
+
+    const gap = SizedBox(height: SkotiqTokens.space2xl);
+    final sections = <Widget>[
+      if (setup.showsCard) ...<Widget>[
+        const PhoneHostCard(),
+        gap,
+      ],
+      PhoneNightSection(
+          onOpenConditions: () => _openPanel(NightPanelTab.overview)),
+      gap,
+      if (setup.showsCard) ...<Widget>[
+        PhoneSetupCard(setup: setup),
+        gap,
+      ],
+      if (planLoaded) ...<Widget>[
+        PhonePlanCard(onPlanDetails: _showPlanColumn),
+        gap,
+      ],
+      // While the setup card leads, the other checks show only when one
+      // needs a look; the panel's Overview always lists them all.
+      if (setup.rest.isNotEmpty &&
+          (!setup.showsCard ||
+              setup.rest
+                  .any((i) => i.state != ChecklistItemState.ok))) ...<Widget>[
+        PhoneBeforeYouStart(items: setup.rest, planLoaded: planLoaded),
+        gap,
+      ],
+      if (rigNamed) ...<Widget>[
+        PhoneEquipmentSection(onOpenTab: _openPanel),
+        gap,
+      ],
+      if (!planLoaded) ...<Widget>[
+        const PhoneWhatToImage(),
+        gap,
+      ],
+      if (cameraConnected || hasFrame) ...<Widget>[
+        const PhoneCameraSection(),
+        gap,
+      ],
+      const PhoneGetReady(),
+      gap,
+      PhoneMoreRow(
+        key: const ValueKey<String>('phoneMore.panel'),
+        icon: LucideIcons.layoutPanelLeft,
+        title: l10n.text('phoneMorePanel'),
+        detail: l10n.text('phoneMorePanelDetail'),
+        onTap: () => _openPanel(NightPanelTab.overview),
+      ),
+      if (planLoaded) ...<Widget>[
+        const SizedBox(height: SkotiqTokens.spaceSm),
+        PhoneMoreRow(
+          key: const ValueKey<String>('phoneMore.plan'),
+          icon: LucideIcons.listOrdered,
+          title: l10n.text('phoneMorePlan'),
+          detail: l10n.text('phoneMorePlanDetail'),
+          onTap: _showPlanColumn,
+        ),
+      ],
+    ];
+
+    final width = MediaQuery.sizeOf(context).width;
+    // The frame and the action bar read the single column's density: the
+    // bar folds its hint into an icon and drops its second lines.
+    return NightControlDensity(
+      mode: NightControlMode.singleColumn,
+      centerWidth: width,
+      compactHeight: false,
+      planDrawerOpen: false,
+      openPlanDrawer: null,
+      closePlanDrawer: null,
+      child: ColoredBox(
+        color: colors.background,
+        child: SingleChildScrollView(
+          primary: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: PhoneTonightBoard.maxContentWidth,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const _Header(),
+                  widget.notices,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SkotiqTokens.spaceLg,
+                      SkotiqTokens.spaceSm,
+                      SkotiqTokens.spaceLg,
+                      SkotiqTokens.space3xl,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: sections,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Tonight", the date, and the host with how many devices it has up.
+class _Header extends ConsumerWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = SkotiqLocalizations.of(context);
+    final colors = context.skotiqColors;
+    final today = ref.watch(clockProvider).now();
+    final rig = ref.watch(phoneHostIdentityProvider);
+    final devices = ref.watch(rigDevicesProvider).connected;
+    final host = phoneHostName(l10n, rig);
+    final pill = devices == 0
+        ? host
+        : l10n.text(
+            devices == 1 ? 'phoneHostDevice1' : 'phoneHostDevices',
+            params: {'host': host, 'count': '$devices'},
+          );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SkotiqTokens.spaceLg,
+        SkotiqTokens.spaceLg,
+        SkotiqTokens.spaceLg,
+        SkotiqTokens.spaceSm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.text('nightCtlTitle'),
+                    style: SkotiqTypography.display.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                Text(
+                  MaterialLocalizations.of(context).formatMediumDate(today),
+                  style: SkotiqTypography.body.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: SkotiqTokens.spaceSm),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SkotiqTokens.spaceMd,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusFull),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  PhoneDot(color: colors.success, size: 7),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      pill,
+                      style: SkotiqTypography.bodySm.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -29,7 +29,8 @@ String nightSetupStepLabel(SkotiqLocalizations l10n, NightSetupStepId id) =>
       NightSetupStepId.flats => 'nightSetupFlats',
     });
 
-IconData _icon(NightSetupStepId id) => switch (id) {
+/// Each step's glyph, on its button and its tile.
+IconData nightSetupStepIcon(NightSetupStepId id) => switch (id) {
       NightSetupStepId.connect => AppRoute.equipment.icon!,
       NightSetupStepId.cool => LucideIcons.thermometerSnowflake,
       NightSetupStepId.polar => AppRoute.polarAlignment.icon!,
@@ -217,7 +218,7 @@ Color _toneColor(SkotiqColors colors, NightSetupTone tone) => switch (tone) {
 Widget _glyph(SkotiqColors colors, NightSetupStepVm step, double size) => Icon(
       step.tone == NightSetupTone.done
           ? LucideIcons.checkCircle2
-          : _icon(step.id),
+          : nightSetupStepIcon(step.id),
       size: size,
       color: step.tone == NightSetupTone.none
           ? colors.textSecondary

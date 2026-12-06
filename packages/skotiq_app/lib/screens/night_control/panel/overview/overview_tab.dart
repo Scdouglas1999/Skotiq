@@ -5,18 +5,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../services/android_alert_permission.dart';
-import 'package:go_router/go_router.dart';
 import 'package:skotiq_core/models.dart' show TargetHeaderNode;
 import 'package:skotiq_core/providers.dart'
-    show
-        activeEquipmentProfileProvider,
-        currentSequenceProvider,
-        phd2ControllerProvider,
-        liveBroadcastProvider,
-        weatherSafetyProvider;
-
-import '../../../../services/connect_all_action.dart';
+    show currentSequenceProvider, liveBroadcastProvider, weatherSafetyProvider;
 
 import '../../../../services/run_control/run_control.dart';
 import '../../data/plan/scheduler_provider.dart';
@@ -30,11 +21,11 @@ import '../../data/session/session_stats_provider.dart';
 import '../../night_control_contracts.dart';
 import '../panel_widgets.dart';
 import 'after_run_section.dart';
+import 'checklist_action.dart';
 import 'next_step_section.dart';
 import 'night_activity_panel.dart';
 import 'overview_sections.dart';
 import 'run_sections.dart';
-import '../../../../router/app_routes.dart';
 import '../../../../services/night_session/night_now.dart';
 
 class NightOverviewTab extends ConsumerWidget {
@@ -50,7 +41,7 @@ class NightOverviewTab extends ConsumerWidget {
         if (beforeRun) ...<Widget>[
           NightChecklistSection(
             items: ref.watch(nightBeforeYouStartProvider),
-            onAction: (item) => _runChecklistAction(context, ref, item),
+            onAction: (item) => runNightChecklistAction(context, ref, item),
           ),
           const NightNextStepSection(),
         ] else ...<Widget>[
@@ -65,7 +56,7 @@ class NightOverviewTab extends ConsumerWidget {
                 case final open?)
               NightChecklistSection(
                 items: open,
-                onAction: (item) => _runChecklistAction(context, ref, item),
+                onAction: (item) => runNightChecklistAction(context, ref, item),
               ),
           ],
           ..._runSections(ref),
@@ -125,57 +116,5 @@ class NightOverviewTab extends ConsumerWidget {
     return node is TargetHeaderNode && node.targetName.isNotEmpty
         ? node.targetName
         : id;
-  }
-
-  /// A row's button: its route when it has one, otherwise the in-place
-  /// action (the guider's Loop) or the tab that holds the device.
-  static Future<void> _runChecklistAction(
-    BuildContext context,
-    WidgetRef ref,
-    ChecklistItemVm item,
-  ) async {
-    if (item.connectsProfile) {
-      final profile = ref.read(activeEquipmentProfileProvider);
-      if (profile != null) {
-        await runConnectAllForProfile(context, ref, profile);
-        return;
-      }
-      // No profile to connect: Equipment is where one is made.
-      GoRouter.maybeOf(context)?.go(AppRoute.equipment.path);
-      return;
-    }
-    if (item.id == ChecklistItemId.alerts) {
-      await requestAndroidAlerts(ref);
-      return;
-    }
-    final destination = item.destination;
-    if (destination != null) {
-      GoRouter.maybeOf(context)?.go(AppRoutes.locationOf(destination));
-      return;
-    }
-    final tab = switch (item.id) {
-      ChecklistItemId.camera ||
-      ChecklistItemId.filterWheel =>
-        NightPanelTab.camera,
-      ChecklistItemId.focuser => NightPanelTab.focus,
-      ChecklistItemId.mount => NightPanelTab.mount,
-      ChecklistItemId.guider => NightPanelTab.guide,
-      ChecklistItemId.solver => NightPanelTab.solve,
-      ChecklistItemId.disk ||
-      ChecklistItemId.weather ||
-      ChecklistItemId.dawn ||
-      ChecklistItemId.site ||
-      ChecklistItemId.alerts =>
-        null,
-    };
-    if (item.id == ChecklistItemId.guider) {
-      var looping = false;
-      await nightPanelAttempt(context, 'nightPanelErrGuiderLoop', () async {
-        await ref.read(phd2ControllerProvider).loop();
-        looping = true;
-      });
-      if (!looping || !context.mounted) return;
-    }
-    if (tab != null) ref.read(nightPanelTabProvider.notifier).state = tab;
   }
 }

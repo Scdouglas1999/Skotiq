@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
+import '../../../router/app_routes.dart';
 import '../../../services/android_alert_permission.dart';
+import '../../../services/run_control/run_control.dart';
 
 /// Set when the operator closes the banner; it stays closed until the app
 /// starts again.
@@ -25,10 +28,17 @@ class AndroidNotificationsBanner extends ConsumerWidget {
     final authorized = ref.watch(androidNotificationsAuthorizedProvider);
     final dismissed = ref.watch(androidNotificationsBannerDismissedProvider);
     if (authorized || dismissed) return const SizedBox.shrink();
-    final request = ref.watch(androidNotificationsRequestProvider);
     // The device class, not the width: on its side a phone is wide but only
     // ~400 dp tall, and the long banner took a fifth of it.
     final phone = Responsive.isPhone(context);
+    // Before a run a phone's Tonight offers alerts as one of its setup steps
+    // or checks, with the reason, so the banner would say it twice.
+    if (phone &&
+        ref.watch(nightRunPhaseProvider).isBeforeRun &&
+        GoRouter.maybeOf(context)?.state.uri.path == AppRoute.tonight.path) {
+      return const SizedBox.shrink();
+    }
+    final request = ref.watch(androidNotificationsRequestProvider);
     final l10n = context.l10n;
 
     return Padding(
