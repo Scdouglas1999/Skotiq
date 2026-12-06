@@ -37,7 +37,7 @@ class PhoneSection extends StatelessWidget {
                 child: Text(
                   title,
                   style: SkotiqTypography.sectionTitle.copyWith(
-                    fontSize: 17,
+                    fontSize: SkotiqTypography.fontSize17,
                     color: colors.textPrimary,
                   ),
                 ),
