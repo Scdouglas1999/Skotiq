@@ -242,6 +242,7 @@ class RigCard extends ConsumerWidget {
       guiderStateProvider.select(
         (s) => (
           connectionState: s.connectionState,
+          deviceId: s.deviceId,
           isGuiding: s.isGuiding,
           rmsTotal: s.rmsTotal,
         ),
@@ -250,7 +251,11 @@ class RigCard extends ConsumerWidget {
     final guideScale = ref.watch(guideScaleProvider);
     final focuserState = ref.watch(
       focuserStateProvider.select(
-        (s) => (connectionState: s.connectionState, position: s.position),
+        (s) => (
+          connectionState: s.connectionState,
+          deviceId: s.deviceId,
+          position: s.position,
+        ),
       ),
     );
     // The name is resolved inside the selector rather than selected alongside
@@ -312,7 +317,12 @@ class RigCard extends ConsumerWidget {
     final deviceRows = <Widget>[
       _RigRow(
         icon: SkotiqIcons.camera,
-        dotTone: _connectionTone(cameraState.connectionState),
+        dotTone: deviceDotTone(
+          ref,
+          DeviceType.camera,
+          cameraState.connectionState,
+          cameraState.deviceId,
+        ),
         value: cameraValue,
         semanticLabel: deviceRowSemanticLabel(
           l10n.text('statusCamera'),
@@ -336,7 +346,12 @@ class RigCard extends ConsumerWidget {
       ),
       _RigRow(
         icon: LucideIcons.mountain,
-        dotTone: _connectionTone(mountState.connectionState),
+        dotTone: deviceDotTone(
+          ref,
+          DeviceType.mount,
+          mountState.connectionState,
+          mountState.deviceId,
+        ),
         value: mountValue,
         semanticLabel: deviceRowSemanticLabel(
           l10n.text('mount'),
@@ -350,7 +365,12 @@ class RigCard extends ConsumerWidget {
       ),
       _RigRow(
         icon: SkotiqIcons.crosshair,
-        dotTone: _connectionTone(guiderState.connectionState),
+        dotTone: deviceDotTone(
+          ref,
+          DeviceType.guider,
+          guiderState.connectionState,
+          guiderState.deviceId,
+        ),
         // "Idle" is the word the app uses for a connected, ready guider that
         // simply is not guiding, so it never stands for "no guider".
         value: guiderValue,
@@ -380,7 +400,12 @@ class RigCard extends ConsumerWidget {
       ),
       _RigRow(
         icon: SkotiqIcons.focuser,
-        dotTone: _connectionTone(focuserState.connectionState),
+        dotTone: deviceDotTone(
+          ref,
+          DeviceType.focuser,
+          focuserState.connectionState,
+          focuserState.deviceId,
+        ),
         // The POSITION, not the word "Ready": a focuser's position is the one
         // thing about it worth a permanent slot in the chrome.
         value: focuserValue,
@@ -474,11 +499,6 @@ class RigCard extends ConsumerWidget {
     }
     return fallback;
   }
-
-  InstrumentTone _connectionTone(DeviceConnectionState state) =>
-      state == DeviceConnectionState.connected
-          ? InstrumentTone.success
-          : InstrumentTone.idle;
 }
 
 /// A row for a device the card lists only while it is part of the rig.
@@ -517,7 +537,11 @@ class _OptionalDeviceRow extends ConsumerWidget {
     final l10n = context.l10n;
     final slot = ref.watch(
       type.slot.state.select(
-        (s) => (connectionState: s.connectionState, deviceName: s.deviceName),
+        (s) => (
+          connectionState: s.connectionState,
+          deviceName: s.deviceName,
+          deviceId: s.deviceId,
+        ),
       ),
     );
     final connected = slot.connectionState == DeviceConnectionState.connected;
@@ -536,7 +560,7 @@ class _OptionalDeviceRow extends ConsumerWidget {
         : type.displayName;
     return _RigRow(
       icon: type.icon,
-      dotTone: connected ? InstrumentTone.success : InstrumentTone.idle,
+      dotTone: deviceDotTone(ref, type, slot.connectionState, slot.deviceId),
       value: value,
       semanticLabel: deviceRowSemanticLabel(
         role,

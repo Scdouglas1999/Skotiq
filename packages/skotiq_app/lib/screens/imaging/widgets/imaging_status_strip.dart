@@ -5,6 +5,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../utils/device_type_ui.dart';
 import '../../../utils/guide_distance.dart';
 
 /// The 28 px strip under the narrow page header (06 §Imaging, "Narrow"), and
@@ -61,7 +62,12 @@ class ImagingStatusStrip extends ConsumerWidget {
           children: <Widget>[
             InstrumentPill(
               icon: SkotiqIcons.camera,
-              dotTone: _tone(cameraState.connectionState),
+              dotTone: deviceDotTone(
+                ref,
+                DeviceType.camera,
+                cameraState.connectionState,
+                cameraState.deviceId,
+              ),
               value: cameraConnected && cameraState.temperature != null
                   ? formatCelsius(cameraState.temperature!)
                   : (cameraConnected ? 'Ready' : 'Not connected'),
@@ -78,7 +84,12 @@ class ImagingStatusStrip extends ConsumerWidget {
                 icon: SkotiqIcons.filter,
                 dotTone: wheel.isMoving
                     ? InstrumentTone.warning
-                    : InstrumentTone.success,
+                    : deviceDotTone(
+                        ref,
+                        DeviceType.filterWheel,
+                        wheel.connectionState,
+                        wheel.deviceId,
+                      ),
                 value: wheel.isMoving
                     ? 'Moving'
                     : (wheel.currentFilterName ?? 'Ready'),
@@ -89,7 +100,12 @@ class ImagingStatusStrip extends ConsumerWidget {
             const InstrumentSeparator(),
             InstrumentPill(
               icon: SkotiqIcons.mount,
-              dotTone: _tone(mountState.connectionState),
+              dotTone: deviceDotTone(
+                ref,
+                DeviceType.mount,
+                mountState.connectionState,
+                mountState.deviceId,
+              ),
               value: _mountValue(mountState),
               // Sentence case for the reader: "Mount not connected", not "Mount Not
               // connected".
@@ -99,7 +115,12 @@ class ImagingStatusStrip extends ConsumerWidget {
             const InstrumentSeparator(),
             InstrumentPill(
               icon: SkotiqIcons.guider,
-              dotTone: _tone(guiderState.connectionState),
+              dotTone: deviceDotTone(
+                ref,
+                DeviceType.guider,
+                guiderState.connectionState,
+                guiderState.deviceId,
+              ),
               value: guiderConnected
                   ? (guideRms ?? (guiderState.isGuiding ? 'Guiding' : 'Ready'))
                   : 'Not connected',
@@ -114,7 +135,12 @@ class ImagingStatusStrip extends ConsumerWidget {
             const InstrumentSeparator(),
             InstrumentPill(
               icon: SkotiqIcons.focuser,
-              dotTone: _tone(focuserState.connectionState),
+              dotTone: deviceDotTone(
+                ref,
+                DeviceType.focuser,
+                focuserState.connectionState,
+                focuserState.deviceId,
+              ),
               // The POSITION, not the word "Ready": a focuser's position is the
               // one thing about it worth a permanent slot in the chrome.
               value: focuserConnected
@@ -140,15 +166,6 @@ class ImagingStatusStrip extends ConsumerWidget {
     if (state.isParked) return 'Parked';
     if (state.isTracking) return 'Tracking';
     return 'Ready';
-  }
-
-  static InstrumentTone _tone(DeviceConnectionState state) {
-    return switch (state) {
-      DeviceConnectionState.connected => InstrumentTone.success,
-      DeviceConnectionState.connecting => InstrumentTone.warning,
-      DeviceConnectionState.error => InstrumentTone.error,
-      _ => InstrumentTone.idle,
-    };
   }
 }
 
