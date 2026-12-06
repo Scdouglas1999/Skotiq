@@ -20,6 +20,7 @@ import '../../../services/path_picker_port.dart';
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../services/site_detection.dart';
+import '../../../services/site_detection_feedback.dart';
 import '../../../widgets/geolocation_consent.dart';
 import '../../../widgets/site/place_search.dart';
 import '../../../widgets/site/site_editor.dart';
@@ -588,78 +589,19 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
     );
   }
 
-  /// Detect location, with consent: see [detectSite] for its rules.
-  Future<void> _detectLocation({bool mayEnableWifiRadio = false}) async {
-    try {
-      final detection = await _editor.detect(
+  /// Detect location, with consent: see [detectSite] and
+  /// [detectSiteAndTell] for its rules.
+  Future<void> _detectLocation({bool mayEnableWifiRadio = false}) =>
+      detectSiteAndTell(
         context,
         ref,
-        mayEnableWifiRadio: mayEnableWifiRadio,
+        detect: () => _editor.detect(
+          context,
+          ref,
+          mayEnableWifiRadio: mayEnableWifiRadio,
+        ),
+        accept: (estimate) => _editor.accept(context, ref, estimate),
       );
-      if (detection == null || !mounted) return;
-      switch (detection) {
-        case SiteNotFound(:final attempt):
-          context.showWarningSnackBar(
-            '${attempt.failureMessage} Search for a place by name, or enter '
-            'coordinates.',
-          );
-        case SiteEstimated():
-          await _offerEstimate(detection);
-        case SiteDetected():
-          final elevation = ref.read(appSettingsProvider).value?.elevation ?? 0;
-          context.showSuccessSnackBar(
-            'Coordinates set to ${detection.where}. '
-            '${detection.fix.explanation} '
-            '${switch (detection.measuredElevation) {
-              final m? => 'Elevation set to ${m.toStringAsFixed(0)} m from '
-                  'the GPS fix.',
-              null => detection.keptElevation
-                  ? 'Elevation kept at ${elevation.toStringAsFixed(0)} m.'
-                  : 'Elevation cleared to 0 m. Enter the elevation for this '
-                      'site.',
-            }} '
-            '${_refinementNudge(detection.attempt)}',
-          );
-      }
-    } catch (e) {
-      if (mounted) {
-        context.showErrorSnackBar(
-            'Could not detect a location: ${userFacingError(e)}');
-      }
-    }
-  }
-
-  /// An approximate position is the operator's to accept: until then it is
-  /// not the observing site.
-  Future<void> _offerEstimate(SiteEstimated estimate) async {
-    final accepted = await ConfirmDialog.show(
-      context: context,
-      title: 'Approximate location',
-      message: 'Near ${estimate.where}. ${estimate.fix.explanation} '
-          'Use it as your observing site? Search for a place or enter '
-          'coordinates for a precise one. '
-          '${_refinementNudge(estimate.attempt)}',
-      confirmLabel: 'Use this location',
-    );
-    if (!accepted || !mounted) return;
-    final stored = await _editor.accept(context, ref, estimate);
-    if (stored == null || !mounted) return;
-    context.showSuccessSnackBar(
-      'Coordinates set to ${stored.where}. '
-      '${stored.keptElevation ? '' : 'Elevation cleared to 0 m. Enter the '
-          'elevation for this site.'}',
-    );
-  }
-
-  /// What to do about a fix that may be wrong.
-  ///
-  /// A switched-off radio is the one cause the operator can remove, so it
-  /// takes priority over the generic nudge — pointing someone at the map when
-  /// a precise fix is one click away is the worse advice.
-  static String _refinementNudge(PositioningAttempt attempt) =>
-      attempt.canRetryWithWifi
-          ? 'Turn Wi-Fi on for a precise fix.'
-          : 'Refine on the map if it is off.';
 
   /// Import a horizon obstruction profile from a Stellarium-style `.hor` file
   /// or a CSV of `azimuth,altitude` pairs. Every sample is persisted, and the

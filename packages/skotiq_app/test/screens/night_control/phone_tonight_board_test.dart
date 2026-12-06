@@ -12,8 +12,10 @@ import 'package:skotiq_app/screens/night_control/data/plan/plan_progress_provide
 import 'package:skotiq_app/screens/night_control/center/frame_stage.dart';
 import 'package:skotiq_app/screens/night_control/center/manual_action_bar.dart';
 import 'package:skotiq_app/screens/night_control/phone/phone_sections.dart';
-import 'package:skotiq_core/providers.dart' show isRemoteClientProvider;
+import 'package:skotiq_core/providers.dart'
+    show appObserverLocationProvider, isRemoteClientProvider;
 import 'package:skotiq_app/screens/night_control/data/session/setup_steps_provider.dart';
+import 'package:skotiq_app/services/night_actions/armed_start_provider.dart';
 import 'package:skotiq_app/services/run_control/run_control.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/screens/night_control/night_control_layout.dart';
@@ -267,18 +269,50 @@ void main() {
             startNow: const RunControl.enabled(),
           ),
         ),
+        nightAstroDarkProvider.overrideWithValue(armedAt.toUtc()),
       ],
       railCollapsed: true,
       size: _phone,
     );
     expect(tester.takeException(), isNull);
     expect(find.byType(PhoneTonightBoard), findsOneWidget);
-    expect(find.text('Starts at dark · 19:02'), findsOneWidget);
+    // Now is 18:36 on the ready board.
+    expect(find.text('Starts at dark · 19:02 · in 26m'), findsOneWidget);
+    expect(find.textContaining('18° below the horizon'), findsOneWidget);
     expect(
         find.byKey(const ValueKey<String>('phoneCancelArmed')), findsOneWidget);
     expect(
         find.byKey(const ValueKey<String>('phoneStartAtDark')), findsNothing);
     expect(find.byKey(const ValueKey<String>('phoneStartNow')), findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('an armed start away from dark says only its time', (
+    tester,
+  ) async {
+    final armedAt = NightFixtures.at(20, 0);
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightRunPhaseProvider.overrideWithValue(NightRunPhase.armed),
+        nightHeaderProvider.overrideWithValue(
+          NightHeaderVm(
+            phase: NightRunPhase.armed,
+            planName: 'M74 Plan',
+            armedStartAt: armedAt,
+            startAtDark: const RunControl.enabled(),
+            startNow: const RunControl.enabled(),
+          ),
+        ),
+        nightAstroDarkProvider
+            .overrideWithValue(NightFixtures.at(19, 2).toUtc()),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(find.text('Starts at 20:00 · in 1h 24m'), findsOneWidget);
+    expect(find.textContaining('18° below the horizon'), findsNothing);
     await unmountNightShell(tester);
   });
 
@@ -531,6 +565,30 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('phoneLinkLookAgain')));
     await tester.pump();
     expect(looks, 2);
+    await unmountNightShell(tester);
+  });
+
+  testWidgets('a phone with no host and no site can use its own location', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        nightPlanProgressProvider.overrideWithValue(null),
+        phoneNoHostProvider.overrideWithValue(true),
+        appObserverLocationProvider.overrideWithValue(null),
+        rigBrowserProvider.overrideWithValue(
+          () => Stream<List<DiscoveredServer>>.value(const []),
+        ),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    final locate = find.byKey(const ValueKey<String>('phoneImageLocate'));
+    await _scrollTo(tester, locate);
+    expect(locate, findsOneWidget);
+    expect(find.text('Search for a place instead'), findsOneWidget);
     await unmountNightShell(tester);
   });
 

@@ -996,6 +996,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelAllReady': 'all ready',
     'nightPanelAutofocus': 'Autofocus',
     'phoneArmedAt': 'Starts at dark · {time}',
+    'phoneArmedIn': '{title} · in {wait}',
+    'phoneArmedWhy':
+        'Dark here means the Sun is 18° below the horizon (astronomical dark).',
     'phoneBlockCount': '{count} block the start',
     'phoneCameraEmpty': 'Take a snapshot to check focus and framing',
     'phoneChecksAll': 'All {count} checks',
@@ -1016,6 +1019,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageNeedsSite':
         'Best-target picks start working once the site is set.',
     'phoneImageNoneTonight': 'Nothing in your catalogs ranks well tonight.',
+    'phoneImageLocate': "Use this phone's location",
+    'phoneImageSearchPlace': 'Search for a place instead',
     'phoneImagePeak': '{alt} at {time}',
     'phoneImageRankFailed':
         "Tonight's ranking did not load. The planner has the full list.",
@@ -1025,12 +1030,21 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageUpAllNight': 'up all night',
     'phoneLinkAction': 'Link to your imaging computer',
     'connectionSheetOtherRig': 'Link a different computer',
+    'linkBack': 'Back in touch with the imaging computer after {away}.',
+    'linkBackFrame1': '1 frame came in meanwhile.',
+    'linkBackFrames': '{count} frames came in meanwhile.',
+    'linkBackNoFrames': 'No frames came in meanwhile.',
+    'linkBackRunFinished': 'The run finished.',
+    'linkBackRunFailed': 'The run stopped on a problem.',
+    'linkBackRunPaused': 'The run is paused.',
+    'linkBackRunStopped': 'The run was stopped.',
     'phoneLinkLooking': 'Looking for imaging computers on this network…',
     'phoneLinkNoneFound': 'None found on this network.',
     'phoneLinkLookAgain': 'Look again',
     'phoneLinkFoundAction': 'Link',
     'phoneLinkOtherWays': 'Other ways to link',
-    'phoneHostPillHint': 'Connection: reconnect, link another computer or disconnect',
+    'phoneHostPillHint':
+        'Connection: reconnect, link another computer or disconnect',
     'phoneLinkTitle': 'Not linked yet',
     'phoneLinkWhy':
         'Your site, equipment, plate solver, weather and capture folder live '
@@ -3002,6 +3016,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelAllReady': 'todo listo',
     'nightPanelAutofocus': 'Enfoque automático',
     'phoneArmedAt': 'Empieza al anochecer · {time}',
+    'phoneArmedIn': '{title} · en {wait}',
+    'phoneArmedWhy':
+        'Anochecer aquí es con el Sol 18° bajo el horizonte (noche astronómica).',
     'phoneBlockCount': '{count} impiden empezar',
     'phoneCameraEmpty': 'Haz una toma para comprobar el enfoque y el encuadre',
     'phoneChecksAll': 'Las {count} comprobaciones',
@@ -3022,6 +3039,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageNeedsSite':
         'Las sugerencias funcionan en cuanto fijas el sitio.',
     'phoneImageNoneTonight': 'Nada de tus catálogos puntúa bien esta noche.',
+    'phoneImageLocate': 'Usar la ubicación de este teléfono',
+    'phoneImageSearchPlace': 'Buscar un lugar',
     'phoneImagePeak': '{alt} a las {time}',
     'phoneImageRankFailed':
         'La clasificación de esta noche no cargó. El planificador tiene la lista completa.',
@@ -3031,12 +3050,21 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageUpAllNight': 'visible toda la noche',
     'phoneLinkAction': 'Vincular con tu ordenador de captura',
     'connectionSheetOtherRig': 'Vincular otro ordenador',
+    'linkBack': 'De nuevo en contacto con el ordenador de captura tras {away}.',
+    'linkBackFrame1': 'Mientras tanto llegó 1 toma.',
+    'linkBackFrames': 'Mientras tanto llegaron {count} tomas.',
+    'linkBackNoFrames': 'Mientras tanto no llegó ninguna toma.',
+    'linkBackRunFinished': 'La ejecución terminó.',
+    'linkBackRunFailed': 'La ejecución se detuvo por un problema.',
+    'linkBackRunPaused': 'La ejecución está en pausa.',
+    'linkBackRunStopped': 'La ejecución se detuvo.',
     'phoneLinkLooking': 'Buscando ordenadores de captura en esta red…',
     'phoneLinkNoneFound': 'No se encontró ninguno en esta red.',
     'phoneLinkLookAgain': 'Buscar de nuevo',
     'phoneLinkFoundAction': 'Vincular',
     'phoneLinkOtherWays': 'Otras formas de vincular',
-    'phoneHostPillHint': 'Conexión: reconectar, vincular otro ordenador o desconectar',
+    'phoneHostPillHint':
+        'Conexión: reconectar, vincular otro ordenador o desconectar',
     'phoneLinkTitle': 'Aún sin vincular',
     'phoneLinkWhy':
         'Tu sitio, el equipo, la resolución de placas, el tiempo y la carpeta '

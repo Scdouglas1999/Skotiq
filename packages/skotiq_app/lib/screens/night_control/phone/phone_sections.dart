@@ -20,6 +20,10 @@ import '../../../router/planner_route.dart';
 import '../../../services/connect_all_action.dart';
 import '../../../services/night_actions/armed_start_provider.dart';
 import '../../../services/night_actions/night_action_controller.dart';
+import '../../../services/night_session/night_now.dart';
+import '../../../services/site_detection.dart';
+import '../../../services/site_detection_feedback.dart';
+import '../../../widgets/site/site_editor.dart' show SettingsSiteTarget;
 import '../../../router/settings_sections.dart';
 import '../../sequencer/widgets/preflight_validation_dialog.dart';
 import '../center/frame_stage.dart';
@@ -739,12 +743,41 @@ class PhoneWhatToImage extends ConsumerWidget {
     void all() => context.go(AppRoutes.planner(tab: PlannerTab.targets));
 
     if (!hasSite) {
+      // Linked to nothing, the site is this phone's own: one tap finds it,
+      // and tonight's targets rank here until a computer is linked.
+      final noHost = ref.watch(phoneNoHostProvider);
       return PhoneSection(
         title: l10n.text('phoneImageTitle'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            if (noHost) ...<Widget>[
+              SkotiqButton(
+                key: const ValueKey<String>('phoneImageLocate'),
+                label: l10n.text('phoneImageLocate'),
+                icon: LucideIcons.mapPin,
+                size: ButtonSize.large,
+                onPressed: () => unawaited(
+                  detectSiteAndTell(
+                    context,
+                    ref,
+                    detect: () => detectSite(
+                      context,
+                      ref,
+                      target: SettingsSiteTarget(ref),
+                    ),
+                    accept: (estimate) => acceptEstimatedSite(
+                      context,
+                      ref,
+                      estimate,
+                      target: SettingsSiteTarget(ref),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: SkotiqTokens.spaceSm),
+            ],
             SkotiqButton(
               label: l10n.text('phoneImageBest'),
               icon: LucideIcons.moon,
@@ -764,6 +797,12 @@ class PhoneWhatToImage extends ConsumerWidget {
               l10n.text('phoneImageNeedsSite'),
               style: SkotiqTypography.bodySm.copyWith(color: colors.textMuted),
             ),
+            if (noHost)
+              PhoneLink(
+                label: l10n.text('phoneImageSearchPlace'),
+                onPressed: () =>
+                    openSettings(context, SettingsSectionId.location),
+              ),
           ],
         ),
       );
@@ -1084,6 +1123,28 @@ class _PlanTargetRow extends ConsumerWidget {
 
 /// Start at dark (or its armed time and Cancel) and Start now. A button that
 /// cannot be pressed says why under the row: a phone has no tooltip.
+/// "Starts at dark · 21:40 · in 1h 12m": the armed time, what it waits for
+/// when that is dark, and how long until it while that is still ahead.
+String _armedTitle(
+  SkotiqLocalizations l10n,
+  DateTime armedAt, {
+  required bool atDark,
+  required Duration? wait,
+}) {
+  final time = ClockFormat.hm(armedAt);
+  final title = atDark
+      ? l10n.text('phoneArmedAt', params: {'time': time})
+      : l10n.text('nightActArmedStartsAt', params: {'time': time});
+  if (wait == null || wait < const Duration(minutes: 1)) return title;
+  return l10n.text(
+    'phoneArmedIn',
+    params: {
+      'title': title,
+      'wait': DurationFormat.of(wait, style: DurationStyle.coarse),
+    },
+  );
+}
+
 class _StartControls extends ConsumerWidget {
   const _StartControls({required this.header});
 
@@ -1100,6 +1161,12 @@ class _StartControls extends ConsumerWidget {
     final darkAt = ref.watch(nightAstroDarkProvider);
     final darkOnClock =
         darkAt == null ? null : ref.watch(clockProvider).wallClockOf(darkAt);
+    // The armed time is tonight's astronomical dark when it falls within a
+    // minute of it; otherwise it is only a time.
+    final armedAtDark = armed &&
+        darkOnClock != null &&
+        armedAt.difference(darkOnClock).abs() <= const Duration(minutes: 1);
+    final wait = armed ? armedAt.difference(nightNowOnClock(ref)) : null;
 
     // Each refusal names its button while the other one can start, so a
     // reason under a filled Start at dark is not read as about it.
@@ -1176,13 +1243,19 @@ class _StartControls extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        l10n.text('phoneArmedAt', params: {
-                          'time': ClockFormat.hm(armedAt),
-                        }),
+                        _armedTitle(l10n, armedAt,
+                            atDark: armedAtDark, wait: wait),
                         style: SkotiqTypography.bodyStrong.copyWith(
                           color: colors.textPrimary,
                         ),
                       ),
+                      if (armedAtDark)
+                        Text(
+                          l10n.text('phoneArmedWhy'),
+                          style: SkotiqTypography.bodySm.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
                       Text(
                         l10n.text(ref.watch(armedStartNoteKeyProvider)),
                         style: SkotiqTypography.bodySm.copyWith(

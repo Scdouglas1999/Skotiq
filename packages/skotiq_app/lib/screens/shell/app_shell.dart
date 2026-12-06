@@ -22,6 +22,7 @@ import 'widgets/autofocus_progress_overlay.dart';
 import '../polar_alignment/polar_alignment_run_overlay.dart';
 import '../connection/connection_stale_banner.dart';
 import '../connection/disconnected_backend_banner.dart';
+import '../connection/link_return_notice.dart';
 import '../connection/remote_connection_indicator.dart';
 import 'widgets/ios_background_banner.dart';
 import 'widgets/android_notifications_banner.dart';
@@ -511,6 +512,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                                           const AndroidNotificationsBanner(),
 
                                           const ConnectionStaleBanner(),
+
+                                          const LinkReturnNotice(),
 
                                           const WeatherAlertBanner(),
 
