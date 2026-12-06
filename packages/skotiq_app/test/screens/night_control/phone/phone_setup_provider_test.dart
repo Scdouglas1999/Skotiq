@@ -8,8 +8,15 @@ import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/screens/night_control/phone/phone_tonight_data.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart';
 
 const _profile = EquipmentProfileModel(id: 1, name: 'Rig');
+
+class _LoadedSettings extends AppSettingsNotifier {
+  @override
+  Future<AppSettingsState> build() async =>
+      const AppSettingsState(latitude: 40, longitude: -75);
+}
 
 ChecklistItemVm _row(
   ChecklistItemId id,
@@ -25,23 +32,25 @@ ChecklistItemVm _row(
 
 const _folder = SettingsDestination(SettingsTopic.filesStorage);
 
-PhoneSetupVm _read(
+Future<PhoneSetupVm> _read(
   List<ChecklistItemVm> rows, {
   EquipmentProfileModel? profile,
-}) {
+}) async {
   final container = ProviderContainer(
     overrides: <Override>[
       nightBeforeYouStartProvider.overrideWithValue(rows),
       activeEquipmentProfileProvider.overrideWithValue(profile),
+      appSettingsProvider.overrideWith(_LoadedSettings.new),
     ],
   );
   addTearDown(container.dispose);
+  await container.read(appSettingsProvider.future);
   return container.read(phoneSetupProvider);
 }
 
 void main() {
-  test('a fresh rig gets all six steps, the site first', () {
-    final setup = _read(<ChecklistItemVm>[
+  test('a fresh rig gets all six steps, the site first', () async {
+    final setup = await _read(<ChecklistItemVm>[
       _row(ChecklistItemId.camera, ChecklistItemState.blocked),
       _row(ChecklistItemId.mount, ChecklistItemState.attention),
       _row(ChecklistItemId.solver, ChecklistItemState.attention),
@@ -61,8 +70,8 @@ void main() {
     expect(setup.rest, isEmpty);
   });
 
-  test('a step is done once its row settles', () {
-    final setup = _read(
+  test('a step is done once its row settles', () async {
+    final setup = await _read(
       <ChecklistItemVm>[
         _row(ChecklistItemId.camera, ChecklistItemState.ok),
         _row(ChecklistItemId.mount, ChecklistItemState.attention),
@@ -93,14 +102,27 @@ void main() {
     );
   });
 
-  test('with site, folder and profile set the card gives way', () {
+  test('with site, folder and profile set the card gives way', () async {
     final rows = <ChecklistItemVm>[
       _row(ChecklistItemId.camera, ChecklistItemState.blocked),
       _row(ChecklistItemId.solver, ChecklistItemState.attention),
       _row(ChecklistItemId.disk, ChecklistItemState.ok),
     ];
-    final setup = _read(rows, profile: _profile);
+    final setup = await _read(rows, profile: _profile);
     expect(setup.showsCard, isFalse);
     expect(setup.rest, rows);
+  });
+
+  test('a step nothing has reported on is not done', () async {
+    // No host has said anything about the solver, the weather or the disk:
+    // those steps wait, they are not ticked.
+    final setup = await _read(<ChecklistItemVm>[
+      _row(ChecklistItemId.camera, ChecklistItemState.blocked),
+    ]);
+    final done = {for (final s in setup.steps) s.id: s.done};
+    expect(done[PhoneSetupStepId.solver], isFalse);
+    expect(done[PhoneSetupStepId.weather], isFalse);
+    expect(done[PhoneSetupStepId.folder], isFalse);
+    expect(done[PhoneSetupStepId.equipment], isFalse);
   });
 }

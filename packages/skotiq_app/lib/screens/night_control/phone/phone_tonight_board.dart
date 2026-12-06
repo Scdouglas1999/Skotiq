@@ -118,16 +118,26 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
     final rigNamed = ref.watch(rigDevicesProvider).total > 0 ||
         equipment.any((r) => r.status != EquipmentStatus.absent);
 
+    // Linked to nothing: every setup step, check, device and tool belongs to
+    // an imaging computer, so the board asks for the link instead of
+    // guessing at them.
+    final noHost = ref.watch(phoneNoHostProvider);
+    final showSetup = setup.showsCard && !noHost;
+
     const gap = SizedBox(height: SkotiqTokens.space2xl);
     final sections = <Widget>[
-      if (setup.showsCard) ...<Widget>[
+      if (noHost) ...<Widget>[
+        const PhoneLinkCard(),
+        gap,
+      ],
+      if (showSetup) ...<Widget>[
         const PhoneHostCard(),
         gap,
       ],
       PhoneNightSection(
           onOpenConditions: () => _openPanel(NightPanelTab.overview)),
       gap,
-      if (setup.showsCard) ...<Widget>[
+      if (showSetup) ...<Widget>[
         PhoneSetupCard(setup: setup),
         gap,
       ],
@@ -137,7 +147,8 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
       ],
       // While the setup card leads, the other checks show only when one
       // needs a look; the panel's Overview always lists them all.
-      if (setup.rest.isNotEmpty &&
+      if (!noHost &&
+          setup.rest.isNotEmpty &&
           (!setup.showsCard ||
               setup.rest
                   .any((i) => i.state != ChecklistItemState.ok))) ...<Widget>[
@@ -147,7 +158,7 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
         ),
         gap,
       ],
-      if (rigNamed) ...<Widget>[
+      if (rigNamed && !noHost) ...<Widget>[
         PhoneEquipmentSection(onOpenTab: _openPanel),
         gap,
       ],
@@ -159,8 +170,10 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
         const PhoneCameraSection(),
         gap,
       ],
-      const PhoneGetReady(),
-      gap,
+      if (!noHost) ...<Widget>[
+        const PhoneGetReady(),
+        gap,
+      ],
       PhoneMoreRow(
         key: const ValueKey<String>('phoneMore.panel'),
         icon: LucideIcons.layoutPanelLeft,

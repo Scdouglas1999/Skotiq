@@ -413,6 +413,31 @@ void main() {
     await unmountNightShell(tester);
   });
 
+  testWidgets('a phone linked to nothing asks for the link, not setup', (
+    tester,
+  ) async {
+    await pumpNightShell(
+      tester,
+      overrides: <Override>[
+        ..._ready(),
+        phoneNoHostProvider.overrideWithValue(true),
+        phoneSetupProvider.overrideWithValue(_fresh()),
+      ],
+      railCollapsed: true,
+      size: _phone,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey<String>('phoneLinkCard')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('phoneLink')), findsOneWidget);
+    expect(find.text('Set up your rig'), findsNothing);
+    expect(find.byType(PhoneGetReady), findsNothing);
+    // The panel and the plan stay reachable.
+    final more = find.byKey(const ValueKey<String>('phoneMore.panel'));
+    await _scrollTo(tester, more);
+    expect(more, findsOneWidget);
+    await unmountNightShell(tester);
+  });
+
   testWidgets('during a run a phone keeps the run layout', (tester) async {
     await pumpNightShell(
       tester,

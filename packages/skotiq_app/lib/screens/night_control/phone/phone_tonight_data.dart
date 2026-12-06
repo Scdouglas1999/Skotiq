@@ -6,6 +6,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
+import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
@@ -90,31 +91,46 @@ final phoneSetupProvider = Provider<PhoneSetupVm>((ref) {
 
   ChecklistItemVm? open(ChecklistItemId id) =>
       find((i) => i.id == id && i.state != ChecklistItemState.ok);
+  // A step is done only on a row that says so. The site and alerts rows
+  // exist only while something is missing, so for them no row is done (the
+  // site's once the settings have loaded); the solver, weather, camera and
+  // disk rows report their state, so no row there means not known yet.
+  bool settled(ChecklistItemId id) =>
+      find((i) => i.id == id && i.state == ChecklistItemState.ok) != null;
+  final settingsLoaded = ref.watch(
+    appSettingsProvider.select((s) => s.valueOrNull != null),
+  );
 
   final camera = open(ChecklistItemId.camera);
   final solver = open(ChecklistItemId.solver);
   final weather = open(ChecklistItemId.weather);
   final alerts = open(ChecklistItemId.alerts);
+  final diskKnown =
+      find((i) => i.id == ChecklistItemId.disk && !_isFolderRow(i)) != null;
   final steps = <PhoneSetupStep>[
-    PhoneSetupStep(id: PhoneSetupStepId.site, done: site == null, item: site),
+    PhoneSetupStep(
+      id: PhoneSetupStepId.site,
+      done: settingsLoaded && site == null,
+      item: site,
+    ),
     PhoneSetupStep(
       id: PhoneSetupStepId.folder,
-      done: folder == null,
+      done: folder == null && diskKnown,
       item: folder,
     ),
     PhoneSetupStep(
       id: PhoneSetupStepId.equipment,
-      done: profile && camera == null,
+      done: profile && settled(ChecklistItemId.camera),
       item: camera,
     ),
     PhoneSetupStep(
       id: PhoneSetupStepId.solver,
-      done: solver == null,
+      done: settled(ChecklistItemId.solver),
       item: solver,
     ),
     PhoneSetupStep(
       id: PhoneSetupStepId.weather,
-      done: weather == null,
+      done: settled(ChecklistItemId.weather),
       item: weather,
     ),
     PhoneSetupStep(
@@ -278,3 +294,11 @@ final phoneHostIdentityProvider = Provider<PhoneHostIdentity?>((ref) {
     platform: rig.platform,
   );
 });
+
+/// True while this app is linked to no imaging computer and runs no rig of
+/// its own (not even the phone's demo rig).
+final phoneNoHostProvider = Provider<bool>(
+  (ref) => ref.watch(
+    backendProvider.select((b) => b.hostPlace == HostPlace.none),
+  ),
+);

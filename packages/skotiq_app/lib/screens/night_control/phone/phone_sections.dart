@@ -38,7 +38,59 @@ import '../panel/overview/overview_sections.dart';
 import '../setup/night_setup_strip.dart';
 import 'phone_tonight_data.dart';
 import '../../connection/link_status.dart';
+import '../../connection/rig_connect_entry.dart';
 import 'phone_widgets.dart';
+
+/// A phone linked to no imaging computer: what linking brings, and the
+/// app's one way to link.
+class PhoneLinkCard extends ConsumerWidget {
+  const PhoneLinkCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = SkotiqLocalizations.of(context);
+    final colors = context.skotiqColors;
+    return PhoneCard(
+      key: const ValueKey<String>('phoneLinkCard'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(LucideIcons.link, size: 20, color: colors.accent),
+              const SizedBox(width: SkotiqTokens.spaceSm),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.text('phoneLinkTitle'),
+                    style: SkotiqTypography.pageTitle
+                        .copyWith(color: colors.textPrimary),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: SkotiqTokens.spaceSm),
+          Text(
+            l10n.text('phoneLinkWhy'),
+            style: SkotiqTypography.body.copyWith(color: colors.textSecondary),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          SkotiqButton(
+            key: const ValueKey<String>('phoneLink'),
+            label: l10n.text('phoneLinkAction'),
+            icon: LucideIcons.link,
+            variant: ButtonVariant.primary,
+            size: ButtonSize.large,
+            onPressed: () => openRigConnect(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// The imaging computer this phone drives: its name, what it is and the
 /// space left where frames go. Shown while the rig is being set up.

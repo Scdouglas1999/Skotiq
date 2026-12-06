@@ -1023,6 +1023,12 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageSaved': 'Open a saved sequence',
     'phoneImageTitle': 'What to image',
     'phoneImageUpAllNight': 'up all night',
+    'phoneLinkAction': 'Link to your imaging computer',
+    'phoneLinkTitle': 'Not linked yet',
+    'phoneLinkWhy':
+        'Your site, equipment, plate solver, weather and capture folder live '
+            'on the imaging computer. Link this phone to it to set them up and '
+            'start a night.',
     'phoneLoop': 'Loop',
     'phoneLoopStop': 'Stop loop',
     'phoneMorePanel': 'Equipment, conditions and log',
@@ -3016,6 +3022,12 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageSaved': 'Abrir una secuencia guardada',
     'phoneImageTitle': 'Qué fotografiar',
     'phoneImageUpAllNight': 'visible toda la noche',
+    'phoneLinkAction': 'Vincular con tu ordenador de captura',
+    'phoneLinkTitle': 'Aún sin vincular',
+    'phoneLinkWhy':
+        'Tu sitio, el equipo, la resolución de placas, el tiempo y la carpeta '
+            'de capturas están en el ordenador de captura. Vincula este '
+            'teléfono para configurarlos y empezar una noche.',
     'phoneLoop': 'Bucle',
     'phoneLoopStop': 'Parar bucle',
     'phoneMorePanel': 'Equipo, condiciones y registro',
