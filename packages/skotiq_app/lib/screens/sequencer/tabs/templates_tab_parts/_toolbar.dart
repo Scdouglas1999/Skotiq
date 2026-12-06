@@ -120,7 +120,8 @@ class _TemplatesToolbarState extends ConsumerState<_TemplatesToolbar> {
 class SaveAsTemplateButton extends ConsumerWidget {
   const SaveAsTemplateButton({super.key, this.iconOnly = false});
 
-  /// A phone toolbar has room for a glyph, not the words.
+  /// A phone toolbar, or a header below the desktop width, has room for a
+  /// glyph, not the words.
   final bool iconOnly;
 
   void _save(BuildContext context, WidgetRef ref) {

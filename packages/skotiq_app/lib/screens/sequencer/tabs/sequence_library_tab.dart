@@ -314,7 +314,8 @@ class _SequenceList extends StatelessWidget {
 class SaveCurrentSequenceButton extends ConsumerWidget {
   const SaveCurrentSequenceButton({super.key, this.iconOnly = false});
 
-  /// A phone toolbar has room for a glyph, not the words.
+  /// A phone toolbar, or a header below the desktop width, has room for a
+  /// glyph, not the words.
   final bool iconOnly;
 
   static const String label = 'Save current';

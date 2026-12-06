@@ -92,6 +92,34 @@ void main() {
     }
   }
 
+  testWidgets('below the desktop width the header Save is a glyph',
+      (tester) async {
+    await pumpAppScreen(
+      tester,
+      const SequencerScreen(),
+      size: const Size(832, 750),
+      extraOverrides: _overrides(SequenceExecutionState.idle),
+      settle: false,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byTooltip('Templates'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    // A foldable's inner screen in landscape: the words would take the
+    // width the tab labels need.
+    final header = find.byType(PageHeader);
+    expect(
+      find.descendant(of: header, matching: find.byTooltip('Save as template')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: header, matching: find.text('Save as template')),
+      findsNothing,
+    );
+  });
+
   testWidgets('idle, every header action is the small button', (
     tester,
   ) async {

@@ -148,9 +148,9 @@ class _SequencerPageHeader extends ConsumerWidget {
         // phone header has no room for it beside the title, so on a phone it
         // sits in the tab's own toolbar instead.
         if (!isPhone && selectedTab == SequencerTab.sequences)
-          const SaveCurrentSequenceButton()
+          SaveCurrentSequenceButton(iconOnly: compactHeaderActions)
         else if (!isPhone && selectedTab == SequencerTab.templates)
-          const SaveAsTemplateButton(),
+          SaveAsTemplateButton(iconOnly: compactHeaderActions),
         if (!isPhone)
           ..._transportActions(
             transport: transport,
