@@ -93,7 +93,7 @@ void main() {
       currentAlertLevel: AlertLevel.clear,
       lastEvaluation: evaluated,
     );
-    final weatherFor =
+    const weatherFor =
         WatchComplicationLifecycleController.weatherForComplication;
 
     test('a checked safe verdict is green with its alert level', () {
