@@ -742,21 +742,28 @@ class PhoneWhatToImage extends ConsumerWidget {
     void saved() => context.go(AppRoute.sequencer.path);
     void all() => context.go(AppRoutes.planner(tab: PlannerTab.targets));
 
-    if (!hasSite) {
-      // Linked to nothing, the site is this phone's own: one tap finds it,
-      // and tonight's targets rank here until a computer is linked.
-      final noHost = ref.watch(phoneNoHostProvider);
+    // Picks are ranked on the imaging computer. Linked to nothing, the phone
+    // says so; its own location still shows tonight's darkness, moon and
+    // dawn in the strip above.
+    if (ref.watch(phoneNoHostProvider)) {
       return PhoneSection(
         title: l10n.text('phoneImageTitle'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (noHost) ...<Widget>[
+            Text(
+              l10n.text('phoneImageNeedsLink'),
+              style:
+                  SkotiqTypography.body.copyWith(color: colors.textSecondary),
+            ),
+            if (!hasSite) ...<Widget>[
+              const SizedBox(height: SkotiqTokens.spaceMd),
               SkotiqButton(
                 key: const ValueKey<String>('phoneImageLocate'),
                 label: l10n.text('phoneImageLocate'),
                 icon: LucideIcons.mapPin,
+                variant: ButtonVariant.secondary,
                 size: ButtonSize.large,
                 onPressed: () => unawaited(
                   detectSiteAndTell(
@@ -776,8 +783,30 @@ class PhoneWhatToImage extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: SkotiqTokens.spaceSm),
+              const SizedBox(height: SkotiqTokens.spaceXs),
+              Text(
+                l10n.text('phoneImageLocateWhy'),
+                style:
+                    SkotiqTypography.bodySm.copyWith(color: colors.textMuted),
+              ),
+              PhoneLink(
+                label: l10n.text('phoneImageSearchPlace'),
+                onPressed: () =>
+                    openSettings(context, SettingsSectionId.location),
+              ),
             ],
+          ],
+        ),
+      );
+    }
+
+    if (!hasSite) {
+      return PhoneSection(
+        title: l10n.text('phoneImageTitle'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
             SkotiqButton(
               label: l10n.text('phoneImageBest'),
               icon: LucideIcons.moon,
@@ -797,12 +826,6 @@ class PhoneWhatToImage extends ConsumerWidget {
               l10n.text('phoneImageNeedsSite'),
               style: SkotiqTypography.bodySm.copyWith(color: colors.textMuted),
             ),
-            if (noHost)
-              PhoneLink(
-                label: l10n.text('phoneImageSearchPlace'),
-                onPressed: () =>
-                    openSettings(context, SettingsSectionId.location),
-              ),
           ],
         ),
       );

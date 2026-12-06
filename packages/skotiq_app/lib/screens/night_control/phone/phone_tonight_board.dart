@@ -315,6 +315,8 @@ class _Header extends ConsumerWidget {
         SkotiqTokens.spaceSm,
       ),
       child: Row(
+        // The pill sits at the end whatever room the title leaves.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Expanded(

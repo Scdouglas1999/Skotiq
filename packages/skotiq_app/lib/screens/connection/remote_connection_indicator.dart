@@ -660,6 +660,25 @@ class _RemoteConnectionSheetState
                   ),
                 ),
               ),
+            // Linked to nothing: the way to a computer, as on Tonight's Not
+            // linked card.
+            if (hostLink == null && activeBackend.hostPlace == HostPlace.none)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SkotiqButton(
+                    key: const ValueKey('connectionSheet.linkRig'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      openRigConnect(context, ref);
+                    },
+                    icon: LucideIcons.link,
+                    label:
+                        SkotiqLocalizations.of(context).text('phoneLinkAction'),
+                  ),
+                ),
+              ),
             // With no host at all, the way back to local mode, as on the shell
             // banner and Settings > Connection. Gated on the host place, not
             // on `status`: a local desktop is notConnected too, and is already

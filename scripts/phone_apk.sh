@@ -100,7 +100,7 @@ apk_for_abi() {
 }
 
 install_all() {
-  local serials
+  local serials failed=0
   serials="$(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')"
   if [[ -z "$serials" ]]; then
     echo "No device attached." >&2
@@ -115,12 +115,24 @@ install_all() {
       continue
     fi
     echo "$serial ($abi): installing $(basename "$apk")"
-    adb -s "$serial" install -r "$apk"
+    local result
+    result="$(adb -s "$serial" install -r "$apk" 2>&1)" || true
+    echo "$result"
+    if [[ "$result" != *Success* ]]; then
+      if [[ "$result" == *UPDATE_INCOMPATIBLE* ]]; then
+        echo "$serial: the installed app is signed with another key." \
+          "Remove it first (adb -s $serial uninstall com.skotiq.mobile," \
+          "which clears its data) or build with the same signing." >&2
+      fi
+      failed=1
+    fi
   done
+  return "$failed"
 }
 
-((want_emulator)) && boot_emulator
-((skip_build)) || build
+# Plain ifs: `set -e` does not reach into a function run as part of && or ||.
+if ((want_emulator)); then boot_emulator; fi
+if ((!skip_build)); then build; fi
 
 if [[ -n "$copy_to" ]]; then
   version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' "$mobile/pubspec.yaml")"
@@ -129,5 +141,5 @@ if [[ -n "$copy_to" ]]; then
   echo "Copied to $copy_to/skotiq-$version-arm64.apk"
 fi
 
-((install)) && install_all
+if ((install)); then install_all; fi
 echo "Done."

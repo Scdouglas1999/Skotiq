@@ -13,6 +13,7 @@ import '../services/tonight_dark_window.dart';
 import 'clock_provider.dart';
 import 'database_provider.dart';
 import 'hardware_presets_provider.dart';
+import 'host_role.dart' show unlinkedHostProvider;
 import 'installed_catalogs_provider.dart';
 import 'profiles_provider.dart';
 import 'scheduler_provider.dart' show altitudeFloorProvider;
@@ -218,9 +219,13 @@ final localTonightSuggestionsProvider = FutureProvider.autoDispose
         final List<db.DbTarget> userTargets = await ref.watch(
           allDbTargetsProvider.future,
         );
-        final List<db.ImagingSession> sessions = await ref.watch(
-          allSessionsProvider.future,
-        );
+        // A client linked to no host has no session history to read (it lives
+        // on the imaging computer); tonight still ranks, without the "already
+        // imaged" weighting.
+        final List<db.ImagingSession> sessions =
+            ref.watch(unlinkedHostProvider) != null
+            ? const <db.ImagingSession>[]
+            : await ref.watch(allSessionsProvider.future);
 
         final catalogTargets = await _loadCatalogTargets(
           ref.read(installedCatalogsProvider),

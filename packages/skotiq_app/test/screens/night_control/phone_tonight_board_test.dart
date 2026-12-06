@@ -568,7 +568,9 @@ void main() {
     await unmountNightShell(tester);
   });
 
-  testWidgets('a phone with no host and no site can use its own location', (
+  testWidgets(
+      'a phone with no host says picks need the link, and can use its location',
+      (
     tester,
   ) async {
     await pumpNightShell(
@@ -589,6 +591,11 @@ void main() {
     await _scrollTo(tester, locate);
     expect(locate, findsOneWidget);
     expect(find.text('Search for a place instead'), findsOneWidget);
+    // The ranking needs the imaging computer: no button leads to it.
+    expect(
+        find.textContaining('ranked on the imaging computer'), findsOneWidget);
+    expect(find.text('Open a saved sequence'), findsNothing);
+    expect(find.text("Image tonight's best target"), findsNothing);
     await unmountNightShell(tester);
   });
 

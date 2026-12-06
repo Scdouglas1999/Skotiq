@@ -1021,6 +1021,10 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageNoneTonight': 'Nothing in your catalogs ranks well tonight.',
     'phoneImageLocate': "Use this phone's location",
     'phoneImageSearchPlace': 'Search for a place instead',
+    'phoneImageNeedsLink':
+        "Tonight's best targets are ranked on the imaging computer. Link this phone to it to see them here.",
+    'phoneImageLocateWhy':
+        "Shows tonight's darkness, moon and dawn above until a computer is linked.",
     'phoneImagePeak': '{alt} at {time}',
     'phoneImageRankFailed':
         "Tonight's ranking did not load. The planner has the full list.",
@@ -3041,6 +3045,10 @@ final Map<String, Map<String, String>> _localizedValues = {
     'phoneImageNoneTonight': 'Nada de tus catálogos puntúa bien esta noche.',
     'phoneImageLocate': 'Usar la ubicación de este teléfono',
     'phoneImageSearchPlace': 'Buscar un lugar',
+    'phoneImageNeedsLink':
+        'Los mejores objetivos de esta noche se calculan en el ordenador de captura. Vincula este teléfono para verlos aquí.',
+    'phoneImageLocateWhy':
+        'Muestra la oscuridad, la luna y el amanecer de esta noche arriba hasta que vincules un ordenador.',
     'phoneImagePeak': '{alt} a las {time}',
     'phoneImageRankFailed':
         'La clasificación de esta noche no cargó. El planificador tiene la lista completa.',
