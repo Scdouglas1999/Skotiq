@@ -590,10 +590,12 @@ void main() {
   // slot, the badge gutter and an 80 px name floor cost 191 px before any
   // column, and the touch columns are 64 / 48 / 74 / 62; the tree pads 20 px
   // a side. Ledger gives up columns before it gives up its rows: Count stays
-  // last, and below that the steps are named alone.
+  // last, and below that the steps are named alone. A touch canvas under the
+  // tablet width never shows Duration or ETA, so a phone's names get it.
   for (final (width, columns) in <(double, List<String>?)>[
-    (560, ['Filter / exp', 'Count', 'Duration', 'ETA']),
-    (440, ['Filter / exp', 'Count', 'ETA']),
+    (700, ['Filter / exp', 'Count', 'Duration', 'ETA']),
+    (560, ['Filter / exp', 'Count']),
+    (440, ['Filter / exp', 'Count']),
     (380, ['Filter / exp', 'Count']),
     (320, ['Count']),
     (260, <String>[]),

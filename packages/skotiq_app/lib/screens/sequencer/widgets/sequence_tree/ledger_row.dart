@@ -110,9 +110,13 @@ double _ledgerNameFloor(BuildContext context) =>
 /// Which of the four columns the canvas shows, by index into
 /// [_ledgerColumnWidths]. A canvas too narrow for all four drops Duration
 /// first, then ETA, then Filter / exp, and at last shows the step names
-/// alone, so a phone always gets the Ledger it chose. Null only when not even
-/// a name fits: the tree then draws compact rows.
+/// alone, so a phone always gets the Ledger it chose. A touch canvas
+/// narrower than a tablet never shows Duration or ETA: on a phone that width
+/// goes to the step names. Null only when not even a name fits: the tree
+/// then draws compact rows.
 List<int>? _ledgerColumnSetFor(BuildContext context, double contentWidth) {
+  final phone = SkotiqTouchTarget.isTouch(context) &&
+      contentWidth < SkotiqTokens.breakpointPhone;
   final fixed = _ledgerRunningMarkerWidth +
       _ledgerChevronWidth +
       13 + // icon
@@ -121,6 +125,7 @@ List<int>? _ledgerColumnSetFor(BuildContext context, double contentWidth) {
       _ledgerBadgeGutter +
       _ledgerNameFloor(context);
   for (final set in _ledgerColumnSets) {
+    if (phone && (set.contains(2) || set.contains(_ledgerEtaColumn))) continue;
     var width = fixed;
     for (final i in set) {
       width += _ledgerColumnWidth(context, i);
