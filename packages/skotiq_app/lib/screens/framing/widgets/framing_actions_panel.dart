@@ -168,7 +168,7 @@ class _FramingTelescopeSectionState
       status = 'Below horizon';
       statusColor = colors.warning;
     } else if (targetAltitudeDeg == null) {
-      status = 'Altitude unknown';
+      status = 'No site';
       statusColor = colors.warning;
     } else {
       status = 'Ready';

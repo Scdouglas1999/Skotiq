@@ -10,6 +10,7 @@
 // column's Telescope section; its readiness note carries the same states.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/framing/widgets/framing_actions_panel.dart';
 import 'package:skotiq_app/widgets/slew_dropdown_button.dart';
@@ -74,11 +75,12 @@ Future<void> pumpRail(
   required FramingTarget target,
   required MountState mount,
   AppSettingsState site = _site,
+  double width = 500,
 }) async {
   await pumpAppScreen(
     tester,
-    const SingleChildScrollView(
-      child: SizedBox(width: 500, child: FramingTelescopeSection()),
+    SingleChildScrollView(
+      child: SizedBox(width: width, child: const FramingTelescopeSection()),
     ),
     size: const Size(700, 1200),
     settle: false,
@@ -180,7 +182,7 @@ void main() {
     expect(_slewEnabled(tester), isFalse);
   });
 
-  testWidgets('without a site the altitude is unknown, not Ready', (
+  testWidgets('without a site the note says No site, not Ready', (
     tester,
   ) async {
     await pumpRail(
@@ -188,10 +190,19 @@ void main() {
       target: _highTarget,
       mount: _mount(connected: true, parked: false),
       site: const AppSettingsState(),
+      // The Framing column's minimum: the note shares the title row.
+      width: 250,
     );
 
     expect(_gotoStatus('Ready'), findsNothing);
-    expect(_gotoStatus('Altitude unknown'), findsOneWidget);
+    expect(_gotoStatus('No site'), findsOneWidget);
+    expect(
+      tester
+          .renderObject<RenderParagraph>(_gotoStatus('No site'))
+          .didExceedMaxLines,
+      isFalse,
+      reason: 'the note must not ellipsize at the column minimum',
+    );
     expect(find.textContaining('Set your observing site'), findsOneWidget);
     expect(_slewEnabled(tester), isTrue);
   });

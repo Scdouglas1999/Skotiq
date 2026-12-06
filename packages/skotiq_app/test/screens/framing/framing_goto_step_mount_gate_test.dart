@@ -125,7 +125,7 @@ void main() {
     // This harness sets no observing site, so the target's altitude is
     // unknown; "Ready" with a site is pinned in
     // framing_goto_readiness_test.dart.
-    expect(find.text('Altitude unknown'), findsOneWidget);
+    expect(find.text('No site'), findsOneWidget);
   });
 
   testWidgets('no target still reports "No target", not the mount',
