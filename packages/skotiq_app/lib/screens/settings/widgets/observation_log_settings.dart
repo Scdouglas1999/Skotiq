@@ -14,6 +14,7 @@ import 'package:skotiq_core/settings.dart' show ObservationLogRows;
 
 import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
+import 'settings_widgets.dart' show SettingsFormScope;
 
 /// Settings panel for viewing and managing observation logs.
 class ObservationLogSettings extends ConsumerStatefulWidget {
@@ -36,6 +37,8 @@ class _ObservationLogSettingsState
     final colors = SkotiqColors.of(context);
     final logsAsync = ref.watch(observationLogsProvider);
     final statsAsync = ref.watch(observationLogStatsProvider);
+    // The narrow layout's own header already names the page.
+    final narrow = SettingsFormScope.narrowOf(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -45,14 +48,16 @@ class _ObservationLogSettingsState
           // Header with stats
           Row(
             children: [
-              Icon(LucideIcons.bookOpen, color: colors.primary, size: 24),
-              const SizedBox(width: 12),
-              Text(
-                ObservationLogRows.observationLog.title,
-                style: SkotiqTypography.sectionTitle.copyWith(
-                  color: colors.textPrimary,
+              if (!narrow) ...[
+                Icon(LucideIcons.bookOpen, color: colors.primary, size: 24),
+                const SizedBox(width: 12),
+                Text(
+                  ObservationLogRows.observationLog.title,
+                  style: SkotiqTypography.sectionTitle.copyWith(
+                    color: colors.textPrimary,
+                  ),
                 ),
-              ),
+              ],
               const Spacer(),
               // Export button
               SkotiqButton(

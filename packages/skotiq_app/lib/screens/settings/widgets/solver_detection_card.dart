@@ -414,11 +414,13 @@ class _LinkText extends StatelessWidget {
           children: [
             Icon(LucideIcons.externalLink, size: 12, color: colors.accent),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: SkotiqTypography.caption.copyWith(
-                color: colors.accent,
-                decoration: TextDecoration.underline,
+            Flexible(
+              child: Text(
+                label,
+                style: SkotiqTypography.caption.copyWith(
+                  color: colors.accent,
+                  decoration: TextDecoration.underline,
+                ),
               ),
             ),
           ],

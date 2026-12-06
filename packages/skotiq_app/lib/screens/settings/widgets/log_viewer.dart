@@ -214,67 +214,83 @@ class _LogViewerState extends ConsumerState<LogViewer>
 
     return Padding(
       padding: settingsPagePaddingOf(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!narrow) ...[
-            Text(
-              LogsRows.logs.title,
-              style: SkotiqTypography.sectionTitle.copyWith(
-                color: colors.textPrimary,
+      child: LayoutBuilder(builder: (context, constraints) {
+        // A short pane cannot hold the filter and action bars above a list
+        // that fills the rest, so the page scrolls as one and the list keeps
+        // a fixed height of its own.
+        final short = constraints.maxHeight < _scrollingPageBelow;
+        Widget listSlot(Widget list) => short
+            ? SizedBox(height: _shortListHeight, child: list)
+            : Expanded(child: list);
+        final page = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!narrow) ...[
+              Text(
+                LogsRows.logs.title,
+                style: SkotiqTypography.sectionTitle.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'View application logs with filtering and export',
+                style: SkotiqTypography.bodySm.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 32),
+            ],
+            _buildFilterBar(colors),
+            const SizedBox(height: 12),
+            _buildActionBar(colors),
+            const SizedBox(height: 12),
+            // Log count indicator
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '${_filteredLogs.length} of ${_allLogs.length} entries',
+                style: SkotiqTypography.captionSm.copyWith(
+                  color: colors.textMuted,
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'View application logs with filtering and export',
-              style: SkotiqTypography.bodySm.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 32),
-          ],
-          _buildFilterBar(colors),
-          const SizedBox(height: 12),
-          _buildActionBar(colors),
-          const SizedBox(height: 12),
-          // Log count indicator
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              '${_filteredLogs.length} of ${_allLogs.length} entries',
-              style: SkotiqTypography.captionSm.copyWith(
-                color: colors.textMuted,
-              ),
-            ),
-          ),
-          // Log entries list
-          Expanded(
-            child: SkotiqPanel(
-              child: _filteredLogs.isEmpty
-                  ? Center(
-                      child: Text(
-                        _allLogs.isEmpty
-                            ? 'No log entries yet'
-                            : 'No entries match current filters',
-                        style: SkotiqTypography.bodySm.copyWith(
-                          color: colors.textMuted,
+            // Log entries list
+            listSlot(
+              SkotiqPanel(
+                child: _filteredLogs.isEmpty
+                    ? Center(
+                        child: Text(
+                          _allLogs.isEmpty
+                              ? 'No log entries yet'
+                              : 'No entries match current filters',
+                          style: SkotiqTypography.bodySm.copyWith(
+                            color: colors.textMuted,
+                          ),
                         ),
+                      )
+                    : ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.all(8),
+                        itemCount: _filteredLogs.length,
+                        itemBuilder: (context, index) {
+                          return _buildLogEntry(_filteredLogs[index], colors);
+                        },
                       ),
-                    )
-                  : ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.all(8),
-                      itemCount: _filteredLogs.length,
-                      itemBuilder: (context, index) {
-                        return _buildLogEntry(_filteredLogs[index], colors);
-                      },
-                    ),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+        return short ? SingleChildScrollView(child: page) : page;
+      }),
     );
   }
+
+  /// Below this pane height the page scrolls as one.
+  static const double _scrollingPageBelow = 480;
+
+  /// The log list's height on a page that scrolls as one.
+  static const double _shortListHeight = 320;
 
   Widget _buildFilterBar(SkotiqColors colors) {
     return Wrap(
@@ -437,54 +453,65 @@ class _LogViewerState extends ConsumerState<LogViewer>
     final levelLabel = _levelLabel(entry.level);
     final timeStr = ClockFormat.hmsMillis(entry.timestamp);
 
+    final meta = <Widget>[
+      Text(
+        timeStr,
+        style: SkotiqTypography.readoutXs.copyWith(color: colors.textMuted),
+      ),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: SkotiqDecorations.chip(colors, tone: levelColor),
+        child: Text(
+          levelLabel,
+          style: SkotiqTypography.monoCaption.copyWith(
+            fontWeight: FontWeight.w700,
+            color: levelColor,
+          ),
+        ),
+      ),
+      if (entry.source != null)
+        Text(
+          '[${entry.source}]',
+          style: SkotiqTypography.readoutXs.copyWith(
+            color: colors.primary.withValues(alpha: 0.8),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+    ];
+    final message = Text(
+      entry.message,
+      style: SkotiqTypography.readoutXs.copyWith(
+        color: entry.level.index >= LogLevel.error.index
+            ? levelColor
+            : colors.textPrimary,
+      ),
+    );
+
+    // A narrow pane puts time, level and source on their own line, which
+    // wraps, and gives the message the full width below it.
+    if (SettingsFormScope.narrowOf(context)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: SkotiqTokens.spaceXs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: SkotiqTokens.spaceSm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: meta,
+            ),
+            message,
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Timestamp
-          Text(
-            timeStr,
-            style: SkotiqTypography.readoutXs.copyWith(
-              color: colors.textMuted,
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Level badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            decoration: SkotiqDecorations.chip(colors, tone: levelColor),
-            child: Text(
-              levelLabel,
-              style: SkotiqTypography.monoCaption.copyWith(
-                fontWeight: FontWeight.w700,
-                color: levelColor,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Source tag
-          if (entry.source != null) ...[
-            Text(
-              '[${entry.source}]',
-              style: SkotiqTypography.readoutXs.copyWith(
-                color: colors.primary.withValues(alpha: 0.8),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(width: 6),
-          ],
-          // Message
-          Expanded(
-            child: Text(
-              entry.message,
-              style: SkotiqTypography.readoutXs.copyWith(
-                color: entry.level.index >= LogLevel.error.index
-                    ? levelColor
-                    : colors.textPrimary,
-              ),
-            ),
-          ),
+          for (final item in meta) ...[item, const SizedBox(width: 8)],
+          Expanded(child: message),
         ],
       ),
     );

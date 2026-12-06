@@ -115,6 +115,7 @@ class _SecretFieldRowState extends State<_SecretFieldRow> {
     return SettingRow(
       title: widget.title,
       subtitle: widget.subtitle ?? 'Stored securely in the OS keyring.',
+      stackWhenNarrow: true,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

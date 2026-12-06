@@ -172,11 +172,12 @@ class _FocusModelSettingsState extends ConsumerState<FocusModelSettings> {
         else ...[
           Row(
             children: [
-              Text('Active equipment profile',
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: colors.textSecondary,
-                  )),
-              const Spacer(),
+              Expanded(
+                child: Text('Active equipment profile',
+                    style: SkotiqTypography.bodySm.copyWith(
+                      color: colors.textSecondary,
+                    )),
+              ),
               SkotiqButton(
                 onPressed: (_loading || _clearToken != null) ? null : _refresh,
                 label: 'Refresh',

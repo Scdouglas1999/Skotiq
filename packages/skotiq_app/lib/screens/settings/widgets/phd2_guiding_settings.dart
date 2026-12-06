@@ -295,6 +295,7 @@ class _Phd2GuidingSettingsState extends ConsumerState<Phd2GuidingSettings> {
                 SettingRow(
                   title: Phd2GuidingRows.testConnection.title,
                   subtitle: _testSubtitle(settings),
+                  stackWhenNarrow: true,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
