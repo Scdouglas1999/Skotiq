@@ -293,7 +293,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
           children: [
             Icon(LucideIcons.trendingUp, size: 14, color: colors.textMuted),
             const SizedBox(width: 8),
-            Flexible(
+            Expanded(
               child: Text(
                 'Altitude',
                 maxLines: 1,
@@ -302,7 +302,6 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
                     .copyWith(color: colors.textPrimary),
               ),
             ),
-            const Spacer(),
             Semantics(
               checked: _showAirmass,
               enabled: true,

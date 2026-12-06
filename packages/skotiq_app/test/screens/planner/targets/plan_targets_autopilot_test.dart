@@ -451,6 +451,52 @@ void main() {
     );
   });
 
+  testWidgets('the autopilot title gets the free width before the icons',
+      (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(400, 700);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final backend = _MockNetworkBackend();
+    when(backend.host.planning.getSchedulerState).thenAnswer(
+      (_) async => _remoteSchedulerState(hasCandidates: false),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          ..._commonOverrides(),
+          backendProvider.overrideWith(
+            (ref) => _FixedBackendNotifier(ref, backend),
+          ),
+          allIntegrationGoalsProvider.overrideWith(
+            (ref) async => <IntegrationGoal>[],
+          ),
+        ],
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: PlanTargetsTab()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // A narrow card: the title fits only if nothing beside it takes width
+    // it could use. If it is cut, the chip must sit against the icons.
+    final title = tester.renderObject<RenderParagraph>(find.text('Autopilot'));
+    if (title.didExceedMaxLines) {
+      final chipRight = tester
+          .getTopRight(find.byKey(const ValueKey('autopilot-state-chip')))
+          .dx;
+      final iconsLeft =
+          tester.getTopLeft(find.byKey(const ValueKey('autopilot-rescore'))).dx;
+      expect(iconsLeft - chipRight, lessThan(1));
+    }
+  });
+
   testWidgets(
       'switching hosts retires an in-flight scheduler command immediately',
       (tester) async {

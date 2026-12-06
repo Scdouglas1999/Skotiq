@@ -142,21 +142,37 @@ class _AutopilotBar extends StatelessWidget {
           children: [
             Row(
               children: [
-                Flexible(child: title),
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                chip,
-                const Spacer(),
+                // The title takes the free width before the icons; a Spacer
+                // beside a Flexible would take half of it.
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(child: title),
+                      const SizedBox(width: SkotiqTokens.spaceSm),
+                      chip,
+                    ],
+                  ),
+                ),
                 rescore,
                 settings,
               ],
             ),
             next,
             const SizedBox(height: SkotiqTokens.spaceSm),
-            Row(
+            // Why drops below the run buttons when large text leaves no room
+            // for both on one line.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: SkotiqTokens.spaceXs,
               children: [
-                if (primary != null) primary,
-                if (stop != null) stop,
-                const Spacer(),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (primary != null) primary,
+                    if (stop != null) stop,
+                  ],
+                ),
                 why,
               ],
             ),

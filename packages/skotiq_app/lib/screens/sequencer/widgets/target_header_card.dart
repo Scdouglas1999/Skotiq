@@ -572,30 +572,37 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
             children: [
               Icon(LucideIcons.activity, size: 14, color: widget.colors.info),
               const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  '${stats.completedFrames}/${stats.totalFrames} done',
-                  style: SkotiqTypography.labelStrongSm
-                      .copyWith(color: widget.colors.textSecondary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              // The counts share the free width before the percentage; a
+              // Spacer beside them would take a share of its own.
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${stats.completedFrames}/${stats.totalFrames} done',
+                        style: SkotiqTypography.labelStrongSm
+                            .copyWith(color: widget.colors.textSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text('•',
+                        style: SkotiqTypography.caption
+                            .copyWith(color: widget.colors.textMuted)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '$completedElapsed / $totalElapsed',
+                        style: SkotiqTypography.caption
+                            .copyWith(color: widget.colors.textMuted),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Text('•',
-                  style: SkotiqTypography.caption
-                      .copyWith(color: widget.colors.textMuted)),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  '$completedElapsed / $totalElapsed',
-                  style: SkotiqTypography.caption
-                      .copyWith(color: widget.colors.textMuted),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const Spacer(),
               const SizedBox(width: 8),
               Text(
                 '${(stats.fraction * 100).round()}%',
