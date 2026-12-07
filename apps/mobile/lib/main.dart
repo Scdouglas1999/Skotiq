@@ -63,11 +63,12 @@ void main() async {
 
   // Respect the user's immersive-mode preference. Edge-to-edge keeps the
   // system clock and battery indicator visible by default; users who want
-  // full-screen can opt in.
+  // full-screen can opt in. A phone on its side hides them either way.
   if (Platform.isAndroid) {
     final prefs = await SharedPreferences.getInstance();
-    final immersiveSticky = MobilePreferences(prefs).androidImmersiveSticky;
-    await applyAndroidSystemUiPreference(immersiveSticky);
+    AndroidSystemUiFollower(
+      preference: MobilePreferences(prefs).androidImmersiveSticky,
+    );
   }
 
   try {

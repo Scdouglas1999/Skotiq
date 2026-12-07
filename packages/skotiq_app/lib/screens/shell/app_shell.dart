@@ -492,103 +492,116 @@ class _AppShellState extends ConsumerState<AppShell> {
                                   Expanded(
                                     child: FocusTraversalOrder(
                                       order: const NumericFocusOrder(1),
-                                      child: Column(
-                                        children: [
-                                          // The window's top edge: clock and
-                                          // LST, the global actions, then the
-                                          // window controls. Its empty space
-                                          // drags the window.
-                                          if (!useBottomNav)
-                                            const ShellTopBand(),
+                                      // A phone on its side folds the page's
+                                      // chrome while it scrolls; a new page
+                                      // starts unfolded.
+                                      child: PageChromeScope(
+                                        key: ValueKey<String>(currentLocation),
+                                        child: Column(
+                                          children: [
+                                            // The window's top edge: clock and
+                                            // LST, the global actions, then the
+                                            // window controls. Its empty space
+                                            // drags the window.
+                                            if (!useBottomNav)
+                                              const ShellTopBand(),
 
-                                          // Desktop keeps the full recovery
-                                          // banner; mobile uses the compact
-                                          // connection indicator.
-                                          if (!useBottomNav)
-                                            const DisconnectedBackendBanner(),
+                                            // Desktop keeps the full recovery
+                                            // banner; mobile uses the compact
+                                            // connection indicator.
+                                            if (!useBottomNav)
+                                              const DisconnectedBackendBanner(),
 
-                                          const IosBackgroundBanner(),
+                                            const IosBackgroundBanner(),
 
-                                          const AndroidNotificationsBanner(),
+                                            const PageChromeFold(
+                                              child:
+                                                  AndroidNotificationsBanner(),
+                                            ),
 
-                                          const ConnectionStaleBanner(),
+                                            const ConnectionStaleBanner(),
 
-                                          const LinkReturnNotice(),
+                                            const LinkReturnNotice(),
 
-                                          const WeatherAlertBanner(),
+                                            const WeatherAlertBanner(),
 
-                                          Expanded(
-                                            child: ColoredBox(
-                                              color: colors.background,
-                                              child: Stack(
-                                                children: [
-                                                  // Both chromes own the top
-                                                  // inset above this content:
-                                                  // desktop via the top band,
-                                                  // mobile via the gear
-                                                  // strip, so the content
-                                                  // never re-insets the
-                                                  // notch/status-bar edge
-                                                  // itself.
-                                                  SafeArea(
-                                                    top: false,
-                                                    bottom: false,
-                                                    child:
-                                                        _ContentSemanticsBoundary(
-                                                      child: HostLinkStaleScope(
-                                                        child: phoneChrome
-                                                            ? _PhoneScreen(
-                                                                child: widget
-                                                                    .child)
-                                                            : widget.child,
+                                            Expanded(
+                                              child: ColoredBox(
+                                                color: colors.background,
+                                                child: Stack(
+                                                  children: [
+                                                    // Both chromes own the top
+                                                    // inset above this content:
+                                                    // desktop via the top band,
+                                                    // mobile via the gear
+                                                    // strip, so the content
+                                                    // never re-insets the
+                                                    // notch/status-bar edge
+                                                    // itself.
+                                                    SafeArea(
+                                                      top: false,
+                                                      bottom: false,
+                                                      child:
+                                                          _ContentSemanticsBoundary(
+                                                        child:
+                                                            HostLinkStaleScope(
+                                                          child: phoneChrome
+                                                              ? _PhoneScreen(
+                                                                  child: widget
+                                                                      .child)
+                                                              : widget.child,
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                  if (!shownByScreen.contains(
-                                                    ShellOverlay.autofocus,
-                                                  ))
-                                                    const AutofocusProgressOverlay(),
-                                                  // A live polar alignment,
-                                                  // however it started.
-                                                  if (!shownByScreen.contains(
-                                                    ShellOverlay
-                                                        .polarAlignmentRun,
-                                                  ))
-                                                    const PolarAlignmentRunOverlay(),
-                                                  const NotificationToastOverlay(),
-                                                ],
+                                                    if (!shownByScreen.contains(
+                                                      ShellOverlay.autofocus,
+                                                    ))
+                                                      const AutofocusProgressOverlay(),
+                                                    // A live polar alignment,
+                                                    // however it started.
+                                                    if (!shownByScreen.contains(
+                                                      ShellOverlay
+                                                          .polarAlignmentRun,
+                                                    ))
+                                                      const PolarAlignmentRunOverlay(),
+                                                    const NotificationToastOverlay(),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          ),
 
-                                          // App-wide running-sequence
-                                          // mini-player. Persistent across
-                                          // every route so pause/stop/skip
-                                          // stay reachable after the operator
-                                          // navigates away from the sequencer
-                                          // mid-run; it self-hides on the
-                                          // sequencer route (full controls
-                                          // live there) and whenever no
-                                          // sequence is active. On desktop it
-                                          // sits at the bottom of the main
-                                          // pane — the sidebar runs the full
-                                          // window height, so nothing spans
-                                          // the window's foot.
-                                          // With the bottom nav under it,
-                                          // the nav takes the system inset;
-                                          // the bar taking it too left a
-                                          // band of empty space between them.
-                                          if (!keyboardVisible)
-                                            MediaQuery.removePadding(
-                                              context: context,
-                                              removeBottom:
-                                                  useBottomNav && !phoneRail,
-                                              child: RunningSequenceMiniBar(
-                                                currentLocation:
-                                                    currentLocation,
+                                            // App-wide running-sequence
+                                            // mini-player. Persistent across
+                                            // every route so pause/stop/skip
+                                            // stay reachable after the operator
+                                            // navigates away from the sequencer
+                                            // mid-run; it self-hides on the
+                                            // sequencer route (full controls
+                                            // live there) and whenever no
+                                            // sequence is active. On desktop it
+                                            // sits at the bottom of the main
+                                            // pane — the sidebar runs the full
+                                            // window height, so nothing spans
+                                            // the window's foot.
+                                            // With the bottom nav under it,
+                                            // the nav takes the system inset;
+                                            // the bar taking it too left a
+                                            // band of empty space between them.
+                                            if (!keyboardVisible)
+                                              MediaQuery.removePadding(
+                                                context: context,
+                                                removeBottom:
+                                                    useBottomNav && !phoneRail,
+                                                child: PageChromeFold(
+                                                  edge: PageChromeEdge.bottom,
+                                                  child: RunningSequenceMiniBar(
+                                                    currentLocation:
+                                                        currentLocation,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),

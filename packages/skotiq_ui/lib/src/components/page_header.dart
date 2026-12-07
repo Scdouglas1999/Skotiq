@@ -4,6 +4,7 @@ import 'adaptive_tab_bar.dart';
 import 'skotiq_button.dart' show ButtonSize;
 
 import 'package:skotiq_design/skotiq_design.dart';
+import '../layout/page_chrome_fold.dart';
 import '../layout/shell_layout.dart';
 import '../tokens/shell_chrome_metrics.dart';
 import '../utils/text_measure.dart';
@@ -166,25 +167,31 @@ class PageHeader extends StatelessWidget {
       ),
     );
 
-    if ((tabs == null || !narrow) && bottom == null) return header;
+    // On a phone on its side the header, its tab row and its strip fold
+    // away while the page scrolls down (see [PageChromeScope]).
+    if ((tabs == null || !narrow) && bottom == null) {
+      return PageChromeFold(child: header);
+    }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        header,
-        if (tabs != null && narrow)
-          Container(
-            decoration: BoxDecoration(
-              color: colors.background,
-              border: Border(
-                bottom: BorderSide(color: colors.border, width: 1),
+    return PageChromeFold(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          if (tabs != null && narrow)
+            Container(
+              decoration: BoxDecoration(
+                color: colors.background,
+                border: Border(
+                  bottom: BorderSide(color: colors.border, width: 1),
+                ),
               ),
+              child: TabStripInset(inset: SkotiqTokens.spaceLg, child: tabs!),
             ),
-            child: TabStripInset(inset: SkotiqTokens.spaceLg, child: tabs!),
-          ),
-        if (bottom != null) bottom!,
-      ],
+          if (bottom != null) bottom!,
+        ],
+      ),
     );
   }
 

@@ -26,9 +26,17 @@ void main() {
     () async {
       await applyAndroidSystemUiPreference(false);
 
-      expect(calls, hasLength(1));
-      expect(calls.single.method, 'SystemChrome.setEnabledSystemUIMode');
-      expect(calls.single.arguments, 'SystemUiMode.edgeToEdge');
+      // Both bars are shown first, since edge-to-edge alone never brings back
+      // bars an immersive mode hid.
+      expect(calls.map((c) => c.method), [
+        'SystemChrome.setEnabledSystemUIOverlays',
+        'SystemChrome.setEnabledSystemUIMode',
+      ]);
+      expect(calls.first.arguments, [
+        'SystemUiOverlay.top',
+        'SystemUiOverlay.bottom',
+      ]);
+      expect(calls.last.arguments, 'SystemUiMode.edgeToEdge');
     },
   );
 
@@ -38,5 +46,35 @@ void main() {
     expect(calls, hasLength(1));
     expect(calls.single.method, 'SystemChrome.setEnabledSystemUIMode');
     expect(calls.single.arguments, 'SystemUiMode.immersiveSticky');
+  });
+
+  group('system bars on a phone on its side', () {
+    test('a phone in portrait keeps the bars unless the user hides them', () {
+      const size = Size(411, 960);
+      expect(androidSystemBarsHidden(preference: false, size: size), isFalse);
+      expect(androidSystemBarsHidden(preference: true, size: size), isTrue);
+    });
+
+    test('a phone on its side hides the bars', () {
+      expect(
+        androidSystemBarsHidden(preference: false, size: const Size(960, 411)),
+        isTrue,
+      );
+      expect(
+        androidSystemBarsHidden(preference: false, size: const Size(854, 360)),
+        isTrue,
+      );
+    });
+
+    test('a foldable inner screen or tablet in landscape keeps them', () {
+      expect(
+        androidSystemBarsHidden(preference: false, size: const Size(1000, 880)),
+        isFalse,
+      );
+      expect(
+        androidSystemBarsHidden(preference: false, size: const Size(1280, 800)),
+        isFalse,
+      );
+    });
   });
 }

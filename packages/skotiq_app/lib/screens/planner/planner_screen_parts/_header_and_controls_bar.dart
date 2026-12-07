@@ -143,7 +143,9 @@ class _PlannerControlsBar extends ConsumerWidget {
       ),
     );
 
-    return Container(
+    // Folds with the page header on a phone on its side.
+    return PageChromeFold(
+        child: Container(
       padding: EdgeInsets.fromLTRB(
         isPhone ? SkotiqTokens.spaceLg : SkotiqTokens.space2xl,
         keyboardCompact ? 0 : SkotiqTokens.spaceMd,
@@ -242,7 +244,7 @@ class _PlannerControlsBar extends ConsumerWidget {
                 );
               },
             ),
-    );
+    ));
   }
 
   void _resetFilters(WidgetRef ref) {

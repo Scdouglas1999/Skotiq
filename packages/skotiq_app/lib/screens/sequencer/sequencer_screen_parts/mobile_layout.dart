@@ -88,11 +88,15 @@ class _MobileBuilderLayout extends ConsumerWidget {
           // With no run live Start joins the toolbar; while a run is
           // live its pause, stop and skip do, instead of a row of their
           // own.
-          SequenceToolbar(
-            key: TourTarget.sequencerToolbar.key,
-            colors: colors,
-            showStart: !transportLive,
-            transport: transportLive ? MobilePlaybackBar(colors: colors) : null,
+          // Folds with the page header on a phone on its side.
+          PageChromeFold(
+            child: SequenceToolbar(
+              key: TourTarget.sequencerToolbar.key,
+              colors: colors,
+              showStart: !transportLive,
+              transport:
+                  transportLive ? MobilePlaybackBar(colors: colors) : null,
+            ),
           ),
 
           // Live telemetry while executing: the one-line strip Imaging

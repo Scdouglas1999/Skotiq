@@ -38,9 +38,12 @@ class _EquipmentMainColumn extends ConsumerWidget {
   Widget _cardsAndDiscovery({Widget? header, Widget? status}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final canPin = !constraints.hasBoundedHeight ||
-            constraints.maxHeight >=
-                _minPinnedDashboardHeight + _discoveryPeekHeight;
+        // A phone on its side has the height for the cards or the drawer,
+        // not both pinned.
+        final canPin = !ShellLayout.of(context).phoneOnItsSide &&
+            (!constraints.hasBoundedHeight ||
+                constraints.maxHeight >=
+                    _minPinnedDashboardHeight + _discoveryPeekHeight);
 
         if (!canPin) {
           return _DeviceDashboard(
