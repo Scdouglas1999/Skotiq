@@ -318,41 +318,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         // leads with the way back rather than the screen's own name. SafeArea
         // wraps the min-height row (never trapped inside a fixed 48 px box)
         // so status bars and large text scale never crush the back button.
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.background,
-            border: Border(bottom: BorderSide(color: colors.border)),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: ShellChromeMetrics.pageHeaderHeightNarrow,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: SkotiqTokens.spaceMd,
+        // On a phone on its side it folds with the page while scrolling.
+        PageChromeFold(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.background,
+              border: Border(bottom: BorderSide(color: colors.border)),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: ShellChromeMetrics.pageHeaderHeightNarrow,
                 ),
-                child: Row(
-                  children: [
-                    SkotiqIconButton(
-                      icon: LucideIcons.arrowLeft,
-                      tooltip: context.l10n.text('settingsBackToAll'),
-                      onPressed: () =>
-                          setState(() => _mobileShowingDetail = false),
-                    ),
-                    const SizedBox(width: SkotiqTokens.spaceSm),
-                    Expanded(
-                      child: Text(
-                        section.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SkotiqTypography.pageTitle.copyWith(
-                          color: colors.textPrimary,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SkotiqTokens.spaceMd,
+                  ),
+                  child: Row(
+                    children: [
+                      SkotiqIconButton(
+                        icon: LucideIcons.arrowLeft,
+                        tooltip: context.l10n.text('settingsBackToAll'),
+                        onPressed: () =>
+                            setState(() => _mobileShowingDetail = false),
+                      ),
+                      const SizedBox(width: SkotiqTokens.spaceSm),
+                      Expanded(
+                        child: Text(
+                          section.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SkotiqTypography.pageTitle.copyWith(
+                            color: colors.textPrimary,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -366,7 +369,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SettingsScopeNotice.forSection(section.id),
+                PageChromeFold(
+                  child: SettingsScopeNotice.forSection(section.id),
+                ),
                 Expanded(
                   child: SettingsFormScope(
                     narrow: true,
