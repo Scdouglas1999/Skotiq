@@ -90,6 +90,9 @@ void main() {
       '${landscape.width.toInt()}x${landscape.height.toInt()} (landscape)',
       (tester) async {
         await _pumpAndCheck(tester, landscape);
+        // On its side the settings and the error target sit side by side:
+        // a second row of tabs would cost the height the phone lacks.
+        expect(find.byType(TabBarView), findsNothing);
       },
     );
   }

@@ -38,6 +38,11 @@ class PolarAlignmentBodyLayout extends StatelessWidget {
   /// Below this width, side-by-side bottom panels are too cramped — use tabs.
   static const double compactBreakpoint = 700;
 
+  /// On a phone on its side the panels go side by side down to this width:
+  /// a second row of tabs costs height the phone does not have, and each
+  /// panel still keeps its minimum width.
+  static const double sideBySideOnItsSide = leftPanelMin + rightPanelMin + 40;
+
   /// Guide column must stay readable in wide mode; medium/tabs used if tighter.
   static const double minCenterWidth = 400;
 
@@ -134,7 +139,12 @@ class PolarAlignmentBodyLayout extends StatelessWidget {
           );
         }
 
-        if (width >= compactBreakpoint) {
+        // Idle only: with a run the medium layout stacks the live view over
+        // the panels, and a phone on its side has no height for both.
+        final onItsSide = centerPanel == null &&
+            ShellLayout.of(context).phoneOnItsSide &&
+            width >= sideBySideOnItsSide;
+        if (width >= compactBreakpoint || onItsSide) {
           return _MediumLayout(
             colors: colors,
             leftPanel: leftPanel,
