@@ -51,10 +51,16 @@ class _RecentStacksPanelState extends ConsumerState<RecentStacksPanel> {
           children: [
             SkotiqSpinner(size: 14, color: colors.primary),
             const SizedBox(width: SkotiqTokens.spaceSm),
-            Text(
-              'Loading recent stacks…',
-              style: SkotiqTypography.caption.copyWith(
-                color: colors.textSecondary,
+            // A narrow side panel with large text ellipsizes the line
+            // rather than running past the panel.
+            Flexible(
+              child: Text(
+                'Loading recent stacks…',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SkotiqTypography.caption.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
             ),
           ],

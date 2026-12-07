@@ -237,10 +237,13 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen>
     // tall; the header is the one row that can go, because the field the
     // operator is typing into is the navigation context while it is open.
     // The window's keyboard as well as this page's MediaQuery: the shell's
-    // scaffold takes the inset off the page.
+    // scaffold takes the inset off the page. Only a phone on its side is
+    // short enough to need the header's height back; in portrait the
+    // header stays.
     _keyboardUp = View.of(context).viewInsets.bottom > 0 ||
         MediaQuery.viewInsetsOf(context).bottom > 0;
-    final keyboardCompact = Responsive.isPhone(context) && _keyboardUp;
+    final keyboardCompact =
+        ShellLayout.of(context).phoneOnItsSide && _keyboardUp;
 
     final tabBar = AdaptiveTabBar(
       tabs: [for (final tab in PlannerTab.values) _tabFor(tab, l10n)],
