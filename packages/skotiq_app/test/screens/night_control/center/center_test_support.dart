@@ -200,6 +200,7 @@ Future<ProviderContainer> pumpCenter(
   double textScale = 1,
   Widget child = const NightCenter(),
   ThemeData? theme,
+  NightCenterPart centerPart = NightCenterPart.all,
 }) async {
   tester.view.physicalSize = const Size(1600, 1400);
   tester.view.devicePixelRatio = 1;
@@ -214,6 +215,7 @@ Future<ProviderContainer> pumpCenter(
     planDrawerOpen: false,
     openPlanDrawer: null,
     closePlanDrawer: null,
+    centerPart: centerPart,
     child: child,
   );
   await tester.pumpWidget(

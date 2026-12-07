@@ -651,6 +651,43 @@ void main() {
     });
   }
 
+  for (final (name, extra, leadKey) in <(String, List<Override>, String)>[
+    (
+      'a fresh rig',
+      <Override>[phoneSetupProvider.overrideWithValue(_fresh())],
+      'phoneSetup.site',
+    ),
+    (
+      'a phone linked to nothing',
+      <Override>[
+        phoneNoHostProvider.overrideWithValue(true),
+        phoneSetupProvider.overrideWithValue(_fresh()),
+        rigBrowserProvider.overrideWithValue(
+          () => Stream<List<DiscoveredServer>>.value(const []),
+        ),
+      ],
+      'phoneLinkCard',
+    ),
+  ]) {
+    testWidgets('$name on its side lays out in two columns', (tester) async {
+      await pumpNightShell(
+        tester,
+        overrides: <Override>[..._ready(), ...extra],
+        railCollapsed: true,
+        size: const Size(854, 360),
+      );
+      expect(tester.takeException(), isNull);
+      final lead = find.byKey(ValueKey<String>(leadKey));
+      expect(lead, findsOneWidget);
+      final panel = find.byKey(const ValueKey<String>('phoneMore.panel'));
+      await _scrollTo(tester, panel);
+      expect(
+          tester.getRect(panel).left, greaterThan(tester.getRect(lead).right));
+      expect(tester.takeException(), isNull);
+      await unmountNightShell(tester);
+    });
+  }
+
   testWidgets('during a run a phone keeps the run layout', (tester) async {
     await pumpNightShell(
       tester,

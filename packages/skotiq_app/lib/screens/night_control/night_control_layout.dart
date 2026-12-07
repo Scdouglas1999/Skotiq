@@ -183,10 +183,9 @@ class NightControlLayout extends StatefulWidget {
   /// row folds into a toggle first.
   static const double minFrameHeight = 280;
 
-  /// Shorter than this and at least [besideFrameMinWidth] wide (a phone on
-  /// its side), a run puts the frame at the full height beside a scrolling
-  /// column instead of a screen down the page.
-  static const double besideFrameMaxHeight = 520;
+  /// On a phone on its side at least this wide, a run puts the frame at
+  /// the full height beside a scrolling column instead of a screen down the
+  /// page.
   static const double besideFrameMinWidth = 640;
 
   /// The scrolling column's width beside the frame.
@@ -272,10 +271,12 @@ class _NightControlLayoutState extends State<NightControlLayout> {
     NightControlMode mode,
   ) {
     final width = constraints.maxWidth;
+    // Decided by the window, not this slot's height: a keyboard shortens the
+    // slot, and typing in the panel must not move the panel to another
+    // parent.
     if (mode == NightControlMode.singleColumn &&
         !widget.planFirst &&
-        constraints.hasBoundedHeight &&
-        constraints.maxHeight < NightControlLayout.besideFrameMaxHeight &&
+        ShellLayout.of(context).phoneOnItsSide &&
         width >= NightControlLayout.besideFrameMinWidth) {
       return _besideFrame(colors, width);
     }

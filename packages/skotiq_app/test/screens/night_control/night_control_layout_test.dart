@@ -57,9 +57,11 @@ Future<NightControlDensity> _pump(
   Size size, {
   bool planFirst = false,
   Widget? notices,
+  double keyboard = 0,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
+  tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
   addTearDown(tester.view.reset);
   late NightControlDensity density;
   await tester.pumpWidget(
@@ -269,6 +271,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a phone on its side with the keyboard up keeps the frame beside',
+      (tester) async {
+    await _pump(tester, const Size(880, 380), keyboard: 200);
+    final centers = find.byKey(_center);
+    expect(centers, findsNWidgets(2));
+    expect(tester.getRect(centers.first).height, 180);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a foldable inner screen with the keyboard up keeps its layout, so a '
+      'field being typed in stays where it is', (tester) async {
+    final density = await _pump(tester, const Size(880, 760), keyboard: 400);
+    expect(density.mode, NightControlMode.singleColumn);
+    expect(find.byKey(_center), findsOneWidget);
+    expect(_rect(tester, _center).width, 880);
+  });
 
   testWidgets('880x380 before a run keeps the one scrolling column', (
     tester,

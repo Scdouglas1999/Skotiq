@@ -94,6 +94,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final height in <double>[380, 150]) {
+    testWidgets(
+        'beside the column the frame and its action bar fill a '
+        '${height.toInt()} px pane', (tester) async {
+      await pumpCenter(
+        tester,
+        centerOverrides(NightFixtures.running(), image: testFrame()),
+        size: Size(500, height),
+        mode: NightControlMode.planDrawer,
+        centerPart: NightCenterPart.frame,
+        theme: SkotiqTheme.dark.copyWith(platform: TargetPlatform.android),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(FrameStage), findsOneWidget);
+      expect(find.byType(ManualActionBar), findsOneWidget);
+      expect(find.byType(FrameStrip), findsNothing);
+      expect(find.byType(SessionChartsRow), findsNothing);
+      expect(
+        tester.getSize(find.byType(FrameStage)).height,
+        height - tester.getSize(find.byType(ManualActionBar)).height,
+      );
+    });
+  }
+
+  testWidgets('the column beside the frame holds the strip and the charts', (
+    tester,
+  ) async {
+    await pumpCenter(
+      tester,
+      centerOverrides(NightFixtures.running(), image: testFrame()),
+      size: const Size(400, 380),
+      mode: NightControlMode.singleColumn,
+      centerPart: NightCenterPart.strip,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(FrameStage), findsNothing);
+    expect(find.byType(ManualActionBar), findsNothing);
+    expect(find.byType(FrameStrip), findsOneWidget);
+    expect(find.byType(SessionChartsRow), findsOneWidget);
+  });
+
   for (final scale in <double>[1, 1.3]) {
     testWidgets('a phone column sizes the frame by its aspect, ${scale}x text',
         (tester) async {
