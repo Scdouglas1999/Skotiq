@@ -632,10 +632,9 @@ class _RemoteConnectionSheetState
                   ),
                 ),
               ),
-            if (hostLink != null &&
-                linkedLaunch == null &&
-                (status == RemoteConnectionStatus.connected ||
-                    status == RemoteConnectionStatus.notAnswering))
+            // Offered in every link state: a link the host refuses or that
+            // keeps reconnecting is the one most worth letting go of.
+            if (hostLink != null && linkedLaunch == null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: SizedBox(
