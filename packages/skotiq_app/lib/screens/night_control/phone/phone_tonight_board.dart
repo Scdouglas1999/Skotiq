@@ -43,8 +43,14 @@ class PhoneTonightBoard extends ConsumerStatefulWidget {
   /// Builds the plan column (target, plan, steps, coming up) for its sheet.
   final Widget Function() planColumn;
 
-  /// The widest the column grows, on a phone on its side.
+  /// The widest the single column grows.
   static const double maxContentWidth = 640;
+
+  /// From this width a phone on its side shows the board in two columns.
+  static const double pairedMinWidth = 640;
+
+  /// The widest the two columns grow together.
+  static const double pairedMaxWidth = 1100;
 
   @override
   ConsumerState<PhoneTonightBoard> createState() => _PhoneTonightBoardState();
@@ -128,7 +134,8 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
     final showSetup = setup.showsCard && !noHost;
 
     const gap = SizedBox(height: SkotiqTokens.space2xl);
-    final sections = <Widget>[
+    // Where things stand: the link or host, the night, setup and the plan.
+    final lead = <Widget>[
       if (noHost) ...<Widget>[
         const PhoneLinkCard(),
         gap,
@@ -148,6 +155,9 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
         PhonePlanCard(onPlanDetails: _showPlanColumn),
         gap,
       ],
+    ];
+    // What to do next: checks, equipment, targets, the camera and the tools.
+    final rest = <Widget>[
       // While the setup card leads, the other checks show only when one
       // needs a look; the panel's Overview always lists them all.
       if (!noHost &&
@@ -197,11 +207,38 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
     ];
 
     final width = MediaQuery.sizeOf(context).width;
+    // A phone on its side has the width for two columns and the height for
+    // barely one card, so the board pairs them.
+    final paired = ShellLayout.of(context).phoneOnItsSide &&
+        width >= PhoneTonightBoard.pairedMinWidth;
+    final Widget body = paired
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: lead,
+                ),
+              ),
+              const SizedBox(width: SkotiqTokens.spaceLg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: rest,
+                ),
+              ),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[...lead, ...rest],
+          );
     // The frame and the action bar read the single column's density: the
     // bar folds its hint into an icon and drops its second lines.
     return NightControlDensity(
       mode: NightControlMode.singleColumn,
-      centerWidth: width,
+      centerWidth: paired ? width / 2 : width,
       compactHeight: false,
       planDrawerOpen: false,
       openPlanDrawer: null,
@@ -212,13 +249,15 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
           primary: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: PhoneTonightBoard.maxContentWidth,
+              constraints: BoxConstraints(
+                maxWidth: paired
+                    ? PhoneTonightBoard.pairedMaxWidth
+                    : PhoneTonightBoard.maxContentWidth,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const _Header(),
+                  _Header(oneLine: paired),
                   widget.notices,
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -227,10 +266,7 @@ class _PhoneTonightBoardState extends ConsumerState<PhoneTonightBoard> {
                       SkotiqTokens.spaceLg,
                       SkotiqTokens.space3xl,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: sections,
-                    ),
+                    child: body,
                   ),
                 ],
               ),
@@ -264,7 +300,11 @@ class _ClosesWhenRunStarts extends ConsumerWidget {
 
 /// "Tonight", the date, and the host with how many devices it has up.
 class _Header extends ConsumerWidget {
-  const _Header();
+  const _Header({required this.oneLine});
+
+  /// A phone on its side: the title and date share one line, in the page
+  /// title size, so the board starts higher.
+  final bool oneLine;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -307,40 +347,49 @@ class _Header extends ConsumerWidget {
           .join(' · ');
       dot = look.color(context);
     }
+    final title = Semantics(
+      header: true,
+      child: Text(
+        l10n.text('nightCtlTitle'),
+        style: (oneLine ? SkotiqTypography.pageTitle : SkotiqTypography.display)
+            .copyWith(color: colors.textPrimary),
+      ),
+    );
+    final date = Text(
+      MaterialLocalizations.of(context).formatMediumDate(today),
+      style: SkotiqTypography.body.copyWith(color: colors.textSecondary),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         SkotiqTokens.spaceLg,
+        oneLine ? SkotiqTokens.spaceSm : SkotiqTokens.spaceLg,
         SkotiqTokens.spaceLg,
-        SkotiqTokens.spaceLg,
-        SkotiqTokens.spaceSm,
+        oneLine ? 0 : SkotiqTokens.spaceSm,
       ),
       child: Row(
         // The pill sits at the end whatever room the title leaves.
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            oneLine ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: <Widget>[
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.text('nightCtlTitle'),
-                    style: SkotiqTypography.display.copyWith(
-                      color: colors.textPrimary,
-                    ),
+            child: oneLine
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: <Widget>[
+                      title,
+                      const SizedBox(width: SkotiqTokens.spaceMd),
+                      Flexible(child: date),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[title, date],
                   ),
-                ),
-                Text(
-                  MaterialLocalizations.of(context).formatMediumDate(today),
-                  style: SkotiqTypography.body.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
           ),
           const SizedBox(width: SkotiqTokens.spaceSm),
           Flexible(

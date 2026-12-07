@@ -22,6 +22,19 @@ enum NightControlMode {
   singleColumn,
 }
 
+/// Which parts of the center slot a place in the layout draws.
+enum NightCenterPart {
+  /// Frame, action bar, frame strip and charts.
+  all,
+
+  /// The frame and its action bar, at the full height beside the column of
+  /// a short, wide window.
+  frame,
+
+  /// The frame strip and charts, in that column.
+  strip,
+}
+
 /// What the slots of a [NightControlLayout] need to know about their space.
 ///
 /// Read it with [NightControlDensity.of] from any widget inside a slot.
@@ -34,10 +47,14 @@ class NightControlDensity extends InheritedWidget {
     required this.planDrawerOpen,
     required this.openPlanDrawer,
     required this.closePlanDrawer,
+    this.centerPart = NightCenterPart.all,
     required super.child,
   });
 
   final NightControlMode mode;
+
+  /// The parts of the center slot drawn here.
+  final NightCenterPart centerPart;
 
   final double centerWidth;
 
@@ -90,6 +107,7 @@ class NightControlDensity extends InheritedWidget {
   @override
   bool updateShouldNotify(NightControlDensity oldWidget) =>
       mode != oldWidget.mode ||
+      centerPart != oldWidget.centerPart ||
       centerWidth != oldWidget.centerWidth ||
       compactHeight != oldWidget.compactHeight ||
       planDrawerOpen != oldWidget.planDrawerOpen ||
@@ -164,6 +182,16 @@ class NightControlLayout extends StatefulWidget {
   /// The frame never gets shorter than this in the column modes; the chart
   /// row folds into a toggle first.
   static const double minFrameHeight = 280;
+
+  /// Shorter than this and at least [besideFrameMinWidth] wide (a phone on
+  /// its side), a run puts the frame at the full height beside a scrolling
+  /// column instead of a screen down the page.
+  static const double besideFrameMaxHeight = 520;
+  static const double besideFrameMinWidth = 640;
+
+  /// The scrolling column's width beside the frame.
+  static double besideColumnWidth(double width) =>
+      (width * 0.44).clamp(320.0, 420.0);
 
   static NightControlMode modeFor(double width) {
     if (width >= threeColumnMinWidth) return NightControlMode.threeColumn;
@@ -244,6 +272,13 @@ class _NightControlLayoutState extends State<NightControlLayout> {
     NightControlMode mode,
   ) {
     final width = constraints.maxWidth;
+    if (mode == NightControlMode.singleColumn &&
+        !widget.planFirst &&
+        constraints.hasBoundedHeight &&
+        constraints.maxHeight < NightControlLayout.besideFrameMaxHeight &&
+        width >= NightControlLayout.besideFrameMinWidth) {
+      return _besideFrame(colors, width);
+    }
     final drawerMode = mode == NightControlMode.planDrawer;
     // Leaving the drawer width forgets the drawer, so narrowing the window
     // again does not throw it open over the frame.
@@ -452,6 +487,82 @@ class _NightControlLayoutState extends State<NightControlLayout> {
           ],
         ],
       ),
+    );
+  }
+
+  /// A short, wide window during or after a run: the frame and its action
+  /// bar take the full height on the left, and the header, notices, setup
+  /// tools, frame strip, charts, panel and plan scroll in a column beside
+  /// them.
+  Widget _besideFrame(SkotiqColors colors, double width) {
+    final divider = BorderSide(color: colors.border);
+    final columnWidth = NightControlLayout.besideColumnWidth(width);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(
+          child: NightControlDensity(
+            mode: NightControlMode.planDrawer,
+            centerWidth: width - columnWidth,
+            compactHeight: true,
+            planDrawerOpen: false,
+            openPlanDrawer: null,
+            closePlanDrawer: null,
+            centerPart: NightCenterPart.frame,
+            child: _slot(widget.center),
+          ),
+        ),
+        SizedBox(
+          width: columnWidth,
+          child: DecoratedBox(
+            decoration: BoxDecoration(border: Border(left: divider)),
+            child: NightControlDensity(
+              mode: NightControlMode.singleColumn,
+              centerWidth: columnWidth,
+              compactHeight: true,
+              planDrawerOpen: false,
+              openPlanDrawer: null,
+              closePlanDrawer: null,
+              child: SingleChildScrollView(
+                primary: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    DecoratedBox(
+                      decoration:
+                          BoxDecoration(border: Border(bottom: divider)),
+                      child: _slot(widget.header),
+                    ),
+                    if (widget.notices case final notices?) notices,
+                    if (widget.setup case final setup?) _slot(setup),
+                    NightControlDensity(
+                      mode: NightControlMode.singleColumn,
+                      centerWidth: columnWidth,
+                      compactHeight: true,
+                      planDrawerOpen: false,
+                      openPlanDrawer: null,
+                      closePlanDrawer: null,
+                      centerPart: NightCenterPart.strip,
+                      child: _slot(widget.center),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(color: colors.surface),
+                      child: _slot(widget.panel),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.well,
+                        border: Border(top: divider),
+                      ),
+                      child: _slot(widget.left),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

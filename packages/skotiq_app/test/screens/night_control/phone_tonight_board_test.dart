@@ -599,6 +599,58 @@ void main() {
     await unmountNightShell(tester);
   });
 
+  for (final (size, scale) in const <(Size, double)>[
+    (Size(960, 411), 1),
+    (Size(854, 360), 1.3),
+  ]) {
+    testWidgets(
+        'a phone on its side, ${size.width.toInt()}x${size.height.toInt()} at '
+        '${scale}x text: one header line and two columns', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpNightShell(
+        tester,
+        overrides: _ready(),
+        railCollapsed: true,
+        size: size,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(PhoneTonightBoard), findsOneWidget);
+
+      // The title and the date share a line.
+      final title = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(PhoneTonightBoard),
+              matching: find.text('Tonight'),
+            )
+            .first,
+      );
+      final date = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(PhoneTonightBoard),
+              matching: find.textContaining(RegExp(r'^\w{3}, \w{3} \d+$')),
+            )
+            .first,
+      );
+      expect(date.left, greaterThan(title.right));
+      expect((date.center.dy - title.center.dy).abs(), lessThan(12));
+
+      // The night and the plan on the left; the tools on the right, from
+      // the top of the board.
+      final night = tester.getRect(find.text('The night'));
+      final plan =
+          tester.getRect(find.byKey(const ValueKey<String>('phonePlanCard')));
+      expect(plan.left, night.left);
+      final panel = find.byKey(const ValueKey<String>('phoneMore.panel'));
+      await _scrollTo(tester, panel);
+      expect(tester.getRect(panel).left, greaterThan(plan.right));
+      expect(tester.takeException(), isNull);
+      await unmountNightShell(tester);
+    });
+  }
+
   testWidgets('during a run a phone keeps the run layout', (tester) async {
     await pumpNightShell(
       tester,

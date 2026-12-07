@@ -42,6 +42,24 @@ class _NightCenterState extends ConsumerState<NightCenter> {
   @override
   Widget build(BuildContext context) {
     final density = NightControlDensity.maybeOf(context);
+    switch (density?.centerPart) {
+      case NightCenterPart.frame:
+        return const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(child: FrameStage()),
+            ManualActionBar(),
+          ],
+        );
+      case NightCenterPart.strip:
+        return const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[FrameStrip(), SessionChartsRow()],
+        );
+      case NightCenterPart.all || null:
+        break;
+    }
     if (density != null && !density.slotsScrollThemselves) {
       return _singleColumn(context);
     }

@@ -62,6 +62,10 @@ class ShellLayout {
   /// Wider than tall (a square window counts as landscape).
   bool get isLandscape => !(size.height > size.width);
 
+  /// A phone held on its side: wide, but only about 400 dp tall, so screens
+  /// lay their parts out side by side rather than stacked.
+  bool get phoneOnItsSide => isPhone && size.width > size.height;
+
   /// The width the device-class tiers are measured on: the short side of a
   /// touch device, so a phone on its side stays in the phone tiers, and the
   /// window width on a desktop.

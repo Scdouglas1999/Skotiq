@@ -224,6 +224,61 @@ void main() {
     });
   }
 
+  for (final size in const <Size>[Size(880, 380), Size(800, 330)]) {
+    testWidgets(
+        '${size.width.toInt()}x${size.height.toInt()}, a phone on its side '
+        'during a run: the frame at the full height beside a scrolling column',
+        (tester) async {
+      await _pump(tester, size);
+
+      // The center draws twice: its frame on the left, its strip in the
+      // column.
+      final centers = find.byKey(_center);
+      expect(centers, findsNWidgets(2));
+      final frame = tester.getRect(centers.first);
+      final strip = tester.getRect(centers.last);
+      final column = NightControlLayout.besideColumnWidth(size.width);
+      expect(frame.left, 0);
+      expect(frame.height, size.height);
+      expect(frame.width, closeTo(size.width - column, 1));
+      final header = _rect(tester, _header);
+      expect(header.left, closeTo(frame.right, 1));
+      expect(header.top, 0);
+      expect(strip.left, header.left);
+      expect(
+        tester
+            .widget<NightControlDensity>(
+              find
+                  .ancestor(
+                    of: centers.first,
+                    matching: find.byType(NightControlDensity),
+                  )
+                  .first,
+            )
+            .centerPart,
+        NightCenterPart.frame,
+      );
+
+      // The column scrolls down to the plan while the frame stays put.
+      await tester.dragUntilVisible(
+        find.text('plan 29'),
+        find.byType(SingleChildScrollView),
+        const Offset(0, -300),
+      );
+      expect(tester.getRect(centers.first), frame);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('880x380 before a run keeps the one scrolling column', (
+    tester,
+  ) async {
+    final density = await _pump(tester, const Size(880, 380), planFirst: true);
+    expect(density.mode, NightControlMode.singleColumn);
+    expect(find.byKey(_center), findsOneWidget);
+    expect(_rect(tester, _center).width, 880);
+  });
+
   testWidgets('390x844 before a run: the plan and the panel come first', (
     tester,
   ) async {
