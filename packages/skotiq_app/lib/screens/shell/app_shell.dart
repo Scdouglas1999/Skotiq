@@ -496,7 +496,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                       // chrome while it scrolls; a new page
                                       // starts unfolded.
                                       child: PageChromeScope(
-                                        key: ValueKey<String>(currentLocation),
+                                        page: currentLocation,
                                         child: Column(
                                           children: [
                                             // The window's top edge: clock and
@@ -592,12 +592,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                                                 context: context,
                                                 removeBottom:
                                                     useBottomNav && !phoneRail,
-                                                child: PageChromeFold(
-                                                  edge: PageChromeEdge.bottom,
-                                                  child: RunningSequenceMiniBar(
-                                                    currentLocation:
-                                                        currentLocation,
-                                                  ),
+                                                child: RunningSequenceMiniBar(
+                                                  currentLocation:
+                                                      currentLocation,
                                                 ),
                                               ),
                                           ],

@@ -21,31 +21,64 @@ Future<void> applyAndroidSystemUiPreference(bool immersiveSticky) async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 }
 
-/// Whether the system bars hide for a window of [size] logical pixels.
-///
-/// A phone on its side (shortest side under 600, wider than tall) has about
-/// 360 dp of height, and the status bar costs a tenth of it, so the bars hide
-/// there as in a video app; a swipe from the edge brings them back. Elsewhere
-/// the user's [preference] decides.
-@visibleForTesting
-bool androidSystemBarsHidden({required bool preference, required Size size}) {
-  if (preference) return true;
-  return size.shortestSide < 600 && size.width > size.height;
+/// How the Android system bars show.
+enum AndroidSystemBars {
+  /// Both bars show; the app draws under them.
+  shown,
+
+  /// The status bar hides and the navigation bar stays.
+  statusHidden,
+
+  /// Both bars hide until a swipe from the edge.
+  immersive,
 }
 
-/// Keeps the Android system UI mode in step with the window: applied once
-/// now, and again whenever the window turns between portrait and landscape.
+/// The system bars for a window of [size] logical pixels.
+///
+/// A phone on its side (shortest side under 600, wider than tall) has about
+/// 360 dp of height, and the status bar costs a tenth of it, so it hides
+/// there as in a video app. The navigation bar stays: on its side it sits at
+/// the side, where hiding it gains no height and costs the Back button.
+/// The user's immersive [preference] hides both everywhere.
+@visibleForTesting
+AndroidSystemBars androidSystemBarsFor({
+  required bool preference,
+  required Size size,
+}) {
+  if (preference) return AndroidSystemBars.immersive;
+  if (size.shortestSide < 600 && size.width > size.height) {
+    return AndroidSystemBars.statusHidden;
+  }
+  return AndroidSystemBars.shown;
+}
+
+/// Applies [bars] to the Android system UI.
+Future<void> applyAndroidSystemBars(AndroidSystemBars bars) async {
+  switch (bars) {
+    case AndroidSystemBars.immersive:
+      return applyAndroidSystemUiPreference(true);
+    case AndroidSystemBars.shown:
+      return applyAndroidSystemUiPreference(false);
+    case AndroidSystemBars.statusHidden:
+      return SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: const [SystemUiOverlay.bottom],
+      );
+  }
+}
+
+/// Keeps the Android system bars in step with the window: applied once now,
+/// and again whenever the window turns between portrait and landscape.
 class AndroidSystemUiFollower with WidgetsBindingObserver {
   AndroidSystemUiFollower({required this.preference}) {
-    final binding = WidgetsBinding.instance;
-    binding.addObserver(this);
+    WidgetsBinding.instance.addObserver(this);
     _apply();
   }
 
-  /// The user's immersive-mode preference.
+  /// The user's immersive-mode preference, read once at start-up.
   final bool preference;
 
-  bool? _hidden;
+  AndroidSystemBars? _bars;
 
   @override
   void didChangeMetrics() => _apply();
@@ -56,9 +89,9 @@ class AndroidSystemUiFollower with WidgetsBindingObserver {
     final view = views.first;
     final size = view.physicalSize / view.devicePixelRatio;
     if (size.isEmpty) return;
-    final hidden = androidSystemBarsHidden(preference: preference, size: size);
-    if (hidden == _hidden) return;
-    _hidden = hidden;
-    applyAndroidSystemUiPreference(hidden);
+    final bars = androidSystemBarsFor(preference: preference, size: size);
+    if (bars == _bars) return;
+    _bars = bars;
+    applyAndroidSystemBars(bars);
   }
 }

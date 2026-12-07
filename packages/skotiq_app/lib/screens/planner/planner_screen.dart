@@ -170,12 +170,33 @@ class PlannerScreen extends ConsumerStatefulWidget {
   ConsumerState<PlannerScreen> createState() => _PlannerScreenState();
 }
 
-class _PlannerScreenState extends ConsumerState<PlannerScreen> {
+class _PlannerScreenState extends ConsumerState<PlannerScreen>
+    with WidgetsBindingObserver {
   late int _currentSubTab;
+
+  /// Whether the window's keyboard is up, as last built.
+  bool _keyboardUp = false;
+
+  /// The shell's scaffold takes the keyboard inset off the page, so the page
+  /// hears of the keyboard from the window instead.
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    if (View.of(context).viewInsets.bottom > 0 != _keyboardUp) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final resolved = widget.initialTab ?? PlannerTab.recommendation;
     _currentSubTab = resolved.index;
   }
@@ -215,8 +236,11 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     // On a phone with the software keyboard up the whole viewport is ~200px
     // tall; the header is the one row that can go, because the field the
     // operator is typing into is the navigation context while it is open.
-    final keyboardCompact = Responsive.isPhone(context) &&
+    // The window's keyboard as well as this page's MediaQuery: the shell's
+    // scaffold takes the inset off the page.
+    _keyboardUp = View.of(context).viewInsets.bottom > 0 ||
         MediaQuery.viewInsetsOf(context).bottom > 0;
+    final keyboardCompact = Responsive.isPhone(context) && _keyboardUp;
 
     final tabBar = AdaptiveTabBar(
       tabs: [for (final tab in PlannerTab.values) _tabFor(tab, l10n)],

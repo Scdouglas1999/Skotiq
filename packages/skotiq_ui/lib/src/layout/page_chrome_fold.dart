@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'shell_layout.dart';
@@ -14,7 +15,10 @@ enum PageChromeEdge { top, bottom }
 /// [PageChromeFold]; everything else stays put. Nothing folds in portrait, on
 /// a tablet or desktop, or while a screen reader is on.
 class PageChromeScope extends StatefulWidget {
-  const PageChromeScope({super.key, required this.child});
+  const PageChromeScope({super.key, required this.page, required this.child});
+
+  /// The page shown: a new page starts with its chrome unfolded.
+  final String page;
 
   final Widget child;
 
@@ -48,6 +52,14 @@ class _PageChromeScopeState extends State<PageChromeScope> {
   /// Scroll travel in the current direction: positive down, negative up.
   double _travel = 0;
 
+  /// Whether the user is scrolling: between a drag's start and the end of
+  /// the fling after it.
+  bool _userScrolling = false;
+
+  /// The scrollable the user last scrolled: the content the chrome folded
+  /// for.
+  BuildContext? _scrolled;
+
   bool get _enabled =>
       ShellLayout.of(context).phoneOnItsSide &&
       !MediaQuery.accessibleNavigationOf(context);
@@ -55,7 +67,19 @@ class _PageChromeScopeState extends State<PageChromeScope> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_enabled) _folded.value = false;
+    if (!_enabled) _unfold();
+  }
+
+  @override
+  void didUpdateWidget(PageChromeScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.page != oldWidget.page) _unfold();
+  }
+
+  void _unfold() {
+    _travel = 0;
+    _scrolled = null;
+    _folded.value = false;
   }
 
   @override
@@ -67,12 +91,23 @@ class _PageChromeScopeState extends State<PageChromeScope> {
   bool _onScroll(ScrollNotification notification) {
     final metrics = notification.metrics;
     if (metrics.axis != Axis.vertical || !_enabled) return false;
-    final atTop = metrics.pixels <= metrics.minScrollExtent + 1;
-    if (atTop) {
-      _folded.value = false;
+    // Only the user's own scrolling (a drag and the fling after it) folds or
+    // unfolds; a page that scrolls itself, such as the plan following its
+    // running step, leaves the chrome as it is.
+    if (notification is UserScrollNotification) {
+      _userScrolling = notification.direction != ScrollDirection.idle;
+      if (!_userScrolling) _travel = 0;
       return false;
     }
-    if (notification is! ScrollUpdateNotification) return false;
+    final atTop = metrics.pixels <= metrics.minScrollExtent + 1;
+    if (atTop) {
+      _unfold();
+      return false;
+    }
+    if (notification is! ScrollUpdateNotification || !_userScrolling) {
+      return false;
+    }
+    _scrolled = notification.context;
     final delta = notification.scrollDelta;
     // A slow drag arrives as many small steps, so the travel in one
     // direction is summed and starts again when the direction turns.
@@ -90,11 +125,38 @@ class _PageChromeScopeState extends State<PageChromeScope> {
     return false;
   }
 
+  /// Content that changed under folded chrome (a shorter panel, steps
+  /// deleted) may no longer scroll, and then no scroll would ever bring the
+  /// chrome back: it returns as soon as the content fits or sits at its top.
+  ///
+  /// Only the scrolled content counts: a page keeps other lists laid out
+  /// (the tabs of an [IndexedStack]) that sit at their top while hidden.
+  /// When the scrolled content is gone, the chrome returns.
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    final metrics = notification.metrics;
+    if (!_folded.value || metrics.axis != Axis.vertical) return false;
+    final scrolled = _scrolled;
+    if (scrolled == null || !scrolled.mounted) {
+      _unfold();
+      return false;
+    }
+    if (notification.context != scrolled) return false;
+    final overflow = metrics.maxScrollExtent - metrics.minScrollExtent;
+    if (overflow <= PageChromeScope.minOverflow ||
+        metrics.pixels <= metrics.minScrollExtent + 1) {
+      _unfold();
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: _PageChromeFolded(notifier: _folded, child: widget.child),
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onMetrics,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: _PageChromeFolded(notifier: _folded, child: widget.child),
+      ),
     );
   }
 }
@@ -134,16 +196,56 @@ class PageChromeFold extends StatelessWidget {
                 ? Alignment.bottomCenter
                 : Alignment.topCenter,
             heightFactor: shown,
-            child: Visibility(
-              visible: shown > 0,
-              maintainState: true,
-              maintainAnimation: true,
-              maintainSize: true,
-              child: child!,
+            // Align loosens its child's width; the chrome keeps the full
+            // width it would have had without the fold.
+            child: _FullWidth(
+              child: Visibility(
+                visible: shown > 0,
+                maintainState: true,
+                maintainAnimation: true,
+                maintainSize: true,
+                child: child!,
+              ),
             ),
           ),
         );
       },
     );
+  }
+}
+
+/// Gives its child the full width its parent allows, when that is bounded.
+class _FullWidth extends SingleChildRenderObjectWidget {
+  const _FullWidth({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFullWidth();
+}
+
+class _RenderFullWidth extends RenderProxyBox {
+  static BoxConstraints _inner(BoxConstraints constraints) =>
+      constraints.hasBoundedWidth
+      ? constraints.copyWith(minWidth: constraints.maxWidth)
+      : constraints;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final inner = _inner(constraints);
+    final child = this.child;
+    return constraints.constrain(
+      child == null ? inner.smallest : child.getDryLayout(inner),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    final inner = _inner(constraints);
+    if (child == null) {
+      size = inner.smallest;
+      return;
+    }
+    child.layout(inner, parentUsesSize: true);
+    size = constraints.constrain(child.size);
   }
 }

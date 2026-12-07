@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -12,6 +14,7 @@ Future<void> _pump(
   required Size size,
   int rows = 60,
   bool accessibleNavigation = false,
+  String page = '/plan',
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -25,10 +28,15 @@ Future<void> _pump(
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: PageChromeScope(
+          page: page,
           child: Column(
             children: [
+              // No width of its own: the fold keeps it the page's width.
               const PageChromeFold(
-                child: SizedBox(key: _headerKey, height: 48),
+                child: ColoredBox(
+                  color: Color(0xFF000000),
+                  child: SizedBox(key: _headerKey, height: 48),
+                ),
               ),
               Expanded(
                 child: ListView(
@@ -135,5 +143,87 @@ void main() {
     await _pump(tester, size: const Size(360, 880));
     await tester.pumpAndSettle();
     expect(_foldHeight(tester, _headerKey), 48);
+  });
+
+  testWidgets('folded chrome keeps the page width', (tester) async {
+    await _pump(tester, size: onItsSide);
+    expect(tester.getSize(find.byKey(_headerKey)).width, onItsSide.width);
+  });
+
+  testWidgets('content that shrinks under folded chrome brings it back', (
+    tester,
+  ) async {
+    await _pump(tester, size: onItsSide);
+    await _drag(tester, -300);
+    expect(_foldHeight(tester, _headerKey), 0);
+    // A shorter panel replaces the long one: no scroll will ever come.
+    await _pump(tester, size: onItsSide, rows: 5);
+    await tester.pumpAndSettle();
+    expect(_foldHeight(tester, _headerKey), 48);
+  });
+
+  testWidgets('a new page starts unfolded', (tester) async {
+    await _pump(tester, size: onItsSide);
+    await _drag(tester, -300);
+    expect(_foldHeight(tester, _headerKey), 0);
+    await _pump(tester, size: onItsSide, page: '/equipment');
+    await tester.pumpAndSettle();
+    expect(_foldHeight(tester, _headerKey), 48);
+  });
+
+  testWidgets('a page scrolling itself leaves the chrome as it is', (
+    tester,
+  ) async {
+    await _pump(tester, size: onItsSide);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    position.jumpTo(400);
+    await tester.pumpAndSettle();
+    expect(_foldHeight(tester, _headerKey), 48);
+    // Not awaited: the test pumps the frames the animation runs on.
+    unawaited(
+      position.animateTo(
+        800,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.linear,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_foldHeight(tester, _headerKey), 48);
+  });
+
+  testWidgets('a hidden list at its top does not unfold the chrome', (
+    tester,
+  ) async {
+    tester.view.physicalSize = onItsSide;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Widget list(int n) => ListView(
+      children: [for (var i = 0; i < n; i++) const SizedBox(height: 40)],
+    );
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: onItsSide),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: PageChromeScope(
+            page: '/plan',
+            child: Column(
+              children: [
+                const PageChromeFold(
+                  child: SizedBox(key: _headerKey, height: 48),
+                ),
+                // Like Plan's tabs: every list laid out, one shown.
+                Expanded(child: IndexedStack(children: [list(60), list(60)])),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(_foldHeight(tester, _headerKey), 0);
   });
 }

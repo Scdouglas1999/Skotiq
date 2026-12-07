@@ -74,9 +74,11 @@ class _TemplatesToolbarState extends ConsumerState<_TemplatesToolbar> {
         ],
       );
     }
+    // The search field gives up width before the buttons run off the row:
+    // a phone on its side with large text has no room for its full width.
     return Row(
       children: [
-        SizedBox(width: _searchWidth, child: searchField),
+        Flexible(child: SizedBox(width: _searchWidth, child: searchField)),
         const SizedBox(width: SkotiqTokens.spaceLg),
         const Expanded(
           child: Align(
