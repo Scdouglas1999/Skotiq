@@ -9,6 +9,10 @@ Engineering cross-references in the form `(§N.M)` point at the
 `docs/plans/2026-05-09-v250-audit-fixes.md` v2.5.0 pre-release audit and are
 intended for code reviewers rather than end users.
 
+## [9.10.0] — 2026-12-17
+
+Fixes from a night imaging M42: a recenter no longer flips the mount across the pier, guiding comes back after every recenter and autofocus, plate solving searches around the mount's position with blind solving only as a backup (Blind solve is now on by default), the grader rejects wind-trailed frames whatever their exposure, and the live stack aligns frames of different exposures under one clear bar. Auto focus interval (min) now applies to running sequences. New coarse focus from out-of-focus rings, notices from the PHD2 guide log, and layouts for a phone on its side. The database moves to schema 81: back up the host's database, update the host first, then each linked client. See the [release notes](release/v9.10.0.md).
+
 ## [9.9.0] — 2026-12-06
 
 Tonight before a run gets its own board on a phone; the phone looks for your imaging computer on the network, tells you what happened while the link was down, and offers the link wherever nothing is linked; and places that showed ready, safe or done with nothing reporting it (weather without data, the watch complication, focus readiness, pre-flight without a simulation, stale device dots, the Equipment header, Framing without a site, end-of-night delivery, first-run setup and the last onboarding step) now say what they don't know. Update the imaging host first, then each linked client. See the [release notes](release/v9.9.0.md).

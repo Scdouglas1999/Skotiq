@@ -4,12 +4,13 @@
 
 The [latest public release on GitHub](https://github.com/Scdouglas1999/Skotiq/releases/latest) includes downloads for Windows, Linux and Android.
 
-This source tree is **Skotiq 9.9.0**. Its release notes cover Tonight's own board on a phone, linking the phone, and the places that no longer show ready, safe or done when nothing reported it. [9.9.0 release notes](v9.9.0.md)
+This source tree is **Skotiq 9.10.0**. Its release notes cover the fixes from a night imaging M42: recenters that keep the pier side, guiding that comes back after recenters and autofocus, plate solving around the mount's position, grading of trailed frames and the live stack, and a phone on its side. [9.10.0 release notes](v9.10.0.md)
 
 [Changelog](../CHANGELOG.md) · [Compatibility](../known-limitations.md)
 
 ## Earlier releases
 
+- [9.9.0](v9.9.0.md)
 - [9.8.0](v9.8.0.md)
 - [9.7.0](v9.7.0.md)
 - [9.6.1](v9.6.1.md)
