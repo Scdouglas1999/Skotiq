@@ -54,12 +54,13 @@ class _NewSiteListenerState extends ConsumerState<NewSiteListener> {
       ref.read(startupSurfaceQueueProvider).run(() async {
         try {
           if (!uiContext.mounted) return;
+          // Read before the dialog: this widget may be gone when it closes.
+          final prompt = ref.read(newSitePromptProvider.notifier);
           final choices = await showDialog<NewSiteChoices>(
             context: uiContext,
             barrierDismissible: false,
             builder: (_) => NewSiteCard(candidate: candidate),
           );
-          final prompt = ref.read(newSitePromptProvider.notifier);
           if (choices == null) {
             await prompt.dismiss(candidate);
             return;
