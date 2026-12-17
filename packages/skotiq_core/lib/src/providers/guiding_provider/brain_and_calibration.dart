@@ -235,6 +235,9 @@ class CalibrationStateNotifier extends StateNotifier<Phd2CalibrationData> {
     try {
       await recordCompletedCalibration(ref, state, at: completedAt);
     } catch (e) {
+      // Disposed while writing: the ref, and the logger read through it, are
+      // gone with the container.
+      if (!mounted) return;
       _logger.warning(
         'Could not record the guide calibration: $e',
         source: 'Calibration',

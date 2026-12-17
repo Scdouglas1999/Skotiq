@@ -1,7 +1,3 @@
-// The one bar over Tonight's live stack: which stack is shown (a filter, or
-// the filters combined into color), how many frames joined it out of how many
-// were tried, why the last one was turned away, how old its flats are, and one
-// menu for the Darkroom and color actions.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
@@ -199,9 +195,13 @@ List<LiveStackViewMode> liveStackColorModesAvailable(
 
 enum _BarAction { liveDarkroom, openDarkroom, colorChannels, flat }
 
-/// The bar along the bottom of Tonight's live stack. [fit] is shown while
-/// the view is zoomed or panned; [openDarkroom] promotes the viewed stack,
-/// null while a promotion is under way.
+/// The one bar along the bottom of Tonight's live stack: which stack is
+/// shown (a filter, or the filters combined into color), how many frames
+/// joined it out of how many were tried, why the last one was turned away,
+/// how old its flats are, and one menu for the Darkroom and color actions.
+///
+/// [fit] is shown while the view is zoomed or panned; [openDarkroom]
+/// promotes the viewed stack, null while a promotion is under way.
 class NightLiveStackBar extends ConsumerWidget {
   const NightLiveStackBar({
     super.key,
