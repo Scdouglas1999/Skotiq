@@ -38,6 +38,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
 < ok "tracking=false slewing=false parked=true at_home=Some(false) pier=Some(East) ra=5.5 dec=22.0 alt=Some(45.0) az=Some(180.0) lst=Some(5.0) rate=Some(Sidereal) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true"
 > coordinates
   get RightAscension
@@ -114,6 +115,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
   put Tracking true
   call SlewToCoordinatesAsync 6.3 35.0
 < ok ()
@@ -144,6 +146,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
 < ok "tracking=true slewing=false parked=false at_home=Some(false) pier=Some(East) ra=6.3 dec=35.0 alt=Some(45.0) az=Some(180.0) lst=Some(5.0) rate=Some(Lunar) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true"
 > abort
   call AbortSlew
@@ -175,6 +178,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
   get CanSync
   call SyncToCoordinates 6.3 35.0
 < ok ()
@@ -243,6 +247,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
   get CanFindHome
   call FindHome
 < ok ()
@@ -296,6 +301,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
   get CanSetPark
   call SetPark
 < ok ()
@@ -330,6 +336,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
 < ok "tracking=false slewing=false parked=true at_home=Some(false) pier=Some(East) ra=6.3 dec=35.0 alt=Some(45.0) az=Some(180.0) lst=Some(5.0) rate=Some(Lunar) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true"
 > disconnect
   connection.disconnect

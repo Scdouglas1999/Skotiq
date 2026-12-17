@@ -38,7 +38,8 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
-< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=5.5 dec=22.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=false"
+  get TrackingRates
+< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=5.5 dec=22.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=true"
 > coordinates
   get RightAscension
   get Declination
@@ -113,6 +114,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
   call SlewToCoordinatesAsync 6.3 35.0
 < ok ()
 > status
@@ -142,7 +144,8 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
-< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=6.3 dec=35.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=false"
+  get TrackingRates
+< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=6.3 dec=35.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=true"
 > abort
   call AbortSlew
 < err Failed to call method AbortSlew: the mount is busy
@@ -173,6 +176,7 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
+  get TrackingRates
   get CanSync
   call SyncToCoordinates 6.3 35.0
 < ok ()
@@ -271,7 +275,8 @@
   get AlignmentMode
   get CanPark
   get TrackingRate
-< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=6.3 dec=35.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=false"
+  get TrackingRates
+< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=6.3 dec=35.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=true"
 > disconnect
   connection.disconnect
   connection.disconnect
