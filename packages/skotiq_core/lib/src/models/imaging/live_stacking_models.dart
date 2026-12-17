@@ -4,6 +4,8 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_remote_protocol/wire_models.dart'
     show LiveStackConfigWire, explicitLiveStackFilterKey;
 
+import '../calibration/flat_reference.dart';
+
 export 'package:skotiq_remote_protocol/wire_models.dart'
     show explicitLiveStackFilterKey;
 
@@ -171,6 +173,11 @@ class LiveStackingConfig {
   /// Maximum RMS alignment residual (pixels) before a frame is rejected.
   final double maxAlignmentResidualPx;
 
+  /// The residual limit in multiples of the stars' half-flux radius, used
+  /// where it is larger than [maxAlignmentResidualPx]: wide stars centroid
+  /// less precisely. 0 is off.
+  final double maxAlignmentResidualHfr;
+
   /// Star detection threshold above sky background in noise sigmas.
   final double starDetectionSigma;
 
@@ -218,6 +225,7 @@ class LiveStackingConfig {
     this.matchFluxTolerance = 0.7,
     this.minMatchedPairs = 5,
     this.maxAlignmentResidualPx = 2.0,
+    this.maxAlignmentResidualHfr = 0.0,
     this.starDetectionSigma = 4.0,
     this.starDetectionMinSnr = 8.0,
     this.separateByFilter = true,
@@ -243,6 +251,7 @@ class LiveStackingConfig {
         matchFluxTolerance: matchFluxTolerance,
         minMatchedPairs: minMatchedPairs,
         maxAlignmentResidualPx: maxAlignmentResidualPx,
+        maxAlignmentResidualHfr: maxAlignmentResidualHfr,
         starDetectionSigma: starDetectionSigma,
         starDetectionMinSnr: starDetectionMinSnr,
         sensorMode: sensorMode,
@@ -262,6 +271,7 @@ class LiveStackingConfig {
     matchFluxTolerance: matchFluxTolerance,
     minMatchedPairs: minMatchedPairs,
     maxAlignmentResidualPx: maxAlignmentResidualPx,
+    maxAlignmentResidualHfr: maxAlignmentResidualHfr,
     starDetectionSigma: starDetectionSigma,
     starDetectionMinSnr: starDetectionMinSnr,
     sensorMode: sensorMode.wireName,
@@ -299,6 +309,7 @@ class LiveStackingConfig {
       matchFluxTolerance: wire.matchFluxTolerance,
       minMatchedPairs: wire.minMatchedPairs,
       maxAlignmentResidualPx: wire.maxAlignmentResidualPx,
+      maxAlignmentResidualHfr: wire.maxAlignmentResidualHfr,
       starDetectionSigma: wire.starDetectionSigma,
       starDetectionMinSnr: wire.starDetectionMinSnr,
       separateByFilter: wire.separateByFilter,
@@ -336,6 +347,7 @@ class LiveStackingConfig {
     double? matchFluxTolerance,
     int? minMatchedPairs,
     double? maxAlignmentResidualPx,
+    double? maxAlignmentResidualHfr,
     double? starDetectionSigma,
     double? starDetectionMinSnr,
     bool? separateByFilter,
@@ -360,6 +372,8 @@ class LiveStackingConfig {
       minMatchedPairs: minMatchedPairs ?? this.minMatchedPairs,
       maxAlignmentResidualPx:
           maxAlignmentResidualPx ?? this.maxAlignmentResidualPx,
+      maxAlignmentResidualHfr:
+          maxAlignmentResidualHfr ?? this.maxAlignmentResidualHfr,
       starDetectionSigma: starDetectionSigma ?? this.starDetectionSigma,
       starDetectionMinSnr: starDetectionMinSnr ?? this.starDetectionMinSnr,
       separateByFilter: separateByFilter ?? this.separateByFilter,
@@ -399,6 +413,7 @@ class LiveStackingConfig {
           matchFluxTolerance == other.matchFluxTolerance &&
           minMatchedPairs == other.minMatchedPairs &&
           maxAlignmentResidualPx == other.maxAlignmentResidualPx &&
+          maxAlignmentResidualHfr == other.maxAlignmentResidualHfr &&
           starDetectionSigma == other.starDetectionSigma &&
           starDetectionMinSnr == other.starDetectionMinSnr &&
           separateByFilter == other.separateByFilter &&
@@ -420,6 +435,7 @@ class LiveStackingConfig {
     matchFluxTolerance,
     minMatchedPairs,
     maxAlignmentResidualPx,
+    maxAlignmentResidualHfr,
     starDetectionSigma,
     starDetectionMinSnr,
     separateByFilter,
@@ -454,6 +470,18 @@ class LiveStackingStats {
   /// The filter of the most recent such frame; null when it had none.
   final String? lastOtherFilter;
 
+  /// The flat the stack's latest stacked frame (or its reference) was
+  /// corrected with; null when none was: flats off, or no flat matches.
+  final FlatReference? flat;
+
+  /// Why the latest frame left out of this stack was left out, in the words
+  /// the frame log shows: refused by the stacker or skipped by a quality
+  /// gate. Null when none was since the stack started or was reset.
+  final String? lastRejectReason;
+
+  /// When that frame was left out, in UTC; null with [lastRejectReason].
+  final DateTime? lastRejectedAt;
+
   const LiveStackingStats({
     this.stackedFrameCount = 0,
     this.totalFramesAttempted = 0,
@@ -465,6 +493,9 @@ class LiveStackingStats {
     this.filter,
     this.otherFilterFrames = 0,
     this.lastOtherFilter,
+    this.flat,
+    this.lastRejectReason,
+    this.lastRejectedAt,
   });
 
   /// The native stacker's tally.
@@ -478,7 +509,58 @@ class LiveStackingStats {
       totalIntegrationSecs = s.totalIntegrationSecs,
       filter = s.filter,
       otherFilterFrames = s.otherFilterFrames,
-      lastOtherFilter = s.lastOtherFilter;
+      lastOtherFilter = s.lastOtherFilter,
+      flat = null,
+      lastRejectReason = null,
+      lastRejectedAt = null;
+
+  /// These counts with [flat] as the flat applied.
+  LiveStackingStats withFlat(FlatReference? flat) => LiveStackingStats(
+    stackedFrameCount: stackedFrameCount,
+    totalFramesAttempted: totalFramesAttempted,
+    rejectedAlignmentFailures: rejectedAlignmentFailures,
+    avgMatchedPairs: avgMatchedPairs,
+    avgAlignmentResidual: avgAlignmentResidual,
+    totalSigmaRejectedPixels: totalSigmaRejectedPixels,
+    totalIntegrationSecs: totalIntegrationSecs,
+    filter: filter,
+    otherFilterFrames: otherFilterFrames,
+    lastOtherFilter: lastOtherFilter,
+    flat: flat,
+    lastRejectReason: lastRejectReason,
+    lastRejectedAt: lastRejectedAt,
+  );
+
+  /// These counts with [reason], left out at [at], as the latest frame left
+  /// out; both null for none.
+  LiveStackingStats withLastReject(String? reason, DateTime? at) =>
+      reason == lastRejectReason && at == lastRejectedAt
+      ? this
+      : LiveStackingStats(
+          stackedFrameCount: stackedFrameCount,
+          totalFramesAttempted: totalFramesAttempted,
+          rejectedAlignmentFailures: rejectedAlignmentFailures,
+          avgMatchedPairs: avgMatchedPairs,
+          avgAlignmentResidual: avgAlignmentResidual,
+          totalSigmaRejectedPixels: totalSigmaRejectedPixels,
+          totalIntegrationSecs: totalIntegrationSecs,
+          filter: filter,
+          otherFilterFrames: otherFilterFrames,
+          lastOtherFilter: lastOtherFilter,
+          flat: flat,
+          lastRejectReason: reason,
+          lastRejectedAt: reason == null ? null : at?.toUtc(),
+        );
+
+  /// Frames the stacker was handed and left out: refused at alignment or as
+  /// unreadable for this stack, and those of another filter. The reference
+  /// counts as an attempt that stacked.
+  int get refusedFrameCount =>
+      (totalFramesAttempted - stackedFrameCount).clamp(
+        0,
+        totalFramesAttempted,
+      ) +
+      otherFilterFrames;
 
   /// The JSON form the host's stacking routes and its runtime channel send.
   Map<String, Object?> toJson() => {
@@ -492,6 +574,9 @@ class LiveStackingStats {
     'filter': filter,
     'otherFilterFrames': otherFilterFrames,
     'lastOtherFilter': lastOtherFilter,
+    'flat': flat?.toJson(),
+    'lastRejectReason': lastRejectReason,
+    'lastRejectedAt': lastRejectedAt?.toUtc().toIso8601String(),
   };
 
   /// Reads [toJson], from the stacking routes and the liveStack channel
@@ -570,6 +655,19 @@ class LiveStackingStats {
         _ => 0,
       },
       lastOtherFilter: filterName(json['lastOtherFilter']),
+      flat: FlatReference.fromJson(json['flat']),
+      lastRejectReason: switch (json['lastRejectReason']) {
+        final String reason when reason.isNotEmpty => reason,
+        _ => null,
+      },
+      lastRejectedAt: switch (json['lastRejectReason']) {
+        final String reason when reason.isNotEmpty =>
+          switch (json['lastRejectedAt']) {
+            final String at => DateTime.tryParse(at)?.toUtc(),
+            _ => null,
+          },
+        _ => null,
+      },
     );
   }
 
@@ -804,6 +902,11 @@ class LiveStackingResult {
   /// Per-frame alignment/clipping record for the frame just evaluated, when available.
   final LiveStackFrameEvent? lastEvent;
 
+  /// Stack pixels per [data] pixel along each side: 1 for the stack at full
+  /// resolution. [width] and [height] are of [data]; the origin and
+  /// reference size are in stack pixels.
+  final int binning;
+
   const LiveStackingResult({
     required this.width,
     required this.height,
@@ -817,6 +920,7 @@ class LiveStackingResult {
     this.filterKey = kDefaultLiveStackFilterKey,
     this.revision = 0,
     this.lastEvent,
+    this.binning = 1,
   }) : referenceWidth = referenceWidth ?? width,
        referenceHeight = referenceHeight ?? height;
 
@@ -829,6 +933,7 @@ class LiveStackingResult {
       referenceWidth = r.referenceWidth,
       referenceHeight = r.referenceHeight,
       channels = r.channels,
+      binning = r.binning,
       data = r.data,
       stats = LiveStackingStats.fromBridge(r.stats),
       filterKey = r.filterKey,

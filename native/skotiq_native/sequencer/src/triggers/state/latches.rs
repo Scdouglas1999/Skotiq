@@ -64,6 +64,9 @@ state_part! {
             /// What the Take Exposures steps' own triggers latched.
             pub node_triggers: crate::triggers::NodeTriggerLatches,
             pub guiding_rms_history: Option<Vec<(Instant, f64)>>,
+            /// When the last autofocus ran or was tried, else when the run
+            /// started: the clock of the interval trigger's minutes cadence.
+            pub last_autofocus_at: Option<Instant>,
             /// The guide camera's pixel scale (arcseconds per pixel) the guider
             /// last reported with an RMS; `None` when it reported none.
             pub guide_pixel_scale: Option<f64>,
@@ -75,6 +78,10 @@ state_part! {
             pub autofocus_hold: Option<String>,
             /// An autofocus trigger came due while autofocus was held.
             pub autofocus_wanted_while_held: bool,
+            /// A trigger-fired autofocus is waiting for the imaging train or
+            /// running. It stops the guider for its sweep and starts it again
+            /// after, so a dither now would only be cut short.
+            pub autofocus_under_way: bool,
             /// The operator has been told this run's settle bar is tighter than the
             /// guiding the rig achieves.
             pub settle_bar_warning_given: bool,

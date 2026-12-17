@@ -1,0 +1,10 @@
+{
+  "description": "PHD2 2.6.14 guide log from the owner's rooftop field test of 2026-12-16 (EST): NYX-101 (ASCOM), ASI178MM guide camera at 1.41 arcsec/px on a 350 mm guide scope, M42 at Dec -5.5. Lines 117-1108 of PHD2_GuideLog_2026-12-16_214141.txt, copied unchanged: the guiding sessions starting 22:11:47, 22:22:13 and 22:38:12.",
+  "facts": {
+    "pixel_scale_arcsec": 1.41,
+    "dec_corrections_22_32_to_22_52": "nearly all south: no polar alignment at a new site",
+    "lag1_autocorrelation_22_32_to_22_52": { "ra": 0.02, "dec": -0.07 },
+    "dec_disturbance": "22:55:00 to 22:56:15: Dec error grew to 38 px through five 2500 ms south corrections, the only such stretch in the log",
+    "guide_rate_experiment": "22:52:28 to about 22:57: Dec aggression 0.65, RA reactive weight 0.4"
+  }
+}

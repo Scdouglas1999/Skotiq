@@ -59,7 +59,7 @@ impl ExecutorHandle {
         }
         self.shared
             .run_state
-            .set_message(format!("Paused: {message}"));
+            .set_pause_message(format!("Paused: {message}"));
         // No executor error: an error reads as the run failing, and the
         // device layer already raised the alarm with what the mount did.
         self.emit_manual_intervention("mount_fault_hold", serde_json::json!({ "reason": message }));

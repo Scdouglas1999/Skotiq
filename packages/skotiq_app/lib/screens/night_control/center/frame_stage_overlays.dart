@@ -93,10 +93,10 @@ class _TopPills extends ConsumerWidget {
     final selected = this.selected;
     final image = this.image;
 
+    // On the live stack the stack bar along the bottom says what is shown.
     FramePillText? left;
     if (showLiveStack) {
-      left = nightLiveStackStatusPill(ref.watch(liveStackingProvider),
-          choice: ref.watch(liveStackColorChoiceProvider));
+      left = null;
     } else if (selected != null) {
       left = _stripPill(context, selected);
     } else if (af != null) {

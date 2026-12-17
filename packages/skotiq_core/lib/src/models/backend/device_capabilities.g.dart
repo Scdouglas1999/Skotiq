@@ -117,6 +117,10 @@ class CameraCapabilities with _CameraSensitivity {
   /// unknown.
   final double? coolerMaxTempC;
 
+  /// A USB3 camera on a USB2 port: downloads are several times slower.
+  /// False when the driver cannot tell.
+  final bool usb3OnUsb2Port;
+
   const CameraCapabilities({
     required this.maxWidth,
     required this.maxHeight,
@@ -150,6 +154,7 @@ class CameraCapabilities with _CameraSensitivity {
     this.exposureMax,
     this.coolerMinTempC,
     this.coolerMaxTempC,
+    this.usb3OnUsb2Port = false,
   });
 
   factory CameraCapabilities.fromJson(Map<String, dynamic> json) => CameraCapabilities(
@@ -185,6 +190,7 @@ class CameraCapabilities with _CameraSensitivity {
     exposureMax: (json['exposureMax'] as num?)?.toDouble(),
     coolerMinTempC: (json['coolerMinTempC'] as num?)?.toDouble(),
     coolerMaxTempC: (json['coolerMaxTempC'] as num?)?.toDouble(),
+    usb3OnUsb2Port: json['usb3OnUsb2Port'] as bool? ?? false,
   );
 
   Map<String, dynamic> toJson() => {
@@ -220,6 +226,7 @@ class CameraCapabilities with _CameraSensitivity {
     'exposureMax': exposureMax,
     'coolerMinTempC': coolerMinTempC,
     'coolerMaxTempC': coolerMaxTempC,
+    'usb3OnUsb2Port': usb3OnUsb2Port,
   };
 }
 

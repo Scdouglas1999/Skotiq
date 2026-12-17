@@ -797,9 +797,16 @@ class DbReadHandlers implements RouteSource {
       producingRunId: runId.toString(),
     );
 
+    final scales = await _database.imagesDao.guidePixelScales(
+      frames.map((f) => f.id),
+    );
+
     return jsonOk(
       RemotePage(
-        items: frames.map(replayFrameOf).toList(growable: false),
+        items: [
+          for (final frame in frames)
+            replayFrameOf(frame, guidePixelScale: scales[frame.id]),
+        ],
         total: total,
       ).toJson((frame) => frame.toJson()),
     );

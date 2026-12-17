@@ -14,6 +14,7 @@ pub mod assess;
 pub mod classify;
 pub mod config;
 pub mod events;
+pub mod field_slide;
 pub mod next_target;
 
 #[cfg(test)]

@@ -81,6 +81,8 @@ final List<RefAwareSequenceValidator> defaultRefAwareSequenceValidators =
       EquipmentConnectionRule(),
       AutofocusFilterWithoutWheelRule(),
       DitherWithoutGuiderRule(),
+      // Refocus the plan does not show: the run's interval trigger.
+      IntervalAutofocusRule(),
       // The executor refuses a centering sequence with no solver; say so first.
       PlateSolverForCenteringRule(),
       PlateSolveFocalLengthRule(),

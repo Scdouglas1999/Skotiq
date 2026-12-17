@@ -203,6 +203,10 @@ impl CameraDriver for ZwoCamera {
         self.core.capabilities.clone()
     }
 
+    fn usb3_on_usb2_port(&self) -> bool {
+        self.sdk_says_usb3_on_usb2()
+    }
+
     async fn get_status(&self) -> Result<CameraStatus, DriverError> {
         self.core.require_connected()?;
 

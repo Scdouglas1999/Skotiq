@@ -162,6 +162,7 @@ pub(crate) fn record_guide_offset(
             "Built-in guider has no valid guide-camera pixel scale".to_string(),
         ));
     }
+    guard.guide_trace.record_now(offset.x, offset.y);
     if !guard.dither_pending {
         push_offset_sample(&mut guard.rms_samples_px, offset);
         if !guard.settling {

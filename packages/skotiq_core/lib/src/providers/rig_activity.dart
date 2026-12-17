@@ -8,6 +8,8 @@ import 'flat_wizard_provider.dart';
 import 'imaging_provider.dart' show imagingCaptureInFlightProvider;
 import 'imaging_service_providers.dart' show rawCameraExposureInFlightProvider;
 import 'meridian_flip_provider.dart' show isFlipInProgressProvider;
+import 'runtime_mirror/channels/manual_loop_channel.dart'
+    show manualLoopStatusProvider;
 import 'sequence/sequence_progress.dart'
     show
         runHeldByActionProvider,
@@ -59,6 +61,26 @@ final manualCaptureHoldsProvider = Provider<bool>(
       ref.watch(sessionStateProvider.select((s) => s.isCapturing)) ||
       ref.watch(rawCameraExposureInFlightProvider),
 );
+
+/// What uses the camera on this host now, or null when none of the
+/// activities named in [CameraUse] does. A paused run is not using it.
+///
+/// [askFlats] false skips the flat wizard, for a caller that knows it was
+/// never opened: reading it builds it, and building it reads the database.
+CameraUse? cameraUseNow(RigRead read, {bool askFlats = true}) {
+  final run = read(sequenceExecutionStateProvider);
+  if (read(sequenceLaunchInFlightProvider) ||
+      (run.ownsHardware && run != SequenceExecutionState.paused)) {
+    return CameraUse.sequence;
+  }
+  if (read(manualLoopStatusProvider).looping) return CameraUse.loop;
+  if (read(rawCameraExposureInFlightProvider)) return CameraUse.apiExposure;
+  if (read(manualCaptureHoldsProvider)) return CameraUse.capture;
+  if (askFlats && read(flatWizardProvider.notifier).isBusy) {
+    return CameraUse.flats;
+  }
+  return null;
+}
 
 bool _runHolds(RigRead read, RigActivity? starting) {
   if (read(sequenceLaunchInFlightProvider)) return true;

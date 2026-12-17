@@ -393,7 +393,11 @@ class GuidingHandlers implements RouteSource {
   Future<Response> handleGuiderGetCalibration(Request request) async {
     final backend = container.read(guidingBackendProvider);
     final data = await backend.guiderGetCalibration();
-    return jsonOk(data.toWireJson());
+    // PHD2 does not date its calibration: Skotiq's own record does.
+    await container.read(guideCalibrationRecordProvider.notifier).loaded;
+    await container.read(siteMarkedNewAtProvider.notifier).loaded;
+    final standing = guideCalibrationStandingOf(container.read, data);
+    return jsonOk({...data.toWireJson(), 'standing': ?standing?.toJson()});
   }
 
   Future<Response> handleGuiderGetLockPosition(Request request) async {

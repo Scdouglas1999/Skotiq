@@ -44,9 +44,13 @@ pub struct RunConfig {
     /// leaves it to the sequence's first Autofocus node, then to library
     /// defaults; see [`RunConfigStore::trigger_autofocus`].
     pub autofocus: Option<AutofocusConfig>,
-    /// Cadence of the standard autofocus-interval trigger. `None` keeps the
-    /// trigger's own value.
+    /// Frames between the standard autofocus-interval trigger's refocus runs;
+    /// 0 turns the frame cadence off. `None` keeps the trigger's own value.
     pub autofocus_interval_frames: Option<u32>,
+    /// Minutes between the same trigger's refocus runs, whichever cadence
+    /// comes first; 0 turns the time cadence off. `None` keeps the trigger's
+    /// own value.
+    pub autofocus_interval_minutes: Option<u32>,
     /// How high a target must stand at the site, by azimuth: the property
     /// horizon when the operator set one, otherwise the minimum altitude.
     /// `None` means the app has not sent one; nothing is then held to a
@@ -111,6 +115,16 @@ pub struct RunConfig {
     /// counts as centered: the Center step, the recenters of the frame watch
     /// and the drift trigger, and the recenter after a mount fault.
     pub centering_tolerance_arcsec: f64,
+    /// A centering whose solves stop closing in accepts the pointing when it
+    /// is within this many times [`Self::centering_tolerance_arcsec`], with a
+    /// note. A drifting unguided mount moves farther between a solve and its
+    /// correction than the tolerance, so it never lands inside it. 1 (or
+    /// less) is off: only the tolerance centers.
+    pub centering_close_enough_multiple: f64,
+    /// Whether a plate solve may search the whole sky: after its searches
+    /// around a known position fail, or when no position is known. Off, every
+    /// solve searches only around a position.
+    pub allow_blind_solve: bool,
     /// The frame watch's drift limit, obstruction detection and the
     /// obstructions learned at the run's site. `None` until the app sends
     /// them; see [`RunConfigStore::frame_watch`].
@@ -119,10 +133,17 @@ pub struct RunConfig {
     /// sends it; see [`RunConfigStore::compensation_between_frames`].
     pub temperature_compensation:
         Option<crate::temperature_compensation::BetweenFramesCompensation>,
+    /// When the last polar alignment the app recorded finished, on any
+    /// equipment profile; `None` when it has recorded none. The guide
+    /// insights say whether one was run tonight.
+    pub last_polar_alignment: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 /// The centering tolerance of a fresh install, in arcseconds.
 pub const DEFAULT_CENTERING_TOLERANCE_ARCSEC: f64 = 5.0;
+
+/// Off: a centering ends only inside the tolerance.
+pub const DEFAULT_CENTERING_CLOSE_ENOUGH_MULTIPLE: f64 = 1.0;
 
 /// What is saved for a frame from a camera that delivers its own file (a
 /// DSLR's or mirrorless body's raw file). A camera that delivers none (every
@@ -232,6 +253,7 @@ impl Default for RunConfig {
             dither: crate::DitherConfig::default(),
             autofocus: None,
             autofocus_interval_frames: None,
+            autofocus_interval_minutes: None,
             altitude_floor: None,
             max_sun_altitude_degrees: None,
             filter_focus_offsets: HashMap::new(),
@@ -254,8 +276,11 @@ impl Default for RunConfig {
             frame_format: FrameFormat::default(),
             calibration_temperature_tolerance_c: None,
             centering_tolerance_arcsec: DEFAULT_CENTERING_TOLERANCE_ARCSEC,
+            centering_close_enough_multiple: DEFAULT_CENTERING_CLOSE_ENOUGH_MULTIPLE,
+            allow_blind_solve: true,
             frame_watch: None,
             temperature_compensation: None,
+            last_polar_alignment: None,
         }
     }
 }
@@ -297,13 +322,6 @@ impl RunConfig {
     /// off or make a run refuse to retry.
     pub fn validate(&self) -> Result<(), String> {
         let mut problems = Vec::new();
-        if self.autofocus_interval_frames == Some(0) {
-            problems.push(
-                "the autofocus interval must be at least 1 frame; turn the autofocus-interval \
-                 trigger off in the trigger list to stop periodic refocus"
-                    .to_string(),
-            );
-        }
         if self.safety_check_interval_secs != 0
             && !(5..=3600).contains(&self.safety_check_interval_secs)
         {
@@ -344,6 +362,14 @@ impl RunConfig {
             problems.push(format!(
                 "the centering tolerance must be more than 0 arcsec (was {})",
                 self.centering_tolerance_arcsec
+            ));
+        }
+        if !self.centering_close_enough_multiple.is_finite()
+            || self.centering_close_enough_multiple < 0.0
+        {
+            problems.push(format!(
+                "the centering close-enough multiple must be 0 or more (was {})",
+                self.centering_close_enough_multiple
             ));
         }
         if problems.is_empty() {
@@ -437,8 +463,10 @@ sections! {
     FrameFormat => "frame_format",
     CalibrationTemperatureTolerance => "calibration_temperature_tolerance",
     CenteringTolerance => "centering_tolerance",
+    AllowBlindSolve => "allow_blind_solve",
     FrameWatch => "frame_watch",
     TemperatureCompensation => "temperature_compensation",
+    LastPolarAlignment => "last_polar_alignment",
 }
 
 /// The sections in which `new` differs from `old`.
@@ -448,6 +476,7 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         dither,
         autofocus,
         autofocus_interval_frames,
+        autofocus_interval_minutes,
         altitude_floor,
         max_sun_altitude_degrees,
         filter_focus_offsets,
@@ -470,15 +499,19 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         frame_format,
         calibration_temperature_tolerance_c,
         centering_tolerance_arcsec,
+        centering_close_enough_multiple,
+        allow_blind_solve,
         frame_watch,
         temperature_compensation,
+        last_polar_alignment,
     } = new;
     [
         (Section::Dither, *dither != old.dither),
         (Section::Autofocus, *autofocus != old.autofocus),
         (
             Section::AutofocusInterval,
-            *autofocus_interval_frames != old.autofocus_interval_frames,
+            *autofocus_interval_frames != old.autofocus_interval_frames
+                || *autofocus_interval_minutes != old.autofocus_interval_minutes,
         ),
         (
             Section::AltitudeFloor,
@@ -548,12 +581,21 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         ),
         (
             Section::CenteringTolerance,
-            *centering_tolerance_arcsec != old.centering_tolerance_arcsec,
+            *centering_tolerance_arcsec != old.centering_tolerance_arcsec
+                || *centering_close_enough_multiple != old.centering_close_enough_multiple,
+        ),
+        (
+            Section::AllowBlindSolve,
+            *allow_blind_solve != old.allow_blind_solve,
         ),
         (Section::FrameWatch, *frame_watch != old.frame_watch),
         (
             Section::TemperatureCompensation,
             *temperature_compensation != old.temperature_compensation,
+        ),
+        (
+            Section::LastPolarAlignment,
+            *last_polar_alignment != old.last_polar_alignment,
         ),
     ]
     .into_iter()
@@ -819,15 +861,19 @@ async fn project_onto_triggers(
     projection: Projection,
 ) {
     if sections.contains(&Section::AutofocusInterval) {
-        if let Some(every_n_frames) = config.autofocus_interval_frames {
-            if let Some(trigger) =
-                manager.standard_mut(crate::triggers::StandardTrigger::AutofocusInterval)
+        if let Some(trigger) =
+            manager.standard_mut(crate::triggers::StandardTrigger::AutofocusInterval)
+        {
+            if let TriggerType::AutofocusInterval {
+                every_n_frames,
+                every_minutes,
+            } = &mut trigger.trigger_type
             {
-                if let TriggerType::AutofocusInterval {
-                    every_n_frames: live,
-                } = &mut trigger.trigger_type
-                {
-                    *live = every_n_frames;
+                if let Some(frames) = config.autofocus_interval_frames {
+                    *every_n_frames = frames;
+                }
+                if let Some(minutes) = config.autofocus_interval_minutes {
+                    *every_minutes = minutes;
                 }
             }
         }
@@ -1070,6 +1116,7 @@ mod tests {
             };
             config.decision_logging_enabled = false;
             config.autofocus_interval_frames = Some(40);
+            config.autofocus_interval_minutes = Some(45);
         })
         .await;
 
@@ -1112,7 +1159,10 @@ mod tests {
             .map(|trigger| trigger.trigger_type.clone());
         assert!(matches!(
             interval,
-            Some(TriggerType::AutofocusInterval { every_n_frames: 40 })
+            Some(TriggerType::AutofocusInterval {
+                every_n_frames: 40,
+                every_minutes: 45
+            })
         ));
     }
 
@@ -1144,19 +1194,44 @@ mod tests {
         assert_eq!(floor.at_azimuth(45.0), 20.0);
     }
 
+    /// The 2026-12-16 field test: 0 frames was refused, so the operator set
+    /// 500 to stop interval autofocus. 0 turns the frame cadence off.
+    #[tokio::test]
+    async fn an_autofocus_interval_of_0_frames_turns_the_frame_cadence_off() {
+        let rig = rig();
+        let mut config = rig.store.snapshot();
+        config.autofocus_interval_frames = Some(0);
+        assert_eq!(config.validate(), Ok(()));
+        rig.store
+            .apply(config, &rig.triggers, &rig.run)
+            .await
+            .expect("0 frames is accepted");
+        let manager = rig.triggers.read().await;
+        let interval = manager
+            .triggers()
+            .iter()
+            .find(|trigger| trigger.id == "autofocus_interval")
+            .map(|trigger| trigger.trigger_type.clone());
+        assert!(matches!(
+            interval,
+            Some(TriggerType::AutofocusInterval {
+                every_n_frames: 0,
+                every_minutes: 0
+            })
+        ));
+    }
+
     #[tokio::test]
     async fn a_config_that_fails_validation_changes_nothing() {
         let mut rig = rig();
         let mut config = rig.store.snapshot();
         config.dither.pixels = 9.0;
-        config.autofocus_interval_frames = Some(0);
         config.recovery.retry_interval_secs = 0.0;
         let refused = rig
             .store
             .apply(config, &rig.triggers, &rig.run)
             .await
-            .expect_err("an interval of 0 frames and a 0 s retry are refused");
-        assert!(refused.contains("autofocus interval"), "{refused}");
+            .expect_err("a 0 s retry is refused");
         assert!(refused.contains("recovery retry interval"), "{refused}");
         assert_eq!(rig.store.snapshot(), RunConfig::default());
         assert!(rig.announced().is_empty());
@@ -1201,6 +1276,8 @@ mod tests {
                 eccentricity_baseline_percent: None,
                 star_count_min: Some(20),
                 star_count_drop_percent: None,
+                guide_rms_limit_arcsec: None,
+                guide_peak_limit_arcsec: None,
                 max_consecutive_rejects: 3,
             });
         })

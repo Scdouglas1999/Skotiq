@@ -203,6 +203,7 @@ export 'src/models/darkroom/master_naming.dart';
 // Calibration Library Manager (v46): unified browse / tag / auto-match over
 // dark_library, flat_library, and defect_maps + the calibration_tags layer.
 export 'src/models/calibration/calibration_library_models.dart';
+export 'src/models/calibration/flat_reference.dart';
 // Shared calibration libraries — the hub wire model, the REST client, and the
 // matcher-folding remote-library seam.
 export 'src/models/calibration/shared_calibration_models.dart';

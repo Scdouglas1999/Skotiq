@@ -131,6 +131,15 @@ pub enum RunNotice {
         /// What it found.
         problem: String,
     },
+    /// Something the rig could do better, offered while nothing is wrong
+    /// enough to call a problem (guide settings worth trying). Told more
+    /// quietly than [`Self::ProblemNoticed`].
+    Suggestion {
+        /// What it is about ("Guide settings").
+        source: String,
+        /// What it suggests, and why.
+        suggestion: String,
+    },
 }
 
 /// What a stop decision row says about how a run ended.

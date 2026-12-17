@@ -1077,7 +1077,10 @@ fn only_rig_protecting_triggers_evaluate_while_paused() {
     }
 
     for trigger_type in [
-        TriggerType::AutofocusInterval { every_n_frames: 25 },
+        TriggerType::AutofocusInterval {
+            every_n_frames: 25,
+            every_minutes: 0,
+        },
         TriggerType::DitherInterval { every_n_frames: 5 },
         TriggerType::DriftLimit { max_pixels: 30.0 },
         TriggerType::MeridianFlip {

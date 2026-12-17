@@ -44,6 +44,10 @@ enum FrameSolveStatus {
   /// The solver ran and found no solution, or failed.
   failed,
 
+  /// Not handed to the solver: too few stars, or recent frames did not solve
+  /// (see `PlateSolveService.solveInBackground`). The reason is the message.
+  skipped,
+
   /// No plate solver is set up, so nothing was tried.
   noSolver,
 }
@@ -155,13 +159,16 @@ class FrameSolveVm {
   );
 }
 
-/// Runs one background solve. Returns null when the frame was replaced
-/// before the solver started; throws [SolverNotAvailableError] when no
-/// solver is set up.
+/// Runs one background solve of the frame captured at [frame]. Returns null
+/// when the frame was replaced before the solver started; throws
+/// [PlateSolveSkipped] for a frame it does not solve and
+/// [SolverNotAvailableError] when no solver is set up.
 typedef BackgroundFrameSolver =
     Future<PlateSolveResult?> Function({
       required String imagePath,
       required bool Function() isCurrent,
+      Object? frame,
+      int? starCount,
       double? hintRaHours,
       double? hintDecDegrees,
     });
@@ -368,6 +375,8 @@ class FrameAutoSolver extends Notifier<Map<DateTime, FrameSolveVm>> {
       final result = await ref.read(backgroundFrameSolverProvider)(
         imagePath: path,
         isCurrent: () => _isCurrent(key),
+        frame: key,
+        starCount: image.stats.starCount,
         hintRaHours: hintRa,
         hintDecDegrees: hintDec,
       );
@@ -411,6 +420,14 @@ class FrameAutoSolver extends Notifier<Map<DateTime, FrameSolveVm>> {
           frameCapturedAt: key,
           status: FrameSolveStatus.noSolver,
           message: e.message,
+        ),
+      );
+    } on PlateSolveSkipped catch (e) {
+      _put(
+        FrameSolveVm(
+          frameCapturedAt: key,
+          status: FrameSolveStatus.skipped,
+          message: e.reason,
         ),
       );
     } catch (e) {

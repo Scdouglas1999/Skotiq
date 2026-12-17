@@ -70,6 +70,11 @@ enum NotificationCategory {
   /// check — and carried on through, because the operator has not asked for
   /// such problems to stop the run (owner rule).
   problemNoticed('Problem noticed'),
+
+  /// Something the run offers to try while nothing is wrong enough to call a
+  /// problem (guide settings that may be chasing the seeing). Told quietly:
+  /// in the app, never as an alarm.
+  suggestion('Suggestion'),
   exposureFailed('Exposure failed'),
 
   // Recovery / executor health
@@ -154,6 +159,7 @@ enum NotificationCategory {
       case NotificationCategory.guiderStarting:
       case NotificationCategory.autofocusCompleted:
       case NotificationCategory.autofocusContinued:
+      case NotificationCategory.suggestion:
       case NotificationCategory.frameCaptured:
       case NotificationCategory.recoveryRecovered:
       case NotificationCategory.guidingRecovered:

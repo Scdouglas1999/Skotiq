@@ -172,9 +172,17 @@ extension AnnotationPipeline on AnnotationService {
             .solveForAnnotation(
               isCurrent: isCurrent,
               imagePath: image.filePath!,
+              frame: image.capturedAt,
+              starCount: image.stats.starCount,
               hintRaHours: hintRaHours,
               hintDecDegrees: hintDec,
             );
+      } on PlateSolveSkipped catch (e) {
+        if (!isCurrent()) return;
+        // The solve service logs once when frames start being skipped.
+        _ref.read(annotationStateProvider.notifier).state =
+            AnnotationState.plateSolveSkipped(e.reason);
+        return;
       } on SolverNotAvailableError catch (e) {
         if (!isCurrent()) return;
         _logger.warning('Cannot annotate: ${e.message}', source: 'Annotation');

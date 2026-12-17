@@ -160,6 +160,9 @@ void main() {
           'star_count_min': 100000,
           'star_count_drop_percent':
               _gradingOn.imageGradingStarCountDropPercent,
+          'guide_rms_limit_arcsec': _gradingOn.imageGradingGuideRmsLimitArcsec,
+          'guide_peak_limit_arcsec':
+              _gradingOn.imageGradingGuidePeakLimitArcsec,
           'max_consecutive_rejects': 9999,
         });
         expect(config['reject_folder_path'], '/captures/rejects');

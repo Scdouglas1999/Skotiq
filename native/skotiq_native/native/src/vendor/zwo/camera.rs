@@ -477,6 +477,13 @@ impl ZwoCamera {
         };
     }
 
+    /// Whether the SDK says this is a USB3 camera on a USB2 host port.
+    pub(crate) fn sdk_says_usb3_on_usb2(&self) -> bool {
+        self.camera_info
+            .as_ref()
+            .is_some_and(|info| info.is_usb3_camera != 0 && info.is_usb3_host == 0)
+    }
+
     /// One line with the settings Skotiq leaves at the camera's own values,
     /// for comparing a camera's behavior with another program's.
     pub(crate) fn log_connect_settings(&self, sdk: &AsiSdk) {

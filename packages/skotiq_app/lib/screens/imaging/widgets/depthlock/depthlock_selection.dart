@@ -325,12 +325,13 @@ final depthLockStackSelectionProvider = Provider<DepthLockSelection>((ref) {
       reference.height != referenceHeight ||
       left < 0 ||
       top < 0 ||
-      left + stack.previewWidth > referenceWidth ||
-      top + stack.previewHeight > referenceHeight) {
+      left + stack.previewStackWidth > referenceWidth ||
+      top + stack.previewStackHeight > referenceHeight) {
     return DepthLockSelection(
       imageSize: stackSize,
       blocker:
-          'The stack is ${stack.previewWidth} × ${stack.previewHeight} but its '
+          'The stack is ${stack.previewStackWidth} × '
+          '${stack.previewStackHeight} but its '
           'reference sub ${p.basename(referencePath)} is ${reference.width} × '
           '${reference.height}. A region drawn here would not land on the '
           'reference frame, so DepthLock cannot anchor it.',

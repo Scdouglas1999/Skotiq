@@ -69,6 +69,11 @@ pub struct LiveStackConfig {
     /// clearly-broken alignments while leaving generous margin for poor
     /// tracking/seeing. Set to `f64::INFINITY` to disable the gate.
     pub max_alignment_residual_px: f64,
+    /// The residual limit in multiples of the stars' half-flux radius, for
+    /// wide stars whose centroids scatter more: a frame is accepted up to
+    /// the larger of this times the HFR and [`Self::max_alignment_residual_px`].
+    /// 0 turns the scaling off.
+    pub max_alignment_residual_hfr: f64,
     /// Star detection config overrides
     pub star_detection: StarDetectionConfig,
     /// Color filter (Bayer or X-Trans) of the source CFA frames, when the
@@ -107,6 +112,7 @@ impl Default for LiveStackConfig {
             // measured how badly the matcher mis-paired. 2.0px of *inlier* RMS
             // is already a poorly registered frame.
             max_alignment_residual_px: 2.0,
+            max_alignment_residual_hfr: 0.0,
             star_detection: StarDetectionConfig {
                 detection_sigma: 4.0,
                 min_snr: 8.0,
@@ -320,11 +326,26 @@ struct AlignmentFit {
 }
 
 impl AlignmentFit {
-    fn accepted(&self, config: &LiveStackConfig) -> bool {
+    fn accepted(&self, config: &LiveStackConfig, residual_limit: f64) -> bool {
         self.inliers >= config.min_matched_pairs
             && self.residual.is_finite()
-            && self.residual <= config.max_alignment_residual_px
+            && self.residual <= residual_limit
     }
+}
+
+/// The median half-flux radius of the stars matching uses, in px; 0 for none.
+fn median_hfr(stars: &[DetectedStar], max_stars: usize) -> f64 {
+    let mut hfrs: Vec<f64> = stars
+        .iter()
+        .take(max_stars)
+        .map(|s| s.hfr)
+        .filter(|hfr| hfr.is_finite() && *hfr > 0.0)
+        .collect();
+    if hfrs.is_empty() {
+        return 0.0;
+    }
+    hfrs.sort_by(f64::total_cmp);
+    hfrs[hfrs.len() / 2]
 }
 
 pub struct LiveStacker {
@@ -334,6 +355,8 @@ pub struct LiveStacker {
 
     /// Reference frame stars (detected from the first frame)
     reference_stars: Vec<DetectedStar>,
+    /// Their median HFR in px (see [`median_hfr`]).
+    reference_hfr: f64,
 
     /// Per-pixel accumulators for sigma-clipping
     /// Length: width * height * channels
@@ -381,7 +404,23 @@ fn filter_phrase(filter: Option<&str>) -> String {
 }
 
 impl LiveStacker {
-    fn align_stars(&self, frame_stars: &[DetectedStar]) -> AlignmentFit {
+    /// The largest alignment residual accepted for a frame with these stars:
+    /// the fixed limit, or the HFR multiple when that is larger. The wider of
+    /// the reference's and the frame's stars sets the HFR, since either
+    /// side's centroids can scatter.
+    fn residual_limit(&self, frame_stars: &[DetectedStar]) -> f64 {
+        let config = &self.config;
+        let factor = config.max_alignment_residual_hfr;
+        if !(factor.is_finite() && factor > 0.0) {
+            return config.max_alignment_residual_px;
+        }
+        let hfr = self
+            .reference_hfr
+            .max(median_hfr(frame_stars, config.max_match_stars));
+        config.max_alignment_residual_px.max(factor * hfr)
+    }
+
+    fn align_stars(&self, frame_stars: &[DetectedStar], residual_limit: f64) -> AlignmentFit {
         let config = &self.config;
         let fit = |project: &dyn Fn(f64, f64) -> (f64, f64)| {
             let matches = match_stars(
@@ -402,7 +441,7 @@ impl LiveStacker {
             }
         };
         let nearby = fit(&|x, y| self.last_alignment.apply(x, y));
-        if nearby.accepted(config) {
+        if nearby.accepted(config, residual_limit) {
             return nearby;
         }
 
@@ -418,7 +457,7 @@ impl LiveStacker {
             solve_registration_from_stars(&self.reference_stars, frame_stars, &geometry)
         {
             let reacquired = fit(&|x, y| model.apply(x, y));
-            if reacquired.accepted(config) {
+            if reacquired.accepted(config, residual_limit) {
                 return reacquired;
             }
         }
@@ -535,6 +574,7 @@ impl LiveStacker {
                 height as usize,
                 channels as usize,
             ),
+            reference_hfr: median_hfr(&ref_stars, config.max_match_stars),
             reference_stars: ref_stars,
             accumulators,
             coverage: Coverage::from_reference(width, height, channels as usize, &ref_pixels),
@@ -680,7 +720,8 @@ impl LiveStacker {
             ));
         }
 
-        let fit = self.align_stars(&frame_stars);
+        let residual_limit = self.residual_limit(&frame_stars);
+        let fit = self.align_stars(&frame_stars, residual_limit);
         let AlignmentFit {
             transform,
             residual,
@@ -741,13 +782,13 @@ impl LiveStacker {
         // large residual means even the surviving pairs do not agree on a
         // single affine transform, and accumulating the resampled frame would
         // permanently blur the stack.
-        if !residual.is_finite() || residual > self.config.max_alignment_residual_px {
+        if !residual.is_finite() || residual > residual_limit {
             self.stats.rejected_alignment_failures += 1;
             tracing::warn!(
                 "Frame rejected: alignment residual {:.2}px exceeds max {:.2}px \
                  ({} of {} matches used)",
                 residual,
-                self.config.max_alignment_residual_px,
+                residual_limit,
                 inlier_count,
                 matched_pairs
             );
@@ -755,7 +796,7 @@ impl LiveStacker {
                 FrameRefusalKind::Misaligned,
                 format!(
                     "Alignment residual too high: {:.2}px (max {:.2}px)",
-                    residual, self.config.max_alignment_residual_px
+                    residual, residual_limit
                 ),
             ));
         }
@@ -1031,6 +1072,7 @@ impl LiveStacker {
             match_flux_tolerance,
             min_matched_pairs,
             max_alignment_residual_px,
+            max_alignment_residual_hfr,
             star_detection,
             bayer_pattern: _,
             sensor_mode: _,
@@ -1044,6 +1086,7 @@ impl LiveStacker {
         self.config.match_flux_tolerance = match_flux_tolerance;
         self.config.min_matched_pairs = min_matched_pairs;
         self.config.max_alignment_residual_px = max_alignment_residual_px;
+        self.config.max_alignment_residual_hfr = max_alignment_residual_hfr;
         self.config.star_detection = star_detection;
     }
 
@@ -1118,6 +1161,45 @@ impl LiveStacker {
     }
 }
 
+/// Average `bin` x `bin` blocks of an interleaved u16 image, for a preview
+/// smaller than the stack. Blocks at the right and bottom edges average the
+/// pixels they hold, so `bin` output pixels always span `bin` input pixels
+/// and the preview maps onto the stack's grid by one factor.
+pub fn bin_u16(
+    pixels: Vec<u16>,
+    width: u32,
+    height: u32,
+    channels: u32,
+    bin: u32,
+) -> (Vec<u16>, u32, u32) {
+    let (w, h, c) = (width as usize, height as usize, channels as usize);
+    if bin <= 1 || w == 0 || h == 0 || pixels.len() < w * h * c {
+        return (pixels, width, height);
+    }
+    let k = bin as usize;
+    let (out_w, out_h) = (w.div_ceil(k), h.div_ceil(k));
+    let mut out = vec![0u16; out_w * out_h * c];
+    out.par_chunks_exact_mut(out_w * c)
+        .enumerate()
+        .for_each(|(oy, row)| {
+            let (y0, y1) = (oy * k, ((oy + 1) * k).min(h));
+            for ox in 0..out_w {
+                let (x0, x1) = (ox * k, ((ox + 1) * k).min(w));
+                let count = ((y1 - y0) * (x1 - x0)) as u64;
+                for ch in 0..c {
+                    let mut sum = 0u64;
+                    for y in y0..y1 {
+                        for x in x0..x1 {
+                            sum += u64::from(pixels[(y * w + x) * c + ch]);
+                        }
+                    }
+                    row[ox * c + ch] = ((sum + count / 2) / count) as u16;
+                }
+            }
+        });
+    (out, out_w as u32, out_h as u32)
+}
+
 /// A matched star pair: reference star index, frame star index, distance
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
@@ -1135,7 +1217,9 @@ struct StarMatch {
 /// closest admissible candidate. Both directions are searched over the same
 /// candidate set (the brightest `max_stars` reference stars, everything within
 /// `match_radius` px whose flux ratio is inside `flux_tolerance`), so the
-/// relation is symmetric by construction.
+/// relation is symmetric by construction. The flux ratio is taken after the
+/// frame's fluxes are divided by their median ratio to the reference's
+/// ([`flux_scale`]), so frames of another exposure length match.
 ///
 /// The mutual test is what stops a *steal chain*. The previous matcher walked
 /// the reference stars brightest-first and consumed whichever frame star it
@@ -1160,43 +1244,66 @@ fn match_stars(
     flux_tolerance: f64,
     project: &dyn Fn(f64, f64) -> (f64, f64),
 ) -> Vec<StarMatch> {
-    let match_radius_sq = match_radius * match_radius;
-    let ref_count = ref_stars.len().min(max_stars);
-    let min_flux_ratio = 1.0 - flux_tolerance;
-
-    // Closest admissible counterpart in each direction, as (index, dist_sq).
-    let mut best_for_ref: Vec<Option<(usize, f64)>> = vec![None; ref_count];
-    let mut best_for_frame: Vec<Option<(usize, f64)>> = vec![None; frame_stars.len()];
-
-    // Stars arrive sorted by flux (brightest first) from detect_stars, so a
-    // strict `<` on distance resolves an exact tie towards the brighter star in
-    // both directions — which keeps the two passes consistent with each other.
+    let ref_stars = &ref_stars[..ref_stars.len().min(max_stars)];
     let positions: Vec<_> = frame_stars
         .iter()
         .map(|star| project(star.x, star.y))
         .collect();
-    for (ri, ref_star) in ref_stars.iter().take(max_stars).enumerate() {
-        for (fi, frame_star) in frame_stars.iter().enumerate() {
-            let (x, y) = positions[fi];
+
+    // The frame's stars may all be brighter or fainter than the reference's
+    // by one factor: a longer exposure, or thin cloud. Pairs found by
+    // position alone give that factor, and the flux check then compares
+    // each star after taking it out.
+    let unscaled = mutual_nearest(ref_stars, &positions, match_radius, |_, _| true);
+    let scale = flux_scale(ref_stars, frame_stars, &unscaled);
+    let min_flux_ratio = 1.0 - flux_tolerance;
+    let pairs = mutual_nearest(ref_stars, &positions, match_radius, |ri, fi| {
+        let reference = ref_stars[ri].flux;
+        let frame = frame_stars[fi].flux / scale;
+        // The ratio of the smaller flux to the larger.
+        let ratio = if reference > frame {
+            frame / reference
+        } else {
+            reference / frame
+        };
+        ratio >= min_flux_ratio
+    });
+
+    pairs
+        .into_iter()
+        .map(|(ri, fi, dist_sq)| StarMatch {
+            ref_star: ref_stars[ri].clone(),
+            frame_star: frame_stars[fi].clone(),
+            distance: dist_sq.sqrt(),
+        })
+        .collect()
+}
+
+/// Pairs of reference star and frame star (index, index, squared distance)
+/// that are each other's closest `admissible` counterpart within `radius`
+/// px, in reference order (brightest first).
+fn mutual_nearest(
+    ref_stars: &[DetectedStar],
+    positions: &[(f64, f64)],
+    radius: f64,
+    admissible: impl Fn(usize, usize) -> bool,
+) -> Vec<(usize, usize, f64)> {
+    let radius_sq = radius * radius;
+    // Closest admissible counterpart in each direction, as (index, dist_sq).
+    let mut best_for_ref: Vec<Option<(usize, f64)>> = vec![None; ref_stars.len()];
+    let mut best_for_frame: Vec<Option<(usize, f64)>> = vec![None; positions.len()];
+
+    // Stars arrive sorted by flux (brightest first) from detect_stars, so a
+    // strict `<` on distance resolves an exact tie towards the brighter star in
+    // both directions — which keeps the two passes consistent with each other.
+    for (ri, ref_star) in ref_stars.iter().enumerate() {
+        for (fi, &(x, y)) in positions.iter().enumerate() {
             let dx = ref_star.x - x;
             let dy = ref_star.y - y;
             let dist_sq = dx * dx + dy * dy;
-
-            if dist_sq > match_radius_sq {
+            if dist_sq > radius_sq || !admissible(ri, fi) {
                 continue;
             }
-
-            // Flux ratio check: the ratio of smaller/larger flux must exceed (1 - tolerance)
-            let flux_ratio = if ref_star.flux > frame_star.flux {
-                frame_star.flux / ref_star.flux
-            } else {
-                ref_star.flux / frame_star.flux
-            };
-
-            if flux_ratio < min_flux_ratio {
-                continue;
-            }
-
             if best_for_ref[ri].is_none_or(|(_, best)| dist_sq < best) {
                 best_for_ref[ri] = Some((fi, dist_sq));
             }
@@ -1206,23 +1313,35 @@ fn match_stars(
         }
     }
 
-    // Emit in reference order (brightest first), as callers have always seen.
-    let mut matches = Vec::new();
-    for (ri, ref_star) in ref_stars.iter().take(max_stars).enumerate() {
-        let Some((fi, dist_sq)) = best_for_ref[ri] else {
-            continue;
-        };
-        if best_for_frame[fi].map(|(best_ri, _)| best_ri) != Some(ri) {
-            continue;
-        }
-        matches.push(StarMatch {
-            ref_star: ref_star.clone(),
-            frame_star: frame_stars[fi].clone(),
-            distance: dist_sq.sqrt(),
-        });
-    }
+    best_for_ref
+        .iter()
+        .enumerate()
+        .filter_map(|(ri, best)| {
+            let (fi, dist_sq) = (*best)?;
+            (best_for_frame[fi].map(|(best_ri, _)| best_ri) == Some(ri))
+                .then_some((ri, fi, dist_sq))
+        })
+        .collect()
+}
 
-    matches
+/// How much brighter the frame's stars are than the reference's: the median
+/// frame-to-reference flux ratio over `pairs`. 1 with fewer than three pairs,
+/// too few for a median to outvote a wrong pairing.
+fn flux_scale(
+    ref_stars: &[DetectedStar],
+    frame_stars: &[DetectedStar],
+    pairs: &[(usize, usize, f64)],
+) -> f64 {
+    let mut ratios: Vec<f64> = pairs
+        .iter()
+        .map(|&(ri, fi, _)| frame_stars[fi].flux / ref_stars[ri].flux)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+        .collect();
+    if ratios.len() < 3 {
+        return 1.0;
+    }
+    ratios.sort_by(f64::total_cmp);
+    ratios[ratios.len() / 2]
 }
 
 /// Compute the best-fit affine transform (translation + rotation) from matched star pairs.
@@ -2765,6 +2884,7 @@ mod tests {
             height,
             channels: channels as u32,
             reference_stars: Vec::new(),
+            reference_hfr: 0.0,
             accumulators: vec![PixelAccumulator::default(); slots],
             coverage: Coverage::full(width, height),
             config: LiveStackConfig {
@@ -3282,5 +3402,144 @@ mod tests {
             0,
             "the frame must not be counted as an alignment rejection"
         );
+    }
+
+    /// Twelve stars spread over a 512 px frame, faint enough that ten times
+    /// the exposure stays below saturation.
+    fn faint_field() -> Vec<(f64, f64, f64)> {
+        (0..12)
+            .map(|i| {
+                let x = 60.0 + (i % 4) as f64 * 120.0 + (i * 7 % 13) as f64;
+                let y = 70.0 + (i / 4) as f64 * 150.0 + (i * 5 % 11) as f64;
+                (x, y, 1500.0 + 150.0 * i as f64)
+            })
+            .collect()
+    }
+
+    fn exposure(secs: f64) -> FrameProvenance {
+        FrameProvenance {
+            exposure_secs: Some(secs),
+            ..FrameProvenance::unknown()
+        }
+    }
+
+    /// A 30 s frame against a 3 s reference: every star is ten times
+    /// brighter, a flux ratio of 0.1, far outside a 0.7 flux tolerance on
+    /// its own. The stars are the same ones, so the frame aligns and stacks.
+    #[test]
+    fn a_frame_ten_times_longer_than_the_reference_stacks() {
+        let field = faint_field();
+        let reference = make_test_image(512, 512, &field);
+        let longer: Vec<(f64, f64, f64)> = shift_field(&field, 4.0, -3.0)
+            .into_iter()
+            .map(|(x, y, b)| (x, y, b * 10.0))
+            .collect();
+        let frame = make_test_image(512, 512, &longer);
+        let config = LiveStackConfig {
+            match_flux_tolerance: 0.7,
+            ..osc_test_config()
+        };
+        let mut stacker = LiveStacker::new_with_provenance(&reference, config, &exposure(3.0))
+            .expect("reference accepted");
+
+        let stacked = stacker
+            .add_frame_with_provenance(&frame, &exposure(30.0))
+            .expect("a longer exposure of the same field must stack");
+
+        let fit = stacker.last_frame_telemetry().expect("telemetry");
+        assert!(fit.matched_pairs >= 10, "matched {}", fit.matched_pairs);
+        assert!((fit.shift_x_px + 4.0).abs() < 0.5 && (fit.shift_y_px - 3.0).abs() < 0.5);
+        assert_eq!(stacker.frame_count(), 2);
+        assert!((stacker.provenance().total_integration_secs() - 33.0).abs() < 1e-9);
+        // The brighter frame is scaled to the reference, so the brightest
+        // star's peak above the sky stays near the reference's, not ten times it.
+        let (x, y, _) = field[11];
+        let peak = |image: &ImageData| {
+            let px = image.samples_f64();
+            px[y as usize * 512 + x as usize] - 1000.0
+        };
+        let ratio = peak(&stacked) / peak(&reference);
+        assert!(
+            (0.7..1.5).contains(&ratio),
+            "stacked peak is {ratio:.2} times the reference's"
+        );
+    }
+
+    /// Stars of `field` each moved by `radius` px in its own direction: no
+    /// rigid transform fits them, so the fit keeps an RMS residual near
+    /// `radius` while every star still matches.
+    fn jittered(field: &[(f64, f64, f64)], radius: f64) -> Vec<(f64, f64, f64)> {
+        field
+            .iter()
+            .enumerate()
+            .map(|(i, &(x, y, b))| {
+                let angle = i as f64 * 2.4;
+                (x + radius * angle.cos(), y + radius * angle.sin(), b)
+            })
+            .collect()
+    }
+
+    /// The field's frames had stars of 6 to 7 px HFR and residuals of 2.7 to
+    /// 3.8 px with 43 of 44 stars matched. A fixed 2.0 px limit refused
+    /// them; a limit in multiples of the stars' HFR accepts the same fit
+    /// for wide stars.
+    #[test]
+    fn the_alignment_residual_limit_scales_with_star_size() {
+        let field: Vec<(f64, f64, f64)> = faint_field()
+            .into_iter()
+            .map(|(x, y, b)| (x, y, b * 10.0))
+            .collect();
+        let reference = make_test_image(512, 512, &field);
+        let frame = make_test_image(512, 512, &jittered(&field, 2.6));
+        let config = |hfr_factor: f64| LiveStackConfig {
+            max_alignment_residual_px: 2.0,
+            max_alignment_residual_hfr: hfr_factor,
+            ..osc_test_config()
+        };
+
+        let mut fixed = LiveStacker::new(&reference, config(0.0)).expect("reference");
+        let refusal = fixed
+            .add_frame(&frame, 0.0)
+            .expect_err("over 2.0 px with the HFR scaling off");
+        let residual = fixed.last_frame_telemetry().unwrap().alignment_residual_px;
+        assert!(residual > 2.0, "residual {residual:.2}");
+        assert!(
+            refusal.message.contains("max 2.00px"),
+            "{}",
+            refusal.message
+        );
+
+        // A Gaussian of sigma 2.5 px has an HFR near 2.9 px.
+        let mut scaled = LiveStacker::new(&reference, config(1.0)).expect("reference");
+        scaled
+            .add_frame(&frame, 0.0)
+            .expect("within one HFR of the stars");
+        assert_eq!(scaled.frame_count(), 2);
+
+        // The scaled limit never falls below the fixed floor.
+        let mut tight = LiveStacker::new(&reference, config(0.1)).expect("reference");
+        let refusal = tight
+            .add_frame(&frame, 0.0)
+            .expect_err("0.1 HFR is below 2.0 px");
+        assert!(
+            refusal.message.contains("max 2.00px"),
+            "{}",
+            refusal.message
+        );
+    }
+
+    #[test]
+    fn binning_averages_whole_and_edge_blocks() {
+        // 5 x 3 mono: the last column and row are partial 2 x 2 blocks.
+        let pixels: Vec<u16> = (0..15).map(|v| v * 10).collect();
+        let (binned, w, h) = bin_u16(pixels, 5, 3, 1, 2);
+        assert_eq!((w, h), (3, 2));
+        // (0 + 10 + 50 + 60) / 4, (40 + 90) / 2, (100 + 110) / 2, 140.
+        assert_eq!(binned, vec![30, 50, 65, 105, 125, 140]);
+
+        let rgb: Vec<u16> = (0..2 * 2 * 3).map(|v| v as u16).collect();
+        let (binned, w, h) = bin_u16(rgb, 2, 2, 3, 2);
+        assert_eq!((w, h), (1, 1));
+        assert_eq!(binned, vec![5, 6, 7]);
     }
 }

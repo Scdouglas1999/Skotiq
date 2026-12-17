@@ -70,7 +70,10 @@ class _FakeLiveStackingService implements LiveStackingService {
   bool get readsHost => onHost;
 
   @override
-  Future<LiveStackingResult> getCurrentResult({String? filterKey}) async =>
+  Future<LiveStackingResult> getCurrentResult({
+    String? filterKey,
+    int? maxDimension,
+  }) async =>
       const LiveStackingResult(
         width: 1920,
         height: 1080,
@@ -587,28 +590,28 @@ void main() {
           liveStackingProvider.overrideWith((ref) {
             stacker = _RecordingLiveStackingNotifier(
               ref,
-              const LiveStackingState(
+              LiveStackingState(
                 status: LiveStackingStatus.running,
                 // Selected filter OIII is empty (0 frames), while Ha has 5
                 // frames and L has 3 frames — Stop must NOT silently discard!
                 selectedFilterKey: 'OIII',
-                stats: LiveStackingStats(stackedFrameCount: 0),
+                stats: const LiveStackingStats(stackedFrameCount: 0),
                 filterStacks: {
                   'L': FilterStackSnapshot(
                     filterKey: 'L',
-                    stats: LiveStackingStats(stackedFrameCount: 3),
+                    stats: const LiveStackingStats(stackedFrameCount: 3),
                     previewWidth: 2,
                     previewHeight: 2,
                   ),
                   'Ha': FilterStackSnapshot(
                     filterKey: 'Ha',
-                    stats: LiveStackingStats(stackedFrameCount: 5),
+                    stats: const LiveStackingStats(stackedFrameCount: 5),
                     previewWidth: 2,
                     previewHeight: 2,
                   ),
                   'OIII': FilterStackSnapshot(
                     filterKey: 'OIII',
-                    stats: LiveStackingStats(stackedFrameCount: 0),
+                    stats: const LiveStackingStats(stackedFrameCount: 0),
                   ),
                 },
               ),

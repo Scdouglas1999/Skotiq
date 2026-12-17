@@ -27,6 +27,7 @@ import '../models/operation_type.dart';
 import 'operation_progress_provider.dart';
 import 'sequence/sequencer_defaults.dart' show guideSettleProvider;
 import 'settings_provider.dart' show appSettingsProvider;
+import 'site_and_calibration_records.dart' show recordCompletedCalibration;
 import 'ui_notification_provider.dart';
 import '../models/backend/backend_types.dart';
 import 'device_service_providers.dart';

@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+import 'dart:convert';
+
+import 'package:shelf/shelf.dart';
+import 'package:skotiq_desktop/headless_api/handlers/session_ownership_handlers.dart';
 import 'package:skotiq_desktop/headless_api/session_ownership.dart';
 
 import '../support/route_policy.dart';
@@ -31,6 +35,34 @@ SessionOwnershipManager _build({
 }
 
 void main() {
+  // Field test 2026-12-16: the status read "unowned" all evening while the
+  // host's own window ran a Loop. The slot is for linked clients; the status
+  // now also says what the host is doing with the camera.
+  test(
+    'the status says what the host is doing while the slot is open',
+    () async {
+      final manager = _build();
+      addTearDown(manager.dispose);
+      final handlers = SessionOwnershipHandlers(
+        manager: manager,
+        identityOf: (_) => 'token-a',
+        hostActivity: () => {
+          'cameraInUse': {
+            'use': 'loop',
+            'message': 'A Loop on the host is using the camera.',
+          },
+        },
+      );
+
+      final response = await handlers.handleGetStatus(
+        Request('GET', Uri.parse('http://localhost/api/session/status')),
+      );
+      final body = jsonDecode(await response.readAsString()) as Map;
+      expect(body['mode'], 'unowned');
+      expect((body['cameraInUse'] as Map)['use'], 'loop');
+    },
+  );
+
   group('SessionOwnershipManager.claim()', () {
     test('claim on a free slot succeeds and broadcasts OwnershipClaimed', () {
       final recorder = _EventRecorder();

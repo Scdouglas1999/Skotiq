@@ -107,7 +107,7 @@ impl std::fmt::Display for AscomError {
             } => {
                 let detail = detail.as_deref().unwrap_or("");
                 match (dispatch, expected) {
-                    (_, ComKind::Rates) => {
+                    (_, ComKind::Rates | ComKind::DriveRates) => {
                         write!(f, "{member} did not return a rate collection: {detail}")
                     }
                     (Dispatch::Method, ComKind::Bool) if is_terse(member) => {

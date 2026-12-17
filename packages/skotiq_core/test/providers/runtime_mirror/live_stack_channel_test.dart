@@ -208,13 +208,13 @@ void main() {
   });
 
   test('the summary of a host stack survives its JSON form', () {
-    const state = LiveStackingState(
+    final state = LiveStackingState(
       status: LiveStackingStatus.running,
       isArmed: true,
       filterStacks: {
         'Ha': FilterStackSnapshot(
           filterKey: 'Ha',
-          stats: LiveStackingStats(
+          stats: const LiveStackingStats(
             stackedFrameCount: 7,
             totalFramesAttempted: 9,
             rejectedAlignmentFailures: 2,

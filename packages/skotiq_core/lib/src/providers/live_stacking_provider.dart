@@ -12,7 +12,8 @@ import 'clock_provider.dart';
 import 'database_provider.dart';
 import 'frame_record_updates.dart';
 import 'session_provider.dart';
-import 'settings_provider.dart' show appObserverLocationProvider;
+import 'settings_provider.dart'
+    show appObserverLocationProvider, appSettingsProvider;
 import '../settings/app_settings_state.g.dart' show AppSettingDefs;
 import 'sequence/sequence_progress.dart';
 import 'sequence/sequence_selection.dart';
@@ -46,14 +47,18 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   bool _framingEdited = false;
 
   Future<LiveStackingConfig> defaultConfig() async {
-    if (_framingEdited || state.status != LiveStackingStatus.idle) {
-      return state.config;
-    }
-    final framing = await _ref.read(_storedFramingProvider.future);
-    if (_framingEdited || state.status != LiveStackingStatus.idle) {
-      return state.config;
-    }
-    return state.config.copyWith(framing: framing);
+    if (state.status != LiveStackingStatus.idle) return state.config;
+    final residualHfr = (await _ref.read(
+      appSettingsProvider.future,
+    )).liveStackMaxAlignmentResidualHfr;
+    final framing = _framingEdited
+        ? null
+        : await _ref.read(_storedFramingProvider.future);
+    if (state.status != LiveStackingStatus.idle) return state.config;
+    return state.config.copyWith(
+      framing: framing,
+      maxAlignmentResidualHfr: residualHfr,
+    );
   }
 
   LiveStackingNotifier(this._ref) : super(const LiveStackingState()) {
@@ -66,6 +71,25 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         state = state.copyWith(config: state.config.copyWith(framing: framing));
       }
     }, fireImmediately: true);
+    // The saved alignment limit from star size; a stack takes it when it
+    // starts.
+    _ref.listen(
+      appSettingsProvider.select(
+        (settings) => settings.valueOrNull?.liveStackMaxAlignmentResidualHfr,
+      ),
+      (_, residualHfr) {
+        if (residualHfr != null &&
+            state.status == LiveStackingStatus.idle &&
+            state.config.maxAlignmentResidualHfr != residualHfr) {
+          state = state.copyWith(
+            config: state.config.copyWith(
+              maxAlignmentResidualHfr: residualHfr,
+            ),
+          );
+        }
+      },
+      fireImmediately: true,
+    );
     _ref.listen(backendProvider, (previous, next) {
       if (previous != null && !identical(previous, next)) {
         _framingEdited = false;
@@ -402,6 +426,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
                   stats: slot.stats,
                   channels: slot.channels,
                   hostRevision: slot.revision,
+                  skippedFrames: slot.skippedFrames,
+                  lastRejectReason: slot.stats.lastRejectReason,
+                  lastRejectedAt: slot.stats.lastRejectedAt,
+                  clearLastRejectReason: slot.stats.lastRejectReason == null,
                 ),
     };
     final keys = stacks.keys.toList()..sort(compareLiveStackFilters);
@@ -438,6 +466,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       previewData: _asUint16List(result.data),
       previewWidth: result.width,
       previewHeight: result.height,
+      previewBinning: result.binning,
       originX: result.originX,
       originY: result.originY,
       referenceWidth: result.referenceWidth,
@@ -757,6 +786,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         previewData: preview,
         previewWidth: result.width,
         previewHeight: result.height,
+        previewBinning: result.binning,
         originX: result.originX,
         originY: result.originY,
         referenceWidth: result.referenceWidth,
@@ -978,8 +1008,12 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   /// [throwOnFailure] the refusal also completes the returned future with the
   /// stacker's error, and so does a stack that is not running or ends before
   /// the frame was added.
+  ///
+  /// [slot] names a running filter stack the frame goes to, whatever
+  /// [filter] and the one-stack-per-filter setting would choose.
   Future<LiveStackingResult?> addFrameFromFile(
     String imagePath, {
+    String? slot,
     String? filter,
     double? exposureSecs,
     double? hfr,
@@ -1026,6 +1060,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         imagePath,
         generation: generation,
         authority: authority,
+        slot: slot,
         filter: filter,
         exposureSecs: exposureSecs,
         hfr: hfr,
@@ -1046,6 +1081,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     String imagePath, {
     required int generation,
     required Object authority,
+    String? slot,
     String? filter,
     double? exposureSecs,
     double? hfr,
@@ -1054,11 +1090,13 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   }) async {
     if (state.status != LiveStackingStatus.running) return null;
 
-    final targetFilter = state.config.separateByFilter
-        ? (filter != null
-              ? normalizeLiveStackFilterKey(filter)
-              : (state.selectedFilterKey ?? kDefaultLiveStackFilterKey))
-        : (state.selectedFilterKey ?? kDefaultLiveStackFilterKey);
+    final targetFilter =
+        slot ??
+        (state.config.separateByFilter
+            ? (filter != null
+                  ? normalizeLiveStackFilterKey(filter)
+                  : (state.selectedFilterKey ?? kDefaultLiveStackFilterKey))
+            : (state.selectedFilterKey ?? kDefaultLiveStackFilterKey));
 
     // Evaluate optional pre-stacking quality gates with full transparency.
     final maxHfr = state.config.maxHfrPx;
@@ -1096,6 +1134,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     // `separateByFilter` is active, initialize that filter's stack with this
     // frame as its reference!
     final needsNewFilterStack =
+        slot == null &&
         !onHost &&
         service != null &&
         ((state.isArmed && state.filterStacks.isEmpty) ||
@@ -1117,9 +1156,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
 
     try {
       final useExplicitFilter =
-          !onHost &&
-          filter != null &&
-          state.filterStacks.containsKey(targetFilter);
+          slot != null ||
+          (!onHost &&
+              filter != null &&
+              state.filterStacks.containsKey(targetFilter));
       final result = await service!.addFrameFromFile(
         imagePath,
         filterKey: useExplicitFilter ? targetFilter : null,
@@ -1145,9 +1185,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         authority,
         e,
         filterKey:
-            (filter != null && state.filterStacks.containsKey(targetFilter))
-            ? targetFilter
-            : null,
+            slot ??
+            ((filter != null && state.filterStacks.containsKey(targetFilter))
+                ? targetFilter
+                : null),
         sourceLabel: p.basename(imagePath),
         exposureSecs: exposureSecs,
       );
@@ -1198,6 +1239,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         previewData: preview,
         previewWidth: result.width,
         previewHeight: result.height,
+        previewBinning: result.binning,
         originX: result.originX,
         originY: result.originY,
         referenceWidth: result.referenceWidth,
@@ -1243,15 +1285,19 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         filterKey: filterKey,
         sourceLabel: p.basename(referenceImagePath),
         reason: userFacingError(e),
+        gate: false,
         exposureSecs: exposureSecs,
       );
     }
   }
 
+  /// Record a frame left out of [filterKey]'s stack before the stacker took
+  /// it: by a quality [gate], or because the stack could not start from it.
   void _recordLocalGateRejection({
     required String filterKey,
     required String sourceLabel,
     required String reason,
+    bool gate = true,
     int? detectedStars,
     double? exposureSecs,
   }) {
@@ -1274,12 +1320,17 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     final updatedStacks = Map<String, FilterStackSnapshot>.of(
       state.filterStacks,
     );
-    if (existing != null) {
-      updatedStacks[filterKey] = existing.copyWith(
-        events: _prependEvent(existing.events, event),
-      );
-    }
+    final updated = existing?.copyWith(
+      events: _prependEvent(existing.events, event),
+      skippedFrames: existing.skippedFrames + (gate ? 1 : 0),
+      lastRejectReason: reason,
+      lastRejectedAt: event.timestamp,
+    );
+    if (updated != null) updatedStacks[filterKey] = updated;
     state = state.copyWith(
+      stats: updated != null && state.selectedFilterKey == filterKey
+          ? updated.stats
+          : state.stats,
       filterStacks: Map<String, FilterStackSnapshot>.unmodifiable(
         updatedStacks,
       ),
@@ -1326,6 +1377,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       previewData: preview,
       previewWidth: result.width,
       previewHeight: result.height,
+      previewBinning: result.binning,
       originX: result.originX,
       originY: result.originY,
       referenceWidth: result.referenceWidth,
@@ -1337,6 +1389,14 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
           previousSnap?.referenceImagePath ?? state.referenceImagePath,
       revision: nextRevision,
       events: _prependEvent(previousSnap?.events ?? const [], event),
+      skippedFrames: previousSnap?.skippedFrames ?? 0,
+      // A host's stats name its latest reject; the native stacker's do not,
+      // and this side's record of it stands.
+      lastRejectReason:
+          result.stats.lastRejectReason ?? previousSnap?.lastRejectReason,
+      lastRejectedAt: result.stats.lastRejectReason != null
+          ? result.stats.lastRejectedAt
+          : previousSnap?.lastRejectedAt,
     );
     final updatedStacks = Map<String, FilterStackSnapshot>.of(
       state.filterStacks,
@@ -1394,8 +1454,16 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       return;
     }
 
+    // A frame sent with no filter goes to the stack the stacker has open,
+    // and the stats it was refused with name that stack.
+    final refusedBy = stats.filter == null
+        ? null
+        : normalizeLiveStackFilterKey(stats.filter);
     final resolvedKey =
-        filterKey ?? state.selectedFilterKey ?? kDefaultLiveStackFilterKey;
+        filterKey ??
+        (state.filterStacks.containsKey(refusedBy) ? refusedBy : null) ??
+        state.selectedFilterKey ??
+        kDefaultLiveStackFilterKey;
     final rejEvent = LiveStackFrameEvent(
       sequenceIndex: stats.totalFramesAttempted,
       filterKey: resolvedKey,
@@ -1410,19 +1478,26 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       state.filterStacks,
     );
     final existing = updatedStacks[resolvedKey];
-    if (existing != null) {
-      updatedStacks[resolvedKey] = existing.copyWith(
-        stats: stats,
-        events: _prependEvent(existing.events, rejEvent),
-      );
-    }
+    final updated = existing?.copyWith(
+      stats: stats,
+      events: _prependEvent(existing.events, rejEvent),
+      lastRejectReason: rejEvent.rejectionReason,
+      lastRejectedAt: rejEvent.timestamp,
+    );
+    if (updated != null) updatedStacks[resolvedKey] = updated;
 
     final shouldMirrorTopLevel =
         state.selectedFilterKey == null ||
         state.selectedFilterKey == resolvedKey;
 
     state = state.copyWith(
-      stats: shouldMirrorTopLevel ? stats : state.stats,
+      stats: shouldMirrorTopLevel
+          ? (updated?.stats ??
+                stats.withLastReject(
+                  rejEvent.rejectionReason,
+                  rejEvent.timestamp,
+                ))
+          : state.stats,
       filterStacks: Map<String, FilterStackSnapshot>.unmodifiable(
         updatedStacks,
       ),
@@ -1497,6 +1572,16 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
           .setSetting(AppSettingDefs.liveStackFraming.key, config.framing.name);
       if (mounted) _ref.invalidate(_storedFramingProvider);
     }
+    if (before.maxAlignmentResidualHfr != config.maxAlignmentResidualHfr &&
+        state.config.maxAlignmentResidualHfr ==
+            config.maxAlignmentResidualHfr) {
+      await _ref
+          .read(appSettingsProvider.notifier)
+          .set(
+            AppSettingDefs.liveStackMaxAlignmentResidualHfr,
+            config.maxAlignmentResidualHfr,
+          );
+    }
   }
 
   /// Reset one specific filter stack while preserving other active filters.
@@ -1532,6 +1617,8 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
           lastFrameTotalPixels: 0,
           revision: latest.revision + 1,
           events: const [],
+          skippedFrames: 0,
+          clearLastRejectReason: true,
         );
         final updatedStacks = Map<String, FilterStackSnapshot>.of(
           state.filterStacks,

@@ -74,6 +74,10 @@ pub(crate) fn start(log_dir: &Path) {
 
     tracing::info!("Skotiq Native Bridge initialized with file logging");
     tracing::info!("Log directory: {}", log_dir.display());
+    tracing::info!(
+        "Times in this log are UTC; the host's UTC offset is {}",
+        chrono::Local::now().format("%:z")
+    );
     cleanup_old_logs(log_dir, 7);
 }
 
@@ -82,10 +86,12 @@ pub(crate) fn log_directory() -> Option<String> {
     LOG_DIR.get().map(|p| p.to_string_lossy().to_string())
 }
 
-/// Today's log file, once the file log started.
+/// Today's log file, once the file log started. The daily appender names
+/// its files by the UTC date, so in the evening west of Greenwich the local
+/// date names yesterday's file.
 pub(crate) fn current_log_file() -> Option<String> {
     LOG_DIR.get().map(|dir| {
-        let today = chrono::Local::now().format("%Y-%m-%d");
+        let today = chrono::Utc::now().format("%Y-%m-%d");
         dir.join(format!("skotiq.log.{}", today))
             .to_string_lossy()
             .to_string()

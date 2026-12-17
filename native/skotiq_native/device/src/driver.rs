@@ -108,6 +108,12 @@ pub trait CameraDriver: DeviceDriver {
     /// [`CameraDriver::describe`] and [`CameraDriver::report`].
     fn capabilities(&self) -> CameraCapabilities;
 
+    /// Whether a USB3 camera is on a USB2 port; false when the driver cannot
+    /// tell.
+    fn usb3_on_usb2_port(&self) -> bool {
+        false
+    }
+
     /// What the camera can do and how its sensor is built, in one
     /// operation. A range or list the camera does not publish is absent.
     async fn describe(&self) -> CameraDescription {
@@ -124,6 +130,7 @@ pub trait CameraDriver: DeviceDriver {
             can_stop_exposure: false,
             can_asymmetric_bin: false,
             sensor_type: None,
+            usb3_on_usb2_port: self.usb3_on_usb2_port(),
         }
     }
 
@@ -456,7 +463,24 @@ pub trait MountDriver: DeviceDriver {
 
     async fn can_pulse_guide(&self) -> bool;
 
+    /// Whether the mount takes guide pulses and at what rates, as it reports
+    /// them. By default the driver's own [`Self::can_pulse_guide`] and no
+    /// rates.
+    async fn pulse_guide_support(&self) -> crate::PulseGuideSupport {
+        crate::PulseGuideSupport {
+            can_pulse_guide: Some(self.can_pulse_guide().await),
+            guide_rates_deg_per_sec: None,
+        }
+    }
+
     async fn get_side_of_pier(&self) -> Result<PierSide, DriverError>;
+
+    /// The pier side a goto to `ra` hours, `dec` degrees (the mount's own
+    /// frame) would end on, asked before the goto (ASCOM
+    /// `DestinationSideOfPier`). `NotSupported` on a mount that cannot say.
+    async fn destination_side_of_pier(&self, _ra: f64, _dec: f64) -> Result<PierSide, DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     async fn get_alt_az(&self) -> Result<(f64, f64), DriverError>;
 

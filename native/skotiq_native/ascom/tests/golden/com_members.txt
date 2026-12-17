@@ -203,6 +203,7 @@ AscomMount::set_guide_rate_right_ascension(1.5) | put GuideRateRightAscension(R8
 AscomMount::set_guide_rate_declination(1.5) | put GuideRateDeclination(R8 1.5) -> void | Failed to set property GuideRateDeclination: {cause} | -
 AscomMount::tracking_rate() | get TrackingRate() -> I4 | Failed to get property TrackingRate: {cause} | Property TrackingRate is not an int (VARIANT type={vt})
 AscomMount::set_tracking_rate(1) | put TrackingRate(I4 1) -> void | Failed to set property TrackingRate: {cause} | -
+AscomMount::tracking_rates() | get TrackingRates() -> ITrackingRates | Failed to get property TrackingRates: {cause} | TrackingRates did not return a rate collection: {detail}
 AscomMount::can_move_axis(1) | method CanMoveAxis(I4 1) -> BOOL | Failed to call method CanMoveAxis: {cause} | Method CanMoveAxis did not return a boolean
 AscomMount::move_axis(1, 2.5) | method MoveAxis(I4 1, R8 2.5) -> void | Failed to call method MoveAxis: {cause} | -
 AscomMount::axis_rates_for_axis(1) | method AxisRates(I4 1) -> IAxisRates | Failed to call method AxisRates: {cause} | AxisRates did not return a rate collection: {detail}

@@ -116,6 +116,18 @@ class _PlateSolveParametersSectionState
                 decimals: 1,
               ),
             ),
+            SettingRow(
+              title: PlateSolvingRows.centeringCloseEnough.title,
+              subtitle: PlateSolvingRows.centeringCloseEnough.subtitle,
+              trailing: SettingsNumberInput.of(
+                AppSettingDefs.centeringCloseEnoughMultiple,
+                key: const ValueKey('centering-close-enough'),
+                settings: settings,
+                authorityKey: authority,
+                suffix: '×',
+                decimals: 1,
+              ),
+            ),
           ],
         );
       },

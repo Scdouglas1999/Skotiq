@@ -1214,6 +1214,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult({
     String? filterKey,
+    int? maxDimension,
   });
 
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats({
@@ -9590,14 +9591,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @override
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult({
     String? filterKey,
+    int? maxDimension,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_opt_String(filterKey);
+          var arg1 = cst_encode_opt_box_autoadd_u_32(maxDimension);
           return wire.wire__crate__api__live_stacking__api_stacking_get_result(
             port_,
             arg0,
+            arg1,
           );
         },
         codec: DcoCodec(
@@ -9605,7 +9609,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingGetResultConstMeta,
-        argValues: [filterKey],
+        argValues: [filterKey, maxDimension],
         apiImpl: this,
       ),
     );
@@ -9614,7 +9618,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiLiveStackingApiStackingGetResultConstMeta =>
       const TaskConstMeta(
         debugName: "api_stacking_get_result",
-        argNames: ["filterKey"],
+        argNames: ["filterKey", "maxDimension"],
       );
 
   @override
@@ -11491,8 +11495,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiLiveStackingConfig dco_decode_api_live_stacking_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 14)
-      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return ApiLiveStackingConfig(
       framing: dco_decode_opt_String(arr[0]),
       temporalFlatReference: dco_decode_opt_String(arr[1]),
@@ -11503,11 +11507,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       matchFluxTolerance: dco_decode_f_64(arr[6]),
       minMatchedPairs: dco_decode_u_32(arr[7]),
       maxAlignmentResidualPx: dco_decode_f_64(arr[8]),
-      starDetectionSigma: dco_decode_f_64(arr[9]),
-      starDetectionMinSnr: dco_decode_f_64(arr[10]),
-      sensorMode: dco_decode_sensor_mode(arr[11]),
-      bayerPattern: dco_decode_opt_String(arr[12]),
-      demosaicQuality: dco_decode_debayer_algorithm(arr[13]),
+      maxAlignmentResidualHfr: dco_decode_f_64(arr[9]),
+      starDetectionSigma: dco_decode_f_64(arr[10]),
+      starDetectionMinSnr: dco_decode_f_64(arr[11]),
+      sensorMode: dco_decode_sensor_mode(arr[12]),
+      bayerPattern: dco_decode_opt_String(arr[13]),
+      demosaicQuality: dco_decode_debayer_algorithm(arr[14]),
     );
   }
 
@@ -11529,8 +11534,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiLiveStackingResult dco_decode_api_live_stacking_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return ApiLiveStackingResult(
       originX: dco_decode_u_32(arr[0]),
       originY: dco_decode_u_32(arr[1]),
@@ -11540,10 +11545,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       height: dco_decode_u_32(arr[5]),
       channels: dco_decode_u_32(arr[6]),
       data: dco_decode_list_prim_u_16_strict(arr[7]),
-      stats: dco_decode_api_live_stacking_stats(arr[8]),
-      filterKey: dco_decode_String(arr[9]),
-      revision: dco_decode_u_64(arr[10]),
-      lastEvent: dco_decode_opt_box_autoadd_api_live_stack_frame_event(arr[11]),
+      binning: dco_decode_u_32(arr[8]),
+      stats: dco_decode_api_live_stacking_stats(arr[9]),
+      filterKey: dco_decode_String(arr[10]),
+      revision: dco_decode_u_64(arr[11]),
+      lastEvent: dco_decode_opt_box_autoadd_api_live_stack_frame_event(arr[12]),
     );
   }
 
@@ -12357,8 +12363,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CameraCapabilities dco_decode_camera_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 32)
-      throw Exception('unexpected arr length: expect 32 but see ${arr.length}');
+    if (arr.length != 33)
+      throw Exception('unexpected arr length: expect 33 but see ${arr.length}');
     return CameraCapabilities(
       maxWidth: dco_decode_u_32(arr[0]),
       maxHeight: dco_decode_u_32(arr[1]),
@@ -12392,6 +12398,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       exposureMax: dco_decode_opt_box_autoadd_f_64(arr[29]),
       coolerMinTempC: dco_decode_opt_box_autoadd_f_64(arr[30]),
       coolerMaxTempC: dco_decode_opt_box_autoadd_f_64(arr[31]),
+      usb3OnUsb2Port: dco_decode_bool(arr[32]),
     );
   }
 
@@ -13244,8 +13251,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FrameCaptureMetadata dco_decode_frame_capture_metadata(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 21)
+      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
     return FrameCaptureMetadata(
       gain: dco_decode_opt_box_autoadd_i_32(arr[0]),
       gainIsIso: dco_decode_bool(arr[1]),
@@ -13260,11 +13267,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       focuserPosition: dco_decode_opt_box_autoadd_i_32(arr[10]),
       focuserTemperatureC: dco_decode_opt_box_autoadd_f_64(arr[11]),
       rotatorAngleDeg: dco_decode_opt_box_autoadd_f_64(arr[12]),
-      exposureSecs: dco_decode_f_64(arr[13]),
-      binX: dco_decode_u_32(arr[14]),
-      binY: dco_decode_u_32(arr[15]),
-      frameType: dco_decode_String(arr[16]),
-      targetId: dco_decode_opt_String(arr[17]),
+      guideRmsRaPx: dco_decode_opt_box_autoadd_f_64(arr[13]),
+      guideRmsDecPx: dco_decode_opt_box_autoadd_f_64(arr[14]),
+      guideRmsTotalPx: dco_decode_opt_box_autoadd_f_64(arr[15]),
+      exposureSecs: dco_decode_f_64(arr[16]),
+      binX: dco_decode_u_32(arr[17]),
+      binY: dco_decode_u_32(arr[18]),
+      frameType: dco_decode_String(arr[19]),
+      targetId: dco_decode_opt_String(arr[20]),
     );
   }
 
@@ -15318,6 +15328,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           source: dco_decode_String(raw[1]),
           problem: dco_decode_String(raw[2]),
         );
+      case 4:
+        return SequencerNotice_Suggestion(
+          source: dco_decode_String(raw[1]),
+          suggestion: dco_decode_String(raw[2]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -16191,6 +16206,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_matchFluxTolerance = sse_decode_f_64(deserializer);
     var var_minMatchedPairs = sse_decode_u_32(deserializer);
     var var_maxAlignmentResidualPx = sse_decode_f_64(deserializer);
+    var var_maxAlignmentResidualHfr = sse_decode_f_64(deserializer);
     var var_starDetectionSigma = sse_decode_f_64(deserializer);
     var var_starDetectionMinSnr = sse_decode_f_64(deserializer);
     var var_sensorMode = sse_decode_sensor_mode(deserializer);
@@ -16206,6 +16222,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       matchFluxTolerance: var_matchFluxTolerance,
       minMatchedPairs: var_minMatchedPairs,
       maxAlignmentResidualPx: var_maxAlignmentResidualPx,
+      maxAlignmentResidualHfr: var_maxAlignmentResidualHfr,
       starDetectionSigma: var_starDetectionSigma,
       starDetectionMinSnr: var_starDetectionMinSnr,
       sensorMode: var_sensorMode,
@@ -16244,6 +16261,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_height = sse_decode_u_32(deserializer);
     var var_channels = sse_decode_u_32(deserializer);
     var var_data = sse_decode_list_prim_u_16_strict(deserializer);
+    var var_binning = sse_decode_u_32(deserializer);
     var var_stats = sse_decode_api_live_stacking_stats(deserializer);
     var var_filterKey = sse_decode_String(deserializer);
     var var_revision = sse_decode_u_64(deserializer);
@@ -16259,6 +16277,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       height: var_height,
       channels: var_channels,
       data: var_data,
+      binning: var_binning,
       stats: var_stats,
       filterKey: var_filterKey,
       revision: var_revision,
@@ -17315,6 +17334,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_exposureMax = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_coolerMinTempC = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_coolerMaxTempC = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_usb3OnUsb2Port = sse_decode_bool(deserializer);
     return CameraCapabilities(
       maxWidth: var_maxWidth,
       maxHeight: var_maxHeight,
@@ -17348,6 +17368,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       exposureMax: var_exposureMax,
       coolerMinTempC: var_coolerMinTempC,
       coolerMaxTempC: var_coolerMaxTempC,
+      usb3OnUsb2Port: var_usb3OnUsb2Port,
     );
   }
 
@@ -18497,6 +18518,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_focuserPosition = sse_decode_opt_box_autoadd_i_32(deserializer);
     var var_focuserTemperatureC = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_rotatorAngleDeg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_guideRmsRaPx = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_guideRmsDecPx = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_guideRmsTotalPx = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_exposureSecs = sse_decode_f_64(deserializer);
     var var_binX = sse_decode_u_32(deserializer);
     var var_binY = sse_decode_u_32(deserializer);
@@ -18516,6 +18540,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       focuserPosition: var_focuserPosition,
       focuserTemperatureC: var_focuserTemperatureC,
       rotatorAngleDeg: var_rotatorAngleDeg,
+      guideRmsRaPx: var_guideRmsRaPx,
+      guideRmsDecPx: var_guideRmsDecPx,
+      guideRmsTotalPx: var_guideRmsTotalPx,
       exposureSecs: var_exposureSecs,
       binX: var_binX,
       binY: var_binY,
@@ -21507,6 +21534,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           source: var_source,
           problem: var_problem,
         );
+      case 4:
+        var var_source = sse_decode_String(deserializer);
+        var var_suggestion = sse_decode_String(deserializer);
+        return SequencerNotice_Suggestion(
+          source: var_source,
+          suggestion: var_suggestion,
+        );
       default:
         throw UnimplementedError('');
     }
@@ -22549,6 +22583,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.matchFluxTolerance, serializer);
     sse_encode_u_32(self.minMatchedPairs, serializer);
     sse_encode_f_64(self.maxAlignmentResidualPx, serializer);
+    sse_encode_f_64(self.maxAlignmentResidualHfr, serializer);
     sse_encode_f_64(self.starDetectionSigma, serializer);
     sse_encode_f_64(self.starDetectionMinSnr, serializer);
     sse_encode_sensor_mode(self.sensorMode, serializer);
@@ -22582,6 +22617,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.height, serializer);
     sse_encode_u_32(self.channels, serializer);
     sse_encode_list_prim_u_16_strict(self.data, serializer);
+    sse_encode_u_32(self.binning, serializer);
     sse_encode_api_live_stacking_stats(self.stats, serializer);
     sse_encode_String(self.filterKey, serializer);
     sse_encode_u_64(self.revision, serializer);
@@ -23553,6 +23589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.exposureMax, serializer);
     sse_encode_opt_box_autoadd_f_64(self.coolerMinTempC, serializer);
     sse_encode_opt_box_autoadd_f_64(self.coolerMaxTempC, serializer);
+    sse_encode_bool(self.usb3OnUsb2Port, serializer);
   }
 
   @protected
@@ -24471,6 +24508,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_32(self.focuserPosition, serializer);
     sse_encode_opt_box_autoadd_f_64(self.focuserTemperatureC, serializer);
     sse_encode_opt_box_autoadd_f_64(self.rotatorAngleDeg, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.guideRmsRaPx, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.guideRmsDecPx, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.guideRmsTotalPx, serializer);
     sse_encode_f_64(self.exposureSecs, serializer);
     sse_encode_u_32(self.binX, serializer);
     sse_encode_u_32(self.binY, serializer);
@@ -27040,6 +27080,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(3, serializer);
         sse_encode_String(source, serializer);
         sse_encode_String(problem, serializer);
+      case SequencerNotice_Suggestion(
+        source: final source,
+        suggestion: final suggestion,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(source, serializer);
+        sse_encode_String(suggestion, serializer);
     }
   }
 

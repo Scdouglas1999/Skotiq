@@ -1110,15 +1110,16 @@ async fn every_camera_driving_trigger_action_waits_for_the_frame_in_flight() {
         Some("recenter"),
         "a recenter plate-solves, which is an exposure on the imaging camera"
     );
-    // Actions that never touch the sensor must NOT wait — holding a dither or
-    // a park behind a 10-minute sub would be its own defect.
+    assert_eq!(
+        camera_driving_trigger_action(&RecoveryAction::Dither(crate::DitherConfig::default())),
+        Some("dither"),
+        "the next frame waits for the dither to settle: a frame taken while the field moves trails"
+    );
+    // Actions that never touch the sensor must NOT wait: holding a park
+    // behind a 10-minute sub would be its own defect.
     assert_eq!(camera_driving_trigger_action(&RecoveryAction::Pause), None);
     assert_eq!(
         camera_driving_trigger_action(&RecoveryAction::ParkAndAbort),
-        None
-    );
-    assert_eq!(
-        camera_driving_trigger_action(&RecoveryAction::Dither(crate::DitherConfig::default())),
         None
     );
 
@@ -1355,18 +1356,15 @@ async fn a_canceled_wait_never_claims_and_never_releases() {
     );
 }
 
-/// Actions that never touch the sensor must not take the claim at all —
-/// holding a dither or a park behind a ten-minute sub would be its own defect.
+/// Actions that never touch the sensor or move the field must not take the
+/// claim at all: holding a park behind a ten-minute sub would be its own
+/// defect.
 #[tokio::test]
 async fn non_camera_actions_take_no_claim() {
     let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));
     let canceled = Arc::new(AtomicBool::new(false));
 
-    for action in [
-        RecoveryAction::Pause,
-        RecoveryAction::ParkAndAbort,
-        RecoveryAction::Dither(crate::DitherConfig::default()),
-    ] {
+    for action in [RecoveryAction::Pause, RecoveryAction::ParkAndAbort] {
         let claim = TriggerCameraClaim::acquire(&state, &canceled, &action).await;
         assert!(!claim.is_held(), "{action:?} does not drive the camera");
         assert!(
@@ -2030,12 +2028,43 @@ async fn guiding_this_run_started_arms_star_lost_and_a_later_drop_fires_it() {
     assert!(history[0].recovered, "{history:?}");
 }
 
-/// The messages of the log events this thread emits while it is the
-/// default subscriber.
+/// The messages of the log events this thread emits while [`LogCapture::on_this_thread`]
+/// is held.
+///
+/// Events reach it through one process-wide subscriber, set once, that hands
+/// each event to the capture of the thread it was emitted on. A scoped
+/// default (`tracing::subscriber::set_default`) is not enough when tests run
+/// in parallel: a callsite another test's thread reaches first, while no
+/// subscriber wants it, can stay cached as never enabled, and this test's
+/// copy of that log line is then never emitted.
 #[derive(Clone, Default)]
 struct LogCapture(Arc<std::sync::Mutex<Vec<String>>>);
 
+thread_local! {
+    static THREAD_CAPTURE: std::cell::RefCell<Option<LogCapture>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Stops capturing this thread's events when dropped.
+struct CaptureGuard;
+
+impl Drop for CaptureGuard {
+    fn drop(&mut self) {
+        THREAD_CAPTURE.with(|capture| capture.borrow_mut().take());
+    }
+}
+
 impl LogCapture {
+    fn on_this_thread(&self) -> CaptureGuard {
+        static ROUTER: std::sync::Once = std::sync::Once::new();
+        ROUTER.call_once(|| {
+            tracing::subscriber::set_global_default(ThreadRouter)
+                .expect("no other global subscriber in the sequencer's tests");
+        });
+        THREAD_CAPTURE.with(|capture| *capture.borrow_mut() = Some(self.clone()));
+        CaptureGuard
+    }
+
     fn lines(&self) -> Vec<String> {
         self.0.lock().unwrap().clone()
     }
@@ -2051,9 +2080,22 @@ impl tracing::field::Visit for LogMessage {
     }
 }
 
-impl tracing::Subscriber for LogCapture {
+/// The process-wide subscriber: every callsite is always of interest, and an
+/// event goes to the capture of its thread, if it has one.
+struct ThreadRouter;
+
+impl tracing::Subscriber for ThreadRouter {
+    fn register_callsite(
+        &self,
+        _: &'static tracing::Metadata<'static>,
+    ) -> tracing::subscriber::Interest {
+        tracing::subscriber::Interest::always()
+    }
     fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
         true
+    }
+    fn max_level_hint(&self) -> Option<tracing::level_filters::LevelFilter> {
+        Some(tracing::level_filters::LevelFilter::TRACE)
     }
     fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
         tracing::span::Id::from_u64(1)
@@ -2061,9 +2103,13 @@ impl tracing::Subscriber for LogCapture {
     fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
     fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
     fn event(&self, event: &tracing::Event<'_>) {
-        let mut message = LogMessage(String::new());
-        event.record(&mut message);
-        self.0.lock().unwrap().push(message.0);
+        THREAD_CAPTURE.with(|capture| {
+            if let Some(capture) = capture.borrow().as_ref() {
+                let mut message = LogMessage(String::new());
+                event.record(&mut message);
+                capture.0.lock().unwrap().push(message.0);
+            }
+        });
     }
     fn enter(&self, _: &tracing::span::Id) {}
     fn exit(&self, _: &tracing::span::Id) {}
@@ -2074,7 +2120,7 @@ impl tracing::Subscriber for LogCapture {
 #[tokio::test]
 async fn a_notify_only_lost_star_logs_the_notice_it_sends() {
     let capture = LogCapture::default();
-    let _logging = tracing::subscriber::set_default(capture.clone());
+    let _logging = capture.on_this_thread();
     let ops = ReacquireGuiderOps::new(false, true);
     let guiding = ops.started.clone();
 
@@ -2129,6 +2175,82 @@ async fn a_notify_only_lost_star_logs_the_notice_it_sends() {
         fired.iter().all(|line| line.ends_with("action: Notify")),
         "the log names the action the run took: {fired:?}"
     );
+}
+
+/// The run's monitor reads PHD2's guide trends each poll and tells what
+/// they show once each, without stopping guiding or the run. The numbers are
+/// the 2026-12-16 night's: Dec drifting south at 0.8 px/s (1.41″/px), and the
+/// 22:55 pull from 12 to 36 px through four long south corrections.
+#[tokio::test]
+async fn guide_trends_are_told_once_each_while_the_run_carries_on() {
+    use crate::decision::RunNotice;
+    use crate::guide_insights::{
+        DecDrift, GuideAxis, GuidePull, GuideTrendsSnapshot, PulseDirection,
+    };
+    let trends = GuideTrendsSnapshot {
+        dec_drift: Some(DecDrift {
+            px_per_sec: 0.8,
+            response_px_per_sec: 6.6,
+            one_way_share: 0.9,
+            correction_direction: PulseDirection::South,
+            span_secs: 780.0,
+            steps: 280,
+        }),
+        step_noise: None,
+        last_pull: Some(GuidePull {
+            episode: 1,
+            axis: GuideAxis::Dec,
+            direction: PulseDirection::South,
+            from_px: 12.0,
+            to_px: 36.1,
+            corrections: 4,
+            at_secs: 1_797_479_772.0,
+        }),
+        newest_step_secs: Some(1_797_479_775.0),
+    };
+    let ops = ReacquireGuiderOps::new(false, true).with_guide_trends(trends);
+    let mut executor = SequenceExecutor::new();
+    executor.set_device_ops(Arc::new(ops));
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
+    let mut events = executor.handle().subscribe();
+    executor
+        .load_sequence(guided_delay_sequence(true))
+        .expect("sequence loads");
+    executor.start().await.expect("run starts");
+
+    let mut told: Vec<String> = Vec::new();
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(20);
+    let mut both_told_at = None;
+    while let Ok(event) = tokio::time::timeout_at(deadline, events.recv()).await {
+        if let Ok(ExecutorEvent::NoticedWarning {
+            notice: RunNotice::ProblemNoticed { source, .. },
+            ..
+        }) = event
+        {
+            told.push(source);
+        }
+        let both = told.iter().any(|s| s == "Polar alignment")
+            && told.iter().any(|s| s == "Mount is being pulled");
+        match both_told_at {
+            None if both => both_told_at = Some(tokio::time::Instant::now()),
+            // A few more polls, to see nothing is told twice.
+            Some(at) if at.elapsed() > std::time::Duration::from_secs(4) => break,
+            _ => {}
+        }
+    }
+    let state = executor.get_state().await;
+    executor.stop().await.ok();
+
+    told.sort();
+    assert_eq!(
+        told,
+        vec!["Mount is being pulled", "Polar alignment"],
+        "each told once"
+    );
+    assert_eq!(state, ExecutorState::Running, "the run carries on");
 }
 
 /// What a run did after a trigger-fired autofocus failed.

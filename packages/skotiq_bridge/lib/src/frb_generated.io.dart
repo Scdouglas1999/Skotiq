@@ -4383,6 +4383,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.max_alignment_residual_px = cst_encode_f_64(
       apiObj.maxAlignmentResidualPx,
     );
+    wireObj.max_alignment_residual_hfr = cst_encode_f_64(
+      apiObj.maxAlignmentResidualHfr,
+    );
     wireObj.star_detection_sigma = cst_encode_f_64(apiObj.starDetectionSigma);
     wireObj.star_detection_min_snr = cst_encode_f_64(
       apiObj.starDetectionMinSnr,
@@ -4420,6 +4423,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.height = cst_encode_u_32(apiObj.height);
     wireObj.channels = cst_encode_u_32(apiObj.channels);
     wireObj.data = cst_encode_list_prim_u_16_strict(apiObj.data);
+    wireObj.binning = cst_encode_u_32(apiObj.binning);
     cst_api_fill_to_wire_api_live_stacking_stats(apiObj.stats, wireObj.stats);
     wireObj.filter_key = cst_encode_String(apiObj.filterKey);
     wireObj.revision = cst_encode_u_64(apiObj.revision);
@@ -5224,6 +5228,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.cooler_max_temp_c = cst_encode_opt_box_autoadd_f_64(
       apiObj.coolerMaxTempC,
     );
+    wireObj.usb3_on_usb2_port = cst_encode_bool(apiObj.usb3OnUsb2Port);
   }
 
   @protected
@@ -6260,6 +6265,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     );
     wireObj.rotator_angle_deg = cst_encode_opt_box_autoadd_f_64(
       apiObj.rotatorAngleDeg,
+    );
+    wireObj.guide_rms_ra_px = cst_encode_opt_box_autoadd_f_64(
+      apiObj.guideRmsRaPx,
+    );
+    wireObj.guide_rms_dec_px = cst_encode_opt_box_autoadd_f_64(
+      apiObj.guideRmsDecPx,
+    );
+    wireObj.guide_rms_total_px = cst_encode_opt_box_autoadd_f_64(
+      apiObj.guideRmsTotalPx,
     );
     wireObj.exposure_secs = cst_encode_f_64(apiObj.exposureSecs);
     wireObj.bin_x = cst_encode_u_32(apiObj.binX);
@@ -8163,6 +8177,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.tag = 3;
       wireObj.kind.ProblemNoticed.source = pre_source;
       wireObj.kind.ProblemNoticed.problem = pre_problem;
+      return;
+    }
+    if (apiObj is SequencerNotice_Suggestion) {
+      var pre_source = cst_encode_String(apiObj.source);
+      var pre_suggestion = cst_encode_String(apiObj.suggestion);
+      wireObj.tag = 4;
+      wireObj.kind.Suggestion.source = pre_source;
+      wireObj.kind.Suggestion.suggestion = pre_suggestion;
       return;
     }
   }
@@ -17034,10 +17056,12 @@ class RustLibWire implements BaseWire {
   void wire__crate__api__live_stacking__api_stacking_get_result(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
+    ffi.Pointer<ffi.Uint32> max_dimension,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_get_result(
       port_,
       filter_key,
+      max_dimension,
     );
   }
 
@@ -17047,6 +17071,7 @@ class RustLibWire implements BaseWire {
           ffi.Void Function(
             ffi.Int64,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<ffi.Uint32>,
           )
         >
       >(
@@ -17055,7 +17080,11 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__live_stacking__api_stacking_get_result =
       _wire__crate__api__live_stacking__api_stacking_get_resultPtr
           .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<ffi.Uint32>,
+            )
           >();
 
   void wire__crate__api__live_stacking__api_stacking_get_stats(
@@ -20669,6 +20698,9 @@ final class wire_cst_api_live_stacking_config extends ffi.Struct {
   external double max_alignment_residual_px;
 
   @ffi.Double()
+  external double max_alignment_residual_hfr;
+
+  @ffi.Double()
   external double star_detection_sigma;
 
   @ffi.Double()
@@ -20958,6 +20990,9 @@ final class wire_cst_camera_capabilities extends ffi.Struct {
   external ffi.Pointer<ffi.Double> cooler_min_temp_c;
 
   external ffi.Pointer<ffi.Double> cooler_max_temp_c;
+
+  @ffi.Bool()
+  external bool usb3_on_usb2_port;
 }
 
 final class wire_cst_record_string_u_32 extends ffi.Struct {
@@ -21629,6 +21664,12 @@ final class wire_cst_frame_capture_metadata extends ffi.Struct {
   external ffi.Pointer<ffi.Double> focuser_temperature_c;
 
   external ffi.Pointer<ffi.Double> rotator_angle_deg;
+
+  external ffi.Pointer<ffi.Double> guide_rms_ra_px;
+
+  external ffi.Pointer<ffi.Double> guide_rms_dec_px;
+
+  external ffi.Pointer<ffi.Double> guide_rms_total_px;
 
   @ffi.Double()
   external double exposure_secs;
@@ -22482,10 +22523,18 @@ final class wire_cst_SequencerNotice_ProblemNoticed extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> problem;
 }
 
+final class wire_cst_SequencerNotice_Suggestion extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> source;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> suggestion;
+}
+
 final class SequencerNoticeKind extends ffi.Union {
   external wire_cst_SequencerNotice_RejectStreak RejectStreak;
 
   external wire_cst_SequencerNotice_ProblemNoticed ProblemNoticed;
+
+  external wire_cst_SequencerNotice_Suggestion Suggestion;
 }
 
 final class wire_cst_sequencer_notice extends ffi.Struct {
@@ -23826,6 +23875,9 @@ final class wire_cst_api_live_stacking_result extends ffi.Struct {
   external int channels;
 
   external ffi.Pointer<wire_cst_list_prim_u_16_strict> data;
+
+  @ffi.Uint32()
+  external int binning;
 
   external wire_cst_api_live_stacking_stats stats;
 

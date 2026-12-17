@@ -138,6 +138,9 @@ impl SimMount {
 /// a shared log and lets the test flip device state MID-RUN (the whole point of
 /// a disconnect-simulation harness). Everything not explicitly scripted
 /// delegates to [`NullDeviceOps`] so the surface stays small.
+/// An RA and Dec hint as a solve is handed them (degrees).
+pub(crate) type SolveHint = (Option<f64>, Option<f64>);
+
 pub(crate) struct ScriptedDeviceOps {
     inner: Arc<NullDeviceOps>,
     /// Ordered record of safety-relevant calls (e.g. `"mount_park:mount-1"`,
@@ -241,6 +244,15 @@ pub(crate) struct ScriptedDeviceOps {
     /// Degrees of Dec the next solves find the mount off where it was sent,
     /// one per solve.
     pub(crate) solve_dec_offsets_deg: Arc<Mutex<VecDeque<f64>>>,
+    /// What the mount answers when asked where a slew would end;
+    /// `None` is a mount that cannot say.
+    pub(crate) destination_side: Arc<Mutex<Option<crate::meridian::PierSide>>>,
+    /// One per solve, in order: `true` is a frame that does not solve.
+    pub(crate) solve_misses: Arc<Mutex<VecDeque<bool>>>,
+    /// What the mount says about guide pulses.
+    pub(crate) pulse_support: Arc<Mutex<crate::PulseGuideSupport>>,
+    /// The position hint each solve was handed (degrees).
+    pub(crate) solve_hints: Arc<Mutex<Vec<SolveHint>>>,
 }
 
 impl ScriptedDeviceOps {
@@ -287,6 +299,10 @@ impl ScriptedDeviceOps {
             guider_never_answers_settled: Arc::new(AtomicBool::new(false)),
             moves_while_guiding: Arc::new(AtomicU32::new(0)),
             solve_dec_offsets_deg: Arc::new(Mutex::new(VecDeque::new())),
+            destination_side: Arc::new(Mutex::new(None)),
+            solve_misses: Arc::new(Mutex::new(VecDeque::new())),
+            solve_hints: Arc::new(Mutex::new(Vec::new())),
+            pulse_support: Arc::new(Mutex::new(crate::PulseGuideSupport::default())),
         }
     }
 
@@ -461,6 +477,29 @@ impl MountOps for ScriptedDeviceOps {
     async fn mount_can_flip(&self, id: &str) -> DeviceResult<bool> {
         self.inner.mount_can_flip(id).await
     }
+    async fn mount_destination_side_of_pier(
+        &self,
+        _id: &str,
+        _ra_hours: f64,
+        _dec_degrees: f64,
+    ) -> DeviceResult<Option<crate::meridian::PierSide>> {
+        Ok(*self.destination_side.lock().unwrap())
+    }
+    async fn mount_pulse_guide_support(&self, _id: &str) -> DeviceResult<crate::PulseGuideSupport> {
+        Ok(*self.pulse_support.lock().unwrap())
+    }
+    async fn mount_pulse_guide(
+        &self,
+        id: &str,
+        direction: crate::GuideDirection,
+        duration_ms: u32,
+    ) -> DeviceResult<()> {
+        self.record(format!(
+            "mount_pulse_guide:{id}:{direction:?}:{duration_ms}"
+        ));
+        tokio::time::sleep(std::time::Duration::from_millis(u64::from(duration_ms))).await;
+        Ok(())
+    }
     async fn mount_side_of_pier(&self, id: &str) -> DeviceResult<crate::meridian::PierSide> {
         if self.flip_on_slew.load(Ordering::SeqCst) {
             return Ok(if self.flipped.load(Ordering::SeqCst) {
@@ -613,6 +652,7 @@ impl GuiderOps for ScriptedDeviceOps {
         sto: f64,
         ra: bool,
     ) -> DeviceResult<()> {
+        self.record("guider_dither");
         self.inner.guider_dither(p, sp, st, sto, ra).await
     }
 }
@@ -709,6 +749,10 @@ impl PlateSolveOps for ScriptedDeviceOps {
         s: Option<f64>,
     ) -> DeviceResult<PlateSolveResult> {
         self.record("plate_solve");
+        self.solve_hints.lock().unwrap().push((ra, dec));
+        if self.solve_misses.lock().unwrap().pop_front() == Some(true) {
+            return Err("no solution: too few stars".into());
+        }
         if self.plate_solve_fails.load(Ordering::SeqCst) {
             return Err("no solution: too few stars".into());
         }

@@ -67,15 +67,37 @@ class LiveStackSaveMasterRequest {
   }
 }
 
-/// `StackingApi.addFrame`: one frame on the host's disk.
+/// `StackingApi.preview` / `StackingApi.previewFilter` query words. Without
+/// [full] the host bins the stack by a whole factor until neither side
+/// exceeds [maxDimension] (default [defaultLiveStackColorDimension], at most
+/// [maxLiveStackColorDimension]) and says the factor in [binningHeader].
+abstract final class LiveStackPreviewQuery {
+  /// `full=true`: every stack pixel, as large as the stack is.
+  static const full = 'full';
+
+  /// `maxDimension=<px>`: the longest side of a binned preview.
+  static const maxDimension = 'maxDimension';
+
+  /// Response header: stack pixels per preview pixel along each side, 1 for
+  /// the full stack. Origin and reference sizes stay in stack pixels.
+  static const binningHeader = 'x-stack-binning';
+}
+
+/// `StackingApi.addFrame`: one frame on the host's disk, for the stack of
+/// [filterKey] when one is named, else the stack that took the last frame.
 class LiveStackAddFrameRequest {
-  const LiveStackAddFrameRequest(this.imagePath);
+  const LiveStackAddFrameRequest(this.imagePath, {this.filterKey});
 
   final String imagePath;
+  final String? filterKey;
 
-  Map<String, Object?> toJson() => {'imagePath': imagePath};
+  Map<String, Object?> toJson() => {
+    'imagePath': imagePath,
+    'filterKey': ?filterKey,
+  };
 
-  /// The path is trimmed and must not be blank.
+  /// The path is trimmed and must not be blank. A blank or dash
+  /// [filterKey] names no slot.
   factory LiveStackAddFrameRequest.fromBody(RequestBody body) {
     final imagePath = body.requireString('imagePath', maxLength: 4096).trim();
     if (imagePath.isEmpty) {
@@ -85,7 +107,12 @@ class LiveStackAddFrameRequest {
         message: 'imagePath must not be blank',
       );
     }
-    return LiveStackAddFrameRequest(imagePath);
+    return LiveStackAddFrameRequest(
+      imagePath,
+      filterKey: explicitLiveStackFilterKey(
+        body.optionalString('filterKey', maxLength: 128),
+      ),
+    );
   }
 }
 
@@ -104,6 +131,7 @@ class LiveStackConfigWire {
     required this.matchFluxTolerance,
     required this.minMatchedPairs,
     required this.maxAlignmentResidualPx,
+    this.maxAlignmentResidualHfr = 0.0,
     required this.starDetectionSigma,
     required this.starDetectionMinSnr,
     required this.sensorMode,
@@ -124,6 +152,10 @@ class LiveStackConfigWire {
   final double matchFluxTolerance;
   final int minMatchedPairs;
   final double maxAlignmentResidualPx;
+
+  /// The residual limit in multiples of the stars' HFR, where larger than
+  /// [maxAlignmentResidualPx]; 0 is off.
+  final double maxAlignmentResidualHfr;
   final double starDetectionSigma;
   final double starDetectionMinSnr;
   final String sensorMode;
@@ -144,6 +176,7 @@ class LiveStackConfigWire {
     'matchFluxTolerance': matchFluxTolerance,
     'minMatchedPairs': minMatchedPairs,
     'maxAlignmentResidualPx': maxAlignmentResidualPx,
+    'maxAlignmentResidualHfr': maxAlignmentResidualHfr,
     'starDetectionSigma': starDetectionSigma,
     'starDetectionMinSnr': starDetectionMinSnr,
     'sensorMode': sensorMode,
@@ -171,6 +204,8 @@ class LiveStackConfigWire {
         'maxAlignmentResidualPx',
         row,
       ),
+      maxAlignmentResidualHfr:
+          optionalDouble(json, 'maxAlignmentResidualHfr', row) ?? 0.0,
       starDetectionSigma: requiredDouble(json, 'starDetectionSigma', row),
       starDetectionMinSnr: requiredDouble(json, 'starDetectionMinSnr', row),
       sensorMode: requiredString(json, 'sensorMode', row),

@@ -303,7 +303,10 @@ async fn test_autofocus_interval_trigger() {
     let mut trigger = Trigger::new(
         "test",
         "Test Autofocus Interval",
-        TriggerType::AutofocusInterval { every_n_frames: 10 },
+        TriggerType::AutofocusInterval {
+            every_n_frames: 10,
+            every_minutes: 0,
+        },
         RecoveryAction::Autofocus,
     );
 
@@ -338,6 +341,64 @@ async fn test_autofocus_interval_trigger() {
     assert!(trigger.check(&state).await);
 }
 
+/// The 2026-12-16 field test: 25 frames came round after 28 short frames and
+/// 297 s of exposure. With the frame cadence off and 60 minutes set, 28 frames
+/// in five minutes fire nothing, and the first frame after the hour does.
+#[tokio::test]
+async fn the_minutes_cadence_fires_by_time_since_the_last_autofocus() {
+    let mut trigger = Trigger::new(
+        "test",
+        "Test Autofocus Interval",
+        TriggerType::AutofocusInterval {
+            every_n_frames: 0,
+            every_minutes: 60,
+        },
+        RecoveryAction::Autofocus,
+    );
+    let mut state = TriggerState::new();
+    state.reset_for_new_run();
+    let started = std::time::Instant::now();
+    state.latches.last_autofocus_at = Some(started - std::time::Duration::from_secs(297));
+    for _ in 0..28 {
+        state.increment_exposure_count();
+    }
+    assert!(!trigger.check(&state).await, "five minutes is not an hour");
+
+    state.latches.last_autofocus_at = Some(started - std::time::Duration::from_secs(3601));
+    assert!(
+        trigger.check(&state).await,
+        "an hour since the last autofocus"
+    );
+
+    state.mark_autofocus_performed();
+    assert!(
+        !trigger.check(&state).await,
+        "the clock restarts at the autofocus"
+    );
+}
+
+/// Both cadences at 0 turn the trigger off.
+#[tokio::test]
+async fn an_autofocus_interval_with_both_cadences_at_0_never_fires() {
+    let mut trigger = Trigger::new(
+        "test",
+        "Test Autofocus Interval",
+        TriggerType::AutofocusInterval {
+            every_n_frames: 0,
+            every_minutes: 0,
+        },
+        RecoveryAction::Autofocus,
+    );
+    let mut state = TriggerState::new();
+    state.reset_for_new_run();
+    state.latches.last_autofocus_at =
+        Some(std::time::Instant::now() - std::time::Duration::from_secs(24 * 3600));
+    for _ in 0..500 {
+        state.increment_exposure_count();
+    }
+    assert!(!trigger.check(&state).await);
+}
+
 /// Owner decision (2026-08-14): a failed trigger autofocus continues the
 /// run. The interval trigger carries no time cooldown, so unless the failed
 /// ATTEMPT also moves the cadence anchor, `frames_since_af` stays at or
@@ -348,7 +409,10 @@ async fn a_failed_autofocus_attempt_defers_the_next_interval_by_a_full_cadence()
     let mut trigger = Trigger::new(
         "test",
         "Test Autofocus Interval",
-        TriggerType::AutofocusInterval { every_n_frames: 10 },
+        TriggerType::AutofocusInterval {
+            every_n_frames: 10,
+            every_minutes: 0,
+        },
         RecoveryAction::Autofocus,
     );
 
@@ -414,7 +478,10 @@ async fn test_autofocus_interval_resume_counter_does_not_underflow() {
     let mut trigger = Trigger::new(
         "test",
         "Test Autofocus Interval Resume",
-        TriggerType::AutofocusInterval { every_n_frames: 5 },
+        TriggerType::AutofocusInterval {
+            every_n_frames: 5,
+            every_minutes: 0,
+        },
         RecoveryAction::Autofocus,
     );
 

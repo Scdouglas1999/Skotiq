@@ -305,6 +305,27 @@ Future<void> _recoverInterruptedWork(HostStartup host) =>
 /// compete with the reads every screen makes as the app comes up.
 const Duration _databaseCheckDelay = Duration(seconds: 5);
 
+/// A full check that passed this recently is not run again at start-up.
+/// Zero runs it at every start. It reads the whole database, about 10 s for
+/// 360 MB, and an update restarts the app moments after the last one passed.
+const Duration _databaseFullCheckSkippedWithin = Duration.zero;
+
+/// Where the time of the last full check that passed is kept.
+const String _databaseFullCheckOkKey = 'database.full_check_ok_at';
+
+/// Whether the full check runs, when the last one passed at [lastOk].
+@visibleForTesting
+bool databaseFullCheckDue({
+  required DateTime? lastOk,
+  required DateTime now,
+  required Duration skippedWithin,
+}) {
+  if (skippedWithin <= Duration.zero || lastOk == null) return true;
+  final since = now.difference(lastOk);
+  // A clock set back reads as a check in the future: run it.
+  return since.isNegative || since >= skippedWithin;
+}
+
 /// The full integrity check the start-up `quick_check` leaves out, run on a
 /// copy of the database a few seconds after start, and the one notice it
 /// gives. See [DatabaseHealthCheck].
@@ -320,15 +341,43 @@ Future<void> _checkDatabaseInBackground(HostStartup host) async {
   await Future<void>.delayed(_databaseCheckDelay);
   if (stopping) return;
 
+  final source = host.logSource;
+  final settings = host.container.read(settingsDaoProvider);
+  if (_databaseFullCheckSkippedWithin > Duration.zero) {
+    final lastOk = DateTime.tryParse(
+      await settings.getSetting(_databaseFullCheckOkKey) ?? '',
+    );
+    if (!databaseFullCheckDue(
+      lastOk: lastOk,
+      now: DateTime.now(),
+      skippedWithin: _databaseFullCheckSkippedWithin,
+    )) {
+      host.logger.info(
+        'Database full check skipped: the last one passed at $lastOk',
+        source: source,
+      );
+      return;
+    }
+  }
+
   final check = DatabaseHealthCheck(host.container.read(databaseProvider));
+  final started = DateTime.now();
   final run = check.run();
   checking = run.then((_) {}, onError: (_) {});
   final outcome = await run;
+  final checkMs = DateTime.now().difference(started).inMilliseconds;
 
-  final source = host.logSource;
   switch (outcome) {
     case DatabaseHealthy():
-      host.logger.info('Database full check: ok', source: source);
+      host.logger.info(
+        'Database full check: ok',
+        source: source,
+        fields: {'ms': checkMs},
+      );
+      await settings.setSetting(
+        _databaseFullCheckOkKey,
+        DateTime.now().toUtc().toIso8601String(),
+      );
     case DatabaseNotChecked(:final reason):
       host.logger.warning(
         'Database full check did not run: $reason',

@@ -320,8 +320,12 @@ abstract class SessionReplayDataSource {
   Future<List<RemoteReplayFrame>> fetchFrames(int runId);
 }
 
-/// The replay form of a stored frame row.
-RemoteReplayFrame replayFrameOf(DbCapturedImage row) => RemoteReplayFrame(
+/// The replay form of a stored frame row, with the guide camera's pixel
+/// scale the frame recorded, if any.
+RemoteReplayFrame replayFrameOf(
+  DbCapturedImage row, {
+  double? guidePixelScale,
+}) => RemoteReplayFrame(
   id: row.id,
   fileName: row.fileName,
   filePath: row.filePath,
@@ -343,6 +347,7 @@ RemoteReplayFrame replayFrameOf(DbCapturedImage row) => RemoteReplayFrame(
   guidingRmsRa: row.guidingRmsRa,
   guidingRmsDec: row.guidingRmsDec,
   guidingRmsTotal: row.guidingRmsTotal,
+  guidePixelScale: guidePixelScale,
   mountRa: row.mountRa,
   mountDec: row.mountDec,
   mountAltitude: row.mountAltitude,

@@ -231,6 +231,7 @@ impl StandardTrigger {
             Self::DitherInterval => TriggerType::DitherInterval { every_n_frames: 5 },
             Self::AutofocusInterval => TriggerType::AutofocusInterval {
                 every_n_frames: crate::default_autofocus_interval_frames(),
+                every_minutes: 0,
             },
         }
     }

@@ -1509,6 +1509,10 @@ impl MeridianFlipExecutor {
                     crate::GuidingStopReason::MeridianFlip,
                 ),
                 no_solver_ends: false,
+                // The flip itself pauses and turns the mount over; its
+                // centering is the move the side changes in.
+                pause: crate::instructions::CenterPause::Ignored,
+                pier_side: crate::instructions::PierSideGuard::Off,
             },
             None,
         )
@@ -1517,11 +1521,14 @@ impl MeridianFlipExecutor {
         use crate::instructions::{CenterEnd, CenterStop, SlewWait, SolveMiss};
         let tries = policy.max_attempts;
         match centering.end {
-            CenterEnd::Centered { .. } => {
-                tracing::info!("[MERIDIAN] Centering within tolerance");
+            CenterEnd::Centered { close_enough, .. } => {
+                match close_enough {
+                    Some(note) => self.warn_operator(ctx, note),
+                    None => tracing::info!("[MERIDIAN] Centering within tolerance"),
+                }
                 Ok(())
             }
-            CenterEnd::NotConverged { last_miss } => Err(match last_miss {
+            CenterEnd::NotConverged { last_miss, .. } => Err(match last_miss {
                 None => format!("Post-flip centering did not converge after {tries} solves"),
                 Some(miss) => {
                     let miss = match miss {
@@ -1823,71 +1830,45 @@ impl MeridianFlipExecutor {
             Some(state) => state.read().await.target.guide_star_reference,
             None => None,
         };
-        match crate::instructions::restart_guiding(
+        let stop = || self.is_canceled(ctx);
+        let (notes, peak) = match crate::instructions::restart_guiding_after_move(
             &ctx.run.device_ops,
+            ctx.run.trigger_state.as_ref(),
             Some(crate::GuideStarFloor::for_new_field(reference)),
             settle,
-        )
-        .await
-        {
-            Ok(crate::instructions::GuidingStarted::Settled) => {}
-            Ok(crate::instructions::GuidingStarted::HeldWithoutSettling { note }) => {
-                self.warn_operator(ctx, note);
-                if let Ok(status) = ctx.run.device_ops.guider_get_status().await {
-                    if let Some(warning) = crate::instructions::settle_bar_warning(
-                        ctx.run.trigger_state.as_ref(),
-                        settle,
-                        &status,
-                    )
-                    .await
-                    {
-                        self.warn_operator(ctx, warning);
-                    }
-                }
-            }
-            Err(crate::instructions::GuidingStartError::Start(
-                crate::device_ops::DeviceError::NO_GUIDER,
-            )) => {
-                tracing::info!("[MERIDIAN] No guider configured — nothing to resume");
-                return Ok(());
-            }
-            Err(error) => return Err(error.message().to_string()),
-        }
-
-        // Locked at the first measured guide step, then checked over the RMS
-        // window: a guider that never locks fails the step, and the flip's
-        // retries and failure action take it from there.
-        let stop = || self.is_canceled(ctx).then_some(());
-        match crate::instructions::verify_guiding_locked(
-            &ctx.run.device_ops,
-            POST_FLIP_GUIDING_LOCK.with_timeout(std::time::Duration::from_secs_f64(settle_timeout)),
             &stop,
         )
         .await
         {
-            crate::instructions::GuidingLock::Locked(status) => tracing::info!(
-                "[MERIDIAN] Guiding re-locked after flip: {}",
-                status.rms_summary()
-            ),
-            crate::instructions::GuidingLock::NotLocked => {
+            crate::instructions::MoveGuidingRestart::Locked { notes, peak } => (notes, peak),
+            crate::instructions::MoveGuidingRestart::NoGuider => {
+                tracing::info!("[MERIDIAN] No guider configured — nothing to resume");
+                return Ok(());
+            }
+            crate::instructions::MoveGuidingRestart::NotStarted(problem) => return Err(problem),
+            // Locked at the first measured guide step, then checked over the
+            // RMS window: a guider that never locks fails the step, and the
+            // flip's retries and failure action take it from there.
+            crate::instructions::MoveGuidingRestart::NotLocked { .. } => {
                 return Err(format!(
                     "Guiding did not re-lock within {:.0}s after the meridian flip. \
                      The guider may have failed to re-acquire a star.",
                     settle_timeout
                 ))
             }
-            crate::instructions::GuidingLock::Stopped(()) => {
+            crate::instructions::MoveGuidingRestart::Stopped => {
                 return Err("Abort requested while verifying post-flip guiding".to_string())
             }
+        };
+        for note in notes {
+            self.warn_operator(ctx, note);
         }
 
         let rms_ceiling = self.config.max_post_settle_rms_pixels;
         let crate::instructions::RmsPeak {
             peak_pixels: max_rms,
             samples: sample_count,
-        } = crate::instructions::sample_post_settle_rms(&ctx.run.device_ops, &stop)
-            .await
-            .map_err(|()| "Abort requested while validating post-flip guiding RMS".to_string())?;
+        } = peak;
         let problem = if sample_count == 0 {
             Some(
                 "Post-flip guiding RMS could not be checked: the guider gave no guide samples"

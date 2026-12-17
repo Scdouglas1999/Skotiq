@@ -53,4 +53,12 @@ abstract final class SkotiqControlStyles {
               !states.contains(WidgetState.disabled))
       ? colors.surfaceHover
       : Colors.transparent;
+
+  /// The outline of a selected segment, null for none. Red night has one hue,
+  /// so its selected fill and label differ from the others by too little
+  /// lightness to read at a glance; the outline carries the selection there.
+  static Color? segmentOutline(SkotiqColors colors, Set<WidgetState> states) =>
+      colors.isRedNight && states.contains(WidgetState.selected)
+      ? colors.textMuted
+      : null;
 }

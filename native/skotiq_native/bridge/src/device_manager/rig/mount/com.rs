@@ -232,8 +232,21 @@ impl MountDriver for ComMountDriver {
         true
     }
 
+    async fn pulse_guide_support(&self) -> skotiq_device::PulseGuideSupport {
+        self.0.mount.read().await.pulse_guide_support().await
+    }
+
     async fn get_side_of_pier(&self) -> Result<PierSide, DriverError> {
         self.0.mount.read().await.get_side_of_pier().await
+    }
+
+    async fn destination_side_of_pier(&self, ra: f64, dec: f64) -> Result<PierSide, DriverError> {
+        self.0
+            .mount
+            .read()
+            .await
+            .destination_side_of_pier(ra, dec)
+            .await
     }
 
     async fn get_alt_az(&self) -> Result<(f64, f64), DriverError> {
@@ -393,10 +406,11 @@ impl telescope::TelescopeMembers for Members<'_> {
         }
     }
 
-    /// The rate can be set when `TrackingRate` reads.
+    /// The rate can be set when the mount offers one, as its description
+    /// says (`MountDriver::tracking_rates`).
     async fn tracking_rate(&self) -> (Result<TrackingRate, DriverError>, bool) {
         let rate = self.mount.get_tracking_rate().await;
-        let can_set = rate.is_ok();
+        let can_set = !MountDriver::tracking_rates(self.mount).await.is_empty();
         (rate, can_set)
     }
 }

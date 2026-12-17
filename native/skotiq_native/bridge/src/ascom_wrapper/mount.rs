@@ -450,6 +450,20 @@ impl MountDriver for AscomMountWrapper {
             .await
     }
 
+    /// A driver without `DestinationSideOfPier` answers not implemented,
+    /// which reads as `NotSupported`.
+    async fn destination_side_of_pier(
+        &self,
+        ra: f64,
+        dec: f64,
+    ) -> Result<skotiq_device::PierSide, DriverError> {
+        self.read("destination_side_of_pier", move |m| {
+            m.destination_side_of_pier(ra, dec)
+                .map(skotiq_device::PierSide::from)
+        })
+        .await
+    }
+
     async fn get_alt_az(&self) -> Result<(f64, f64), DriverError> {
         self.device
             .run_as("get_alt_az", Timeouts::property_read(), |m| {
@@ -481,6 +495,25 @@ impl MountDriver for AscomMountWrapper {
             .map(TrackingRate::from)
     }
 
+    /// The rates `TrackingRates` lists. A driver that cannot list them but
+    /// reads `TrackingRate` offers the rate it tracks at, so a mount whose
+    /// rate a restore puts back is not described as having none.
+    async fn tracking_rates(&self) -> Vec<TrackingRate> {
+        match self
+            .read("get_tracking_rates", |m| m.tracking_rates())
+            .await
+        {
+            Ok(codes) if !codes.0.is_empty() => {
+                codes.0.into_iter().map(TrackingRate::from).collect()
+            }
+            _ => self
+                .get_tracking_rate()
+                .await
+                .map(|rate| vec![rate])
+                .unwrap_or_default(),
+        }
+    }
+
     /// The capability batch. A batch the worker cannot run describes a mount
     /// that offers nothing but the mandatory `AbortSlew`.
     async fn describe(&self) -> MountDescription {
@@ -507,6 +540,9 @@ impl MountDriver for AscomMountWrapper {
             can_move_axis: caps.can_move_axis_primary || caps.can_move_axis_secondary,
             axis_count: if caps.can_move_axis_secondary { 2 } else { 1 },
             move_rates: caps.move_rates,
+            // The status reads the same members: both say the same thing.
+            can_get_side_of_pier: self.get_side_of_pier().await.is_ok(),
+            tracking_rates: self.tracking_rates().await,
             ..MountDescription::default()
         }
     }
@@ -521,6 +557,24 @@ impl MountDriver for AscomMountWrapper {
 
     async fn can_pulse_guide(&self) -> bool {
         true
+    }
+
+    /// Read in one worker call; a property the driver does not implement is
+    /// `None`.
+    async fn pulse_guide_support(&self) -> skotiq_device::PulseGuideSupport {
+        self.device
+            .run_as("pulse_guide_support", Timeouts::property_read(), |m| {
+                let rates = match (m.guide_rate_right_ascension(), m.guide_rate_declination()) {
+                    (Ok(ra), Ok(dec)) => Some((ra, dec)),
+                    _ => None,
+                };
+                Ok::<_, DriverError>(skotiq_device::PulseGuideSupport {
+                    can_pulse_guide: m.can_pulse_guide().ok(),
+                    guide_rates_deg_per_sec: rates,
+                })
+            })
+            .await
+            .unwrap_or_default()
     }
 }
 
@@ -748,6 +802,41 @@ mod tests {
         });
         let caps = wrapper.get_capabilities().await.expect("get_capabilities");
         assert!(caps.can_park);
+    }
+
+    /// Field test 2026-12-16, NYX-101: the status read the pier side (west)
+    /// while the capabilities said `canGetSideOfPier: false`. A mount whose
+    /// `SideOfPier` reads can tell its side; one that refuses it cannot.
+    #[tokio::test]
+    async fn the_description_says_whether_the_pier_side_reads() {
+        let (reads, _) = recording(telescope(&[]));
+        assert!(MountDriver::describe(&reads).await.can_get_side_of_pier);
+
+        let (refuses, _) = recording(telescope(&["SideOfPier"]));
+        assert!(!MountDriver::describe(&refuses).await.can_get_side_of_pier);
+    }
+
+    /// The description lists the `TrackingRates` the driver lists; one
+    /// that cannot list them but reads `TrackingRate` offers that rate.
+    #[tokio::test]
+    async fn the_description_lists_the_tracking_rates() {
+        let (lists, _) = recording(telescope(&[]));
+        assert_eq!(
+            MountDriver::describe(&lists).await.tracking_rates,
+            vec![TrackingRate::Sidereal, TrackingRate::Lunar]
+        );
+
+        let (cannot_list, _) = recording(telescope(&["TrackingRates"]));
+        assert_eq!(
+            MountDriver::describe(&cannot_list).await.tracking_rates,
+            vec![TrackingRate::Sidereal]
+        );
+
+        let (neither, _) = recording(telescope(&["TrackingRates", "TrackingRate"]));
+        assert!(MountDriver::describe(&neither)
+            .await
+            .tracking_rates
+            .is_empty());
     }
 
     /// The move rates are the `AxisRates` both axes report.

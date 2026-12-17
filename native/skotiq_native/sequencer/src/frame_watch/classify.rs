@@ -23,6 +23,7 @@
 //!   graded as usual.
 
 use super::config::{FrameWatchConfig, HorizonPoint};
+use super::field_slide::{FieldSlide, FieldSlideReport};
 use crate::quality::{filter_baseline_key, FilterBaseline, RejectReason};
 use std::collections::{HashMap, VecDeque};
 
@@ -196,6 +197,8 @@ pub enum WatchAction {
     Obstruction { onset: Pointing, learned: bool },
     /// The stars came back after a reported run of collapsed frames.
     Recovered { frames: usize },
+    /// Tell the operator the main camera's field slides while guiding holds.
+    FieldSliding(FieldSlideReport),
 }
 
 /// The judgment of one frame.
@@ -203,6 +206,8 @@ pub enum WatchAction {
 pub struct FrameVerdict {
     pub offset_arcmin: Option<f64>,
     pub drift_limit_arcmin: Option<f64>,
+    /// Past the recenter limit. Whether the frame still counts is
+    /// [`Self::exclusion_reason`], which may use a wider limit.
     pub off_target: bool,
     /// Star count over the airmass-scaled baseline of its filter.
     pub star_ratio: Option<f64>,
@@ -252,6 +257,11 @@ pub struct FrameWatch {
     /// Target node (or name) plus planned coordinates distinguishes mosaic
     /// panels and preserves the original reference when a target is revisited.
     drift_references: HashMap<(Option<String>, u64, u64), (f64, f64)>,
+    slide: FieldSlide,
+    /// An autofocus ended at this time and the next solved frame that began
+    /// after it becomes its target's reference
+    /// ([`FrameWatchConfig::rebaseline_after_autofocus`]).
+    rebaseline_after_secs: Option<f64>,
 }
 
 impl FrameWatch {
@@ -273,6 +283,8 @@ impl FrameWatch {
             recenter_pending: false,
             recentered_at_secs: None,
             drift_references: HashMap::new(),
+            slide: FieldSlide::default(),
+            rebaseline_after_secs: None,
         }
     }
 
@@ -305,6 +317,24 @@ impl FrameWatch {
     pub fn recentered(&mut self, at_secs: f64) {
         self.recenter_pending = false;
         self.recentered_at_secs = Some(at_secs);
+        self.slide.recentered(at_secs);
+    }
+
+    /// The field was moved on purpose at `at_secs` by something other than
+    /// this watch's own recenter (a trigger's recenter, a flip, a weather
+    /// hold, an autofocus whose focuser shifts the image), so the field slide
+    /// does not compare frames across it.
+    pub fn field_moved(&mut self, at_secs: f64) {
+        self.slide.recentered(at_secs);
+    }
+
+    /// An autofocus ended at `at_secs`. With
+    /// [`FrameWatchConfig::rebaseline_after_autofocus`] on, the first solved
+    /// frame that began after it is the new drift reference.
+    pub fn autofocus_finished(&mut self, at_secs: f64) {
+        if self.config.rebaseline_after_autofocus && self.config.use_first_frame_reference {
+            self.rebaseline_after_secs = Some(at_secs);
+        }
     }
 
     /// The save paths of the current run of collapsed frames.
@@ -361,9 +391,16 @@ impl FrameWatch {
         }
         self.frames_seen += 1;
         let mut verdict = FrameVerdict::default();
-        let key = filter_baseline_key(obs.target_name.as_deref(), obs.filter.as_deref());
+        let key = filter_baseline_key(
+            obs.target_name.as_deref(),
+            obs.filter.as_deref(),
+            Some(obs.exposure_secs),
+        );
 
         self.judge_position(obs, &mut verdict);
+        if let Some(slide) = self.slide.observe(obs) {
+            verdict.actions.push(WatchAction::FieldSliding(slide));
+        }
 
         let expected = self
             .baselines
@@ -434,6 +471,20 @@ impl FrameWatch {
                 target_ra.to_bits(),
                 target_dec.to_bits(),
             );
+            if self
+                .rebaseline_after_secs
+                .is_some_and(|at| obs.exposure_started_secs >= at)
+            {
+                self.rebaseline_after_secs = None;
+                if let Some(old) = self.drift_references.insert(key.clone(), (ra_deg, dec_deg)) {
+                    tracing::info!(
+                        "[FRAME_WATCH] Drift is measured from {} after the autofocus, {:.1} arcmin \
+                         from the previous reference",
+                        obs.save_path,
+                        skotiq_astro_math::angular_separation(ra_deg, dec_deg, old.0, old.1) * 60.0
+                    );
+                }
+            }
             *self
                 .drift_references
                 .entry(key)
@@ -445,7 +496,23 @@ impl FrameWatch {
             skotiq_astro_math::angular_separation(ra_deg, dec_deg, reference_ra, reference_dec)
                 * 60.0;
         verdict.offset_arcmin = Some(offset);
-        let Some(limit) = self.config.drift_limit_arcmin(obs.field_short_side_arcmin) else {
+        let recenter_limit = self.config.drift_limit_arcmin(obs.field_short_side_arcmin);
+        if let Some(limit) = self
+            .config
+            .exclude_limit_arcmin(obs.field_short_side_arcmin)
+            .or(recenter_limit)
+            .filter(|limit| offset > *limit)
+        {
+            verdict.exclusion_reason = Some(format!(
+                "{OFF_TARGET_PREFIX} center {offset:.1} arcmin from {} (limit {limit:.1} arcmin)",
+                if self.config.use_first_frame_reference {
+                    "the first frame"
+                } else {
+                    "the target"
+                }
+            ));
+        }
+        let Some(limit) = recenter_limit else {
             return;
         };
         verdict.drift_limit_arcmin = Some(limit);
@@ -453,14 +520,6 @@ impl FrameWatch {
             return;
         }
         verdict.off_target = true;
-        verdict.exclusion_reason = Some(format!(
-            "{OFF_TARGET_PREFIX} center {offset:.1} arcmin from {} (limit {limit:.1} arcmin)",
-            if self.config.use_first_frame_reference {
-                "the first frame"
-            } else {
-                "the target"
-            }
-        ));
         let began_after_last_recenter = self
             .recentered_at_secs
             .is_none_or(|at| obs.exposure_started_secs >= at);

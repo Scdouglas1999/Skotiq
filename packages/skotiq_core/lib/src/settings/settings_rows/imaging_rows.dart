@@ -101,9 +101,9 @@ enum ImageGradingRows with SettingsRowEntry {
   ),
   eccentricityAboveBaseline(
     SettingsRowText(
-      'Eccentricity above baseline',
+      'Star shape above baseline',
       subtitle:
-          'Reject if star eccentricity is more than this percent above the baseline of the same target and filter. Trailed or elongated stars trip it; also turns on the trail check. Leave blank to disable.',
+          "Reject if the stars' axis ratio (long axis over short) is more than this percent above the baseline: the roundest recent frames of the same target and filter, of any exposure length. 40% rejects 2.2:1 stars against a 1.4:1 baseline. Trailed or elongated stars trip it; also turns on the trail check. Leave blank to disable.",
     ),
   ),
   starCountBelowBaseline(
@@ -116,6 +116,20 @@ enum ImageGradingRows with SettingsRowEntry {
   absoluteLimits(SettingsRowText('Absolute limits')),
   hfrMaxPixels(SettingsRowText('HFR max (pixels)')),
   eccentricityMax(SettingsRowText('Eccentricity max')),
+  guideRmsMax(
+    SettingsRowText(
+      'Guide error during exposure max',
+      subtitle:
+          "Off by default. Reject a frame if the guide error while its shutter was open, the RMS of the guide star's distance from its mean position over the guider's steps, exceeds this many arcseconds. Frames with fewer than 3 guide steps, or taken without a guider, are not judged. Leave blank to turn it off.",
+    ),
+  ),
+  guidePeakMax(
+    SettingsRowText(
+      'Guide excursion during exposure max',
+      subtitle:
+          'Off by default. Reject a frame if the guide star moved more than this many arcseconds from its mean position at any guide step while the shutter was open. Leave blank to turn it off.',
+    ),
+  ),
   starCountMin(
     SettingsRowText(
       'Star count min',
@@ -150,7 +164,21 @@ enum ImageGradingRows with SettingsRowEntry {
     SettingsRowText(
       'Maximum drift',
       subtitle:
-          'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run. Frames beyond the limit are marked Off target while automatic recentering is enabled.',
+          'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run unless New drift reference after autofocus is on. While automatic recentering is enabled the run recenters past this limit, and a frame past it is marked Off target and moved to the Reject folder unless an off-target limit is set below.',
+    ),
+  ),
+  offTargetLimit(
+    SettingsRowText(
+      'Off-target limit',
+      subtitle:
+          "How far a frame's center may sit from the first frame, as a percent of the field's short side, before it stops counting and moves to the Reject folder. The run still recenters past the maximum drift. 0, the default, marks every frame past the maximum drift Off target.",
+    ),
+  ),
+  newReferenceAfterAutofocus(
+    SettingsRowText(
+      'New drift reference after autofocus',
+      subtitle:
+          'Off by default. Measure drift from the first frame solved after each autofocus instead of the first of the target, so a focuser that shifts the image does not set off a recenter.',
     ),
   ),
   detectObstructions(

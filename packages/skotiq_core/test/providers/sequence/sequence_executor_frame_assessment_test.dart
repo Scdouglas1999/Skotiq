@@ -309,6 +309,49 @@ void main() {
     );
   });
 
+  // Finding 40 of 2026-12-16: frames marked Off target afterward stayed in
+  // the capture folder. The host now moves them to the reject folder, and
+  // the row follows the file.
+  test('an excluded frame the host moved is recorded at its new path', () async {
+    final (container, executor) = build();
+    const path = '/captures/M42/M42_R_2026-12-17_0001.fits';
+    const moved = '/captures/M42/Reject/M42_R_2026-12-17_0001_2.fits';
+    executor.handleSequencerEventForTest(
+      _graded(path: path, secs: 15, accepted: true),
+    );
+    executor.handleSequencerEventForTest(
+      _assessed({
+        'save_path': path,
+        'was_accepted': true,
+        'solve_attempted': true,
+        'plate_solved': true,
+        'off_target': true,
+        'obstructed': false,
+        'exclusion_reason':
+            '$frameExclusionOffTargetPrefix center 1.2 arcmin from the first '
+            'frame (limit 0.5 arcmin)',
+        'moved_to': moved,
+      }),
+    );
+    await settle();
+
+    final images = container.read(imagesDaoProvider);
+    expect(await images.getLatestImageByFilePath(path), isNull);
+    final row = (await images.getLatestImageByFilePath(moved))!;
+    expect(row.isAccepted, isFalse);
+    expect(row.fileName, 'M42_R_2026-12-17_0001_2.fits');
+    // The thumbnail moved with the frame. These frames are not on disk, so
+    // the sidecar writer clears the stamp; it never names the old folder.
+    expect(
+      await images.getThumbnailPath(row.id),
+      anyOf(isNull, '$moved.thumb.jpg'),
+    );
+    expect(
+      frameExclusionKindOf(row.rejectionReason),
+      FrameExclusionKind.offTarget,
+    );
+  });
+
   test('an assessment for a frame with no row is logged, not dropped '
       'silently', () async {
     final (container, executor) = build();

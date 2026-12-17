@@ -402,6 +402,15 @@ async fn an_alpaca_mount_describes_the_move_rates_both_axes_take() {
     );
 }
 
+/// A mount whose `SideOfPier` reads says it can tell its pier side, as its
+/// status does (field test 2026-12-16: status west, capabilities false).
+#[tokio::test]
+async fn an_alpaca_mount_that_reads_its_pier_side_says_so() {
+    let (base_url, _state) = start_simulator().await;
+    let mount = AlpacaMount::new(AlpacaTelescope::from_server(&base_url, 0));
+    assert!(mount.describe().await.can_get_side_of_pier);
+}
+
 /// A mount that lists its drive rates offers them, takes any of them, and
 /// reads back the one it took.
 #[tokio::test]

@@ -44,6 +44,25 @@ fn camera_info_named(model: &str, camera_id: c_int) -> ASICameraInfo {
     info
 }
 
+/// The SDK's two USB flags: a USB3 camera on a USB2 host port is the one case
+/// the description flags. The field night of 2026-12-16 logged the
+/// ASI1600MM-Cool so and nothing on screen said it.
+#[test]
+fn a_usb3_camera_on_a_usb2_port_is_described_so() {
+    use skotiq_device::CameraDriver;
+    let mut camera = ZwoCamera::new(0);
+    assert!(!CameraDriver::usb3_on_usb2_port(&camera));
+    for (usb3_camera, usb3_host, flagged) in
+        [(1, 0, true), (1, 1, false), (0, 0, false), (0, 1, false)]
+    {
+        let mut info = camera_info_named("ZWO ASI1600MM-Cool", 0);
+        info.is_usb3_camera = usb3_camera;
+        info.is_usb3_host = usb3_host;
+        camera.camera_info = Some(info);
+        assert_eq!(CameraDriver::usb3_on_usb2_port(&camera), flagged);
+    }
+}
+
 /// `DeviceDriver::name()` must report the model, never the enumeration id.
 ///
 /// This is the live-rig defect in one assertion. `native:zwo:1` is the ASI

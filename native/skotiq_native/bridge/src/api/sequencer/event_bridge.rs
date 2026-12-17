@@ -960,7 +960,14 @@ mod frame_event_capture_tests {
         match event {
             SequencerEvent::FrameAccepted {
                 capture: forwarded, ..
-            } => assert_eq!(forwarded, (&capture).into()),
+            } => {
+                assert_eq!(forwarded, (&capture).into());
+                // The frame's row records the guide RMS from this payload, at
+                // insert, rather than from the frame watch's later report.
+                assert_eq!(forwarded.guide_rms_ra_px, Some(0.4));
+                assert_eq!(forwarded.guide_rms_dec_px, Some(0.3));
+                assert_eq!(forwarded.guide_rms_total_px, Some(0.5));
+            }
             other => panic!("expected FrameAccepted, got {:?}", other),
         }
     }

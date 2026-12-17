@@ -43,6 +43,33 @@ impl DeviceManager {
         Ok(())
     }
 
+    /// The pier side a goto to the J2000 `ra`, `dec` would end on, asked
+    /// before the goto with the coordinates the goto would send; `None` when
+    /// the mount cannot say.
+    pub async fn mount_destination_side_of_pier(
+        &self,
+        device_id: &str,
+        ra: f64,
+        dec: f64,
+    ) -> Result<Option<skotiq_device::PierSide>, DeviceOpError> {
+        let mount = self.mount(device_id).await?;
+        let frame = self
+            .mount_frame(device_id)
+            .await
+            .ok_or_else(|| DeviceOpError::device_not_found(device_id))?;
+        let (ra, dec) = frame.j2000_to_mount(ra, dec);
+        mount.destination_side_of_pier(ra, dec).await
+    }
+
+    /// Whether the mount takes guide pulses and at what rates (degrees per
+    /// second, RA and Dec), as it reports them.
+    pub async fn mount_pulse_guide_support(
+        &self,
+        device_id: &str,
+    ) -> Result<skotiq_device::PulseGuideSupport, DeviceOpError> {
+        self.mount(device_id).await?.pulse_guide_support().await
+    }
+
     async fn ensure_tracking_for_slew(&self, device_id: &str) {
         match self.mount_get_status(device_id).await {
             Ok(status) if status.tracking || status.parked => {}

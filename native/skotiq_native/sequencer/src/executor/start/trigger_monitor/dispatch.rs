@@ -115,6 +115,7 @@ impl Dispatcher {
             .await
             .record_evaluation(mode, flip_dispatching);
 
+        let dispatches = self.autofocus_before_dither(dispatches).await;
         for dispatch in dispatches {
             if self.run.is_canceled() {
                 break;
@@ -252,6 +253,35 @@ impl Dispatcher {
         Flow::Next
     }
 
+    /// An autofocus and a dither due in the same tick: the autofocus runs
+    /// and the dither is skipped and counted as done. The sweep stops the
+    /// guider and starts it on a fresh star after, so a dither before it is
+    /// cut short and one after it moves a field nothing has been taken on.
+    async fn autofocus_before_dither(&self, dispatches: Vec<Dispatch>) -> Vec<Dispatch> {
+        let acts = |dispatch: &Dispatch| {
+            !dispatch.fired.notify_only && !dispatch.fired.end_without_parking
+        };
+        let autofocus_due = dispatches
+            .iter()
+            .any(|d| acts(d) && matches!(d.fired.action, RecoveryAction::Autofocus));
+        if !autofocus_due {
+            return dispatches;
+        }
+        let (dithers, rest): (Vec<_>, Vec<_>) = dispatches
+            .into_iter()
+            .partition(|d| acts(d) && matches!(d.fired.action, RecoveryAction::Dither(_)));
+        if !dithers.is_empty() {
+            for dither in &dithers {
+                tracing::info!(
+                    "[DITHER] Trigger '{}' skipped: an autofocus is due now and runs first",
+                    dither.trigger_name
+                );
+            }
+            self.rig.trigger_state.write().await.mark_dither_performed();
+        }
+        rest
+    }
+
     async fn dispatch(
         &mut self,
         dispatch: Dispatch,
@@ -320,6 +350,17 @@ impl Dispatcher {
         let _action_in_flight = TriggerActionInFlightGuard::new(&action_in_flight);
         // Every camera-driving action waits for the frame in flight and holds
         // the imaging train; the guard releases on every exit.
+        // From the moment an autofocus is due until it ends, dithers are
+        // skipped: the sweep stops the guider, which would cut one short.
+        let autofocus = matches!(action, RecoveryAction::Autofocus);
+        if autofocus {
+            self.rig
+                .trigger_state
+                .write()
+                .await
+                .latches
+                .autofocus_under_way = true;
+        }
         let mut camera_claim =
             TriggerCameraClaim::acquire(&self.rig.trigger_state, &self.run.is_canceled, &action)
                 .await;
@@ -334,6 +375,14 @@ impl Dispatcher {
                 reference,
             )
             .await;
+        if autofocus {
+            self.rig
+                .trigger_state
+                .write()
+                .await
+                .latches
+                .autofocus_under_way = false;
+        }
         match flow {
             ActionFlow::Finished => {
                 camera_claim.release().await;
@@ -500,6 +549,13 @@ impl Dispatcher {
             }
             RecoveryAction::Dither(config) => dither::run(trigger_name, config, rig, run).await,
             RecoveryAction::Recenter => {
+                let flip_config = self
+                    .trigger_manager
+                    .read()
+                    .await
+                    .meridian_flip_config()
+                    .cloned()
+                    .unwrap_or_default();
                 recenter::run(recenter::RecenterRequest {
                     trigger_id,
                     trigger_name,
@@ -509,6 +565,7 @@ impl Dispatcher {
                     failure_told: &mut self.recenter_failure_told,
                     camera_claim,
                     reference,
+                    flip_config,
                 })
                 .await
             }

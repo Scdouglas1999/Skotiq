@@ -38,6 +38,13 @@ enum SequencerRows with SettingsRowEntry {
           'Output dimensions for the broadcast JPEG. Smaller is phone-friendly; larger preserves more detail.',
     ),
   ),
+  alignmentLimitFromStarSize(
+    SettingsRowText(
+      'Alignment limit from star size',
+      subtitle:
+          'Off at 0. Lets a frame whose stars are soft and wide align within this many times its star size (HFR) when that is more than the fixed limit, instead of being left out of the live stack.',
+    ),
+  ),
   meridianFlip(SettingsRowText('Meridian flip')),
   standaloneMonitoring(SettingsRowText('Standalone monitoring')),
   triggerMethod(SettingsRowText('Trigger method')),
@@ -178,13 +185,15 @@ enum SequencerRows with SettingsRowEntry {
   autoFocusInterval(
     SettingsRowText(
       'Auto focus interval',
-      subtitle: 'Run auto focus periodically',
+      subtitle: 'Minutes between autofocus runs during a run; 0 turns it off',
     ),
   ),
   autoFocusEveryN(
     SettingsRowText(
       'Auto focus every N frames',
-      subtitle: 'Run autofocus every N completed exposures (frames-based)',
+      subtitle:
+          'Frames between autofocus runs, whichever comes first; '
+          '0 turns it off',
     ),
   ),
   dithering(SettingsRowText('Dithering')),

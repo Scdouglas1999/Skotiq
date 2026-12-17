@@ -171,6 +171,10 @@ LiveStackingState _twoFilterActiveState() {
     previewHeight: 4,
     channels: 1,
     revision: 1,
+    // The provider records a reject on the slot as well as in the frame log;
+    // the bar reads the slot's stats, which a linked client also has.
+    lastRejectReason: 'Alignment residual too high: 4.10px',
+    lastRejectedAt: DateTime.utc(2026, 1, 1),
   );
   return LiveStackingState(
     status: LiveStackingStatus.running,
@@ -273,26 +277,30 @@ void main() {
         find.byKey(const ValueKey('night_stage_mode_pill')),
         findsOneWidget,
       );
-      expect(find.text('Live stack (3)'), findsOneWidget);
+      // The count is the stack bar's alone.
+      expect(find.text('Live stack'), findsOneWidget);
 
       await tester.tap(
         find.byKey(const ValueKey('night_stage_mode_live_stack')),
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(
-        find.byKey(const ValueKey('live_stack_filter_pill_L')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('live_stack_filter_pill_Ha')),
-        findsOneWidget,
-      );
+      final bar = find.byKey(const ValueKey('night_live_stack_bar'));
+      expect(bar, findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('L')),
+          findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('Ha')),
+          findsOneWidget);
+      expect(find.textContaining('2 of 2 stacked'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('live_stack_filter_pill_Ha')));
+      await tester.tap(find.descendant(of: bar, matching: find.text('Ha')));
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.textContaining('Live stack · Ha'), findsOneWidget);
+      expect(find.textContaining('1 of 2 stacked'), findsOneWidget);
+      expect(
+        find.text('1 rejected  ·  last: Alignment residual too high: 4.10px'),
+        findsOneWidget,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 1));
     },

@@ -31,7 +31,18 @@ class SessionOwnershipHandlers implements RouteSource {
   /// The caller's identity, which the manager keys the slot on.
   final String Function(Request request) identityOf;
 
-  SessionOwnershipHandlers({required this.manager, required this.identityOf});
+  /// What uses the host's camera now ([cameraInUseField]): the operator
+  /// slot is for linked clients, so it stays open while someone works at the
+  /// host itself, and this says what they are doing.
+  final Map<String, Object?> Function() hostActivity;
+
+  SessionOwnershipHandlers({
+    required this.manager,
+    required this.identityOf,
+    this.hostActivity = _nothing,
+  });
+
+  static Map<String, Object?> _nothing() => const {};
 
   /// `POST /api/session/claim` — `{clientName, clientId?}`.
   ///
@@ -111,11 +122,12 @@ class SessionOwnershipHandlers implements RouteSource {
   /// `{owner}` which is null when the slot is open.
   Future<Response> handleGetOwner(Request request) async {
     final owner = manager.current;
-    return jsonOk({'owner': owner?.toJson()});
+    return jsonOk({'owner': owner?.toJson(), ...hostActivity()});
   }
 
   /// `GET /api/session/status` — combines owner snapshot with the
-  /// caller-relative view (`isYouTheOwner`, `mode`).
+  /// caller-relative view (`isYouTheOwner`, `mode`), and `cameraInUse` while
+  /// something on the host is exposing, whoever holds the slot.
   Future<Response> handleGetStatus(Request request) async {
     final owner = manager.current;
     final isOwner = manager.isOwner(identityOf(request));
@@ -129,6 +141,7 @@ class SessionOwnershipHandlers implements RouteSource {
       'isYouTheOwner': isOwner,
       'mode': mode,
       'heartbeatTimeoutSeconds': manager.heartbeatTimeout.inSeconds,
+      ...hostActivity(),
     });
   }
 }

@@ -428,7 +428,7 @@ async fn a_center_step_takes_the_centering_tolerance_setting() {
     assert_eq!(
         outcomes[0].message.as_deref(),
         Some(
-            "Failed to center within 5.0\" after 2 attempts \
+            "Failed to center within 5.0\" after 2 attempts, 2 of which solved \
              (tolerance: Settings > Plate solving > Centering tolerance)"
         )
     );

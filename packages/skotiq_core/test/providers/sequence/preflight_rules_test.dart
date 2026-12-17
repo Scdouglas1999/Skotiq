@@ -14,6 +14,8 @@ import 'package:skotiq_core/src/models/imaging/imaging_models.dart'
     show FrameType;
 import 'package:skotiq_core/src/models/polar_alignment_config.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
+import 'package:skotiq_core/src/providers/site_and_calibration_records.dart'
+    show siteMarkedNewAtProvider;
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/equipment/camera_state_provider.dart';
 import 'package:skotiq_core/src/providers/equipment/filter_wheel_state_provider.dart';
@@ -950,6 +952,39 @@ void main() {
         ),
       );
       expect(issues.first.title, 'Polar Alignment Is Stale');
+    });
+
+    test('an alignment made before the site was marked new is stale, even '
+        'with the age check off', () async {
+      final container = await _buildContainer(
+        settings: _settings(polarAgeDays: 0),
+        seed: (db) async {
+          await PolarAlignmentHistoryDao(db).insertResult(
+            PolarAlignmentResult(
+              initialError: _alignErr(),
+              finalError: _alignErr(),
+              startedAt: DateTime.now().subtract(const Duration(days: 1)),
+              completedAt: DateTime.now().subtract(const Duration(days: 1)),
+              config: const PolarAlignmentConfig(),
+              autoCompleted: true,
+              equipmentProfileId: null,
+            ),
+          );
+        },
+      );
+      await container
+          .read(siteMarkedNewAtProvider.notifier)
+          .write(DateTime.now().subtract(const Duration(hours: 2)));
+      final rule = PolarAlignmentFreshnessRule();
+      await container.read(lastPolarAlignmentAnywhereProvider.future);
+      final issues = _withRef(
+        container,
+        (ref) => rule.validate(
+          _sequenceWith([SlewNode(useTargetCoords: true)]),
+          ValidationContext(ref),
+        ),
+      );
+      expect(issues.single.title, 'Polar Alignment Is From Another Site');
     });
 
     test('clean when last alignment is recent', () async {

@@ -251,6 +251,8 @@ struct ScriptedDomeRotatorOps {
     /// Unbinned pixel pitch the camera reports, in microns. `None` stands
     /// in for a driver that will not answer.
     scripted_pixel_size_um: Option<(f64, f64)>,
+    /// What `focuser_travel` reports; `None` is a focuser that does not say.
+    scripted_focuser_travel: Option<crate::device_ops::FocuserTravel>,
     /// `None` stands in for a rig whose site has not been configured.
     scripted_observer_location: Option<(f64, f64)>,
     /// While set, every exposure fails with this error and only
@@ -383,6 +385,7 @@ impl ScriptedDomeRotatorOps {
             scripted_sensor_temp_c: None,
             scripted_camera_file: None,
             scripted_pixel_size_um: None,
+            scripted_focuser_travel: None,
             scripted_observer_location: None,
             broken_camera_session: Mutex::new(None),
             camera_reopens: AtomicU32::new(0),
@@ -549,6 +552,14 @@ impl ScriptedDomeRotatorOps {
     /// The paths `save_fits` was asked to write, in call order.
     fn saved_frame_paths(&self) -> Vec<String> {
         self.saved_frame_paths.lock().unwrap().clone()
+    }
+
+    fn with_focuser_travel(mut self, max_position: i32, step_size_um: Option<f64>) -> Self {
+        self.scripted_focuser_travel = Some(crate::device_ops::FocuserTravel {
+            max_position,
+            step_size_um,
+        });
+        self
     }
 
     /// A focuser starting at `position` and a camera whose frame depends on
@@ -1101,6 +1112,12 @@ impl FocuserOps for ScriptedDomeRotatorOps {
     async fn focuser_halt(&self, _id: &str) -> DeviceResult<()> {
         self.focuser_halt_calls.fetch_add(1, Ordering::SeqCst);
         Ok(())
+    }
+    async fn focuser_travel(
+        &self,
+        _id: &str,
+    ) -> DeviceResult<Option<crate::device_ops::FocuserTravel>> {
+        Ok(self.scripted_focuser_travel)
     }
 }
 
@@ -1862,6 +1879,7 @@ fn state_of(closed_or_off: bool) -> i32 {
 mod autofocus;
 mod calibration_set_point;
 mod center;
+mod coarse_focus;
 mod cooling;
 mod daylight_gate;
 mod device_retry;

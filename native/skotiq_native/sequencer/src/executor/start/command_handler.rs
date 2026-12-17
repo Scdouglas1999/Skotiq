@@ -42,7 +42,7 @@ pub(super) async fn run_command_handler(run: Arc<Run>, mut rx: mpsc::Receiver<Ex
                 // resumed branch sees the new state without racing.
                 run.is_paused.store(false, Ordering::Relaxed);
                 resume_notify.notify_waiters();
-                run.state.transition(ExecutorState::Running);
+                run.state.resume();
             }
             ExecutorCommand::Stop => {
                 run.is_canceled.store(true, Ordering::Relaxed);
@@ -219,6 +219,45 @@ mod tests {
         assert_eq!(handler.run.state.get(), ExecutorState::Stopping);
         assert_eq!(handler.run.state.progress().state, ExecutorState::Stopping);
         assert_eq!(handler.state_changes(), vec![ExecutorState::Stopping]);
+        handler.task.abort();
+    }
+
+    /// Field test 2026-12-16 (finding 26): after the trigger autofocus paused
+    /// the run and it was resumed, the status still read "Paused: autofocus
+    /// left the guider stopped" while the camera was exposing, until the next
+    /// frame wrote its own line.
+    #[tokio::test]
+    async fn a_resume_clears_the_pause_banner_from_the_status() {
+        let handler = running_handler();
+        handler.run.pause(Some(
+            "Paused: autofocus left the guider stopped".to_string(),
+        ));
+        assert_eq!(
+            handler.run.state.progress().message.as_deref(),
+            Some("Paused: autofocus left the guider stopped")
+        );
+
+        handler.send(ExecutorCommand::Resume).await;
+
+        assert_eq!(handler.run.state.get(), ExecutorState::Running);
+        assert_eq!(handler.run.state.progress().message, None);
+        handler.task.abort();
+    }
+
+    /// A line the run wrote after the pause is its own news, not the pause
+    /// banner, and a resume keeps it.
+    #[tokio::test]
+    async fn a_resume_keeps_a_line_written_after_the_pause() {
+        let handler = running_handler();
+        handler.run.pause_from(None);
+        handler.run.state.set_message("Exposure 3/10 - 30s (Ha)");
+
+        handler.send(ExecutorCommand::Resume).await;
+
+        assert_eq!(
+            handler.run.state.progress().message.as_deref(),
+            Some("Exposure 3/10 - 30s (Ha)")
+        );
         handler.task.abort();
     }
 

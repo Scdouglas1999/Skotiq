@@ -24,6 +24,7 @@ pub(crate) fn camera_capabilities(
         can_stop_exposure,
         can_asymmetric_bin,
         sensor_type,
+        usb3_on_usb2_port,
     } = description;
     // A size of 0 is a driver that does not know it.
     let pixel_size = |microns: f64| (microns > 0.0).then_some(microns);
@@ -60,6 +61,7 @@ pub(crate) fn camera_capabilities(
         exposure_max: exposure_range.map(|(_, max)| max),
         cooler_min_temp_c: cooler_temp_range.map(|(min, _)| min),
         cooler_max_temp_c: cooler_temp_range.map(|(_, max)| max),
+        usb3_on_usb2_port,
     }
 }
 

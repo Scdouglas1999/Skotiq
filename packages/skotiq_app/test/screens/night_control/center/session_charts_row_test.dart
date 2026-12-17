@@ -339,6 +339,48 @@ void main() {
     expect(find.text('No cooler readings yet'), findsOneWidget);
   });
 
+  // Field test 2026-12-16 (finding 11): PHD2 was guiding before the run and
+  // its steps were arriving, yet Tonight showed the idle card in place of the
+  // guide graph until a sequence started.
+  testWidgets('before a run, a guiding guider with steps shows its graph',
+      (tester) async {
+    await pumpCenter(
+      tester,
+      centerOverrides(
+        NightFixtures.ready(),
+        guideSeries: _guideInPixels(),
+        guider: const NightGuiderIdleVm(
+          connected: true,
+          canCommand: true,
+          state: Phd2State.guiding,
+        ),
+      ),
+      child: const SessionChartsRow(),
+      size: const Size(744, 120),
+    );
+    final guide = tester
+        .widgetList<SeriesChart>(find.byType(SeriesChart))
+        .where((c) => c.semanticLabel.startsWith('Guide error'));
+    expect(guide, hasLength(1));
+    expect(find.text('Start looping'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('before a run, a stopped guider keeps its card with old steps',
+      (tester) async {
+    await pumpCenter(
+      tester,
+      centerOverrides(
+        NightFixtures.ready(),
+        guideSeries: _guideInPixels(),
+      ),
+      child: const SessionChartsRow(),
+      size: const Size(744, 120),
+    );
+    expect(find.text('Start looping'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   // The note already says "Not guiding"; a second line that reads alike
   // ("Connected · not looping") said the same thing twice.
   testWidgets('an idle guider says it once, in the card note', (tester) async {

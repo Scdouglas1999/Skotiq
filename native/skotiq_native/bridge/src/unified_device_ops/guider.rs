@@ -23,10 +23,11 @@ impl GuiderOps for UnifiedDeviceOps {
         ra_only: bool,
     ) -> DeviceResult<()> {
         tracing::info!(
-            "Dithering {} pixels (settle: <{}px in {}s)",
+            "Dithering {} pixels (settle: <{}px held for {}s, giving up after {}s)",
             pixels,
             settle_pixels,
-            settle_time
+            settle_time,
+            settle_timeout
         );
         active_guider()
             .await?
@@ -108,6 +109,12 @@ impl GuiderOps for UnifiedDeviceOps {
             .map_err(|e| e.to_string().into())
     }
 
+    async fn guider_guide_trends(
+        &self,
+    ) -> DeviceResult<Option<skotiq_sequencer::guide_insights::GuideTrendsSnapshot>> {
+        Ok(active_guider().await?.guide_trends())
+    }
+
     async fn guider_star_quality(
         &self,
     ) -> DeviceResult<Option<skotiq_sequencer::GuideStarQuality>> {
@@ -143,5 +150,25 @@ impl GuiderOps for UnifiedDeviceOps {
 
     async fn guider_run_ended(&self) {
         crate::guider::stop_reason::run_ended();
+    }
+
+    async fn guider_trace_between(
+        &self,
+        from_unix_ms: i64,
+        to_unix_ms: i64,
+    ) -> Vec<skotiq_sequencer::quality::GuideTraceStep> {
+        let Ok(guider) = active_guider().await else {
+            return Vec::new();
+        };
+        guider
+            .trace_between(from_unix_ms, to_unix_ms)
+            .await
+            .into_iter()
+            .map(|s| skotiq_sequencer::quality::GuideTraceStep {
+                at_unix_ms: s.at_unix_ms,
+                ra_px: s.ra_px,
+                dec_px: s.dec_px,
+            })
+            .collect()
     }
 }

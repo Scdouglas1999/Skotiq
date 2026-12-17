@@ -271,6 +271,60 @@ void main() {
       expect((body['stats'] as Map)['avgHfr'], 2.2);
     });
 
+    test('session stats give the guide RMS in arcseconds where frames recorded '
+        'their guide scale', () async {
+      final database = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
+      final testContainer = ProviderContainer(
+        overrides: [databaseProvider.overrideWithValue(database)],
+      );
+      addTearDown(testContainer.dispose);
+      final testHandlers = AnalyticsHandlers(testContainer);
+      final sessionId = await database
+          .into(database.imagingSessions)
+          .insert(
+            ImagingSessionsCompanion.insert(
+              startTime: DateTime.utc(2026, 12, 17),
+              avgGuidingRms: const Value(4.0),
+            ),
+          );
+      Future<int> addFrame(int index, double rms) => database
+          .into(database.capturedImages)
+          .insert(
+            CapturedImagesCompanion.insert(
+              filePath: '/l/light$index.fits',
+              fileName: 'light$index.fits',
+              exposureDuration: 300.0,
+              capturedAt: DateTime.utc(2026, 12, 17),
+              sessionId: Value(sessionId),
+              guidingRmsTotal: Value(rms),
+            ),
+          );
+      await database.imagesDao.recordGuidePixelScale(
+        await addFrame(1, 4.3),
+        1.41439,
+      );
+      await database.imagesDao.recordGuidePixelScale(
+        await addFrame(2, 3.7),
+        1.41439,
+      );
+      await addFrame(3, 9.9);
+
+      final response = await testHandlers.handleGetSessionStats(
+        Request(
+          'GET',
+          Uri.parse('http://localhost/api/sessions/$sessionId/stats'),
+        ),
+        '$sessionId',
+      );
+      final stats =
+          (jsonDecode(await response.readAsString()) as Map)['stats'] as Map;
+      expect(stats['avgGuidingRms'], 4.0);
+      expect(stats['avgGuidingRmsUnit'], 'guidePixels');
+      expect(stats['avgGuidingRmsArcsec'], closeTo(4.0 * 1.41439, 0.0001));
+      expect(stats['avgGuidingRmsArcsecCount'], 2);
+    });
+
     test('session stats carry the culling verdict, not just the camera\'s '
         'exposure outcome', () async {
       final database = SkotiqDatabase.forTesting(NativeDatabase.memory());

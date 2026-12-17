@@ -169,6 +169,12 @@ class _SegmentState extends State<_Segment> {
         if (widget.selected) WidgetState.selected,
         if (_hovered) WidgetState.hovered,
       }),
+      border: switch (SkotiqControlStyles.segmentOutline(colors, {
+        if (widget.selected) WidgetState.selected,
+      })) {
+        final outline? => Border.all(color: outline),
+        null => null,
+      },
       borderRadius: SkotiqTokens.borderRadiusButton,
     ),
     child: Center(

@@ -30,3 +30,22 @@ enum RigActivity {
   /// a flat capture never waits on it.
   bool get isManualCommand => byHand != null;
 }
+
+/// What is using the camera on the host, named for an operator who is not at
+/// the host: a linked client or a script told why its exposure was refused,
+/// or that its move lands during someone else's frames.
+enum CameraUse {
+  sequence('The sequence'),
+  flats('A flat capture'),
+  loop('A Loop on the host'),
+  capture('A capture on the host'),
+  apiExposure('An exposure started over the API');
+
+  const CameraUse(this.who);
+
+  /// Who is using the camera, as the subject of a sentence.
+  final String who;
+
+  /// "A Loop on the host is using the camera."
+  String get sentence => '$who is using the camera.';
+}

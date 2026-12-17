@@ -10,6 +10,7 @@ import '../database/database.dart';
 import '../database/rows/frame_gain.dart';
 import '../database/rows/frame_type_record.dart';
 import '../models/calibration/calibration_library_models.dart';
+import '../models/calibration/flat_reference.dart';
 import '../models/imaging/imaging_models.dart' show FrameType;
 import '../settings/store_settings.dart';
 import '../utils/logging_service.dart';
@@ -70,6 +71,18 @@ class TemporalFlatReferenceService {
   }
 
   Future<String?> findForLight(
+    String lightPath, {
+    String? filter,
+    int? equipmentProfileId,
+  }) async => (await referenceForLight(
+    lightPath,
+    filter: filter,
+    equipmentProfileId: equipmentProfileId,
+  ))?.path;
+
+  /// The flat [findForLight] picks, with when its flats were taken and when
+  /// the light was.
+  Future<FlatReference?> referenceForLight(
     String lightPath, {
     String? filter,
     int? equipmentProfileId,
@@ -186,6 +199,31 @@ class TemporalFlatReferenceService {
   }
 
   Future<String?> findForCapture({
+    required int width,
+    required int height,
+    String? filter,
+    int? equipmentProfileId,
+    int? gain,
+    int? offset,
+    int? binX,
+    int? binY,
+    String? camera,
+    DateTime? capturedAt,
+  }) async => (await referenceForCapture(
+    width: width,
+    height: height,
+    filter: filter,
+    equipmentProfileId: equipmentProfileId,
+    gain: gain,
+    offset: offset,
+    binX: binX,
+    binY: binY,
+    camera: camera,
+    capturedAt: capturedAt,
+  ))?.path;
+
+  /// The flat [findForCapture] picks, with when its flats were taken.
+  Future<FlatReference?> referenceForCapture({
     required int width,
     required int height,
     String? filter,
@@ -313,13 +351,19 @@ class TemporalFlatReferenceService {
     return refs;
   }
 
-  Future<String?> _find(
+  Future<FlatReference?> _find(
     CalibrationKey need,
     FrameHeader light,
     int? profile,
     DateTime date, {
     String? appliedFlat,
   }) async {
+    FlatReference found(_Reference r, String path) => FlatReference(
+      path: path,
+      takenFrom: r.first.toUtc(),
+      takenTo: r.last.toUtc(),
+      lightTakenAt: date.toUtc(),
+    );
     final now = DateTime.now();
     if (_inventory == null || !now.isBefore(_refresh)) {
       _refresh = now.add(const Duration(minutes: 1));
@@ -342,11 +386,13 @@ class TemporalFlatReferenceService {
       final exact = masters
           .where((r) => p.equals(r.path, appliedFlat))
           .firstOrNull;
-      if (exact != null && await File(exact.path).exists()) return exact.path;
+      if (exact != null && await File(exact.path).exists()) {
+        return found(exact, exact.path);
+      }
       final name = p.posix.basename(appliedFlat.replaceAll(r'\', '/'));
       final matches = masters.where((r) => p.basename(r.path) == name).toList();
       if (matches.length == 1 && await File(matches.single.path).exists()) {
-        return matches.single.path;
+        return found(matches.single, matches.single.path);
       }
       return null;
     }
@@ -380,7 +426,7 @@ class TemporalFlatReferenceService {
     for (final option in options) {
       final raw = option.raw;
       if (raw == null) {
-        if (await File(option.path).exists()) return option.path;
+        if (await File(option.path).exists()) return found(option, option.path);
         continue;
       }
       final key = '${raw.key}:${raw.frames.map((f) => f.id).join(",")}';
@@ -390,7 +436,8 @@ class TemporalFlatReferenceService {
           key,
           () async => (await _backlog.build(raw)).outputPath,
         );
-        if (await File(path).exists()) return path;
+        // The master is built now; the flats in it are the set's.
+        if (await File(path).exists()) return found(option, path);
       } catch (e) {
         Log.warning(
           'Raw flats for ${raw.night} could not supply a reference: $e',

@@ -6,12 +6,45 @@ import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'rate_limiting.dart';
 
-Map<String, dynamic> openApiRequestBodyFor({required String path}) {
+Map<String, dynamic> _fieldSchema(ApiField field) => {
+  'type': field.type.name,
+  if (field.description != null) 'description': field.description,
+  if (field.values != null) 'enum': field.values,
+};
+
+/// The `parameters` of a route that declares its query fields.
+List<Map<String, dynamic>> openApiQueryParametersFor(ApiRoute route) => [
+  for (final field in route.query)
+    {
+      'name': field.name,
+      'in': 'query',
+      'required': field.required,
+      'schema': _fieldSchema(field),
+      if (field.description != null) 'description': field.description,
+    },
+];
+
+Map<String, dynamic> openApiRequestBodyFor({
+  required String path,
+  List<ApiField> fields = const [],
+}) {
   final schema = <String, dynamic>{
     'type': 'object',
     'additionalProperties': true,
   };
   var required = false;
+
+  if (fields.isNotEmpty) {
+    final requiredNames = [
+      for (final field in fields)
+        if (field.required) field.name,
+    ];
+    required = requiredNames.isNotEmpty;
+    schema['properties'] = <String, dynamic>{
+      for (final field in fields) field.name: _fieldSchema(field),
+    };
+    if (requiredNames.isNotEmpty) schema['required'] = requiredNames;
+  }
 
   if (path == DeviceApi.connectDevice.route.path ||
       path == DeviceApi.disconnectDevice.route.path) {
@@ -75,7 +108,14 @@ Map<String, dynamic> buildOpenApiSpec({
     if (route.method.mayCarryBody) {
       responses['413'] = {'description': 'Request body too large'};
       operation['x-max-request-body-bytes'] = route.maxBodyBytes;
-      operation['requestBody'] = openApiRequestBodyFor(path: route.path);
+      operation['requestBody'] = openApiRequestBodyFor(
+        path: route.path,
+        fields: route.body,
+      );
+    }
+
+    if (route.query.isNotEmpty) {
+      operation['parameters'] = openApiQueryParametersFor(route);
     }
 
     final maxRequests = route.rate.maxRequestsPerMinute;

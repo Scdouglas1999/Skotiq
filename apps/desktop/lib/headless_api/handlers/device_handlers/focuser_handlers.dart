@@ -94,7 +94,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
       rethrow;
     }
 
-    return jsonOk({'status': 'moving'});
+    return jsonOk({'status': 'moving', ...cameraInUseField(container)});
   }
 
   Future<Response> handleFocuserMoveRelative(Request request) async {
@@ -137,7 +137,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
       rethrow;
     }
 
-    return jsonOk({'status': 'moving'});
+    return jsonOk({'status': 'moving', ...cameraInUseField(container)});
   }
 
   Future<Response> handleFocuserHalt(Request request) async {

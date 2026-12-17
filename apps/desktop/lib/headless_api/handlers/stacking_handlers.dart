@@ -203,22 +203,27 @@ class StackingHandlers implements RouteSource {
     });
   }
 
-  /// POST /api/stacking/add-frame  Body: `{ imagePath: "host-path" }`
+  /// POST /api/stacking/add-frame
+  /// Body: `{ imagePath: "host-path", filterKey?: "Ha" }`
   /// Explicit client-driven add (host paths only — full-frame pixel upload is
-  /// not supported remotely, matching the imaging-stats policy).
+  /// not supported remotely, matching the imaging-stats policy). A
+  /// `filterKey` adds the frame to that filter's stack, starting the stack
+  /// from it when there is none; without one the frame goes to the stack
+  /// that took the last frame.
   Future<Response> handleAddFrame(Request request) async {
-    final LiveStackAddFrameRequest(:imagePath) = await readBody(
+    final LiveStackAddFrameRequest(:imagePath, :filterKey) = await readBody(
       request,
       LiveStackAddFrameRequest.fromBody,
     );
     return _enqueue(() async {
-      if (!_started) {
+      final slot = filterKey == null ? null : _stackState.slotNamed(filterKey);
+      if (!_started || (filterKey != null && slot == null)) {
         // An armed stack is already running and waits for its reference: the
-        // frame starts the unfiltered slot in it.
+        // frame starts the named slot, or the unfiltered one, in it.
         final stats = await _startReference(
           imagePath,
           _config,
-          filterKey: _armed ? kDefaultLiveStackFilterKey : null,
+          filterKey: filterKey ?? (_armed ? kDefaultLiveStackFilterKey : null),
         );
         return jsonOk({'status': 'started', 'stats': _statsToJson(stats)});
       }
@@ -226,6 +231,7 @@ class StackingHandlers implements RouteSource {
       try {
         result = (await _stack.addFrameFromFile(
           imagePath,
+          slot: slot,
           throwOnFailure: true,
         ))!;
       } catch (e) {
@@ -356,7 +362,23 @@ class StackingHandlers implements RouteSource {
   /// GET /api/stacking/preview -> raw little-endian u16 pixel buffer
   /// (width*height*channels samples). Dimensions/channels are echoed in
   /// response headers so the client can decode without a second round-trip.
+  ///
+  /// The stack is binned by a whole factor to fit `maxDimension` (default
+  /// [defaultLiveStackColorDimension]) unless `full=true` asks for every
+  /// pixel; `x-stack-binning` says the factor, and the origin and reference
+  /// headers stay in stack pixels.
   Future<Response> handlePreview(Request request, [String? slot]) async {
+    final query = request.url.queryParameters;
+    final full = optionalQueryBool(query, LiveStackPreviewQuery.full) ?? false;
+    final limit = full
+        ? null
+        : optionalQueryInt(
+                query,
+                LiveStackPreviewQuery.maxDimension,
+                min: 1,
+                max: maxLiveStackColorDimension,
+              ) ??
+              defaultLiveStackColorDimension;
     if (!_service.isActive) {
       return jsonError(
         code: 'no_active_stack',
@@ -364,7 +386,10 @@ class StackingHandlers implements RouteSource {
         statusCode: 404,
       );
     }
-    final result = await _service.getCurrentResult(filterKey: slot);
+    final result = await _service.getCurrentResult(
+      filterKey: slot,
+      maxDimension: limit,
+    );
     final samples = Uint16List.fromList(result.data);
     final bytes = samples.buffer.asUint8List(
       samples.offsetInBytes,
@@ -383,6 +408,7 @@ class StackingHandlers implements RouteSource {
         'x-stack-reference-width': result.referenceWidth.toString(),
         'x-stack-reference-height': result.referenceHeight.toString(),
         'x-stack-revision': result.revision.toString(),
+        LiveStackPreviewQuery.binningHeader: result.binning.toString(),
         'x-stack-endian': 'little',
       },
     );
@@ -877,6 +903,9 @@ class StackingHandlers implements RouteSource {
       maxAlignmentResidualPx:
           optionalDouble(json, 'maxAlignmentResidualPx', min: 0.1, max: 50) ??
           defaults.maxAlignmentResidualPx,
+      maxAlignmentResidualHfr:
+          optionalDouble(json, 'maxAlignmentResidualHfr', min: 0, max: 10) ??
+          defaults.maxAlignmentResidualHfr,
       starDetectionSigma:
           optionalDouble(json, 'starDetectionSigma', min: 0.5, max: 50) ??
           defaults.starDetectionSigma,
@@ -906,5 +935,16 @@ class StackingHandlers implements RouteSource {
     );
   }
 
-  Map<String, Object?> _statsToJson(LiveStackingStats s) => s.toJson();
+  /// The native stacker does not see the quality gates, so the latest frame
+  /// left out comes from the stack state of the slot these stats are of.
+  Map<String, Object?> _statsToJson(LiveStackingStats s) {
+    if (s.lastRejectReason != null) return s.toJson();
+    final state = _stackState;
+    final slot = state.slotNamed(s.filter ?? kDefaultLiveStackFilterKey);
+    final snapshot = slot == null ? null : state.filterStacks[slot];
+    if (snapshot == null) return s.toJson();
+    return s
+        .withLastReject(snapshot.lastRejectReason, snapshot.lastRejectedAt)
+        .toJson();
+  }
 }

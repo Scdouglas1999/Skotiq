@@ -77,7 +77,9 @@ pub(super) fn throughput(
         return 1.0;
     }
     let (ratio, scatter) = median_and_sigma(&mut ratios);
-    if (0.1..=8.0).contains(&ratio)
+    // Wide enough for a stack that mixes exposure lengths, such as 3 s and
+    // 30 s subs; the scatter test below still refuses disagreeing stars.
+    if (0.01..=100.0).contains(&ratio)
         && scatter < 0.3 * ratio
         && (1.0 - ratio).abs() > (3.0 * scatter / (ratios.len() as f64).sqrt()).max(0.02)
     {

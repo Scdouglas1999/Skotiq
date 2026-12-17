@@ -100,6 +100,19 @@ const List<Setting<Object?>> kAppSettingsTable = [
   DoubleSetting('latitude', 'observer_latitude', 0.0, seeded: true),
   DoubleSetting('longitude', 'observer_longitude', 0.0, seeded: true),
   DoubleSetting('elevation', 'observer_elevation', 0.0, seeded: true),
+
+  /// How far, in kilometers, a location reported for this rig (the mount's
+  /// site, or a site entered or detected here) may be from the stored site
+  /// before Skotiq asks once whether this is a new site, offering to update
+  /// the site, review the horizon, change the output folder and mark polar
+  /// alignment and guide calibration as stale. 0 turns the question off.
+  DoubleSetting(
+    'newSitePromptKm',
+    'new_site_prompt_km',
+    0.0,
+    min: 0,
+    max: 1000,
+  ),
   TextSetting('timezone', 'timezone', 'UTC', seeded: true),
   BoolSetting('useSystemTime', 'use_system_time', true, seeded: true),
   TextSetting(
@@ -198,6 +211,8 @@ const List<Setting<Object?>> kAppSettingsTable = [
     true,
     seeded: true,
   ),
+  // Minutes between the interval trigger's refocus runs, beside its frame
+  // cadence (whichever comes first); 0 turns the time cadence off.
   IntSetting(
     'autoFocusEveryMinutes',
     'auto_focus_every_minutes',
@@ -205,6 +220,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     inputMin: 0,
     inputMax: 240,
     seeded: true,
+    runConfig: 'autofocus_interval_minutes',
   ),
   BoolSetting('ditherEnabled', 'dither_enabled', true, seeded: true),
   IntSetting(
@@ -350,7 +366,17 @@ const List<Setting<Object?>> kAppSettingsTable = [
     inputMax: 180,
     seeded: true,
   ),
-  BoolSetting('blindSolve', 'blind_solve', false, seeded: true),
+  /// Blind backup allowed. On: a solve searches around the best known
+  /// position first and searches the whole sky when that fails or no position
+  /// is known. Off: only the searches around a position run. The native
+  /// solver reads it for every solve, the app's and a run's.
+  BoolSetting(
+    'blindSolve',
+    'blind_solve',
+    true,
+    seeded: true,
+    runConfig: 'allow_blind_solve',
+  ),
   BoolSetting('centeringSyncMount', 'centering_sync_mount', true, seeded: true),
 
   /// How close to the target, in arcseconds, counts as centered: the Center
@@ -363,6 +389,18 @@ const List<Setting<Object?>> kAppSettingsTable = [
     max: 600,
     seeded: true,
     runConfig: 'centering_tolerance_arcsec',
+  ),
+
+  /// When a centering's attempts run out or stop closing in, a miss within
+  /// this many times the tolerance is accepted with a note rather than failed.
+  /// 1 turns it off.
+  DoubleSetting(
+    'centeringCloseEnoughMultiple',
+    'centering_close_enough_multiple',
+    1.0,
+    min: 1,
+    max: 20,
+    runConfig: 'centering_close_enough_multiple',
   ),
   TextSetting(
     'phd2Path',
@@ -771,12 +809,29 @@ const List<Setting<Object?>> kAppSettingsTable = [
     null,
   ),
 
-  /// Reject if star eccentricity exceeds `baseline * (1 + percent / 100)`.
-  /// `null` => don't apply.
+  /// Reject if the stars' axis ratio exceeds the baseline's by more than
+  /// this percent. `null` => don't apply.
   OptionalDoubleSetting(
     'imageGradingEccentricityBaselinePercent',
     'image_grading_eccentricity_baseline_percent',
     40.0,
+  ),
+
+  /// Reject if the guide RMS during the exposure, from the guider's steps
+  /// while the shutter was open, exceeds this many arcseconds. `null` =>
+  /// don't apply (the default).
+  OptionalDoubleSetting(
+    'imageGradingGuideRmsLimitArcsec',
+    'image_grading_guide_rms_limit_arcsec',
+    null,
+  ),
+
+  /// Reject if the guide star moved more than this many arcseconds from its
+  /// mean position during the exposure. `null` => don't apply (the default).
+  OptionalDoubleSetting(
+    'imageGradingGuidePeakLimitArcsec',
+    'image_grading_guide_peak_limit_arcsec',
+    null,
   ),
 
   /// Reject if detected star count falls below this absolute floor. `null`
@@ -1130,5 +1185,17 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'live_stack_framing',
     'intersection',
     allowed: ['intersection', 'reference'],
+  ),
+
+  /// A live stack's alignment limit as a multiple of the frame's star size
+  /// (HFR), used where it is larger than the fixed pixel limit, so frames
+  /// with soft, wide stars are not refused for centroid scatter. 0 is off:
+  /// only the fixed limit applies.
+  DoubleSetting(
+    'liveStackMaxAlignmentResidualHfr',
+    'live_stack_max_alignment_residual_hfr',
+    0.0,
+    min: 0,
+    max: 10,
   ),
 ];

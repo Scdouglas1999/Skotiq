@@ -66,7 +66,10 @@ class _HostStacker extends LocalLiveStackingService {
   }
 
   @override
-  Future<LiveStackingResult> getCurrentResult({String? filterKey}) async =>
+  Future<LiveStackingResult> getCurrentResult({
+    String? filterKey,
+    int? maxDimension,
+  }) async =>
       _result;
 
   @override

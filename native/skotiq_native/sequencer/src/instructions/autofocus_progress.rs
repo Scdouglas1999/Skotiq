@@ -39,6 +39,11 @@ pub enum AutofocusProgress {
     FocusBeyondSweep {
         sweep_center: i32,
     },
+    /// The stars are out-of-focus rings; the focuser moves by their size.
+    MovingByRingSize {
+        diameter_px: f64,
+        position: i32,
+    },
     /// A sweep failed and the next configured attempt starts.
     AttemptFailed {
         attempt: u32,
@@ -94,6 +99,13 @@ impl fmt::Display for AutofocusProgress {
             Self::FocusBeyondSweep { sweep_center } => write!(
                 f,
                 "Focus lies beyond the sweep; sweeping around {sweep_center}"
+            ),
+            Self::MovingByRingSize {
+                diameter_px,
+                position,
+            } => write!(
+                f,
+                "Stars are rings {diameter_px:.0} px across; moving toward focus: {position}"
             ),
             Self::AttemptFailed { attempt, attempts } => write!(
                 f,

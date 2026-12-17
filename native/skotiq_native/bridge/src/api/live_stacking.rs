@@ -77,6 +77,9 @@ pub struct ApiLiveStackingConfig {
     pub min_matched_pairs: u32,
     /// Maximum accepted inlier alignment residual in pixels (default 2.0).
     pub max_alignment_residual_px: f64,
+    /// The residual limit in multiples of the stars' HFR, when larger than
+    /// `max_alignment_residual_px`; 0 turns it off.
+    pub max_alignment_residual_hfr: f64,
     /// Star detection threshold in sky-noise sigmas (default 4.0).
     pub star_detection_sigma: f64,
     /// Minimum star SNR for alignment detection (default 8.0).
@@ -174,6 +177,10 @@ pub struct ApiLiveStackingResult {
     /// for an OSC/color session, whose `data` is interleaved RGB16.
     pub channels: u32,
     pub data: Vec<u16>,
+    /// How many stack pixels each side of a `data` pixel spans: 1 for the
+    /// stack at full resolution. `width` and `height` are of `data`; the
+    /// origin and reference size stay in stack pixels.
+    pub binning: u32,
     pub stats: ApiLiveStackingStats,
     pub filter_key: String,
     pub revision: u64,
@@ -458,6 +465,13 @@ fn stacker_config(config: &ApiLiveStackingConfig) -> Result<LiveStackConfig, Sko
             match_flux_tolerance: config.match_flux_tolerance,
             min_matched_pairs: config.min_matched_pairs as usize,
             max_alignment_residual_px: max_residual,
+            max_alignment_residual_hfr: if config.max_alignment_residual_hfr.is_finite()
+                && config.max_alignment_residual_hfr > 0.0
+            {
+                config.max_alignment_residual_hfr
+            } else {
+                0.0
+            },
             star_detection: StarDetectionConfig {
                 detection_sigma,
                 min_snr,
@@ -913,6 +927,7 @@ fn add_to_slot(
         height: view.height,
         channels,
         data,
+        binning: 1,
         stats,
         filter_key: target_key,
         revision,
@@ -1021,9 +1036,12 @@ fn preview_pixels(
 }
 
 /// The current stack of the slot `filter_key` names (the active one when
-/// `None`), without adding a frame.
+/// `None`), without adding a frame. With `max_dimension` the pixels are
+/// area-binned by a whole factor until neither side exceeds it, which keeps
+/// a remote preview a few megabytes instead of the full stack.
 pub fn api_stacking_get_result(
     filter_key: Option<String>,
+    max_dimension: Option<u32>,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
     let (_, slot) = {
         let guard = acquire_registry();
@@ -1045,15 +1063,21 @@ pub fn api_stacking_get_result(
             meta.last_event.clone(),
         )
     };
+    let binning = max_dimension.map_or(1, |limit| {
+        view.width.max(view.height).div_ceil(limit.max(1)).max(1)
+    });
+    let (data, width, height) =
+        skotiq_imaging::stacking::bin_u16(data, view.width, view.height, channels, binning);
     Ok(ApiLiveStackingResult {
         origin_x: view.x,
         origin_y: view.y,
         reference_width: view.reference_width,
         reference_height: view.reference_height,
-        width: view.width,
-        height: view.height,
+        width,
+        height,
         channels,
         data,
+        binning,
         stats,
         filter_key: resolved_key,
         revision,

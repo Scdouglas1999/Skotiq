@@ -172,6 +172,46 @@ class _BusyFocuserBackend implements DeviceBackend {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A camera the driver reports as exposing, with a focuser that moves.
+class _ExposingCameraBackend implements DeviceBackend {
+  final List<int> focuserDeltas = [];
+
+  @override
+  Future<CameraStatus> getCameraStatus(String deviceId) async =>
+      const CameraStatus(
+        connected: true,
+        state: CameraState.exposing,
+        binX: 1,
+        binY: 1,
+        sensorWidth: 4656,
+        sensorHeight: 3520,
+        pixelSizeX: 3.8,
+        pixelSizeY: 3.8,
+        maxAdu: 4095,
+        canCool: true,
+        canSetGain: true,
+        canSetOffset: true,
+      );
+
+  @override
+  Future<FocuserStatus> getFocuserStatus(String deviceId) async =>
+      const FocuserStatus(
+        connected: true,
+        position: 50000,
+        moving: false,
+        maxPosition: 100000,
+        isAbsolute: true,
+        hasTemperature: false,
+      );
+
+  @override
+  Future<void> focuserMoveRelative(String deviceId, int delta) async =>
+      focuserDeltas.add(delta);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Records which connect a handler asked for.
 class _RecordingDeviceService implements DeviceService {
   final List<(DeviceType, String)> connects = [];
@@ -410,6 +450,110 @@ void main() {
         expect(body['activity'], 'flip');
       },
     );
+
+    // Field test 2026-12-16, 21:47: the host window ran a Loop while a
+    // script drove the rig over the API. The focuser move (50000 -> 52000)
+    // went through without a word, and the exposure that followed got a 409
+    // that did not say what was exposing.
+    group('a Loop on the host', () {
+      late _ExposingCameraBackend backend;
+
+      ProviderContainer hostLooping({bool looping = true}) {
+        backend = _ExposingCameraBackend();
+        final c = ProviderContainer(
+          overrides: [
+            loggingServiceProvider.overrideWithValue(logger),
+            databaseProvider.overrideWithValue(db),
+            deviceBackendProvider.overrideWithValue(backend),
+            manualLoopStatusProvider.overrideWith(
+              (ref) => ManualLoopStatus(looping: looping),
+            ),
+            manualCaptureHoldsProvider.overrideWithValue(looping),
+          ],
+        );
+        addTearDown(c.dispose);
+        return c;
+      }
+
+      test('refuses an API exposure and names the Loop', () async {
+        final looping = DeviceHandlers(
+          hostLooping(),
+          jobManager: JobManager(emitEvent: (_) {}),
+        );
+
+        final response = await translateHandlerErrors(
+          looping.handleCameraExpose(
+            Request(
+              'POST',
+              Uri.parse('http://localhost/api/camera/expose'),
+              body: jsonEncode({'deviceId': 'camera-1', 'exposureTime': 8}),
+            ),
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.conflict);
+        final body = jsonDecode(await response.readAsString()) as Map;
+        expect(body['error'], 'rig_busy');
+        expect(body['activity'], 'manualCapture');
+        expect(body['cameraUse'], 'loop');
+        expect(body['message'], contains('A Loop on the host'));
+      });
+
+      test(
+        'a camera exposing for something the host cannot name says so',
+        () async {
+          final idle = DeviceHandlers(
+            hostLooping(looping: false),
+            jobManager: JobManager(emitEvent: (_) {}),
+          );
+
+          final response = await translateHandlerErrors(
+            idle.handleCameraExpose(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/camera/expose'),
+                body: jsonEncode({'deviceId': 'camera-1', 'exposureTime': 8}),
+              ),
+            ),
+          );
+
+          expect(response.statusCode, HttpStatus.conflict);
+          final body = jsonDecode(await response.readAsString()) as Map;
+          expect(body['error'], 'exposure_in_progress');
+          expect(body['cameraUse'], isNull);
+          expect(body['message'], contains('another program'));
+        },
+      );
+
+      test(
+        'a focuser move goes through and says the Loop is exposing',
+        () async {
+          final looping = DeviceHandlers(
+            hostLooping(),
+            jobManager: JobManager(emitEvent: (_) {}),
+          );
+
+          final response = await translateHandlerErrors(
+            looping.handleFocuserMoveRelative(
+              Request(
+                'POST',
+                Uri.parse('http://localhost/api/focuser/move-relative'),
+                body: jsonEncode({'deviceId': 'focuser-1', 'delta': 2000}),
+              ),
+            ),
+          );
+
+          expect(response.statusCode, HttpStatus.ok);
+          expect(backend.focuserDeltas, [2000]);
+          final body = jsonDecode(await response.readAsString()) as Map;
+          expect(body['status'], 'moving');
+          expect(body['cameraInUse'], {
+            'use': 'loop',
+            'message': 'A Loop on the host is using the camera.',
+          });
+        },
+      );
+    });
 
     // An abort is read by its kind: the native one, the demo rig's and a
     // linked host's reply. A failure that only says the words is not one.

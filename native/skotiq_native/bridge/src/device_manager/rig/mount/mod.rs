@@ -60,6 +60,17 @@ pub(crate) trait Mount: RigDriver {
     /// Right ascension in hours and declination in degrees.
     async fn coordinates(&self) -> Result<(f64, f64), DeviceOpError>;
 
+    /// Whether the mount takes guide pulses and at what rates.
+    async fn pulse_guide_support(&self) -> Result<skotiq_device::PulseGuideSupport, DeviceOpError>;
+
+    /// The pier side a goto to `ra`, `dec` would end on, asked before the
+    /// goto; `None` when the mount cannot say.
+    async fn destination_side_of_pier(
+        &self,
+        ra: f64,
+        dec: f64,
+    ) -> Result<Option<skotiq_device::PierSide>, DeviceOpError>;
+
     async fn status(&self) -> Result<MountStatus, DeviceOpError>;
 
     async fn set_tracking(&self, enabled: bool) -> Result<(), DeviceOpError>;

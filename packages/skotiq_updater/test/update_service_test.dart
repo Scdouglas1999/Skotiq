@@ -78,6 +78,41 @@ void main() {
       expect(await backupDir.exists(), isFalse);
     });
 
+    test('a backup directory that cannot be removed does not undo a '
+        'verified update', () async {
+      // Field test 2026-12-16: 9.9.0+60 started, consumed its marker, and the
+      // cleanup that followed failed; the error handler then tried to delete
+      // the marker a second time ("The system cannot find the file
+      // specified") and the update controller gave up for the session.
+      final backupDir = Directory(
+        '${tempRoot.path}${Platform.pathSeparator}updates${Platform.pathSeparator}backup',
+      );
+      await backupDir.create(recursive: true);
+      final marker = await pendingFile();
+      await marker.writeAsString(
+        jsonEncode({
+          'targetVersion': '9.9.0',
+          'targetBuildNumber': 60,
+          'previousVersion': '9.8.0',
+          'previousBuildNumber': 59,
+          'backupDir': backupDir.path,
+        }),
+      );
+
+      final service = UpdateService(
+        currentVersion: '9.9.0',
+        currentBuildNumber: 60,
+        applicationSupportDirectoryProvider: appSupportDir,
+      );
+
+      final result = await IOOverrides.runWithIOOverrides(
+        service.verifyPendingInstall,
+        _LockedDirectory.overrides(backupDir.path),
+      );
+      expect(result.state, PendingInstallState.verified);
+      expect(await marker.exists(), isFalse);
+    });
+
     test('detects rolled back previous build and clears marker', () async {
       final marker = await pendingFile();
       await marker.writeAsString(
@@ -483,4 +518,46 @@ void main() {
       },
     );
   });
+}
+
+/// Directories at [_lockedPath] refuse to be deleted, as a directory holding a
+/// file another process has open does on Windows.
+class _LockedDirectory {
+  static IOOverrides overrides(String lockedPath) =>
+      _LockedOverrides(lockedPath);
+}
+
+final class _LockedOverrides extends IOOverrides {
+  _LockedOverrides(this._lockedPath);
+
+  final String _lockedPath;
+
+  @override
+  Directory createDirectory(String path) {
+    final real = super.createDirectory(path);
+    return path == _lockedPath ? _UndeletableDirectory(real) : real;
+  }
+}
+
+class _UndeletableDirectory implements Directory {
+  _UndeletableDirectory(this._real);
+
+  final Directory _real;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async =>
+      throw FileSystemException(
+        'Deletion failed',
+        _real.path,
+        const OSError('The process cannot access the file', 32),
+      );
+
+  @override
+  Future<bool> exists() => _real.exists();
+
+  @override
+  String get path => _real.path;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

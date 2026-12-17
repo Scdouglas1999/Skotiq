@@ -71,6 +71,31 @@ class _FrameWatchSettingsSectionState
                 _save(() => notifier.setDriftLimitArcsec(value)),
           ),
         ),
+        SettingRow(
+          title: ImageGradingRows.offTargetLimit.title,
+          subtitle: ImageGradingRows.offTargetLimit.subtitle,
+          trailing: SettingsNumberInput(
+            key: const ValueKey('frame-watch-off-target-limit'),
+            authoritativeValue: settings.excludeOffsetPercent,
+            authorityKey: ref.watch(backendProvider),
+            suffix: '% of field',
+            min: 0,
+            max: frameWatchExcludeOffsetMaxPercent,
+            decimals: 0,
+            onChanged: (value) =>
+                _save(() => notifier.setExcludeOffsetPercent(value)),
+          ),
+        ),
+        SettingRow(
+          title: ImageGradingRows.newReferenceAfterAutofocus.title,
+          subtitle: ImageGradingRows.newReferenceAfterAutofocus.subtitle,
+          trailing: SettingsSwitch(
+            key: const ValueKey('frame-watch-rebaseline-after-autofocus'),
+            value: settings.rebaselineAfterAutofocus,
+            onChanged: (value) =>
+                _save(() => notifier.setRebaselineAfterAutofocus(value)),
+          ),
+        ),
         if (widget.showObstructionDetection) ...[
           SettingRow(
             title: ImageGradingRows.detectObstructions.title,

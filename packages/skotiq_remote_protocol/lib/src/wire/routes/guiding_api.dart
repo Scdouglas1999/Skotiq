@@ -24,6 +24,16 @@ enum GuidingApi implements ApiEndpoint {
       '/api/phd2/clear-calibration',
       resource: ApiResource.guiding,
       rate: ApiRateTier.control,
+      body: [
+        ApiField(
+          'which',
+          ApiFieldType.string,
+          description:
+              'Default both. PHD2 calibrates again at the next '
+              'POST /api/guider/start-guiding.',
+          values: ['mount', 'ao', 'both'],
+        ),
+      ],
     ),
   ),
   phd2FlipCalibration(
@@ -51,6 +61,23 @@ enum GuidingApi implements ApiEndpoint {
       '/api/guider/start-guiding',
       resource: ApiResource.guiding,
       rate: ApiRateTier.control,
+      body: [
+        ApiField(
+          'settlePixels',
+          ApiFieldType.number,
+          description: 'Guide-camera pixels; the saved setting when left out.',
+        ),
+        ApiField(
+          'settleTime',
+          ApiFieldType.number,
+          description: 'Seconds; the saved setting when left out.',
+        ),
+        ApiField(
+          'settleTimeout',
+          ApiFieldType.number,
+          description: 'Seconds; the saved setting when left out.',
+        ),
+      ],
     ),
   ),
   guiderStopGuiding(

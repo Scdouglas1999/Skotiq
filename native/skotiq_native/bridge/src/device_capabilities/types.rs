@@ -132,6 +132,10 @@ pub struct CameraCapabilities {
     /// the regulated-cooling range. `None` means the achievable range is
     /// unknown.
     pub cooler_max_temp_c: Option<f64>,
+    /// A USB3 camera on a USB2 port: downloads are several times slower.
+    /// False when the driver cannot tell.
+    #[serde(default)]
+    pub usb3_on_usb2_port: bool,
 }
 
 /// Manufacturer-recommended camera gain/offset values reported by the vendor SDK.

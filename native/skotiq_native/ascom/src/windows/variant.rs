@@ -198,7 +198,7 @@ pub(super) unsafe fn variant_to_value(var: &VARIANT, kind: ComKind) -> Result<Co
                 vt,
                 detail: Some(detail),
             }),
-        ComKind::Rates => Err(Mismatch {
+        ComKind::Rates | ComKind::DriveRates => Err(Mismatch {
             vt,
             detail: Some("a rate collection is read through its object".to_string()),
         }),

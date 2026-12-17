@@ -100,6 +100,11 @@ pub struct ImagingTrain {
     /// process, so a stale guard can never release a claim that has since
     /// been taken by someone else.
     next_token: u64,
+    /// Trigger actions waiting for the train. While any waits, the capture
+    /// loop and the other steps do not take a free train: with back-to-back
+    /// frames the next one would always get there first, and the action
+    /// would wait out the whole run.
+    triggers_waiting: u32,
     /// The run's clock, which claims are timed on.
     pub(super) clock: crate::scheduling::RunClock,
 }
@@ -160,6 +165,25 @@ impl ImagingTrain {
         }
     }
 
+    /// Take the train for a step of the run (the next frame, a filter change,
+    /// a centering): as [`Self::try_claim`], but a trigger action waiting for
+    /// the train goes first.
+    pub fn try_claim_after_triggers(
+        &mut self,
+        holder: &'static str,
+        expected_secs: f64,
+    ) -> Option<u64> {
+        if self.triggers_waiting > 0 {
+            return None;
+        }
+        self.try_claim(holder, expected_secs)
+    }
+
+    /// Whether a trigger action is waiting for the train.
+    pub fn trigger_waiting(&self) -> bool {
+        self.triggers_waiting > 0
+    }
+
     /// The live hold on the imaging train, or `None` when it is free.
     ///
     /// Expiry recovers abandoned claims. A live trigger guard retains ownership
@@ -198,8 +222,10 @@ impl ImagingTrain {
 /// through overruns; expiry is only a fallback for an abandoned claim.
 pub(crate) const TRIGGER_CAMERA_CLAIM_SECS: f64 = 10.0 * 60.0;
 
-/// Which trigger actions drive the camera themselves, and the label each waits
-/// under. `None` means the action never touches the sensor.
+/// Which trigger actions hold the imaging train, and the label each waits
+/// under: those that drive the camera themselves, and a dither, which moves
+/// the field the next frame is taken on. `None` means the capture loop goes on
+/// while the action runs.
 ///
 /// Autofocus, the meridian flip and `Recenter` all expose — the post-flip
 /// recenter plate-solves, and a plate solve is an exposure. The capture loop's
@@ -212,6 +238,9 @@ pub(crate) fn camera_driving_trigger_action(action: &RecoveryAction) -> Option<&
         RecoveryAction::Autofocus => Some("autofocus"),
         RecoveryAction::MeridianFlip {} => Some("meridian flip"),
         RecoveryAction::Recenter => Some("recenter"),
+        // The next frame waits for the dither to settle or time out: a frame
+        // taken while the mount moves trails.
+        RecoveryAction::Dither(_) => Some("dither"),
         _ => None,
     }
 }
@@ -236,6 +265,38 @@ pub(crate) fn camera_driving_trigger_action(action: &RecoveryAction) -> Option<&
 /// belonging to whoever took it next — the capture loop — and reopen the
 /// frame-destroying race this protocol exists to close.
 pub(crate) async fn claim_camera_for_trigger_action(
+    trigger_state: &Arc<RwLock<TriggerState>>,
+    is_canceled: &Arc<AtomicBool>,
+    action: &'static str,
+) -> Option<u64> {
+    trigger_state.write().await.imaging_train.triggers_waiting += 1;
+    let _waiting = TriggerWaiting(trigger_state.clone());
+    wait_for_train(trigger_state, is_canceled, action).await
+}
+
+/// Counts a trigger action out of the train's waiters on every exit of its
+/// wait, a dropped one included: a count left behind would hold every later
+/// frame.
+struct TriggerWaiting(Arc<RwLock<TriggerState>>);
+
+impl Drop for TriggerWaiting {
+    fn drop(&mut self) {
+        fn leave(state: &mut TriggerState) {
+            state.imaging_train.triggers_waiting =
+                state.imaging_train.triggers_waiting.saturating_sub(1);
+        }
+        if let Ok(mut state) = self.0.try_write() {
+            leave(&mut state);
+            return;
+        }
+        let state = self.0.clone();
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move { leave(&mut *state.write().await) });
+        }
+    }
+}
+
+async fn wait_for_train(
     trigger_state: &Arc<RwLock<TriggerState>>,
     is_canceled: &Arc<AtomicBool>,
     action: &'static str,
@@ -322,10 +383,10 @@ pub(crate) struct TriggerCameraClaim {
 }
 
 impl TriggerCameraClaim {
-    /// Take the claim if `action` drives the camera, waiting out any frame in
-    /// flight. A non-camera action (a dither, a park) returns an unheld guard
-    /// rather than waiting — holding those behind a ten-minute sub would be
-    /// its own defect.
+    /// Take the claim if `action` drives the camera or moves the field under
+    /// it (a dither), waiting out any frame in flight. Any other action (a
+    /// park) returns an unheld guard rather than waiting: holding it behind a
+    /// ten-minute sub would be its own defect.
     pub(crate) async fn acquire(
         trigger_state: &Arc<RwLock<TriggerState>>,
         is_canceled: &Arc<AtomicBool>,
@@ -431,5 +492,58 @@ mod hold_tests {
         let bound = train.hold().expect("the claim holds").bound();
         assert!(bound.starts_with("at most "), "{bound}");
         assert!(bound.ends_with('s'), "{bound}");
+    }
+}
+
+#[cfg(test)]
+mod waiting_tests {
+    use super::*;
+
+    /// A trigger action waiting for the train goes before the next frame, and
+    /// its place in line ends with its wait however the wait ends: a count
+    /// left behind would hold every later frame.
+    #[tokio::test(start_paused = true)]
+    async fn a_waiting_trigger_goes_first_and_leaves_no_count_behind() {
+        let state = Arc::new(RwLock::new(TriggerState::new()));
+        let canceled = Arc::new(AtomicBool::new(false));
+        let frame = state
+            .write()
+            .await
+            .imaging_train
+            .try_claim("the next exposure", 15.0)
+            .unwrap();
+
+        // A wait that is dropped (its task aborted) while the frame exposes.
+        let dropped = tokio::spawn({
+            let (state, canceled) = (state.clone(), canceled.clone());
+            async move { claim_camera_for_trigger_action(&state, &canceled, "dither").await }
+        });
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        assert!(state.read().await.imaging_train.trigger_waiting());
+        dropped.abort();
+        let _ = dropped.await;
+        tokio::task::yield_now().await;
+        assert!(!state.read().await.imaging_train.trigger_waiting());
+
+        // A wait that is canceled.
+        let waiting = tokio::spawn({
+            let (state, canceled) = (state.clone(), canceled.clone());
+            async move { claim_camera_for_trigger_action(&state, &canceled, "dither").await }
+        });
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        // With the frame done, the next one does not take the train ahead
+        // of the waiting dither.
+        let mut train = state.write().await;
+        train.imaging_train.release(frame);
+        assert_eq!(
+            train
+                .imaging_train
+                .try_claim_after_triggers("the next exposure", 15.0),
+            None
+        );
+        drop(train);
+        canceled.store(true, Ordering::Relaxed);
+        assert_eq!(waiting.await.unwrap(), None);
+        assert!(!state.read().await.imaging_train.trigger_waiting());
     }
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
@@ -143,6 +144,10 @@ void main() {
         expect(result.height, 2);
         expect(result.channels, 1);
         expect(result.data, samples);
+        // The client takes the host's binned default; a host that sends no
+        // factor sent every pixel.
+        expect(fake.requests.last.url.queryParameters, isEmpty);
+        expect(result.binning, 1);
         expect(result.stats.stackedFrameCount, 3);
         expect(result.stats.totalFramesAttempted, 5);
         expect(result.stats.rejectedAlignmentFailures, 1);
@@ -151,6 +156,96 @@ void main() {
         expect(result.stats.totalSigmaRejectedPixels, 128);
       },
     );
+
+    // Field test 2026-12-16 (finding 35): a 32.6 MB preview per frame. The
+    // host bins it and says by how much, and the stack keeps the factor so
+    // the views scale the preview back onto the reference frame.
+    test('a binned preview carries its factor to the stack', () async {
+      final fake = FakeNetworkClient()
+        ..setResponse(
+          '/api/stacking/result',
+          body: jsonEncode(_meta()),
+        )
+        ..setBinaryResponse(
+          '/api/stacking/preview',
+          headers: {
+            'x-stack-width': '2',
+            'x-stack-height': '2',
+            'x-stack-origin-x': '6',
+            'x-stack-origin-y': '2',
+            'x-stack-reference-width': '15',
+            'x-stack-reference-height': '9',
+            'x-stack-binning': '4',
+          },
+          bodyBytes: _le16([10, 20, 300, 65535]),
+        );
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+
+      final result = await backend.remoteHost!.liveStack.stackingGetResult();
+      expect(result.binning, 4);
+      expect(result.width, 2);
+      expect(result.originX, 6);
+      final slot = FilterStackSnapshot(
+        filterKey: 'Ha',
+        previewData: Uint16List.fromList(result.data),
+        previewWidth: result.width,
+        previewHeight: result.height,
+        originX: result.originX,
+        originY: result.originY,
+        referenceWidth: result.referenceWidth,
+        referenceHeight: result.referenceHeight,
+        previewBinning: result.binning,
+      );
+      // Two binned columns cover eight stack columns. Two binned rows from
+      // y = 2 would reach row 10 of a nine-row frame: the last row stands
+      // for fewer rows than the factor.
+      expect(slot.previewStackWidth, 8);
+      expect(slot.previewStackHeight, 7);
+
+      fake.setBinaryResponse(
+        '/api/stacking/preview',
+        headers: {'x-stack-binning': '0'},
+        bodyBytes: _le16([10, 20, 300, 65535]),
+      );
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
+    });
+
+    // The host routes a frame by the filter the add names.
+    test('an add names its filter stack and reads that stack back', () async {
+      final fake = FakeNetworkClient()
+        ..setResponse(
+          '/api/stacking/add-frame',
+          method: 'POST',
+          body: jsonEncode({}),
+        )
+        ..setResponse(
+          '/api/stacking/filters/Ha/result',
+          body: jsonEncode(_meta()),
+        )
+        ..setBinaryResponse(
+          '/api/stacking/filters/Ha/preview',
+          bodyBytes: _le16([10, 20, 300, 65535]),
+        );
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+
+      await backend.remoteHost!.liveStack.stackingAddFrame(
+        '/host/Ha_0012.fits',
+        filterKey: 'Ha',
+      );
+      final add = fake.requests.firstWhere(
+        (r) => r.path == '/api/stacking/add-frame',
+      );
+      expect(jsonDecode(add.body!), {
+        'imagePath': '/host/Ha_0012.fits',
+        'filterKey': 'Ha',
+      });
+      expect(fake.requests.last.path, '/api/stacking/filters/Ha/preview');
+    });
 
     test(
       'valid RGB result decodes 3 channels and interleaved samples',

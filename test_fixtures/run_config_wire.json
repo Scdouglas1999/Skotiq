@@ -94,7 +94,9 @@
   "calibration_temperature_tolerance_c": 2.0,
   "frame_watch": {
     "drift_limit_arcsec": 30.0,
+    "exclude_offset_percent": 0.0,
     "use_first_frame_reference": true,
+    "rebaseline_after_autofocus": false,
     "obstruction_detection": false,
     "obstruction_action": "notify",
     "learned_horizon": []
@@ -104,6 +106,7 @@
     "steps_per_degree": -12.0,
     "min_steps": 5
   },
+  "last_polar_alignment": null,
   "frame_format": {
     "format": "FITS",
     "xisf_compression": "none",
@@ -111,10 +114,13 @@
   },
   "camera_file_saving": "converted",
   "stop_on_quality_problems": false,
+  "autofocus_interval_minutes": 60,
   "device_retry": {
     "camera_retries": 3,
     "filter_wheel_retries": 3
   },
+  "allow_blind_solve": true,
   "centering_tolerance_arcsec": 5.0,
+  "centering_close_enough_multiple": 1.0,
   "reject_folder_path": null
 }

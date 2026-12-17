@@ -38,6 +38,13 @@ class NightCameraTab extends ConsumerWidget {
           type: DeviceType.filterWheel,
           deviceId: ref.watch(filterWheelStateProvider).deviceId,
         ),
+        if (vm.onUsb2Port)
+          Padding(
+            padding: kNightPanelSectionPadding,
+            child: NightPanelNote(
+              SkotiqLocalizations.of(context).text('nightCameraUsb2'),
+            ),
+          ),
         if (ref.watch(cameraHasCoolerProvider))
           NightCoolerSection(
             vm: vm,

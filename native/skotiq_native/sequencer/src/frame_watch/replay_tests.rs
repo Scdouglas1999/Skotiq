@@ -31,6 +31,8 @@ fn rig_check() -> ImageQualityCheck {
         eccentricity_baseline_percent: None,
         star_count_min: Some(10),
         star_count_drop_percent: Some(DEFAULT_STAR_COUNT_DROP_PERCENT),
+        guide_rms_limit_arcsec: None,
+        guide_peak_limit_arcsec: None,
         max_consecutive_rejects: 3,
     }
 }
@@ -45,6 +47,8 @@ fn relative_check() -> ImageQualityCheck {
         eccentricity_baseline_percent: Some(DEFAULT_ECCENTRICITY_BASELINE_PERCENT),
         star_count_min: None,
         star_count_drop_percent: Some(DEFAULT_STAR_COUNT_DROP_PERCENT),
+        guide_rms_limit_arcsec: None,
+        guide_peak_limit_arcsec: None,
         max_consecutive_rejects: 3,
     }
 }
@@ -59,7 +63,7 @@ fn grade_night_with(rows: &[Row], check: &ImageQualityCheck) -> Vec<(u32, Option
     let mut first_frames = FirstFramesHfrByFilter::default();
     rows.iter()
         .map(|row| {
-            let key = filter_baseline_key(Some("NGC0891"), Some(&row.filter));
+            let key = filter_baseline_key(Some("NGC0891"), Some(&row.filter), None);
             let (filter_hfr, stars, ecc) = baselines
                 .get(&key)
                 .map(|b| (b.hfr(), b.star_count_at(Some(row.alt)), b.eccentricity()))
@@ -69,18 +73,19 @@ fn grade_night_with(rows: &[Row], check: &ImageQualityCheck) -> Vec<(u32, Option
                 eccentricity: row.ecc,
                 star_count: row.stars,
                 trail: None,
+                guide: None,
             };
             let grade = grade_frame_with_baselines(
                 check,
                 &metrics,
                 &FrameBaselines {
-                    hfr: filter_hfr.or(first_frames.hfr(Some(&row.filter))),
+                    hfr: filter_hfr.or(first_frames.hfr(Some(&row.filter), None)),
                     star_count: stars,
                     eccentricity: ecc,
                 },
             );
             if grade.is_pass() {
-                first_frames.record(Some(&row.filter), row.hfr);
+                first_frames.record(Some(&row.filter), None, row.hfr);
                 baselines.entry(key).or_default().record_frame(
                     row.stars,
                     row.hfr,
@@ -735,6 +740,69 @@ fn angular_limit_distinguishes_small_drift_and_respects_disable() {
     }
 }
 
+/// Finding 40 of 2026-12-16: R_0001, G_0001 to G_0004 and B_0001 of M42 were
+/// marked Off target 1.2 to 1.3 arcmin from the first frame with the drift
+/// limit at 30 arcsec, about 3% of a 45 arcmin field. By default a frame past
+/// the recenter limit still stops counting; with an exclusion limit in percent
+/// of the field the run recenters and keeps the frame.
+#[test]
+fn a_frame_a_few_percent_of_the_field_off_is_recentered_and_kept_with_an_exclusion_limit() {
+    // The M42 frames: 3520 px on the short side at 0.77 arcsec/px.
+    let m42_frame = |offset_arcsec: f64| {
+        let mut obs = drift_frame(offset_arcsec);
+        obs.field_short_side_arcmin = Some(3520.0 * 0.77 / 60.0);
+        obs
+    };
+    let observe = |config: FrameWatchConfig| {
+        let mut watch = FrameWatch::new(config);
+        watch.observe(&m42_frame(0.0));
+        watch.observe(&m42_frame(72.0))
+    };
+
+    let today = observe(FrameWatchConfig {
+        drift_limit_arcsec: Some(30.0),
+        ..detecting()
+    });
+    assert!(today.off_target);
+    assert!(
+        today
+            .exclusion_reason
+            .as_deref()
+            .is_some_and(|r| r.starts_with(OFF_TARGET_PREFIX) && r.contains("limit 0.5 arcmin")),
+        "{today:?}"
+    );
+
+    let five_percent = observe(FrameWatchConfig {
+        drift_limit_arcsec: Some(30.0),
+        exclude_offset_percent: 5.0,
+        ..detecting()
+    });
+    assert!(five_percent.off_target, "the run still recenters");
+    assert!(five_percent
+        .actions
+        .iter()
+        .any(|a| matches!(a, WatchAction::Recenter { .. })));
+    assert_eq!(five_percent.exclusion_reason, None, "and the frame counts");
+
+    // Past the exclusion limit (5% of 45.2 arcmin is 2.3 arcmin) it stops
+    // counting, recentering on or off.
+    for drift_limit_arcsec in [Some(30.0), Some(0.0)] {
+        let mut watch = FrameWatch::new(FrameWatchConfig {
+            drift_limit_arcsec,
+            exclude_offset_percent: 5.0,
+            ..detecting()
+        });
+        watch.observe(&m42_frame(0.0));
+        let far = watch.observe(&m42_frame(150.0));
+        assert!(
+            far.exclusion_reason
+                .as_deref()
+                .is_some_and(|r| r.contains("limit 2.3 arcmin")),
+            "{far:?}"
+        );
+    }
+}
+
 #[test]
 fn references_are_separate_per_target_and_survive_revisiting() {
     let mut watch = FrameWatch::new(detecting());
@@ -797,4 +865,66 @@ fn a_frame_rejected_as_trailed_reads_as_trailed_though_its_stars_measure_round()
         limit: 3.0,
     }));
     assert_eq!(FrameWatch::new(detecting()).observe(&soft).degraded, None);
+}
+
+/// Finding 39: the 22:19 autofocus sweep ran unguided and left the field
+/// 1.3 arcmin (78") from the first frame; guiding then held it there. Against
+/// the 30" limit every later frame was off target and the run recentered.
+/// With the rebaseline on, the first solved frame after the autofocus is the
+/// new reference, and drift from there is judged as before.
+#[test]
+fn the_first_frame_after_an_autofocus_can_be_the_new_drift_reference() {
+    let at = |started_secs: f64, offset_arcsec: f64| {
+        let mut obs = drift_frame(offset_arcsec);
+        obs.exposure_started_secs = started_secs;
+        obs
+    };
+    let field_night = |rebaseline: bool| {
+        let mut watch = FrameWatch::new(FrameWatchConfig {
+            drift_limit_arcsec: Some(30.0),
+            rebaseline_after_autofocus: rebaseline,
+            ..detecting()
+        });
+        watch.observe(&at(0.0, 0.0));
+        watch.autofocus_finished(400.0);
+        (
+            watch.observe(&at(410.0, 78.0)),
+            watch.observe(&at(520.0, 78.0 + 31.0)),
+        )
+    };
+
+    let (after_sweep, later) = field_night(false);
+    assert!(after_sweep.off_target, "off by default, as on the night");
+    assert!(later.off_target);
+
+    let (after_sweep, later) = field_night(true);
+    assert!(
+        !after_sweep.off_target && after_sweep.offset_arcmin.unwrap() < 1e-6,
+        "the first frame after the sweep is the reference: {:?}",
+        after_sweep.offset_arcmin
+    );
+    assert!(
+        later.off_target,
+        "31\" of drift past the new reference is still caught: {:?}",
+        later.offset_arcmin
+    );
+}
+
+/// Only a frame that began after the autofocus can be the new reference: one
+/// saved late from before the sweep is still judged against the old one.
+#[test]
+fn a_frame_from_before_the_autofocus_does_not_rebaseline() {
+    let mut watch = FrameWatch::new(FrameWatchConfig {
+        drift_limit_arcsec: Some(30.0),
+        rebaseline_after_autofocus: true,
+        ..detecting()
+    });
+    let mut first = drift_frame(0.0);
+    first.exposure_started_secs = 0.0;
+    watch.observe(&first);
+    watch.autofocus_finished(400.0);
+    let mut before = drift_frame(10.0);
+    before.exposure_started_secs = 300.0;
+    let v = watch.observe(&before);
+    assert!((v.offset_arcmin.unwrap() * 60.0 - 10.0).abs() < 1e-4);
 }

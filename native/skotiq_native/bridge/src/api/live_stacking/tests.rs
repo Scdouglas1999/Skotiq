@@ -27,6 +27,7 @@ fn config() -> ApiLiveStackingConfig {
         match_flux_tolerance: 0.7,
         min_matched_pairs: 5,
         max_alignment_residual_px: 2.0,
+        max_alignment_residual_hfr: 0.0,
         star_detection_sigma: 4.0,
         star_detection_min_snr: 8.0,
         sensor_mode: SensorMode::Mono,
@@ -199,7 +200,7 @@ fn osc_start_from_data_produces_three_channel_result() {
         .expect("osc start succeeds");
 
     // The current stack is the debayered reference: 3 channels, same dims.
-    let result = api_stacking_get_result(None).expect("result available");
+    let result = api_stacking_get_result(None, None).expect("result available");
     assert_eq!(result.channels, 3, "OSC stack must be 3-channel RGB");
     assert_eq!(result.width, IMG_W);
     assert_eq!(result.height, IMG_H);
@@ -239,7 +240,7 @@ fn osc_start_from_data_with_an_xtrans_cell_stacks_in_color() {
     let cfa = make_star_plane(IMG_W, IMG_H);
     api_stacking_start_from_data(None, IMG_W, IMG_H, cfa.clone(), 0.0, cfg)
         .expect("an X-Trans session starts");
-    let result = api_stacking_get_result(None).expect("result available");
+    let result = api_stacking_get_result(None, None).expect("result available");
     assert_eq!(result.channels, 3, "an X-Trans stack is RGB");
     let reference_rgb = debayer_cfa_to_rgb(
         &ImageData::from_u16(IMG_W, IMG_H, 1, &cfa),
@@ -321,7 +322,7 @@ fn mono_start_from_data_is_single_channel() {
     api_stacking_start_from_data(None, IMG_W, IMG_H, data.clone(), 0.0, base_config())
         .expect("mono start");
 
-    let result = api_stacking_get_result(None).expect("result");
+    let result = api_stacking_get_result(None, None).expect("result");
     assert_eq!(result.channels, 1, "mono stack stays single-channel");
     assert_eq!(result.width, IMG_W);
     assert_eq!(result.height, IMG_H);
@@ -353,7 +354,7 @@ fn auto_start_from_data_without_pattern_is_mono() {
     api_stacking_start_from_data(None, IMG_W, IMG_H, data.clone(), 0.0, cfg)
         .expect("auto without pattern must stack as mono, not error");
 
-    let result = api_stacking_get_result(None).expect("result");
+    let result = api_stacking_get_result(None, None).expect("result");
     assert_eq!(result.channels, 1, "auto+no-pattern stacks as mono");
     assert_eq!(result.data.len(), (IMG_W * IMG_H) as usize);
     assert_eq!(result.data, data, "mono reference is byte-for-byte");
@@ -375,7 +376,7 @@ fn auto_start_from_data_with_pattern_debayers_to_color() {
     let cfa = make_star_plane(IMG_W, IMG_H);
     api_stacking_start_from_data(None, IMG_W, IMG_H, cfa, 0.0, cfg).expect("auto+pattern start");
 
-    let result = api_stacking_get_result(None).expect("result");
+    let result = api_stacking_get_result(None, None).expect("result");
     assert_eq!(result.channels, 3, "auto+pattern debayers to RGB");
     assert_eq!(result.data.len(), (IMG_W * IMG_H * 3) as usize);
 
@@ -408,7 +409,7 @@ fn every_demosaic_quality_ingests_with_consistent_geometry() {
         api_stacking_start_from_data(None, IMG_W, IMG_H, cfa, 0.0, cfg)
             .unwrap_or_else(|e| panic!("osc start with {quality:?} failed: {e}"));
 
-        let result = api_stacking_get_result(None).expect("result");
+        let result = api_stacking_get_result(None, None).expect("result");
         assert_eq!(result.channels, 3, "{quality:?}: OSC result is 3-channel");
 
         // The declared dims must match the demosaiced output (half for
@@ -483,7 +484,7 @@ fn temporal_flats_use_each_lights_reference_without_flattening_calibrated_inputs
     )
     .unwrap();
     let sample = 250 * width + 250;
-    let start = api_stacking_get_result(key.clone()).unwrap();
+    let start = api_stacking_get_result(key.clone(), None).unwrap();
     assert_eq!(start.data[sample], 2 * raw[sample]);
     let second = api_stacking_add_frame(
         key.clone(),
@@ -576,7 +577,7 @@ fn local_rgba_renders_the_temporal_sky_preview_and_keeps_linear_means() {
         .iter()
         .zip(&linear)
         .any(|(p, l)| (p - l).abs() > 5.0));
-    let wire = api_stacking_get_result(key.clone()).unwrap();
+    let wire = api_stacking_get_result(key.clone(), None).unwrap();
     assert!(preview
         .iter()
         .zip(&wire.data)
@@ -649,7 +650,7 @@ fn framing_tracks_the_same_view_in_results_local_darkroom_and_wcs_master() {
         }
     }
     let added = api_stacking_add_frame_from_data(key.clone(), w, h, shifted, 0., None).unwrap();
-    let common = api_stacking_get_result(key.clone()).unwrap();
+    let common = api_stacking_get_result(key.clone(), None).unwrap();
     assert!(common.origin_x > 0 && common.origin_y > 0);
     assert_eq!((common.reference_width, common.reference_height), (w, h));
     assert_eq!(
@@ -717,7 +718,7 @@ fn framing_tracks_the_same_view_in_results_local_darkroom_and_wcs_master() {
         },
     )
     .unwrap();
-    let full = api_stacking_get_result(key.clone()).unwrap();
+    let full = api_stacking_get_result(key.clone(), None).unwrap();
     assert_eq!(
         (full.width, full.height, full.origin_x, full.origin_y),
         (w, h, 0, 0)
@@ -1327,7 +1328,7 @@ fn color_preview_accepts_repeated_mono_slots_and_bounds_the_display() {
             dim,
         )
     };
-    let original = api_stacking_get_result(Some("R".into())).unwrap();
+    let original = api_stacking_get_result(Some("R".into()), None).unwrap();
     assert!(render("R", None, 0).is_err());
     assert!(render("R", None, 2049).is_err());
     assert!(render("", None, 64).is_err());
@@ -1347,7 +1348,7 @@ fn color_preview_accepts_repeated_mono_slots_and_bounds_the_display() {
         .iter()
         .all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255));
     assert_eq!(render("R", Some("R"), 64).unwrap().rgba, image.rgba);
-    let current = api_stacking_get_result(Some("R".into())).unwrap();
+    let current = api_stacking_get_result(Some("R".into()), None).unwrap();
     assert_eq!(current.revision, original.revision);
     assert_eq!(current.data, original.data);
     api_stacking_stop(None).unwrap();
@@ -1359,4 +1360,44 @@ fn color_preview_accepts_repeated_mono_slots_and_bounds_the_display() {
         .unwrap();
     assert_ne!(render("R", Some("R"), 64).unwrap().rgba, image.rgba);
     api_stacking_stop(None).unwrap();
+}
+
+/// A preview asked for at most 200 px is the stack binned 3 x 3 (512 / 3
+/// rounds up to 171), its origin and reference size still in stack pixels;
+/// without a limit it is the full stack.
+#[test]
+fn a_result_with_a_size_limit_is_binned_by_a_whole_factor() {
+    let _g = singleton_guard();
+    let _ = api_stacking_stop(None);
+    api_stacking_start_from_data(
+        None,
+        IMG_W,
+        IMG_H,
+        make_star_plane(IMG_W, IMG_H),
+        0.0,
+        base_config(),
+    )
+    .expect("start");
+
+    let full = api_stacking_get_result(None, None).expect("full result");
+    assert_eq!((full.width, full.height, full.binning), (IMG_W, IMG_H, 1));
+    assert_eq!(full.data.len(), (IMG_W * IMG_H) as usize);
+
+    let small = api_stacking_get_result(None, Some(200)).expect("binned result");
+    assert_eq!((small.width, small.height, small.binning), (171, 171, 3));
+    assert_eq!(small.data.len(), 171 * 171);
+    assert_eq!(
+        (small.reference_width, small.reference_height),
+        (IMG_W, IMG_H)
+    );
+    let block: u32 = (0..3)
+        .flat_map(|y| (0..3).map(move |x| (y, x)))
+        .map(|(y, x)| u32::from(full.data[y * IMG_W as usize + x]))
+        .sum();
+    assert_eq!(u32::from(small.data[0]), (block + 4) / 9);
+
+    let roomy = api_stacking_get_result(None, Some(4096)).expect("no binning needed");
+    assert_eq!(roomy.binning, 1);
+    assert_eq!(roomy.data, full.data);
+    let _ = api_stacking_stop(None);
 }

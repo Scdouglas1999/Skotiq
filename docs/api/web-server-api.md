@@ -688,6 +688,7 @@ host stacks with. A linked client shows these settings, not its own. The same
     "matchFluxTolerance": 0.7,
     "minMatchedPairs": 5,
     "maxAlignmentResidualPx": 2.0,
+    "maxAlignmentResidualHfr": 0.0,
     "starDetectionSigma": 4.0,
     "starDetectionMinSnr": 8.0,
     "sensorMode": "mono",
@@ -704,6 +705,33 @@ host stacks with. A linked client shows these settings, not its own. The same
 or `superpixel`; `bayerPattern` appears only when one is set. `POST
 /api/stacking/config` takes the same keys under `config`: a key left out keeps
 the host's value, and `null` turns the HFR or star-count gate off.
+`maxAlignmentResidualHfr` raises the alignment residual limit to that many
+times the stars' HFR when that is larger than `maxAlignmentResidualPx`, so
+soft or bloated stars still align; `0` leaves the limit at
+`maxAlignmentResidualPx`.
+
+The `stats` object the stacking routes and the runtime channel's live-stack
+slots carry also names the flat the stack's frames are corrected with,
+`flat: {path, takenFrom, takenTo, lightTakenAt}` (null when none is), and the
+latest frame the stack left out: `lastRejectReason` in the words the frame log
+shows and `lastRejectedAt` as a UTC ISO 8601 time, both null when none was.
+
+### POST /api/stacking/add-frame
+
+Body `{"imagePath": "...", "filterKey": "Ha"}`. `filterKey` is optional: it
+names the filter stack the frame goes to, matched as the stack's own filters
+are (`H-alpha` finds `Ha`), and starts that stack from the frame when there is
+none. Without it the frame goes to the stack the host has open.
+
+### GET /api/stacking/preview and /api/stacking/filters/{filterKey}/preview
+
+Raw little-endian u16 pixels of the stack, interleaved RGB when
+`x-stack-channels` is 3. By default the stack is area-binned by a whole factor
+until neither side exceeds 1536 pixels; `?maxDimension=N` (1 to 2048) sets
+that limit and `?full=true` sends every pixel. `x-stack-width` and
+`x-stack-height` give the size of the pixels sent; `x-stack-binning` says how
+many stack pixels each sent pixel spans, and the origin and reference size
+headers stay in stack pixels.
 
 ## Host Settings From a Linked Client
 

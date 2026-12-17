@@ -27,6 +27,18 @@ impl<T: From<i32>> FromWire<Vec<i32>> for Vec<T> {
     }
 }
 
+/// `ITelescope.TrackingRates`: the `DriveRates` codes the mount tracks at,
+/// a JSON array over Alpaca and an `ITrackingRates` collection over COM.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
+pub struct DriveRateCodes(pub Vec<i32>);
+
+impl<T: From<i32>> FromWire<DriveRateCodes> for Vec<T> {
+    fn from_wire(wire: DriveRateCodes) -> Self {
+        wire.0.into_iter().map(T::from).collect()
+    }
+}
+
 /// `ASCOM.DeviceInterface.DriveRates`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DriveRate {

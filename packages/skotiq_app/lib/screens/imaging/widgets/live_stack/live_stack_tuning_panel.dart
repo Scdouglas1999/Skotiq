@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show SequencerRows;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../panel_widgets.dart';
+
+/// The alignment limit from star size a stack takes when the switch turns it
+/// on: the multiple the field test's soft 30 s frames needed.
+const double _residualHfrWhenTurnedOn = 0.6;
 
 /// Deep customization & quality-gate panel for Live Stacking.
 ///
@@ -194,6 +199,35 @@ class LiveStackTuningPanel extends ConsumerWidget {
                     config.copyWith(maxAlignmentResidualPx: v),
                   ),
                 ),
+                const SizedBox(height: SkotiqTokens.spaceSm),
+                SkotiqSwitchRow(
+                  key: const ValueKey('live-stack-residual-from-hfr'),
+                  label: SequencerRows.alignmentLimitFromStarSize.title,
+                  subtitle: 'Frames with soft, wide stars may align within '
+                      'this many times their star size when that is more '
+                      'than Max residual',
+                  value: config.maxAlignmentResidualHfr > 0,
+                  onChanged: (enabled) => notifier.updateConfig(
+                    config.copyWith(
+                      maxAlignmentResidualHfr:
+                          enabled ? _residualHfrWhenTurnedOn : 0,
+                    ),
+                  ),
+                ),
+                if (config.maxAlignmentResidualHfr > 0) ...<Widget>[
+                  const SizedBox(height: SkotiqTokens.spaceSm),
+                  SliderRowInteractive(
+                    label: 'Limit (× HFR)',
+                    value: config.maxAlignmentResidualHfr.clamp(0.2, 3.0),
+                    min: 0.2,
+                    max: 3.0,
+                    suffix: '×',
+                    colors: colors,
+                    onChanged: (v) => notifier.updateConfig(
+                      config.copyWith(maxAlignmentResidualHfr: v),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: SkotiqTokens.spaceSm),
                 SliderRowInteractive(
                   label: 'Detect threshold',

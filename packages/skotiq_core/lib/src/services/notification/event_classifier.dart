@@ -214,6 +214,7 @@ class NotificationEventClassifier {
     // every guiding problem; the guiding-lost notice clears its own floor.
     final severity =
         mapped.$1 == NotificationCategory.problemNoticed ||
+            mapped.$1 == NotificationCategory.suggestion ||
             mapped.$1 == NotificationCategory.guidingLost ||
             (_isDecisionRow(payload) &&
                 mapped.$1 == NotificationCategory.frameRejected)
@@ -367,6 +368,15 @@ class NotificationEventClassifier {
               <String, String>{
                 'problem.source': source,
                 'problem.message': problem,
+              },
+            ),
+          // Something to try; nothing is wrong enough to call a problem.
+          typed.SequencerNotice_Suggestion(:final source, :final suggestion) =>
+            (
+              NotificationCategory.suggestion,
+              <String, String>{
+                'suggestion.source': source,
+                'suggestion.message': suggestion,
               },
             ),
           null => null,

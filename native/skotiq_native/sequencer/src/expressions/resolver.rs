@@ -8,7 +8,7 @@ use super::catalog::variable_catalog;
 use super::errors::InterpolationError;
 use super::parser::{parse_template, TemplatePart};
 use crate::node::context::ExecutionContext;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, FixedOffset, NaiveDate, Offset, TimeZone, Utc};
 
 /// Synthetic filter label for rigs with no filter wheel.
 ///
@@ -216,6 +216,21 @@ pub(super) fn utc_text(at: DateTime<Utc>, format: &str) -> VariableValue {
 
 pub(super) fn local_text(at: DateTime<Utc>, format: &str) -> VariableValue {
     VariableValue::Str(at.with_timezone(&chrono::Local).format(format).to_string())
+}
+
+/// The observing night [`at`] belongs to, as the local date the evening
+/// started: the night rolls over at local noon, so a frame taken at 00:30 keeps
+/// the evening's date.
+pub(crate) fn observing_night(at: DateTime<Utc>, offset: FixedOffset) -> NaiveDate {
+    (at.with_timezone(&offset) - chrono::Duration::hours(12)).date_naive()
+}
+
+/// [`observing_night`] in the host's time zone, as `YYYY-MM-DD`.
+pub(super) fn night_text(at: DateTime<Utc>) -> VariableValue {
+    let offset = chrono::Local
+        .offset_from_utc_datetime(&at.naive_utc())
+        .fix();
+    VariableValue::Str(observing_night(at, offset).format("%Y-%m-%d").to_string())
 }
 
 pub(super) fn text(
@@ -778,5 +793,47 @@ mod render_case_tests {
                 _ => panic!("case {:?} names no sequencer outcome", case.template),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod observing_night_tests {
+    use super::observing_night;
+    use chrono::{FixedOffset, NaiveDate, TimeZone, Utc};
+
+    /// Field test 2026-12-16, Philadelphia (UTC-5): frames taken that evening
+    /// were named for 2026-12-17, the UTC date.
+    #[test]
+    fn an_evening_and_the_hours_after_midnight_share_the_night() {
+        let est = FixedOffset::west_opt(5 * 3600).unwrap();
+        let night = NaiveDate::from_ymd_opt(2026, 12, 16).unwrap();
+        // 21:41 EST, 22:11 EST (run start), 00:30 EST the next day.
+        for (h, m, d) in [(2, 41, 17), (3, 11, 17), (5, 30, 17)] {
+            let at = Utc.with_ymd_and_hms(2026, 12, d, h, m, 0).unwrap();
+            assert_eq!(observing_night(at, est), night, "{at}");
+        }
+        // Local noon starts the next night.
+        let noon = Utc.with_ymd_and_hms(2026, 12, 17, 17, 0, 0).unwrap();
+        assert_eq!(
+            observing_night(noon, est),
+            NaiveDate::from_ymd_opt(2026, 12, 17).unwrap()
+        );
+    }
+
+    #[test]
+    fn east_of_greenwich_the_night_is_the_local_evening_too() {
+        let tokyo = FixedOffset::east_opt(9 * 3600).unwrap();
+        // 20:00 JST on 2026-12-16 is 11:00 UTC the same day.
+        let at = Utc.with_ymd_and_hms(2026, 12, 16, 11, 0, 0).unwrap();
+        assert_eq!(
+            observing_night(at, tokyo),
+            NaiveDate::from_ymd_opt(2026, 12, 16).unwrap()
+        );
+        // 03:00 JST on 2026-12-17.
+        let late = Utc.with_ymd_and_hms(2026, 12, 16, 18, 0, 0).unwrap();
+        assert_eq!(
+            observing_night(late, tokyo),
+            NaiveDate::from_ymd_opt(2026, 12, 16).unwrap()
+        );
     }
 }

@@ -4,6 +4,9 @@ import 'backend_provider.dart';
 import 'logging_service_provider.dart';
 import 'settings_provider.dart';
 import 'frame_record_updates.dart';
+import 'equipment/mount_state_provider.dart';
+import 'session_provider.dart';
+import '../models/equipment/equipment_models.dart' show DeviceConnectionState;
 import '../services/plate_solve_service.dart';
 
 final plateSolveStateProvider = StateProvider<PlateSolveState>((ref) {
@@ -20,7 +23,26 @@ PlateSolveReaders plateSolveReadersOf(Ref ref) {
     clearState: () => controller.state = const PlateSolveState(),
     logger: () => ref.read(loggingServiceProvider),
     appSettings: () => ref.read(appSettingsProvider).valueOrNull,
+    knownPosition: () => bestKnownPosition(ref),
   );
+}
+
+/// Where the field most likely is, as (RA hours, Dec degrees): the connected
+/// mount's report, else the session target, else the last successful solve.
+(double, double)? bestKnownPosition(Ref ref) {
+  final mount = ref.read(mountStateProvider);
+  if (mount.connectionState == DeviceConnectionState.connected) {
+    final (ra, dec) = (mount.ra, mount.dec);
+    if (ra != null && dec != null) return (ra, dec);
+  }
+  final session = ref.read(sessionStateProvider);
+  final (ra, dec) = (session.targetRa, session.targetDec);
+  if (ra != null && dec != null) return (ra, dec);
+  final last = ref.read(plateSolveStateProvider).lastResult;
+  if (last != null && last.success && last.ra.isFinite && last.dec.isFinite) {
+    return (last.ra / 15.0, last.dec);
+  }
+  return null;
 }
 
 final plateSolveServiceProvider = Provider<PlateSolveService>((ref) {

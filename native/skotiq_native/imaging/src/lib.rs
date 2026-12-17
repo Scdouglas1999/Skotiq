@@ -17,6 +17,7 @@ pub mod difference_image;
 pub mod drizzle;
 
 mod debayer;
+pub mod defocus_rings;
 mod display;
 mod frame_cutouts;
 mod frame_shape;
@@ -50,6 +51,7 @@ pub use calibration_masters::*;
 pub use color_calibration::*;
 pub use debayer::*;
 pub use deconvolution::*;
+pub use defocus_rings::{find_defocus_rings, DefocusRing, DefocusRings, RingSearchConfig};
 pub use detection_plane::{ChannelCollapse, DetectionPlane, Quantize};
 pub use difference_image::*;
 pub use display::{display_mosaic, display_pixels, DisplayPixels};

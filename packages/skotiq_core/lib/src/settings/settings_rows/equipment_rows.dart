@@ -140,7 +140,7 @@ enum PlateSolvingRows with SettingsRowEntry {
     SettingsRowText(
       'Blind solve',
       subtitle:
-          'Always ignore position hints (slower, but useful when the mount reports the wrong position)',
+          'When a search around the mount, target or last solve finds nothing, or no position is known, search the whole sky. Off: solves only search around a position',
     ),
   ),
   syncMountWhenCentering(
@@ -155,6 +155,13 @@ enum PlateSolvingRows with SettingsRowEntry {
       'Centering tolerance',
       subtitle:
           "Default: 5 arcseconds. How close to the target a centering must land. The Center step, the recenters during a run and centering started by hand all use it; the solve exposure is the equipment profile's centering exposure.",
+    ),
+  ),
+  centeringCloseEnough(
+    SettingsRowText(
+      'Accept close enough',
+      subtitle:
+          'Default: 1 (off). When the attempts run out or stop closing in, accept a centering that is within this many times the tolerance, with a note, instead of failing it. At 3 and a 5 arcsecond tolerance, a centering that ends 12 arcseconds off is accepted.',
     ),
   );
 

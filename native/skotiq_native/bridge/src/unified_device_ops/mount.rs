@@ -225,6 +225,46 @@ impl MountOps for UnifiedDeviceOps {
         })
     }
 
+    async fn mount_destination_side_of_pier(
+        &self,
+        mount_id: &str,
+        ra_hours: f64,
+        dec_degrees: f64,
+    ) -> DeviceResult<Option<skotiq_sequencer::meridian::PierSide>> {
+        get_device_manager()
+            .mount_destination_side_of_pier(mount_id, ra_hours, dec_degrees)
+            .await
+            .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Mount))
+    }
+
+    async fn mount_pulse_guide_support(
+        &self,
+        mount_id: &str,
+    ) -> DeviceResult<skotiq_sequencer::PulseGuideSupport> {
+        get_device_manager()
+            .mount_pulse_guide_support(mount_id)
+            .await
+            .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Mount))
+    }
+
+    async fn mount_pulse_guide(
+        &self,
+        mount_id: &str,
+        direction: skotiq_sequencer::GuideDirection,
+        duration_ms: u32,
+    ) -> DeviceResult<()> {
+        let direction = match direction {
+            skotiq_sequencer::GuideDirection::North => "north",
+            skotiq_sequencer::GuideDirection::South => "south",
+            skotiq_sequencer::GuideDirection::East => "east",
+            skotiq_sequencer::GuideDirection::West => "west",
+        };
+        get_device_manager()
+            .mount_pulse_guide(mount_id, direction.to_string(), duration_ms)
+            .await
+            .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Mount))
+    }
+
     async fn mount_is_tracking(&self, mount_id: &str) -> DeviceResult<bool> {
         let status = get_device_manager()
             .mount_get_status(mount_id)

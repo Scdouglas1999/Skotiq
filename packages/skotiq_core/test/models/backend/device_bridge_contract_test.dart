@@ -282,6 +282,7 @@ void main() {
         exposureMax: 2000,
         coolerMinTempC: -40,
         coolerMaxTempC: 30,
+        usb3OnUsb2Port: true,
       ),
     );
     const expected = CameraCapabilities(
@@ -317,6 +318,7 @@ void main() {
       exposureMax: 2000,
       coolerMinTempC: -40,
       coolerMaxTempC: 30,
+      usb3OnUsb2Port: true,
     );
     expect(mapped.toJson(), expected.toJson());
     expect(

@@ -438,6 +438,7 @@ typedef struct wire_cst_api_live_stacking_config {
   double match_flux_tolerance;
   uint32_t min_matched_pairs;
   double max_alignment_residual_px;
+  double max_alignment_residual_hfr;
   double star_detection_sigma;
   double star_detection_min_snr;
   int32_t sensor_mode;
@@ -571,6 +572,7 @@ typedef struct wire_cst_camera_capabilities {
   double *exposure_max;
   double *cooler_min_temp_c;
   double *cooler_max_temp_c;
+  bool usb3_on_usb2_port;
 } wire_cst_camera_capabilities;
 
 typedef struct wire_cst_record_string_u_32 {
@@ -988,6 +990,9 @@ typedef struct wire_cst_frame_capture_metadata {
   int32_t *focuser_position;
   double *focuser_temperature_c;
   double *rotator_angle_deg;
+  double *guide_rms_ra_px;
+  double *guide_rms_dec_px;
+  double *guide_rms_total_px;
   double exposure_secs;
   uint32_t bin_x;
   uint32_t bin_y;
@@ -1502,9 +1507,15 @@ typedef struct wire_cst_SequencerNotice_ProblemNoticed {
   struct wire_cst_list_prim_u_8_strict *problem;
 } wire_cst_SequencerNotice_ProblemNoticed;
 
+typedef struct wire_cst_SequencerNotice_Suggestion {
+  struct wire_cst_list_prim_u_8_strict *source;
+  struct wire_cst_list_prim_u_8_strict *suggestion;
+} wire_cst_SequencerNotice_Suggestion;
+
 typedef union SequencerNoticeKind {
   struct wire_cst_SequencerNotice_RejectStreak RejectStreak;
   struct wire_cst_SequencerNotice_ProblemNoticed ProblemNoticed;
+  struct wire_cst_SequencerNotice_Suggestion Suggestion;
 } SequencerNoticeKind;
 
 typedef struct wire_cst_sequencer_notice {
@@ -2247,6 +2258,7 @@ typedef struct wire_cst_api_live_stacking_result {
   uint32_t height;
   uint32_t channels;
   struct wire_cst_list_prim_u_16_strict *data;
+  uint32_t binning;
   struct wire_cst_api_live_stacking_stats stats;
   struct wire_cst_list_prim_u_8_strict *filter_key;
   uint64_t revision;
@@ -3688,7 +3700,8 @@ void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_fram
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_frame_count(void);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result(int64_t port_,
-                                                                                   struct wire_cst_list_prim_u_8_strict *filter_key);
+                                                                                   struct wire_cst_list_prim_u_8_strict *filter_key,
+                                                                                   uint32_t *max_dimension);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats(int64_t port_,
                                                                                   struct wire_cst_list_prim_u_8_strict *filter_key);

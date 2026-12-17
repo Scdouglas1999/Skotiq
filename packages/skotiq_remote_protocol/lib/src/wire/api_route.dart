@@ -26,6 +26,31 @@ enum ApiMethod {
   bool get mayCarryBody => this == post || this == put || this == patch;
 }
 
+/// The JSON type of a request field, as the OpenAPI document names it.
+enum ApiFieldType { string, integer, number, boolean }
+
+/// One field a route reads from its query or its JSON body. The handler's
+/// reader stays the rule; this is what the OpenAPI document tells a client.
+class ApiField {
+  const ApiField(
+    this.name,
+    this.type, {
+    this.required = false,
+    this.description,
+    this.values,
+  });
+
+  final String name;
+  final ApiFieldType type;
+  final bool required;
+
+  /// What the field means, its unit and its default, in a sentence.
+  final String? description;
+
+  /// The values a string field accepts, when it is one of a few.
+  final List<String>? values;
+}
+
 /// What a credential must hold to call a route.
 enum ApiScope { public, view, control, admin }
 
@@ -160,6 +185,8 @@ class ApiRoute {
     this.maxBodyBytes = defaultMaxBodyBytes,
     this.sessionOwner = false,
     this.queryToken = false,
+    this.query = const [],
+    this.body = const [],
   });
 
   const ApiRoute.get(
@@ -171,6 +198,7 @@ class ApiRoute {
     ApiTimeout timeout = ApiTimeout.read,
     ApiBucket bucket = ApiBucket.read,
     bool queryToken = false,
+    List<ApiField> query = const [],
   }) : this(
          ApiMethod.get,
          path,
@@ -181,6 +209,7 @@ class ApiRoute {
          timeout: timeout,
          bucket: bucket,
          queryToken: queryToken,
+         query: query,
        );
 
   const ApiRoute.post(
@@ -193,6 +222,7 @@ class ApiRoute {
     ApiTimeout timeout = ApiTimeout.command,
     ApiBucket bucket = ApiBucket.write,
     bool sessionOwner = false,
+    List<ApiField> body = const [],
   }) : this(
          ApiMethod.post,
          path,
@@ -204,6 +234,7 @@ class ApiRoute {
          timeout: timeout,
          bucket: bucket,
          sessionOwner: sessionOwner,
+         body: body,
        );
 
   const ApiRoute.put(
@@ -280,6 +311,13 @@ class ApiRoute {
   /// The route accepts its token as `?access_token=`, for `EventSource`,
   /// which cannot set headers.
   final bool queryToken;
+
+  /// The query fields the route reads, for the OpenAPI document. Empty for a
+  /// route not yet described, not for one that reads none.
+  final List<ApiField> query;
+
+  /// The JSON body fields the route reads, as [query].
+  final List<ApiField> body;
 
   /// `METHOD /path`, as listed by `GET /api/info`.
   String get signature => '${method.wireName} $path';

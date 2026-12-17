@@ -376,6 +376,7 @@ extension _ImagingServiceCapturePipeline on ImagingService {
             purpose: purpose,
             purposeStep: purposeStep,
             purposeSteps: purposeSteps,
+            starsCounted: true,
           );
         } catch (e) {
           _logger.error(

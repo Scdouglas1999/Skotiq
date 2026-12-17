@@ -480,8 +480,27 @@ impl MountDriver for SimMountDriver {
         true
     }
 
+    async fn pulse_guide_support(&self) -> skotiq_device::PulseGuideSupport {
+        skotiq_device::PulseGuideSupport {
+            can_pulse_guide: Some(true),
+            guide_rates_deg_per_sec: Some((
+                skotiq_device::PulseGuideSupport::HALF_SIDEREAL_DEG_PER_SEC,
+                skotiq_device::PulseGuideSupport::HALF_SIDEREAL_DEG_PER_SEC,
+            )),
+        }
+    }
+
     async fn get_side_of_pier(&self) -> Result<PierSide, DriverError> {
         reading(self.read().await?.side_of_pier)
+    }
+
+    /// The side a slew started now would land on, by the rule the simulated
+    /// slew itself follows; without a site the mount keeps its side.
+    async fn destination_side_of_pier(&self, ra: f64, _dec: f64) -> Result<PierSide, DriverError> {
+        match crate::simulator::mount::sim_local_sidereal_time(chrono::Utc::now()) {
+            Some(lst) => Ok(crate::simulator::mount::pier_side_after_slew_to(ra, lst)),
+            None => reading(self.read().await?.side_of_pier),
+        }
     }
 
     async fn get_alt_az(&self) -> Result<(f64, f64), DriverError> {

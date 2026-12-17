@@ -805,6 +805,51 @@ async fn guiding_that_corrects_its_errors_raises_no_notice() {
     assert!(guiding_notices(&published).is_empty(), "{published:?}");
 }
 
+/// The rig on 2026-12-16 from 22:55:52 (PHD2 guide log, frames 340 to 346):
+/// Dec error grew to 38 px through long south corrections while the mount
+/// still obeyed them. PHD2's steps reach the guide trends a run reads, with
+/// their pulse directions, as one pull.
+#[tokio::test]
+async fn dec_error_growing_through_long_south_corrections_is_a_pull() {
+    let _slot = sim_singleton_test_lock().lock().await;
+    let (sim, done) = connect(SimConfig::default()).await;
+    published_after(|| {
+        sim.event("StartGuiding", serde_json::json!({}));
+        let steps = [
+            (15.291, 1499),
+            (11.997, 1176),
+            (17.695, 1735),
+            (20.338, 1994),
+            (30.366, 2500),
+            (36.127, 2500),
+            (37.780, 2500),
+        ];
+        for (i, (dec_px, dec_ms)) in steps.into_iter().enumerate() {
+            sim.event(
+                "GuideStep",
+                serde_json::json!({
+                    "Timestamp": T0 + 4.9 * i as f64, "Frame": 340 + i,
+                    "RADistanceRaw": -0.5, "DECDistanceRaw": dec_px,
+                    "RADuration": 60, "RADirection": "East",
+                    "DECDuration": dec_ms, "DECDirection": "South",
+                    "SNR": 105.0, "StarMass": 2_400_000.0,
+                }),
+            );
+        }
+    })
+    .await;
+    let pull = guide_trends().and_then(|trends| trends.last_pull);
+    finish(done).await;
+    let pull = pull.expect("a pull");
+    assert_eq!(pull.axis, skotiq_sequencer::guide_insights::GuideAxis::Dec);
+    assert_eq!(
+        pull.direction,
+        skotiq_sequencer::guide_insights::PulseDirection::South
+    );
+    assert!((pull.from_px - 11.997).abs() < 1e-6, "{pull:?}");
+    assert!((pull.to_px - 36.127).abs() < 1e-6, "{pull:?}");
+}
+
 /// Wait up to 5 s for `method` to have been asked `times` times.
 async fn asked(sim: &Sim, method: &str, times: usize) -> bool {
     for _ in 0..100 {

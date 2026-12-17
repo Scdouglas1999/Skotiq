@@ -52,6 +52,47 @@ const _corpus = <String>[
 ];
 
 void main() {
+  // Field test 2026-12-16, Philadelphia (UTC-5): frames of that evening were
+  // named M42_Ha_2026-12-17_0001, the UTC date. $NIGHT names the night.
+  group(r'$NIGHT', () {
+    const est = Duration(hours: -5);
+
+    test('an evening and the hours after midnight share the night', () {
+      for (final at in [
+        DateTime.utc(2026, 12, 17, 2, 41), // 21:41 EST
+        DateTime.utc(2026, 12, 17, 3, 11), // 22:11 EST, the run's start
+        DateTime.utc(2026, 12, 17, 5, 30), // 00:30 EST
+      ]) {
+        expect(
+          NamingToken.observingNight(at, utcOffset: est),
+          '2026-12-16',
+          reason: '$at',
+        );
+      }
+    });
+
+    test('local noon starts the next night', () {
+      expect(
+        NamingToken.observingNight(
+          DateTime.utc(2026, 12, 17, 17),
+          utcOffset: est,
+        ),
+        '2026-12-17',
+      );
+    });
+
+    test('east of Greenwich the night is the local evening too', () {
+      const tokyo = Duration(hours: 9);
+      expect(
+        NamingToken.observingNight(
+          DateTime.utc(2026, 12, 16, 18),
+          utcOffset: tokyo,
+        ),
+        '2026-12-16',
+      );
+    });
+  });
+
   test('a run fills in the per-frame tokens the sequencer resolves', () {
     final placeholders = (_runTokens['run_placeholders'] as Map)
         .cast<String, String>();

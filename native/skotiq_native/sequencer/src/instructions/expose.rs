@@ -265,11 +265,31 @@ async fn take_burst(
         let measured_shape = measurement.star_shape;
         let measured_eccentricity = measured_shape.map(|shape| shape.eccentricity);
         let measured_trail = measurement.trail;
+        // The seconds this frame is recorded as — the same number the FITS
+        // header and the `captured_images` row were written from — so the run's
+        // integration total sums what was collected rather than what was
+        // planned, and the frame is graded with frames of its own length.
+        let recorded_secs = crate::instructions::recorded_exposure_secs(
+            config.duration_secs,
+            image_data.metadata.exposure_time,
+        );
+        let guide = if is_light_frame
+            && config
+                .quality_check
+                .as_ref()
+                .or(quality_check_default.as_ref())
+                .is_some_and(grades_guiding)
+        {
+            guide_during_exposure(ctx, exposure_started_at, recorded_secs).await
+        } else {
+            None
+        };
         let metrics = crate::quality::FrameMetrics {
             hfr: measured_hfr,
             eccentricity: measured_eccentricity,
             star_count: measured_star_count,
             trail: measured_trail,
+            guide,
         };
 
         // A broken template aborts the burst: silently writing to the wrong
@@ -321,7 +341,7 @@ async fn take_burst(
             &metrics,
             &base_path,
             reject_folder_override.as_deref(),
-            frame_filter_name.as_deref(),
+            (frame_filter_name.as_deref(), recorded_secs),
             untracked_reason,
         )
         .await;
@@ -333,7 +353,7 @@ async fn take_burst(
                 watch_star_shape(
                     ctx,
                     &star_count_baselines_handle,
-                    frame_filter_name.as_deref(),
+                    (frame_filter_name.as_deref(), recorded_secs),
                     shape,
                 )
                 .await;
@@ -486,14 +506,6 @@ async fn take_burst(
 
         completed_exposures += 1;
 
-        // The seconds this frame is recorded as — the same number the FITS
-        // header and the `captured_images` row were written from — so the run's
-        // integration total sums what was collected rather than what was
-        // planned.
-        let recorded_secs = crate::instructions::recorded_exposure_secs(
-            config.duration_secs,
-            image_data.metadata.exposure_time,
-        );
         progress_callback(frame, config.count, recorded_secs);
         frames.push(CapturedFrame {
             started_at: exposure_started_at,
@@ -997,13 +1009,16 @@ async fn grade_frame(
     metrics: &crate::quality::FrameMetrics,
     base_path: &std::path::Path,
     reject_folder_override: Option<&str>,
-    frame_filter_name: Option<&str>,
+    (frame_filter_name, exposure_secs): (Option<&str>, f64),
     untracked_reason: Option<crate::quality::RejectReason>,
 ) -> (crate::quality::FrameGrade, std::path::PathBuf, bool) {
     let (grade, save_dir, was_graded) = if let Some(qc) = active_check {
         // Read baselines (None until each warmup window fills).
-        let baseline_key =
-            crate::quality::filter_baseline_key(ctx.target_name.as_deref(), frame_filter_name);
+        let baseline_key = crate::quality::filter_baseline_key(
+            ctx.target_name.as_deref(),
+            frame_filter_name,
+            Some(exposure_secs),
+        );
         let target_altitude = target_altitude_now(ctx);
         let mut baselines = crate::quality::filter_baseline::baselines_for(
             &ctx.run.grading.star_count_baselines,
@@ -1016,20 +1031,21 @@ async fn grade_frame(
             .grading
             .first_frames_hfr
             .lock()
-            .hfr(frame_filter_name));
+            .hfr(frame_filter_name, Some(exposure_secs)));
         let g = crate::quality::grade_frame_with_baselines(qc, metrics, &baselines);
         match g {
             crate::quality::FrameGrade::Pass => {
-                ctx.run
-                    .grading
-                    .first_frames_hfr
-                    .lock()
-                    .record(frame_filter_name, metrics.hfr);
+                ctx.run.grading.first_frames_hfr.lock().record(
+                    frame_filter_name,
+                    Some(exposure_secs),
+                    metrics.hfr,
+                );
                 crate::quality::filter_baseline::record_accepted(
                     &ctx.run.grading.star_count_baselines,
                     baseline_key,
                     metrics,
                     target_altitude,
+                    Some(exposure_secs),
                 )
                 .await;
                 (g, base_path.to_path_buf(), true)
@@ -1406,6 +1422,45 @@ async fn recenter_after_mount_fault(
     MountFaultRecenter::HeldAgain
 }
 
+/// Whether `check` grades the guide error during the exposure.
+fn grades_guiding(check: &crate::quality::ImageQualityCheck) -> bool {
+    [check.guide_rms_limit_arcsec, check.guide_peak_limit_arcsec]
+        .iter()
+        .any(|limit| limit.is_some_and(|l| l > 0.0))
+}
+
+/// The guide error while the shutter was open, from the guider's steps over
+/// the exposure. `None` without a guider, its pixel scale, or enough steps.
+async fn guide_during_exposure(
+    ctx: &InstructionContext,
+    started: chrono::DateTime<chrono::Utc>,
+    exposure_secs: f64,
+) -> Option<crate::quality::GuideExcursion> {
+    let ops = ctx.run.device_ops.as_ref();
+    let from = started.timestamp_millis();
+    let to = from + (exposure_secs * 1000.0).round() as i64;
+    let steps = ops.guider_trace_between(from, to).await;
+    if steps.is_empty() {
+        return None;
+    }
+    let pixel_scale = ops.guider_get_status().await.ok()?.pixel_scale;
+    let excursion = crate::quality::GuideExcursion::of(&steps, pixel_scale);
+    match excursion {
+        Some(e) => tracing::info!(
+            "[SEQ] guide error during the exposure: {:.1} arcsec RMS, peak {:.1} arcsec over {} steps",
+            e.rms_arcsec,
+            e.peak_arcsec,
+            e.steps
+        ),
+        None => tracing::debug!(
+            "[SEQ] guide error during the exposure not judged: {} steps, pixel scale {:?}",
+            steps.len(),
+            pixel_scale
+        ),
+    }
+    excursion
+}
+
 async fn untracked_exposure_reason(
     ctx: &InstructionContext,
     started: chrono::DateTime<chrono::Utc>,
@@ -1450,15 +1505,15 @@ async fn untracked_exposure_reason(
     None
 }
 
-/// Add a frame's star shape to its filter's baseline on the mount's current
-/// pier side, and tell the operator once when the stars on this side are
-/// clearly more elongated than on the other, with what the evidence points
-/// to. It only notifies: grading alone decides a frame, and nothing here
-/// stops the run.
+/// Add a frame's star shape to the baseline of its filter and exposure length
+/// on the mount's current pier side, and tell the operator once when the
+/// stars on this side are clearly more elongated than on the other, with what
+/// the evidence points to. It only notifies: grading alone decides a frame,
+/// and nothing here stops the run.
 async fn watch_star_shape(
     ctx: &InstructionContext,
     baselines: &crate::quality::FilterBaselines,
-    filter: Option<&str>,
+    (filter, exposure_secs): (Option<&str>, f64),
     shape: crate::FrameStarShape,
 ) {
     let Some(trigger_state) = &ctx.run.trigger_state else {
@@ -1488,8 +1543,9 @@ async fn watch_star_shape(
             .entry(crate::quality::filter_baseline_key(
                 ctx.target_name.as_deref(),
                 filter,
+                Some(exposure_secs),
             ))
-            .or_default()
+            .or_insert_with(|| crate::quality::FilterBaseline::for_exposure(Some(exposure_secs)))
             .record_shape(
                 side,
                 crate::quality::filter_baseline::ShapeSample {

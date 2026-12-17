@@ -98,8 +98,8 @@ extension ImageGradingSettingsSection on AppSettingsNotifier {
     await _set(AppSettingDefs.imageGradingEccentricityThreshold, validated);
   }
 
-  /// Reject if eccentricity exceeds its filter's baseline by more than this
-  /// percent. Pass `null` to disable.
+  /// Reject if the stars' axis ratio exceeds the baseline of their target
+  /// and filter by more than this percent. Pass `null` to disable.
   Future<void> setImageGradingEccentricityBaselinePercent(double? value) async {
     final validated = _validateOptionalImageGradingDouble(
       'eccentricity baseline percent',
@@ -124,6 +124,30 @@ extension ImageGradingSettingsSection on AppSettingsNotifier {
       max: 99,
     );
     await _set(AppSettingDefs.imageGradingStarCountDropPercent, validated);
+  }
+
+  /// Reject if the guide RMS while the shutter was open exceeds this many
+  /// arcseconds. Pass `null` to disable.
+  Future<void> setImageGradingGuideRmsLimitArcsec(double? value) async {
+    final validated = _validateOptionalImageGradingDouble(
+      'guide RMS limit',
+      value,
+      min: 0.1,
+      max: 600,
+    );
+    await _set(AppSettingDefs.imageGradingGuideRmsLimitArcsec, validated);
+  }
+
+  /// Reject if the guide star moved more than this many arcseconds from its
+  /// mean position while the shutter was open. Pass `null` to disable.
+  Future<void> setImageGradingGuidePeakLimitArcsec(double? value) async {
+    final validated = _validateOptionalImageGradingDouble(
+      'guide excursion limit',
+      value,
+      min: 0.1,
+      max: 600,
+    );
+    await _set(AppSettingDefs.imageGradingGuidePeakLimitArcsec, validated);
   }
 
   /// Reject if star count drops below this absolute floor. Pass `null` to

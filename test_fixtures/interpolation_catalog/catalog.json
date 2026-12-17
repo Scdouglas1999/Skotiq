@@ -120,6 +120,13 @@
       "supportsFormat": false
     },
     {
+      "description": "Local date of the observing night (YYYY-MM-DD); after midnight it is still the evening's date",
+      "example": "2026-01-15",
+      "group": "time",
+      "name": "time.night",
+      "supportsFormat": false
+    },
+    {
       "description": "Current UTC time of day, file-name safe (HH-MM-SS)",
       "example": "22-47-12",
       "group": "time",

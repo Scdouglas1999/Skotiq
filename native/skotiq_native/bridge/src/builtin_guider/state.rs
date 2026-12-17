@@ -293,6 +293,9 @@ pub(crate) struct BuiltinGuiderState {
     /// record shows: mean removed per axis, over PHD2's graph length, settling
     /// frames left out. The two guiders' shown RMS then mean the same thing.
     pub(crate) graph_rms: skotiq_phd2::GuideRmsWindow,
+    /// Every offset with the time it was measured, for the error during one
+    /// exposure.
+    pub(crate) guide_trace: skotiq_phd2::GuideTrace,
     /// Native, unbinned guide-camera sampling in arcsec/pixel. Derived from the
     /// active profile focal length and the selected camera's physical pixel size.
     /// Kept separately so a live binning config change can update the reported
@@ -333,6 +336,7 @@ impl Default for BuiltinGuiderState {
             rms_history: Vec::new(),
             rms_samples_px: Vec::new(),
             graph_rms: skotiq_phd2::GuideRmsWindow::default(),
+            guide_trace: skotiq_phd2::GuideTrace::default(),
             unbinned_pixel_scale: None,
             stop_flag: None,
             task: None,

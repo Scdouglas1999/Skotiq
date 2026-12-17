@@ -335,9 +335,30 @@ impl MountDriver for AlpacaMount {
         self.telescope.can_pulse_guide().await.unwrap_or(false)
     }
 
+    async fn pulse_guide_support(&self) -> skotiq_device::PulseGuideSupport {
+        let rates = match (
+            self.telescope.guide_rate_right_ascension().await,
+            self.telescope.guide_rate_declination().await,
+        ) {
+            (Ok(ra), Ok(dec)) => Some((ra, dec)),
+            _ => None,
+        };
+        skotiq_device::PulseGuideSupport {
+            can_pulse_guide: self.telescope.can_pulse_guide().await.ok(),
+            guide_rates_deg_per_sec: rates,
+        }
+    }
+
     async fn get_side_of_pier(&self) -> Result<PierSide, DriverError> {
         self.telescope
             .side_of_pier()
+            .await
+            .map_err(DriverError::from)
+    }
+
+    async fn destination_side_of_pier(&self, ra: f64, dec: f64) -> Result<PierSide, DriverError> {
+        self.telescope
+            .destination_side_of_pier(ra, dec)
             .await
             .map_err(DriverError::from)
     }
@@ -450,6 +471,8 @@ impl MountDriver for AlpacaMount {
             can_pulse_guide: mount.can_pulse_guide().await.unwrap_or(false),
             can_set_tracking: mount.can_set_tracking().await.unwrap_or(false),
             tracking_rates: self.tracking_rates().await,
+            // The status reads the same member: both say the same thing.
+            can_get_side_of_pier: mount.side_of_pier().await.is_ok(),
             // An unreadable AlignmentMode is not taken for equatorial.
             is_equatorial: mount
                 .alignment_mode()

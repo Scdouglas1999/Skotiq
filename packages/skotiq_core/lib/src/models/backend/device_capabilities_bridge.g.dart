@@ -41,6 +41,7 @@ CameraCapabilities cameraCapabilitiesFromBridge(bridge.CameraCapabilities b) =>
       exposureMax: b.exposureMax,
       coolerMinTempC: b.coolerMinTempC,
       coolerMaxTempC: b.coolerMaxTempC,
+      usb3OnUsb2Port: b.usb3OnUsb2Port,
     );
 
 MountCapabilities mountCapabilitiesFromBridge(bridge.MountCapabilities b) =>

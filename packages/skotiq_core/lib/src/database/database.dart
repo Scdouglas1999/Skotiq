@@ -138,6 +138,7 @@ part 'database/migration_v77.dart';
 part 'database/migration_v78.dart';
 part 'database/migration_v79.dart';
 part 'database/migration_v80.dart';
+part 'database/migration_v81.dart';
 part 'database/schema_helpers.dart';
 part 'database/default_settings.dart';
 part 'database/connection.dart';
@@ -259,7 +260,7 @@ class SkotiqDatabase extends _$SkotiqDatabase {
       );
 
   @override
-  int get schemaVersion => 80;
+  int get schemaVersion => 81;
 
   @override
   MigrationStrategy get migration => _buildMigrationStrategy();

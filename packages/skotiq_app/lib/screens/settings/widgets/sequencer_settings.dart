@@ -16,7 +16,11 @@ class SequencerSettings extends ConsumerStatefulWidget {
 }
 
 class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
-  Widget _buildBroadcastSection(SequencerDefaults defaults, Object authority) {
+  Widget _buildBroadcastSection(
+    SequencerDefaults defaults,
+    AppSettingsState settings,
+    Object authority,
+  ) {
     final notifier = ref.read(sequencerDefaultsProvider.notifier);
     return SettingsSection(
       title: SequencerRows.liveStackingBroadcast.title,
@@ -91,6 +95,17 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
             onChanged: (size) => notifier.updateLiveStackingDefaults(
               defaultThumbnailSize: size,
             ),
+          ),
+        ),
+        SettingRow(
+          title: SequencerRows.alignmentLimitFromStarSize.title,
+          subtitle: SequencerRows.alignmentLimitFromStarSize.subtitle,
+          trailing: SettingsNumberInput.of(
+            AppSettingDefs.liveStackMaxAlignmentResidualHfr,
+            settings: settings,
+            authorityKey: authority,
+            suffix: '× HFR',
+            decimals: 1,
           ),
         ),
       ],
@@ -527,7 +542,7 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                         seqDefaults.autofocusIntervalFrames.toDouble(),
                     authorityKey: authority,
                     suffix: 'frames',
-                    min: 1,
+                    min: 0,
                     max: 9999,
                     decimals: 0,
                     onChanged: (value) async {
@@ -575,7 +590,7 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
             // because it logically follows the per-frame capture
             // pipeline knobs above and precedes the post-run journaling
             // surface below.
-            _buildBroadcastSection(seqDefaults, authority),
+            _buildBroadcastSection(seqDefaults, settings, authority),
             // Notes prompt opt-out lives here under
             // Sequencer because the prompt fires at sequence-run end.
             // Placed before Development so the user always sees the

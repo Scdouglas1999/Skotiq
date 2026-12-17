@@ -5633,14 +5633,15 @@ extension SequencerNoticePatterns on SequencerNotice {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult Function( SequencerNotice_GuidingResumed value)?  guidingResumed,TResult Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult Function( SequencerNotice_GuidingResumed value)?  guidingResumed,TResult Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,TResult Function( SequencerNotice_Suggestion value)?  suggestion,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
 return autofocusContinued(_that);case SequencerNotice_GuidingResumed() when guidingResumed != null:
 return guidingResumed(_that);case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
-return problemNoticed(_that);case _:
+return problemNoticed(_that);case SequencerNotice_Suggestion() when suggestion != null:
+return suggestion(_that);case _:
   return orElse();
 
 }
@@ -5658,14 +5659,15 @@ return problemNoticed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SequencerNotice_AutofocusContinued value)  autofocusContinued,required TResult Function( SequencerNotice_GuidingResumed value)  guidingResumed,required TResult Function( SequencerNotice_RejectStreak value)  rejectStreak,required TResult Function( SequencerNotice_ProblemNoticed value)  problemNoticed,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SequencerNotice_AutofocusContinued value)  autofocusContinued,required TResult Function( SequencerNotice_GuidingResumed value)  guidingResumed,required TResult Function( SequencerNotice_RejectStreak value)  rejectStreak,required TResult Function( SequencerNotice_ProblemNoticed value)  problemNoticed,required TResult Function( SequencerNotice_Suggestion value)  suggestion,}){
 final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued():
 return autofocusContinued(_that);case SequencerNotice_GuidingResumed():
 return guidingResumed(_that);case SequencerNotice_RejectStreak():
 return rejectStreak(_that);case SequencerNotice_ProblemNoticed():
-return problemNoticed(_that);}
+return problemNoticed(_that);case SequencerNotice_Suggestion():
+return suggestion(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -5679,14 +5681,15 @@ return problemNoticed(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult? Function( SequencerNotice_GuidingResumed value)?  guidingResumed,TResult? Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult? Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult? Function( SequencerNotice_GuidingResumed value)?  guidingResumed,TResult? Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult? Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,TResult? Function( SequencerNotice_Suggestion value)?  suggestion,}){
 final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
 return autofocusContinued(_that);case SequencerNotice_GuidingResumed() when guidingResumed != null:
 return guidingResumed(_that);case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
-return problemNoticed(_that);case _:
+return problemNoticed(_that);case SequencerNotice_Suggestion() when suggestion != null:
+return suggestion(_that);case _:
   return null;
 
 }
@@ -5703,13 +5706,14 @@ return problemNoticed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  autofocusContinued,TResult Function()?  guidingResumed,TResult Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult Function( String source,  String problem)?  problemNoticed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  autofocusContinued,TResult Function()?  guidingResumed,TResult Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult Function( String source,  String problem)?  problemNoticed,TResult Function( String source,  String suggestion)?  suggestion,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
 return autofocusContinued();case SequencerNotice_GuidingResumed() when guidingResumed != null:
 return guidingResumed();case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that.consecutiveRejects,_that.reason);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
-return problemNoticed(_that.source,_that.problem);case _:
+return problemNoticed(_that.source,_that.problem);case SequencerNotice_Suggestion() when suggestion != null:
+return suggestion(_that.source,_that.suggestion);case _:
   return orElse();
 
 }
@@ -5727,13 +5731,14 @@ return problemNoticed(_that.source,_that.problem);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  autofocusContinued,required TResult Function()  guidingResumed,required TResult Function( int consecutiveRejects,  String reason)  rejectStreak,required TResult Function( String source,  String problem)  problemNoticed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  autofocusContinued,required TResult Function()  guidingResumed,required TResult Function( int consecutiveRejects,  String reason)  rejectStreak,required TResult Function( String source,  String problem)  problemNoticed,required TResult Function( String source,  String suggestion)  suggestion,}) {final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued():
 return autofocusContinued();case SequencerNotice_GuidingResumed():
 return guidingResumed();case SequencerNotice_RejectStreak():
 return rejectStreak(_that.consecutiveRejects,_that.reason);case SequencerNotice_ProblemNoticed():
-return problemNoticed(_that.source,_that.problem);}
+return problemNoticed(_that.source,_that.problem);case SequencerNotice_Suggestion():
+return suggestion(_that.source,_that.suggestion);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -5747,13 +5752,14 @@ return problemNoticed(_that.source,_that.problem);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  autofocusContinued,TResult? Function()?  guidingResumed,TResult? Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult? Function( String source,  String problem)?  problemNoticed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  autofocusContinued,TResult? Function()?  guidingResumed,TResult? Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult? Function( String source,  String problem)?  problemNoticed,TResult? Function( String source,  String suggestion)?  suggestion,}) {final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
 return autofocusContinued();case SequencerNotice_GuidingResumed() when guidingResumed != null:
 return guidingResumed();case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that.consecutiveRejects,_that.reason);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
-return problemNoticed(_that.source,_that.problem);case _:
+return problemNoticed(_that.source,_that.problem);case SequencerNotice_Suggestion() when suggestion != null:
+return suggestion(_that.source,_that.suggestion);case _:
   return null;
 
 }
@@ -5957,6 +5963,76 @@ class _$SequencerNotice_ProblemNoticedCopyWithImpl<$Res>
   return _then(SequencerNotice_ProblemNoticed(
 source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String,problem: null == problem ? _self.problem : problem // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class SequencerNotice_Suggestion extends SequencerNotice {
+  const SequencerNotice_Suggestion({required this.source, required this.suggestion}): super._();
+  
+
+/// What it is about.
+ final  String source;
+/// What it suggests, and why.
+ final  String suggestion;
+
+/// Create a copy of SequencerNotice
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SequencerNotice_SuggestionCopyWith<SequencerNotice_Suggestion> get copyWith => _$SequencerNotice_SuggestionCopyWithImpl<SequencerNotice_Suggestion>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SequencerNotice_Suggestion&&(identical(other.source, source) || other.source == source)&&(identical(other.suggestion, suggestion) || other.suggestion == suggestion));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,source,suggestion);
+
+@override
+String toString() {
+  return 'SequencerNotice.suggestion(source: $source, suggestion: $suggestion)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SequencerNotice_SuggestionCopyWith<$Res> implements $SequencerNoticeCopyWith<$Res> {
+  factory $SequencerNotice_SuggestionCopyWith(SequencerNotice_Suggestion value, $Res Function(SequencerNotice_Suggestion) _then) = _$SequencerNotice_SuggestionCopyWithImpl;
+@useResult
+$Res call({
+ String source, String suggestion
+});
+
+
+
+
+}
+/// @nodoc
+class _$SequencerNotice_SuggestionCopyWithImpl<$Res>
+    implements $SequencerNotice_SuggestionCopyWith<$Res> {
+  _$SequencerNotice_SuggestionCopyWithImpl(this._self, this._then);
+
+  final SequencerNotice_Suggestion _self;
+  final $Res Function(SequencerNotice_Suggestion) _then;
+
+/// Create a copy of SequencerNotice
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? source = null,Object? suggestion = null,}) {
+  return _then(SequencerNotice_Suggestion(
+source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String,suggestion: null == suggestion ? _self.suggestion : suggestion // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

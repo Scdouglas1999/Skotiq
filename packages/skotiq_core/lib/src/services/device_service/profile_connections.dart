@@ -196,28 +196,29 @@ extension _DeviceServiceProfileConnections on DeviceService {
     List<({String label, String savedId, String? savedName, DeviceType type})>
     slots,
   ) async {
-    final discovered = <DeviceType, List<DeviceInfo>>{};
+    // One check per device type, all at once: each waits on the same bus
+    // enumeration, so one after another only added their timeouts up.
+    final toCheck = <DeviceType, ({String label, String savedId})>{};
     for (final slot in slots) {
       final name = slot.savedName;
-      if (!isPositionalDeviceId(slot.savedId) ||
-          name == null ||
-          name.trim().isEmpty ||
-          discovered.containsKey(slot.type)) {
-        continue;
-      }
-      try {
-        discovered[slot.type] = await _backend
-            .discoverDevices(slot.type)
-            .timeout(DeviceService._profilePositionDiscoveryTimeout);
-      } catch (e) {
-        _ports.logger.warning(
-          'Could not check which ${slot.label} is at ${slot.savedId} '
-          '($e); connecting the saved id',
-          source: 'DeviceService',
+      if (isPositionalDeviceId(slot.savedId) &&
+          name != null &&
+          name.trim().isNotEmpty) {
+        toCheck.putIfAbsent(
+          slot.type,
+          () => (label: slot.label, savedId: slot.savedId),
         );
-        discovered[slot.type] = const [];
       }
     }
+    final discovered = <DeviceType, List<DeviceInfo>>{};
+    await Future.wait([
+      for (final MapEntry(key: type, value: slot) in toCheck.entries)
+        _checkPositions(
+          type,
+          slot.label,
+          slot.savedId,
+        ).then((found) => discovered[type] = found),
+    ]);
     final typeOf = {for (final slot in slots) slot.label: slot.type};
     final resolutions = resolveProfileSlots([
       for (final slot in slots)
@@ -264,6 +265,34 @@ extension _DeviceServiceProfileConnections on DeviceService {
       }
     }
     return resolutions;
+  }
+
+  /// The [type] devices on the bus now, to check which one the positional
+  /// [savedId] of slot [label] names; none when the check does not answer.
+  Future<List<DeviceInfo>> _checkPositions(
+    DeviceType type,
+    String label,
+    String savedId,
+  ) async {
+    final started = DateTime.now();
+    try {
+      final found = await _backend
+          .discoverDevices(type)
+          .timeout(DeviceService._profilePositionDiscoveryTimeout);
+      _ports.logger.info(
+        'Checked which $label is at $savedId',
+        source: 'DeviceService',
+        fields: {'ms': DateTime.now().difference(started).inMilliseconds},
+      );
+      return found;
+    } catch (e) {
+      _ports.logger.warning(
+        'Could not check which $label is at $savedId '
+        '($e); connecting the saved id',
+        source: 'DeviceService',
+      );
+      return const [];
+    }
   }
 
   /// The model the device at [deviceId] must be for the profile slot
@@ -383,6 +412,10 @@ extension _DeviceServiceProfileConnections on DeviceService {
     Map<String, DeviceConnectProgress> keep = const {},
   }) async {
     final progress = _ports.connectProgressSink;
+    _ports.logger.info(
+      'Connect sweep started: $source',
+      source: 'DeviceService',
+    );
     progress.startSweep(source: source);
     keep.values.forEach(progress.record);
     try {

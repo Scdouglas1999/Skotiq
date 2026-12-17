@@ -772,12 +772,12 @@ pub(super) async fn run_recovery_driver(
 }
 
 /// What [`prepare_imaging_after_weather_hold`] needs.
-struct WeatherHoldExit<'a> {
-    held_secs: f64,
-    shared: &'a crate::instructions::RunShared,
-    trigger_mgr: &'a Arc<RwLock<TriggerManager>>,
-    is_canceled: &'a Arc<AtomicBool>,
-    event_tx: &'a broadcast::Sender<ExecutorEvent>,
+pub(super) struct WeatherHoldExit<'a> {
+    pub held_secs: f64,
+    pub shared: &'a crate::instructions::RunShared,
+    pub trigger_mgr: &'a Arc<RwLock<TriggerManager>>,
+    pub is_canceled: &'a Arc<AtomicBool>,
+    pub event_tx: &'a broadcast::Sender<ExecutorEvent>,
 }
 
 /// Get the rig ready to image again after a weather hold, before the node tree
@@ -785,7 +785,7 @@ struct WeatherHoldExit<'a> {
 /// that lost its star during the hold start again on a fresh star before the
 /// next light frame. Neither can end the run; a recenter that fails is told
 /// and the run images where the mount points.
-async fn prepare_imaging_after_weather_hold(exit: WeatherHoldExit<'_>) {
+pub(super) async fn prepare_imaging_after_weather_hold(exit: WeatherHoldExit<'_>) {
     let state = exit.trigger_mgr.read().await.state();
     let (target_name, target_ra_hours, target_dec, current_filter) = {
         let ts = state.read().await;
@@ -821,6 +821,7 @@ async fn prepare_imaging_after_weather_hold(exit: WeatherHoldExit<'_>) {
             )
         };
         let config = ctx.run.recenter_config();
+        let guiding_before = crate::instructions::guiding_wanted(&ctx).await;
         let result = crate::instructions::execute_center(&config, &ctx, None).await;
         claim.release().await;
         if result.status != NodeStatus::Success {
@@ -832,8 +833,30 @@ async fn prepare_imaging_after_weather_hold(exit: WeatherHoldExit<'_>) {
             tracing::warn!("[WEATHER] {}", message);
             let _ = exit.event_tx.send(ExecutorEvent::Warning { message });
         }
-        // The Center's own move marked this run's guiding for a restart on a
-        // fresh star before the next light frame.
+        // Guiding comes back on a fresh star now, as after a trigger
+        // recenter, whether or not the run had it armed: a guider the
+        // operator started by hand was stopped by the Center's move too.
+        if guiding_before && !exit.is_canceled.load(Ordering::Relaxed) {
+            let max_rms = exit
+                .trigger_mgr
+                .read()
+                .await
+                .meridian_flip_config()
+                .map_or_else(
+                    || crate::MeridianFlipConfig::default().max_post_settle_rms_pixels,
+                    |config| config.max_post_settle_rms_pixels,
+                );
+            if let crate::instructions::GuidingAfterRecenter::Unguided { problem } =
+                crate::instructions::restart_guiding_after_recenter(
+                    &ctx,
+                    "the recenter after the weather hold",
+                    max_rms,
+                )
+                .await
+            {
+                ctx.notify_quality_problem_continuing("Resume guiding", &problem);
+            }
+        }
         return;
     }
 

@@ -343,6 +343,7 @@ class RemoteReplayFrame {
     this.guidingRmsRa,
     this.guidingRmsDec,
     this.guidingRmsTotal,
+    this.guidePixelScale,
     this.mountRa,
     this.mountDec,
     this.mountAltitude,
@@ -405,6 +406,7 @@ class RemoteReplayFrame {
       guidingRmsRa: optionalDouble(json, 'guidingRmsRa', context, min: 0),
       guidingRmsDec: optionalDouble(json, 'guidingRmsDec', context, min: 0),
       guidingRmsTotal: optionalDouble(json, 'guidingRmsTotal', context, min: 0),
+      guidePixelScale: optionalDouble(json, 'guidePixelScale', context, min: 0),
       mountRa: optionalDouble(json, 'mountRa', context),
       mountDec: optionalDouble(json, 'mountDec', context),
       mountAltitude: optionalDouble(json, 'mountAltitude', context),
@@ -439,9 +441,21 @@ class RemoteReplayFrame {
   final double? background;
   final double? noise;
   final double? qualityScore;
+
+  /// The guiding RMS fields are in guide-camera pixels; the `*Arcsec` fields
+  /// beside them on the wire are the same RMS in arcseconds.
   final double? guidingRmsRa;
   final double? guidingRmsDec;
   final double? guidingRmsTotal;
+
+  /// The guide camera's arcseconds per pixel when the frame was taken; null
+  /// for a frame that did not record one.
+  final double? guidePixelScale;
+
+  double? _arcsec(double? pixels) {
+    final scale = guidePixelScale;
+    return pixels == null || scale == null ? null : pixels * scale;
+  }
 
   /// Hours.
   final double? mountRa;
@@ -476,6 +490,11 @@ class RemoteReplayFrame {
     'guidingRmsRa': guidingRmsRa,
     'guidingRmsDec': guidingRmsDec,
     'guidingRmsTotal': guidingRmsTotal,
+    'guidingRmsUnit': 'guidePixels',
+    'guidePixelScale': guidePixelScale,
+    'guidingRmsRaArcsec': _arcsec(guidingRmsRa),
+    'guidingRmsDecArcsec': _arcsec(guidingRmsDec),
+    'guidingRmsTotalArcsec': _arcsec(guidingRmsTotal),
     'mountRa': mountRa,
     'mountDec': mountDec,
     'mountAltitude': mountAltitude,

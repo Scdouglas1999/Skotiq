@@ -72,6 +72,7 @@ final _inputs = <String, List<Map<String, dynamic>>>{
       'exposureMin': 0.001,
       'exposureMax': 3600,
       'ccdTemperature': -9.5,
+      'usb3OnUsb2Port': true,
       'setCcdTemperature': -10,
       'coolerPower': 41,
       'coolerOn': true,
@@ -278,8 +279,8 @@ final _inputs = <String, List<Map<String, dynamic>>>{
 
 const _expected = <String, List<String>>{
   'CameraCapabilities': [
-    r'{"bayerPattern":null,"bitDepth":16,"canAbortExposure":false,"canAsymmetricBin":false,"canBin":false,"canGetCoolerPower":false,"canSetCcdTemperature":false,"canSetCooler":false,"canSetGain":false,"canSetOffset":false,"canStopExposure":false,"canSubframe":false,"coolerMaxTempC":null,"coolerMinTempC":null,"exposureMax":null,"exposureMin":null,"gainMax":null,"gainMin":null,"hasFastReadout":false,"hasShutter":false,"isColor":false,"isoSpeeds":[],"maxBinX":1,"maxBinY":1,"maxHeight":0,"maxWidth":0,"offsetMax":null,"offsetMin":null,"pixelSizeX":null,"pixelSizeY":null,"readoutModes":[],"sensorType":null}',
-    r'{"bayerPattern":"RGGB","bitDepth":14,"canAbortExposure":true,"canAsymmetricBin":true,"canBin":true,"canGetCoolerPower":true,"canSetCcdTemperature":true,"canSetCooler":true,"canSetGain":true,"canSetOffset":true,"canStopExposure":true,"canSubframe":true,"coolerMaxTempC":30.0,"coolerMinTempC":-40.0,"exposureMax":3600.0,"exposureMin":0.001,"gainMax":570,"gainMin":0,"hasFastReadout":true,"hasShutter":true,"isColor":true,"isoSpeeds":[100,200],"maxBinX":4,"maxBinY":3,"maxHeight":2822,"maxWidth":4144,"offsetMax":80,"offsetMin":1,"pixelSizeX":4.0,"pixelSizeY":4.63,"readoutModes":["Normal","Fast"],"sensorType":"CMOS"}',
+    r'{"bayerPattern":null,"bitDepth":16,"canAbortExposure":false,"canAsymmetricBin":false,"canBin":false,"canGetCoolerPower":false,"canSetCcdTemperature":false,"canSetCooler":false,"canSetGain":false,"canSetOffset":false,"canStopExposure":false,"canSubframe":false,"coolerMaxTempC":null,"coolerMinTempC":null,"exposureMax":null,"exposureMin":null,"gainMax":null,"gainMin":null,"hasFastReadout":false,"hasShutter":false,"isColor":false,"isoSpeeds":[],"maxBinX":1,"maxBinY":1,"maxHeight":0,"maxWidth":0,"offsetMax":null,"offsetMin":null,"pixelSizeX":null,"pixelSizeY":null,"readoutModes":[],"sensorType":null,"usb3OnUsb2Port":false}',
+    r'{"bayerPattern":"RGGB","bitDepth":14,"canAbortExposure":true,"canAsymmetricBin":true,"canBin":true,"canGetCoolerPower":true,"canSetCcdTemperature":true,"canSetCooler":true,"canSetGain":true,"canSetOffset":true,"canStopExposure":true,"canSubframe":true,"coolerMaxTempC":30.0,"coolerMinTempC":-40.0,"exposureMax":3600.0,"exposureMin":0.001,"gainMax":570,"gainMin":0,"hasFastReadout":true,"hasShutter":true,"isColor":true,"isoSpeeds":[100,200],"maxBinX":4,"maxBinY":3,"maxHeight":2822,"maxWidth":4144,"offsetMax":80,"offsetMin":1,"pixelSizeX":4.0,"pixelSizeY":4.63,"readoutModes":["Normal","Fast"],"sensorType":"CMOS","usb3OnUsb2Port":true}',
   ],
   'MountCapabilities': [
     r'{"axisCount":2,"canAbortSlew":false,"canFindHome":false,"canGetPointingState":false,"canGetSideOfPier":false,"canMoveAxis":false,"canPark":false,"canPulseGuide":false,"canSetPark":false,"canSetSideOfPier":false,"canSetTracking":false,"canSetTrackingRate":false,"canSlew":false,"canSlewAsync":false,"canSync":false,"canUnpark":false,"isEquatorial":false,"maxPulseGuideMs":null,"minPulseGuideMs":null,"moveRates":[],"supportedTrackingRates":[],"supportsAltAz":false}',

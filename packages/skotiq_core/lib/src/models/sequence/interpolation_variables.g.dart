@@ -128,6 +128,13 @@ const List<InterpolationVariable> interpolationCatalog = [
     supportsFormat: false,
   ),
   InterpolationVariable(
+    name: 'time.night',
+    description: 'Local date of the observing night (YYYY-MM-DD); after midnight it is still the evening\'s date',
+    group: InterpolationVariableGroup.time,
+    example: '2026-01-15',
+    supportsFormat: false,
+  ),
+  InterpolationVariable(
     name: 'time.clock',
     description: 'Current UTC time of day, file-name safe (HH-MM-SS)',
     group: InterpolationVariableGroup.time,

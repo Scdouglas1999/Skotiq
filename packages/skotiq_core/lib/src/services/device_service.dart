@@ -179,6 +179,13 @@ class DeviceService {
 
   bool _disposed = false;
 
+  /// Connects under way, by slot and device id. A second connect of the same
+  /// device while one is under way waits for that one: two opens of one
+  /// driver race each other (both register it, open it, start a heartbeat,
+  /// and launch PHD2 twice), and a connect-all pressed while the start-up
+  /// sweep waits on discovery would otherwise do just that.
+  final Map<(DeviceType, String), Future<void>> _connectsUnderWay = {};
+
   static const Duration _quiesceTimeout = Duration(seconds: 30);
 
   /// Guard against concurrent autofocus runs. Only one AF can run at a time
@@ -450,7 +457,25 @@ class DeviceService {
     String deviceId, {
     String? host,
     int? port,
-  }) => _connect(type, deviceId, host: host, port: port);
+  }) {
+    // A PHD2 connect pinned to an endpoint is its own request.
+    if (host != null || port != null) {
+      return _connect(type, deviceId, host: host, port: port);
+    }
+    final key = (type, deviceId);
+    final underWay = _connectsUnderWay[key];
+    if (underWay != null) return underWay;
+    final attempt = _connect(type, deviceId);
+    _connectsUnderWay[key] = attempt;
+    void settle() {
+      if (identical(_connectsUnderWay[key], attempt)) {
+        _connectsUnderWay.remove(key);
+      }
+    }
+
+    attempt.then((_) => settle(), onError: (Object _) => settle());
+    return attempt;
+  }
 
   /// Start PHD2 when it is configured on this machine and its port is
   /// closed (see `Phd2Launcher.ensureRunning`); nothing for a PHD2 on

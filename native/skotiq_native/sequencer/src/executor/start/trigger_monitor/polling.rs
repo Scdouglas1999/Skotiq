@@ -24,6 +24,7 @@ pub(super) struct DevicePoller {
     /// The "no observing site" notice is given once per run.
     altitude_warned_no_location: bool,
     decisions: super::super::run::DecisionLog,
+    guide_insights: crate::guide_insights::GuideInsightWatch,
 }
 
 /// How this tick's safety-cadence polls are configured.
@@ -58,6 +59,7 @@ impl DevicePoller {
             verdict_stale_warned: false,
             altitude_warned_no_location: false,
             decisions,
+            guide_insights: crate::guide_insights::GuideInsightWatch::new(),
         }
     }
 
@@ -88,6 +90,8 @@ impl DevicePoller {
             .ok()
             .filter(|status| status.is_guiding)
             .map(|status| (status.rms_total, status.pixel_scale));
+        let guide_pixel_scale = guide_status.as_ref().ok().and_then(|s| s.pixel_scale);
+        let guider_guiding = guide_status.as_ref().is_ok_and(|s| s.is_guiding);
         let (verdict_stale_unsafe, stale_verdict_dropped) = self
             .publish_environment(
                 is_safe,
@@ -115,6 +119,37 @@ impl DevicePoller {
         self.poll_focuser_temperature(cadence.poll_now).await;
         self.poll_dome(cadence.poll_now).await;
         self.publish_guider_status(guide_status).await;
+        self.tell_guide_insights(guide_pixel_scale, guider_guiding)
+            .await;
+    }
+
+    /// Tell what the guider's step trends show, each finding once.
+    async fn tell_guide_insights(&mut self, pixel_scale: Option<f64>, guiding: bool) {
+        if !guiding {
+            return;
+        }
+        let trends = match self.device_ops.guider_guide_trends().await {
+            Ok(Some(trends)) => trends,
+            Ok(None) => return,
+            Err(e) => {
+                tracing::debug!("[GUIDE_INSIGHT] No guide trends: {e}");
+                return;
+            }
+        };
+        let last_polar_alignment = self.runtime_config.read().last_polar_alignment;
+        let found = self
+            .guide_insights
+            .judge(crate::guide_insights::GuideReading {
+                trends: Some(&trends),
+                pixel_scale,
+                last_polar_alignment,
+                guiding,
+                now: chrono::Utc::now(),
+            });
+        for insight in found {
+            let line = super::guide_insights::tell(&self.decisions, &insight);
+            let _ = self.events.send(line);
+        }
     }
 
     fn safety_cadence(&self) -> SafetyCadence {

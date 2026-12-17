@@ -244,4 +244,55 @@ void main() {
       async.elapse(const Duration(seconds: 1));
     });
   });
+
+  // A suggestion about the rig (guiding insights' tuning hint): told in the
+  // app under its own quiet title, never as "Problem noticed", and never
+  // pushed to a phone.
+  SkotiqEvent suggestion() => _sequencer(
+    'DecisionLogged',
+    data: const {
+      'category': 'system_event',
+      'summary': 'Suggestion about the rig',
+      'details_json':
+          '{"source":"Guide settings","problem":"try a longer exposure"}',
+      'sequence_run_id': 21,
+      'notice': 'suggestion',
+      'notice_fields': {
+        'source': 'Guide settings',
+        'suggestion': 'the corrections may be chasing the seeing.',
+      },
+    },
+  );
+
+  test('a suggestion is told in the app as a suggestion, not a problem', () {
+    final classified = NotificationEventClassifier.classify(suggestion());
+    expect(classified?.category, NotificationCategory.suggestion);
+    expect(classified?.severity, EventSeverity.info);
+    fakeAsync((async) {
+      final inApp = _RecordingTransport();
+      final router = NotificationRouter(
+        transports: [inApp],
+        matrix: NotificationRoutingMatrix.defaults(),
+        clock: () => _t0.add(async.elapsed),
+      );
+      router.attachEventStream(Stream.value(suggestion()));
+      async.elapse(const Duration(seconds: 5));
+
+      expect(inApp.sent, hasLength(1), reason: '${inApp.sent}');
+      final notice = inApp.sent.single;
+      expect(notice.title, 'Suggestion');
+      expect(
+        notice.body,
+        'Guide settings: the corrections may be chasing the seeing.',
+      );
+      expect(
+        NotificationRoutingMatrix.defaults()
+            .ruleFor(NotificationCategory.suggestion)
+            .transports,
+        [NotificationTransportKind.inApp],
+      );
+      router.dispose();
+      async.elapse(const Duration(seconds: 1));
+    });
+  });
 }

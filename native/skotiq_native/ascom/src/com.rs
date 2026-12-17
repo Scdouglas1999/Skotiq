@@ -69,6 +69,9 @@ pub enum ComKind {
     /// An `IAxisRates` collection object, read as the `Minimum` and
     /// `Maximum` of each `IRate` it holds.
     Rates,
+    /// An `ITrackingRates` collection object, read as the `DriveRates` code
+    /// of each item.
+    DriveRates,
 }
 
 /// How a member is invoked.
@@ -261,6 +264,16 @@ impl ComReturn for Vec<skotiq_device::ascom::AxisRate> {
                     .map(|(minimum, maximum)| skotiq_device::ascom::AxisRate { minimum, maximum })
                     .collect(),
             ),
+            _ => None,
+        }
+    }
+}
+
+impl ComReturn for skotiq_device::ascom::DriveRateCodes {
+    const KIND: ComKind = ComKind::DriveRates;
+    fn from_value(value: ComValue) -> Option<Self> {
+        match value {
+            ComValue::I4Array { data, .. } => Some(Self(data)),
             _ => None,
         }
     }

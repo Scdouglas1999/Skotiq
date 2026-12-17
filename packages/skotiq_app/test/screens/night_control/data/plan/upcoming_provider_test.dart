@@ -43,6 +43,12 @@ Sequence _planWithAutofocusTriggers() {
   );
 }
 
+class _AppAutofocusEvery45Minutes extends AppSettingsNotifier {
+  @override
+  Future<AppSettingsState> build() async =>
+      const AppSettingsState(autoFocusEveryMinutes: 45);
+}
+
 class _AppDitherEvery3 extends AppSettingsNotifier {
   @override
   Future<AppSettingsState> build() async =>
@@ -425,5 +431,50 @@ void main() {
     // Two frames of this step taken, none in the session list: the third
     // frame of the step is the next one.
     expect(dither!.afterFrame, 1);
+  });
+
+  // The 2026-12-16 field test: interval autofocus ran though the plan had no
+  // autofocus step, and nothing on screen said it would. The run's Coming up
+  // names both cadences the run's interval trigger has.
+  test('a run with no autofocus step shows the interval autofocus it gets',
+      () async {
+    final light = ExposureNode(
+      id: 'l',
+      parentId: 'root',
+      filter: 'Ha',
+      count: 10,
+      durationSecs: 30,
+    );
+    final root = InstructionSetNode(id: 'root', childIds: const ['l']);
+    final container = planContainer(
+      now: bostonTime(2026, 10, 19, 22),
+      sequence: Sequence.create(
+        name: 'M42',
+        rootNodeId: 'root',
+        nodes: {root.id: root, light.id: light},
+      ),
+      execution: SequenceExecutionState.running,
+      session: SessionState(
+        isActive: true,
+        startTime: bostonTime(2026, 10, 19, 21),
+      ),
+      progress: const SequenceProgress(
+        state: SequenceExecutionState.running,
+        currentNodeId: 'l',
+        nodeStatuses: {'l': NodeStatus.running},
+      ),
+      extra: [appSettingsProvider.overrideWith(_AppAutofocusEvery45Minutes.new)],
+    );
+    addTearDown(container.dispose);
+    await container.read(appSettingsProvider.future);
+
+    final autofocus = container
+        .read(nightUpcomingProvider)
+        .singleWhere((i) => i.kind == UpcomingKind.autofocus);
+    expect(autofocus.every, const Duration(minutes: 45));
+    expect(
+      autofocus.afterFrame ?? autofocus.everyFrames,
+      container.read(sequencerDefaultsProvider).autofocusIntervalFrames,
+    );
   });
 }

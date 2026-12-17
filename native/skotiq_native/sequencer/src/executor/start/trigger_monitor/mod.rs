@@ -16,11 +16,16 @@ use crate::triggers::{GuiderObservation, RunMode};
 
 mod actions;
 mod dispatch;
+#[cfg(test)]
+mod dither_tests;
 mod frame_watch;
 #[cfg(test)]
 mod frame_watch_tests;
+mod guide_insights;
 mod policy;
 mod polling;
+#[cfg(test)]
+mod recenter_tests;
 mod tracking_limit;
 
 use dispatch::{Dispatcher, Flow};

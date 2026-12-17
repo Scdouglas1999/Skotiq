@@ -77,15 +77,28 @@ pub const DEFAULT_STAR_COUNT_DROP_PERCENT: f64 = 50.0;
 /// every trailed one.
 pub const DEFAULT_ECCENTRICITY_THRESHOLD: f64 = 0.8;
 
-/// How far above its filter's baseline a frame's eccentricity may rise
-/// before it is rejected, in percent: the default of the Dart setting
-/// `imageGradingEccentricityBaselinePercent`.
+/// How much longer than its baseline's a frame's stars may be before it is
+/// rejected, in percent of the axis ratio (see [`elongation`]): the default of
+/// the Dart setting `imageGradingEccentricityBaselinePercent`.
 ///
-/// From the same frames: in focus 0.51 to 0.68, trailed 0.82 to
-/// 0.97. Against an in-focus baseline of about 0.55, +40% is a 0.77 limit:
-/// it keeps the roundest and the softest in-focus frames and rejects every
-/// trailed one.
+/// From the same frames: in focus 0.51 to 0.68 (1.16:1 to 1.36:1), trailed
+/// 0.82 to 0.97 (1.75:1 to 4.1:1). Against an in-focus baseline of about 0.55
+/// (1.20:1), +40% is a 1.68:1 limit (eccentricity 0.80): it keeps the roundest
+/// and the softest in-focus frames and rejects every trailed one.
 pub const DEFAULT_ECCENTRICITY_BASELINE_PERCENT: f64 = 40.0;
+
+/// A star's long axis over its short axis, from its eccentricity
+/// `sqrt(1 - (b/a)^2)`.
+///
+/// The relative shape check compares this and not the eccentricity itself:
+/// eccentricity is bounded by 1 (and the detector stops at
+/// `skotiq_imaging::DETECTION_MAX_ECCENTRICITY`), so a percent above a baseline
+/// of 0.68 or more can never be reached, while the axis ratio grows without
+/// bound as a smear lengthens.
+pub fn elongation(eccentricity: f64) -> f64 {
+    let e = eccentricity.clamp(0.0, 0.999_999);
+    1.0 / (1.0 - e * e).sqrt()
+}
 
 /// Per-burst image-grading thresholds.
 ///
@@ -111,9 +124,10 @@ pub struct ImageQualityCheck {
     /// before treating a source as a satellite trail rather than a star, so
     /// any threshold below that is genuinely reachable.
     pub eccentricity_threshold: Option<f64>,
-    /// Reject if the eccentricity exceeds `baseline * (1 + percent / 100)`,
-    /// the baseline being the median of the recent accepted frames of the
-    /// same target and filter. Skipped until that pair has a baseline.
+    /// Reject if the stars' axis ratio ([`elongation`]) exceeds the
+    /// baseline's by more than this percent, the baseline being the recent
+    /// accepted frames of the same target and filter, of any exposure length
+    /// (see [`super::filter_baseline`]). Skipped until there is a baseline.
     #[serde(default)]
     pub eccentricity_baseline_percent: Option<f64>,
     /// Reject if star count drops below this floor. Trips when clouds
@@ -124,6 +138,18 @@ pub struct ImageQualityCheck {
     /// baseline's stars). See [`super::filter_baseline::FilterBaseline`].
     #[serde(default)]
     pub star_count_drop_percent: Option<f64>,
+    /// Reject if the guide error during the exposure, the RMS distance of the
+    /// guide star from its mean position over the guide steps the guider sent
+    /// while the shutter was open, exceeds this many arcseconds. Skipped with
+    /// fewer than [`super::MIN_GUIDE_STEPS`] steps (a frame of a few seconds)
+    /// or without a guider.
+    #[serde(default)]
+    pub guide_rms_limit_arcsec: Option<f64>,
+    /// Reject if the guide star moved more than this many arcseconds from its
+    /// mean position at any guide step during the exposure. Same steps as
+    /// `guide_rms_limit_arcsec`.
+    #[serde(default)]
+    pub guide_peak_limit_arcsec: Option<f64>,
     /// Notify the operator once when this many frames in a row have been
     /// rejected. The run carries on. Counter resets to 0 on each accepted
     /// frame, so a later streak is notified again.
@@ -139,6 +165,8 @@ impl Default for ImageQualityCheck {
             eccentricity_baseline_percent: None,
             star_count_min: None,
             star_count_drop_percent: None,
+            guide_rms_limit_arcsec: None,
+            guide_peak_limit_arcsec: None,
             max_consecutive_rejects: 3,
         }
     }
@@ -155,6 +183,8 @@ impl ImageQualityCheck {
             || self.eccentricity_baseline_percent.is_some()
             || self.star_count_min.is_some()
             || self.star_count_drop_percent.is_some()
+            || self.guide_rms_limit_arcsec.is_some()
+            || self.guide_peak_limit_arcsec.is_some()
     }
 }
 
@@ -215,11 +245,14 @@ pub enum RejectReason {
     /// Stars elongated past the eccentricity limit.
     Eccentricity { eccentricity: f64, limit: f64 },
     /// Stars elongated past the baseline by more than the allowed percent.
+    /// `eccentricity` and `baseline` are eccentricities; the percent and the
+    /// limit apply to their axis ratios ([`elongation`]).
     EccentricityAboveBaseline {
         eccentricity: f64,
         baseline: f64,
         percent: f64,
-        limit: f64,
+        /// The longest axis ratio the frame could have had.
+        limit_ratio: f64,
     },
     /// Fewer stars than the configured floor.
     StarCountBelowMinimum { count: u32, minimum: u32 },
@@ -228,6 +261,22 @@ pub enum RejectReason {
         count: u32,
         baseline: f64,
         drop_percent: f64,
+    },
+    /// The guide error during the exposure, RMS over its guide steps, was
+    /// above the limit. Arcseconds.
+    GuideRmsAboveLimit {
+        rms_arcsec: f64,
+        peak_arcsec: f64,
+        steps: u32,
+        limit_arcsec: f64,
+    },
+    /// The guide star moved farther than the limit from its mean position
+    /// during the exposure. Arcseconds.
+    GuidePeakAboveLimit {
+        rms_arcsec: f64,
+        peak_arcsec: f64,
+        steps: u32,
+        limit_arcsec: f64,
     },
     /// The mount moved on its own or lost its position while the frame was
     /// exposing.
@@ -272,6 +321,26 @@ impl RejectReason {
 impl std::fmt::Display for RejectReason {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match *self {
+            RejectReason::GuideRmsAboveLimit {
+                rms_arcsec,
+                peak_arcsec,
+                steps,
+                limit_arcsec,
+            } => write!(
+                f,
+                "guide error {rms_arcsec:.1} arcsec RMS during the exposure (peak \
+                 {peak_arcsec:.1} arcsec over {steps} guide steps); limit {limit_arcsec:.1} arcsec RMS"
+            ),
+            RejectReason::GuidePeakAboveLimit {
+                rms_arcsec,
+                peak_arcsec,
+                steps,
+                limit_arcsec,
+            } => write!(
+                f,
+                "the guide star moved {peak_arcsec:.1} arcsec during the exposure \
+                 ({rms_arcsec:.1} arcsec RMS over {steps} guide steps); limit {limit_arcsec:.1} arcsec"
+            ),
             RejectReason::NoStars => f.write_str(
                 "no stars detected — frame quality is unmeasurable (clouds, trailing, \
                  off-target slew, or an obstructed aperture)",
@@ -313,12 +382,18 @@ impl std::fmt::Display for RejectReason {
                 eccentricity,
                 baseline,
                 percent,
-                limit,
-            } => write!(
-                f,
-                "eccentricity {eccentricity:.2} exceeds this filter's baseline {baseline:.2} \
-                 + {percent:.0}% (limit {limit:.2})"
-            ),
+                limit_ratio,
+            } => {
+                let ratio = elongation(eccentricity);
+                let baseline_ratio = elongation(baseline);
+                write!(
+                    f,
+                    "stars {ratio:.2}:1 long (eccentricity {eccentricity:.2}), {:.0}% longer than \
+                     this filter's baseline {baseline_ratio:.2}:1 (eccentricity {baseline:.2}); \
+                     limit +{percent:.0}% ({limit_ratio:.2}:1)",
+                    100.0 * (ratio / baseline_ratio - 1.0)
+                )
+            }
             RejectReason::StarCountBelowMinimum { count, minimum } => write!(
                 f,
                 "star count {count} below minimum {minimum} (possible obstruction or cloud, \
@@ -363,6 +438,9 @@ pub struct FrameMetrics {
     /// Star trailing measured from the image's autocorrelation, which sees
     /// streaks the star detector discards. `None` when not measured.
     pub trail: Option<skotiq_imaging::FrameTrail>,
+    /// The guide error during the exposure. `None` without a guider, or with
+    /// too few guide steps to judge.
+    pub guide: Option<super::GuideExcursion>,
 }
 
 /// The baselines of a frame's target and filter: the medians of its recent
@@ -454,6 +532,39 @@ pub fn grade_frame_with_baselines(
         }
     }
 
+    // The guide error while the shutter was open. It is measured apart from
+    // the stars, so it also catches a frame whose stars are too few or too
+    // nebulous to measure a shape.
+    if let Some(guide) = metrics.guide {
+        let reason = match (check.guide_rms_limit_arcsec, check.guide_peak_limit_arcsec) {
+            (Some(limit), _) if limit > 0.0 && guide.rms_arcsec > limit => {
+                Some(RejectReason::GuideRmsAboveLimit {
+                    rms_arcsec: guide.rms_arcsec,
+                    peak_arcsec: guide.peak_arcsec,
+                    steps: guide.steps,
+                    limit_arcsec: limit,
+                })
+            }
+            (_, Some(limit)) if limit > 0.0 && guide.peak_arcsec > limit => {
+                Some(RejectReason::GuidePeakAboveLimit {
+                    rms_arcsec: guide.rms_arcsec,
+                    peak_arcsec: guide.peak_arcsec,
+                    steps: guide.steps,
+                    limit_arcsec: limit,
+                })
+            }
+            _ => None,
+        };
+        if let Some(reason) = reason {
+            return FrameGrade::Reject {
+                reason,
+                hfr: metrics.hfr,
+                eccentricity: metrics.eccentricity,
+                star_count: metrics.star_count,
+            };
+        }
+    }
+
     // Absolute HFR. Only fires when HFR is actually measured — a None
     // hfr means star detection didn't return any stars, which is a
     // legitimate "we don't know" rather than a known-bad signal.
@@ -508,20 +619,20 @@ pub fn grade_frame_with_baselines(
         }
     }
 
-    // Eccentricity against this target and filter's baseline.
+    // Star shape against the baseline, compared as axis ratios.
     if let (Some(pct), Some(ecc), Some(baseline)) = (
         check.eccentricity_baseline_percent,
         metrics.eccentricity,
         baselines.eccentricity,
     ) {
-        let limit = baseline * (1.0 + pct / 100.0);
-        if baseline > 0.0 && ecc > limit {
+        let limit_ratio = elongation(baseline) * (1.0 + pct / 100.0);
+        if elongation(ecc) > limit_ratio {
             return FrameGrade::Reject {
                 reason: RejectReason::EccentricityAboveBaseline {
                     eccentricity: ecc,
                     baseline,
                     percent: pct,
-                    limit,
+                    limit_ratio,
                 },
                 hfr: metrics.hfr,
                 eccentricity: Some(ecc),
@@ -612,22 +723,27 @@ impl FirstFramesHfr {
     }
 }
 
-/// A run's [`FirstFramesHfr`], one per filter: stars through Ha are larger
-/// than through L, so a filter is compared only with its own first frames.
+/// A run's [`FirstFramesHfr`], one per filter and exposure class: stars
+/// through Ha are larger than through L, and a long exposure averages more
+/// seeing and guiding into each star than a short one, so a frame is compared
+/// only with first frames of its own filter and length (see
+/// [`super::filter_baseline::exposure_class`]).
 #[derive(Debug, Clone, Default)]
 pub struct FirstFramesHfrByFilter(std::collections::HashMap<String, FirstFramesHfr>);
 
 impl FirstFramesHfrByFilter {
-    /// Frames taken with no filter named share one reference.
-    const NO_FILTER: &'static str = "";
-
-    pub fn hfr(&self, filter: Option<&str>) -> Option<f64> {
-        self.0.get(filter.unwrap_or(Self::NO_FILTER))?.hfr()
+    /// Frames taken with no filter named share one reference per length.
+    fn key(filter: Option<&str>, exposure_secs: Option<f64>) -> String {
+        super::filter_baseline::filter_baseline_key(None, filter, exposure_secs)
     }
 
-    pub fn record(&mut self, filter: Option<&str>, hfr: Option<f64>) {
+    pub fn hfr(&self, filter: Option<&str>, exposure_secs: Option<f64>) -> Option<f64> {
+        self.0.get(&Self::key(filter, exposure_secs))?.hfr()
+    }
+
+    pub fn record(&mut self, filter: Option<&str>, exposure_secs: Option<f64>, hfr: Option<f64>) {
         self.0
-            .entry(filter.unwrap_or(Self::NO_FILTER).to_string())
+            .entry(Self::key(filter, exposure_secs))
             .or_default()
             .record(hfr);
     }
@@ -653,6 +769,7 @@ mod tests {
             eccentricity: Some(0.9),
             star_count: Some(2),
             trail: None,
+            guide: None,
         };
         let grade = grade_frame(&check, &metrics, None);
         assert_eq!(grade, FrameGrade::Pass);
@@ -758,6 +875,7 @@ mod tests {
             eccentricity: Some(0.85),
             star_count: Some(150),
             trail: None,
+            guide: None,
         };
         match grade_frame(&check, &metrics, None) {
             FrameGrade::Reject {
@@ -787,6 +905,7 @@ mod tests {
             eccentricity: Some(0.18),
             star_count: Some(220),
             trail: None,
+            guide: None,
         };
         assert_eq!(grade_frame(&check, &metrics, None), FrameGrade::Pass);
         // Exact threshold passes (strict > comparison).
@@ -816,6 +935,7 @@ mod tests {
             eccentricity: None,
             star_count: Some(120),
             trail: None,
+            guide: None,
         };
         assert_eq!(
             grade_frame(&check, &metrics, None),
@@ -839,6 +959,7 @@ mod tests {
             eccentricity: None,
             star_count: Some(0),
             trail: None,
+            guide: None,
         };
         match grade_frame(&check, &metrics, None) {
             FrameGrade::Reject {
@@ -869,6 +990,7 @@ mod tests {
             eccentricity: None,
             star_count: None,
             trail: None,
+            guide: None,
         };
         assert_eq!(grade_frame(&check, &metrics, None), FrameGrade::Pass);
     }
@@ -1027,6 +1149,7 @@ mod tests {
             eccentricity: shape.map(|shape| shape.eccentricity),
             star_count: Some(stars.len() as u32),
             trail: None,
+            guide: None,
         }
     }
 
@@ -1110,6 +1233,7 @@ mod tests {
             eccentricity: Some(0.5),
             star_count: Some(count),
             trail: None,
+            guide: None,
         };
         // A trailed sub of the NGC 891 run against its filter's ~2,100.
         match grade_frame_with_baselines(&check, &frame(351), &stars(Some(2100.0))) {
@@ -1175,6 +1299,7 @@ mod tests {
             eccentricity: Some(0.5),
             star_count: Some(20),
             trail: None,
+            guide: None,
         };
         // Baseline 2.0 + 50% = a 3.0 px limit.
         assert!(grade_frame(&check, &at_limits, Some(2.0)).is_pass());
@@ -1215,6 +1340,7 @@ mod tests {
                 width_px: 2.1,
                 angle_deg: 21.5,
             }),
+            guide: None,
         };
         let grade = grade_frame(&check, &trailed, None);
         let reason = grade.reject_reason().expect("trailed frame rejected");
@@ -1249,6 +1375,7 @@ mod tests {
                 width_px: 2.1,
                 angle_deg: 21.5,
             }),
+            guide: None,
         };
         assert!(grade_frame(&check, &trailed, None).is_pass());
     }
@@ -1266,6 +1393,7 @@ mod tests {
             eccentricity: Some(eccentricity),
             star_count: Some(900),
             trail: None,
+            guide: None,
         };
         let baseline = FrameBaselines {
             eccentricity: Some(0.55),
@@ -1287,9 +1415,9 @@ mod tests {
             );
             assert!(reason.stars_trailed());
             assert!(
-                reason.to_string().starts_with(&format!(
-                    "eccentricity {trailed:.2} exceeds this filter's baseline 0.55"
-                )),
+                reason
+                    .to_string()
+                    .contains("longer than this filter's baseline 1.20:1 (eccentricity 0.55)"),
                 "{reason}"
             );
         }
@@ -1297,6 +1425,60 @@ mod tests {
         assert!(
             grade_frame_with_baselines(&check, &frame(0.97), &FrameBaselines::default()).is_pass()
         );
+    }
+
+    /// The night of 2026-12-16 (finding 20a): M42_Ha_0012, a smeared 30 s
+    /// frame, measured eccentricity 0.89 against a baseline of 0.68 with the
+    /// limit at +40%. As eccentricities the limit was 0.95, the detector's own
+    /// ceiling, so no frame could exceed it. As axis ratios the frame's stars
+    /// are 2.19:1 against 1.36:1, 61% longer, and it is rejected.
+    #[test]
+    fn a_smeared_frame_is_rejected_against_a_baseline_of_0_68() {
+        let check = ImageQualityCheck {
+            eccentricity_baseline_percent: Some(40.0),
+            ..Default::default()
+        };
+        let baseline = FrameBaselines {
+            eccentricity: Some(0.68),
+            ..FrameBaselines::default()
+        };
+        let frame = |eccentricity| FrameMetrics {
+            hfr: Some(5.95),
+            eccentricity: Some(eccentricity),
+            star_count: Some(114),
+            trail: None,
+            guide: None,
+        };
+        assert!((elongation(0.68) - 1.364).abs() < 1e-3);
+        assert!((elongation(0.89) - 2.193).abs() < 1e-3);
+
+        let grade = grade_frame_with_baselines(&check, &frame(0.89), &baseline);
+        let reason = grade
+            .reject_reason()
+            .expect("the smeared frame is rejected");
+        let RejectReason::EccentricityAboveBaseline { limit_ratio, .. } = *reason else {
+            panic!("{reason:?}");
+        };
+        assert!((limit_ratio - 1.909).abs() < 1e-3, "{limit_ratio}");
+        assert_eq!(
+            reason.to_string(),
+            "stars 2.19:1 long (eccentricity 0.89), 61% longer than this filter's baseline \
+             1.36:1 (eccentricity 0.68); limit +40% (1.91:1)"
+        );
+
+        // The limit is reachable at any baseline the detector can report.
+        let high = FrameBaselines {
+            eccentricity: Some(0.85),
+            ..FrameBaselines::default()
+        };
+        assert!(grade_frame_with_baselines(&check, &frame(0.94), &high).is_reject());
+        // The frames before it on the night still pass.
+        for kept in [0.62, 0.66, 0.68, 0.75] {
+            assert!(
+                grade_frame_with_baselines(&check, &frame(kept), &baseline).is_pass(),
+                "{kept}"
+            );
+        }
     }
 
     /// Relative shape grading carries the trail check, which sees trails the
@@ -1316,6 +1498,7 @@ mod tests {
                 width_px: 2.1,
                 angle_deg: 21.5,
             }),
+            guide: None,
         };
         let grade = grade_frame_with_baselines(&check, &trailed, &FrameBaselines::default());
         assert!(

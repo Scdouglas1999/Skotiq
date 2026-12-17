@@ -289,7 +289,7 @@ void main() {
       final stack = _running().copyWith(
         selectedFilterKey: 'B',
         filterStacks: {
-          'B': const FilterStackSnapshot(
+          'B': FilterStackSnapshot(
             filterKey: 'B',
             previewWidth: _stackWidth,
             previewHeight: _stackHeight,

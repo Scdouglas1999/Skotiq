@@ -4,6 +4,7 @@
 library;
 
 export 'src/providers/mount_site_provider.dart';
+export 'src/providers/site_and_calibration_records.dart';
 export 'src/providers/target_progress_provider.dart';
 export 'src/providers/app_version_provider.dart';
 export 'src/providers/focuser_backlash_calibration_provider.dart';

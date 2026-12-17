@@ -268,6 +268,7 @@ impl CameraDriver for IndiCamera {
             can_stop_exposure: false,
             can_asymmetric_bin: max_bin_x != max_bin_y,
             sensor_type,
+            usb3_on_usb2_port: false,
         }
     }
 

@@ -138,6 +138,43 @@ void main() {
     },
   );
 
+  // Field test 2026-12-16: the guide insights tell whether a polar alignment
+  // was run tonight, from the history the app records.
+  test(
+    'the last polar alignment recorded is sent and follows a new one',
+    () async {
+      Future<void> record(DateTime completedAt) => db
+          .into(db.polarAlignmentHistory)
+          .insert(
+            PolarAlignmentHistoryCompanion.insert(
+              initialAzimuthError: 600,
+              initialAltitudeError: 300,
+              initialTotalError: 671,
+              finalAzimuthError: 30,
+              finalAltitudeError: 20,
+              finalTotalError: 36,
+              startedAt: completedAt.subtract(const Duration(minutes: 5)),
+              completedAt: completedAt,
+              configJson: '{}',
+            ),
+          );
+      await record(DateTime.utc(2026, 12, 10, 2, 30));
+      build();
+      await settle();
+      expect(
+        backend.runConfigs.last['last_polar_alignment'],
+        '2026-12-10T02:30:00.000Z',
+      );
+
+      await record(DateTime.utc(2026, 12, 17, 2, 5));
+      await settle();
+      expect(
+        backend.runConfigs.last['last_polar_alignment'],
+        '2026-12-17T02:05:00.000Z',
+      );
+    },
+  );
+
   // Owner, 2026-11-16: "Skotiq should never run off absolutes by default,
   // everything should be relative." The IC 405 night rejected every Ha frame
   // at the shipped 3.5 px limit on a soft-seeing night.
@@ -152,6 +189,8 @@ void main() {
     expect(check['hfr_baseline_percent'], 50.0);
     expect(check['eccentricity_baseline_percent'], 40.0);
     expect(check['star_count_drop_percent'], 50.0);
+    expect(check['guide_rms_limit_arcsec'], isNull);
+    expect(check['guide_peak_limit_arcsec'], isNull);
   });
 
   test(

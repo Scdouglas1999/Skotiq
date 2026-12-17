@@ -193,6 +193,24 @@ impl MeridianFlipExecutor {
         }
     }
 
+    /// Count a pier side change a move other than the flip made (a recenter's
+    /// correction slew near the meridian) as the run's flip.
+    pub(crate) async fn record_side_change(&self, ctx: &Flip<'_>, new_pier_side: PierSide) {
+        self.record_flip(ctx, new_pier_side).await;
+    }
+
+    /// After such a side change: count it as the flip, then do what follows
+    /// a flip, solving where the mount really points, recentering and
+    /// restarting guiding when the config asks for it.
+    pub(crate) async fn recover_after_side_change(
+        &mut self,
+        ctx: &Flip<'_>,
+        new_pier_side: PierSide,
+    ) -> Result<(), String> {
+        self.record_side_change(ctx, new_pier_side).await;
+        self.recover_target(ctx).await
+    }
+
     /// Reacquire after a probe without ever requesting another meridian flip.
     /// The caller owns the imaging train until this returns and handles failure.
     pub(crate) async fn recover_target(&mut self, ctx: &Flip<'_>) -> Result<(), String> {

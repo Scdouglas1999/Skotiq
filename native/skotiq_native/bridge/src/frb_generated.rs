@@ -6325,6 +6325,7 @@ fn wire__crate__api__live_stacking__api_stacking_frame_count_impl(
 fn wire__crate__api__live_stacking__api_stacking_get_result_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     filter_key: impl CstDecode<Option<String>>,
+    max_dimension: impl CstDecode<Option<u32>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6334,10 +6335,13 @@ fn wire__crate__api__live_stacking__api_stacking_get_result_impl(
         },
         move || {
             let api_filter_key = filter_key.cst_decode();
+            let api_max_dimension = max_dimension.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok =
-                        crate::api::live_stacking::api_stacking_get_result(api_filter_key)?;
+                    let output_ok = crate::api::live_stacking::api_stacking_get_result(
+                        api_filter_key,
+                        api_max_dimension,
+                    )?;
                     Ok(output_ok)
                 })())
             }
@@ -8559,6 +8563,7 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingConfig {
         let mut var_matchFluxTolerance = <f64>::sse_decode(deserializer);
         let mut var_minMatchedPairs = <u32>::sse_decode(deserializer);
         let mut var_maxAlignmentResidualPx = <f64>::sse_decode(deserializer);
+        let mut var_maxAlignmentResidualHfr = <f64>::sse_decode(deserializer);
         let mut var_starDetectionSigma = <f64>::sse_decode(deserializer);
         let mut var_starDetectionMinSnr = <f64>::sse_decode(deserializer);
         let mut var_sensorMode = <crate::api::live_stacking::SensorMode>::sse_decode(deserializer);
@@ -8575,6 +8580,7 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingConfig {
             match_flux_tolerance: var_matchFluxTolerance,
             min_matched_pairs: var_minMatchedPairs,
             max_alignment_residual_px: var_maxAlignmentResidualPx,
+            max_alignment_residual_hfr: var_maxAlignmentResidualHfr,
             star_detection_sigma: var_starDetectionSigma,
             star_detection_min_snr: var_starDetectionMinSnr,
             sensor_mode: var_sensorMode,
@@ -8611,6 +8617,7 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingResult {
         let mut var_height = <u32>::sse_decode(deserializer);
         let mut var_channels = <u32>::sse_decode(deserializer);
         let mut var_data = <Vec<u16>>::sse_decode(deserializer);
+        let mut var_binning = <u32>::sse_decode(deserializer);
         let mut var_stats =
             <crate::api::live_stacking::ApiLiveStackingStats>::sse_decode(deserializer);
         let mut var_filterKey = <String>::sse_decode(deserializer);
@@ -8626,6 +8633,7 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingResult {
             height: var_height,
             channels: var_channels,
             data: var_data,
+            binning: var_binning,
             stats: var_stats,
             filter_key: var_filterKey,
             revision: var_revision,
@@ -9166,6 +9174,7 @@ impl SseDecode for crate::device_capabilities::types::CameraCapabilities {
         let mut var_exposureMax = <Option<f64>>::sse_decode(deserializer);
         let mut var_coolerMinTempC = <Option<f64>>::sse_decode(deserializer);
         let mut var_coolerMaxTempC = <Option<f64>>::sse_decode(deserializer);
+        let mut var_usb3OnUsb2Port = <bool>::sse_decode(deserializer);
         return crate::device_capabilities::types::CameraCapabilities {
             max_width: var_maxWidth,
             max_height: var_maxHeight,
@@ -9199,6 +9208,7 @@ impl SseDecode for crate::device_capabilities::types::CameraCapabilities {
             exposure_max: var_exposureMax,
             cooler_min_temp_c: var_coolerMinTempC,
             cooler_max_temp_c: var_coolerMaxTempC,
+            usb3_on_usb2_port: var_usb3OnUsb2Port,
         };
     }
 }
@@ -10566,6 +10576,9 @@ impl SseDecode for crate::event::sequencer::FrameCaptureMetadata {
         let mut var_focuserPosition = <Option<i32>>::sse_decode(deserializer);
         let mut var_focuserTemperatureC = <Option<f64>>::sse_decode(deserializer);
         let mut var_rotatorAngleDeg = <Option<f64>>::sse_decode(deserializer);
+        let mut var_guideRmsRaPx = <Option<f64>>::sse_decode(deserializer);
+        let mut var_guideRmsDecPx = <Option<f64>>::sse_decode(deserializer);
+        let mut var_guideRmsTotalPx = <Option<f64>>::sse_decode(deserializer);
         let mut var_exposureSecs = <f64>::sse_decode(deserializer);
         let mut var_binX = <u32>::sse_decode(deserializer);
         let mut var_binY = <u32>::sse_decode(deserializer);
@@ -10585,6 +10598,9 @@ impl SseDecode for crate::event::sequencer::FrameCaptureMetadata {
             focuser_position: var_focuserPosition,
             focuser_temperature_c: var_focuserTemperatureC,
             rotator_angle_deg: var_rotatorAngleDeg,
+            guide_rms_ra_px: var_guideRmsRaPx,
+            guide_rms_dec_px: var_guideRmsDecPx,
+            guide_rms_total_px: var_guideRmsTotalPx,
             exposure_secs: var_exposureSecs,
             bin_x: var_binX,
             bin_y: var_binY,
@@ -13772,6 +13788,14 @@ impl SseDecode for crate::event::sequencer::SequencerNotice {
                     problem: var_problem,
                 };
             }
+            4 => {
+                let mut var_source = <String>::sse_decode(deserializer);
+                let mut var_suggestion = <String>::sse_decode(deserializer);
+                return crate::event::sequencer::SequencerNotice::Suggestion {
+                    source: var_source,
+                    suggestion: var_suggestion,
+                };
+            }
             _ => {
                 unimplemented!("");
             }
@@ -14792,6 +14816,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::live_stacking::ApiLiveStackin
             self.match_flux_tolerance.into_into_dart().into_dart(),
             self.min_matched_pairs.into_into_dart().into_dart(),
             self.max_alignment_residual_px.into_into_dart().into_dart(),
+            self.max_alignment_residual_hfr.into_into_dart().into_dart(),
             self.star_detection_sigma.into_into_dart().into_dart(),
             self.star_detection_min_snr.into_into_dart().into_dart(),
             self.sensor_mode.into_into_dart().into_dart(),
@@ -14847,6 +14872,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::live_stacking::ApiLiveStackin
             self.height.into_into_dart().into_dart(),
             self.channels.into_into_dart().into_dart(),
             self.data.into_into_dart().into_dart(),
+            self.binning.into_into_dart().into_dart(),
             self.stats.into_into_dart().into_dart(),
             self.filter_key.into_into_dart().into_dart(),
             self.revision.into_into_dart().into_dart(),
@@ -15459,6 +15485,7 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::Camera
             self.exposure_max.into_into_dart().into_dart(),
             self.cooler_min_temp_c.into_into_dart().into_dart(),
             self.cooler_max_temp_c.into_into_dart().into_dart(),
+            self.usb3_on_usb2_port.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -16909,6 +16936,9 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::FrameCaptureMeta
             self.focuser_position.into_into_dart().into_dart(),
             self.focuser_temperature_c.into_into_dart().into_dart(),
             self.rotator_angle_deg.into_into_dart().into_dart(),
+            self.guide_rms_ra_px.into_into_dart().into_dart(),
+            self.guide_rms_dec_px.into_into_dart().into_dart(),
+            self.guide_rms_total_px.into_into_dart().into_dart(),
             self.exposure_secs.into_into_dart().into_dart(),
             self.bin_x.into_into_dart().into_dart(),
             self.bin_y.into_into_dart().into_dart(),
@@ -19285,6 +19315,12 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerNotice 
                 problem.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::event::sequencer::SequencerNotice::Suggestion { source, suggestion } => [
+                4.into_dart(),
+                source.into_into_dart().into_dart(),
+                suggestion.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -20171,6 +20207,7 @@ impl SseEncode for crate::api::live_stacking::ApiLiveStackingConfig {
         <f64>::sse_encode(self.match_flux_tolerance, serializer);
         <u32>::sse_encode(self.min_matched_pairs, serializer);
         <f64>::sse_encode(self.max_alignment_residual_px, serializer);
+        <f64>::sse_encode(self.max_alignment_residual_hfr, serializer);
         <f64>::sse_encode(self.star_detection_sigma, serializer);
         <f64>::sse_encode(self.star_detection_min_snr, serializer);
         <crate::api::live_stacking::SensorMode>::sse_encode(self.sensor_mode, serializer);
@@ -20203,6 +20240,7 @@ impl SseEncode for crate::api::live_stacking::ApiLiveStackingResult {
         <u32>::sse_encode(self.height, serializer);
         <u32>::sse_encode(self.channels, serializer);
         <Vec<u16>>::sse_encode(self.data, serializer);
+        <u32>::sse_encode(self.binning, serializer);
         <crate::api::live_stacking::ApiLiveStackingStats>::sse_encode(self.stats, serializer);
         <String>::sse_encode(self.filter_key, serializer);
         <u64>::sse_encode(self.revision, serializer);
@@ -20569,6 +20607,7 @@ impl SseEncode for crate::device_capabilities::types::CameraCapabilities {
         <Option<f64>>::sse_encode(self.exposure_max, serializer);
         <Option<f64>>::sse_encode(self.cooler_min_temp_c, serializer);
         <Option<f64>>::sse_encode(self.cooler_max_temp_c, serializer);
+        <bool>::sse_encode(self.usb3_on_usb2_port, serializer);
     }
 }
 
@@ -21691,6 +21730,9 @@ impl SseEncode for crate::event::sequencer::FrameCaptureMetadata {
         <Option<i32>>::sse_encode(self.focuser_position, serializer);
         <Option<f64>>::sse_encode(self.focuser_temperature_c, serializer);
         <Option<f64>>::sse_encode(self.rotator_angle_deg, serializer);
+        <Option<f64>>::sse_encode(self.guide_rms_ra_px, serializer);
+        <Option<f64>>::sse_encode(self.guide_rms_dec_px, serializer);
+        <Option<f64>>::sse_encode(self.guide_rms_total_px, serializer);
         <f64>::sse_encode(self.exposure_secs, serializer);
         <u32>::sse_encode(self.bin_x, serializer);
         <u32>::sse_encode(self.bin_y, serializer);
@@ -24251,6 +24293,11 @@ impl SseEncode for crate::event::sequencer::SequencerNotice {
                 <String>::sse_encode(source, serializer);
                 <String>::sse_encode(problem, serializer);
             }
+            crate::event::sequencer::SequencerNotice::Suggestion { source, suggestion } => {
+                <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(source, serializer);
+                <String>::sse_encode(suggestion, serializer);
+            }
             _ => {
                 unimplemented!("");
             }
@@ -25055,6 +25102,7 @@ mod io {
                 match_flux_tolerance: self.match_flux_tolerance.cst_decode(),
                 min_matched_pairs: self.min_matched_pairs.cst_decode(),
                 max_alignment_residual_px: self.max_alignment_residual_px.cst_decode(),
+                max_alignment_residual_hfr: self.max_alignment_residual_hfr.cst_decode(),
                 star_detection_sigma: self.star_detection_sigma.cst_decode(),
                 star_detection_min_snr: self.star_detection_min_snr.cst_decode(),
                 sensor_mode: self.sensor_mode.cst_decode(),
@@ -25090,6 +25138,7 @@ mod io {
                 height: self.height.cst_decode(),
                 channels: self.channels.cst_decode(),
                 data: self.data.cst_decode(),
+                binning: self.binning.cst_decode(),
                 stats: self.stats.cst_decode(),
                 filter_key: self.filter_key.cst_decode(),
                 revision: self.revision.cst_decode(),
@@ -25974,6 +26023,7 @@ mod io {
                 exposure_max: self.exposure_max.cst_decode(),
                 cooler_min_temp_c: self.cooler_min_temp_c.cst_decode(),
                 cooler_max_temp_c: self.cooler_max_temp_c.cst_decode(),
+                usb3_on_usb2_port: self.usb3_on_usb2_port.cst_decode(),
             }
         }
     }
@@ -26833,6 +26883,9 @@ mod io {
                 focuser_position: self.focuser_position.cst_decode(),
                 focuser_temperature_c: self.focuser_temperature_c.cst_decode(),
                 rotator_angle_deg: self.rotator_angle_deg.cst_decode(),
+                guide_rms_ra_px: self.guide_rms_ra_px.cst_decode(),
+                guide_rms_dec_px: self.guide_rms_dec_px.cst_decode(),
+                guide_rms_total_px: self.guide_rms_total_px.cst_decode(),
                 exposure_secs: self.exposure_secs.cst_decode(),
                 bin_x: self.bin_x.cst_decode(),
                 bin_y: self.bin_y.cst_decode(),
@@ -28736,6 +28789,13 @@ mod io {
                         problem: ans.problem.cst_decode(),
                     }
                 }
+                4 => {
+                    let ans = unsafe { self.kind.Suggestion };
+                    crate::event::sequencer::SequencerNotice::Suggestion {
+                        source: ans.source.cst_decode(),
+                        suggestion: ans.suggestion.cst_decode(),
+                    }
+                }
                 _ => unreachable!(),
             }
         }
@@ -29328,6 +29388,7 @@ mod io {
                 match_flux_tolerance: Default::default(),
                 min_matched_pairs: Default::default(),
                 max_alignment_residual_px: Default::default(),
+                max_alignment_residual_hfr: Default::default(),
                 star_detection_sigma: Default::default(),
                 star_detection_min_snr: Default::default(),
                 sensor_mode: Default::default(),
@@ -29367,6 +29428,7 @@ mod io {
                 height: Default::default(),
                 channels: Default::default(),
                 data: core::ptr::null_mut(),
+                binning: Default::default(),
                 stats: Default::default(),
                 filter_key: core::ptr::null_mut(),
                 revision: Default::default(),
@@ -29753,6 +29815,7 @@ mod io {
                 exposure_max: core::ptr::null_mut(),
                 cooler_min_temp_c: core::ptr::null_mut(),
                 cooler_max_temp_c: core::ptr::null_mut(),
+                usb3_on_usb2_port: Default::default(),
             }
         }
     }
@@ -30256,6 +30319,9 @@ mod io {
                 focuser_position: core::ptr::null_mut(),
                 focuser_temperature_c: core::ptr::null_mut(),
                 rotator_angle_deg: core::ptr::null_mut(),
+                guide_rms_ra_px: core::ptr::null_mut(),
+                guide_rms_dec_px: core::ptr::null_mut(),
+                guide_rms_total_px: core::ptr::null_mut(),
                 exposure_secs: Default::default(),
                 bin_x: Default::default(),
                 bin_y: Default::default(),
@@ -33932,8 +33998,13 @@ mod io {
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result(
         port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
+        max_dimension: *mut u32,
     ) {
-        wire__crate__api__live_stacking__api_stacking_get_result_impl(port_, filter_key)
+        wire__crate__api__live_stacking__api_stacking_get_result_impl(
+            port_,
+            filter_key,
+            max_dimension,
+        )
     }
 
     #[unsafe(no_mangle)]
@@ -35720,6 +35791,7 @@ mod io {
         match_flux_tolerance: f64,
         min_matched_pairs: u32,
         max_alignment_residual_px: f64,
+        max_alignment_residual_hfr: f64,
         star_detection_sigma: f64,
         star_detection_min_snr: f64,
         sensor_mode: i32,
@@ -35745,6 +35817,7 @@ mod io {
         height: u32,
         channels: u32,
         data: *mut wire_cst_list_prim_u_16_strict,
+        binning: u32,
         stats: wire_cst_api_live_stacking_stats,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
         revision: u64,
@@ -36005,6 +36078,7 @@ mod io {
         exposure_max: *mut f64,
         cooler_min_temp_c: *mut f64,
         cooler_max_temp_c: *mut f64,
+        usb3_on_usb2_port: bool,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -36823,6 +36897,9 @@ mod io {
         focuser_position: *mut i32,
         focuser_temperature_c: *mut f64,
         rotator_angle_deg: *mut f64,
+        guide_rms_ra_px: *mut f64,
+        guide_rms_dec_px: *mut f64,
+        guide_rms_total_px: *mut f64,
         exposure_secs: f64,
         bin_x: u32,
         bin_y: u32,
@@ -38341,6 +38418,7 @@ mod io {
     pub union SequencerNoticeKind {
         RejectStreak: wire_cst_SequencerNotice_RejectStreak,
         ProblemNoticed: wire_cst_SequencerNotice_ProblemNoticed,
+        Suggestion: wire_cst_SequencerNotice_Suggestion,
         nil__: (),
     }
     #[repr(C)]
@@ -38354,6 +38432,12 @@ mod io {
     pub struct wire_cst_SequencerNotice_ProblemNoticed {
         source: *mut wire_cst_list_prim_u_8_strict,
         problem: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_SequencerNotice_Suggestion {
+        source: *mut wire_cst_list_prim_u_8_strict,
+        suggestion: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

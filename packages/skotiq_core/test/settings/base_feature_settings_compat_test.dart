@@ -1187,9 +1187,11 @@ void main() {
 }
 
 /// Rows a new database is seeded with differently from the base build: a run
-/// held by a mount fault recovers on its own (owner, 2026-11-17).
+/// held by a mount fault recovers on its own (owner, 2026-11-17), and Blind
+/// solve, the blind backup, is on (owner, 2026-12-17).
 const Map<String, String> _installRowsChangedOnPurpose = {
   'mount_guard_auto_sync_resume': 'true',
+  'blind_solve': 'true',
 };
 
 /// What these settings now read where that differs from the base build.
@@ -1386,6 +1388,7 @@ const _addedCategories = {
   NotificationCategory.mountMoved,
   NotificationCategory.targetCentered,
   NotificationCategory.focusOffsetFailed,
+  NotificationCategory.suggestion,
   NotificationCategory.deviceAnsweredLate,
   NotificationCategory.checkpointFailed,
   NotificationCategory.switchChannelFailed,

@@ -63,6 +63,10 @@ void main() {
       expect(settings.imageGradingHfrBaselinePercent, 50.0);
       expect(settings.imageGradingEccentricityBaselinePercent, 40.0);
       expect(settings.imageGradingStarCountDropPercent, 50.0);
+      // The guide error during an exposure is an absolute limit in
+      // arcseconds, so it ships off too.
+      expect(settings.imageGradingGuideRmsLimitArcsec, isNull);
+      expect(settings.imageGradingGuidePeakLimitArcsec, isNull);
     },
   );
 
@@ -71,11 +75,15 @@ void main() {
     await notifier.setImageGradingHfrThreshold(4.25);
     await notifier.setImageGradingStarCountMin(null);
     await notifier.setImageGradingMaxConsecutiveRejects(7);
+    await notifier.setImageGradingGuideRmsLimitArcsec(10);
+    await notifier.setImageGradingGuidePeakLimitArcsec(25);
 
     container.invalidate(appSettingsProvider);
     final reloaded = await container.read(appSettingsProvider.future);
     expect(reloaded.imageGradingHfrThresholdPx, 4.25);
     expect(reloaded.imageGradingStarCountMin, isNull);
     expect(reloaded.imageGradingMaxConsecutiveRejects, 7);
+    expect(reloaded.imageGradingGuideRmsLimitArcsec, 10);
+    expect(reloaded.imageGradingGuidePeakLimitArcsec, 25);
   });
 }

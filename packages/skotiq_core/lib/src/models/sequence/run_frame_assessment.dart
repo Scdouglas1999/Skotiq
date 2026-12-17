@@ -71,6 +71,7 @@ class FrameAssessment {
     this.azimuthDeg,
     this.pierSide,
     this.exclusionReason,
+    this.movedTo,
   });
 
   /// The assessment a `FrameAssessed` report carries. A flag the payload does
@@ -100,6 +101,7 @@ class FrameAssessment {
       offTarget: wireOptBool(json, 'off_target') == true,
       obstructed: wireOptBool(json, 'obstructed') == true,
       exclusionReason: wireOptString(json, 'exclusion_reason'),
+      movedTo: wireOptString(json, 'moved_to'),
     );
   }
 
@@ -141,6 +143,10 @@ class FrameAssessment {
   /// Non-null when the frame must no longer count; starts with
   /// [frameExclusionOffTargetPrefix] or [frameExclusionObstructedPrefix].
   final String? exclusionReason;
+
+  /// Where the host moved an excluded frame: the run's reject folder. Null
+  /// when the file stayed at [savePath].
+  final String? movedTo;
 
   bool get isExcluded => exclusionReason != null && exclusionReason!.isNotEmpty;
 }

@@ -13,7 +13,7 @@ final liveStackingServiceProvider = hostRoleProvider<LiveStackingService>(
     ref.read(loggingServiceProvider),
     findFlatForLight: (path, filter) => ref
         .read(temporalFlatReferenceServiceProvider)
-        .findForLight(
+        .referenceForLight(
           path,
           filter: filter,
           equipmentProfileId: ref.read(activeEquipmentProfileProvider)?.id,
@@ -26,7 +26,7 @@ final liveStackingServiceProvider = hostRoleProvider<LiveStackingService>(
       final bin = camera.binning?.toLowerCase().split('x');
       return ref
           .read(temporalFlatReferenceServiceProvider)
-          .findForCapture(
+          .referenceForCapture(
             width: width,
             height: height,
             filter:

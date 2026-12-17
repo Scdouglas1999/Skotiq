@@ -152,6 +152,16 @@ class NightGuiderIdleVm {
   int get hashCode => Object.hash(connected, canCommand, state, guider);
 }
 
+/// The guider is guiding, so before a run its steps draw the guide chart in
+/// place of the idle card: guiding started by hand or in PHD2 needs watching
+/// as much as a run's.
+bool nightGuiderIsGuiding(NightGuiderIdleVm guider) =>
+    guider.connected &&
+    switch (guider.state) {
+      Phd2State.guiding || Phd2State.settling || Phd2State.lostLock => true,
+      _ => false,
+    };
+
 final nightGuiderIdleProvider = Provider<NightGuiderIdleVm>((ref) {
   final connected = ref.watch(
     guiderStateProvider.select(

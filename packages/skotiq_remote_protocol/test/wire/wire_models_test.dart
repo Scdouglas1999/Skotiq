@@ -177,6 +177,9 @@ void main() {
         '"binX":1,"binY":1,"sensorTemp":null,"hfr":2.5,"starCount":null,'
         '"background":null,"noise":null,"qualityScore":null,'
         '"guidingRmsRa":null,"guidingRmsDec":null,"guidingRmsTotal":null,'
+        '"guidingRmsUnit":"guidePixels","guidePixelScale":null,'
+        '"guidingRmsRaArcsec":null,"guidingRmsDecArcsec":null,'
+        '"guidingRmsTotalArcsec":null,'
         '"mountRa":null,"mountDec":null,"mountAltitude":null,'
         '"mountAzimuth":null,"focuserPosition":null,"isAccepted":true,'
         '"rejectionReason":null,"sessionId":null,"targetId":null}',

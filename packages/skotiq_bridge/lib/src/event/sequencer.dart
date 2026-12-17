@@ -100,6 +100,12 @@ class FrameCaptureMetadata {
   final int? focuserPosition;
   final double? focuserTemperatureC;
   final double? rotatorAngleDeg;
+
+  /// The guide RMS the guider showed when the frame was saved, per axis and
+  /// total, in guide-camera pixels: the frame's `guiding_rms_*` columns.
+  final double? guideRmsRaPx;
+  final double? guideRmsDecPx;
+  final double? guideRmsTotalPx;
   final double exposureSecs;
   final int binX;
   final int binY;
@@ -122,6 +128,9 @@ class FrameCaptureMetadata {
     this.focuserPosition,
     this.focuserTemperatureC,
     this.rotatorAngleDeg,
+    this.guideRmsRaPx,
+    this.guideRmsDecPx,
+    this.guideRmsTotalPx,
     required this.exposureSecs,
     required this.binX,
     required this.binY,
@@ -144,6 +153,9 @@ class FrameCaptureMetadata {
       focuserPosition.hashCode ^
       focuserTemperatureC.hashCode ^
       rotatorAngleDeg.hashCode ^
+      guideRmsRaPx.hashCode ^
+      guideRmsDecPx.hashCode ^
+      guideRmsTotalPx.hashCode ^
       exposureSecs.hashCode ^
       binX.hashCode ^
       binY.hashCode ^
@@ -168,6 +180,9 @@ class FrameCaptureMetadata {
           focuserPosition == other.focuserPosition &&
           focuserTemperatureC == other.focuserTemperatureC &&
           rotatorAngleDeg == other.rotatorAngleDeg &&
+          guideRmsRaPx == other.guideRmsRaPx &&
+          guideRmsDecPx == other.guideRmsDecPx &&
+          guideRmsTotalPx == other.guideRmsTotalPx &&
           exposureSecs == other.exposureSecs &&
           binX == other.binX &&
           binY == other.binY &&
@@ -1058,6 +1073,15 @@ sealed class SequencerNotice with _$SequencerNotice {
     /// What it found.
     required String problem,
   }) = SequencerNotice_ProblemNoticed;
+
+  /// Something the rig could do better; told more quietly than a problem.
+  const factory SequencerNotice.suggestion({
+    /// What it is about.
+    required String source,
+
+    /// What it suggests, and why.
+    required String suggestion,
+  }) = SequencerNotice_Suggestion;
 }
 
 /// Why a run paused (mirrors `skotiq_sequencer::PauseCause`); the event's

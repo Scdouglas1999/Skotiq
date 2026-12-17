@@ -274,6 +274,7 @@ impl CameraDriver for AlpacaCameraDriver {
             can_stop_exposure: camera.can_stop_exposure().await.unwrap_or(false),
             can_asymmetric_bin: camera.can_asymmetric_bin().await.unwrap_or(false),
             sensor_type: None,
+            usb3_on_usb2_port: false,
         }
     }
 

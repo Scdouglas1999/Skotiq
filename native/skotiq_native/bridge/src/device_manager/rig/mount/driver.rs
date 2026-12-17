@@ -353,6 +353,25 @@ impl Mount for DriverMount {
         mount.get_coordinates().await.map_err(DeviceOpError::from)
     }
 
+    async fn pulse_guide_support(&self) -> Result<skotiq_device::PulseGuideSupport, DeviceOpError> {
+        let mount = self.driver.read().await.ok_or_else(|| self.gone())?;
+        Ok(mount.pulse_guide_support().await)
+    }
+
+    async fn destination_side_of_pier(
+        &self,
+        ra: f64,
+        dec: f64,
+    ) -> Result<Option<skotiq_device::PierSide>, DeviceOpError> {
+        let mount = self.driver.read().await.ok_or_else(|| self.gone())?;
+        match mount.destination_side_of_pier(ra, dec).await {
+            Ok(skotiq_device::PierSide::Unknown) => Ok(None),
+            Ok(side) => Ok(Some(side)),
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => Ok(None),
+            Err(e) => Err(DeviceOpError::from(e)),
+        }
+    }
+
     async fn status(&self) -> Result<MountStatus, DeviceOpError> {
         let mount = self.driver.read().await.ok_or_else(|| self.gone())?;
         let read = mount.status().await.map_err(DeviceOpError::from)?;

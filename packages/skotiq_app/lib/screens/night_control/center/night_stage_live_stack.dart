@@ -3,20 +3,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../../widgets/image_preview/frame_overlay_controls.dart';
 import '../../../services/live_stack_darkroom_provider.dart';
-import '../../../widgets/live_stack/live_stack_filter_pills.dart';
-import '../../../widgets/live_stack/live_stack_formatters.dart';
 import '../../../widgets/live_stack/live_stack_rgba_image.dart';
 import '../../../widgets/image_preview/preview_viewport.dart';
 import '../../../widgets/live_stack/stacked_image_source.dart';
 import '../../../widgets/live_stack/live_stack_color_view.dart';
 import '../../../services/live_stack_color_provider.dart';
 import '../../../widgets/live_stack/live_stack_open_in_darkroom.dart';
+import 'night_stage_live_stack_bar.dart';
 
 /// Whether Night Control's stage shows the single captured sub or the active
 /// per-filter live stack.
@@ -44,9 +41,6 @@ class NightStageLiveStackModePill extends ConsumerWidget {
     if (!isActiveOrArmed) return const SizedBox.shrink();
 
     final mode = ref.watch(nightStageModeProvider);
-    final totalFrames = ref.watch(
-      liveStackingProvider.select((s) => s.totalFramesAcrossFilters),
-    );
     final colors = SkotiqColors.of(context);
 
     return Glass(
@@ -65,7 +59,8 @@ class NightStageLiveStackModePill extends ConsumerWidget {
           ),
           _ModeSegment(
             key: const ValueKey('night_stage_mode_live_stack'),
-            label: totalFrames > 0 ? 'Live stack ($totalFrames)' : 'Live stack',
+            // The count is the stack bar's, with its rejects beside it.
+            label: 'Live stack',
             selected: mode == NightStageMode.liveStack,
             showLiveDot: true,
             colors: colors,
@@ -131,10 +126,10 @@ class _ModeSegment extends StatelessWidget {
   }
 }
 
-/// Live-stack canvas inside Night Control's stage: renders the currently
-/// selected per-filter live stack (using Live Darkroom output when enabled, or
-/// the progressive F32 auto-stretch off the UI thread) with zoom/pan and
-/// bottom per-filter pills + Darkroom controls.
+/// Live-stack canvas inside Night Control's stage: the viewed filter's stack
+/// (Live Darkroom's render when it is on, else the progressive auto-stretch
+/// off the UI thread) or the filters combined into color, with zoom and pan,
+/// under one bar that switches the stack and holds the Darkroom actions.
 class NightStageLiveStackView extends ConsumerStatefulWidget {
   const NightStageLiveStackView({super.key});
 
@@ -148,6 +143,8 @@ class _NightStageLiveStackViewState
   double _zoom = 1.0;
   Offset _pan = Offset.zero;
   bool _isPromoting = false;
+
+  static const double _inset = 10;
 
   void _applyZoom(double factor) {
     setState(() {
@@ -169,18 +166,50 @@ class _NightStageLiveStackViewState
   Widget build(BuildContext context) {
     final color = ref.watch(liveStackColorChoiceProvider).mode !=
         LiveStackViewMode.single;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Expanded(
-          child: color ? const LiveStackColorCanvas() : _singleFilter(context)),
-      const LiveStackColorControls(),
-    ]);
+    final hasStacks = ref.watch(
+      liveStackingProvider.select((s) => s.filterStacks.isNotEmpty),
+    );
+    final zoomed = _zoom != 1.0 || _pan != Offset.zero;
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        if (color)
+          LiveStackColorCanvas(
+            view: LiveStackCanvasView(
+              zoom: _zoom,
+              pan: _pan,
+              onZoom: _applyZoom,
+              onPan: (delta) => setState(() => _pan += delta),
+            ),
+          )
+        else
+          _singleFilter(context),
+        if (hasStacks)
+          Positioned(
+            left: _inset,
+            right: _inset,
+            bottom: _inset,
+            child: NightLiveStackBar(
+              opening: _isPromoting,
+              onOpenDarkroom: () => _openInDarkroom(
+                ref.read(liveStackingProvider).viewedFilterKey,
+              ),
+              onFit: zoomed
+                  ? () => setState(() {
+                        _zoom = 1.0;
+                        _pan = Offset.zero;
+                      })
+                  : null,
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _singleFilter(BuildContext context) {
     final colors = context.skotiqColors;
     final stack = ref.watch(liveStackingProvider);
     final darkroom = ref.watch(liveStackDarkroomProvider);
-    final isRemoteClient = ref.watch(isRemoteClientProvider);
 
     final activeKey = stack.viewedFilterKey;
     final hasPixels = stack.previewData != null &&
@@ -209,154 +238,46 @@ class _NightStageLiveStackViewState
       );
     }
 
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        if (!hasPixels)
-          Center(
-            child: SkotiqImageSurface(
-              child: EmptyState(
-                icon: SkotiqIcons.layers,
-                title: 'Live stacking armed',
-                body:
-                    'During a run, the host starts with tonight’s saved lights for '
-                    'this target. The next exposure joins its filter’s stack.',
-                action: SkotiqButton(
-                  label: 'Back to sub',
-                  variant: ButtonVariant.secondary,
-                  size: ButtonSize.small,
-                  onPressed: () => ref
-                      .read(nightStageModeProvider.notifier)
-                      .state = NightStageMode.sub,
-                ),
-              ),
+    if (!hasPixels) {
+      return Center(
+        child: SkotiqImageSurface(
+          child: EmptyState(
+            icon: SkotiqIcons.layers,
+            title: 'Live stacking armed',
+            body:
+                'During a run, the host starts with tonight’s saved lights for '
+                'this target. The next exposure joins its filter’s stack.',
+            action: SkotiqButton(
+              label: 'Back to sub',
+              variant: ButtonVariant.secondary,
+              size: ButtonSize.small,
+              onPressed: () => ref.read(nightStageModeProvider.notifier).state =
+                  NightStageMode.sub,
             ),
-          )
-        else if (darkroomRender != null)
-          RgbaImageSource(
-            rgba: darkroomRender.rgba,
-            width: darkroomRender.width,
-            height: darkroomRender.height,
-            builder: buildViewport,
-          )
-        else
-          StackedImageSource(
-            data: stack.previewData!,
-            width: stack.previewWidth,
-            height: stack.previewHeight,
-            channels: channels,
-            stretchAsync: ref.watch(stackedPreviewStretchAsyncProvider),
-            filterKey: activeKey,
-            revision: stack.activeFilterStack?.revision ??
-                stack.stats.stackedFrameCount,
-            maxDimension: 1600,
-            colors: colors,
-            builder: buildViewport,
-          ),
-
-        // Bottom overlay: per-filter switcher pills + quick Darkroom & Stop controls
-        Positioned(
-          left: 10,
-          right: 10,
-          bottom: 10,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: stack.availableFilters.isNotEmpty
-                    ? Glass(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SkotiqTokens.spaceSm,
-                          vertical: SkotiqTokens.spaceXs,
-                        ),
-                        child: LiveStackFilterPills(
-                          filters: stack.availableFilters,
-                          stacks: stack.filterStacks,
-                          selectedFilter: activeKey,
-                          compact: true,
-                          onSelect: (key) => ref
-                              .read(liveStackingProvider.notifier)
-                              .selectFilter(key),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              const SizedBox(width: SkotiqTokens.spaceSm),
-              Wrap(
-                spacing: SkotiqTokens.spaceXs,
-                runSpacing: SkotiqTokens.spaceXs,
-                alignment: WrapAlignment.end,
-                children: <Widget>[
-                  if (hasPixels && !isRemoteClient)
-                    FrameViewButton(
-                      key: const ValueKey('night_stage_live_darkroom_toggle'),
-                      label: darkroom.enabled ? 'Darkroom on' : 'Darkroom',
-                      icon: SkotiqIcons.aperture,
-                      selected: darkroom.enabled,
-                      tooltip: darkroom.enabled
-                          ? 'Turn off Live Darkroom processing'
-                          : 'Apply Live Darkroom processing over this stack',
-                      onPressed: () => ref
-                          .read(liveStackDarkroomProvider.notifier)
-                          .setEnabled(!darkroom.enabled),
-                    ),
-                  if (hasPixels && !isRemoteClient)
-                    FrameViewButton(
-                      key: const ValueKey('night_stage_open_darkroom'),
-                      label: _isPromoting ? 'Opening…' : 'Open Darkroom',
-                      icon: SkotiqIcons.externalLink,
-                      tooltip:
-                          'Promote this live stack into the full Darkroom editor',
-                      onPressed: _isPromoting
-                          ? null
-                          : () => _openInDarkroom(activeKey),
-                    ),
-                  if (hasPixels && _zoom != 1.0)
-                    FrameViewButton(
-                      label: 'Fit',
-                      tooltip: 'Reset zoom and pan',
-                      onPressed: () => setState(() {
-                        _zoom = 1.0;
-                        _pan = Offset.zero;
-                      }),
-                    ),
-                ],
-              ),
-            ],
           ),
         ),
-      ],
+      );
+    }
+    if (darkroomRender != null) {
+      return RgbaImageSource(
+        rgba: darkroomRender.rgba,
+        width: darkroomRender.width,
+        height: darkroomRender.height,
+        builder: buildViewport,
+      );
+    }
+    return StackedImageSource(
+      data: stack.previewData!,
+      width: stack.previewWidth,
+      height: stack.previewHeight,
+      channels: channels,
+      stretchAsync: ref.watch(stackedPreviewStretchAsyncProvider),
+      filterKey: activeKey,
+      revision:
+          stack.activeFilterStack?.revision ?? stack.stats.stackedFrameCount,
+      maxDimension: 1600,
+      colors: colors,
+      builder: buildViewport,
     );
   }
-}
-
-/// Top-left status summary pill when Night Control is viewing a live stack.
-FramePillText nightLiveStackStatusPill(LiveStackingState stack,
-    {LiveStackColorChoice choice = const LiveStackColorChoice()}) {
-  if (choice.mode != LiveStackViewMode.single) {
-    final mapping = choice.resolve(liveMonoFilterKeys(stack));
-    final keys =
-        {mapping.red, mapping.green, mapping.blue, mapping.luminance}.nonNulls;
-    final frames = keys.fold<int>(
-        0, (n, key) => n + stack.filterStacks[key]!.stats.stackedFrameCount);
-    return FramePillText(
-        title: 'Live stack · ${choice.mode.label}',
-        time: '$frames frames',
-        dot: FramePillTone.good);
-  }
-  final activeKey = stack.viewedFilterKey;
-  final label = liveStackFilterDisplayName(activeKey);
-  final frames = stack.stats.stackedFrameCount;
-  final integration = formatLiveIntegration(stack.stats.totalIntegrationSecs);
-  return FramePillText(
-    title: 'Live stack · $label',
-    time: frames > 0
-        ? '$frames ${frames == 1 ? 'frame' : 'frames'}'
-            '${integration != '—' ? ' · $integration' : ''}'
-        : 'Armed',
-    dot: FramePillTone.good,
-    mono: frames > 1
-        ? '${stack.stats.avgAlignmentResidual.toStringAsFixed(2)} px'
-        : null,
-  );
 }

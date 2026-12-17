@@ -200,10 +200,20 @@ class RunFrameRecorder {
     final logger = _logger;
     final dao = _ref.read(imagesDaoProvider);
     final tracker = _ref.read(frameRegistrationTrackerProvider);
+    final guidePixelScale = _ref
+        .read(guiderStateProvider)
+        .pixelScaleArcsecPerPixel;
     final update = () async {
       try {
         await tracker.settled(path);
-        final row = await dao.getLatestImageByFilePath(path);
+        // A frame moved to the reject folder by an earlier assessment is
+        // recorded at its new path.
+        final movedTo = event.movedTo;
+        final row =
+            await dao.getLatestImageByFilePath(path) ??
+            (movedTo == null || movedTo.isEmpty
+                ? null
+                : await dao.getLatestImageByFilePath(movedTo));
         if (row == null) {
           logger.warning(
             'Frame assessment for $path matched no recorded frame; its solve, '
@@ -234,6 +244,15 @@ class RunFrameRecorder {
           pierSide: event.pierSide,
           exclusionReason: exclusion,
         );
+        if (rms != null && guidePixelScale != null) {
+          await dao.recordGuidePixelScale(row.id, guidePixelScale);
+        }
+        // The host moved the excluded frame and its thumbnail into the
+        // reject folder.
+        if (movedTo != null && movedTo.isNotEmpty && row.filePath != movedTo) {
+          await dao.updateImageFilePath(row.id, movedTo);
+          await dao.setThumbnailPath(row.id, '$movedTo.thumb.jpg');
+        }
         _notifyPersistedFrame(row.id, HostMutationAction.updated);
         if (exclusion != null && !_isDisposed()) {
           _ref
@@ -339,6 +358,7 @@ class RunFrameRecorder {
           capturedAt: DateTime.now(),
           settings: settings,
           filePath: filePath,
+          starsCounted: true,
         );
         _ref
             .read(capturePreviewPublisherProvider)
@@ -463,6 +483,9 @@ class RunFrameRecorder {
       focuserPosition: capture.focuserPosition,
       focuserTemp: capture.focuserTemperatureC,
       rotatorAngle: capture.rotatorAngleDeg,
+      guidingRmsRa: capture.guideRmsRaPx,
+      guidingRmsDec: capture.guideRmsDecPx,
+      guidingRmsTotal: capture.guideRmsTotalPx,
       isAccepted: isAccepted,
       rejectionReason: rejectionReason,
       producingNodeId: nodeId,

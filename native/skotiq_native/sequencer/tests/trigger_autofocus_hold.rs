@@ -426,11 +426,16 @@ fn parked_or_closed(calls: &[String]) -> bool {
     })
 }
 
-/// A trigger autofocus that cannot restart the guider must hold the run, even
-/// when focus itself is still acceptable. Every further frame would be
-/// unguided; that is what trailed three 180 s lights on 2026-09-14.
+fn is_guiding_not_back_notice(message: &str) -> bool {
+    message.contains("Guiding did not come back after autofocus")
+}
+
+/// A trigger autofocus that cannot restart the guider tells the operator and
+/// the run carries on: a guiding problem notifies and never pauses a run
+/// (owner rule). On 2026-12-16 this hold paused a run after a sweep that had
+/// found focus, while PHD2 was guiding as well as before it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_dead_guider_after_trigger_autofocus_holds_the_run_even_when_focus_is_fine() {
+async fn a_dead_guider_after_trigger_autofocus_is_told_and_the_run_carries_on() {
     let rig = Arc::new(DeadGuiderRig::new());
     let outcome = run_trigger_autofocus(rig, |ts| {
         // Force the HFR trigger, then give it the reference an HFR-degraded
@@ -451,16 +456,20 @@ async fn a_dead_guider_after_trigger_autofocus_holds_the_run_even_when_focus_is_
         "the sweep never stopped the guider, so this test proves nothing; messages={messages:?} \
          calls={calls:?}"
     );
+    assert!(
+        messages.iter().any(|m| is_guiding_not_back_notice(m)),
+        "the operator was not told; messages={messages:?}"
+    );
     assert_eq!(
         state,
-        ExecutorState::Paused,
-        "the run kept imaging unguided; messages={messages:?} calls={calls:?}"
+        ExecutorState::Running,
+        "messages={messages:?} calls={calls:?}"
     );
 }
 
-/// The same failure with no HFR reference must hold, not park: a dead guider
-/// says nothing about who is at the telescope, and the owner forbids parking
-/// he did not ask for.
+/// The same failure with no HFR reference must not park: a dead guider says
+/// nothing about who is at the telescope, and the owner forbids parking he did
+/// not ask for.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_dead_guider_after_trigger_autofocus_never_parks() {
     let rig = Arc::new(DeadGuiderRig::new());
@@ -484,7 +493,7 @@ async fn a_dead_guider_after_trigger_autofocus_never_parks() {
     );
     assert_eq!(
         state,
-        ExecutorState::Paused,
+        ExecutorState::Running,
         "messages={messages:?} calls={calls:?}"
     );
 }
@@ -566,13 +575,10 @@ async fn a_trigger_autofocus_turned_away_at_the_gate_never_parks() {
     );
 }
 
-/// Once a trigger autofocus has left the guider dead, not one more frame may
-/// start. The capture loop waits for the imaging train past its pause check;
-/// if the train is handed back before the hold is set, the loop takes it and
-/// starts a full unguided light in the gap, which is one more trailed frame
-/// of the kind the hold exists to stop.
+/// Lights carry on after a trigger autofocus leaves the guider dead, the run
+/// imaging unguided until guiding is back.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn no_light_starts_after_a_trigger_autofocus_leaves_the_guider_dead() {
+async fn lights_carry_on_after_a_trigger_autofocus_leaves_the_guider_dead() {
     let rig = Arc::new(DeadGuiderRig::new());
     rig.focuser_read_ms.store(400, Ordering::SeqCst);
     let run = Run::start_with(
@@ -608,19 +614,20 @@ async fn no_light_starts_after_a_trigger_autofocus_leaves_the_guider_dead() {
         "the sweep never stopped the guider, so this test proves nothing; messages={messages:?} \
          calls={calls:?}"
     );
-    assert_eq!(state, ExecutorState::Paused, "messages={messages:?}");
+    assert_eq!(state, ExecutorState::Running, "messages={messages:?}");
     let last_sweep_frame = calls
         .iter()
         .rposition(|c| c == "camera_start_exposure:cam-1:0.01")
         .expect("the sweep took frames");
-    let lights_after: Vec<&String> = calls[last_sweep_frame..]
-        .iter()
-        .filter(|c| *c == "camera_start_exposure:cam-1:1")
-        .collect();
     assert!(
-        lights_after.is_empty(),
-        "{} light(s) started after the sweep that left the guider dead; calls={calls:?}",
-        lights_after.len()
+        calls[last_sweep_frame..]
+            .iter()
+            .any(|c| c == "camera_start_exposure:cam-1:1"),
+        "no light started after the sweep; messages={messages:?} calls={calls:?}"
+    );
+    assert!(
+        messages.iter().any(|m| is_guiding_not_back_notice(m)),
+        "the operator was not told; messages={messages:?}"
     );
 }
 

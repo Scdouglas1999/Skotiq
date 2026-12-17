@@ -401,6 +401,22 @@ impl Guider {
         Ok(status)
     }
 
+    /// The guide steps from `from_unix_ms` to `to_unix_ms`, oldest first.
+    pub(crate) async fn trace_between(
+        self,
+        from_unix_ms: i64,
+        to_unix_ms: i64,
+    ) -> Vec<skotiq_phd2::GuideTraceStep> {
+        match self {
+            Self::Phd2 => phd2::guide_trace_between(from_unix_ms, to_unix_ms).await,
+            Self::Builtin => crate::builtin_guider::state::state()
+                .read()
+                .await
+                .guide_trace
+                .between(from_unix_ms, to_unix_ms),
+        }
+    }
+
     /// The guide RMS as the guider shows it, in pixels, for frame records:
     /// PHD2's graph RMS, or the built-in guider's offsets by PHD2's graph
     /// rule. `None` before the first counted step.
@@ -428,6 +444,17 @@ impl Guider {
             }
         };
         (shown.total.is_finite() && shown.total > 0.0).then_some(shown)
+    }
+
+    /// What the guider's recent steps show; `None` from the built-in guider,
+    /// which keeps no step trends, and from PHD2 before its first event.
+    pub(crate) fn guide_trends(
+        self,
+    ) -> Option<skotiq_sequencer::guide_insights::GuideTrendsSnapshot> {
+        match self {
+            Self::Phd2 => phd2::guide_trends(),
+            Self::Builtin => None,
+        }
     }
 
     pub(crate) async fn calibration(self) -> Result<GuiderCalibration, SkotiqError> {

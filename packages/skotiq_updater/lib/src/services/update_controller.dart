@@ -518,7 +518,16 @@ class UpdateController {
     // launch of the target build is the earliest point at which Skotiq can
     // truthfully call it applied, so verify the pending marker here and record
     // the timestamp only after that proof succeeds.
-    final pending = await _service.verifyPendingInstall();
+    PendingInstallStatus pending;
+    try {
+      pending = await _service.verifyPendingInstall();
+    } on FileSystemException catch (e) {
+      // A marker this build cannot read or remove is reported on the status;
+      // checks, downloads and the REST surface still work without it.
+      pending = PendingInstallStatus.requiresAttention(
+        'The pending update marker could not be read: $e',
+      );
+    }
     if (pending.state == PendingInstallState.verified) {
       _lastUpdateApplied = _now();
       await _writeTimestamp('last_update_applied.txt', _lastUpdateApplied!);

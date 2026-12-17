@@ -225,6 +225,9 @@ void foldRunEvent(
 
     case SequencerEvent_Resumed():
       if (!executorOwnsRun) run.setLifecycle(SequenceExecutionState.running);
+      // Until the next step writes its own line, the pause's reason would
+      // read as the state of a run that is imaging again.
+      if (run.record.pauseReason case final reason?) run.clearMessage(reason);
 
     case SequencerEvent_RunEnding(:final note):
       run.setEndNote(note);

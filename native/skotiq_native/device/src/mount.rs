@@ -207,6 +207,25 @@ pub struct MountSiteAbilities {
     pub can_write_time: bool,
 }
 
+/// What a mount says about guide pulses, each part `None` when it cannot
+/// say.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct PulseGuideSupport {
+    /// ASCOM `CanPulseGuide`.
+    pub can_pulse_guide: Option<bool>,
+    /// ASCOM `GuideRateRightAscension` and `GuideRateDeclination`, in degrees
+    /// per second.
+    pub guide_rates_deg_per_sec: Option<(f64, f64)>,
+}
+
+/// Sidereal rate in degrees per second.
+const SIDEREAL_DEG_PER_SEC: f64 = 15.041 / 3600.0;
+
+impl PulseGuideSupport {
+    /// The ASCOM default guide rate on both axes: half sidereal.
+    pub const HALF_SIDEREAL_DEG_PER_SEC: f64 = 0.5 * SIDEREAL_DEG_PER_SEC;
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum GuideDirection {
     North,

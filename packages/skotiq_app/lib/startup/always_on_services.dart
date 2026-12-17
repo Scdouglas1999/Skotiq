@@ -243,6 +243,20 @@ final List<AlwaysOnService> alwaysOnServices = [
 
   // Guiding.
   AlwaysOnService(
+    'guide calibration record',
+    guideCalibrationRecordProvider,
+    _hosts,
+    'the age of the guide calibration, and a calibration made on another '
+        'setup or site, read before the guide panel or the API asks',
+  ),
+  AlwaysOnService(
+    'site marked new',
+    siteMarkedNewAtProvider,
+    _hosts,
+    'the pre-flight check that a polar alignment was made before the rig '
+        'moved, read before the first check',
+  ),
+  AlwaysOnService(
     'guider stop reason',
     guidingStopReasonProvider,
     _hosts,

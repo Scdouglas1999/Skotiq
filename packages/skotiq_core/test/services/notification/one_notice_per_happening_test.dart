@@ -115,6 +115,18 @@ void main() {
       '{"source":"Center","problem":"Failed to center within 5.0 arcsec."}',
       NotificationCategory.problemNoticed,
     ),
+    (
+      'something the guide steps showed about the rig',
+      const SequencerNotice.problemNoticed(
+        source: 'Mount is being pulled',
+        problem:
+            'Dec guide error grew from 12 px (17″) to 36 px (51″) through 4 '
+            'long south corrections in a row. Check cables and tripod.',
+      ),
+      '{"source":"Mount is being pulled","axis":"Dec","from_px":12.0,'
+          '"to_px":36.1,"corrections":4}',
+      NotificationCategory.problemNoticed,
+    ),
   ];
 
   for (final (name, notice, details, category) in cases) {

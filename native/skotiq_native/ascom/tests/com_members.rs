@@ -66,6 +66,7 @@ fn kind_name(kind: ComKind) -> &'static str {
         ComKind::BstrArray => "SAFEARRAY(BSTR)",
         ComKind::I4Array => "SAFEARRAY(I4)",
         ComKind::Rates => "IAxisRates",
+        ComKind::DriveRates => "ITrackingRates",
     }
 }
 
@@ -112,6 +113,11 @@ impl ComDispatch for Recorder {
                     dim2: 2,
                 },
                 ComKind::Rates => ComValue::Rates(vec![(0.0, 4.0)]),
+                ComKind::DriveRates => ComValue::I4Array {
+                    data: vec![0, 1],
+                    dim1: 2,
+                    dim2: 1,
+                },
             }),
         }
     }
@@ -405,6 +411,7 @@ fn member_lines() -> Vec<String> {
         row!("set_guide_rate_declination(1.5)", d.set_guide_rate_declination(1.5));
         row!("tracking_rate()", d.tracking_rate());
         row!("set_tracking_rate(1)", d.set_tracking_rate(1));
+        row!("tracking_rates()", d.tracking_rates());
         row!("can_move_axis(1)", d.can_move_axis(1));
         row!("move_axis(1, 2.5)", d.move_axis(1, 2.5));
         row!("axis_rates_for_axis(1)", d.axis_rates_for_axis(1));

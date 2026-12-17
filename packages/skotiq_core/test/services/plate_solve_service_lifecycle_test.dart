@@ -175,6 +175,7 @@ void main() {
 
       final queuedAnnotation = serviceA.solveForAnnotation(
         imagePath: '/tmp/annotation-old-host.fits',
+        frame: DateTime.utc(2026, 12, 17),
         isCurrent: () => true,
       );
       backendNotifier.replaceBackend(backendB);
@@ -245,7 +246,7 @@ void main() {
     expect(container.read(plateSolveStateProvider).isSolving, isFalse);
   });
 
-  test('Blind solve setting strips otherwise valid position hints', () async {
+  test('with Blind solve on, the position hint is still sent first', () async {
     final backend = _RemoteBackend();
     when(() => backend.detectPlateSolvers()).thenAnswer(
       (_) async => const PlateSolverDetection(
@@ -287,8 +288,8 @@ void main() {
     verify(
       () => backend.plateSolve(
         imagePath: '/tmp/blind.fits',
-        ra: null,
-        dec: null,
+        ra: 10.5 * 15,
+        dec: 42,
         searchRadiusDegrees: 30,
         timeoutSeconds: 60,
       ),

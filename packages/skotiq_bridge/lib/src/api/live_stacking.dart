@@ -76,11 +76,16 @@ Future<ApiLiveStackingResult> apiStackingAddFrameFromData({
 );
 
 /// The current stack of the slot `filter_key` names (the active one when
-/// `None`), without adding a frame.
-Future<ApiLiveStackingResult> apiStackingGetResult({String? filterKey}) =>
-    RustLib.instance.api.crateApiLiveStackingApiStackingGetResult(
-      filterKey: filterKey,
-    );
+/// `None`), without adding a frame. With `max_dimension` the pixels are
+/// area-binned by a whole factor until neither side exceeds it, which keeps
+/// a remote preview a few megabytes instead of the full stack.
+Future<ApiLiveStackingResult> apiStackingGetResult({
+  String? filterKey,
+  int? maxDimension,
+}) => RustLib.instance.api.crateApiLiveStackingApiStackingGetResult(
+  filterKey: filterKey,
+  maxDimension: maxDimension,
+);
 
 /// Off-UI-thread auto-stretch with optional parallel area downscaling (runs on
 /// FRB worker thread pool, never blocking the Flutter UI isolate).
@@ -328,6 +333,10 @@ class ApiLiveStackingConfig {
   /// Maximum accepted inlier alignment residual in pixels (default 2.0).
   final double maxAlignmentResidualPx;
 
+  /// The residual limit in multiples of the stars' HFR, when larger than
+  /// `max_alignment_residual_px`; 0 turns it off.
+  final double maxAlignmentResidualHfr;
+
   /// Star detection threshold in sky-noise sigmas (default 4.0).
   final double starDetectionSigma;
 
@@ -351,6 +360,7 @@ class ApiLiveStackingConfig {
     required this.matchFluxTolerance,
     required this.minMatchedPairs,
     required this.maxAlignmentResidualPx,
+    required this.maxAlignmentResidualHfr,
     required this.starDetectionSigma,
     required this.starDetectionMinSnr,
     required this.sensorMode,
@@ -369,6 +379,7 @@ class ApiLiveStackingConfig {
       matchFluxTolerance.hashCode ^
       minMatchedPairs.hashCode ^
       maxAlignmentResidualPx.hashCode ^
+      maxAlignmentResidualHfr.hashCode ^
       starDetectionSigma.hashCode ^
       starDetectionMinSnr.hashCode ^
       sensorMode.hashCode ^
@@ -389,6 +400,7 @@ class ApiLiveStackingConfig {
           matchFluxTolerance == other.matchFluxTolerance &&
           minMatchedPairs == other.minMatchedPairs &&
           maxAlignmentResidualPx == other.maxAlignmentResidualPx &&
+          maxAlignmentResidualHfr == other.maxAlignmentResidualHfr &&
           starDetectionSigma == other.starDetectionSigma &&
           starDetectionMinSnr == other.starDetectionMinSnr &&
           sensorMode == other.sensorMode &&
@@ -446,6 +458,11 @@ class ApiLiveStackingResult {
   /// for an OSC/color session, whose `data` is interleaved RGB16.
   final int channels;
   final Uint16List data;
+
+  /// How many stack pixels each side of a `data` pixel spans: 1 for the
+  /// stack at full resolution. `width` and `height` are of `data`; the
+  /// origin and reference size stay in stack pixels.
+  final int binning;
   final ApiLiveStackingStats stats;
   final String filterKey;
   final BigInt revision;
@@ -460,6 +477,7 @@ class ApiLiveStackingResult {
     required this.height,
     required this.channels,
     required this.data,
+    required this.binning,
     required this.stats,
     required this.filterKey,
     required this.revision,
@@ -476,6 +494,7 @@ class ApiLiveStackingResult {
       height.hashCode ^
       channels.hashCode ^
       data.hashCode ^
+      binning.hashCode ^
       stats.hashCode ^
       filterKey.hashCode ^
       revision.hashCode ^
@@ -494,6 +513,7 @@ class ApiLiveStackingResult {
           height == other.height &&
           channels == other.channels &&
           data == other.data &&
+          binning == other.binning &&
           stats == other.stats &&
           filterKey == other.filterKey &&
           revision == other.revision &&

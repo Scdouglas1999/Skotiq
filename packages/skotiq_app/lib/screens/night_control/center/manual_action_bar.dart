@@ -386,14 +386,10 @@ class _LiveStackActionButton extends ConsumerWidget {
     final activeOrArmed = ref.watch(
       liveStackingProvider.select((s) => s.isActiveOrArmed),
     );
-    final totalFrames = ref.watch(
-      liveStackingProvider.select((s) => s.totalFramesAcrossFilters),
-    );
     final showingStack = activeOrArmed &&
         ref.watch(nightStageModeProvider) == NightStageMode.liveStack;
-    final label = activeOrArmed && totalFrames > 0
-        ? 'Live stack ($totalFrames)'
-        : 'Live stack';
+    // The frame count lives on the stack bar, with its rejects beside it.
+    const label = 'Live stack';
 
     return _BarButton(
       key: const ValueKey('night_action_live_stack_btn'),

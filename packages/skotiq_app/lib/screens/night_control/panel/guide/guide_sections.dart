@@ -222,6 +222,7 @@ class _NightGuideCalibrationSectionState
     String? rate(double? value) =>
         value == null || !value.isFinite ? null : value.toStringAsFixed(2);
     final angle = calibration.rotationAngle;
+    final standing = ref.watch(guideCalibrationStandingProvider);
 
     final reason = !inputs.canCommand
         ? l10n.text('nightActWhyNoHost')
@@ -260,6 +261,30 @@ class _NightGuideCalibrationSectionState
             ),
           ],
         ),
+        if (standing != null && isPhd2)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: NightPanelNote(
+              standing.age == null
+                  ? l10n.text('nightScopeGuideCalUnseen')
+                  : l10n.text(
+                      'nightScopeGuideCalAge',
+                      params: {'age': calibrationAgeText(standing.age!)},
+                    ),
+            ),
+          ),
+        if (standing != null && standing.differences.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: NightPanelNote(
+              l10n.text(
+                'nightScopeGuideCalChanged',
+                params: {'what': standing.differences.join('; ')},
+              ),
+              tone: MetricGridTone.warning,
+              maxLines: null,
+            ),
+          ),
         // Only PHD2 takes these; the built-in guider calibrates itself
         // when guiding starts.
         if (isPhd2)
@@ -412,3 +437,10 @@ String guideStopReasonLabel(SkotiqLocalizations l10n, String reason) {
 
 String? _withUnit(String? value, String unit) =>
     value == null ? null : '$value $unit';
+
+/// "57 d", "5 h", "12 min": how long ago a calibration was made.
+String calibrationAgeText(Duration age) {
+  if (age.inDays >= 1) return '${age.inDays} d';
+  if (age.inHours >= 1) return '${age.inHours} h';
+  return '${age.inMinutes < 1 ? 1 : age.inMinutes} min';
+}

@@ -109,6 +109,13 @@ enum LocationRows with SettingsRowEntry {
     ),
   ),
   elevation(SettingsRowText('Elevation', subtitle: 'Height above sea level')),
+  newSitePrompt(
+    SettingsRowText(
+      'Ask about a new site beyond',
+      subtitle:
+          'When the mount or this computer puts the rig this far from the stored site, offer once to update the site, review the horizon, change the output folder and mark polar alignment and guide calibration as stale. 0 is off.',
+    ),
+  ),
   syncServer(
     SettingsRowText(
       'Sync from server',

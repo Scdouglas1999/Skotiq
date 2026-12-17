@@ -39,6 +39,13 @@ class FilterStackSnapshot {
   final int referenceWidth;
   final int referenceHeight;
   final int channels;
+
+  /// Stack pixels per [previewData] pixel along each side: 1 for the stack at
+  /// full resolution, more for a linked host's binned preview. [previewWidth]
+  /// and [previewHeight] are of [previewData]; the origin and reference size
+  /// are in stack pixels.
+  final int previewBinning;
+
   final int lastFrameSigmaRejectedPixels;
   final int lastFrameTotalPixels;
   final String? referenceImagePath;
@@ -49,9 +56,32 @@ class FilterStackSnapshot {
   final int? hostRevision;
   final List<LiveStackFrameEvent> events;
 
-  const FilterStackSnapshot({
+  /// Frames the feeder's quality gates (HFR, star count) kept from this
+  /// stack before the stacker saw them.
+  final int skippedFrames;
+
+  /// Why the latest frame left out of this stack was left out, in the words
+  /// the frame log shows; null when none was. [stats] carries it too, so it
+  /// reaches whatever reads the stats, a linked client included.
+  final String? lastRejectReason;
+
+  /// When that frame was left out, in UTC.
+  final DateTime? lastRejectedAt;
+
+  /// Frames in the stack, the reference included.
+  int get stackedFrames => stats.stackedFrameCount;
+
+  /// Frames this stack was given and left out: refused by the stacker
+  /// ([LiveStackingStats.refusedFrameCount]) or skipped by a gate.
+  int get rejectedFrames => stats.refusedFrameCount + skippedFrames;
+
+  /// Every frame this stack was given: [stackedFrames] + [rejectedFrames],
+  /// the "of 14" in "8 of 14 stacked".
+  int get offeredFrames => stackedFrames + rejectedFrames;
+
+  FilterStackSnapshot({
     required this.filterKey,
-    this.stats = const LiveStackingStats(),
+    LiveStackingStats stats = const LiveStackingStats(),
     this.previewData,
     this.previewWidth = 0,
     this.previewHeight = 0,
@@ -60,17 +90,40 @@ class FilterStackSnapshot {
     int? referenceWidth,
     int? referenceHeight,
     this.channels = 1,
+    this.previewBinning = 1,
     this.lastFrameSigmaRejectedPixels = 0,
     this.lastFrameTotalPixels = 0,
     this.referenceImagePath,
     this.revision = 0,
     this.hostRevision,
     this.events = const [],
-  }) : referenceWidth = referenceWidth ?? previewWidth,
+    this.skippedFrames = 0,
+    this.lastRejectReason,
+    DateTime? lastRejectedAt,
+  }) : lastRejectedAt = lastRejectReason == null ? null : lastRejectedAt,
+       stats = stats.withLastReject(
+         lastRejectReason,
+         lastRejectReason == null ? null : lastRejectedAt,
+       ),
+       referenceWidth = referenceWidth ?? previewWidth,
        referenceHeight = referenceHeight ?? previewHeight;
 
   bool get hasPixels =>
       previewData != null && previewWidth > 0 && previewHeight > 0;
+
+  /// The width and height [previewData] covers, in stack pixels. A binned
+  /// preview's last column and row may stand for fewer stack pixels than the
+  /// factor, so the extent stops at the reference frame's edge.
+  int get previewStackWidth =>
+      _stackExtent(previewWidth, originX, referenceWidth);
+  int get previewStackHeight =>
+      _stackExtent(previewHeight, originY, referenceHeight);
+
+  int _stackExtent(int preview, int origin, int reference) {
+    final binned = preview * previewBinning;
+    if (previewBinning <= 1 || reference <= origin) return binned;
+    return binned < reference - origin ? binned : reference - origin;
+  }
 
   double get lastFrameSigmaRejectionRate {
     if (lastFrameTotalPixels <= 0) return 0.0;
@@ -90,6 +143,7 @@ class FilterStackSnapshot {
     int? referenceWidth,
     int? referenceHeight,
     int? channels,
+    int? previewBinning,
     int? lastFrameSigmaRejectedPixels,
     int? lastFrameTotalPixels,
     String? referenceImagePath,
@@ -97,6 +151,10 @@ class FilterStackSnapshot {
     int? revision,
     int? hostRevision,
     List<LiveStackFrameEvent>? events,
+    int? skippedFrames,
+    String? lastRejectReason,
+    DateTime? lastRejectedAt,
+    bool clearLastRejectReason = false,
   }) {
     return FilterStackSnapshot(
       filterKey: filterKey,
@@ -109,6 +167,7 @@ class FilterStackSnapshot {
       referenceWidth: referenceWidth ?? this.referenceWidth,
       referenceHeight: referenceHeight ?? this.referenceHeight,
       channels: channels ?? this.channels,
+      previewBinning: previewBinning ?? this.previewBinning,
       lastFrameSigmaRejectedPixels:
           lastFrameSigmaRejectedPixels ?? this.lastFrameSigmaRejectedPixels,
       lastFrameTotalPixels: lastFrameTotalPixels ?? this.lastFrameTotalPixels,
@@ -118,6 +177,13 @@ class FilterStackSnapshot {
       revision: revision ?? this.revision,
       hostRevision: hostRevision ?? this.hostRevision,
       events: events ?? this.events,
+      skippedFrames: skippedFrames ?? this.skippedFrames,
+      lastRejectReason: clearLastRejectReason
+          ? null
+          : (lastRejectReason ?? this.lastRejectReason),
+      lastRejectedAt: clearLastRejectReason
+          ? null
+          : (lastRejectReason != null ? lastRejectedAt : this.lastRejectedAt),
     );
   }
 }
@@ -204,6 +270,15 @@ class LiveStackingState {
     return keys;
   }
 
+  /// The running filter stack [filter] names by the filter-name rule
+  /// ([matchingFilterIndex]), so `H-alpha` names the `Ha` stack; null when
+  /// there is none.
+  String? slotNamed(String filter) {
+    final keys = filterStacks.keys.toList(growable: false);
+    final index = matchingFilterIndex(filter, keys);
+    return index == null ? null : keys[index];
+  }
+
   /// Currently selected filter stack snapshot, or null when none exist.
   FilterStackSnapshot? get activeFilterStack {
     if (filterStacks.isEmpty) return null;
@@ -213,6 +288,13 @@ class LiveStackingState {
     }
     return filterStacks[availableFilters.first];
   }
+
+  /// The width and height the preview covers, in stack pixels
+  /// ([FilterStackSnapshot.previewStackWidth]).
+  int get previewStackWidth =>
+      activeFilterStack?.previewStackWidth ?? previewWidth;
+  int get previewStackHeight =>
+      activeFilterStack?.previewStackHeight ?? previewHeight;
 
   /// The filter the live stack views show and act on: the selected one, else
   /// the first slot, else the unfiltered stack.
@@ -314,11 +396,18 @@ class LiveStackSlotSummary {
     int? referenceHeight,
     required this.channels,
     required this.revision,
+    this.skippedFrames = 0,
   }) : referenceWidth = referenceWidth ?? width,
        referenceHeight = referenceHeight ?? height;
 
   final String filterKey;
   final LiveStackingStats stats;
+
+  /// [FilterStackSnapshot.skippedFrames] on the host.
+  final int skippedFrames;
+
+  /// [FilterStackSnapshot.rejectedFrames] on the host.
+  int get rejectedFrames => stats.refusedFrameCount + skippedFrames;
   final int width;
   final int height;
   final int originX;
@@ -341,6 +430,7 @@ class LiveStackSlotSummary {
     'referenceHeight': referenceHeight,
     'channels': channels,
     'revision': revision,
+    'skippedFrames': skippedFrames,
   };
 
   /// Throws [FormatException] for a slot without its key, stats or counts.
@@ -371,6 +461,10 @@ class LiveStackSlotSummary {
           : count('height'),
       channels: count('channels'),
       revision: count('revision'),
+      skippedFrames: switch (json['skippedFrames']) {
+        final int skipped when skipped > 0 => skipped,
+        _ => 0,
+      },
     );
   }
 }
@@ -405,6 +499,7 @@ class LiveStackSummary {
               referenceHeight: slot.referenceHeight,
               channels: slot.channels,
               revision: slot.revision,
+              skippedFrames: slot.skippedFrames,
             ),
       ],
     );

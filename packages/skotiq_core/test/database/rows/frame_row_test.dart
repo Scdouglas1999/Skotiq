@@ -29,6 +29,9 @@ FrameRow _row(String path) => FrameRow(
   starCount: 812,
   qualityScore: 77.5,
   eccentricity: 0.42,
+  guidingRmsRa: 2.1,
+  guidingRmsDec: 1.9,
+  guidingRmsTotal: 2.83,
   mountRa: 5.59,
   mountDec: -5.39,
   mountAltitude: 41.2,
@@ -75,6 +78,7 @@ void main() {
     expect(a.fileName, 'run.fits');
     expect(b.fileName, 'manual.fits');
     expect(a.pierSide, 'West');
+    expect(a.guidingRmsTotal, 2.83);
     expect(a.runtimeGrade, 'reject');
     expect(a.gainKind, 'iso');
     expect(

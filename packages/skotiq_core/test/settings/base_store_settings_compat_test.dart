@@ -877,9 +877,18 @@ const Map<String, Object?> _changedOnPurpose = {
   'tutorials enabled': {
     'reads': {'upper case off': false},
   },
+  // 0 frames turns the autofocus interval off; the base build stored 1.
   'sequencer defaults': {
     'reads': {
       'unreadable values': {'ditherRaOnly': true, 'exposureFilter': null},
+    },
+    'writes': {
+      'autofocus': _intervalOff,
+      'dither': _intervalOff,
+      'exposure': _intervalOff,
+      'exposure empty filter': _intervalOff,
+      'live stacking': _intervalOff,
+      'live stacking cleared watermark': _intervalOff,
     },
   },
   // Obstruction detection guesses, so it is off unless the operator turns it
@@ -923,6 +932,8 @@ const Map<String, Object?> _changedOnPurpose = {
     },
   },
 };
+
+const _intervalOff = {'sequencer_autofocus_interval_frames': '0'};
 
 /// A change that replaces the base value whole instead of being laid over it.
 class _Replace {

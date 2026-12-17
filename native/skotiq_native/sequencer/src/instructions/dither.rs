@@ -120,6 +120,13 @@ pub(crate) async fn dither_once(
         if let Some(reason) = stop_asked_for(ctx).await {
             return DitherOutcome::Skipped(DitherSkip::StoppedOnRequest(reason));
         }
+        // An autofocus that took the train while this dither settled stopped
+        // the guider; the guider may not report that stop yet.
+        if autofocus_under_way(ctx).await {
+            return DitherOutcome::Skipped(DitherSkip::StoppedOnRequest(
+                crate::GuidingStopReason::Autofocus,
+            ));
+        }
     }
 
     let trigger_state = ctx.run.trigger_state.as_ref();
@@ -155,6 +162,13 @@ async fn stop_asked_for(ctx: &InstructionContext) -> Option<crate::GuidingStopRe
     status
         .stop_reason
         .filter(|reason| !status.is_guiding && reason.stops_guiding())
+}
+
+async fn autofocus_under_way(ctx: &InstructionContext) -> bool {
+    match ctx.run.trigger_state.as_ref() {
+        Some(state) => state.read().await.latches.autofocus_under_way,
+        None => false,
+    }
 }
 
 /// The offset to dither by, or `None` for the grid's center cell.

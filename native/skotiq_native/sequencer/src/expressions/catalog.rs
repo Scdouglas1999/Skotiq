@@ -13,8 +13,8 @@
 //! catalog_fixture`, then run the Dart generator.
 
 use super::resolver::{
-    camera_label, count, local_text, now, number, session_start, target_name_or_untargeted, text,
-    utc_text, EvaluationFrame, VariableValue, NO_FILTER_LABEL,
+    camera_label, count, local_text, night_text, now, number, session_start,
+    target_name_or_untargeted, text, utc_text, EvaluationFrame, VariableValue, NO_FILTER_LABEL,
 };
 use crate::node::context::ExecutionContext;
 use crate::scheduling::ephemeris::moon_illumination_percent;
@@ -213,6 +213,14 @@ static CATALOG: &[VariableEntry] = &[
         example: "2026-01-15",
         supports_format: false,
         resolve: |ctx, frame| Ok(utc_text(now(ctx, frame), "%Y-%m-%d")),
+    },
+    VariableEntry {
+        name: "time.night",
+        description: "Local date of the observing night (YYYY-MM-DD); after midnight it is still the evening's date",
+        group: VariableGroup::Time,
+        example: "2026-01-15",
+        supports_format: false,
+        resolve: |ctx, frame| Ok(night_text(now(ctx, frame))),
     },
     VariableEntry {
         name: "time.clock",

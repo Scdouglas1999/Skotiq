@@ -203,11 +203,9 @@ class CalibrationStateNotifier extends StateNotifier<Phd2CalibrationData> {
     switch (guidingEventOf(event)) {
       case GuidingEvent_CalibrationComplete():
         _logger.info('Guider calibration complete', source: 'Guiding');
-        state = state.copyWith(
-          isCalibrated: true,
-          calibratedAt: DateTime.now(),
-        );
-        unawaited(refreshCalibrationData());
+        final completedAt = DateTime.now();
+        state = state.copyWith(isCalibrated: true, calibratedAt: completedAt);
+        unawaited(_refreshAndRecord(completedAt));
         break;
       // A calibration can change between guiding sessions without a
       // calibration event reaching here (restored, adjusted or redone in
@@ -228,20 +226,40 @@ class CalibrationStateNotifier extends StateNotifier<Phd2CalibrationData> {
     state = data;
   }
 
-  Future<void> refreshCalibrationData() async {
-    if (ref.read(hostGuidingMirrorActiveProvider)) return;
+  /// Reads the new calibration, then records it with its setup. The record
+  /// only dates a notice, so failing to write it is logged and nothing more.
+  Future<void> _refreshAndRecord(DateTime completedAt) async {
+    // Without the new rates the record could not tell this calibration from
+    // the one before it.
+    if (!await refreshCalibrationData() || !mounted) return;
+    try {
+      await recordCompletedCalibration(ref, state, at: completedAt);
+    } catch (e) {
+      _logger.warning(
+        'Could not record the guide calibration: $e',
+        source: 'Calibration',
+      );
+    }
+  }
+
+  /// Reads the guider's calibration into the state; true when it did.
+  Future<bool> refreshCalibrationData() async {
+    if (ref.read(hostGuidingMirrorActiveProvider)) return false;
     final backend = ref.read(backendProvider);
     final backendGeneration = _backendGeneration;
     final fetchGeneration = ++_fetchGeneration;
     try {
       final data = await backend.guiderGetCalibration();
-      if (!_isCurrentFetch(backend, backendGeneration, fetchGeneration)) return;
+      if (!_isCurrentFetch(backend, backendGeneration, fetchGeneration)) {
+        return false;
+      }
       _hasFetched = true;
       state = data;
       _logger.info(
         'Fetched calibration data - calibrated: ${data.isCalibrated}',
         source: 'Guiding',
       );
+      return true;
     } catch (e) {
       if (_isCurrentFetch(backend, backendGeneration, fetchGeneration)) {
         _logger.error(
@@ -249,6 +267,7 @@ class CalibrationStateNotifier extends StateNotifier<Phd2CalibrationData> {
           source: 'Guiding',
         );
       }
+      return false;
     }
   }
 

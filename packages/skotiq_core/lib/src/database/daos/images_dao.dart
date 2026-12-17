@@ -4,6 +4,7 @@ import '../rows/frame_type_record.dart';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 
 import '../../utils/logging_service.dart';
 import '../../models/imaging/gain_kind.dart';
@@ -332,9 +333,14 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
     return update(capturedImages).replace(image);
   }
 
+  /// Record that the frame of row [id] now lives at [filePath]; the file
+  /// name follows the path, since a move may have renamed it.
   Future<void> updateImageFilePath(int id, String filePath) {
     return (update(capturedImages)..where((i) => i.id.equals(id))).write(
-      CapturedImagesCompanion(filePath: Value(filePath)),
+      CapturedImagesCompanion(
+        filePath: Value(filePath),
+        fileName: Value(p.basename(filePath)),
+      ),
     );
   }
 
@@ -792,6 +798,9 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
       focuserPosition: row.focuserPosition,
       focuserTemp: row.focuserTemp,
       rotatorAngle: row.rotatorAngle,
+      guidingRmsRa: row.guidingRmsRa,
+      guidingRmsDec: row.guidingRmsDec,
+      guidingRmsTotal: row.guidingRmsTotal,
       logger: logger,
     );
   }
@@ -859,6 +868,13 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
     int? focuserPosition,
     double? focuserTemp,
     double? rotatorAngle,
+    // The guide RMS the guider showed when the frame was saved, guide-camera
+    // pixels. Written here so the row has it from its insert: the frame
+    // watch's assessment, which also carries it, can come minutes later or,
+    // for the last frames of a run, not at all.
+    double? guidingRmsRa,
+    double? guidingRmsDec,
+    double? guidingRmsTotal,
     LoggingService? logger,
   }) async {
     final ms = capturedAt.toUtc().millisecondsSinceEpoch ~/ 1000;
@@ -905,9 +921,10 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
       'runtime_grade, eccentricity, thumbnail_path, is_plate_solved, '
       'created_at, sensor_temp, cooler_power, mount_ra, mount_dec, '
       'mount_altitude, mount_azimuth, pier_side, focuser_position, '
-      'focuser_temp, rotator_angle, gain_kind) '
+      'focuser_temp, rotator_angle, gain_kind, guiding_rms_ra, '
+      'guiding_rms_dec, guiding_rms_total) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
-      '?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      '?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       variables: [
         Variable<String>(filePath),
         Variable<String>(fileName),
@@ -945,6 +962,9 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
         realOrNull(focuserTemp),
         realOrNull(rotatorAngle),
         Variable<String>(gainKind.recordName),
+        realOrNull(guidingRmsRa),
+        realOrNull(guidingRmsDec),
+        realOrNull(guidingRmsTotal),
       ],
       updates: {capturedImages},
     );
@@ -1011,6 +1031,55 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
     }
 
     return {'updated': updated, 'skipped': skipped, 'errors': errors};
+  }
+
+  /// The metadata key under which a frame keeps the guide camera's pixel
+  /// scale (arcseconds per pixel) at the time of the frame. The frame's
+  /// guiding RMS columns are in guide-camera pixels; this turns them into
+  /// arcseconds after the guide setup has changed.
+  static const guidePixelScaleKey = 'guidePixelScale';
+
+  /// Records [arcsecPerPixel] as [imageId]'s guide pixel scale. A frame keeps
+  /// the first scale written for it.
+  Future<void> recordGuidePixelScale(int imageId, double arcsecPerPixel) async {
+    if (!arcsecPerPixel.isFinite || arcsecPerPixel <= 0) return;
+    final existing =
+        await (select(imageMetadata)..where(
+              (m) =>
+                  m.imageId.equals(imageId) & m.key.equals(guidePixelScaleKey),
+            ))
+            .getSingleOrNull();
+    if (existing != null) return;
+    await addMetadata(
+      imageId,
+      guidePixelScaleKey,
+      arcsecPerPixel.toString(),
+      comment: 'arcseconds per guide-camera pixel',
+    );
+  }
+
+  /// The guide pixel scale recorded for each of [imageIds] that has one.
+  Future<Map<int, double>> guidePixelScales(Iterable<int> imageIds) async {
+    final ids = imageIds.toSet();
+    if (ids.isEmpty) return const {};
+    final scales = <int, double>{};
+    // SQLite caps bound parameters; 500 per query stays well under it.
+    final list = ids.toList(growable: false);
+    for (var start = 0; start < list.length; start += 500) {
+      final chunk = list.sublist(start, (start + 500).clamp(0, list.length));
+      final rows =
+          await (select(imageMetadata)..where(
+                (m) => m.imageId.isIn(chunk) & m.key.equals(guidePixelScaleKey),
+              ))
+              .get();
+      for (final row in rows) {
+        final scale = double.tryParse(row.value);
+        if (scale != null && scale.isFinite && scale > 0) {
+          scales.putIfAbsent(row.imageId, () => scale);
+        }
+      }
+    }
+    return scales;
   }
 
   Future<List<ImageMetadatum>> getMetadataForImage(int imageId) {

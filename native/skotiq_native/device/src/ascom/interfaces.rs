@@ -226,7 +226,7 @@ macro_rules! ascom_telescope_members {
             set set_tracking(tracking: bool) = "Tracking";
             get tracking_rate() -> i32 as $crate::TrackingRate = "TrackingRate";
             set set_tracking_rate(rate: i32 as $crate::ascom::DriveRate) = "TrackingRate";
-            get tracking_rates() -> Vec<i32> as Vec<$crate::ascom::DriveRate> = "TrackingRates" [alpaca_only];
+            get tracking_rates() -> $crate::ascom::DriveRateCodes as Vec<$crate::ascom::DriveRate> = "TrackingRates";
             get at_home() -> bool = "AtHome";
             get at_park() -> bool = "AtPark";
             get side_of_pier() -> i32 as $crate::ascom::PierSide = "SideOfPier";

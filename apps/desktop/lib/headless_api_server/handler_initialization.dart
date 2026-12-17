@@ -149,6 +149,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       SessionOwnershipHandlers(
         manager: _sessionOwnership,
         identityOf: HostAuth.sessionIdentityOf,
+        hostActivity: () => cameraInUseField(container),
       ),
       // The update stack is provisioned after the server starts; the routes
       // answer 503 until then.

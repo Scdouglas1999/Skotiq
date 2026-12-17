@@ -41,7 +41,7 @@ extension FilterWheelDeviceHandlers on DeviceHandlers {
       ).filterWheelSetPosition(deviceId, position),
     );
 
-    return jsonOk({'status': 'ok'});
+    return jsonOk({'status': 'ok', ...cameraInUseField(container)});
   }
 
   Future<Response> handleFilterWheelGetNames(Request request) async {

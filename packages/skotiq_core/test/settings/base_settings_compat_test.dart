@@ -55,11 +55,21 @@ const Set<String> _addedSinceBase = {
   // How close a centering must land. Seeded, so a fresh install has the row;
   // a base store has none and reads the 5 arcsecond default.
   'centering_tolerance_arcsec',
+  // When a centering that ends outside the tolerance is accepted; a base
+  // store reads 1, off.
+  'centering_close_enough_multiple',
   'image_grading_eccentricity_baseline_percent',
   'image_grading_star_count_drop_percent',
   // The phone's demo rig switch, kept on this device.
   'demo_rig',
   'live_stack_framing',
+  // The guide error during each exposure, off until set.
+  'image_grading_guide_rms_limit_arcsec',
+  'image_grading_guide_peak_limit_arcsec',
+  // The distance that asks whether the rig is at a new site; 0 is off.
+  'new_site_prompt_km',
+  // A live stack's alignment limit from star size; 0 is off.
+  'live_stack_max_alignment_residual_hfr',
 };
 
 /// A row the base build seeded that a fresh install no longer has: the dark
@@ -83,8 +93,13 @@ const Set<String> _wireAddedSinceBase = {
   'imageGradingEccentricityBaselinePercent',
   'imageGradingStarCountDropPercent',
   'centeringToleranceArcsec',
+  'centeringCloseEnoughMultiple',
   'demoRig',
   'liveStackFraming',
+  'imageGradingGuideRmsLimitArcsec',
+  'imageGradingGuidePeakLimitArcsec',
+  'newSitePromptKm',
+  'liveStackMaxAlignmentResidualHfr',
 };
 
 /// A default changed on purpose since the base build. A stored row still
@@ -116,8 +131,16 @@ class _ChangedDefault {
 
 /// Smart Night chooses each target's filters unless the user picks one set
 /// ('auto'). A run held by a mount fault recovers on its own (owner,
-/// 2026-11-17).
+/// 2026-11-17). Blind solve means "blind backup allowed" and is on (owner,
+/// 2026-12-17).
 const List<_ChangedDefault> _defaultsChangedSinceBase = [
+  _ChangedDefault(
+    'blind_solve',
+    'blindSolve',
+    'true',
+    true,
+    rowsReadWithoutDefault: true,
+  ),
   _ChangedDefault(
     'smart_night_default_strategy',
     'smartNightDefaultStrategy',

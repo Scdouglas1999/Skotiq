@@ -273,6 +273,11 @@ enum NamingToken {
     runPlaceholder: r'${exposure.duration:.1f}',
   ),
   date(r'$DATE', 'UTC date', runPlaceholder: r'${time.date}'),
+  night(
+    r'$NIGHT',
+    'observing night (local date; after midnight still the evening date)',
+    runPlaceholder: r'${time.night}',
+  ),
   time(r'$TIME', 'UTC time', runPlaceholder: r'${time.clock}'),
   dateTime(
     r'$DATETIME',
@@ -323,6 +328,7 @@ enum NamingToken {
           : _orIfBlank(frame.filter, NamingPattern.noFilterLabel),
     exposureTime || exposure => frame?.exposureSeconds.toStringAsFixed(1),
     date => frame == null ? null : _date(frame.takenAt),
+    night => frame == null ? null : observingNight(frame.takenAt),
     time => frame == null ? null : _clock(frame.takenAt),
     dateTime =>
       frame == null ? null : '${_date(frame.takenAt)}_${_clock(frame.takenAt)}',
@@ -338,6 +344,17 @@ enum NamingToken {
     sequence => step.sequence ?? 'Sequence',
     session => _date(step.session).replaceAll('-', ''),
   };
+
+  /// The observing night [at] belongs to, as the local date the evening
+  /// started (`YYYY-MM-DD`): the night rolls over at local noon, so a frame
+  /// taken at 00:30 keeps the evening's date. [utcOffset] is the host's own
+  /// offset at [at] unless given; the sequencer's `time.night` is the same
+  /// rule.
+  static String observingNight(DateTime at, {Duration? utcOffset}) {
+    final offset = utcOffset ?? at.toLocal().timeZoneOffset;
+    final evening = at.toUtc().add(offset).subtract(const Duration(hours: 12));
+    return _date(evening);
+  }
 
   static String _orIfBlank(String? value, String otherwise) =>
       (value == null || value.trim().isEmpty) ? otherwise : value;

@@ -270,9 +270,52 @@ pub async fn execute_center(
     ctx: &InstructionContext,
     progress_callback: CenterProgressSink<'_>,
 ) -> InstructionResult {
+    execute_center_in_run(config, ctx, progress_callback, CenterRun::default()).await
+}
+
+/// What a run asks of a centering loop beyond its step's settings.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct CenterRun<'a> {
+    pub pause: CenterPause<'a>,
+    pub pier_side: PierSideGuard,
+}
+
+/// What a run's pause does to a centering loop in progress. Checked before
+/// each attempt's frame and before each correction.
+#[derive(Clone, Copy, Default)]
+pub(crate) enum CenterPause<'a> {
+    /// Nothing: a centering outside a run, or one the caller pauses itself.
+    #[default]
+    Ignored,
+    /// Hold until the run resumes, then carry on (a Center step).
+    Hold(&'a crate::node::context::PauseGate),
+    /// End the centering, reported canceled: the run's own recenter, whose
+    /// trigger asks again once the run resumes. The flag is the run's pause.
+    Stop(&'a AtomicBool),
+}
+
+/// Whether a centering correction may move the mount to its other pier side.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum PierSideGuard {
+    /// Correct by a slew wherever the mount takes it.
+    #[default]
+    Off,
+    /// Ask the mount where a correction slew would end up first; when it
+    /// would change sides and the error is small, correct by guide pulses,
+    /// which never change sides.
+    Keep,
+}
+
+/// [`execute_center`] for a run that pauses or guards the pier side.
+pub(crate) async fn execute_center_in_run(
+    config: &CenterConfig,
+    ctx: &InstructionContext,
+    progress_callback: CenterProgressSink<'_>,
+    run: CenterRun<'_>,
+) -> InstructionResult {
     // Capture, solve, sync and correction slews are one move of the mount.
     let motion = MountMotion::begin(ctx, "center").await;
-    let result = center(config, ctx, progress_callback).await;
+    let result = center(config, ctx, progress_callback, run).await;
     motion.end().await;
     result
 }
@@ -281,6 +324,7 @@ async fn center(
     config: &CenterConfig,
     ctx: &InstructionContext,
     progress_callback: CenterProgressSink<'_>,
+    run: CenterRun<'_>,
 ) -> InstructionResult {
     let policy = CenterPolicy::for_step(config, ctx.run.centering_tolerance_arcsec());
     let accuracy_arcsec = policy.tolerance_arcsec;
@@ -395,6 +439,8 @@ async fn center(
             correction_slew: CENTER_CORRECTION_SLEW,
             correction_stop: ("centering correction", crate::GuidingStopReason::MountMove),
             no_solver_ends: true,
+            pause: run.pause,
+            pier_side: run.pier_side,
         },
         progress_callback,
     )
@@ -405,7 +451,16 @@ async fn center(
             attempt,
             separation_arcsec,
             solve,
+            close_enough,
         } => {
+            if let Some(note) = &close_enough {
+                tracing::warn!("Center: {note}");
+                if let Some(event_tx) = &ctx.run.event_tx {
+                    let _ = event_tx.send(crate::executor::ExecutorEvent::Warning {
+                        message: note.clone(),
+                    });
+                }
+            }
             // Only the solve centering ends on is drift for the DriftLimit
             // trigger: an attempt about to be corrected is routinely far off.
             if let Some(trigger_state_lock) = &ctx.run.trigger_state {
@@ -426,17 +481,21 @@ async fn center(
             if let Some(cb) = progress_callback {
                 cb(100.0, &CenterProgress::Centered { separation_arcsec });
             }
-            InstructionResult::success_with_message(format!(
-                "Centered within {:.1}\" after {} attempt{}",
-                separation_arcsec,
-                attempt,
-                if attempt == 1 { "" } else { "s" }
-            ))
+            InstructionResult::success_with_message(match close_enough {
+                Some(note) => note,
+                None => format!(
+                    "Centered within {:.1}\" after {} attempt{}",
+                    separation_arcsec,
+                    attempt,
+                    if attempt == 1 { "" } else { "s" }
+                ),
+            })
         }
-        CenterEnd::NotConverged { .. } => InstructionResult::failure_because(
+        CenterEnd::NotConverged { solved, .. } => InstructionResult::failure_because(
             format!(
-                "Failed to center within {:.1}\" after {} attempts ({CENTERING_TOLERANCE_SETTING})",
-                accuracy_arcsec, policy.max_attempts
+                "Failed to center within {:.1}\" after {} attempts, {} of which solved \
+                 ({CENTERING_TOLERANCE_SETTING})",
+                accuracy_arcsec, policy.max_attempts, solved
             ),
             Setback::CenterNotConverged,
         ),
@@ -463,6 +522,9 @@ async fn center(
         CenterEnd::Stopped(CenterStop::Attempt) => ctx
             .check_canceled()
             .unwrap_or_else(|| InstructionResult::canceled("Center canceled")),
+        CenterEnd::Stopped(CenterStop::Paused) => {
+            InstructionResult::canceled("Centering stopped: the run was paused")
+        }
         CenterEnd::Stopped(_) => InstructionResult::canceled("Center canceled"),
         CenterEnd::FrameFailed(failure) => {
             InstructionResult::failure(format!("Failed to capture image: {failure}"))
@@ -518,6 +580,8 @@ pub(crate) struct CenterOn<'a> {
     /// A machine with no plate solver ends the centering (`true`), or each
     /// attempt counts it as a frame that did not solve.
     pub no_solver_ends: bool,
+    pub pause: CenterPause<'a>,
+    pub pier_side: PierSideGuard,
 }
 
 /// Why a frame did not solve.
@@ -540,6 +604,8 @@ pub(crate) enum CenterStop {
     CorrectionSlewCommand {
         abort: Result<(), crate::device_ops::DeviceError>,
     },
+    /// The run was paused under [`CenterPause::Stop`].
+    Paused,
 }
 
 /// How a centering loop ended.
@@ -549,10 +615,15 @@ pub(crate) enum CenterEnd {
         attempt: u32,
         separation_arcsec: f64,
         solve: crate::device_ops::PlateSolveResult,
+        /// Accepted outside the tolerance because the solves stopped closing
+        /// in; says so in words.
+        close_enough: Option<String>,
     },
-    /// Every attempt ran. `last_miss` is the last frame that did not solve.
+    /// Every attempt ran. `last_miss` is the last frame that did not solve;
+    /// `solved` is how many frames did.
     NotConverged {
         last_miss: Option<SolveMiss>,
+        solved: u32,
     },
     Stopped(CenterStop),
     FrameFailed(crate::DeviceFailure),
@@ -609,6 +680,8 @@ async fn center_attempts(
         correction_slew,
         correction_stop,
         no_solver_ends,
+        pause,
+        pier_side,
     } = plan;
     let (target_ra_hours, target_dec) = target;
     // Where the mount was last sent. Without sync each correction offsets
@@ -616,8 +689,20 @@ async fn center_attempts(
     // the earlier corrections away.
     let mut commanded = target;
     let mut last_miss = None;
+    let mut solves = 0_u32;
+    // The separation of the previous solve, to see whether the corrections
+    // still close in.
+    let mut previous_separation: Option<f64> = None;
+    // Guide pulses are timed at an assumed rate and sign; a nudge the next
+    // solve finds no closer stops them, and the corrections slew.
+    let mut nudged_last = false;
+    let mut nudge_ok = true;
+    let close_enough_arcsec = policy.tolerance_arcsec * ctx.run.centering_close_enough_multiple();
 
     for attempt in 1..=policy.max_attempts {
+        if let Err(stop) = honor_pause(ctx, pause).await {
+            return CenterEnd::Stopped(stop);
+        }
         if ctx.check_canceled().is_some() {
             return CenterEnd::Stopped(CenterStop::Attempt);
         }
@@ -695,6 +780,7 @@ async fn center_attempts(
             }
         };
         *solved_any = true;
+        solves += 1;
 
         let separation_arcsec =
             pointing_error(target, (solve_result.ra_degrees, solve_result.dec_degrees))
@@ -719,9 +805,45 @@ async fn center_attempts(
                 attempt,
                 separation_arcsec,
                 solve: solve_result,
+                close_enough: None,
             };
         }
+        let last_attempt = attempt == policy.max_attempts;
+        let stalled = stopped_closing_in(previous_separation, separation_arcsec);
+        if (last_attempt || stalled) && separation_arcsec <= close_enough_arcsec {
+            let why = if stalled {
+                "the corrections stopped closing in"
+            } else {
+                "the attempts ran out"
+            };
+            let note = format!(
+                "Centered {separation_arcsec:.1}\" from the target after {attempt} attempt{}: \
+                 outside the {:.1}\" tolerance, but {why}, so the pointing is accepted as \
+                 close enough (within {close_enough_arcsec:.0}\")",
+                if attempt == 1 { "" } else { "s" },
+                policy.tolerance_arcsec,
+            );
+            return CenterEnd::Centered {
+                attempt,
+                separation_arcsec,
+                solve: solve_result,
+                close_enough: Some(note),
+            };
+        }
+        if nudged_last && previous_separation.is_some_and(|previous| separation_arcsec >= previous)
+        {
+            tracing::warn!(
+                "Centering: the guide pulses did not bring the mount closer ({separation_arcsec:.1}\"); \
+                 correcting by slews from here"
+            );
+            nudge_ok = false;
+        }
+        nudged_last = false;
+        previous_separation = Some(separation_arcsec);
 
+        if let Err(stop) = honor_pause(ctx, pause).await {
+            return CenterEnd::Stopped(stop);
+        }
         // A guider started since the centering began is stopped before each
         // correction: one left guiding pulls the mount back toward its lock
         // point after it.
@@ -731,6 +853,28 @@ async fn center_attempts(
             correction_stop.1,
         )
         .await;
+        if pier_side == PierSideGuard::Keep && nudge_ok {
+            let to = if policy.sync_mount {
+                target
+            } else {
+                offset_by_pointing_error(
+                    commanded,
+                    target,
+                    (solve_result.ra_degrees / 15.0, solve_result.dec_degrees),
+                )
+            };
+            let solved = (solve_result.ra_degrees, solve_result.dec_degrees);
+            if nudge_instead_of_slew(ctx, mount_id, to, pointing_error(target, solved), pause).await
+            {
+                nudged_last = true;
+                if let CenterSettle::AfterCorrection { min } = settle {
+                    if settle_before_frame(mount_id, ctx, min).await.is_err() {
+                        return CenterEnd::Stopped(CenterStop::Settle);
+                    }
+                }
+                continue;
+            }
+        }
         // Synced, the mount is told where it really points, so the slew to
         // the target moves by the true pointing error.
         commanded = match correct_pointing(
@@ -787,7 +931,198 @@ async fn center_attempts(
         }
     }
 
-    CenterEnd::NotConverged { last_miss }
+    CenterEnd::NotConverged {
+        last_miss,
+        solved: solves,
+    }
+}
+
+/// A correction that removed less than a fifth of the previous error has
+/// stopped closing in: on a drifting mount the drift between a solve and its
+/// correction is the floor the attempts cannot get under.
+fn stopped_closing_in(previous_arcsec: Option<f64>, now_arcsec: f64) -> bool {
+    previous_arcsec.is_some_and(|previous| now_arcsec > previous * 0.8)
+}
+
+/// The largest pointing error corrected by guide pulses when a slew would
+/// turn the mount over. At an assumed half-sidereal guide rate this is about
+/// two minutes of pulses; past it the slew goes ahead and the caller handles
+/// the side change.
+pub(crate) const NUDGE_MAX_ARCSEC: f64 = 900.0;
+
+/// The guide rate pulses are timed at when the mount does not report its
+/// own: half sidereal, the usual ASCOM default, in arcseconds of axis motion
+/// per second.
+const NUDGE_ASSUMED_GUIDE_RATE_ARCSEC_PER_SEC: f64 =
+    PulseGuideSupport::HALF_SIDEREAL_DEG_PER_SEC * 3600.0;
+
+/// The share of the measured error one round of pulses aims to remove. A
+/// mount's real rate can differ from the one it reports or the one assumed;
+/// aiming short keeps the next solve on the same side of the target for any
+/// rate up to about 1.4 times that, so the attempts close in instead of
+/// overshooting.
+const NUDGE_SHARE: f64 = 0.7;
+
+/// The longest single pulse: drivers refuse or cap long ones.
+const NUDGE_MAX_PULSE_MS: u32 = 5_000;
+
+/// Before a correction slew to `to` (J2000 RA hours, Dec degrees): when the
+/// mount says the slew would end on its other pier side and the error is
+/// small, correct by guide pulses instead. True when it pulsed, even in part,
+/// so the next frame measures where the mount now is; false when the slew
+/// should go ahead (same side, a mount that cannot say, an error too large,
+/// or a mount that takes no pulses).
+async fn nudge_instead_of_slew(
+    ctx: &InstructionContext,
+    mount_id: &str,
+    to: (f64, f64),
+    error: PointingError,
+    pause: CenterPause<'_>,
+) -> bool {
+    let ops = &ctx.run.device_ops;
+    let now = match ops.mount_side_of_pier(mount_id).await {
+        Ok(side @ (PierSide::East | PierSide::West)) => side,
+        _ => return false,
+    };
+    let destination = match ops
+        .mount_destination_side_of_pier(mount_id, to.0, to.1)
+        .await
+    {
+        Ok(Some(side)) => side,
+        Ok(None) => return false,
+        Err(error) => {
+            tracing::debug!("Centering: the mount could not say where the slew would end: {error}");
+            return false;
+        }
+    };
+    if destination == now {
+        return false;
+    }
+    let support = ops
+        .mount_pulse_guide_support(mount_id)
+        .await
+        .unwrap_or_default();
+    if support.can_pulse_guide == Some(false) {
+        let message = format!(
+            "The mount does not take guide pulses, so centering corrects with a slew, which may \
+             turn it to its {destination:?} side of the pier. Skotiq handles that as a meridian \
+             flip if it happens."
+        );
+        tracing::warn!("Centering: {message}");
+        if let Some(tx) = &ctx.run.event_tx {
+            let _ = tx.send(crate::executor::ExecutorEvent::Warning { message });
+        }
+        return false;
+    }
+    if error.total_arcsec > NUDGE_MAX_ARCSEC {
+        tracing::warn!(
+            "Centering: the correction slew would turn the mount to its {:?} side and the \
+             error ({:.0}\") is too large to pulse; slewing",
+            destination,
+            error.total_arcsec
+        );
+        return false;
+    }
+    let usable = |rate: f64| rate.is_finite() && rate > 0.0;
+    let (ra_rate, dec_rate, rate_source) = match support.guide_rates_deg_per_sec {
+        Some((ra, dec)) if usable(ra) && usable(dec) => {
+            (ra * 3600.0, dec * 3600.0, "as the mount reports")
+        }
+        _ => (
+            NUDGE_ASSUMED_GUIDE_RATE_ARCSEC_PER_SEC,
+            NUDGE_ASSUMED_GUIDE_RATE_ARCSEC_PER_SEC,
+            "assumed half sidereal: the mount does not report its guide rates",
+        ),
+    };
+    tracing::info!(
+        "Centering: a correction slew would turn the mount to its {:?} side; correcting the \
+         {:.0}\" error by guide pulses instead, at guide rates RA {ra_rate:.2}\"/s, Dec \
+         {dec_rate:.2}\"/s ({rate_source})",
+        destination,
+        error.total_arcsec
+    );
+    // RA axis motion is the on-sky RA error over cos(Dec); a solve east of
+    // the target (positive RA error) is corrected by a pulse west.
+    let cos_dec = to.1.to_radians().cos().abs().max(0.05);
+    let pulses = [
+        (
+            if error.ra_arcsec > 0.0 {
+                GuideDirection::West
+            } else {
+                GuideDirection::East
+            },
+            error.ra_arcsec.abs() / cos_dec,
+            ra_rate,
+        ),
+        (
+            if error.dec_arcsec > 0.0 {
+                GuideDirection::South
+            } else {
+                GuideDirection::North
+            },
+            error.dec_arcsec.abs(),
+            dec_rate,
+        ),
+    ];
+    let mut pulsed = false;
+    for (direction, axis_arcsec, rate) in pulses {
+        let mut left_ms = nudge_duration_ms(axis_arcsec, rate);
+        while left_ms > 0 {
+            // A stop or a pause ends the pulses; the attempt loop sees it
+            // before the next frame.
+            if ctx.check_canceled().is_some() || pause_requested(pause) {
+                return true;
+            }
+            let pulse = left_ms.min(NUDGE_MAX_PULSE_MS);
+            if let Err(error) = ops.mount_pulse_guide(mount_id, direction, pulse).await {
+                tracing::warn!("Centering: guide pulse refused ({error})");
+                return pulsed;
+            }
+            pulsed = true;
+            left_ms -= pulse;
+        }
+    }
+    true
+}
+
+fn pause_requested(pause: CenterPause<'_>) -> bool {
+    match pause {
+        CenterPause::Stop(paused) => paused.load(std::sync::atomic::Ordering::Relaxed),
+        CenterPause::Hold(gate) => gate.is_paused(),
+        CenterPause::Ignored => false,
+    }
+}
+
+/// How long to pulse to remove [`NUDGE_SHARE`] of `axis_arcsec`.
+fn nudge_duration_ms(axis_arcsec: f64, rate_arcsec_per_sec: f64) -> u32 {
+    let secs = axis_arcsec * NUDGE_SHARE / rate_arcsec_per_sec;
+    // Bounded by NUDGE_MAX_ARCSEC / cos(Dec) worth of pulses: well inside u32.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let ms = (secs * 1000.0).round().max(0.0) as u32;
+    ms
+}
+
+/// Apply the run's pause before a frame or a correction: hold until it
+/// resumes, or end the loop. `Err` is where the loop stops.
+async fn honor_pause(ctx: &InstructionContext, pause: CenterPause<'_>) -> Result<(), CenterStop> {
+    match pause {
+        CenterPause::Ignored => Ok(()),
+        CenterPause::Hold(gate) => {
+            if gate.wait_while_paused(&ctx.cancellation_token).await {
+                Ok(())
+            } else {
+                Err(CenterStop::Attempt)
+            }
+        }
+        CenterPause::Stop(paused) => {
+            if paused.load(Ordering::Relaxed) {
+                tracing::info!("Centering stopped: the run was paused");
+                Err(CenterStop::Paused)
+            } else {
+                Ok(())
+            }
+        }
+    }
 }
 
 /// The least a Center waits after a correction slew before its next frame.

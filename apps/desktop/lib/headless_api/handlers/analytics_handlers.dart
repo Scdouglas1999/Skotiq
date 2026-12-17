@@ -398,6 +398,13 @@ class AnalyticsHandlers implements RouteSource {
     // excluded because a dark's HFR is not a focus reading.
     double totalLightHfr = 0;
     int lightHfrCount = 0;
+    // The guide RMS in arcseconds, over the frames that recorded both their
+    // RMS and the guide camera's pixel scale.
+    final scales = await database.imagesDao.guidePixelScales(
+      images.where((i) => i.guidingRmsTotal != null).map((i) => i.id),
+    );
+    double totalGuidingArcsec = 0;
+    int guidingArcsecCount = 0;
     final filterCounts = <String, int>{};
 
     for (final img in images) {
@@ -424,6 +431,13 @@ class AnalyticsHandlers implements RouteSource {
       if (img.filter != null) {
         filterCounts[img.filter!] = (filterCounts[img.filter!] ?? 0) + 1;
       }
+
+      final rms = img.guidingRmsTotal;
+      final scale = scales[img.id];
+      if (rms != null && rms.isFinite && scale != null) {
+        totalGuidingArcsec += rms * scale;
+        guidingArcsecCount++;
+      }
     }
 
     return jsonOk({
@@ -441,6 +455,11 @@ class AnalyticsHandlers implements RouteSource {
             : null,
         "avgHfrAllLightsCount": lightHfrCount,
         "avgGuidingRms": session.avgGuidingRms,
+        "avgGuidingRmsUnit": 'guidePixels',
+        "avgGuidingRmsArcsec": guidingArcsecCount > 0
+            ? totalGuidingArcsec / guidingArcsecCount
+            : null,
+        "avgGuidingRmsArcsecCount": guidingArcsecCount,
         "autofocusCount": session.autofocusCount,
         "frameBreakdown": {
           "light": lightCount,

@@ -182,7 +182,8 @@ class Phd2Running {
       Phd2Running(running: requiredBool(json, 'running', 'phd2 running'));
 }
 
-/// `POST /api/phd2/clear-calibration`: `ra`, `dec` or `both`.
+/// `POST /api/phd2/clear-calibration`: PHD2's `mount`, `ao` (adaptive
+/// optics) or `both`.
 class Phd2ClearCalibrationRequest {
   const Phd2ClearCalibrationRequest({required this.which});
 

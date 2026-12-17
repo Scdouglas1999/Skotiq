@@ -40,6 +40,9 @@ pub struct CameraDescription {
     pub can_asymmetric_bin: bool,
     /// The protocol's own name for the sensor, when it has one.
     pub sensor_type: Option<String>,
+    /// A USB3 camera on a USB2 port: downloads are several times slower and
+    /// the bandwidth the camera can use is lower.
+    pub usb3_on_usb2_port: bool,
 }
 
 /// Where a camera's long exposure noise reduction stands after connect.

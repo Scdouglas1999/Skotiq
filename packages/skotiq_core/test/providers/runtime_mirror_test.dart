@@ -1043,6 +1043,8 @@ void main() {
         backgroundFrameSolverProvider.overrideWithValue(({
           required String imagePath,
           required bool Function() isCurrent,
+          Object? frame,
+          int? starCount,
           double? hintRaHours,
           double? hintDecDegrees,
         }) async {

@@ -13,7 +13,7 @@ extension RotatorDeviceHandlers on DeviceHandlers {
       () => deviceCommandsOf(container).rotatorMoveTo(deviceId, angle),
     );
 
-    return jsonOk({'status': 'moving'});
+    return jsonOk({'status': 'moving', ...cameraInUseField(container)});
   }
 
   Future<Response> handleRotatorMoveRelative(Request request) async {
@@ -28,7 +28,7 @@ extension RotatorDeviceHandlers on DeviceHandlers {
       () => deviceCommandsOf(container).rotatorMoveRelative(deviceId, delta),
     );
 
-    return jsonOk({'status': 'moving'});
+    return jsonOk({'status': 'moving', ...cameraInUseField(container)});
   }
 
   Future<Response> handleRotatorGetStatus(Request request) async {

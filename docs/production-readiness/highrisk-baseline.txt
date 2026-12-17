@@ -16,6 +16,7 @@ native/skotiq_native/alpaca/src/telescope.rs	unsupported_capability_is_false_wit
 native/skotiq_native/ascom/src/error.rs	-	highrisk	1	baseline	/// COM's own "not implemented" (`E_NOTIMPL`), which some drivers raise in place
 native/skotiq_native/ascom/src/windows/connection.rs	property_reads_surface_it_too	highrisk	1	baseline	description: "Property Gain is not implemented by this camera",
 native/skotiq_native/ascom/src/windows/connection.rs	property_reads_surface_it_too	highrisk	1	baseline	err.contains("Property Gain is not implemented by this camera"),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	AscomMountWrapper	highrisk	1	baseline	/// A driver without `DestinationSideOfPier` answers not implemented,
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	partially_readable_offsets_leave_the_pattern_unknown	highrisk	1	baseline	offset_y: Err("BayerOffsetY not implemented".to_string()),
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	unreadable	highrisk	1	baseline	offset_x: Err("BayerOffsetX not implemented".to_string()),
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	unreadable	highrisk	1	baseline	offset_y: Err("BayerOffsetY not implemented".to_string()),

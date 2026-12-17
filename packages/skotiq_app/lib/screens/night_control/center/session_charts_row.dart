@@ -47,7 +47,11 @@ class SessionChartsRow extends ConsumerWidget {
     final cells = before
         ? <Widget>[
             const _FocusCard(),
-            const _GuiderIdleCard(),
+            if (nightGuiderIsGuiding(ref.watch(nightGuiderIdleProvider)) &&
+                !ref.watch(nightGuideSeriesProvider.select((s) => s.isEmpty)))
+              const _GuideChart()
+            else
+              const _GuiderIdleCard(),
             if (ref.watch(cameraHasCoolerProvider)) const _CoolingCard(),
           ]
         : const <Widget>[_HfrChart(), _GuideChart(), _TemperatureChart()];

@@ -69,8 +69,22 @@ pub struct FrameWatchConfig {
     /// Older serialized plans retain their planned-coordinate reference.
     #[serde(default)]
     pub use_first_frame_reference: bool,
+    /// With [`Self::use_first_frame_reference`], the first solved frame after
+    /// an autofocus becomes the reference. The sweep runs unguided and moves
+    /// the field; guiding then holds the new place, so drift is measured from
+    /// there rather than recentering on the sweep's own move. Off by default.
+    #[serde(default)]
+    pub rebaseline_after_autofocus: bool,
     /// Legacy threshold for plans without an angular limit. Zero disables it.
     pub drift_limit_fraction: f64,
+    /// How far a solved frame may sit from the reference, in percent of the
+    /// frame's shorter side, before it stops counting as integration. Zero
+    /// excludes every frame past the recenter limit. A frame a little off
+    /// center still stacks: registration aligns it and the stack loses a
+    /// strip at the edge, so the recenter limit (keeping the framing) and
+    /// this one (keeping the data) answer different questions.
+    #[serde(default)]
+    pub exclude_offset_percent: f64,
     /// Whether a run looks for obstructions at all. Off unless the operator
     /// turns it on: a false positive must never end a night.
     pub obstruction_detection: bool,
@@ -85,7 +99,9 @@ impl Default for FrameWatchConfig {
         Self {
             drift_limit_arcsec: Some(DEFAULT_DRIFT_LIMIT_ARCSEC),
             use_first_frame_reference: true,
+            rebaseline_after_autofocus: false,
             drift_limit_fraction: DEFAULT_DRIFT_LIMIT_FRACTION,
+            exclude_offset_percent: 0.0,
             obstruction_detection: false,
             obstruction_action: ObstructionAction::Notify,
             learned_horizon: Vec::new(),
@@ -127,6 +143,18 @@ impl FrameWatchConfig {
             Some(arcsec) => arcsec / 60.0,
             None => self.drift_limit_fraction * field_short_side_arcmin?,
         };
+        (limit.is_finite() && limit > 0.0).then_some(limit)
+    }
+
+    /// How far off a frame may be and still count, arcminutes: `None` when
+    /// [`Self::exclude_offset_percent`] is off, or the frame's field size is
+    /// not known, and the recenter limit decides.
+    pub fn exclude_limit_arcmin(&self, field_short_side_arcmin: Option<f64>) -> Option<f64> {
+        let percent = self.exclude_offset_percent;
+        if !(percent.is_finite() && percent > 0.0) {
+            return None;
+        }
+        let limit = percent / 100.0 * field_short_side_arcmin?;
         (limit.is_finite() && limit > 0.0).then_some(limit)
     }
 

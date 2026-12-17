@@ -105,17 +105,3 @@ async fn a_dropped_device_is_recovered_whatever_the_instruction_said() {
     assert!(settled.recovery_requested);
     assert!(settled.warnings.is_empty());
 }
-
-/// A sweep that left the guider stopped is not a missed focus: it fails, so
-/// the caller that can hold the run decides.
-#[tokio::test]
-async fn a_guider_left_stopped_fails_the_step() {
-    let settled = settle_with(
-        InstructionResult::failure_because("guider did not resume", Setback::GuidingNotRestored),
-        false,
-    )
-    .await;
-    assert_eq!(settled.status, NodeStatus::Failure);
-    assert!(!settled.recovery_requested);
-    assert_eq!(settled.failures, vec!["guider did not resume".to_string()]);
-}

@@ -399,10 +399,9 @@ pub async fn execute_autofocus_admitted_with_pause(
     focus_not_found_when_missed(result, focuser_before)
 }
 
-/// A failed sweep that neither lost a device nor left the guider stopped
-/// missed focus, a stopped one included: the focuser is back where it started
-/// and the run carries on at that focus (a failed autofocus never parks the
-/// rig or ends the night).
+/// A failed sweep that did not lose a device missed focus, a stopped one
+/// included: the focuser is back where it started and the run carries on at
+/// that focus (a failed autofocus never parks the rig or ends the night).
 fn focus_not_found_when_missed(
     mut result: InstructionResult,
     focuser_before: Option<i32>,
@@ -556,6 +555,7 @@ async fn run_autofocus_admitted(
     }
 
     let mut guiding_was_paused = false;
+    let mut rms_before = None;
     if effective_config.disable_guiding_during_af {
         let guider_status = match ctx.run.device_ops.guider_get_status().await {
             Ok(status) => status,
@@ -580,6 +580,7 @@ async fn run_autofocus_admitted(
                 )).caused_by(&error);
             }
             guiding_was_paused = true;
+            rms_before = Some(guider_status.rms_total);
             if let Some(trigger_state) = &ctx.run.trigger_state {
                 let mut state = trigger_state.write().await;
                 state.set_guiding_enabled(false);
@@ -698,7 +699,7 @@ async fn run_autofocus_admitted(
     }
 
     if guiding_was_paused {
-        result = resume_guiding_after_autofocus(ctx, result).await;
+        result = resume_guiding_after_autofocus(ctx, result, rms_before).await;
     }
 
     result
@@ -742,13 +743,22 @@ pub(crate) async fn execute_autofocus_attempts(
     let mut attempt = 1;
     let mut sweep_center = None;
     let mut recenters = 0;
+    // Coarse focus runs once per autofocus: after it, rings at the first
+    // point are a sweep's failure like any other.
+    let mut check_for_rings = true;
     loop {
         if !pause.wait_while_paused(&ctx.cancellation_token).await {
             return InstructionResult::canceled("Autofocus canceled while paused");
         }
-        let result =
-            execute_autofocus_sweep_around(config, ctx, progress_callback, pause, sweep_center)
-                .await;
+        let result = execute_autofocus_sweep_around(
+            config,
+            ctx,
+            progress_callback,
+            pause,
+            sweep_center,
+            check_for_rings,
+        )
+        .await;
         if !matches!(result.status, NodeStatus::Failure) {
             return result;
         }
@@ -761,13 +771,16 @@ pub(crate) async fn execute_autofocus_attempts(
         {
             return result;
         }
-        // A sweep whose cleanup could not prove guiding running again must not
-        // be repeated: the next attempt's exposures are taken on an unguided
-        // mount, and each one stops the guider again on entry. Surface the
-        // cleanup failure to the caller instead, which is the only party that
-        // can halt the run.
-        if result.setback == Some(Setback::GuidingNotRestored) {
-            return result;
+        // Stars too far out of focus to sweep: move by the size of their
+        // rings, then sweep there. It does not use the operator's attempts.
+        if let Some(rings) = RingReading::from_result(&result) {
+            check_for_rings = false;
+            match coarse_focus_from_rings(config, ctx, progress_callback, pause, rings).await {
+                CoarseFocus::Moved { position } => sweep_center = Some(position),
+                CoarseFocus::NotFollowed => {}
+                CoarseFocus::Ended(result) => return result,
+            }
+            continue;
         }
         // Focus beyond the sweep: sweep again around the edge that measured
         // best, so a focuser knocked far off focus walks back to it.
@@ -901,16 +914,46 @@ pub(crate) async fn move_autofocus_filter(
 const GUIDING_RESUME_DEADLINE: Duration = Duration::from_secs(120);
 const GUIDING_RESUME_POLL_INTERVAL: Duration = Duration::from_secs(2);
 
-/// Restart the guider autofocus stopped, and prove it is guiding again.
+/// How far above the guide RMS the run imaged at before the sweep the guider
+/// may sit after it and still be guiding as before. PHD2's RMS over a short
+/// window moves by a few tenths of a pixel between reads; a guider chasing a
+/// lost star reads tens of pixels.
+const GUIDING_AS_BEFORE_RMS_RATIO: f64 = 1.5;
+
+/// Whether the guider guides again after the sweep: settled at the restart's
+/// bar, or holding its star about as well as the run imaged with before the
+/// sweep (`rms_before`, guide-camera pixels).
+fn guiding_restored(
+    status: &crate::device_ops::GuidingStatus,
+    settle: crate::GuiderSettle,
+    rms_before: Option<f64>,
+) -> bool {
+    if crate::executor::guiding_settled_for_restart(status, settle) {
+        return true;
+    }
+    let as_before = rms_before
+        .filter(|rms| rms.is_finite() && *rms > 0.0)
+        .map(|rms| rms * GUIDING_AS_BEFORE_RMS_RATIO);
+    status.is_guiding
+        && status.rms_total > 0.0
+        && as_before.is_some_and(|limit| status.rms_total <= limit)
+}
+
+/// Restart the guider autofocus stopped, and see that it is guiding again.
 ///
-/// A guider that answers the restart settled is guiding again. One that held
-/// its star without settling is polled until a deadline and must settle at the
-/// restart's bar, never stricter than the recovery ladder's
-/// ([`crate::executor::guiding_settled_for_restart`]): PHD2 reports Guiding
-/// while it chases a star it has lost at tens of pixels.
+/// A guider that answers the restart settled is guiding again, and so is one
+/// that holds its star about as well as before the sweep (`rms_before`): the
+/// run was imaging at that RMS. One that does neither is polled until a
+/// deadline. PHD2 reports Guiding while it chases a star it has lost at tens
+/// of pixels, so reporting Guiding alone is not enough.
+///
+/// A guider that does not come back never fails the sweep or holds the run:
+/// the operator is told, the run images unguided, and guiding is tried again
+/// before a later light frame.
 pub(crate) async fn resume_guiding_after_autofocus(
     ctx: &InstructionContext,
     result: InstructionResult,
+    rms_before: Option<f64>,
 ) -> InstructionResult {
     // Guiding is restored only for a run that goes on. A stopped run's
     // cleanup leaves the guider stopped and says why.
@@ -933,9 +976,7 @@ pub(crate) async fn resume_guiding_after_autofocus(
     .await
     {
         Ok(GuidingStarted::Settled) => {
-            if let Some(trigger_state) = &ctx.run.trigger_state {
-                trigger_state.write().await.set_guiding_enabled(true);
-            }
+            guiding_back(ctx.run.trigger_state.as_ref()).await;
             return result;
         }
         Ok(GuidingStarted::HeldWithoutSettling { note }) => {
@@ -955,15 +996,12 @@ pub(crate) async fn resume_guiding_after_autofocus(
             }
         }
         Err(error) => {
-            return append_guiding_not_restored(
+            continue_unguided_after_autofocus(
                 ctx,
-                result,
-                format!(
-                    "failed to resume guiding after autofocus: {}",
-                    error.message()
-                ),
+                format!("the guider could not be restarted: {}", error.message()),
             )
             .await;
+            return result;
         }
     }
     let deadline = tokio::time::Instant::now() + GUIDING_RESUME_DEADLINE;
@@ -971,10 +1009,8 @@ pub(crate) async fn resume_guiding_after_autofocus(
     loop {
         last_seen = ctx.run.device_ops.guider_get_status().await;
         if let Ok(status) = &last_seen {
-            if crate::executor::guiding_settled_for_restart(status, settle) {
-                if let Some(trigger_state) = &ctx.run.trigger_state {
-                    trigger_state.write().await.set_guiding_enabled(true);
-                }
+            if guiding_restored(status, settle, rms_before) {
+                guiding_back(ctx.run.trigger_state.as_ref()).await;
                 return result;
             }
         }
@@ -996,21 +1032,23 @@ pub(crate) async fn resume_guiding_after_autofocus(
         }
         sleep(GUIDING_RESUME_POLL_INTERVAL).await;
     }
-    let failure = match last_seen {
-        Ok(status) if status.is_guiding => format!(
-            "guider reported guiding after the resume but never settled: RMS {:.1} px \
-             against a {:.1} px limit after {} s",
-            status.rms_total,
-            settle.pixels.max(crate::executor::REACQUIRE_SETTLE_PIXELS),
-            GUIDING_RESUME_DEADLINE.as_secs()
-        ),
-        Ok(_) => "guider accepted resume but did not report guiding".to_string(),
-        Err(error) => format!(
-            "could not verify guiding resumed after autofocus: {}",
-            error
-        ),
+    let problem = match last_seen {
+        Ok(status) if status.is_guiding => {
+            let before = match rms_before.filter(|rms| rms.is_finite() && *rms > 0.0) {
+                Some(rms) => format!(" (it was {rms:.1} px before the sweep)"),
+                None => String::new(),
+            };
+            format!(
+                "the guider reports guiding at RMS {:.1} px{before} and did not settle within {} s",
+                status.rms_total,
+                GUIDING_RESUME_DEADLINE.as_secs()
+            )
+        }
+        Ok(_) => "the guider accepted the restart but is not guiding".to_string(),
+        Err(error) => format!("the guider's status could not be read: {error}"),
     };
-    append_guiding_not_restored(ctx, result, failure).await
+    continue_unguided_after_autofocus(ctx, problem).await;
+    result
 }
 
 /// The run is stopping: the guider autofocus stopped stays stopped, the
@@ -1030,29 +1068,20 @@ async fn leave_guiding_stopped_for_stopped_run(
     result
 }
 
-/// Record a cleanup failure that left the guider stopped: the
-/// [`Setback::GuidingNotRestored`] the caller branches on, and
-/// clear the trigger state's `guiding_enabled` latch.
-///
-/// Clearing the latch is not bookkeeping. The monitor's guide-poll block arms
-/// `guide_star_lost` from that latch, and PHD2 answers `is_guiding = true`
-/// whenever it is still emitting GuideStep frames — which it does while
-/// chasing a lost star with the offsets at ±57 px. Leaving the latch set
-/// therefore left the run believing guiding was healthy from the one device
-/// that could not tell it otherwise. The autofocus cleanup is the only place
-/// that KNOWS the guider was stopped and not proven back, so it is the place
-/// that must say so.
-async fn append_guiding_not_restored(
-    ctx: &InstructionContext,
-    result: InstructionResult,
-    failure: String,
-) -> InstructionResult {
-    if let Some(trigger_state) = &ctx.run.trigger_state {
-        trigger_state.write().await.set_guiding_enabled(false);
-    }
-    let mut result = append_autofocus_cleanup_failure(result, failure);
-    result.setback = Some(Setback::GuidingNotRestored);
-    result
+/// Guiding did not come back after the sweep: tell the operator and carry on
+/// unguided, as after a recenter ([`continue_unguided`]). The unguided state
+/// skips dithers, tries guiding again before a later light frame, and is
+/// armed again as soon as the guider is seen guiding.
+async fn continue_unguided_after_autofocus(ctx: &InstructionContext, problem: String) {
+    continue_unguided(&ctx.run.device_ops, ctx.run.trigger_state.as_ref()).await;
+    ctx.notify_quality_problem_continuing(
+        "Autofocus",
+        &format!(
+            "Guiding did not come back after autofocus: {problem}. Imaging continues \
+             unguided; guiding is tried again every {} min.",
+            crate::instructions::guiding::UNGUIDED_RETRY_INTERVAL.as_secs() / 60
+        ),
+    );
 }
 
 pub(crate) fn append_autofocus_cleanup_failure(
@@ -1141,17 +1170,22 @@ pub(crate) async fn execute_autofocus_once(
     progress_callback: AutofocusProgressSink<'_>,
     pause: &crate::node::context::PauseGate,
 ) -> InstructionResult {
-    execute_autofocus_sweep_around(config, ctx, progress_callback, pause, None).await
+    execute_autofocus_sweep_around(config, ctx, progress_callback, pause, None, false).await
 }
 
 /// One autofocus sweep, centered on `sweep_center` or, when `None`, on where
 /// the focuser is. A failure returns the focuser to where it was.
+///
+/// With `check_for_rings`, a first point with too few stars to measure is
+/// searched for out-of-focus rings, and a sweep that finds them stops there:
+/// its failure carries the [`RingReading`] for coarse focus.
 pub(crate) async fn execute_autofocus_sweep_around(
     config: &AutofocusConfig,
     ctx: &InstructionContext,
     progress_callback: AutofocusProgressSink<'_>,
     pause: &crate::node::context::PauseGate,
     sweep_center: Option<i32>,
+    check_for_rings: bool,
 ) -> InstructionResult {
     let camera_id = match ctx.camera_id() {
         Ok(id) => id.to_string(),
@@ -1310,6 +1344,8 @@ pub(crate) async fn execute_autofocus_sweep_around(
         // nonsense.
         const MIN_HFR_VARIANCE: f64 = 1.0;
         let mut low_star_count_warnings = 0;
+        // Points whose frame was still trailed after one retake.
+        let mut trailed_points = 0u32;
         // Time the operator spent holding the run paused mid-sweep. Excluded
         // from the autofocus deadline below: a Pause is not the focuser being
         // slow, and charging it to the budget would fail a sweep that was
@@ -1392,7 +1428,13 @@ pub(crate) async fn execute_autofocus_sweep_around(
             }
 
             let mut measurements = Vec::with_capacity(config.exposures_per_point as usize);
-            for sample in 0..config.exposures_per_point {
+            // The first point's last frame, searched for out-of-focus rings.
+            let mut first_point_frame = None;
+            // A trailed frame is taken once more: a gust or an unguided drift
+            // stretches the stars, and its HFR measures the trail, not focus.
+            let mut retake_left = true;
+            let mut sample = 0;
+            while sample < config.exposures_per_point {
                 if let Some(result) = ctx.check_canceled() {
                     return result;
                 }
@@ -1434,13 +1476,41 @@ pub(crate) async fn execute_autofocus_sweep_around(
                     }
                 };
                 let detected = ctx.run.device_ops.detected_stars(&image_data).await;
-                measurements.push(calculate_hfr_with_crops(
+                let measurement = calculate_hfr_with_crops(
                     &image_data,
                     config.outer_crop_ratio,
                     config.inner_crop_ratio,
                     config.use_brightest_n_stars,
                     detected.as_deref().map(Vec::as_slice),
-                ));
+                );
+                if let Some(eccentricity) = measurement
+                    .trail_eccentricity
+                    .filter(|eccentricity| *eccentricity > AF_MAX_ECCENTRICITY)
+                {
+                    if std::mem::take(&mut retake_left) {
+                        tracing::warn!(
+                            "Autofocus point {} at {}: stars trailed (median eccentricity \
+                             {:.2}); taking it again",
+                            point + 1,
+                            position,
+                            eccentricity
+                        );
+                        continue;
+                    }
+                    tracing::warn!(
+                        "Autofocus point {} at {}: stars still trailed (median eccentricity \
+                         {:.2}); the point is measured on its round stars",
+                        point + 1,
+                        position,
+                        eccentricity
+                    );
+                    trailed_points += 1;
+                }
+                measurements.push(measurement);
+                sample += 1;
+                if check_for_rings && point == 0 {
+                    first_point_frame = Some(image_data);
+                }
             }
             measurements.sort_by(|a, b| {
                 a.hfr
@@ -1458,6 +1528,22 @@ pub(crate) async fn execute_autofocus_sweep_around(
                 measurement.star_count,
                 measurement.unmeasurable_star_count
             );
+
+            let unmeasured = measurement.star_count < min_star_count || measurement.hfr.is_none();
+            if let Some(frame) = first_point_frame {
+                if let Some(diameter_px) = rings_in_place_of_stars(&frame, !unmeasured).await {
+                    tracing::warn!(
+                        "Autofocus point 1 at {}: the stars are rings {:.0} px across",
+                        position,
+                        diameter_px
+                    );
+                    return RingReading {
+                        position,
+                        diameter_px,
+                    }
+                    .into_result();
+                }
+            }
 
             if measurement.star_count < min_star_count {
                 low_star_count_warnings += 1;
@@ -1857,8 +1943,12 @@ pub(crate) async fn execute_autofocus_sweep_around(
             cursor: None,
             status: NodeStatus::Success,
             message: Some(format!(
-                "Autofocus complete: position {}, HFR {:.2} ({}), R² {:.3}",
-                best_position, reported_hfr, hfr_note, r_squared
+                "Autofocus complete: position {}, HFR {:.2} ({}), R² {:.3}{}",
+                best_position,
+                reported_hfr,
+                hfr_note,
+                r_squared,
+                trailed_note(trailed_points)
             )),
             data: serde_json::to_value(&af_result).ok().map(Box::new),
             hfr_values: vec![reported_hfr],
@@ -2052,6 +2142,20 @@ pub(crate) async fn wait_for_autofocus_settle(
     ctx.check_canceled()
 }
 
+/// The result's note on sweep points still trailed after their retake.
+fn trailed_note(trailed_points: u32) -> String {
+    match trailed_points {
+        0 => String::new(),
+        1 => "; 1 point had trailed stars".to_string(),
+        n => format!("; {n} points had trailed stars"),
+    }
+}
+
+/// Autofocus tolerates off-axis coma and mild unguided drift (ecc <= 0.85)
+/// that still tracks focus cleanly, while excluding genuine mount trails. A
+/// sweep frame whose median star is past it is trailed as a whole.
+const AF_MAX_ECCENTRICITY: f64 = 0.85;
+
 /// Enhanced HFR measurement with star crops for UI display
 pub(crate) struct HfrMeasurementWithCrops {
     /// Median half-flux radius of the considered stars, `None` when no star
@@ -2067,6 +2171,10 @@ pub(crate) struct HfrMeasurementWithCrops {
     /// Of the stars actually considered for the median, how many had no
     /// usable (finite, positive) HFR and were left out of it.
     pub(crate) unmeasurable_star_count: u32,
+    /// Median eccentricity of every star the frame's detection found, before
+    /// the autofocus ceiling drops the trailed ones: how trailed the frame
+    /// is. `None` when the frame's own detection was not available.
+    pub(crate) trail_eccentricity: Option<f64>,
     /// Crops (80x80) of up to the 5 brightest stars.
     star_crops: Vec<StarCrop>,
 }
@@ -2095,13 +2203,19 @@ pub(crate) fn calculate_hfr_with_crops(
     let imaging_data =
         skotiq_imaging::ImageData::from_u16(image.width, image.height, 1, &image.data);
 
-    // Autofocus tolerates off-axis coma and mild unguided drift (ecc <= 0.85)
-    // that still tracks focus cleanly, while excluding genuine mount trails.
-    const AF_MAX_ECCENTRICITY: f64 = 0.85;
     let config = StarDetectionConfig {
         max_eccentricity: AF_MAX_ECCENTRICITY,
         ..StarDetectionConfig::default()
     };
+    let trail_eccentricity = detected.and_then(|stars| {
+        let mut eccentricities: Vec<f64> = stars
+            .iter()
+            .map(|star| star.eccentricity)
+            .filter(|eccentricity| eccentricity.is_finite())
+            .collect();
+        eccentricities.sort_by(f64::total_cmp);
+        eccentricities.get(eccentricities.len() / 2).copied()
+    });
     let sources = match detected {
         Some(stars) => stars
             .iter()
@@ -2168,6 +2282,7 @@ pub(crate) fn calculate_hfr_with_crops(
         hfr,
         star_count,
         unmeasurable_star_count,
+        trail_eccentricity,
         star_crops,
     }
 }

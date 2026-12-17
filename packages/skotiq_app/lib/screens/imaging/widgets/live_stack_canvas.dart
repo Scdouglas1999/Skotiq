@@ -219,8 +219,8 @@ class LiveStackCanvas extends ConsumerWidget {
                     referenceRegion: Rect.fromLTWH(
                       (stack.activeFilterStack?.originX ?? 0).toDouble(),
                       (stack.activeFilterStack?.originY ?? 0).toDouble(),
-                      stack.previewWidth.toDouble(),
-                      stack.previewHeight.toDouble(),
+                      stack.previewStackWidth.toDouble(),
+                      stack.previewStackHeight.toDouble(),
                     ),
                     geometry:
                         ref.watch(depthLockStackSelectionProvider).geometry,

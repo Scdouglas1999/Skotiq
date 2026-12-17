@@ -179,6 +179,12 @@ CatalogOverlayBanner unsolvedFrameBanner(FrameSolveVm? solve) {
         message: solve?.message ?? 'The plate solver found no solution.',
         tone: CatalogOverlayBannerTone.error,
       );
+    case FrameSolveStatus.skipped:
+      return CatalogOverlayBanner(
+        icon: LucideIcons.info,
+        title: 'This frame was not solved',
+        message: solve?.message ?? 'The frame was not handed to the solver.',
+      );
     case FrameSolveStatus.noSolver:
       return const CatalogOverlayBanner(
         icon: LucideIcons.settings,

@@ -28,6 +28,9 @@ struct Inner {
     action_hold: Mutex<Option<ActionHold>>,
     /// The cause of the pause that last turned the run paused.
     pause_cause: Mutex<Option<PauseCause>>,
+    /// The status line the current pause wrote. A resume takes it down
+    /// while it is still the line; a line written since is kept.
+    pause_banner: Mutex<Option<String>>,
     /// The run is paused because its camera or mount was lost, and that pause
     /// is the one to lift when they are back. Cleared once the run leaves
     /// `Paused`: a later pause is someone else's.
@@ -158,6 +161,7 @@ impl RunCell {
                 stopped_by_operator: AtomicBool::new(false),
                 action_hold: Mutex::new(None),
                 pause_cause: Mutex::new(None),
+                pause_banner: Mutex::new(None),
                 device_loss_pause: AtomicBool::new(false),
                 ended_failed: Mutex::new(None),
             }),
@@ -245,7 +249,8 @@ impl RunCell {
     pub(crate) fn pause(&self, cause: PauseCause) -> Option<Unannounced> {
         let mut progress = self.inner.progress.write();
         if let Some(reason) = cause.banner() {
-            progress.message = Some(reason);
+            progress.message = Some(reason.clone());
+            *self.inner.pause_banner.lock() = Some(reason);
         }
         if progress.state == ExecutorState::Paused {
             return None;
@@ -260,6 +265,27 @@ impl RunCell {
 
     pub(crate) fn transition(&self, state: ExecutorState) {
         self.store(state, |_| {}).announce();
+    }
+
+    /// Write `message` as the status line of a pause, so a resume takes it
+    /// down with the pause.
+    pub(crate) fn set_pause_message(&self, message: String) {
+        let mut progress = self.inner.progress.write();
+        progress.message = Some(message.clone());
+        *self.inner.pause_banner.lock() = Some(message);
+    }
+
+    /// Turn a paused run `Running` again. The pause's status line goes with
+    /// it, or it would read as the state of a run that is imaging; a line
+    /// written after the pause is the run's own and stays.
+    pub(crate) fn resume(&self) {
+        let banner = self.inner.pause_banner.lock().take();
+        self.store(ExecutorState::Running, |progress| {
+            if banner.is_some() && progress.message == banner {
+                progress.message = None;
+            }
+        })
+        .announce();
     }
 
     pub(crate) fn transition_with_message(&self, state: ExecutorState, message: impl Into<String>) {

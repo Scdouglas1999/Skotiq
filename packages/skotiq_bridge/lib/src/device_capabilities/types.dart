@@ -116,6 +116,10 @@ class CameraCapabilities {
   /// unknown.
   final double? coolerMaxTempC;
 
+  /// A USB3 camera on a USB2 port: downloads are several times slower.
+  /// False when the driver cannot tell.
+  final bool usb3OnUsb2Port;
+
   const CameraCapabilities({
     required this.maxWidth,
     required this.maxHeight,
@@ -149,6 +153,7 @@ class CameraCapabilities {
     this.exposureMax,
     this.coolerMinTempC,
     this.coolerMaxTempC,
+    required this.usb3OnUsb2Port,
   });
 
   @override
@@ -184,7 +189,8 @@ class CameraCapabilities {
       exposureMin.hashCode ^
       exposureMax.hashCode ^
       coolerMinTempC.hashCode ^
-      coolerMaxTempC.hashCode;
+      coolerMaxTempC.hashCode ^
+      usb3OnUsb2Port.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -222,7 +228,8 @@ class CameraCapabilities {
           exposureMin == other.exposureMin &&
           exposureMax == other.exposureMax &&
           coolerMinTempC == other.coolerMinTempC &&
-          coolerMaxTempC == other.coolerMaxTempC;
+          coolerMaxTempC == other.coolerMaxTempC &&
+          usb3OnUsb2Port == other.usb3OnUsb2Port;
 }
 
 /// Manufacturer-recommended camera gain/offset values reported by the vendor SDK.

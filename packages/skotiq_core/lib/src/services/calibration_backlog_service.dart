@@ -441,11 +441,10 @@ class CalibrationBacklogService {
     final flats = <String, List<DbCapturedImage>>{};
     final darksByNight =
         <String, List<(DbCapturedImage, CalibrationFrameFacts)>>{};
-    final present = <String, bool>{};
-    for (final f in frames) {
-      if (CalibrationFrameKind.ofRecord(f.frameType) == null) continue;
-      present[f.filePath] = await _fileExists(f.filePath);
-    }
+    final present = await _presence([
+      for (final f in frames)
+        if (CalibrationFrameKind.ofRecord(f.frameType) != null) f.filePath,
+    ]);
     await _loadFacts([
       for (final f in frames)
         if (present[f.filePath] == true) f.filePath,
@@ -529,6 +528,22 @@ class CalibrationBacklogService {
       );
     }
     return result;
+  }
+
+  /// Whether each of [paths] is on disk, several looked for at a time: a
+  /// long-used library has thousands of frames, and one look after another
+  /// took seconds on a Windows host.
+  Future<Map<String, bool>> _presence(List<String> paths) async {
+    final unique = paths.toSet().toList(growable: false);
+    final present = <String, bool>{};
+    const batch = 64;
+    for (var i = 0; i < unique.length; i += batch) {
+      await Future.wait([
+        for (final path in unique.skip(i).take(batch))
+          _fileExists(path).then((exists) => present[path] = exists),
+      ]);
+    }
+    return present;
   }
 
   /// Read the set-point, read mode and camera the headers of [paths] state into

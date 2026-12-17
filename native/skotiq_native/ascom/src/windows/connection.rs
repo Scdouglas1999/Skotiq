@@ -594,6 +594,38 @@ fn read_rates(result: &OwnedVariant, call: &ComCall<'_>) -> AscomResult<ComValue
     Ok(ComValue::Rates(out))
 }
 
+/// `ITelescope.TrackingRates`: the `ITrackingRates` collection, whose `Item`
+/// is 1-based and holds a `DriveRates` code.
+fn read_drive_rates(result: &OwnedVariant, call: &ComCall<'_>) -> AscomResult<ComValue> {
+    let in_rates = |source: AscomError| AscomError::Context {
+        context: "TrackingRates",
+        source: Box::new(source),
+    };
+    let integer = |variant: &OwnedVariant| {
+        // SAFETY: as in `invoke`: a VARIANT the driver returned.
+        match unsafe { variant_to_value(variant.get(), ComKind::I4) }
+            .map_err(|mismatch| call.type_error(mismatch.vt, mismatch.detail))?
+        {
+            ComValue::I4(value) => Ok(value),
+            _ => Err(call.type_error(0, Some("not an integer".to_string()))),
+        }
+    };
+    let rates = object_of(result, call, "TrackingRates")?;
+    let count = integer(&read_property(&rates, "Count", &[], ComKind::I4).map_err(in_rates)?)?;
+    let mut out = Vec::new();
+    for index in 1..=count {
+        let item =
+            read_property(&rates, "Item", &[ComArg::I4(index)], ComKind::I4).map_err(in_rates)?;
+        out.push(integer(&item)?);
+    }
+    let len = out.len();
+    Ok(ComValue::I4Array {
+        data: out,
+        dim1: len,
+        dim2: 1,
+    })
+}
+
 impl ComDispatch for AscomDeviceConnection {
     /// The one path every property read, property write and method call
     /// takes to the driver.
@@ -615,6 +647,9 @@ impl ComDispatch for AscomDeviceConnection {
 
         if call.returns == ComKind::Rates {
             return read_rates(&result, call);
+        }
+        if call.returns == ComKind::DriveRates {
+            return read_drive_rates(&result, call);
         }
 
         // SAFETY: `result` holds the VARIANT the driver just returned;

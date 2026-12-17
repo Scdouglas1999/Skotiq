@@ -89,6 +89,9 @@ pub(super) struct FrameWatchStage {
     events: broadcast::Receiver<ExecutorEvent>,
     jobs: mpsc::UnboundedSender<FrameJob>,
     measured: mpsc::UnboundedReceiver<FrameObservation>,
+    /// Set once the node tree has ended: nothing newer will come, so every
+    /// last frame is solved for its verdict.
+    solve_every_frame: Arc<AtomicBool>,
     watch: FrameWatch,
     sequence: Option<SequenceDefinition>,
     recent: VecDeque<FrameAssessed>,
@@ -102,6 +105,8 @@ pub(super) struct FrameWatchStage {
     /// Targets whose frames were said to go unsolved for the mount's pointing.
     unsolved_told: std::collections::HashSet<Option<String>>,
     autofocus_hold_told: bool,
+    /// An autofocus sweep has started and not yet finished.
+    autofocus_running: bool,
     /// Each target id's name and coordinates, as they were while it was
     /// current.
     frame_targets: std::collections::HashMap<String, FrameTarget>,
@@ -135,23 +140,46 @@ impl FrameWatchStage {
     ) -> Self {
         let (jobs, mut job_rx) = mpsc::unbounded_channel::<FrameJob>();
         let (measured_tx, measured) = mpsc::unbounded_channel();
+        let solve_every_frame = Arc::new(AtomicBool::new(false));
+        let solve_all = solve_every_frame.clone();
         tokio::spawn(async move {
-            while let Some(job) = job_rx.recv().await {
-                let mut observation = job.observation;
-                match measurer(observation.save_path.clone(), job.solve).await {
-                    Ok(measured) => {
-                        observation.solve = measured.solve;
-                        observation.background_adu = measured.background_adu;
-                        observation.field_short_side_arcmin = measured.field_short_side_arcmin;
-                    }
-                    Err(e) => tracing::warn!(
-                        "[FRAME_WATCH] {} could not be measured: {}",
-                        observation.save_path,
-                        e
-                    ),
+            while let Some(first) = job_rx.recv().await {
+                // Frames saved while the last one was measured are judged in
+                // order, but only the newest is solved: a drift verdict on an
+                // older frame is already stale, and solving each one puts the
+                // watch further behind the camera.
+                let mut batch = vec![first];
+                while let Ok(job) = job_rx.try_recv() {
+                    batch.push(job);
                 }
-                if measured_tx.send(observation).is_err() {
-                    break;
+                let newest = batch.len() - 1;
+                for (index, job) in batch.into_iter().enumerate() {
+                    let mut observation = job.observation;
+                    let stale = index < newest && !solve_all.load(Ordering::Relaxed);
+                    let solve = if stale && job.solve != assess::FrameSolve::Skip {
+                        tracing::info!(
+                            "[FRAME_WATCH] {} is not solved: a newer frame is waiting",
+                            observation.save_path
+                        );
+                        assess::FrameSolve::Skip
+                    } else {
+                        job.solve
+                    };
+                    match measurer(observation.save_path.clone(), solve).await {
+                        Ok(measured) => {
+                            observation.solve = measured.solve;
+                            observation.background_adu = measured.background_adu;
+                            observation.field_short_side_arcmin = measured.field_short_side_arcmin;
+                        }
+                        Err(e) => tracing::warn!(
+                            "[FRAME_WATCH] {} could not be measured: {}",
+                            observation.save_path,
+                            e
+                        ),
+                    }
+                    if measured_tx.send(observation).is_err() {
+                        return;
+                    }
                 }
             }
         });
@@ -159,6 +187,7 @@ impl FrameWatchStage {
             events,
             jobs,
             measured,
+            solve_every_frame,
             watch: FrameWatch::new(config),
             sequence,
             recent: VecDeque::new(),
@@ -169,6 +198,7 @@ impl FrameWatchStage {
             finish_told: false,
             unsolved_told: std::collections::HashSet::new(),
             autofocus_hold_told: false,
+            autofocus_running: false,
             frame_targets: std::collections::HashMap::new(),
             verified_pointing: None,
         }
@@ -227,6 +257,7 @@ impl FrameWatchStage {
     /// Drain final saved frames without moving the rig after the node tree
     /// finishes. Called on monitor ticks, keeping its heartbeat responsive.
     pub(super) async fn finish_tick(&mut self, dispatcher: &Dispatcher) -> bool {
+        self.solve_every_frame.store(true, Ordering::Relaxed);
         self.follow_settings(dispatcher);
         self.queue_saved_frames(dispatcher).await;
         while let Ok(observation) = self.measured.try_recv() {
@@ -265,6 +296,29 @@ impl FrameWatchStage {
                 }
                 Err(_) => return,
             };
+            match &event {
+                ExecutorEvent::AutofocusFinished { .. } => {
+                    self.autofocus_running = false;
+                    self.watch
+                        .autofocus_finished(self.clock.elapsed().as_secs_f64());
+                    continue;
+                }
+                // Marked as the sweep starts: the first frame after it may be
+                // reported before the finish is read, but never before the
+                // start.
+                ExecutorEvent::AutofocusProgress { .. } => {
+                    if !self.autofocus_running {
+                        self.autofocus_running = true;
+                        self.watch.field_moved(self.clock.elapsed().as_secs_f64());
+                    }
+                    continue;
+                }
+                ExecutorEvent::TriggerFired { action, .. } if moves_the_field(*action) => {
+                    self.watch.field_moved(self.clock.elapsed().as_secs_f64());
+                    continue;
+                }
+                _ => {}
+            }
             let ExecutorEvent::NodeProgress { detail, .. } = event else {
                 continue;
             };
@@ -438,7 +492,20 @@ impl FrameWatchStage {
             off_target: verdict.off_target,
             obstructed: verdict.obstructed,
             exclusion_reason: verdict.exclusion_reason.clone(),
+            moved_to: None,
         };
+        let mut assessed = assessed;
+        if assessed.exclusion_reason.is_some() && obs.grader_reject.is_none() {
+            assessed.moved_to = move_to_reject_folder(
+                &assessed.save_path,
+                dispatcher
+                    .rig
+                    .runtime_config
+                    .read()
+                    .reject_folder_path
+                    .as_deref(),
+            );
+        }
         tracing::info!(
             "[FRAME_WATCH] {}: solved={} offset={:?} arcmin stars={:?} ratio={:?} bg={:?} \
              guide_rms={:?} px{}",
@@ -507,6 +574,12 @@ impl FrameWatchStage {
                 );
                 tracing::info!("[FRAME_WATCH] {}", message);
                 dispatcher.run.warning(message);
+                None
+            }
+            WatchAction::FieldSliding(slide) => {
+                let insight = crate::guide_insights::field_slide_insight(&slide);
+                let event = super::guide_insights::tell(&dispatcher.decisions, &insight);
+                dispatcher.run.send(event);
                 None
             }
             WatchAction::Probe { onset } => {
@@ -807,6 +880,17 @@ impl FrameWatchStage {
             if let Some(frame) = self.recent.iter_mut().find(|f| f.save_path == path) {
                 frame.obstructed = true;
                 frame.exclusion_reason = Some(reason.clone());
+                if frame.was_accepted && frame.moved_to.is_none() {
+                    frame.moved_to = move_to_reject_folder(
+                        &frame.save_path,
+                        dispatcher
+                            .rig
+                            .runtime_config
+                            .read()
+                            .reject_folder_path
+                            .as_deref(),
+                    );
+                }
                 dispatcher.run.send(ExecutorEvent::FrameWatch(Box::new(
                     FrameWatchEvent::FrameAssessed(frame.clone()),
                 )));
@@ -1045,6 +1129,29 @@ impl FrameWatchStage {
     }
 }
 
+/// Whether a trigger that fired with `action` moves the mount off the field
+/// it was guiding on.
+fn moves_the_field(action: TriggerFiredAction) -> bool {
+    match action {
+        TriggerFiredAction::Recenter
+        | TriggerFiredAction::MeridianFlip
+        | TriggerFiredAction::PauseAndWaitForClear
+        | TriggerFiredAction::SlewToGapAndContinue
+        | TriggerFiredAction::NextTarget
+        | TriggerFiredAction::SwitchTargetOrFilter
+        | TriggerFiredAction::Autofocus => true,
+        TriggerFiredAction::Continue
+        | TriggerFiredAction::Pause
+        | TriggerFiredAction::Retry
+        | TriggerFiredAction::ParkAndAbort
+        | TriggerFiredAction::CustomBranch
+        | TriggerFiredAction::Dither
+        | TriggerFiredAction::Notify
+        | TriggerFiredAction::Abort
+        | TriggerFiredAction::SkipTarget => false,
+    }
+}
+
 /// The autofocus hold a grader reject implies before the frame is measured.
 fn provisional_hold_reason(reject: RejectReason) -> Option<String> {
     if reject.stars_trailed() {
@@ -1061,6 +1168,136 @@ fn file_label(path: &str) -> String {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| path.to_string())
+}
+
+/// Move a frame the watch excluded into the run's reject folder, where the
+/// grader saves its rejects, with the thumbnail the app keeps beside it.
+/// Returns the new path. A frame that cannot be moved (open in another
+/// program, or already gone) stays where it is, and that is logged: the run
+/// carries on either way.
+pub(super) fn move_to_reject_folder(path: &str, reject_folder: Option<&str>) -> Option<String> {
+    let from = std::path::Path::new(path);
+    let (Some(dir), Some(name)) = (from.parent(), from.file_name()) else {
+        return None;
+    };
+    let reject_dir = crate::instructions::resolve_reject_dir(dir, reject_folder);
+    if dir == reject_dir {
+        return None;
+    }
+    if !from.is_file() {
+        tracing::warn!("[FRAME_WATCH] {path} was not moved to the reject folder: it is not there");
+        return None;
+    }
+    if let Err(e) = std::fs::create_dir_all(&reject_dir) {
+        tracing::warn!(
+            "[FRAME_WATCH] {path} stays in place: the reject folder {} could not be created: {e}",
+            reject_dir.display()
+        );
+        return None;
+    }
+    let to = free_path_in(&reject_dir, name);
+    if let Err(e) = std::fs::rename(from, &to) {
+        tracing::warn!(
+            "[FRAME_WATCH] {path} stays in place: it could not be moved to {}: {e}",
+            to.display()
+        );
+        return None;
+    }
+    let thumbnail = |p: &std::path::Path| {
+        let mut name = p.as_os_str().to_os_string();
+        name.push(".thumb.jpg");
+        std::path::PathBuf::from(name)
+    };
+    let from_thumbnail = thumbnail(from);
+    if from_thumbnail.exists() {
+        if let Err(e) = std::fs::rename(&from_thumbnail, thumbnail(&to)) {
+            tracing::debug!(
+                "[FRAME_WATCH] the thumbnail of {path} was not moved ({e}); it is made again"
+            );
+        }
+    }
+    tracing::info!("[FRAME_WATCH] {path} moved to {}", to.display());
+    Some(to.to_string_lossy().into_owned())
+}
+
+/// `name` in `dir`, or the first `<stem>_<n>.<ext>` there that is free.
+fn free_path_in(dir: &std::path::Path, name: &std::ffi::OsStr) -> std::path::PathBuf {
+    let first = dir.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let name = std::path::Path::new(name);
+    let stem = name.file_stem().unwrap_or_default().to_string_lossy();
+    let ext = name
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    (2..)
+        .map(|n| dir.join(format!("{stem}_{n}{ext}")))
+        .find(|p| !p.exists())
+        .unwrap_or(first)
+}
+
+#[cfg(test)]
+mod reject_folder_tests {
+    use super::move_to_reject_folder;
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("skotiq-frame-watch-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// Finding 40 of 2026-12-16: frames the watch marked Off target stayed
+    /// in the capture folder while the grader's rejects went to `Reject`.
+    #[test]
+    fn an_excluded_frame_goes_to_the_reject_folder_with_its_thumbnail() {
+        let dir = scratch("move");
+        let frame = dir.join("M42_R_2026-12-17_0001.fits");
+        std::fs::write(&frame, b"frame").unwrap();
+        std::fs::write(dir.join("M42_R_2026-12-17_0001.fits.thumb.jpg"), b"jpg").unwrap();
+
+        let moved = move_to_reject_folder(frame.to_str().unwrap(), None).expect("moved");
+        let expected = dir.join("Reject").join("M42_R_2026-12-17_0001.fits");
+        assert_eq!(std::path::Path::new(&moved), expected);
+        assert!(!frame.exists());
+        assert_eq!(std::fs::read(&expected).unwrap(), b"frame");
+        assert!(dir
+            .join("Reject")
+            .join("M42_R_2026-12-17_0001.fits.thumb.jpg")
+            .exists());
+
+        // The operator's reject folder, and a name already taken there.
+        std::fs::write(&frame, b"second").unwrap();
+        std::fs::create_dir_all(dir.join("Bad")).unwrap();
+        std::fs::write(dir.join("Bad").join("M42_R_2026-12-17_0001.fits"), b"x").unwrap();
+        let moved = move_to_reject_folder(frame.to_str().unwrap(), Some("Bad")).unwrap();
+        assert_eq!(
+            std::path::Path::new(&moved),
+            dir.join("Bad").join("M42_R_2026-12-17_0001_2.fits")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_frame_that_cannot_be_moved_stays_and_says_so() {
+        let dir = scratch("missing");
+        let gone = dir.join("gone.fits");
+        assert_eq!(move_to_reject_folder(gone.to_str().unwrap(), None), None);
+        // A frame already in the reject folder is not moved again.
+        let reject = dir.join("Reject");
+        std::fs::create_dir_all(&reject).unwrap();
+        let there = reject.join("x.fits");
+        std::fs::write(&there, b"x").unwrap();
+        assert_eq!(
+            move_to_reject_folder(there.to_str().unwrap(), Some(reject.to_str().unwrap())),
+            None
+        );
+        assert!(there.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 #[cfg(test)]

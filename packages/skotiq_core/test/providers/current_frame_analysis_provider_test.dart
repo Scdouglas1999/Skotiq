@@ -43,12 +43,13 @@ CapturedImageData _frame(
   int second, {
   String? path,
   FrameType type = FrameType.light,
+  int? starCount,
 }) => CapturedImageData(
   width: 40,
   height: 30,
   displayData: Uint8List(40 * 30 * 4),
   histogram: const <int>[],
-  stats: const ImageStats(),
+  stats: ImageStats(starCount: starCount),
   capturedAt: DateTime.utc(2026, 10, 21, 3, 0, second),
   settings: ExposureSettings(
     exposureTime: 30,
@@ -68,17 +69,26 @@ class _FixedBackendNotifier extends BackendNotifier {
 }
 
 class _FakeSolver {
-  final calls = <({String path, double? ra, double? dec})>[];
+  final calls =
+      <({String path, double? ra, double? dec, Object? frame, int? stars})>[];
   final pending = <String, Completer<PlateSolveResult?>>{};
   Object? throwOnCall;
 
   Future<PlateSolveResult?> call({
     required String imagePath,
     required bool Function() isCurrent,
+    Object? frame,
+    int? starCount,
     double? hintRaHours,
     double? hintDecDegrees,
   }) {
-    calls.add((path: imagePath, ra: hintRaHours, dec: hintDecDegrees));
+    calls.add((
+      path: imagePath,
+      ra: hintRaHours,
+      dec: hintDecDegrees,
+      frame: frame,
+      stars: starCount,
+    ));
     final error = throwOnCall;
     if (error != null) return Future<PlateSolveResult?>.error(error);
     return (pending[imagePath] = Completer<PlateSolveResult?>()).future;
@@ -280,6 +290,25 @@ void main() {
     await settle();
     solve = container.read(currentFrameSolveProvider)!;
     expect(solve.status, FrameSolveStatus.noSolver);
+  });
+
+  test('a frame the solve service skips shows why, as skipped, not failed '
+      '(finding 5: "Only 1 stars found")', () async {
+    solver.throwOnCall = const PlateSolveSkipped(
+      'Not solved: this frame shows 1 star, and a solve needs at least 4.',
+    );
+    final frame = _frame(
+      1,
+      path: '/live/liveview_native_zwo_0.fits',
+      starCount: 1,
+    );
+    show(frame);
+    await settle();
+    expect(solver.calls.single.frame, frame.capturedAt);
+    expect(solver.calls.single.stars, 1);
+    final solve = container.read(currentFrameSolveProvider)!;
+    expect(solve.status, FrameSolveStatus.skipped);
+    expect(solve.message, contains('needs at least 4'));
   });
 
   group('stars', () {

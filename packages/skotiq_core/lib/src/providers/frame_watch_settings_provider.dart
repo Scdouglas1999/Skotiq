@@ -18,12 +18,18 @@ import 'logging_service_provider.dart';
 const double frameWatchDriftLimitMinArcsec = 10;
 const double frameWatchDriftLimitMaxArcsec = 600;
 
+/// Bounds of the off-target limit, in percent of the field's short side; 0
+/// excludes every frame past the drift limit.
+const double frameWatchExcludeOffsetMaxPercent = 50;
+
 /// The frame watch's settings and the learned obstructions of every site.
 class FrameWatchSettings {
   const FrameWatchSettings({
     required this.recenterEnabled,
     required this.driftLimitArcsec,
+    this.excludeOffsetPercent = 0,
     required this.obstructionDetection,
+    this.rebaselineAfterAutofocus = false,
     this.obstructionAction = ObstructionAction.notify,
     this.learnedPoints = const [],
   });
@@ -32,13 +38,24 @@ class FrameWatchSettings {
   static final FrameWatchSettings initial = FrameWatchSettings(
     recenterEnabled: StoreSettings.frameWatchRecenter.fallback,
     driftLimitArcsec: StoreSettings.frameWatchDriftLimit.fallback,
+    excludeOffsetPercent: StoreSettings.frameWatchExcludeOffsetPercent.fallback,
     obstructionDetection: StoreSettings.frameWatchObstructionDetection.fallback,
+    rebaselineAfterAutofocus:
+        StoreSettings.frameWatchRebaselineAfterAutofocus.fallback,
     obstructionAction: StoreSettings.frameWatchObstructionAction.fallback,
   );
 
   final bool recenterEnabled;
   final double driftLimitArcsec;
+
+  /// How far off a frame may be before it stops counting, in percent of the
+  /// field's short side; 0 excludes every frame past [driftLimitArcsec].
+  final double excludeOffsetPercent;
   final bool obstructionDetection;
+
+  /// Whether the drift reference moves to the first frame solved after each
+  /// autofocus.
+  final bool rebaselineAfterAutofocus;
 
   /// What a confirmed obstruction does to the run.
   final ObstructionAction obstructionAction;
@@ -63,7 +80,9 @@ class FrameWatchSettings {
     required double? longitude,
   }) => {
     'drift_limit_arcsec': recenterEnabled ? driftLimitArcsec : 0,
+    'exclude_offset_percent': excludeOffsetPercent,
     'use_first_frame_reference': true,
+    'rebaseline_after_autofocus': rebaselineAfterAutofocus,
     'obstruction_detection': obstructionDetection,
     'obstruction_action': obstructionAction.wire,
     'learned_horizon': [
@@ -75,13 +94,18 @@ class FrameWatchSettings {
   FrameWatchSettings copyWith({
     bool? recenterEnabled,
     double? driftLimitArcsec,
+    double? excludeOffsetPercent,
     bool? obstructionDetection,
+    bool? rebaselineAfterAutofocus,
     ObstructionAction? obstructionAction,
     List<LearnedObstructionPoint>? learnedPoints,
   }) => FrameWatchSettings(
     recenterEnabled: recenterEnabled ?? this.recenterEnabled,
     driftLimitArcsec: driftLimitArcsec ?? this.driftLimitArcsec,
+    excludeOffsetPercent: excludeOffsetPercent ?? this.excludeOffsetPercent,
     obstructionDetection: obstructionDetection ?? this.obstructionDetection,
+    rebaselineAfterAutofocus:
+        rebaselineAfterAutofocus ?? this.rebaselineAfterAutofocus,
     obstructionAction: obstructionAction ?? this.obstructionAction,
     learnedPoints: learnedPoints ?? this.learnedPoints,
   );
@@ -90,6 +114,10 @@ class FrameWatchSettings {
 double clampFrameWatchDriftLimitArcsec(double value) => value.isFinite
     ? value.clamp(frameWatchDriftLimitMinArcsec, frameWatchDriftLimitMaxArcsec)
     : StoreSettings.frameWatchDriftLimit.fallback;
+
+double clampFrameWatchExcludeOffsetPercent(double value) => value.isFinite
+    ? value.clamp(0, frameWatchExcludeOffsetMaxPercent)
+    : StoreSettings.frameWatchExcludeOffsetPercent.fallback;
 
 final frameWatchSettingsProvider =
     AsyncNotifierProvider<FrameWatchSettingsNotifier, FrameWatchSettings>(
@@ -105,8 +133,14 @@ class FrameWatchSettingsNotifier extends AsyncNotifier<FrameWatchSettings> {
       driftLimitArcsec: clampFrameWatchDriftLimitArcsec(
         await dao.read(StoreSettings.frameWatchDriftLimit),
       ),
+      excludeOffsetPercent: clampFrameWatchExcludeOffsetPercent(
+        await dao.read(StoreSettings.frameWatchExcludeOffsetPercent),
+      ),
       obstructionDetection: await dao.read(
         StoreSettings.frameWatchObstructionDetection,
+      ),
+      rebaselineAfterAutofocus: await dao.read(
+        StoreSettings.frameWatchRebaselineAfterAutofocus,
       ),
       obstructionAction: await dao.read(
         StoreSettings.frameWatchObstructionAction,
@@ -138,6 +172,27 @@ class FrameWatchSettingsNotifier extends AsyncNotifier<FrameWatchSettings> {
         .write(StoreSettings.frameWatchDriftLimit, clamped);
     state = AsyncData(
       (state.valueOrNull ?? current).copyWith(driftLimitArcsec: clamped),
+    );
+  }
+
+  Future<void> setExcludeOffsetPercent(double percent) async {
+    final current = await _current();
+    final clamped = clampFrameWatchExcludeOffsetPercent(percent);
+    await ref
+        .read(settingsDaoProvider)
+        .write(StoreSettings.frameWatchExcludeOffsetPercent, clamped);
+    state = AsyncData(
+      (state.valueOrNull ?? current).copyWith(excludeOffsetPercent: clamped),
+    );
+  }
+
+  Future<void> setRebaselineAfterAutofocus(bool enabled) async {
+    final current = await _current();
+    await ref
+        .read(settingsDaoProvider)
+        .write(StoreSettings.frameWatchRebaselineAfterAutofocus, enabled);
+    state = AsyncData(
+      (state.valueOrNull ?? current).copyWith(rebaselineAfterAutofocus: enabled),
     );
   }
 

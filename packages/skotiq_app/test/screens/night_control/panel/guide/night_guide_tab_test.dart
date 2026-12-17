@@ -9,6 +9,7 @@ import 'package:skotiq_app/services/night_session/night_guide_samples.dart';
 import 'package:skotiq_app/screens/night_control/panel/guide/night_guide_tab.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show GuideCalibrationStanding;
 import 'package:skotiq_core/utils.dart';
 
 import '../scope_panel_test_support.dart';
@@ -433,6 +434,57 @@ void main() {
         find.byKey(const ValueKey<String>('nightGuide.flipCal')), findsNothing);
     expect(find.byKey(const ValueKey<String>('nightGuide.clearCal')),
         findsNothing);
+  });
+
+  testWidgets(
+      'a calibration made on another setup says what changed, as a notice',
+      (tester) async {
+    await pumpPanelTab(
+      tester,
+      const NightGuideTab(),
+      overrides: [
+        ..._connected(),
+        guideCalibrationStandingProvider.overrideWithValue(
+          const GuideCalibrationStanding(
+            recorded: true,
+            age: Duration(days: 57),
+            differences: [
+              'the guide pixel scale (1.41″ then, 2.10″ now)',
+            ],
+          ),
+        ),
+      ],
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pump();
+    expect(find.text('Calibrated 57 d ago.'), findsOneWidget);
+    expect(
+      find.textContaining('Calibrated on a different setup or site: the '
+          'guide pixel scale (1.41″ then, 2.10″ now).'),
+      findsOneWidget,
+    );
+    expectCleanLayout(tester);
+  });
+
+  testWidgets('a calibration Skotiq did not see made has no age',
+      (tester) async {
+    await pumpPanelTab(
+      tester,
+      const NightGuideTab(),
+      overrides: [
+        ..._connected(),
+        guideCalibrationStandingProvider.overrideWithValue(
+          const GuideCalibrationStanding(recorded: false),
+        ),
+      ],
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pump();
+    expect(
+      find.text('Made before Skotiq was watching: its age is unknown.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('different setup'), findsNothing);
   });
 
   testWidgets('lays out at 1.3x text without overflow', (tester) async {

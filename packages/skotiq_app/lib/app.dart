@@ -1,5 +1,6 @@
 import 'startup/fujifilm_notice_after_connect.dart';
 import 'startup/mount_site_reconciliation_card.dart';
+import 'startup/new_site_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,6 +94,7 @@ class StartupPrompts extends StatelessWidget {
     (child) => EquipmentOnboardingLauncher(child: child),
     (child) => YourSkyOffNoticeChecker(child: child),
     (child) => MountSiteReconciliationListener(child: child),
+    (child) => NewSiteListener(child: child),
     (child) => FujifilmNoticeAfterConnect(child: child),
     (child) => NightEndToasts(child: child),
     (child) => RunEndReports(child: child),

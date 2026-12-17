@@ -74,7 +74,10 @@ class _RecordingStackingService extends LocalLiveStackingService {
   }
 
   @override
-  Future<LiveStackingResult> getCurrentResult({String? filterKey}) async =>
+  Future<LiveStackingResult> getCurrentResult({
+    String? filterKey,
+    int? maxDimension,
+  }) async =>
       LiveStackingResult(
         width: framing == LiveStackFraming.intersection ? 2 : 3,
         height: 1,
@@ -154,6 +157,38 @@ void main() {
       );
     },
   );
+
+  // Field test 2026-12-16 (finding 32): the alignment limit from star size
+  // is off as shipped, and once set it is saved, so the next stack and the
+  // next start of the app take it.
+  test('the alignment limit from star size is saved across restarts', () async {
+    final notifier = container.read(liveStackingProvider.notifier);
+    expect((await notifier.defaultConfig()).maxAlignmentResidualHfr, 0);
+    await notifier.applyConfig(
+      container
+          .read(liveStackingProvider)
+          .config
+          .copyWith(maxAlignmentResidualHfr: 0.6),
+    );
+    expect(
+      await container
+          .read(settingsDaoProvider)
+          .getSetting('live_stack_max_alignment_residual_hfr'),
+      '0.6',
+    );
+    container.invalidate(appSettingsProvider);
+    container.invalidate(liveStackingProvider);
+    expect(
+      (await container.read(liveStackingProvider.notifier).defaultConfig())
+          .maxAlignmentResidualHfr,
+      0.6,
+    );
+    // A preset tunes alignment and rejection and keeps the limit.
+    final preset = LiveStackingPreset.strictQuality.applyTo(
+      container.read(liveStackingProvider).config,
+    );
+    expect(preset.maxAlignmentResidualHfr, 0.6);
+  });
 
   test(
     'arming mid-run replays tonight’s kept lights into their filter slots',

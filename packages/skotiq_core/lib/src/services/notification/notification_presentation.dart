@@ -296,6 +296,12 @@ class NotificationPresentation {
       eventCategory: EventCategory.sequencer,
       push: PhonePush(_normal),
     ),
+    // Something to try while the run goes well: in the app only.
+    NotificationCategory.suggestion => const NotificationPresentation(
+      title: 'Suggestion',
+      body: '\${suggestion.source}: \${suggestion.message}',
+      eventCategory: EventCategory.sequencer,
+    ),
     NotificationCategory.exposureFailed => const NotificationPresentation(
       title: 'Exposure failed',
       body: 'Exposure failed: \${frame.reason}.',

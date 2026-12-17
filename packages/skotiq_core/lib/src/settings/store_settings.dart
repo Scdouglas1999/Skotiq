@@ -265,13 +265,13 @@ abstract final class StoreSettings {
     sync: SettingSync.hostStore,
   );
 
-  /// Frames between the runs of the standard autofocus-interval trigger. The
-  /// executor refuses 0.
+  /// Frames between the runs of the standard autofocus-interval trigger; 0
+  /// turns the frame cadence off.
   static const sequencerAutofocusIntervalFrames = IntSetting(
     'autofocusIntervalFrames',
     'sequencer_autofocus_interval_frames',
     25,
-    inputMin: 1,
+    inputMin: 0,
     sync: SettingSync.hostStore,
   );
 
@@ -420,8 +420,28 @@ abstract final class StoreSettings {
     sync: SettingSync.hostStore,
   );
 
+  /// Percent of the field's short side a frame's center may sit from the
+  /// first frame before it stops counting; 0 excludes every frame past the
+  /// drift limit.
+  static const frameWatchExcludeOffsetPercent = DoubleSetting(
+    'frameWatchExcludeOffsetPercent',
+    'frame_watch_exclude_offset_percent',
+    0,
+    sync: SettingSync.hostStore,
+  );
+
   /// Obstruction detection guesses from star counts, so it is off until the
   /// operator turns it on: a false positive must never end a night.
+  /// Whether the drift reference is the first frame solved after each
+  /// autofocus rather than the first of the target: a focuser that shifts the
+  /// image would otherwise read as drift and recenter.
+  static const frameWatchRebaselineAfterAutofocus = BoolSetting(
+    'frameWatchRebaselineAfterAutofocus',
+    'frame_watch_rebaseline_after_autofocus',
+    false,
+    sync: SettingSync.hostStore,
+  );
+
   static const frameWatchObstructionDetection = BoolSetting(
     'frameWatchObstructionDetection',
     'frame_watch_obstruction_detection',
@@ -1136,6 +1156,8 @@ abstract final class StoreSettings {
     liveStackingDisableEverywhere,
     frameWatchRecenter,
     frameWatchDriftLimit,
+    frameWatchExcludeOffsetPercent,
+    frameWatchRebaselineAfterAutofocus,
     frameWatchObstructionDetection,
     frameWatchObstructionAction,
     learnedHorizonPoints,

@@ -169,6 +169,11 @@ pub(crate) fn telescope(refuse: &'static [&'static str]) -> impl FnMut(&Call<'_>
                 "Tracking" => ComValue::Bool(tracking),
                 "AtPark" => ComValue::Bool(parked),
                 "TrackingRate" => ComValue::I4(rate),
+                "TrackingRates" => ComValue::I4Array {
+                    data: vec![0, 1],
+                    dim1: 2,
+                    dim2: 1,
+                },
                 "Slewing" | "AtHome" | "IsPulseGuiding" => ComValue::Bool(false),
                 "Altitude" => ComValue::R8(45.0),
                 "Azimuth" => ComValue::R8(180.0),

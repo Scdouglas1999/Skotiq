@@ -329,31 +329,39 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   'image-grading': [
     'Absolute limits',
     'Against the night',
-    'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run. Frames beyond the limit are marked Off target while automatic recentering is enabled.',
+    'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run unless New drift reference after autofocus is on. While automatic recentering is enabled the run recenters past this limit, and a frame past it is marked Off target and moved to the Reject folder unless an off-target limit is set below.',
     'Detect obstructions',
-    'Eccentricity above baseline',
     'Eccentricity max',
     'Enable image grading',
+    'Guide error during exposure max',
+    'Guide excursion during exposure max',
     'HFR above baseline',
     'HFR max (pixels)',
+    'How far a frame\'s center may sit from the first frame, as a percent of the field\'s short side, before it stops counting and moves to the Reject folder. The run still recenters past the maximum drift. 0, the default, marks every frame past the maximum drift Off target.',
     'Image grading',
     'Master toggle',
     'Maximum drift',
+    'New drift reference after autofocus',
     'Notify after consecutive rejects',
     'Notify: tell you and keep imaging the target. Move on: mark its frames Obstructed, save the spot to this site\'s horizon and go to the next target that is up and clear; with none left, the night ends and the plan\'s end steps run.',
+    'Off by default. Measure drift from the first frame solved after each autofocus instead of the first of the target, so a focuser that shifts the image does not set off a recenter.',
+    'Off by default. Reject a frame if the guide error while its shutter was open, the RMS of the guide star\'s distance from its mean position over the guider\'s steps, exceeds this many arcseconds. Frames with fewer than 3 guide steps, or taken without a guider, are not judged. Leave blank to turn it off.',
+    'Off by default. Reject a frame if the guide star moved more than this many arcseconds from its mean position at any guide step while the shutter was open. Leave blank to turn it off.',
     'Off by default. Reject if fewer stars than this are detected. Leave blank to grade against the night only.',
     'Off by default. Watch for trees or a roof entering the field: stars fade while the sky background stays the same, and a frame higher in the sky still has stars. Clouds can look the same, so a confirmed obstruction only notifies unless you choose Move on below.',
+    'Off-target limit',
     'Plate solve every saved light frame and recenter between exposures when the target drifts too far. Applies to the next run; saved for all sequences.',
     'Recenter after drift trigger',
     'Reject folder',
     'Reject folder path',
     'Reject if HFR is more than this percent above the baseline: the median of the recent accepted frames of the same target and filter. Leave blank to disable.',
-    'Reject if star eccentricity is more than this percent above the baseline of the same target and filter. Trailed or elongated stars trip it; also turns on the trail check. Leave blank to disable.',
     'Reject if the star count falls more than this percent below the baseline of the same target and filter, scaled to the frame\'s altitude. Trips when clouds roll in, stars trail, or the slew misses the target. Leave blank to disable.',
+    'Reject if the stars\' axis ratio (long axis over short) is more than this percent above the baseline: the roundest recent frames of the same target and filter, of any exposure length. 40% rejects 2.2:1 stars against a 1.4:1 baseline. Trailed or elongated stars trip it; also turns on the trail check. Leave blank to disable.',
     'Reject streaks',
     'Send one notification when this many frames in a row are rejected: something is probably wrong (drifted focus, clouds, dome misalignment). The run keeps going and every frame is kept; rejects go to the Reject folder.',
     'Star count below baseline',
     'Star count min',
+    'Star shape above baseline',
     'When an obstruction is confirmed',
     'When on, every captured frame is scored against the thresholds below. Bad frames are moved to the reject folder.',
     'Where rejected frames go. Leave blank for a Reject folder beside the frames, <save_path>/<target>/Reject/. A relative path is taken from the frames\' folder; an absolute path is used as it is.',
@@ -390,6 +398,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   ],
   'location': [
     'Advanced',
+    'Ask about a new site beyond',
     'Bortle class',
     'Coordinates',
     'Decimal degrees or DMS (121 18 55 W). Positive is East, negative is West',
@@ -413,6 +422,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Timezone',
     'Turn Wi-Fi on for a precise fix',
     'Use system time',
+    'When the mount or this computer puts the rig this far from the stored site, offer once to update the site, review the horizon, change the output folder and mark polar alignment and guide calibration as stale. 0 is off.',
     'Wi-Fi is switched off, so the precise scan was skipped. Skotiq will switch it on, scan for nearby networks, and switch it back off.',
   ],
   'logs': [
@@ -551,8 +561,8 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Test connection',
   ],
   'plate-solving': [
+    'Accept close enough',
     'Active solver',
-    'Always ignore position hints (slower, but useful when the mount reports the wrong position)',
     'ASTAP',
     'ASTAP catalog directory',
     'ASTAP executable',
@@ -560,6 +570,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Blind solve',
     'Centering tolerance',
     'Click re-scan',
+    'Default: 1 (off). When the attempts run out or stop closing in, accept a centering that is within this many times the tolerance, with a note, instead of failing it. At 3 and a 5 arcsecond tolerance, a centering that ends 12 arcseconds off is accepted.',
     'Default: 5 arcseconds. How close to the target a centering must land. The Center step, the recenters during a run and centering started by hand all use it; the solve exposure is the equipment profile\'s centering exposure.',
     'Download a star catalog',
     'Fast offline solver: recommended for almost all setups.',
@@ -577,6 +588,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Try ASTAP first; fall back to Astrometry.net if ASTAP fails or is missing.',
     'Verify ASTAP',
     'Verify Astrometry.net',
+    'When a search around the mount, target or last solve finds nothing, or no position is known, search the whole sky. Off: solves only search around a position',
   ],
   'preflight': [
     'Lax',
@@ -690,6 +702,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   ],
   'sequencer': [
     '0 = off. Tracking stops this many minutes before the meridian, and the flip runs when it is due.',
+    'Alignment limit from star size',
     'Append per-filter flats when the active profile has a cover calibrator.',
     'Auto focus',
     'Auto focus every N frames',
@@ -712,6 +725,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Flip after target crosses meridian by this amount',
     'Flip before mount reaches tracking limit',
     'Flip when hour angle exceeds this value',
+    'Frames between autofocus runs, whichever comes first; 0 turns it off',
     'Hour angle threshold',
     'How many exposures between autofocus runs when the wizard picks frame-based cadence.',
     'If the last polar alignment is older than this, the wizard prepends a fresh alignment step.',
@@ -722,11 +736,13 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Max retries',
     'Meridian flip',
     'Minutes before limit',
+    'Minutes between autofocus runs during a run; 0 turns it off',
     'Minutes past meridian',
     'Move mount slightly between exposures',
     'Notes & journal',
     'Number of frames between dithers',
     'Number of retry attempts if flip fails',
+    'Off at 0. Lets a frame whose stars are soft and wide align within this many times its star size (HFR) when that is more than the fixed limit, instead of being left out of the live stack.',
     'Off → new steps start with auth required. Turn on only if you routinely run public outreach events.',
     'Off: when guiding RMS goes over its limit, a centering or recenter cannot solve, a dither does not settle, a post-flip check fails, the guide star cannot be re-acquired (imaging goes on unguided) or the camera cooler falls short of its set-point, you are notified and the run keeps imaging. On: each of these pauses or ends the run. Weather, dawn, a cooler fault and the other safety rules act either way.',
     'On failure',
@@ -748,10 +764,8 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Rendered on the broadcast JPEG. Variable interpolation',
     'Restart autoguider if it was running',
     'Resume guiding after flip',
-    'Run auto focus periodically',
     'Run auto focus when switching filters',
     'Run autofocus after flip completes',
-    'Run autofocus every N completed exposures (frames-based)',
     'Safety',
     'Safety fail mode',
     'Scheduler for multi-target nights',
@@ -960,10 +974,18 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Re-run equipment setup',
   },
   'image-grading': {
-    'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run. Frames beyond the limit are marked Off target while automatic recentering is enabled.':
+    'Default: 30 arcseconds. Measured from the first successfully solved light frame after initial centering, separately for each target. The reference stays fixed for the run unless New drift reference after autofocus is on. While automatic recentering is enabled the run recenters past this limit, and a frame past it is marked Off target and moved to the Reject folder unless an off-target limit is set below.':
         'Maximum drift',
+    'How far a frame\'s center may sit from the first frame, as a percent of the field\'s short side, before it stops counting and moves to the Reject folder. The run still recenters past the maximum drift. 0, the default, marks every frame past the maximum drift Off target.':
+        'Off-target limit',
     'Notify: tell you and keep imaging the target. Move on: mark its frames Obstructed, save the spot to this site\'s horizon and go to the next target that is up and clear; with none left, the night ends and the plan\'s end steps run.':
         'When an obstruction is confirmed',
+    'Off by default. Measure drift from the first frame solved after each autofocus instead of the first of the target, so a focuser that shifts the image does not set off a recenter.':
+        'New drift reference after autofocus',
+    'Off by default. Reject a frame if the guide error while its shutter was open, the RMS of the guide star\'s distance from its mean position over the guider\'s steps, exceeds this many arcseconds. Frames with fewer than 3 guide steps, or taken without a guider, are not judged. Leave blank to turn it off.':
+        'Guide error during exposure max',
+    'Off by default. Reject a frame if the guide star moved more than this many arcseconds from its mean position at any guide step while the shutter was open. Leave blank to turn it off.':
+        'Guide excursion during exposure max',
     'Off by default. Reject if fewer stars than this are detected. Leave blank to grade against the night only.':
         'Star count min',
     'Off by default. Watch for trees or a roof entering the field: stars fade while the sky background stays the same, and a frame higher in the sky still has stars. Clouds can look the same, so a confirmed obstruction only notifies unless you choose Move on below.':
@@ -972,10 +994,10 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Recenter after drift trigger',
     'Reject if HFR is more than this percent above the baseline: the median of the recent accepted frames of the same target and filter. Leave blank to disable.':
         'HFR above baseline',
-    'Reject if star eccentricity is more than this percent above the baseline of the same target and filter. Trailed or elongated stars trip it; also turns on the trail check. Leave blank to disable.':
-        'Eccentricity above baseline',
     'Reject if the star count falls more than this percent below the baseline of the same target and filter, scaled to the frame\'s altitude. Trips when clouds roll in, stars trail, or the slew misses the target. Leave blank to disable.':
         'Star count below baseline',
+    'Reject if the stars\' axis ratio (long axis over short) is more than this percent above the baseline: the roundest recent frames of the same target and filter, of any exposure length. 40% rejects 2.2:1 stars against a 1.4:1 baseline. Trailed or elongated stars trip it; also turns on the trail check. Leave blank to disable.':
+        'Star shape above baseline',
     'Send one notification when this many frames in a row are rejected: something is probably wrong (drifted focus, clouds, dome misalignment). The run keeps going and every frame is kept; rejects go to the Reject folder.':
         'Notify after consecutive rejects',
     'When on, every captured frame is scored against the thresholds below. Bad frames are moved to the reject folder.':
@@ -1010,6 +1032,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Optional. beaconDB, the key-free service Detect location uses, is mapped by volunteers and has no coverage in plenty of places; with a key from Google Cloud’s Geolocation API the same list of nearby networks goes to a far larger map first. The key is stored on this machine and sent only to Google.':
         'Google Geolocation API key',
     'Sync time from operating system': 'Use system time',
+    'When the mount or this computer puts the rig this far from the stored site, offer once to update the site, review the horizon, change the output folder and mark polar alignment and guide calibration as stale. 0 is off.':
+        'Ask about a new site beyond',
     'Wi-Fi is switched off, so the precise scan was skipped. Skotiq will switch it on, scan for nearby networks, and switch it back off.':
         'Turn Wi-Fi on for a precise fix',
   },
@@ -1066,14 +1090,16 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'PHD2 server port (default: 4400)': 'Port',
   },
   'plate-solving': {
-    'Always ignore position hints (slower, but useful when the mount reports the wrong position)':
-        'Blind solve',
+    'Default: 1 (off). When the attempts run out or stop closing in, accept a centering that is within this many times the tolerance, with a note, instead of failing it. At 3 and a 5 arcsecond tolerance, a centering that ends 12 arcseconds off is accepted.':
+        'Accept close enough',
     'Default: 5 arcseconds. How close to the target a centering must land. The Center step, the recenters during a run and centering started by hand all use it; the solve exposure is the equipment profile\'s centering exposure.':
         'Centering tolerance',
     'How far around the expected position to search': 'Search radius',
     'Maximum time to attempt a solve before giving up': 'Timeout',
     'Sync the mount to each solved position so Slew & Center converges. Turn off only for mounts that build a pointing model from syncs':
         'Sync mount when centering',
+    'When a search around the mount, target or last solve finds nothing, or no position is known, search the whole sky. Off: solves only search around a position':
+        'Blind solve',
   },
   'preflight': {
     'Sequence pre-flight flags the polar alignment if the last recorded run is older than this. Set to 0 to disable the check.':
@@ -1157,15 +1183,21 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Minutes past meridian',
     'Flip before mount reaches tracking limit': 'Minutes before limit',
     'Flip when hour angle exceeds this value': 'Hour angle threshold',
+    'Frames between autofocus runs, whichever comes first; 0 turns it off':
+        'Auto focus every N frames',
     'How many exposures between autofocus runs when the wizard picks frame-based cadence.':
         'Autofocus cadence (frames)',
     'If the last polar alignment is older than this, the wizard prepends a fresh alignment step.':
         'Polar alignment stale after',
     'Master kill switch: every LiveStacking step will build the stack in memory but refuse public requests. Useful when you want to test without exposing imagery.':
         'Disable broadcast everywhere',
+    'Minutes between autofocus runs during a run; 0 turns it off':
+        'Auto focus interval',
     'Move mount slightly between exposures': 'Enable dithering',
     'Number of frames between dithers': 'Dither every',
     'Number of retry attempts if flip fails': 'Max retries',
+    'Off at 0. Lets a frame whose stars are soft and wide align within this many times its star size (HFR) when that is more than the fixed limit, instead of being left out of the live stack.':
+        'Alignment limit from star size',
     'Off → new steps start with auth required. Turn on only if you routinely run public outreach events.':
         'Public by default',
     'Off: when guiding RMS goes over its limit, a centering or recenter cannot solve, a dither does not settle, a post-flip check fails, the guide star cannot be re-acquired (imaging goes on unguided) or the camera cooler falls short of its set-point, you are notified and the run keeps imaging. On: each of these pauses or ends the run. Weather, dawn, a cooler fault and the other safety rules act either way.':
@@ -1181,11 +1213,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Rendered on the broadcast JPEG. Variable interpolation':
         'Default watermark template',
     'Restart autoguider if it was running': 'Resume guiding after flip',
-    'Run auto focus periodically': 'Auto focus interval',
     'Run auto focus when switching filters': 'Auto focus on filter change',
     'Run autofocus after flip completes': 'Refocus after flip',
-    'Run autofocus every N completed exposures (frames-based)':
-        'Auto focus every N frames',
     'Send notification to mobile app': 'Push notification',
     'Show a quick journal-entry dialog when a sequence finishes so you can capture seeing, dew, anomalies.':
         'Prompt for notes after run',

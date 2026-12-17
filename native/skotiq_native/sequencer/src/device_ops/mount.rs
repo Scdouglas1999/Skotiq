@@ -3,6 +3,8 @@
 use super::{DeviceError, DeviceResult};
 use async_trait::async_trait;
 
+pub use skotiq_device::{GuideDirection, PulseGuideSupport};
+
 #[async_trait]
 pub trait MountOps: Send + Sync {
     /// Slew mount to coordinates (RA in hours, Dec in degrees)
@@ -117,6 +119,37 @@ pub trait MountOps: Send + Sync {
     async fn mount_can_flip(&self, mount_id: &str) -> DeviceResult<bool>;
 
     async fn mount_side_of_pier(&self, mount_id: &str) -> DeviceResult<crate::meridian::PierSide>;
+
+    /// The pier side a slew to the J2000 `ra_hours`, `dec_degrees` would end
+    /// on, asked before the slew (ASCOM `DestinationSideOfPier`). `Ok(None)`
+    /// when the mount cannot say. Defaulted for the test doubles.
+    async fn mount_destination_side_of_pier(
+        &self,
+        _mount_id: &str,
+        _ra_hours: f64,
+        _dec_degrees: f64,
+    ) -> DeviceResult<Option<crate::meridian::PierSide>> {
+        Ok(None)
+    }
+
+    /// Whether the mount takes guide pulses and at what rates, as it reports
+    /// them. Unknown by default, for the test doubles.
+    async fn mount_pulse_guide_support(&self, _mount_id: &str) -> DeviceResult<PulseGuideSupport> {
+        Ok(PulseGuideSupport::default())
+    }
+
+    /// Move the mount `direction` at its guide rate for `duration_ms`;
+    /// returns when the pulse is over. A pulse never changes the pier side.
+    async fn mount_pulse_guide(
+        &self,
+        mount_id: &str,
+        _direction: crate::GuideDirection,
+        _duration_ms: u32,
+    ) -> DeviceResult<()> {
+        Err(DeviceError::unsupported(format!(
+            "Guide pulses are not supported for mount {mount_id}"
+        )))
+    }
 
     async fn mount_is_tracking(&self, mount_id: &str) -> DeviceResult<bool>;
 

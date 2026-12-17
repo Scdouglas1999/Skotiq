@@ -59,6 +59,40 @@ void main() {
     }
   });
 
+  // Field test 2026-12-16 (finding 26): "Paused: autofocus left the guider
+  // stopped" stayed on screen after Resume, while the camera exposed, until
+  // the next frame finished.
+  test('a resume takes the pause reason off the line', () {
+    apply(
+      _event('Paused', {
+        'pause_cause': 'run',
+        'pause_detail': 'Paused: autofocus left the guider stopped',
+      }),
+    );
+    expect(
+      container.read(sequenceProgressProvider).message,
+      'Paused: autofocus left the guider stopped',
+    );
+
+    apply(_event('Resumed'));
+
+    expect(container.read(sequenceProgressProvider).message, isNull);
+  });
+
+  test('a resume keeps a line the run wrote after the pause', () {
+    apply(_event('Paused', {'pause_cause': 'operator'}));
+    container
+        .read(runRecordProvider.notifier)
+        .updateProgress(message: 'Exposure 3/10 - 30s (Ha)');
+
+    apply(_event('Resumed'));
+
+    expect(
+      container.read(sequenceProgressProvider).message,
+      'Exposure 3/10 - 30s (Ha)',
+    );
+  });
+
   test('a pause with no words of its own leaves the line as it is', () {
     container
         .read(runRecordProvider.notifier)

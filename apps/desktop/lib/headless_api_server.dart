@@ -19,6 +19,7 @@ import 'headless_api/auth/pairing_service.dart';
 import 'headless_api/auth_policy.dart';
 import 'headless_api/handler_timeout.dart';
 import 'headless_api/handlers.dart';
+import 'headless_api/handlers/rig_busy.dart' show cameraInUseField;
 import 'headless_api/push/database_push_token_store.dart';
 import 'headless_api/route_table.dart';
 import 'headless_api/job_manager.dart';

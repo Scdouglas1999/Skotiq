@@ -31,6 +31,8 @@ void main() {
   late CalibrationBacklogService service;
   final missing = <String>{};
   final headers = <String, FrameHeader>{};
+  var existsInFlight = 0;
+  var mostExistsInFlight = 0;
 
   CalibrationBacklogService makeService() => CalibrationBacklogService(
     db: db,
@@ -64,7 +66,15 @@ void main() {
       );
     },
     settings: SettingsDao(db),
-    fileExists: (path) async => !missing.contains(path),
+    fileExists: (path) async {
+      existsInFlight++;
+      if (existsInFlight > mostExistsInFlight) {
+        mostExistsInFlight = existsInFlight;
+      }
+      await Future<void>.delayed(Duration.zero);
+      existsInFlight--;
+      return !missing.contains(path);
+    },
     readHeader: (path) async => headers[path] ?? FrameHeader(const {}),
     temperatureToleranceC: () async => 2,
     now: () => DateTime(2026, 10, 25, 9),
@@ -79,6 +89,8 @@ void main() {
     masterCalls = [];
     missing.clear();
     headers.clear();
+    existsInFlight = 0;
+    mostExistsInFlight = 0;
     service = makeService();
   });
 
@@ -155,6 +167,15 @@ void main() {
   );
 
   final night = DateTime(2026, 10, 22, 2);
+
+  test('checks that the frames are on disk several at a time', () async {
+    // One GET /api/calibration-library/backlog took 3.9 s on the rig's host
+    // (2026-12-16); each frame's file was looked for only after the last.
+    await addFrames('dark', 120, start: DateTime(2026, 10, 24, 23));
+    final pending = await service.pending();
+    expect(pending.single.frames, hasLength(120));
+    expect(mostExistsInFlight, greaterThan(1));
+  });
 
   test(
     'night-end uses only approved exact batches for matching lights',

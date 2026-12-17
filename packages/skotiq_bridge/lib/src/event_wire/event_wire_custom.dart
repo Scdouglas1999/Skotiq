@@ -26,6 +26,7 @@ extension SequencerNoticeWire on SequencerNotice {
     SequencerNotice_GuidingResumed() => 'guiding_resumed',
     SequencerNotice_RejectStreak() => 'reject_streak',
     SequencerNotice_ProblemNoticed() => 'problem_noticed',
+    SequencerNotice_Suggestion() => 'suggestion',
   };
 
   Map<String, Object?> get _wireFields => switch (this) {
@@ -38,6 +39,10 @@ extension SequencerNoticeWire on SequencerNotice {
     SequencerNotice_ProblemNoticed(:final source, :final problem) => {
       'source': source,
       'problem': problem,
+    },
+    SequencerNotice_Suggestion(:final source, :final suggestion) => {
+      'source': source,
+      'suggestion': suggestion,
     },
   };
 }
@@ -60,6 +65,10 @@ SequencerNotice? _noticeNamed(Object? name, Map<String, Object?> fields) =>
       'problem_noticed' => SequencerNotice.problemNoticed(
         source: wireString(fields, 'source'),
         problem: wireString(fields, 'problem'),
+      ),
+      'suggestion' => SequencerNotice.suggestion(
+        source: wireString(fields, 'source'),
+        suggestion: wireString(fields, 'suggestion'),
       ),
       _ => null,
     };

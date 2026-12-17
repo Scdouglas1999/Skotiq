@@ -19,6 +19,8 @@ import '../filter_offset_provider.dart' show filterOffsetProvider;
 import '../focuser_backlash_provider.dart' show savedFocuserBacklashProvider;
 import '../frame_watch_settings_provider.dart' show frameWatchSettingsProvider;
 import '../meridian_flip_provider.dart';
+import '../polar_alignment_provider.dart'
+    show polarAlignmentHistoryStreamProvider;
 import '../profiles_provider.dart';
 import '../replay_debug_provider.dart';
 import '../scheduler_provider.dart'
@@ -167,6 +169,10 @@ class RunConfigSync {
               'star_count_min': settings.imageGradingStarCountMin,
               'star_count_drop_percent':
                   settings.imageGradingStarCountDropPercent,
+              'guide_rms_limit_arcsec':
+                  settings.imageGradingGuideRmsLimitArcsec,
+              'guide_peak_limit_arcsec':
+                  settings.imageGradingGuidePeakLimitArcsec,
               'max_consecutive_rejects':
                   settings.imageGradingMaxConsecutiveRejects,
             }
@@ -215,6 +221,8 @@ class RunConfigSync {
       'temperature_compensation': TemperatureCompensation.of(
         settings,
       ).runConfig(),
+      // The guide insights say whether a polar alignment was run tonight.
+      'last_polar_alignment': _lastPolarAlignment()?.toUtc().toIso8601String(),
     };
     for (final setting in kAppSettingsTable) {
       final path = setting.runConfig;
@@ -222,6 +230,14 @@ class RunConfigSync {
     }
     return config;
   }
+
+  /// When the last polar alignment recorded on any equipment profile
+  /// finished.
+  DateTime? _lastPolarAlignment() => _ref
+      .read(polarAlignmentHistoryStreamProvider(null))
+      .valueOrNull
+      ?.firstOrNull
+      ?.completedAt;
 
   /// The filter the offsets are measured from, when offsets are on.
   String? _filterFocusReference(AppSettingsState settings) {
@@ -292,6 +308,8 @@ class RunConfigSync {
     await _ref.read(allSettingsProvider.future);
     if (_disposed) return;
     await _ref.read(frameWatchSettingsProvider.future);
+    if (_disposed) return;
+    await _ref.read(polarAlignmentHistoryStreamProvider(null).future);
   }
 
   void _listenToSources() {
@@ -316,6 +334,7 @@ class RunConfigSync {
       darkLibraryMatchTolerancesProvider,
       frameWatchSettingsProvider,
       appObserverLocationProvider,
+      polarAlignmentHistoryStreamProvider(null),
     ]) {
       _ref.listen<Object?>(source, changed);
     }

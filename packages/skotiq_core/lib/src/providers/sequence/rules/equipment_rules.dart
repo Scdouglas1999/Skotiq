@@ -10,6 +10,7 @@ import '../../profiles_provider.dart';
 import '../../settings_provider.dart';
 import '../../../settings/dither_cadence.dart';
 import '../sequence_validation.dart';
+import '../sequencer_defaults.dart';
 import '../../../models/sequence/validation/validation_issue.dart';
 
 /// Cross-checks the device types required by enabled nodes against the
@@ -348,5 +349,55 @@ class RotatorRotationConflictRule implements RefAwareSequenceValidator {
       );
     }
     return issues;
+  }
+}
+
+/// Says that the run refocuses on its own: every run started from this app
+/// gets the interval autofocus trigger from Settings, whether or not the plan
+/// has an Autofocus step, and the plan shows nothing of it.
+class IntervalAutofocusRule implements RefAwareSequenceValidator {
+  @override
+  String get name => 'IntervalAutofocus';
+
+  @override
+  List<ValidationIssue> validate(Sequence sequence, ValidationContext ctx) {
+    final takesLights = sequence.enabledNodes.any(
+      (node) => switch (node) {
+        ExposureNode(frameType: FrameType.light) => true,
+        SmartExposureNode() => true,
+        _ => false,
+      },
+    );
+    if (!takesLights) return const [];
+    // The executor arms no autofocus trigger without a focuser.
+    if (ctx.ref.read(focuserStateProvider).connectionState !=
+        DeviceConnectionState.connected) {
+      return const [];
+    }
+    final frames = ctx.ref
+        .read(sequencerDefaultsProvider)
+        .autofocusIntervalFrames;
+    final minutes =
+        ctx.ref.read(appSettingsProvider).valueOrNull?.autoFocusEveryMinutes ??
+        0;
+    final cadences = [
+      if (frames > 0) '$frames frame${frames == 1 ? '' : 's'}',
+      if (minutes > 0) '$minutes min',
+    ];
+    if (cadences.isEmpty) return const [];
+    return [
+      ValidationIssue(
+        severity: ValidationSeverity.info,
+        category: ValidationCategory.settings,
+        title: 'Interval autofocus is on',
+        description:
+            'The run refocuses every ${cadences.join(' or ')}'
+            '${cadences.length > 1 ? ', whichever comes first,' : ''} '
+            'in addition to any Autofocus step in the plan.',
+        resolutionHint:
+            'Change or turn it off (0) in Settings > Sequencer > Auto focus.',
+        code: 'interval_autofocus_active',
+      ),
+    ];
   }
 }

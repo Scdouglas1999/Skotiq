@@ -925,6 +925,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightSessionDeviceNotConnected': 'not connected',
     'nightSessionStale': 'stale, read {age} ago{reason}',
     'nightPanelStale': 'Not updating: last read {age} ago.{reason}',
+    'nightCameraUsb2':
+        'On a USB2 port: downloads are several times slower than on USB3.',
     'nightPanelStaleNoRead':
         'Not updating: nothing read since it connected.{reason}',
     'nightSessionStaleNoRead': 'not read since it connected{reason}',
@@ -1766,6 +1768,11 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeGuideNotCalibrated': 'Not calibrated',
     'nightScopeGuideCalibrated': 'Valid',
     'nightScopeGuideCalibratedAt': 'Valid · {time}',
+    'nightScopeGuideCalAge': 'Calibrated {age} ago.',
+    'nightScopeGuideCalUnseen':
+        'Made before Skotiq was watching: its age is unknown.',
+    'nightScopeGuideCalChanged':
+        'Calibrated on a different setup or site: {what}. Calibrate again when convenient.',
     'nightScopeGuideRaAngle': 'RA angle',
     'nightScopeGuideRaRate': 'RA rate',
     'nightScopeGuideDecRate': 'Dec rate',
@@ -1806,9 +1813,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeSolveBinning': 'Binning',
     'nightScopeSolveFilter': 'Filter',
     'nightScopeSolveCenterRule':
-        'Center button: within {arcsec}" · {attempts} attempts · blind solve off',
+        'Center button: within {arcsec}" · {attempts} attempts · no blind backup',
     'nightScopeSolveCenterRuleBlind':
-        'Center button: within {arcsec}" · {attempts} attempts · blind solve on',
+        'Center button: within {arcsec}" · {attempts} attempts · blind backup on',
     'nightScopeSolvePlanCenterRule':
         'Plan\'s Center step: within {arcsec}" · {attempts} attempts',
     'nightScopeSolveEditSettings': 'Solver settings…',
@@ -2951,6 +2958,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightSessionDeviceNotConnected': 'no conectado',
     'nightSessionStale': 'desactualizado, leído hace {age}{reason}',
     'nightPanelStale': 'Sin actualizar: última lectura hace {age}.{reason}',
+    'nightCameraUsb2':
+        'En un puerto USB2: las descargas son varias veces más lentas que en USB3.',
     'nightPanelStaleNoRead':
         'Sin actualizar: ninguna lectura desde que se conectó.{reason}',
     'nightSessionStaleNoRead': 'sin lecturas desde que se conectó{reason}',
@@ -3818,6 +3827,11 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeGuideNotCalibrated': 'Sin calibrar',
     'nightScopeGuideCalibrated': 'Válida',
     'nightScopeGuideCalibratedAt': 'Válida · {time}',
+    'nightScopeGuideCalAge': 'Calibrada hace {age}.',
+    'nightScopeGuideCalUnseen':
+        'Hecha antes de que Skotiq la viera: se desconoce su antigüedad.',
+    'nightScopeGuideCalChanged':
+        'Calibrada con otro equipo u otro lugar: {what}. Vuelva a calibrar cuando convenga.',
     'nightScopeGuideRaAngle': 'Ángulo AR',
     'nightScopeGuideRaRate': 'Velocidad AR',
     'nightScopeGuideDecRate': 'Velocidad Dec',
@@ -3859,9 +3873,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeSolveBinning': 'Binning',
     'nightScopeSolveFilter': 'Filtro',
     'nightScopeSolveCenterRule':
-        'Botón Centrar: a menos de {arcsec}" · {attempts} intentos · resolución a ciegas desactivada',
+        'Botón Centrar: a menos de {arcsec}" · {attempts} intentos · sin respaldo a ciegas',
     'nightScopeSolveCenterRuleBlind':
-        'Botón Centrar: a menos de {arcsec}" · {attempts} intentos · resolución a ciegas activada',
+        'Botón Centrar: a menos de {arcsec}" · {attempts} intentos · respaldo a ciegas activado',
     'nightScopeSolvePlanCenterRule':
         'Paso Centrar del plan: a menos de {arcsec}" · {attempts} intentos',
     'nightScopeSolveEditSettings': 'Ajustes del resolvedor…',

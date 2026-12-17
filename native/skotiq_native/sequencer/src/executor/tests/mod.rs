@@ -1516,6 +1516,8 @@ pub(super) struct ReacquireGuiderOps {
     /// When true, `mount_is_tracking` never returns — the driver that
     /// accepts the call and then goes away.
     mount_is_tracking_hangs: bool,
+    /// What the guider's steps show, once guiding (arcsec/px 1.41 then).
+    guide_trends: Option<crate::guide_insights::GuideTrendsSnapshot>,
 }
 
 impl ReacquireGuiderOps {
@@ -1529,7 +1531,16 @@ impl ReacquireGuiderOps {
             tracking_set_should_fail: false,
             parked: false,
             mount_is_tracking_hangs: false,
+            guide_trends: None,
         }
+    }
+
+    pub(super) fn with_guide_trends(
+        mut self,
+        trends: crate::guide_insights::GuideTrendsSnapshot,
+    ) -> Self {
+        self.guide_trends = Some(trends);
+        self
     }
 
     pub(super) fn with_parked(mut self) -> Self {
@@ -1615,9 +1626,15 @@ impl GuiderOps for ReacquireGuiderOps {
             rms_ra: 0.5,
             rms_dec: 0.4,
             rms_total: 0.64,
-            pixel_scale: None,
+            pixel_scale: self.guide_trends.as_ref().map(|_| 1.41),
             shown_rms: None,
         })
+    }
+
+    async fn guider_guide_trends(
+        &self,
+    ) -> DeviceResult<Option<crate::guide_insights::GuideTrendsSnapshot>> {
+        Ok(self.guide_trends.clone())
     }
 
     async fn guider_start(

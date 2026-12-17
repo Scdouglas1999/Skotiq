@@ -1,6 +1,6 @@
 //! `Autofocus`: a trigger-fired focus sweep, and what the run does with its
-//! verdict. A failed sweep never parks or ends the run; one that left the
-//! guider dead pauses it.
+//! verdict. A failed sweep never parks, pauses or ends the run, and neither
+//! does a guider that did not come back after it.
 
 use super::*;
 use crate::instructions::AutofocusProgress;
@@ -120,16 +120,6 @@ pub(in super::super) async fn run(request: AutofocusRequest<'_>) -> ActionFlow {
     )
     .await;
 
-    // A sweep that left the guider dead is held below. Freeze the node tree
-    // before handing the camera back, or the capture loop, waiting past its
-    // pause check, starts one more unguided light.
-    if af_result.status == NodeStatus::Failure
-        && !run.is_canceled()
-        && autofocus_trigger_failure_cost(&af_result)
-            == AutofocusTriggerFailureCost::EveryFrameUnguided
-    {
-        run.hold_node_tree();
-    }
     camera_claim.release().await;
 
     // The sweep's own status, so a canceled sweep reports canceled.
@@ -220,8 +210,7 @@ struct FailedSweep<'a> {
 }
 
 /// A sweep that did not converge. The run carries on at the focus the sweep
-/// restored, and the operator is told how the frames measure, unless the
-/// sweep left the guider stopped, which pauses the run.
+/// restored, and the operator is told how the frames measure.
 async fn judge_failed_sweep(sweep: FailedSweep<'_>) {
     let FailedSweep {
         trigger_id,
@@ -242,34 +231,6 @@ async fn judge_failed_sweep(sweep: FailedSweep<'_>) {
         )
     };
     record_failed_sweep(&mut *rig.trigger_state.write().await);
-
-    if autofocus_trigger_failure_cost(&af_result) == AutofocusTriggerFailureCost::EveryFrameUnguided
-    {
-        // The guider was stopped and not proven back. Every further frame
-        // would trail, so the run pauses: reversible by one button, and
-        // nothing is moved or closed. Safety triggers keep acting while
-        // paused. Decided before the focus verdict, which a dead guider with
-        // good focus would otherwise pass.
-        let reason = af_result
-            .message
-            .as_deref()
-            .unwrap_or("autofocus did not converge");
-        let position_after_af = crate::instructions::read_autofocus_position(af_ctx).await;
-        let hold =
-            autofocus_trigger_unguided_hold(trigger_id, trigger_name, reason, position_after_af);
-        af_ctx.run.emit_decision(hold.decision);
-        tracing::error!("{}", hold.operator_message);
-        // Or the trigger re-fires on resume and stops the guider again.
-        rig.trigger_state
-            .write()
-            .await
-            .clear_autofocus_invalidation();
-        run.pause(Some(
-            "Paused: autofocus left the guider stopped".to_string(),
-        ));
-        run.held(hold.operator_message);
-        return;
-    }
 
     // A failed autofocus never parks, closes or ends the run; the focuser is
     // already back where the sweep started. A Warning, not an Error: every

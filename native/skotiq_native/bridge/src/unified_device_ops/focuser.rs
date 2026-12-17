@@ -1,7 +1,7 @@
 use super::{at, sequencer_error, UnifiedDeviceOps};
 use crate::device_manager::get_device_manager;
 use async_trait::async_trait;
-use skotiq_sequencer::{DeviceResult, FocuserOps};
+use skotiq_sequencer::{DeviceResult, FocuserOps, FocuserTravel};
 
 #[async_trait]
 impl FocuserOps for UnifiedDeviceOps {
@@ -46,5 +46,18 @@ impl FocuserOps for UnifiedDeviceOps {
             .focuser_halt(focuser_id)
             .await
             .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Focuser))
+    }
+
+    async fn focuser_travel(&self, focuser_id: &str) -> DeviceResult<Option<FocuserTravel>> {
+        let focuser_id = &at(focuser_id);
+        let (max_position, step_size_um) = get_device_manager()
+            .focuser_get_details(focuser_id)
+            .await
+            .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Focuser))?;
+        // A driver reports 0.0 for a step size it does not know.
+        Ok((max_position > 0).then(|| FocuserTravel {
+            max_position,
+            step_size_um: (step_size_um.is_finite() && step_size_um > 0.0).then_some(step_size_um),
+        }))
     }
 }

@@ -213,7 +213,7 @@ async fn autofocus_guiding_resume_is_not_started_for_a_stopping_run() {
     let ctx = ctx_with_ops(ops.clone()).await;
     ctx.cancellation_token.store(true, Ordering::SeqCst);
 
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success(), None).await;
 
     assert_eq!(result.status, NodeStatus::Success);
     assert_eq!(ops.guider_start_calls.load(Ordering::SeqCst), 0);
@@ -800,81 +800,9 @@ fn a_reference_of_the_same_band_does_not_hide_another_filters_offset() {
     assert!(err.contains("Ha 3nm") && err.contains("Ha 7nm"), "{err}");
 }
 
-// The guider-resume cleanup failure. Verbatim from the owner's
-// skotiq.log.2026-09-15, 02:58:40:
-//
-//   WARN trigger_monitor: Autofocus trigger 'HFR Degradation' did not converge
-//   (Failed to switch to autofocus filter "L": filter wheel did not reach
-//   position 0 within 120 seconds; CRITICAL CLEANUP FAILURE: guider accepted
-//   resume but did not report guiding). The focuser was returned to position
-//   6620 and imaging continues on the last-good focus.
-//
-// "Imaging continues" was the defect. Three 180 s lights followed, every one
-// trailed to HFR 15.6 px against a 3.50 px limit, every one rejected, zero
-// accepted, and the night was over.
-
-/// A guider that accepts the resume and never guides must produce a result the
-/// CALLER can act on — not just a sentence in a message string.
-#[tokio::test(start_paused = true)]
-async fn a_failed_guider_resume_is_marked_not_just_described() {
-    let ops = Arc::new(
-        // The guider is STOPPED — autofocus stopped it for the sweep — and the
-        // resume will be accepted without ever reporting guiding.
-        ScriptedDomeRotatorOps::new()
-            .with_guiding(false)
-            .with_guider_resume_that_never_guides(),
-    );
-    let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
-
-    // The latch the monitor's guide-poll block arms `guide_star_lost` from.
-    // Autofocus stopped guiding for its sweep, so this is what the run still
-    // believes.
-    ctx.run
-        .trigger_state
-        .as_ref()
-        .expect("pointing_ctx wires a trigger state")
-        .write()
-        .await
-        .set_guiding_enabled(true);
-
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
-
-    assert_eq!(
-        result.status,
-        NodeStatus::Failure,
-        "a guider that never came back is a failed autofocus"
-    );
-    let message = result.message.clone().unwrap_or_default();
-    assert!(
-        message.contains("CRITICAL CLEANUP FAILURE"),
-        "the operator-facing message must still name it: {message}"
-    );
-    assert_eq!(
-        autofocus_trigger_failure_cost(&result),
-        AutofocusTriggerFailureCost::EveryFrameUnguided,
-        "the marker is what lets the trigger arm tell a missed curve fit from a \
-         dead guider; without it the run carries on exposing"
-    );
-
-    // And the run must stop believing guiding is healthy. PHD2 answers
-    // is_guiding = true while it chases a lost star, so the latch is the only
-    // honest signal left.
-    assert!(
-        !ctx.run
-            .trigger_state
-            .as_ref()
-            .expect("pointing_ctx wires a trigger state")
-            .read()
-            .await
-            .guiding
-            .is_enabled(),
-        "the cleanup knows the guider is down; the run's state must say so"
-    );
-}
-
 /// PHD2's `guide` RPC answers before PHD2 is guiding: it loops, selects a
 /// star and only then reports Guiding. A resume read once, straight after the
-/// RPC, called that guider dead, and a dead guider now holds the run.
+/// RPC, called that guider dead.
 #[tokio::test(start_paused = true)]
 async fn a_guider_still_finding_its_star_is_waited_for() {
     let ops = Arc::new(
@@ -884,7 +812,7 @@ async fn a_guider_still_finding_its_star_is_waited_for() {
     );
     let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
 
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success(), None).await;
 
     assert_eq!(
         result.status,
@@ -892,10 +820,7 @@ async fn a_guider_still_finding_its_star_is_waited_for() {
         "a guider that locks a few seconds after the resume came back: {:?}",
         result.message
     );
-    assert_eq!(
-        autofocus_trigger_failure_cost(&result),
-        AutofocusTriggerFailureCost::SoftFramesOnly
-    );
+    assert!(guiding_armed(&ctx).await);
 }
 
 /// Guiding with the error far past any settle bound is not guiding restored.
@@ -911,13 +836,13 @@ async fn a_guider_chasing_a_lost_star_is_not_guiding_restored() {
     );
     let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
 
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let result =
+        resume_guiding_after_autofocus(&ctx, InstructionResult::success(), Some(4.08)).await;
 
-    assert_eq!(
-        autofocus_trigger_failure_cost(&result),
-        AutofocusTriggerFailureCost::EveryFrameUnguided,
-        "is_guiding at 78.6 px is not a restored guider: {:?}",
-        result.message
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert!(
+        !guiding_armed(&ctx).await,
+        "is_guiding at 78.6 px is not a restored guider"
     );
 }
 
@@ -934,13 +859,13 @@ async fn a_guider_with_no_guide_step_since_the_restart_is_not_guiding_restored()
     );
     let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
 
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let result =
+        resume_guiding_after_autofocus(&ctx, InstructionResult::success(), Some(4.08)).await;
 
-    assert_eq!(
-        autofocus_trigger_failure_cost(&result),
-        AutofocusTriggerFailureCost::EveryFrameUnguided,
-        "an empty statistics window is not a settled lock: {:?}",
-        result.message
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert!(
+        !guiding_armed(&ctx).await,
+        "an empty statistics window is not a settled lock"
     );
 }
 
@@ -962,7 +887,7 @@ async fn a_stop_ends_the_wait_for_the_guider_to_settle() {
     });
 
     let started = tokio::time::Instant::now();
-    let _ = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let _ = resume_guiding_after_autofocus(&ctx, InstructionResult::success(), None).await;
 
     assert!(
         started.elapsed() < Duration::from_secs(10),
@@ -982,20 +907,115 @@ async fn a_stop_ends_the_wait_for_the_guider_to_settle() {
     );
 }
 
+/// The 2026-12-16 field test: the run imaged at a guide RMS of 4.08 px before
+/// an interval autofocus. After the sweep PHD2 guided again at 4.3 px, above
+/// the 2.0 px restart bar, and the cleanup waited two more minutes, failed a
+/// sweep that had found focus and paused the run. A guider holding its star
+/// about as well as before the sweep is guiding again.
+#[tokio::test(start_paused = true)]
+async fn a_guider_holding_its_star_as_before_the_sweep_is_guiding_again() {
+    let ops = Arc::new(
+        ScriptedDomeRotatorOps::new()
+            .with_guiding(false)
+            .with_guider_rms(4.3),
+    );
+    let ctx = pointing_ctx(ops.clone(), "M42", (5.59, -5.39)).await;
+    let started = tokio::time::Instant::now();
+
+    let result =
+        resume_guiding_after_autofocus(&ctx, InstructionResult::success(), Some(4.08)).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert!(
+        started.elapsed() < Duration::from_secs(10),
+        "the cleanup waited {:?} on a guider already guiding as before",
+        started.elapsed()
+    );
+    assert!(
+        guiding_armed(&ctx).await,
+        "the run's guiding is armed again"
+    );
+}
+
+/// Whether the run's guiding is armed and not imaging unguided.
+async fn guiding_armed(ctx: &InstructionContext) -> bool {
+    let state = ctx
+        .run
+        .trigger_state
+        .as_ref()
+        .expect("pointing_ctx wires a trigger state")
+        .read()
+        .await;
+    state.guiding.is_enabled() && !state.guiding.is_unguided()
+}
+
+/// A guider that does not come back is a notice: the sweep's own verdict
+/// stands, the run images on unguided and tries guiding again later. The
+/// owner's rule is that a guiding problem never pauses a run.
+#[tokio::test(start_paused = true)]
+async fn a_guider_that_does_not_come_back_notifies_and_keeps_the_sweeps_verdict() {
+    let ops = Arc::new(
+        ScriptedDomeRotatorOps::new()
+            .with_guiding(false)
+            .with_guider_resume_that_never_guides(),
+    );
+    let (tx, mut rx) = tokio::sync::broadcast::channel(64);
+    let mut ctx = pointing_ctx(ops.clone(), "M42", (5.59, -5.39)).await;
+    ctx.run.event_tx = Some(tx);
+
+    let result =
+        resume_guiding_after_autofocus(&ctx, InstructionResult::success(), Some(4.08)).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert_eq!(result.setback(), None);
+    assert!(
+        !result
+            .message
+            .as_deref()
+            .unwrap_or_default()
+            .contains("CRITICAL"),
+        "{:?}",
+        result.message
+    );
+    let state = ctx
+        .run
+        .trigger_state
+        .as_ref()
+        .expect("pointing_ctx wires a trigger state")
+        .read()
+        .await;
+    assert!(
+        state.guiding.is_unguided(),
+        "the run images unguided and tries guiding again"
+    );
+    assert!(!state.guiding.is_enabled());
+    // The same as after a recenter whose guiding did not come back: nothing
+    // is left pending, and the guider is not left chasing a lost star.
+    assert!(!state.guiding.resume_pending());
+    drop(state);
+    let stops_before = ops.guider_stop_calls.load(Ordering::SeqCst);
+    assert!(stops_before >= 1, "the guider is stopped, not left chasing");
+    let mut noticed = Vec::new();
+    while let Ok(event) = rx.try_recv() {
+        if let crate::executor::ExecutorEvent::NoticedWarning { message, .. } = event {
+            noticed.push(message);
+        }
+    }
+    assert!(
+        noticed.iter().any(|m| m.contains("did not come back")),
+        "the operator is told: {noticed:?}"
+    );
+}
+
 /// A guider that DOES come back is not a failure, and the latch is re-armed.
 #[tokio::test]
 async fn a_successful_guider_resume_leaves_the_result_alone() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guiding(false));
     let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
 
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success(), None).await;
 
     assert_eq!(result.status, NodeStatus::Success);
-    assert_eq!(
-        autofocus_trigger_failure_cost(&result),
-        AutofocusTriggerFailureCost::SoftFramesOnly,
-        "no marker on a clean resume"
-    );
     assert!(
         ctx.run
             .trigger_state
@@ -1028,7 +1048,7 @@ async fn the_guider_restart_after_autofocus_refuses_a_star_below_the_runs_guide_
         .target
         .guide_star_reference = Some(reference);
 
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success(), None).await;
 
     assert_eq!(result.status, NodeStatus::Success);
     assert_eq!(
@@ -1036,103 +1056,6 @@ async fn the_guider_restart_after_autofocus_refuses_a_star_below_the_runs_guide_
         vec![crate::GuideStarFloor::relative_to(Some(reference)).unwrap()],
         "the restart selects its star against the run's guide star"
     );
-}
-
-/// A missed curve fit and a dead guider must not be classified the same way.
-/// They arrive as the identical `NodeStatus::Failure`, and collapsing them is
-/// the whole defect.
-#[test]
-fn the_two_autofocus_failure_costs_are_distinguishable() {
-    let missed = InstructionResult::failure("Autofocus did not converge");
-    assert_eq!(
-        autofocus_trigger_failure_cost(&missed),
-        AutofocusTriggerFailureCost::SoftFramesOnly,
-        "a plain failure is a focus failure: continue on last-good focus"
-    );
-    let restored = InstructionResult {
-        data: Some(Box::new(
-            serde_json::json!({ "autofocus_origin_restored": true }),
-        )),
-        ..InstructionResult::failure("Autofocus did not converge")
-    };
-    assert_eq!(
-        autofocus_trigger_failure_cost(&restored),
-        AutofocusTriggerFailureCost::SoftFramesOnly,
-        "a restored focuser with a guider back is still just soft frames"
-    );
-    let unguided = InstructionResult {
-        data: Some(Box::new(
-            serde_json::json!({ "autofocus_origin_restored": true }),
-        )),
-        ..InstructionResult::failure_because(
-            "Autofocus did not converge",
-            Setback::GuidingNotRestored,
-        )
-    };
-    assert_eq!(
-        autofocus_trigger_failure_cost(&unguided),
-        AutofocusTriggerFailureCost::EveryFrameUnguided,
-        "a guider left stopped wins: every subsequent frame trails"
-    );
-}
-
-/// The hold the operator actually reads. The message he DID see for this
-/// failure was `Change Filter failed: Operation canceled`, which named
-/// neither the cause nor the consequence nor what to do.
-#[test]
-fn the_unguided_hold_message_says_what_happened_and_what_did_not() {
-    let hold = autofocus_trigger_unguided_hold(
-        "hfr_degraded",
-        "HFR Degradation",
-        "guider accepted resume but did not report guiding",
-        Some(6620),
-    );
-    let message = &hold.operator_message;
-    assert!(
-        message.contains("HFR Degradation"),
-        "name the trigger: {message}"
-    );
-    assert!(message.contains("PAUSED"), "say the run stopped: {message}");
-    assert!(
-        message.contains("Nothing has been moved or closed"),
-        "say what was NOT done — the owner has been burned by this path: {message}"
-    );
-    assert!(message.contains("Resume"), "say how to clear it: {message}");
-    assert_eq!(
-        hold.decision.summary, AUTOFOCUS_TRIGGER_UNGUIDED_HOLD_SUMMARY,
-        "the replay row and the constant cannot drift"
-    );
-}
-
-/// A sweep that left the guider down must not be retried. Its next attempt's
-/// exposures run on an unguided mount and its entry stops the guider again.
-#[tokio::test]
-async fn a_guiderless_sweep_is_not_retried_across_attempts() {
-    let ops = Arc::new(
-        // The guider is STOPPED — autofocus stopped it for the sweep — and the
-        // resume will be accepted without ever reporting guiding.
-        ScriptedDomeRotatorOps::new()
-            .with_guiding(false)
-            .with_guider_resume_that_never_guides(),
-    );
-    let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
-    let config = AutofocusConfig {
-        number_of_attempts: 3,
-        ..Default::default()
-    };
-    let pause = crate::node::context::PauseGate::default();
-
-    let result = execute_autofocus_attempts(&config, &ctx, None, &pause).await;
-
-    assert_eq!(result.status, NodeStatus::Failure);
-    // The sweep itself fails for its own reasons in this harness; what matters
-    // is that a guiding-not-restored result is returned rather than re-swept.
-    if autofocus_trigger_failure_cost(&result) == AutofocusTriggerFailureCost::EveryFrameUnguided {
-        assert!(
-            ops.guider_start_calls.load(Ordering::SeqCst) <= 1,
-            "a sweep that could not restore guiding must not start another one"
-        );
-    }
 }
 
 /// `number_of_attempts` is the operator's retry budget for a sweep that fails
@@ -1501,13 +1424,12 @@ async fn the_guiding_restart_after_autofocus_is_judged_at_the_restart_bar() {
             .run_config
             .edit(|config| config.dither.settle_pixels = 3.0);
 
-        let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+        let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success(), None).await;
 
-        assert_eq!(
-            autofocus_trigger_failure_cost(&result),
-            AutofocusTriggerFailureCost::SoftFramesOnly,
-            "locks after {locks_after_polls} polls: {:?}",
-            result.message
+        assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+        assert!(
+            guiding_armed(&ctx).await,
+            "locks after {locks_after_polls} polls"
         );
     }
 }
@@ -1520,8 +1442,105 @@ async fn a_guider_that_answers_settled_is_not_polled_again() {
     let ctx = pointing_ctx(ops.clone(), "NGC7380", (22.79, 58.13)).await;
     let reads_before = ops.guider_status_reads.load(Ordering::SeqCst);
 
-    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success()).await;
+    let result = resume_guiding_after_autofocus(&ctx, InstructionResult::success(), None).await;
 
     assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
     assert_eq!(ops.guider_status_reads.load(Ordering::SeqCst), reads_before);
+}
+
+/// Stars at the 2026-12-16 field test's first sweep point: the frame's median
+/// eccentricity was 0.90 on an unguided sweep. Six of ten stars here are
+/// trailed past the autofocus ceiling.
+fn trailed_point_stars() -> Arc<Vec<crate::device_ops::DetectedStar>> {
+    Arc::new(
+        (0..10)
+            .map(|i| crate::device_ops::DetectedStar {
+                x: 10.0 + f64::from(i) * 4.0,
+                y: 32.0,
+                flux: 1000.0 - f64::from(i),
+                hfr: 3.0,
+                fwhm: 5.0,
+                peak: 500.0,
+                background: 100.0,
+                snr: 40.0,
+                eccentricity: if i < 6 { 0.95 } else { 0.6 },
+                elongation_angle_deg: 0.0,
+                sharpness: 0.1,
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn a_point_reads_its_trailing_from_the_median_star() {
+    let blank = ImageData {
+        width: 64,
+        height: 64,
+        data: vec![100; 64 * 64],
+        bits_per_pixel: 16,
+        ..Default::default()
+    };
+    let stars = trailed_point_stars();
+    let measured = calculate_hfr_with_crops(&blank, 1.0, 0.0, 10, Some(stars.as_slice()));
+    assert_eq!(measured.trail_eccentricity, Some(0.95));
+    assert_eq!(measured.star_count, 4, "trailed stars stay out of the HFR");
+}
+
+/// A sweep point whose stars are trailed is taken again once; a round one is
+/// not. Unguided sweeps on 2026-12-16 measured their first points at
+/// eccentricity 0.90 and 0.95.
+#[tokio::test(start_paused = true)]
+async fn a_trailed_sweep_point_is_taken_again_once() {
+    for (stars, exposures_per_point) in [(trailed_point_stars(), 2), (round_stars(), 1)] {
+        let ops = Arc::new(
+            ScriptedDomeRotatorOps::new()
+                .with_focus_model(
+                    5000,
+                    Box::new(|_| ImageData {
+                        width: 64,
+                        height: 64,
+                        data: vec![100; 64 * 64],
+                        bits_per_pixel: 16,
+                        ..Default::default()
+                    }),
+                )
+                .with_detected_stars(stars),
+        );
+        let mut ctx = ctx_with_ops(ops.clone()).await;
+        ctx.run.rig.focuser_id = Some("foc-1".to_string());
+        let config = AutofocusConfig {
+            number_of_attempts: 1,
+            steps_out: 2,
+            exposure_duration: 0.01,
+            focuser_settle_time_ms: 0,
+            min_star_count: 1,
+            ..Default::default()
+        };
+
+        let _ = execute_autofocus_once(
+            &config,
+            &ctx,
+            None,
+            &crate::node::context::PauseGate::default(),
+        )
+        .await;
+
+        assert_eq!(
+            ops.camera_exposure_calls.load(Ordering::SeqCst),
+            5 * exposures_per_point,
+            "five sweep points"
+        );
+    }
+}
+
+fn round_stars() -> Arc<Vec<crate::device_ops::DetectedStar>> {
+    Arc::new(
+        trailed_point_stars()
+            .iter()
+            .map(|star| crate::device_ops::DetectedStar {
+                eccentricity: 0.5,
+                ..star.clone()
+            })
+            .collect(),
+    )
 }

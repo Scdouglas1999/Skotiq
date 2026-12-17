@@ -217,6 +217,15 @@ pub trait GuiderOps: Send + Sync {
         Ok(None)
     }
 
+    /// What the guider's recent steps show (Dec drift, step-to-step
+    /// correlation, guide error growing through corrections). `None` from a
+    /// guider that keeps no step trends.
+    async fn guider_guide_trends(
+        &self,
+    ) -> DeviceResult<Option<crate::guide_insights::GuideTrendsSnapshot>> {
+        Ok(None)
+    }
+
     /// Stop guiding without saying why: the reason the guider has recorded
     /// stays. For undoing a start the run made; a step that stops guiding
     /// for its own reason uses [`Self::guider_stop_for`].
@@ -243,4 +252,14 @@ pub trait GuiderOps: Send + Sync {
     /// ([`crate::GuidingStopReason::is_hold`]) is over. A reason that says
     /// why guiding stopped stays.
     async fn guider_run_ended(&self) {}
+
+    /// The guide steps the guider sent from `from_unix_ms` to `to_unix_ms`,
+    /// oldest first: none from a guider that does not keep them.
+    async fn guider_trace_between(
+        &self,
+        _from_unix_ms: i64,
+        _to_unix_ms: i64,
+    ) -> Vec<crate::quality::GuideTraceStep> {
+        Vec::new()
+    }
 }

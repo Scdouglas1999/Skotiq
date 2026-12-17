@@ -10,6 +10,7 @@ use crate::event::equipment::EventSeverity;
 use crate::event::guiding::GuidingEvent;
 use crate::guider::GuiderActivity;
 use crate::state::get_state;
+use skotiq_sequencer::guide_insights::GuideTrends;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
@@ -293,6 +294,47 @@ pub(crate) enum Launch {
 /// one.
 static PROGRAM: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 
+/// PHD2's guide steps since the socket opened, reduced to the trends a run
+/// judges (`skotiq_sequencer::guide_insights`).
+static TRENDS: std::sync::Mutex<Option<GuideTrends>> = std::sync::Mutex::new(None);
+
+fn with_trends<R>(f: impl FnOnce(&mut GuideTrends) -> R) -> R {
+    let mut trends = TRENDS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    f(trends.get_or_insert_with(GuideTrends::new))
+}
+
+/// Count one of PHD2's events in the guide trends.
+fn feed_trends(event: &skotiq_phd2::Phd2Event, at_secs: f64) {
+    use skotiq_phd2::Phd2Event;
+    use skotiq_sequencer::guide_insights::{GuidePulse, GuideStepSample};
+    match event {
+        Phd2Event::GuideStep(frame) => with_trends(|t| {
+            t.guide_step(GuideStepSample {
+                at_secs,
+                ra_px: frame.ra_distance,
+                dec_px: frame.dec_distance,
+                ra_pulse: GuidePulse::from_phd2(frame.ra_duration.into(), &frame.ra_direction),
+                dec_pulse: GuidePulse::from_phd2(frame.dec_duration.into(), &frame.dec_direction),
+            })
+        }),
+        Phd2Event::Dithered { .. } => with_trends(GuideTrends::dithered),
+        Phd2Event::SettleBegin => with_trends(GuideTrends::settle_began),
+        Phd2Event::SettleDone { .. } => with_trends(GuideTrends::settle_done),
+        _ => {}
+    }
+}
+
+/// What PHD2's guide steps show; `None` before the first event.
+pub(crate) fn guide_trends() -> Option<skotiq_sequencer::guide_insights::GuideTrendsSnapshot> {
+    TRENDS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .as_ref()
+        .map(GuideTrends::snapshot)
+}
+
 /// Record the PHD2 program the operator configured, for every later start of
 /// PHD2 (the app's connect and the reconnect during a run).
 pub(crate) fn use_program(program: Option<String>) {
@@ -378,6 +420,9 @@ async fn connect_endpoint(host: String, port: u16) -> Result<(), SkotiqError> {
     }
 
     let mut client = skotiq_phd2::Phd2Client::new(&host, port);
+    *TRENDS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
 
     // Set up event callback to forward PHD2 events to the main event stream.
     // This callback runs on the PHD2 reader std::thread, NOT on the tokio runtime.
@@ -395,6 +440,11 @@ async fn connect_endpoint(host: String, port: u16) -> Result<(), SkotiqError> {
             std::mem::discriminant(&event),
             subscriber_count
         );
+        let event_at = match &event {
+            skotiq_phd2::Phd2Event::GuideStep(frame) if frame.timestamp > 0.0 => frame.timestamp,
+            _ => chrono::Utc::now().timestamp_millis() as f64 / 1000.0,
+        };
+        feed_trends(&event, event_at);
 
         let guiding_event = match event {
             skotiq_phd2::Phd2Event::GuideStep(ref frame) => {
@@ -920,6 +970,20 @@ pub(crate) async fn graph_rms() -> Option<skotiq_phd2::GraphRms> {
         .await
         .as_ref()
         .map(skotiq_phd2::Phd2Client::graph_rms)
+}
+
+/// The guide steps PHD2 sent from `from_unix_ms` to `to_unix_ms`; empty
+/// without a PHD2 link.
+pub(crate) async fn guide_trace_between(
+    from_unix_ms: i64,
+    to_unix_ms: i64,
+) -> Vec<skotiq_phd2::GuideTraceStep> {
+    client_slot()
+        .read()
+        .await
+        .as_ref()
+        .map(|client| client.guide_trace_between(from_unix_ms, to_unix_ms))
+        .unwrap_or_default()
 }
 
 pub(crate) async fn star_image(size: u32) -> Result<GuideStarImage, SkotiqError> {

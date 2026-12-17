@@ -827,6 +827,70 @@ void main() {
         expect(frame['isAccepted'], isTrue);
         expect(frame['capturedAtMs'], isA<int>());
       });
+
+      test('gives the guide RMS in arcseconds beside the pixels', () async {
+        final runId = await db.sequenceRunsDao.startRun(
+          sequenceId: null,
+          sequenceName: 'Guided run',
+        );
+        Future<int> frame(String name) => db.imagesDao.insertSequenceFrame(
+          filePath: '/tmp/$name.fits',
+          fileName: '$name.fits',
+          fileFormat: 'fits',
+          exposureDuration: 300.0,
+          capturedAt: DateTime.utc(2026, 12, 17, 3),
+          targetId: null,
+          sessionId: null,
+          frameType: FrameType.light,
+          filter: 'Ha',
+          gain: 139,
+          offset: 21,
+          binX: 1,
+          binY: 1,
+          hfr: 2.1,
+          starCount: 400,
+          qualityScore: 80.0,
+          isAccepted: true,
+          producingNodeId: 'instr.expose',
+          producingRunId: runId.toString(),
+          runtimeGrade: 'pass',
+          rejectionReason: null,
+          eccentricity: 0.2,
+        );
+        // The field night: 4.3 px total at 1.41439 arcsec per guide pixel.
+        final scaled = await frame('scaled');
+        await db.imagesDao.applyFrameAssessment(
+          scaled,
+          guidingRmsRa: 3.0,
+          guidingRmsDec: 3.08,
+          guidingRmsTotal: 4.3,
+        );
+        await db.imagesDao.recordGuidePixelScale(scaled, 1.41439);
+        final unscaled = await frame('unscaled');
+        await db.imagesDao.applyFrameAssessment(unscaled, guidingRmsTotal: 4.3);
+
+        final response = await translateHandlerErrors(
+          handlers.handleGetSequenceRunFrames(
+            Request(
+              'GET',
+              Uri.parse('http://localhost/api/sequence-runs/$runId/frames'),
+            ),
+            runId.toString(),
+          ),
+        );
+        final items =
+            (jsonDecode(await response.readAsString()) as Map)['items'] as List;
+        final byName = {for (final f in items.cast<Map>()) f['fileName']: f};
+        final withScale = byName['scaled.fits']!;
+        expect(withScale['guidingRmsTotal'], 4.3);
+        expect(withScale['guidingRmsUnit'], 'guidePixels');
+        expect(withScale['guidePixelScale'], 1.41439);
+        expect(withScale['guidingRmsTotalArcsec'], closeTo(6.082, 0.001));
+        expect(withScale['guidingRmsRaArcsec'], closeTo(4.243, 0.001));
+        final withoutScale = byName['unscaled.fits']!;
+        expect(withoutScale['guidingRmsTotal'], 4.3);
+        expect(withoutScale['guidingRmsTotalArcsec'], isNull);
+      });
     });
   });
 }

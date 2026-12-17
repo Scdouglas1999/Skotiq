@@ -254,7 +254,22 @@ class LogEntry {
     final levelStr = level.name.toUpperCase().padRight(8);
     final sourceStr = source != null ? '[$source] ' : '';
     final fieldsStr = fields.isEmpty ? '' : ' ${jsonEncode(_jsonSafe(fields))}';
-    return '${timestamp.toIso8601String()} $levelStr $sourceStr$message$fieldsStr';
+    return '${lineTimestamp(timestamp)} $levelStr $sourceStr$message$fieldsStr';
+  }
+
+  /// [at] as a log line starts: the host's local time with its UTC offset
+  /// (`2026-12-16T21:41:17.878011-05:00`), or `Z` where local time is UTC.
+  /// The native log writes UTC with `Z`; both files are named by the UTC
+  /// date, so a line names its own zone.
+  static String lineTimestamp(DateTime at) {
+    final local = at.toLocal();
+    final offset = local.timeZoneOffset;
+    if (offset == Duration.zero) return local.toUtc().toIso8601String();
+    final sign = offset.isNegative ? '-' : '+';
+    final minutes = offset.inMinutes.abs();
+    final hh = (minutes ~/ 60).toString().padLeft(2, '0');
+    final mm = (minutes % 60).toString().padLeft(2, '0');
+    return '${local.toIso8601String()}$sign$hh:$mm';
   }
 
   /// Stable wire schema for the headless API. Used by both

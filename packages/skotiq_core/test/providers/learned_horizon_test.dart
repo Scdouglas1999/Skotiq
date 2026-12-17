@@ -237,6 +237,28 @@ void main() {
       );
     });
 
+    test('a new drift reference after autofocus is saved and sent', () async {
+      final c = await container();
+      await c
+          .read(frameWatchSettingsProvider.notifier)
+          .setRebaselineAfterAutofocus(true);
+      expect(
+        c
+            .read(frameWatchSettingsProvider)
+            .value!
+            .runConfig(
+              latitude: null,
+              longitude: null,
+            )['rebaseline_after_autofocus'],
+        isTrue,
+      );
+      final reread = await container();
+      expect(
+        reread.read(frameWatchSettingsProvider).value!.rebaselineAfterAutofocus,
+        isTrue,
+      );
+    });
+
     test('old percent values are not interpreted as arcseconds', () async {
       await db.settingsDao.setSetting('frame_watch_drift_limit_percent', '10');
       final c = await container();
@@ -257,10 +279,26 @@ void main() {
         );
         final frameWatch = c.read(serializer).frameWatchRunConfig();
         expect(frameWatch['drift_limit_arcsec'], 90);
+        // Finding 40 of 2026-12-16: off by default, so every frame past the
+        // drift limit stops counting as before; set, it is a percent of the
+        // field's short side.
+        expect(frameWatch['exclude_offset_percent'], 0);
+        await notifier.setExcludeOffsetPercent(10);
+        expect(
+          c.read(serializer).frameWatchRunConfig()['exclude_offset_percent'],
+          10,
+        );
+        await notifier.setExcludeOffsetPercent(500);
+        expect(
+          c.read(frameWatchSettingsProvider).value!.excludeOffsetPercent,
+          frameWatchExcludeOffsetMaxPercent,
+        );
         expect(frameWatch['use_first_frame_reference'], isTrue);
         // Off until the operator turns it on; once on, it only notifies.
         expect(frameWatch['obstruction_detection'], isFalse);
         expect(frameWatch['obstruction_action'], 'notify');
+        // Off until the operator turns it on.
+        expect(frameWatch['rebaseline_after_autofocus'], isFalse);
         expect(frameWatch['learned_horizon'], [
           {'azimuth_deg': 286.2, 'altitude_deg': 64.0},
         ]);

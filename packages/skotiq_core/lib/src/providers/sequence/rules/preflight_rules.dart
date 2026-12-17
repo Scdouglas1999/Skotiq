@@ -22,6 +22,7 @@ import '../../preflight_providers.dart';
 import '../../database_provider.dart';
 import '../../../errors/error_text.dart';
 import '../../settings_provider.dart';
+import '../../site_and_calibration_records.dart' show siteMarkedNewAtProvider;
 import '../sequence_validation.dart';
 import '../../../models/sequence/validation/validation_issue.dart';
 import '../../../settings/preflight_strictness.dart';
@@ -722,7 +723,6 @@ class PolarAlignmentFreshnessRule implements RefAwareSequenceValidator {
     final ref = ctx.ref;
     final settings = ref.read(appSettingsProvider).valueOrNull;
     if (settings == null) return const [];
-    if (settings.polarAlignmentMaxAgeDays <= 0) return const [];
 
     final requiresMount = sequence.enabledNodes.any(
       (node) => node.requiredDevices.contains(DeviceType.mount),
@@ -731,6 +731,32 @@ class PolarAlignmentFreshnessRule implements RefAwareSequenceValidator {
 
     final lastAsync = ref.read(lastPolarAlignmentAnywhereProvider);
     final entry = lastAsync.valueOrNull;
+
+    // The operator said the rig moved since: the age setting does not apply,
+    // since it was their own call, but the strictness does.
+    final siteMarkedNewAt = ref.read(siteMarkedNewAtProvider);
+    if (entry != null &&
+        siteMarkedNewAt != null &&
+        entry.completedAt.isBefore(siteMarkedNewAt)) {
+      return [
+        ValidationIssue(
+          severity: _severityFor(
+            ValidationSeverity.warning,
+            settings.preflightStrictness,
+          ),
+          category: ValidationCategory.equipmentHealth,
+          title: 'Polar Alignment Is From Another Site',
+          description:
+              'The last polar alignment was made before the site was marked '
+              'as new.',
+          resolutionHint:
+              'Re-run polar alignment from the Equipment screen or Sequencer '
+              'toolbar.',
+        ),
+      ];
+    }
+
+    if (settings.polarAlignmentMaxAgeDays <= 0) return const [];
 
     if (entry == null) {
       // No alignment ever recorded. Don't escalate even in strict mode

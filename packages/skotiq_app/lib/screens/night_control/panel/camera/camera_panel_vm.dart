@@ -122,6 +122,7 @@ class NightCameraPanelVm {
     this.savesTo,
     this.diskFreeBytes,
     this.nightsOfSpace,
+    this.onUsb2Port = false,
   });
 
   /// False on a viewer that cannot command the rig.
@@ -170,6 +171,9 @@ class NightCameraPanelVm {
 
   /// How many nights like the loaded plan the free space holds.
   final int? nightsOfSpace;
+
+  /// The camera is a USB3 camera on a USB2 port.
+  final bool onUsb2Port;
 }
 
 String? _sensorSpecs(ResolvedCameraSensorSpecs? specs) {
@@ -239,6 +243,13 @@ final nightCameraPanelProvider = Provider<NightCameraPanelVm>((ref) {
             null,
     connected: connected,
     deviceName: camera.deviceName,
+    onUsb2Port: connected &&
+        camera.deviceId != null &&
+        ref
+                .watch(cameraCapabilitiesProvider(camera.deviceId!))
+                .valueOrNull
+                ?.usb3OnUsb2Port ==
+            true,
     coolerState: coolerState,
     sensorTemp: connected ? camera.temperature : null,
     setpoint: connected && (camera.isCooling || camera.isWarming)

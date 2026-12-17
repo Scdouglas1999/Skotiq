@@ -24,8 +24,6 @@ pub enum Setback {
     /// The autofocus sweep did not find focus and put the focuser back.
     /// `focuser_before` is where the focuser was when the sweep started.
     FocusNotFound { focuser_before: Option<i32> },
-    /// The autofocus sweep stopped the guider and could not start it again.
-    GuidingNotRestored,
     /// The guider found no guide star.
     NoGuideStar,
     /// The meridian flip failed.
@@ -579,6 +577,15 @@ impl RunShared {
         )
     }
 
+    /// How many times the tolerance a centering whose solves stop closing in
+    /// accepts (see [`crate::executor::RunConfig::centering_close_enough_multiple`]).
+    pub fn centering_close_enough_multiple(&self) -> f64 {
+        self.settings.as_ref().map_or(
+            crate::executor::DEFAULT_CENTERING_CLOSE_ENOUGH_MULTIPLE,
+            |store| store.read().centering_close_enough_multiple,
+        )
+    }
+
     /// How the run centers its target again by itself (mount fault, weather
     /// hold, drift, after a flip). Outside a run every correction syncs.
     pub fn recenter_config(&self) -> crate::CenterConfig {
@@ -835,6 +842,9 @@ impl InstructionContext {
         if state.guiding.in_motion() {
             return Some("the mount is moving");
         }
+        if state.latches.autofocus_under_way {
+            return Some("guiding is paused for autofocus");
+        }
         if state.guiding.resume_pending() {
             return Some(
                 "guiding was stopped for a mount move and starts again before the next frame",
@@ -926,7 +936,10 @@ impl ImagingTrainClaimGuard {
             }
             let (token, hold) = {
                 let mut state = trigger_state.write().await;
-                match state.imaging_train.try_claim(holder, expected_secs) {
+                match state
+                    .imaging_train
+                    .try_claim_after_triggers(holder, expected_secs)
+                {
                     Some(token) => (Some(token), None),
                     None => (None, state.imaging_train.hold()),
                 }

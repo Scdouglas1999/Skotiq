@@ -36,6 +36,8 @@ fn rig_check() -> ImageQualityCheck {
         eccentricity_baseline_percent: None,
         star_count_min: Some(10),
         star_count_drop_percent: None,
+        guide_rms_limit_arcsec: None,
+        guide_peak_limit_arcsec: None,
         max_consecutive_rejects: 3,
     }
 }
@@ -90,6 +92,7 @@ async fn metrics(path: &Path) -> FrameMetrics {
         eccentricity: measured.star_shape.map(|shape| shape.eccentricity),
         star_count: measured.star_count,
         trail: measured.trail,
+        guide: None,
     }
 }
 
@@ -150,6 +153,8 @@ async fn the_shipped_eccentricity_limit_passes_focus_and_rejects_trails() {
         eccentricity_baseline_percent: None,
         star_count_min: None,
         star_count_drop_percent: None,
+        guide_rms_limit_arcsec: None,
+        guide_peak_limit_arcsec: None,
         max_consecutive_rejects: 3,
     };
     let dir = fixtures();
@@ -233,6 +238,8 @@ fn shipped_check() -> ImageQualityCheck {
         ),
         star_count_min: None,
         star_count_drop_percent: Some(skotiq_sequencer::quality::DEFAULT_STAR_COUNT_DROP_PERCENT),
+        guide_rms_limit_arcsec: None,
+        guide_peak_limit_arcsec: None,
         max_consecutive_rejects: 3,
     }
 }
@@ -260,13 +267,13 @@ impl Run {
             &shipped_check(),
             &metrics,
             &skotiq_sequencer::quality::FrameBaselines {
-                hfr: baseline.hfr().or(self.first_frames.hfr(Some(filter))),
+                hfr: baseline.hfr().or(self.first_frames.hfr(Some(filter), None)),
                 star_count: baseline.star_count_at(None),
                 eccentricity: baseline.eccentricity(),
             },
         );
         if grade.is_pass() {
-            self.first_frames.record(Some(filter), metrics.hfr);
+            self.first_frames.record(Some(filter), None, metrics.hfr);
             baseline.record_frame(metrics.star_count, metrics.hfr, metrics.eccentricity, None);
         }
         println!("{}: {metrics:?} -> {grade:?}", path.display());

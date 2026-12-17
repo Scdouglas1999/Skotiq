@@ -5,6 +5,8 @@ library;
 
 export 'src/services/focuser_backlash/effective_focuser_backlash.dart';
 export 'src/services/camera_warmup_controller.dart' show CameraWarmupOutcome;
+export 'src/services/guiding/guide_calibration_record.dart';
+export 'src/services/site_change/new_site.dart';
 export 'src/services/scheduler/target_progress_service.dart';
 export 'src/services/built_in_catalogs.dart';
 export 'src/services/catalog_target_types.dart';

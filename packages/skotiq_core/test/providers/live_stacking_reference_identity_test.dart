@@ -50,7 +50,10 @@ class _FakeLocalStackingService extends LocalLiveStackingService {
   }) async => const LiveStackingStats(stackedFrameCount: 1);
 
   @override
-  Future<LiveStackingResult> getCurrentResult({String? filterKey}) async =>
+  Future<LiveStackingResult> getCurrentResult({
+    String? filterKey,
+    int? maxDimension,
+  }) async =>
       const LiveStackingResult(
         width: 2,
         height: 1,

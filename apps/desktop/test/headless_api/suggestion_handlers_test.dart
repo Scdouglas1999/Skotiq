@@ -279,6 +279,71 @@ void main() {
       },
     );
 
+    // Field test 2026-12-16: the ranking took 14.2 s and 3.7 MB on every
+    // call. A page of it is asked for, and the next call reuses the ranking.
+    test('pages the ranking and ranks once for calls close together', () async {
+      for (final name in ['M42', 'M78', 'NGC 2024']) {
+        await db.targetsDao.createTarget(
+          TargetsCompanion.insert(name: name, ra: 5.6, dec: -2.0),
+        );
+      }
+      _EveryTargetUsable.nightRankings = 0;
+
+      final whole =
+          jsonDecode(await (await ranked('?minScore=0')).readAsString())
+              as Map<String, dynamic>;
+      expect(whole['totalMatching'], 4);
+      expect(whole['suggestions'], hasLength(4));
+
+      final page =
+          jsonDecode(
+                await (await ranked(
+                  '?minScore=0&offset=1&limit=2',
+                )).readAsString(),
+              )
+              as Map<String, dynamic>;
+      expect(page['totalMatching'], 4);
+      expect(page['offset'], 1);
+      expect(
+        (page['suggestions'] as List).map((s) => (s as Map)['targetName']),
+        (whole['suggestions'] as List)
+            .skip(1)
+            .take(2)
+            .map((s) => (s as Map)['targetName']),
+      );
+      expect(_EveryTargetUsable.nightRankings, 1);
+    });
+
+    test('ranks again once the kept ranking is old', () async {
+      var now = DateTime.utc(2026, 12, 17, 3, 30);
+      final timed = SuggestionHandlers(
+        container,
+        rankingKeptFor: const Duration(minutes: 5),
+        now: () => now,
+      );
+      Future<void> ask() => timed.handleGetRankedSuggestions(
+        Request(
+          'GET',
+          Uri.parse('http://localhost/api/suggestions/ranked?minScore=0'),
+        ),
+      );
+      _EveryTargetUsable.nightRankings = 0;
+      await ask();
+      now = now.add(const Duration(minutes: 4));
+      await ask();
+      expect(_EveryTargetUsable.nightRankings, 1);
+      now = now.add(const Duration(minutes: 2));
+      // Minutes pass on a host; here the dropped ranking is let go first.
+      await pumpEventQueue();
+      await ask();
+      expect(_EveryTargetUsable.nightRankings, 2);
+    });
+
+    test('refuses a page size of zero', () async {
+      final r = await ranked('?limit=0');
+      expect(r.statusCode, HttpStatus.badRequest);
+    });
+
     test('rejects a malformed filter before ranking', () async {
       final r = await ranked('?maxMoonDistance=500');
       expect(r.statusCode, HttpStatus.badRequest);
@@ -293,32 +358,35 @@ void main() {
 class _EveryTargetUsable implements TargetScoring {
   const _EveryTargetUsable();
 
+  static int nightRankings = 0;
+
   @override
   Future<List<ApiNightScore>> scoreTargetsForNight({
     required ApiNightSky sky,
     required List<ApiNightTarget> targets,
     required ApiScoringWeights weights,
   }) async => [
-    for (final t in targets)
-      ApiNightScore(
-        targetId: t.id,
-        totalScore: 60,
-        altitudeScore: 60,
-        moonDistanceScore: 60,
-        transitProximityScore: 60,
-        darknessScore: 60,
-        airmassScore: 60,
-        currentAltitudeDeg: 50,
-        currentAzimuthDeg: 0,
-        peakAltitudeDeg: 50,
-        peakAzimuthDeg: 0,
-        peakUnixMs: sky.nightStartUnixMs,
-        hoursAboveFloor: 6,
-        aboveFloorFromUnixMs: sky.nightStartUnixMs,
-        aboveFloorUntilUnixMs: sky.nightStartUnixMs + 6 * 3600000,
-        bestAirmass: 1.3,
-        moonDistanceDeg: 90,
-      ),
+    if (++nightRankings > 0)
+      for (final t in targets)
+        ApiNightScore(
+          targetId: t.id,
+          totalScore: 60,
+          altitudeScore: 60,
+          moonDistanceScore: 60,
+          transitProximityScore: 60,
+          darknessScore: 60,
+          airmassScore: 60,
+          currentAltitudeDeg: 50,
+          currentAzimuthDeg: 0,
+          peakAltitudeDeg: 50,
+          peakAzimuthDeg: 0,
+          peakUnixMs: sky.nightStartUnixMs,
+          hoursAboveFloor: 6,
+          aboveFloorFromUnixMs: sky.nightStartUnixMs,
+          aboveFloorUntilUnixMs: sky.nightStartUnixMs + 6 * 3600000,
+          bestAirmass: 1.3,
+          moonDistanceDeg: 90,
+        ),
   ];
 
   @override

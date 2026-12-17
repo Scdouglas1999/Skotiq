@@ -60,6 +60,21 @@ void main() {
     '.${todayStamp()}',
   );
 
+  // Field test 2026-12-16: the Dart log was in local time with no zone and
+  // the native log in UTC, both files named by the UTC date.
+  test('a line names its zone and the instant it was written', () {
+    final at = DateTime.utc(2026, 12, 17, 2, 41, 17, 878);
+    // Entries are stamped with DateTime.now(), a local time.
+    final line = LogEntry(
+      timestamp: at.toLocal(),
+      level: LogLevel.info,
+      message: 'update controller ready',
+    ).toString();
+    final stamp = line.split(' ').first;
+    expect(stamp, matches(RegExp(r'(Z|[+-]\d\d:\d\d)$')));
+    expect(DateTime.parse(stamp).isAtSameMomentAs(at), isTrue);
+  });
+
   test('a typed delivery failure is on disk, not only in memory', () async {
     final service = buildService();
     await service.initialize();

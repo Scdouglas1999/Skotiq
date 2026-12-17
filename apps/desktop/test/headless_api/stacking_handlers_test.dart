@@ -36,6 +36,12 @@ class _FakeStackingService extends LocalLiveStackingService {
   final List<String> startedFilters = [];
   final List<LiveStackingConfig> startedConfigs = [];
   final List<String> added = [];
+
+  /// The slot each add named, null for the active one.
+  final List<String?> addedTo = [];
+
+  /// The size limit of each current-result read, null for full resolution.
+  final List<int?> resultLimits = [];
   final List<String> resetFilters = [];
   final List<String> stoppedFilters = [];
   int resets = 0;
@@ -131,6 +137,7 @@ class _FakeStackingService extends LocalLiveStackingService {
   }) async {
     if (addError case final error?) throw error;
     added.add(imagePath);
+    addedTo.add(filterKey);
     return LiveStackingResult(
       width: 2,
       height: 2,
@@ -149,14 +156,38 @@ class _FakeStackingService extends LocalLiveStackingService {
     return LiveStackingStats(stackedFrameCount: 1 + added.length);
   }
 
+  /// Full resolution is a 2 x 2 stack. With a limit it is the field
+  /// camera's 4656 x 3520 stack binned by the whole factor that fits it.
   @override
-  Future<LiveStackingResult> getCurrentResult({String? filterKey}) async =>
+  Future<LiveStackingResult> getCurrentResult({
+    String? filterKey,
+    int? maxDimension,
+  }) async {
+    resultLimits.add(maxDimension);
+    if (maxDimension == null) return _small(filterKey);
+    final bin = (4656 / maxDimension).ceil();
+    return _result(filterKey, (4656 / bin).ceil(), (3520 / bin).ceil(), bin);
+  }
+
+  LiveStackingResult _small(String? filterKey) => LiveStackingResult(
+    width: 2,
+    height: 2,
+    channels: 1,
+    data: const [10, 20, 30, 40],
+    filterKey: normalizeLiveStackFilterKey(filterKey),
+    stats: LiveStackingStats(stackedFrameCount: 1 + added.length),
+  );
+
+  LiveStackingResult _result(String? key, int width, int height, int bin) =>
       LiveStackingResult(
-        width: 2,
-        height: 2,
+        width: width,
+        height: height,
+        referenceWidth: 4656,
+        referenceHeight: 3520,
         channels: 1,
-        data: const [10, 20, 30, 40],
-        filterKey: normalizeLiveStackFilterKey(filterKey),
+        data: Uint16List(width * height),
+        binning: bin,
+        filterKey: normalizeLiveStackFilterKey(key),
         stats: LiveStackingStats(stackedFrameCount: 1 + added.length),
       );
 }
@@ -1024,16 +1055,106 @@ void main() {
     expect(status['started'], true);
 
     final preview = await handlers.handlePreview(
-      Request('GET', Uri.parse('http://localhost/api/stacking/preview')),
+      Request(
+        'GET',
+        Uri.parse('http://localhost/api/stacking/preview?full=true'),
+      ),
     );
     expect(preview.statusCode, 200);
     expect(preview.headers['x-stack-width'], '2');
+    expect(preview.headers['x-stack-binning'], '1');
     expect(preview.headers['x-stack-height'], '2');
     expect(preview.headers['x-stack-endian'], 'little');
     final bytes = await preview.read().expand((c) => c).toList();
     // 4 u16 samples (10,20,30,40) little-endian = 8 bytes.
     expect(bytes.length, 8);
     expect(bytes.sublist(0, 2), [10, 0]); // 10 as LE u16
+  });
+
+  // A 4656 x 3520 stack is 32.6 MB of u16, too much for a phone on a slow
+  // link. Without `full` it is binned to fit 1536 px: 4 x 4 here,
+  // 1164 x 880, 2 MB.
+  test('the preview is binned unless full resolution is asked for', () async {
+    await handlers.handleStart(post('/api/stacking/start'));
+    await saved('/host/ref.fits');
+    fake.resultLimits.clear();
+
+    Future<Response> preview(String query) => handlers.handlePreview(
+      Request('GET', Uri.parse('http://localhost/api/stacking/preview$query')),
+    );
+
+    final binned = await preview('');
+    expect(fake.resultLimits.last, 1536);
+    expect(binned.headers['x-stack-width'], '1164');
+    expect(binned.headers['x-stack-height'], '880');
+    expect(binned.headers['x-stack-binning'], '4');
+    expect(binned.headers['x-stack-reference-width'], '4656');
+    final bytes = await binned.read().expand((c) => c).toList();
+    expect(bytes.length, 1164 * 880 * 2);
+    expect(bytes.length, lessThan(3 * 1024 * 1024));
+
+    await preview('?maxDimension=600');
+    expect(fake.resultLimits.last, 600);
+
+    final full = await preview('?full=true');
+    expect(fake.resultLimits.last, isNull);
+    expect(full.headers['x-stack-binning'], '1');
+
+    for (final invalid in ['?maxDimension=0', '?maxDimension=100000']) {
+      await expectLater(preview(invalid), throwsA(isA<BadRequestError>()));
+    }
+  });
+
+  // With Ha and OIII stacks running, an add-frame naming Ha must reach the
+  // Ha stack, not the one that took the last frame.
+  test('add-frame adds to the stack its filterKey names', () async {
+    await handlers.handleStart(post('/api/stacking/start'));
+    await saved('/host/ha_1.fits', filter: 'Ha');
+    await saved('/host/oiii_1.fits', filter: 'OIII');
+
+    final response = await handlers.handleAddFrame(
+      post('/api/stacking/add-frame', {
+        'imagePath': '/host/ha_2.fits',
+        'filterKey': 'Ha',
+      }),
+    );
+    expect(response.statusCode, 200);
+    expect(fake.added.last, '/host/ha_2.fits');
+    expect(fake.addedTo.last, 'Ha');
+
+    // Another spelling of the filter names the same stack.
+    await handlers.handleAddFrame(
+      post('/api/stacking/add-frame', {
+        'imagePath': '/host/ha_3.fits',
+        'filterKey': 'H-alpha',
+      }),
+    );
+    expect(fake.addedTo.last, 'Ha');
+
+    // A filter the stack does not hold yet starts its stack from the frame.
+    final started = await handlers.handleAddFrame(
+      post('/api/stacking/add-frame', {
+        'imagePath': '/host/sii_1.fits',
+        'filterKey': 'SII',
+      }),
+    );
+    expect(started.statusCode, 200);
+    expect(
+      (jsonDecode(await started.readAsString()) as Map)['status'],
+      'started',
+    );
+    expect(fake.startedFilters, contains('SII'));
+    expect(container.read(liveStackingProvider).filterStacks.keys, {
+      'Ha',
+      'OIII',
+      'SII',
+    });
+
+    // Without a filterKey a frame goes where it went before.
+    await handlers.handleAddFrame(
+      post('/api/stacking/add-frame', {'imagePath': '/host/any.fits'}),
+    );
+    expect(fake.addedTo.last, isNull);
   });
 
   test(

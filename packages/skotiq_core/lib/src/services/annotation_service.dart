@@ -101,6 +101,14 @@ class AnnotationState {
         errorDetails: reason,
       );
 
+  /// The frame was not handed to the solver; [reason] says why.
+  const AnnotationState.plateSolveSkipped(String reason)
+    : this(
+        status: AnnotationStatus.plateSolveFailed,
+        message: 'Frame not solved',
+        errorDetails: reason,
+      );
+
   bool get isProcessing =>
       status == AnnotationStatus.checkingCatalogs ||
       status == AnnotationStatus.plateSolving ||

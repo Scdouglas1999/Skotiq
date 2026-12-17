@@ -390,6 +390,8 @@ fn rig_quality_check() -> ImageQualityCheck {
         eccentricity_baseline_percent: None,
         star_count_min: Some(10),
         star_count_drop_percent: None,
+        guide_rms_limit_arcsec: None,
+        guide_peak_limit_arcsec: None,
         max_consecutive_rejects: 3,
     }
 }
@@ -554,9 +556,10 @@ fn lights_after_sweep(calls: &[String]) -> usize {
 }
 
 /// The guider fault the cleanup reported: PHD2 accepts the resume and never
-/// guides. Not one more light may start, and nothing may be parked.
+/// guides. A guiding problem notifies and never pauses a run (owner rule), so
+/// the operator is told, the run images on unguided, and nothing is parked.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_guider_that_never_resumes_stops_the_lights_and_parks_nothing() {
+async fn a_guider_that_never_resumes_is_told_and_the_run_keeps_imaging() {
     let _serial = SERIAL.lock().await;
     // The night's own lights are trailed, and an autofocus now waits for a
     // clean frame instead of sweeping on trailed stars. This test is about the
@@ -566,21 +569,41 @@ async fn a_guider_that_never_resumes_stops_the_lights_and_parks_nothing() {
         state,
         calls,
         messages,
-    } = replay(rig, Duration::from_secs(240), |_, _| false).await;
+    } = replay(rig, Duration::from_secs(240), |messages, calls| {
+        messages.iter().any(|m| is_guiding_not_back_notice(m)) && lights_after_sweep(calls) >= 2
+    })
+    .await;
     assert!(
         calls.iter().any(|c| c == "guider_stop"),
         "the sweep never stopped the guider, so this proves nothing; messages={messages:?}"
     );
     assert_eq!(
-        lights_after_sweep(&calls),
-        0,
-        "lights started after the sweep left the guider down; messages={messages:?} calls={calls:?}"
+        messages
+            .iter()
+            .filter(|m| is_guiding_not_back_notice(m))
+            .count(),
+        1,
+        "the operator is told once; messages={messages:?}"
+    );
+    assert!(
+        !messages
+            .iter()
+            .any(|m| m.contains("CRITICAL CLEANUP FAILURE")),
+        "messages={messages:?}"
+    );
+    assert!(
+        lights_after_sweep(&calls) >= 2,
+        "the run stopped taking lights after the sweep; messages={messages:?} calls={calls:?}"
     );
     assert!(
         !parked_or_closed(&calls),
         "the run parked or closed the rig; messages={messages:?} calls={calls:?}"
     );
-    assert_eq!(state, ExecutorState::Paused, "messages={messages:?}");
+    assert_eq!(state, ExecutorState::Running, "messages={messages:?}");
+}
+
+fn is_guiding_not_back_notice(message: &str) -> bool {
+    message.contains("Guiding did not come back after autofocus")
 }
 
 fn lights_started(calls: &[String]) -> usize {

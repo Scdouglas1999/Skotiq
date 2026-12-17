@@ -225,25 +225,30 @@ UpcomingItemVm? _nextDither(Ref ref, NightPlanTree? tree) {
   );
 }
 
-/// "Autofocus after #12 or 1 °C change".
+/// "Autofocus after #12 or 1 °C change", "Autofocus 25 frames or every 1 h".
 ///
 /// The cadence is the plan's autofocus triggers, else the operator's
-/// interval setting, which every run started from this app gets as its
-/// standard autofocus trigger. The executor refocuses once that many frames
-/// have been taken since the last autofocus, so the frame it follows is the
-/// session's frame count at the last autofocus this app saw, plus the
-/// interval.
+/// interval settings, which every run started from this app gets as its
+/// standard autofocus trigger: every so many frames or minutes, whichever
+/// comes first. The executor refocuses once that many frames have been taken
+/// since the last autofocus, so the frame it follows is the session's frame
+/// count at the last autofocus this app saw, plus the interval.
 UpcomingItemVm? _nextAutofocus(Ref ref, NightPlanTree? tree) {
   final cadence = _autofocusCadence(tree);
   var everyFrames = cadence?.everyFrames;
+  Duration? every;
   if (everyFrames == null) {
     final setting = ref.watch(
       sequencerDefaultsProvider.select((d) => d.autofocusIntervalFrames),
     );
     if (setting > 0) everyFrames = setting;
+    final minutes = ref.watch(
+      appSettingsProvider.select((s) => s.valueOrNull?.autoFocusEveryMinutes),
+    );
+    if (minutes != null && minutes > 0) every = Duration(minutes: minutes);
   }
   final tempDelta = cadence?.tempDeltaC;
-  if (everyFrames == null && tempDelta == null) return null;
+  if (everyFrames == null && tempDelta == null && every == null) return null;
 
   int? afterFrame;
   if (everyFrames != null) {
@@ -266,6 +271,7 @@ UpcomingItemVm? _nextAutofocus(Ref ref, NightPlanTree? tree) {
     afterFrame: afterFrame,
     everyFrames: afterFrame == null ? everyFrames : null,
     tempDeltaC: tempDelta,
+    every: every,
   );
 }
 

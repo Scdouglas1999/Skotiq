@@ -10,6 +10,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -394,6 +395,50 @@ void main() {
       }
     });
 
+    test('a second sweep while the first is still connecting opens each '
+        'device once', () async {
+      // The field night of 2026-12-16: the start-up sweep waited 22 s on
+      // launch discovery, a second sweep started meanwhile, and both opened
+      // every device within 15 ms of each other, PHD2 included.
+      const focuserId = 'native:zwo_eaf:0';
+      final opening = Completer<void>();
+      var opens = 0;
+      when(
+        () => mockBackend.connectDevice(DeviceType.focuser, focuserId),
+      ).thenAnswer((_) {
+        opens++;
+        return opening.future;
+      });
+      when(() => mockBackend.getFocuserStatus(any())).thenAnswer(
+        (_) async => const FocuserStatus(
+          connected: true,
+          position: 0,
+          moving: false,
+          maxPosition: 100000,
+          stepSize: 8,
+          isAbsolute: true,
+          hasTemperature: false,
+        ),
+      );
+
+      final service = container.read(deviceServiceProvider);
+      final profile = buildProfile(focuserId: focuserId);
+      final startup = service.connectProfile(
+        profile,
+        source: 'Startup auto-connect',
+      );
+      final pressed = service.connectProfile(profile);
+      await pumpEventQueue();
+      opening.complete();
+      final results = await Future.wait([startup, pressed]);
+
+      expect(opens, 1);
+      expect(results.every((r) => r.failures.isEmpty), isTrue);
+      // Once it has come up, a later connect is a connect of its own.
+      await service.connect(DeviceType.focuser, focuserId);
+      expect(opens, 2);
+    });
+
     test('a profile camera saved at a position another camera now holds '
         'connects the camera it names', () async {
       // The imaging laptop, 2026-10-17: the profile saved the 1600MM-Cool as
@@ -466,6 +511,43 @@ void main() {
       );
       expect(events.last.status, DeviceConnectProgressStatus.connected);
       expect(events.last.deviceId, 'native:zwo:1');
+    });
+
+    test('the devices at saved bus positions are checked all at once, not '
+        'one type after another', () async {
+      // The field night of 2026-12-16: one check waited its whole 20 s on
+      // launch discovery. One after another, a camera, focuser and filter
+      // wheel at saved positions would wait up to 60 s before connecting.
+      final enumeration = Completer<void>();
+      var inFlight = 0;
+      var mostInFlight = 0;
+      when(() => mockBackend.discoverDevices(any())).thenAnswer((_) async {
+        inFlight++;
+        mostInFlight = math.max(mostInFlight, inFlight);
+        await enumeration.future;
+        inFlight--;
+        return const [];
+      });
+      when(
+        () => mockBackend.connectDevice(any(), any()),
+      ).thenThrow(Exception('not on this bench'));
+
+      final service = container.read(deviceServiceProvider);
+      const profile = EquipmentProfileModel(
+        id: 1,
+        name: '10" Newt',
+        cameraId: 'native:zwo:0',
+        cameraName: 'ZWO ASI1600MM-Cool',
+        focuserId: 'native:zwo_eaf:0',
+        focuserName: 'EAF',
+        filterWheelId: 'native:zwo_efw:0',
+        filterWheelName: 'EFW',
+      );
+      final sweep = service.connectAllFromProfile(profile).drain<void>();
+      await pumpEventQueue();
+      expect(mostInFlight, 3);
+      enumeration.complete();
+      await sweep;
     });
 
     test('one device failing does not block other devices', () async {

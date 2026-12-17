@@ -65,12 +65,6 @@ const DEFAULT_SAFETY_CHECK_INTERVAL_SECS: u64 = 30;
 pub const AUTOFOCUS_TRIGGER_CONTINUED_SUMMARY: &str =
     "Autofocus failed — continuing with last-good focus";
 
-/// Summary line of the decision row written when a trigger-fired autofocus
-/// stopped guiding for its sweep and could not prove guiding running again, so
-/// the run is held for the operator instead of exposing unguided.
-pub const AUTOFOCUS_TRIGGER_UNGUIDED_HOLD_SUMMARY: &str =
-    "Autofocus left the guider stopped — run held, no unguided frames";
-
 /// Default staleness window for the Dart weather verdict. The app re-sends its
 /// verdict every minute and on every change, so six minutes is several missed
 /// sends, not one late one.
@@ -113,7 +107,7 @@ pub(crate) use preflight::*;
 pub(crate) use recovery_ops::*;
 pub use run_config::{
     ArchiveFormat, CameraFileSaving, FrameFormat, RunConfig, RunConfigStore,
-    DEFAULT_CENTERING_TOLERANCE_ARCSEC,
+    DEFAULT_CENTERING_CLOSE_ENOUGH_MULTIPLE, DEFAULT_CENTERING_TOLERANCE_ARCSEC,
 };
 use run_config::{RunStaging, SkyFeed};
 pub use run_site::RunSite;
@@ -462,88 +456,6 @@ pub fn executor_handle() -> &'static ExecutorHandle {
     &global_executor().handle
 }
 
-/// What a trigger-fired autofocus failure costs the run, and therefore what the
-/// run is allowed to do next.
-///
-/// Both variants arrive as the same `NodeStatus::Failure`; only the result's
-/// [`crate::instructions::Setback::GuidingNotRestored`] separates them.
-/// Collapsing them is what let a live run keep exposing 180 s lights after its
-/// own log had said `CRITICAL CLEANUP FAILURE: guider accepted resume but did
-/// not report guiding` — three frames, all trailed past the grader's limit, all
-/// rejected, zero accepted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum AutofocusTriggerFailureCost {
-    /// The curve fit missed. The focuser is back where it started and the next
-    /// frames are at worst slightly soft — cullable in the morning, and cheaper
-    /// than spending the rest of a clear night stopped.
-    SoftFramesOnly,
-    /// The sweep stopped the guider and could not prove it running again. Every
-    /// subsequent light is taken on an unguided mount, so every subsequent
-    /// light trails. Nothing about waiting fixes this, and no further frame is
-    /// worth taking until a human or a guider restart resolves it.
-    EveryFrameUnguided,
-}
-
-/// Classify a failed trigger-fired autofocus. The setback is stamped by the
-/// autofocus cleanup itself, which is the only code that knows it stopped the
-/// guider and did not get it back.
-pub(crate) fn autofocus_trigger_failure_cost(
-    result: &crate::instructions::InstructionResult,
-) -> AutofocusTriggerFailureCost {
-    if result.setback == Some(crate::instructions::Setback::GuidingNotRestored) {
-        AutofocusTriggerFailureCost::EveryFrameUnguided
-    } else {
-        AutofocusTriggerFailureCost::SoftFramesOnly
-    }
-}
-
-/// What the run records and tells the operator when a TRIGGER-fired autofocus
-/// stopped the guider and could not restart it.
-pub(crate) struct AutofocusUnguidedHold {
-    /// Replay row (`SystemEvent`) naming why the run stopped taking frames.
-    pub(crate) decision: crate::decision::DecisionEvent,
-    /// One-line notice for the run's error feed / push.
-    pub(crate) operator_message: String,
-}
-
-/// Build the hold record for a trigger autofocus that left the guider stopped.
-///
-/// Wording rule: say what the run DID (stopped taking frames), what it did NOT
-/// do (touch the mount), and what clears it (a human, or restarting the
-/// guider). The message the owner actually saw for this failure was `Change
-/// Filter failed: Operation canceled`, which named neither the cause nor the
-/// consequence.
-pub(crate) fn autofocus_trigger_unguided_hold(
-    trigger_id: &str,
-    trigger_name: &str,
-    reason: &str,
-    position_after: Option<i32>,
-) -> AutofocusUnguidedHold {
-    let decision = crate::decision::DecisionEvent::new(
-        crate::decision::DecisionCategory::SystemEvent,
-        AUTOFOCUS_TRIGGER_UNGUIDED_HOLD_SUMMARY.to_string(),
-        serde_json::json!({
-            "trigger_id": trigger_id,
-            "trigger_name": trigger_name,
-            "reason": reason,
-            "focuser_position_after": position_after,
-            "held_for_operator": true,
-        }),
-    );
-
-    let operator_message = format!(
-        "Autofocus trigger '{trigger_name}' stopped guiding for its sweep and could not get it \
-         back ({reason}). The run is PAUSED before the next frame — an unguided light trails and \
-         would only be rejected. Nothing has been moved or closed. Restart guiding and press \
-         Resume."
-    );
-
-    AutofocusUnguidedHold {
-        decision,
-        operator_message,
-    }
-}
-
 /// What the run records and tells the operator about a happening it carries
 /// on through: an autofocus that did not converge, a quality problem.
 pub(crate) struct ContinuedHappening {
@@ -674,6 +586,90 @@ pub(crate) fn no_observing_site_continuation() -> ContinuedHappening {
             crate::decision::DecisionCategory::SystemEvent,
             NO_OBSERVING_SITE_SUMMARY.to_string(),
             serde_json::json!({ "source": source, "problem": problem }),
+        ),
+        format!("{source}: {problem}"),
+    )
+}
+
+/// Summary of the decision row of something the guide steps or the frames'
+/// solves showed about the rig (a polar alignment error, a pulled mount,
+/// guide settings worth trying, the main and guide scopes moving apart).
+pub const RIG_NOTICED_SUMMARY: &str = "Noticed about the rig — the run continues";
+
+/// Summary of the decision row of a suggestion about the rig (guide settings
+/// worth trying), told as a [`crate::decision::RunNotice::Suggestion`].
+pub const RIG_SUGGESTION_SUMMARY: &str = "Suggestion about the rig";
+
+/// The notice for something the run noticed about the rig. It only tells:
+/// none of these ever stops the run, whatever the operator's quality-problem
+/// setting, so the warning line does not point at that setting.
+pub(crate) fn rig_noticed_continuation(
+    source: &str,
+    problem: &str,
+    suggestion: bool,
+    context: serde_json::Value,
+) -> ContinuedHappening {
+    let mut details = serde_json::json!({
+        "source": source,
+        "problem": problem,
+    });
+    if let (Some(details), serde_json::Value::Object(context)) = (details.as_object_mut(), context)
+    {
+        details.extend(context);
+    }
+    let (notice, summary) = if suggestion {
+        (
+            crate::decision::RunNotice::Suggestion {
+                source: source.to_string(),
+                suggestion: problem.to_string(),
+            },
+            RIG_SUGGESTION_SUMMARY,
+        )
+    } else {
+        (
+            crate::decision::RunNotice::ProblemNoticed {
+                source: source.to_string(),
+                problem: problem.to_string(),
+            },
+            RIG_NOTICED_SUMMARY,
+        )
+    };
+    ContinuedHappening::new(
+        notice,
+        crate::decision::DecisionEvent::new(
+            crate::decision::DecisionCategory::SystemEvent,
+            summary.to_string(),
+            details,
+        ),
+        format!("{source}: {problem} The run continues."),
+    )
+}
+
+/// Summary of the decision row written when autofocus found its stars far
+/// out of focus, as rings, and sized its way toward focus from them.
+pub const COARSE_FOCUS_SUMMARY: &str = "Stars far out of focus — autofocus moved by their size";
+
+/// The notice for an autofocus that found its stars as out-of-focus rings:
+/// what it did about them, and that the run carries on. Not a quality
+/// problem: no setting makes it stop the run.
+pub(crate) fn coarse_focus_continuation(
+    problem: &str,
+    details: serde_json::Value,
+) -> ContinuedHappening {
+    let source = "Autofocus";
+    let mut row = serde_json::json!({ "source": source, "problem": problem });
+    if let (Some(row), serde_json::Value::Object(details)) = (row.as_object_mut(), details) {
+        row.extend(details);
+    }
+    ContinuedHappening::new(
+        crate::decision::RunNotice::ProblemNoticed {
+            source: source.to_string(),
+            problem: problem.to_string(),
+        },
+        crate::decision::DecisionEvent::new(
+            crate::decision::DecisionCategory::SystemEvent,
+            COARSE_FOCUS_SUMMARY.to_string(),
+            row,
         ),
         format!("{source}: {problem}"),
     )

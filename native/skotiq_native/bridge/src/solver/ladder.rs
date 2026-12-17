@@ -1,5 +1,6 @@
 //! The escalation one frame's solve runs: the caller's radius around its
-//! hint, then a wide one, then blind, all inside the operator's timeout.
+//! hint, then a wide one, then blind when the operator allows a blind solve,
+//! all inside the operator's timeout.
 
 use crate::error::SkotiqError;
 use skotiq_imaging::PlateSolveResult;
@@ -49,6 +50,19 @@ const MIN_HINTED_BUDGET_SECS: f64 = 15.0;
 /// Below this there is no point starting the blind rung.
 const MIN_BLIND_BUDGET_SECS: f64 = 10.0;
 
+/// What a solve with no position says when the operator does not allow a
+/// blind solve.
+pub(crate) const NEEDS_A_POSITION: &str = "This solve needs a position: connect the mount or \
+     choose a target, or turn on Blind solve in Settings > Plate solving.";
+
+/// Whether a solve may search the whole sky, as the operator's Blind solve
+/// setting says.
+fn blind_solve_allowed() -> bool {
+    skotiq_sequencer::executor_handle()
+        .run_config()
+        .allow_blind_solve
+}
+
 /// Smallest total budget a caller may configure.
 const MIN_SOLVE_BUDGET_SECS: f64 = 5.0;
 
@@ -84,6 +98,10 @@ pub(crate) struct SolveBudget {
 /// the frame is allowed to take. Running each rung for the full timeout would
 /// silently triple it.
 pub(crate) fn split_solve_budget(total_secs: f64, has_hint: bool) -> SolveBudget {
+    split_budget(total_secs, has_hint, blind_solve_allowed())
+}
+
+fn split_budget(total_secs: f64, has_hint: bool, allow_blind: bool) -> SolveBudget {
     let total = if total_secs.is_finite() {
         total_secs.clamp(MIN_SOLVE_BUDGET_SECS, f64::from(MAX_SOLVER_TIMEOUT_SECS))
     } else {
@@ -93,23 +111,32 @@ pub(crate) fn split_solve_budget(total_secs: f64, has_hint: bool) -> SolveBudget
     if !has_hint {
         return SolveBudget {
             hinted_secs: 0.0,
-            blind_secs: total,
+            blind_secs: if allow_blind { total } else { 0.0 },
+        };
+    }
+    if !allow_blind {
+        return SolveBudget {
+            hinted_secs: total,
+            blind_secs: 0.0,
         };
     }
 
-    let hinted = (total * HINTED_BUDGET_FRACTION)
+    // The blind search is the backup, so the hinted searches never take its
+    // share: it keeps at least MIN_BLIND_BUDGET_SECS, and a timeout too short
+    // for both floors is split evenly.
+    let mut hinted = (total * HINTED_BUDGET_FRACTION)
         .max(MIN_HINTED_BUDGET_SECS)
-        .min(total);
-    let remaining = total - hinted;
+        .min(total - MIN_BLIND_BUDGET_SECS);
+    if hinted < MIN_LADDER_RUNG_SECS {
+        hinted = total * HINTED_BUDGET_FRACTION;
+    }
+    if hinted < MIN_LADDER_RUNG_SECS {
+        // Too short for two searches: the one around the position runs.
+        hinted = total;
+    }
     SolveBudget {
         hinted_secs: hinted,
-        // A blind rung that cannot finish is worse than none: it spends the
-        // operator's night to arrive at the same failure.
-        blind_secs: if remaining >= MIN_BLIND_BUDGET_SECS {
-            remaining
-        } else {
-            0.0
-        },
+        blind_secs: total - hinted,
     }
 }
 
@@ -154,16 +181,21 @@ pub(super) async fn solve_ladder(
             file_path
         )));
     }
-    run_ladder(hint, total, |position, rung_secs, gate| {
-        solve_once(
-            file_path,
-            position,
-            rung_secs,
-            scale_arcsec_per_px,
-            downsample,
-            gate,
-        )
-    })
+    run_ladder(
+        hint,
+        total,
+        blind_solve_allowed(),
+        |position, rung_secs, gate| {
+            solve_once(
+                file_path,
+                position,
+                rung_secs,
+                scale_arcsec_per_px,
+                downsample,
+                gate,
+            )
+        },
+    )
     .await
 }
 
@@ -184,6 +216,7 @@ async fn take_gate(position: Option<SolvePosition>) -> HeldGate {
 async fn run_ladder<F, Fut>(
     hint: Option<SolvePosition>,
     total: f64,
+    allow_blind: bool,
     mut rung: F,
 ) -> Result<PlateSolveResult, SkotiqError>
 where
@@ -193,8 +226,14 @@ where
     // The budget and the watchdog start once this frame holds the gate: a
     // solve queued behind another one is not charged for the wait, which the
     // caller can still cancel by dropping this future.
+    if hint.is_none() && !allow_blind {
+        return Ok(empty_solve_result(
+            skotiq_imaging::PlateSolveFailure::Other,
+            NEEDS_A_POSITION,
+        ));
+    }
     let gate = take_gate(hint).await;
-    let budget = split_solve_budget(total, hint.is_some());
+    let budget = split_budget(total, hint.is_some(), allow_blind);
     let watchdog = Duration::from_secs_f64(total + SOLVE_WATCHDOG_MARGIN_SECS);
 
     let ladder = async {
@@ -261,6 +300,13 @@ where
         });
         result.success = false;
         result.error = Some(match hint {
+            Some(hint) if !allow_blind => format!(
+                "No solution found for this frame. Tried {} near RA {:.2}°, Dec {:.2}°. \
+                 Blind solve is off, so the whole sky was not searched.",
+                tried.join(", then "),
+                hint.ra_degrees,
+                hint.dec_degrees
+            ),
             Some(hint) => format!(
                 "No solution found for this frame. Tried {} near RA {:.2}°, Dec {:.2}°.",
                 tried.join(", then "),
@@ -398,7 +444,7 @@ mod tests {
     /// each for the full timeout would silently triple the frame's cost.
     #[test]
     fn the_whole_ladder_fits_inside_the_configured_timeout() {
-        let budget = split_solve_budget(90.0, true);
+        let budget = split_budget(90.0, true, true);
         assert!(budget.hinted_secs > 0.0 && budget.blind_secs > 0.0);
         assert!(
             budget.hinted_secs + budget.blind_secs <= 90.0 + 1e-9,
@@ -413,26 +459,88 @@ mod tests {
     /// With no hint there is only the blind rung, so it gets everything.
     #[test]
     fn a_frame_with_no_hint_spends_the_whole_budget_solving_blind() {
-        let budget = split_solve_budget(90.0, false);
+        let budget = split_budget(90.0, false, true);
         assert_eq!(budget.hinted_secs, 0.0);
         assert_eq!(budget.blind_secs, 90.0);
     }
 
-    /// A short configured timeout still gives the fast path its floor, and
-    /// refuses to start a blind rung that cannot finish in what is left.
+    /// With a blind backup allowed, a short timeout still leaves the blind
+    /// search its share: the hinted searches never take the whole budget.
     #[test]
-    fn a_short_budget_keeps_the_hinted_floor_and_drops_a_hopeless_blind_rung() {
-        let budget = split_solve_budget(20.0, true);
-        assert_eq!(budget.hinted_secs, MIN_HINTED_BUDGET_SECS);
+    fn a_short_budget_still_reserves_the_blind_search() {
+        let budget = split_budget(20.0, true, true);
+        assert_eq!(budget.blind_secs, MIN_BLIND_BUDGET_SECS);
+        assert_eq!(budget.hinted_secs, 10.0);
+        let budget = split_budget(12.0, true, true);
+        assert_eq!((budget.hinted_secs, budget.blind_secs), (6.0, 6.0));
+    }
+
+    /// With Blind solve off, the searches around the position take the whole
+    /// budget, and a solve with no position gets none.
+    #[test]
+    fn with_blind_solve_off_only_the_hinted_searches_run() {
+        let budget = split_budget(20.0, true, false);
+        assert_eq!((budget.hinted_secs, budget.blind_secs), (20.0, 0.0));
+        let budget = split_budget(90.0, false, false);
         assert_eq!(budget.blind_secs, 0.0);
+    }
+
+    /// The rungs a ladder runs, in order, when every one fails: whether each
+    /// had a position, and its radius.
+    async fn rungs_of_a_failing_ladder(
+        hint: Option<SolvePosition>,
+        allow_blind: bool,
+    ) -> (Vec<Option<f64>>, PlateSolveResult) {
+        let mut rungs = Vec::new();
+        let result = run_ladder(hint, 60.0, allow_blind, |position, _secs, _gate| {
+            rungs.push(position.map(|p| p.search_radius_deg));
+            async { Ok(PlateSolveResult::default()) }
+        })
+        .await
+        .unwrap();
+        (rungs, result)
+    }
+
+    const NEAR_M42: SolvePosition = SolvePosition {
+        ra_degrees: 84.0465,
+        dec_degrees: -5.5435,
+        search_radius_deg: 5.0,
+    };
+
+    /// Blind solve on: around the position, then 30 degrees, then blind.
+    #[tokio::test]
+    async fn with_blind_solve_on_the_blind_search_is_the_last_backup() {
+        let (rungs, result) = rungs_of_a_failing_ladder(Some(NEAR_M42), true).await;
+        assert_eq!(rungs, vec![Some(5.0), Some(WIDE_SEARCH_RADIUS_DEG), None]);
+        assert!(!result.error.unwrap().contains("Blind solve is off"));
+    }
+
+    /// Blind solve off: the searches around the position widen to 30 degrees
+    /// and stop there, and the failure says why the sky was not searched.
+    #[tokio::test]
+    async fn with_blind_solve_off_the_whole_sky_is_never_searched() {
+        let (rungs, result) = rungs_of_a_failing_ladder(Some(NEAR_M42), false).await;
+        assert_eq!(rungs, vec![Some(5.0), Some(WIDE_SEARCH_RADIUS_DEG)]);
+        assert!(result.error.unwrap().contains("Blind solve is off"));
+    }
+
+    /// No position and Blind solve off: nothing runs, and the solve says it
+    /// needs a position or Blind solve.
+    #[tokio::test]
+    async fn with_no_position_and_blind_solve_off_the_solve_asks_for_one() {
+        let (rungs, result) = rungs_of_a_failing_ladder(None, false).await;
+        assert!(rungs.is_empty());
+        assert_eq!(result.error.as_deref(), Some(NEEDS_A_POSITION));
+        let (rungs, _) = rungs_of_a_failing_ladder(None, true).await;
+        assert_eq!(rungs, vec![None]);
     }
 
     /// A nonsense timeout from the wire cannot produce a zero-length rung.
     #[test]
     fn an_impossible_timeout_is_clamped_rather_than_obeyed() {
-        let budget = split_solve_budget(0.0, true);
+        let budget = split_budget(0.0, true, true);
         assert!(budget.hinted_secs >= MIN_SOLVE_BUDGET_SECS);
-        let budget = split_solve_budget(f64::NAN, false);
+        let budget = split_budget(f64::NAN, false, true);
         assert_eq!(budget.blind_secs, f64::from(DEFAULT_SOLVER_TIMEOUT_SECS));
     }
 
@@ -440,7 +548,7 @@ mod tests {
     /// instead of being abandoned by a watchdog that fired at the same second.
     #[test]
     fn astap_gets_the_rungs_whole_budget_and_the_watchdog_sits_behind_it() {
-        let budget = split_solve_budget(90.0, false);
+        let budget = split_budget(90.0, false, true);
         assert_eq!(rung_timeout(budget.blind_secs), 90);
         assert!(
             f64::from(rung_timeout(budget.blind_secs)) >= budget.blind_secs,
@@ -472,7 +580,7 @@ mod tests {
             search_radius_deg: WIDE_SEARCH_RADIUS_DEG,
         };
         let mut rungs = Vec::new();
-        let result = run_ladder(Some(hint), 1.0, |position, rung_secs, _gate| {
+        let result = run_ladder(Some(hint), 1.0, true, |position, rung_secs, _gate| {
             rungs.push((position.is_some(), rung_secs));
             async {
                 Ok(PlateSolveResult {
@@ -487,7 +595,7 @@ mod tests {
             result.is_ok_and(|r| r.success),
             "the queued solve was abandoned"
         );
-        let budget = split_solve_budget(1.0, true);
+        let budget = split_budget(1.0, true, true);
         assert_eq!(rungs, vec![(true, rung_timeout(budget.hinted_secs))]);
     }
 

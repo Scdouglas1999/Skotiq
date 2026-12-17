@@ -77,6 +77,15 @@ macro_rules! forward_device_ops {
                 async fn mount_side_of_pier(&self, mount_id: &str) -> $crate::device_ops::DeviceResult<$crate::meridian::PierSide> {
                     self.$field.mount_side_of_pier(mount_id).await
                 }
+                async fn mount_destination_side_of_pier(&self, mount_id: &str, ra_hours: f64, dec_degrees: f64) -> $crate::device_ops::DeviceResult<Option<$crate::meridian::PierSide>> {
+                    self.$field.mount_destination_side_of_pier(mount_id, ra_hours, dec_degrees).await
+                }
+                async fn mount_pulse_guide_support(&self, mount_id: &str) -> $crate::device_ops::DeviceResult<$crate::PulseGuideSupport> {
+                    self.$field.mount_pulse_guide_support(mount_id).await
+                }
+                async fn mount_pulse_guide(&self, mount_id: &str, direction: $crate::GuideDirection, duration_ms: u32) -> $crate::device_ops::DeviceResult<()> {
+                    self.$field.mount_pulse_guide(mount_id, direction, duration_ms).await
+                }
                 async fn mount_is_tracking(&self, mount_id: &str) -> $crate::device_ops::DeviceResult<bool> {
                     self.$field.mount_is_tracking(mount_id).await
                 }
@@ -153,6 +162,9 @@ macro_rules! forward_device_ops {
                 }
                 async fn focuser_halt(&self, focuser_id: &str) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.focuser_halt(focuser_id).await
+                }
+                async fn focuser_travel(&self, focuser_id: &str) -> $crate::device_ops::DeviceResult<Option<$crate::device_ops::FocuserTravel>> {
+                    self.$field.focuser_travel(focuser_id).await
                 }
             }
         };
@@ -232,6 +244,9 @@ macro_rules! forward_device_ops {
                 async fn guider_star_quality(&self) -> $crate::device_ops::DeviceResult<Option<$crate::device_ops::GuideStarQuality>> {
                     self.$field.guider_star_quality().await
                 }
+                async fn guider_guide_trends(&self) -> $crate::device_ops::DeviceResult<Option<$crate::guide_insights::GuideTrendsSnapshot>> {
+                    self.$field.guider_guide_trends().await
+                }
                 async fn guider_stop(&self) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.guider_stop().await
                 }
@@ -246,6 +261,9 @@ macro_rules! forward_device_ops {
                 }
                 async fn guider_run_ended(&self) {
                     self.$field.guider_run_ended().await
+                }
+                async fn guider_trace_between(&self, from_unix_ms: i64, to_unix_ms: i64) -> Vec<$crate::quality::GuideTraceStep> {
+                    self.$field.guider_trace_between(from_unix_ms, to_unix_ms).await
                 }
             }
         };

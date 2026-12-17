@@ -330,6 +330,209 @@ pub(crate) async fn sample_post_settle_rms<S>(
     Ok(peak)
 }
 
+/// How restarting guiding after one of the run's own moves went, before the
+/// caller judges the RMS against its own ceiling.
+#[derive(Debug)]
+pub(crate) enum MoveGuidingRestart {
+    /// The rig has no guider: there is nothing to restart.
+    NoGuider,
+    /// The guider found no star or would not start.
+    NotStarted(String),
+    /// The guider started but gave no measured guide step within the settle
+    /// timeout, in seconds.
+    NotLocked { timeout_secs: f64 },
+    /// `stop` answered while the restart was checked.
+    Stopped,
+    /// Guiding is locked. `notes` are for the operator (a start held without
+    /// settling, a settle bar set below what the guider holds); `peak` is the
+    /// RMS over the post-settle window.
+    Locked { notes: Vec<String>, peak: RmsPeak },
+}
+
+/// Restart guiding on a fresh star after a move the run made (a flip, a
+/// recenter), and check that it locks and what RMS it then holds. The flip
+/// and a trigger recenter both restart guiding through here.
+pub(crate) async fn restart_guiding_after_move(
+    device_ops: &SharedDeviceOps,
+    trigger_state: Option<&Arc<tokio::sync::RwLock<crate::triggers::TriggerState>>>,
+    floor: Option<crate::GuideStarFloor>,
+    settle: crate::GuiderSettle,
+    stop: &(dyn Fn() -> bool + Send + Sync),
+) -> MoveGuidingRestart {
+    let mut notes = Vec::new();
+    match restart_guiding(device_ops, floor, settle).await {
+        Ok(GuidingStarted::Settled) => {}
+        Ok(GuidingStarted::HeldWithoutSettling { note }) => {
+            notes.push(note);
+            if let Ok(status) = device_ops.guider_get_status().await {
+                if let Some(warning) = settle_bar_warning(trigger_state, settle, &status).await {
+                    notes.push(warning);
+                }
+            }
+        }
+        Err(GuidingStartError::Start(crate::device_ops::DeviceError::NO_GUIDER)) => {
+            return MoveGuidingRestart::NoGuider;
+        }
+        Err(error) => return MoveGuidingRestart::NotStarted(error.message()),
+    }
+    let stopped = || stop().then_some(());
+    match verify_guiding_locked(
+        device_ops,
+        crate::meridian_flip_executor::POST_FLIP_GUIDING_LOCK
+            .with_timeout(Duration::from_secs_f64(settle.timeout_secs)),
+        &stopped,
+    )
+    .await
+    {
+        GuidingLock::Locked(status) => {
+            tracing::info!("[GUIDING] Guiding locked again: {}", status.rms_summary());
+        }
+        GuidingLock::NotLocked => {
+            return MoveGuidingRestart::NotLocked {
+                timeout_secs: settle.timeout_secs,
+            }
+        }
+        GuidingLock::Stopped(()) => return MoveGuidingRestart::Stopped,
+    }
+    match sample_post_settle_rms(device_ops, &stopped).await {
+        Ok(peak) => MoveGuidingRestart::Locked { notes, peak },
+        Err(()) => MoveGuidingRestart::Stopped,
+    }
+}
+
+/// How guiding came back after one of the run's own recenters.
+#[derive(Debug)]
+pub(crate) enum GuidingAfterRecenter {
+    /// Locked and armed; any notes and an RMS over `max_rms_pixels` were told.
+    Locked,
+    /// No guider, or the run stopped while it restarted.
+    NotRestarted,
+    /// It did not come back: the guider is stopped and the run images
+    /// unguided until the unguided retry. `problem` says so for the operator,
+    /// who has not been told yet.
+    Unguided { problem: String },
+}
+
+/// Whether the run's guiding should come back after a move: the run has it
+/// on, a move already left it to restart, or the guider is guiding (the
+/// operator may have started it by hand).
+pub(crate) async fn guiding_wanted(ctx: &super::InstructionContext) -> bool {
+    if let Some(state) = &ctx.run.trigger_state {
+        let state = state.read().await;
+        if state.guiding.is_enabled() || state.guiding.resume_pending() {
+            return true;
+        }
+    }
+    matches!(
+        ctx.run.device_ops.guider_get_status().await,
+        Ok(status) if status.is_guiding
+    )
+}
+
+/// Start guiding again on a fresh star after one of the run's recenters
+/// (`after`, in words: "the recenter", "the recenter after the weather
+/// hold"), check that it locks and what RMS it holds, and arm the run's
+/// guiding. A guider that does not come back is stopped and the run marked
+/// unguided; the caller tells the operator.
+pub(crate) async fn restart_guiding_after_recenter(
+    ctx: &super::InstructionContext,
+    after: &str,
+    max_rms_pixels: f64,
+) -> GuidingAfterRecenter {
+    let trigger_state = ctx.run.trigger_state.as_ref();
+    let (reference, settle) = match trigger_state {
+        Some(state) => {
+            let state = state.read().await;
+            (state.target.guide_star_reference, state.restart_settle())
+        }
+        None => (None, crate::GuiderSettle::DITHER),
+    };
+    tracing::info!("[GUIDING] Restarting guiding on a fresh star after {after}");
+    let stop = || ctx.check_canceled().is_some();
+    let problem = match restart_guiding_after_move(
+        &ctx.run.device_ops,
+        trigger_state,
+        crate::GuideStarFloor::relative_to(reference),
+        settle,
+        &stop,
+    )
+    .await
+    {
+        MoveGuidingRestart::NoGuider | MoveGuidingRestart::Stopped => {
+            return GuidingAfterRecenter::NotRestarted
+        }
+        MoveGuidingRestart::NotStarted(problem) => problem,
+        MoveGuidingRestart::NotLocked { timeout_secs } => {
+            format!("Guiding did not lock on a star within {timeout_secs:.0} s")
+        }
+        MoveGuidingRestart::Locked { notes, peak } => {
+            guiding_back(trigger_state).await;
+            for message in notes {
+                tracing::warn!("[GUIDING] {message}");
+                if let Some(tx) = &ctx.run.event_tx {
+                    let _ = tx.send(crate::executor::ExecutorEvent::Warning { message });
+                }
+            }
+            if peak.samples > 0 && peak.peak_pixels > max_rms_pixels {
+                ctx.notify_quality_problem_continuing(
+                    "Resume guiding",
+                    &format!(
+                        "Guiding RMS after {after} is {:.2} px (limit {max_rms_pixels:.2} px). \
+                         Imaging continues.",
+                        peak.peak_pixels
+                    ),
+                );
+            } else {
+                tracing::info!(
+                    "[GUIDING] Guiding restarted after {after}: peak RMS {:.2} px",
+                    peak.peak_pixels
+                );
+            }
+            return GuidingAfterRecenter::Locked;
+        }
+    };
+    continue_unguided(&ctx.run.device_ops, trigger_state).await;
+    GuidingAfterRecenter::Unguided {
+        problem: format!(
+            "{problem} after {after}. Imaging continues unguided; guiding is tried again every \
+             {} min.",
+            UNGUIDED_RETRY_INTERVAL.as_secs() / 60
+        ),
+    }
+}
+
+/// Guiding the run restarted after its own move (a recenter, an autofocus)
+/// is back: armed, nothing pending, and the run no longer unguided.
+pub(crate) async fn guiding_back(
+    trigger_state: Option<&Arc<tokio::sync::RwLock<crate::triggers::TriggerState>>>,
+) {
+    if let Some(state) = trigger_state {
+        let mut state = state.write().await;
+        state.guiding.set_resume_pending(false);
+        state.guiding.set_unguided(false);
+        state.set_guiding_enabled(true);
+    }
+}
+
+/// Guiding the run restarted after its own move did not come back: the
+/// guider is stopped, because one left chasing no star drags the mount while
+/// the run images (PHD2 answers Guiding while it does), and the run images
+/// unguided, disarmed, until the unguided retry. The caller tells the
+/// operator.
+pub(crate) async fn continue_unguided(
+    device_ops: &SharedDeviceOps,
+    trigger_state: Option<&Arc<tokio::sync::RwLock<crate::triggers::TriggerState>>>,
+) {
+    if let Err(error) = device_ops.guider_stop().await {
+        tracing::warn!("[GUIDING] The guider did not stop after a failed restart: {error}");
+    }
+    if let Some(state) = trigger_state {
+        let mut state = state.write().await;
+        state.guiding.set_resume_pending(false);
+        state.guiding.give_up_guiding();
+    }
+}
+
 /// A mount move the run is making: a slew, a center, a sync or a flip.
 ///
 /// A guider cannot guide through a move. Left guiding, PHD2 chases the star

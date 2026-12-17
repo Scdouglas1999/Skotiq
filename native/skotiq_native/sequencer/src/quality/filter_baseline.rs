@@ -1,7 +1,9 @@
-//! Rolling per-target, per-filter baselines for the relative grading checks.
+//! Rolling baselines for the relative grading checks, one per target, filter
+//! and exposure-length class.
 //!
-//! A frame is judged against the frames of its own target and filter that
-//! were accepted just before it, not against the first frames of the night:
+//! A frame is judged against the frames of its own target, filter and
+//! exposure length that were accepted just before it, not against the first
+//! frames of the night:
 //! a target imaged from low altitude gives far fewer stars than the same
 //! field near the meridian, so a baseline fixed from the first frames is
 //! either too lenient later (a trailed frame keeps "90%" of a low-altitude
@@ -11,6 +13,26 @@
 //!
 //! Rejected frames never enter a baseline, so a run of bad frames (cloud,
 //! trees, a dead guider) is judged against the good sky before it.
+//!
+//! Exposure length is part of the star-count and HFR key because a 30 s
+//! frame records several times the stars of a 3 s frame of the same field:
+//! judged against 3 s frames, a 30 s frame that lost half its stars still
+//! looks rich in them. Lengths within about a factor of two share a class
+//! (see [`exposure_class`]), so adaptive exposure, which changes the length a
+//! little from frame to frame, keeps one baseline. The star-shape baseline is
+//! the target and filter's over every length ([`shape_baseline_key`]): the
+//! shape barely depends on it, and a new length is then judged from its
+//! first frame.
+//!
+//! The star-shape baseline has a floor as well. Every frame accepted within
+//! the allowed percent of the median raises the median a little, so on a
+//! night that slowly gets worse the limit follows the frames upward (R_0014
+//! of 2026-12-16 was rejected at eccentricity 0.77, R_0023 accepted at 0.84).
+//! The shape baseline is therefore never above the median of the roundest
+//! [`SHAPE_FLOOR_ROUNDEST`] of the last [`SHAPE_FLOOR_HISTORY`] accepted
+//! frames.
+//! HFR and star counts keep following the sky: seeing, altitude and
+//! extinction change them through a night, and those changes are not faults.
 
 use std::collections::{HashMap, VecDeque};
 
@@ -19,6 +41,26 @@ pub const BASELINE_WINDOW: usize = 5;
 
 /// Accepted frames a filter needs before its baseline exists.
 pub const BASELINE_MIN_SAMPLES: usize = 3;
+
+/// Accepted frames the star-shape floor is taken from: the median of the
+/// roundest [`SHAPE_FLOOR_ROUNDEST`] of them. On the M42 night of 2026-12-16
+/// this rejected R_0023 (eccentricity 0.84) at the default +40%, which the
+/// rolling median of the last five had accepted. On the NGC 891 night of
+/// 2026-10-24 it keeps the frames at 0.79 the night kept and rejects only
+/// frames its absolute 0.8 limit rejected; the roundest five of fifteen
+/// rejected those 0.79 frames.
+pub const SHAPE_FLOOR_HISTORY: usize = 15;
+
+/// How many of the roundest recent frames the star-shape floor is the median
+/// of.
+pub const SHAPE_FLOOR_ROUNDEST: usize = 10;
+
+/// The exposure-length class of a frame: lengths within about a factor of two
+/// of each other share one (`round(log2(seconds))`; 3 s and 4 s share one, 30 s
+/// and 40 s another). `None` for a length that is not a positive number.
+pub fn exposure_class(exposure_secs: f64) -> Option<i32> {
+    (exposure_secs.is_finite() && exposure_secs > 0.0).then(|| exposure_secs.log2().round() as i32)
+}
 
 /// How fast the detected star count falls with airmass: `count(X)` is taken
 /// as proportional to `exp(-k * X)`. Extinction and the brighter sky lower in
@@ -56,10 +98,16 @@ pub struct ShapeSample {
     pub guiding_rms: Option<f64>,
 }
 
-/// The rolling baseline of one target and filter.
+/// The rolling baseline of one target, filter and exposure class.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FilterBaseline {
     samples: VecDeque<Sample>,
+    /// Eccentricities of the last [`SHAPE_FLOOR_HISTORY`] accepted frames,
+    /// for the floor under the shape baseline.
+    recent_eccentricities: VecDeque<f64>,
+    /// The exposure length of the frames this baseline was opened for, which
+    /// names it in messages.
+    exposure_secs: Option<f64>,
     /// Recent star shapes on each side of the pier. Every measured light
     /// frame enters, rejected or not: the eccentricity is what a reject is
     /// judged on, so leaving rejects out would hide the very change these
@@ -71,6 +119,14 @@ pub struct FilterBaseline {
 }
 
 impl FilterBaseline {
+    /// An empty baseline for frames of `exposure_secs`.
+    pub fn for_exposure(exposure_secs: Option<f64>) -> Self {
+        Self {
+            exposure_secs: exposure_secs.filter(|s| s.is_finite() && *s > 0.0),
+            ..Self::default()
+        }
+    }
+
     /// Add an accepted frame. A zero star count or a non-positive HFR is not
     /// a measurement of the sky and is left out.
     pub fn record(&mut self, star_count: Option<u32>, hfr: Option<f64>, altitude_deg: Option<f64>) {
@@ -93,6 +149,12 @@ impl FilterBaseline {
         };
         if sample.star_count.is_none() && sample.hfr.is_none() && sample.eccentricity.is_none() {
             return;
+        }
+        if let Some(e) = sample.eccentricity {
+            self.recent_eccentricities.push_back(e);
+            while self.recent_eccentricities.len() > SHAPE_FLOOR_HISTORY {
+                self.recent_eccentricities.pop_front();
+            }
         }
         self.samples.push_back(sample);
         while self.samples.len() > BASELINE_WINDOW {
@@ -127,9 +189,15 @@ impl FilterBaseline {
         median_of(self.samples.iter().filter_map(|s| s.hfr).collect())
     }
 
-    /// The median eccentricity of the recent accepted frames.
+    /// The eccentricity a frame's stars are judged against: the median of the
+    /// recent accepted frames, but never above the floor from the roundest
+    /// recent frames (see the module notes).
     pub fn eccentricity(&self) -> Option<f64> {
-        median_of(self.samples.iter().filter_map(|s| s.eccentricity).collect())
+        let rolling = median_of(self.samples.iter().filter_map(|s| s.eccentricity).collect())?;
+        let mut recent: Vec<f64> = self.recent_eccentricities.iter().copied().collect();
+        recent.sort_by(f64::total_cmp);
+        recent.truncate(SHAPE_FLOOR_ROUNDEST);
+        Some(median_of(recent).map_or(rolling, |floor| rolling.min(floor)))
     }
 
     fn shapes(&self, side: crate::PierSide) -> Option<&VecDeque<ShapeSample>> {
@@ -228,7 +296,7 @@ pub fn diagnose_shape_change(
         crate::PierSide::West => crate::PierSide::East,
         crate::PierSide::Unknown => return None,
     };
-    let prefix = filter_baseline_key(target, None);
+    let prefix = format!("{}{KEY_SEPARATOR}", target.unwrap_or(""));
     struct FilterChange {
         filter: String,
         before: f64,
@@ -239,9 +307,10 @@ pub fn diagnose_shape_change(
     let mut rms_after = Vec::new();
     let mut directions: Vec<(f64, f64)> = Vec::new();
     for (key, baseline) in baselines.iter() {
-        let Some(filter) = key.strip_prefix(&prefix) else {
+        let Some(rest) = key.strip_prefix(&prefix) else {
             continue;
         };
+        let filter = rest.split(KEY_SEPARATOR).next().unwrap_or(rest);
         if baseline.shape_change_reported_on == Some(side) {
             return None;
         }
@@ -263,11 +332,15 @@ pub fn diagnose_shape_change(
         if after - before >= ECCENTRICITY_RISE {
             directions.extend(baseline.elongation_on(side));
         }
+        let filter = if filter.is_empty() {
+            "no filter"
+        } else {
+            filter
+        };
         compared.push(FilterChange {
-            filter: if filter.is_empty() {
-                "no filter".to_string()
-            } else {
-                filter.to_string()
+            filter: match baseline.exposure_secs {
+                Some(secs) => format!("{filter} {secs} s"),
+                None => filter.to_string(),
             },
             before,
             after,
@@ -377,12 +450,40 @@ fn median_of(mut values: Vec<f64>) -> Option<f64> {
     })
 }
 
-/// The baselines of a run, one per target and filter.
+/// The baselines of a run, one per target, filter and exposure class.
 pub type FilterBaselines = std::sync::Arc<tokio::sync::RwLock<HashMap<String, FilterBaseline>>>;
 
-/// Key of a frame's baseline.
-pub fn filter_baseline_key(target: Option<&str>, filter: Option<&str>) -> String {
-    format!("{}\u{1f}{}", target.unwrap_or(""), filter.unwrap_or(""))
+const KEY_SEPARATOR: char = '\u{1f}';
+
+/// Key of a frame's baseline: its target, filter and [`exposure_class`].
+pub fn filter_baseline_key(
+    target: Option<&str>,
+    filter: Option<&str>,
+    exposure_secs: Option<f64>,
+) -> String {
+    let mut key = format!(
+        "{}{KEY_SEPARATOR}{}",
+        target.unwrap_or(""),
+        filter.unwrap_or("")
+    );
+    if let Some(class) = exposure_secs.and_then(exposure_class) {
+        key.push(KEY_SEPARATOR);
+        key.push_str(&class.to_string());
+    }
+    key
+}
+
+/// The key of the star-shape baseline a frame of `key` is graded against:
+/// its target and filter, whatever the exposure length. Guiding and seeing
+/// elongate a 3 s frame about as much as a 30 s one (on the M42 night of
+/// 2026-12-16 the accepted Ha frames had a median eccentricity of 0.66 at 3 s
+/// and 0.67 at 30 s), while the star count and HFR grow with exposure and
+/// stay keyed by its class.
+pub fn shape_baseline_key(key: &str) -> &str {
+    match key.match_indices(KEY_SEPARATOR).nth(1) {
+        Some((at, _)) => &key[..at],
+        None => key,
+    }
 }
 
 /// The baselines a frame of `key` at `altitude_deg` is graded against.
@@ -392,34 +493,44 @@ pub async fn baselines_for(
     altitude_deg: Option<f64>,
 ) -> super::FrameBaselines {
     let guard = baselines.read().await;
-    match guard.get(key) {
-        Some(baseline) => super::FrameBaselines {
-            hfr: baseline.hfr(),
-            star_count: baseline.star_count_at(altitude_deg),
-            eccentricity: baseline.eccentricity(),
-        },
-        None => super::FrameBaselines::default(),
+    let class = guard.get(key);
+    super::FrameBaselines {
+        hfr: class.and_then(FilterBaseline::hfr),
+        star_count: class.and_then(|b| b.star_count_at(altitude_deg)),
+        eccentricity: guard
+            .get(shape_baseline_key(key))
+            .and_then(FilterBaseline::eccentricity),
     }
 }
 
-/// Add an accepted frame to its baseline.
+/// Add an accepted frame of `exposure_secs` to its baselines: its star count
+/// and HFR to those of its exposure class, its shape to its target and
+/// filter's.
 pub async fn record_accepted(
     baselines: &FilterBaselines,
     key: String,
     metrics: &super::FrameMetrics,
     altitude_deg: Option<f64>,
+    exposure_secs: Option<f64>,
 ) {
-    baselines
-        .write()
-        .await
+    let mut guard = baselines.write().await;
+    let shape_key = shape_baseline_key(&key).to_string();
+    let shared = shape_key == key;
+    guard
         .entry(key)
-        .or_default()
+        .or_insert_with(|| FilterBaseline::for_exposure(exposure_secs))
         .record_frame(
             metrics.star_count,
             metrics.hfr,
-            metrics.eccentricity,
+            metrics.eccentricity.filter(|_| shared),
             altitude_deg,
         );
+    if !shared {
+        guard
+            .entry(shape_key)
+            .or_default()
+            .record_frame(None, None, metrics.eccentricity, None);
+    }
 }
 
 #[cfg(test)]
@@ -481,6 +592,232 @@ mod tests {
         assert_eq!(b.samples.len(), 0);
     }
 
+    /// Finding 20b of 2026-12-16: the Ha baseline that judged the 30 s frame
+    /// M42_Ha_0012 held four 3 s frames (69 stars against 177 on the previous
+    /// 30 s frame). Frames of another exposure length now have a baseline of
+    /// their own; lengths a little apart share one.
+    #[test]
+    fn a_30_s_frame_is_not_judged_against_3_s_frames() {
+        let short = filter_baseline_key(Some("M42"), Some("Ha"), Some(3.0));
+        let long = filter_baseline_key(Some("M42"), Some("Ha"), Some(30.0));
+        assert_ne!(short, long);
+        assert_eq!(
+            short,
+            filter_baseline_key(Some("M42"), Some("Ha"), Some(4.0))
+        );
+        assert_eq!(
+            long,
+            filter_baseline_key(Some("M42"), Some("Ha"), Some(40.0))
+        );
+        assert_ne!(
+            long,
+            filter_baseline_key(Some("M42"), Some("Ha"), Some(60.0))
+        );
+        assert_eq!(exposure_class(0.0), None);
+        assert_eq!(exposure_class(f64::NAN), None);
+        assert_eq!(
+            filter_baseline_key(Some("M42"), Some("Ha"), None),
+            "M42\u{1f}Ha"
+        );
+
+        let mut baselines: HashMap<String, FilterBaseline> = HashMap::new();
+        for (stars, ecc) in [(66, 0.64), (69, 0.80), (65, 0.75), (96, 0.68)] {
+            baselines.entry(short.clone()).or_default().record_frame(
+                Some(stars),
+                Some(5.6),
+                Some(ecc),
+                None,
+            );
+        }
+        baselines.entry(long.clone()).or_default().record_frame(
+            Some(177),
+            Some(5.2),
+            Some(0.67),
+            None,
+        );
+        assert_eq!(
+            baselines.get(&long).unwrap().star_count_at(None),
+            None,
+            "one 30 s frame is not a baseline yet"
+        );
+        assert_eq!(
+            baselines.get(&short).unwrap().star_count_at(None),
+            Some(67.5)
+        );
+    }
+
+    /// Finding 20 of 2026-12-16: M42 in Ha, ten 3 s frames then 30 s frames.
+    /// Ha_0012 (stars 2.19:1) is the second 30 s frame. Its star count and HFR
+    /// have no 30 s baseline yet, but its shape is judged against the Ha
+    /// frames of every length (1.34:1) and it is rejected; Ha_0011, a good
+    /// 30 s frame, is kept, and so is every 3 s frame but Ha_0004 (25 stars).
+    #[tokio::test]
+    async fn ha_0012_is_judged_against_the_shape_of_the_3_s_frames() {
+        use crate::quality::{
+            grade_frame_with_baselines, FrameMetrics, ImageQualityCheck, RejectReason,
+        };
+        let check = ImageQualityCheck {
+            eccentricity_baseline_percent: Some(40.0),
+            star_count_drop_percent: Some(50.0),
+            hfr_baseline_percent: Some(50.0),
+            ..Default::default()
+        };
+        // Name, seconds, stars, HFR, eccentricity, from the frames' records.
+        let night = [
+            ("Ha_0001", 3.0, 99, 4.64, 0.6161),
+            ("Ha_0002", 3.0, 111, 3.99, 0.6597),
+            ("Ha_0003", 3.0, 89, 5.14, 0.6755),
+            ("Ha_0004", 3.0, 25, 6.56, 0.6207),
+            ("Ha_0005", 3.0, 97, 4.46, 0.6228),
+            ("Ha_0006", 3.0, 105, 4.16, 0.6057),
+            ("Ha_0007", 3.0, 66, 6.25, 0.6415),
+            ("Ha_0008", 3.0, 69, 5.63, 0.7958),
+            ("Ha_0009", 3.0, 65, 5.85, 0.7470),
+            ("Ha_0010", 3.0, 96, 4.45, 0.6756),
+            ("Ha_0011", 30.0, 177, 5.22, 0.6672),
+            ("Ha_0012", 30.0, 114, 5.95, 0.8929),
+        ];
+        let baselines = FilterBaselines::default();
+        let mut verdicts = Vec::new();
+        for (name, secs, stars, hfr, ecc) in night {
+            let key = filter_baseline_key(Some("M42"), Some("Ha"), Some(secs));
+            let metrics = FrameMetrics {
+                hfr: Some(hfr),
+                eccentricity: Some(ecc),
+                star_count: Some(stars),
+                ..Default::default()
+            };
+            let against = baselines_for(&baselines, &key, None).await;
+            let grade = grade_frame_with_baselines(&check, &metrics, &against);
+            if grade.is_pass() {
+                record_accepted(&baselines, key, &metrics, None, Some(secs)).await;
+            }
+            verdicts.push((name, grade.reject_reason().copied()));
+        }
+        let rejected: Vec<_> = verdicts
+            .iter()
+            .filter(|(_, r)| r.is_some())
+            .map(|(n, _)| *n)
+            .collect();
+        // Ha_0004's 25 stars against about 100 is the star-count check.
+        assert_eq!(rejected, vec!["Ha_0004", "Ha_0012"]);
+        let reason = verdicts.last().unwrap().1.unwrap();
+        assert!(matches!(
+            reason,
+            RejectReason::EccentricityAboveBaseline { .. }
+        ));
+        // The finding's rounded 0.89 against 0.68 read 2.19:1 against 1.36:1
+        // (image_grading's test); the replay's unrounded values read so.
+        assert_eq!(
+            reason.to_string(),
+            "stars 2.22:1 long (eccentricity 0.89), 66% longer than this filter's baseline \
+             1.34:1 (eccentricity 0.66); limit +40% (1.87:1)"
+        );
+        // The 30 s star count and HFR stay apart from the 3 s frames'.
+        let long = filter_baseline_key(Some("M42"), Some("Ha"), Some(30.0));
+        let guard = baselines.read().await;
+        assert_eq!(guard.get(&long).unwrap().star_count_at(None), None);
+        assert_eq!(shape_baseline_key(&long), "M42\u{1f}Ha");
+        assert_eq!(shape_baseline_key("M42\u{1f}Ha"), "M42\u{1f}Ha");
+    }
+
+    /// Finding 47 of 2026-12-16: the R frames of the M42 run (15 s), in order,
+    /// with the grader's verdicts at +25%. The rolling median rose from 0.61
+    /// (R_0014 rejected at 0.77) to 0.69, and at the default +40% R_0023
+    /// (0.84) was accepted. With the floor the baseline does not follow the
+    /// accepted frames upward, and R_0023 is rejected.
+    #[test]
+    fn the_shape_baseline_does_not_drift_up_with_worse_frames() {
+        use crate::quality::{
+            grade_frame_with_baselines, FrameBaselines, FrameMetrics, ImageQualityCheck,
+        };
+        let check = ImageQualityCheck {
+            eccentricity_baseline_percent: Some(40.0),
+            ..Default::default()
+        };
+        let night = [
+            ("R_0001", 0.621),
+            ("R_0002", 0.884),
+            ("R_0003", 0.699),
+            ("R_0004", 0.760),
+            ("R_0005", 0.668),
+            ("R_0006", 0.758),
+            ("R_0007", 0.440),
+            ("R_0008", 0.624),
+            ("R_0009", 0.850),
+            ("R_0010", 0.798),
+            ("R_0011", 0.848),
+            ("R_0012", 0.605),
+            ("R_0013", 0.543),
+            ("R_0014", 0.773),
+            ("R_0015", 0.670),
+            ("R_0016", 0.877),
+            ("R_0017", 0.490),
+            ("R_0018", 0.564),
+            ("R_0019", 0.695),
+            ("R_0020", 0.703),
+            ("R_0021", 0.670),
+            ("R_0022", 0.694),
+            ("R_0023", 0.845),
+            ("R_0024", 0.547),
+        ];
+        let mut baseline = FilterBaseline::for_exposure(Some(15.0));
+        let mut rejected = Vec::new();
+        let mut used = Vec::new();
+        for (name, ecc) in night {
+            let metrics = FrameMetrics {
+                eccentricity: Some(ecc),
+                ..FrameMetrics::default()
+            };
+            let against = baseline.eccentricity();
+            used.push((name, against));
+            let grade = grade_frame_with_baselines(
+                &check,
+                &metrics,
+                &FrameBaselines {
+                    eccentricity: against,
+                    ..FrameBaselines::default()
+                },
+            );
+            if grade.is_pass() {
+                baseline.record_frame(None, None, Some(ecc), None);
+            } else {
+                rejected.push(name);
+            }
+        }
+        // The rolling median of the five accepted frames before R_0023 is
+        // 0.69; the floor holds the baseline near where it was at R_0014.
+        let at = |name: &str| used.iter().find(|(n, _)| *n == name).unwrap().1.unwrap();
+        assert!((at("R_0014") - 0.605).abs() < 1e-9, "{}", at("R_0014"));
+        assert!(at("R_0023") < 0.62, "the baseline rose to {}", at("R_0023"));
+        assert!(rejected.contains(&"R_0023"), "{rejected:?}");
+        assert!(rejected.contains(&"R_0016"), "{rejected:?}");
+        for kept in [
+            "R_0012", "R_0013", "R_0015", "R_0017", "R_0019", "R_0022", "R_0024",
+        ] {
+            assert!(!rejected.contains(&kept), "{kept}: {rejected:?}");
+        }
+    }
+
+    #[test]
+    fn the_shape_floor_is_the_roundest_recent_frames() {
+        let mut b = FilterBaseline::default();
+        for e in [0.50, 0.52, 0.54] {
+            b.record_frame(None, None, Some(e), None);
+        }
+        assert_eq!(b.eccentricity(), Some(0.52));
+        for e in [0.70, 0.72, 0.74, 0.76, 0.78] {
+            b.record_frame(None, None, Some(e), None);
+        }
+        // Rolling median 0.74; the eight recent frames are all among the
+        // roundest ten, and their median is 0.71.
+        assert!((b.eccentricity().unwrap() - 0.71).abs() < 1e-9);
+        for _ in 0..SHAPE_FLOOR_HISTORY {
+            b.record_frame(None, None, Some(0.75), None);
+        }
+        assert_eq!(b.eccentricity(), Some(0.75), "a lasting change is followed");
+    }
+
     fn shape(eccentricity: f64, angle: f64, rms: f64) -> ShapeSample {
         ShapeSample {
             eccentricity,
@@ -501,7 +838,7 @@ mod tests {
         let east = [("L", 0.72), ("R", 0.80), ("G", 0.79), ("B", 0.63)];
         for (filter, w) in west.iter() {
             let b = baselines
-                .entry(filter_baseline_key(Some("NGC0891"), Some(filter)))
+                .entry(filter_baseline_key(Some("NGC0891"), Some(filter), None))
                 .or_default();
             for (i, rms) in [0.86, 1.06, 0.95].into_iter().enumerate() {
                 b.record_shape(West, shape(*w + 0.01 * (i as f64 - 1.0), 170.0, rms));
@@ -510,7 +847,7 @@ mod tests {
         // Part-way through the east frames nothing is said yet.
         for (filter, e) in east {
             let b = baselines
-                .get_mut(&filter_baseline_key(Some("NGC0891"), Some(filter)))
+                .get_mut(&filter_baseline_key(Some("NGC0891"), Some(filter), None))
                 .unwrap();
             b.record_shape(East, shape(e, 32.0, 0.82));
         }
@@ -521,7 +858,7 @@ mod tests {
         for _ in 0..2 {
             for (filter, e) in east {
                 let b = baselines
-                    .get_mut(&filter_baseline_key(Some("NGC0891"), Some(filter)))
+                    .get_mut(&filter_baseline_key(Some("NGC0891"), Some(filter), None))
                     .unwrap();
                 b.record_shape(East, shape(e, 35.0, 0.80));
             }
@@ -551,7 +888,7 @@ mod tests {
         let mut baselines: HashMap<String, FilterBaseline> = HashMap::new();
         for filter in ["R", "G"] {
             let b = baselines
-                .entry(filter_baseline_key(Some("M31"), Some(filter)))
+                .entry(filter_baseline_key(Some("M31"), Some(filter), None))
                 .or_default();
             for _ in 0..3 {
                 b.record_shape(West, shape(0.55, 10.0, 0.6));
@@ -568,7 +905,7 @@ mod tests {
         use crate::PierSide::{East, West};
         let mut baselines: HashMap<String, FilterBaseline> = HashMap::new();
         let b = baselines
-            .entry(filter_baseline_key(Some("M31"), Some("L")))
+            .entry(filter_baseline_key(Some("M31"), Some("L"), None))
             .or_default();
         for _ in 0..3 {
             b.record_shape(West, shape(0.6, 10.0, 0.6));

@@ -619,16 +619,24 @@ impl Trigger {
                     false
                 }
             }
-            TriggerType::AutofocusInterval { every_n_frames } => {
-                if state.latches.completed_exposures == 0 || *every_n_frames == 0 {
-                    false
-                } else {
-                    let frames_since_af = state
-                        .latches
-                        .completed_exposures
-                        .saturating_sub(state.latches.last_autofocus_frame);
-                    frames_since_af >= *every_n_frames
-                }
+            TriggerType::AutofocusInterval {
+                every_n_frames,
+                every_minutes,
+            } => {
+                let frames_since_af = state
+                    .latches
+                    .completed_exposures
+                    .saturating_sub(state.latches.last_autofocus_frame);
+                // Both cadences wait for a frame since the last autofocus, so
+                // a refocus always follows imaging.
+                let frames_due = *every_n_frames > 0 && frames_since_af >= *every_n_frames;
+                let minutes_due = *every_minutes > 0
+                    && frames_since_af > 0
+                    && state.latches.last_autofocus_at.is_some_and(|at| {
+                        at.elapsed()
+                            >= std::time::Duration::from_secs(u64::from(*every_minutes) * 60)
+                    });
+                state.latches.completed_exposures > 0 && (frames_due || minutes_due)
             }
             TriggerType::DitherInterval { every_n_frames } => {
                 if state.latches.completed_exposures == 0

@@ -10,7 +10,6 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         ApiCenteringStep_Solved,
         apiCancelCentering,
         apiCenterOnTarget;
-import 'package:skotiq_remote_protocol/wire_models.dart' show JobState;
 
 import '../backend/remote_host.dart';
 import '../models/app_screen.dart';
@@ -476,8 +475,10 @@ class CenteringService {
         source: 'CenteringService',
       );
     } else {
+      // The host's reason counts the attempts it made; the attempt of the
+      // last solve here would contradict it when later frames did not solve.
       logger.warning(
-        'Centering ended after $attempts without reaching the target: '
+        'Centering did not reach the target: '
         '${result.errorMessage ?? 'no reason given'}',
         source: 'CenteringService',
       );

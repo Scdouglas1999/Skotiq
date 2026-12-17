@@ -6,6 +6,7 @@
     "$EXPTIME": "${exposure.duration:.1f}",
     "$EXPOSURE": "${exposure.duration:.1f}",
     "$DATE": "${time.date}",
+    "$NIGHT": "${time.night}",
     "$TIME": "${time.clock}",
     "$DATETIME": "${time.date}_${time.clock}",
     "$FRAMENUM": "${frame:04}",

@@ -26,7 +26,7 @@ final depthLockFrameSolverProvider =
         final (hintRa, hintDec) = ref.read(mountPointingHintProvider);
         return ref
             .read(plateSolveServiceProvider)
-            .solveForAnnotation(
+            .solveWhenIdle(
               imagePath: path,
               isCurrent: () => true,
               hintRaHours: hintRa,

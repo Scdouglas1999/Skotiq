@@ -25,6 +25,7 @@ mod frame_naming;
 #[cfg(test)]
 mod frame_naming_fixture_tests;
 pub mod frame_watch;
+pub mod guide_insights;
 pub mod guiding_stop;
 pub mod instructions;
 pub(crate) mod limit_backoff;

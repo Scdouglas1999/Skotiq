@@ -61,6 +61,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a USB3 camera on a USB2 port says so, quietly', (tester) async {
+    const onUsb2 = NightCameraPanelVm(
+      canCommand: true,
+      runLive: false,
+      connected: true,
+      deviceName: 'ASI1600MM-Cool',
+      coolerState: CoolerState.off,
+      filters: NightFilterSlotsVm(connected: false),
+      onUsb2Port: true,
+    );
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: panelOverrides(
+        board: NightFixtures.ready(),
+        camera: onUsb2,
+      ),
+    );
+    expect(
+      find.text(
+        'On a USB2 port: downloads are several times slower than on USB3.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a camera on USB3 shows no port note', (tester) async {
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: panelOverrides(
+        board: NightFixtures.ready(),
+        camera: PanelFixtures.cameraIdle,
+      ),
+    );
+    expect(find.textContaining('USB2 port'), findsNothing);
+  });
+
   testWidgets('a camera without a cooler or gain shows neither',
       (tester) async {
     final ops = FakePanelOps();

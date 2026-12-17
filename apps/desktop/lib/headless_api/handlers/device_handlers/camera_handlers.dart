@@ -169,6 +169,8 @@ extension CameraDeviceHandlers on DeviceHandlers {
 
     final held = rigHeldBy(container.read, starting: RigActivity.manualCapture);
     if (held != null) throw rigBusy(held);
+    final inUse = cameraUseNow(container.read);
+    if (inUse != null) throw cameraBusy(inUse);
 
     // Refuse to start a second exposure on a camera that is already exposing.
     //
@@ -197,8 +199,11 @@ extension CameraDeviceHandlers on DeviceHandlers {
           code: 'exposure_in_progress',
           message:
               'An exposure is already in progress on $deviceId '
-              '(camera is ${status.state.name}). Wait for it to finish or '
-              'POST /api/camera/abort first.',
+              '(camera is ${status.state.name}). No sequence, Loop, flat '
+              'capture or API exposure on this host started it: another '
+              'program, or a Skotiq tool such as autofocus or centering, may '
+              'be using the camera. Wait for it to finish or POST '
+              '/api/camera/abort first.',
           statusCode: HttpStatus.conflict,
           details: {'deviceId': deviceId, 'state': status.state.name},
         );
@@ -686,14 +691,13 @@ extension CameraDeviceHandlers on DeviceHandlers {
     return jsonOk({'status': 'ok'});
   }
 
-  /// Refuses a raw exposure while another activity holds the rig, or another
-  /// raw exposure owns the camera.
+  /// Refuses a raw exposure while another activity holds the rig, or a manual
+  /// capture (a Loop, a snapshot, another raw exposure) owns the camera.
   void _refuseWhileRigHeld() {
     final held = rigHeldBy(container.read, starting: RigActivity.manualCapture);
     if (held != null) throw rigBusy(held);
-    if (container.read(rawCameraExposureInFlightProvider)) {
-      throw rigBusy(RigActivity.manualCapture);
-    }
+    final inUse = cameraUseNow(container.read);
+    if (inUse != null) throw cameraBusy(inUse);
   }
 
   /// POST /api/camera/warm-up — start the gradual warm-up on this host.

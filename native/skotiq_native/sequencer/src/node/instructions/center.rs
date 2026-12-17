@@ -3,7 +3,8 @@
 pub(crate) mod wire;
 
 use crate::instructions::{
-    execute_center, CenterProgress, ImagingTrainClaimGuard, InstructionResult,
+    execute_center_in_run, CenterPause, CenterProgress, CenterRun, ImagingTrainClaimGuard,
+    InstructionResult,
 };
 use crate::node::context::ExecutionContext;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
@@ -74,7 +75,19 @@ pub(crate) async fn execute(
             return canceled;
         }
     };
-    let result = execute_center(config, &ctx, Some(&progress_fn)).await;
+    // A pause holds the loop before its next frame or correction; it goes on
+    // where it was once the run resumes.
+    let pause = context.pause_gate();
+    let result = execute_center_in_run(
+        config,
+        &ctx,
+        Some(&progress_fn),
+        CenterRun {
+            pause: CenterPause::Hold(&pause),
+            ..CenterRun::default()
+        },
+    )
+    .await;
     claim.release(&ctx).await;
     result
 }

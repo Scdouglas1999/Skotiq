@@ -245,6 +245,44 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
                   ),
                 ),
                 SettingRow(
+                  title: ImageGradingRows.guideRmsMax.title,
+                  subtitle: ImageGradingRows.guideRmsMax.subtitle,
+                  trailing: _gradingField<double?>(
+                    inputKey: const ValueKey('image-grading-guide-rms-limit'),
+                    codec: const OptionalCodec(
+                      NumberCodec(
+                        min: 0.1,
+                        max: 600.0,
+                        decimals: 1,
+                        unit: 'arcsec',
+                        fixedDecimals: true,
+                      ),
+                    ),
+                    value: settings.imageGradingGuideRmsLimitArcsec,
+                    enabled: enabled,
+                    onChanged: notifier.setImageGradingGuideRmsLimitArcsec,
+                  ),
+                ),
+                SettingRow(
+                  title: ImageGradingRows.guidePeakMax.title,
+                  subtitle: ImageGradingRows.guidePeakMax.subtitle,
+                  trailing: _gradingField<double?>(
+                    inputKey: const ValueKey('image-grading-guide-peak-limit'),
+                    codec: const OptionalCodec(
+                      NumberCodec(
+                        min: 0.1,
+                        max: 600.0,
+                        decimals: 1,
+                        unit: 'arcsec',
+                        fixedDecimals: true,
+                      ),
+                    ),
+                    value: settings.imageGradingGuidePeakLimitArcsec,
+                    enabled: enabled,
+                    onChanged: notifier.setImageGradingGuidePeakLimitArcsec,
+                  ),
+                ),
+                SettingRow(
                   title: ImageGradingRows.starCountMin.title,
                   subtitle: ImageGradingRows.starCountMin.subtitle,
                   trailing: _gradingField<int?>(

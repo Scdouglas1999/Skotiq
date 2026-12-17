@@ -12,6 +12,15 @@ class _MultiFilterFakeStackingService implements LiveStackingService {
   bool get readsHost => false;
 
   final Map<String, int> frameCounts = {};
+
+  /// Frames the stacker refuses, by path, with the engine's reason.
+  final Map<String, String> refusals = {};
+
+  /// Refused frames per filter.
+  final Map<String, int> refused = {};
+
+  /// The stack an add with no filter key goes to, as in the native stacker.
+  String? active;
   final List<String> updatedConfigs = [];
   final List<String> resetFilters = [];
   final List<String> stoppedFilters = [];
@@ -37,8 +46,10 @@ class _MultiFilterFakeStackingService implements LiveStackingService {
       filterKey: filterKey,
       revision: frames,
       stats: LiveStackingStats(
+        filter: filterKey,
         stackedFrameCount: frames,
-        totalFramesAttempted: frames,
+        totalFramesAttempted: frames + (refused[filterKey] ?? 0),
+        rejectedAlignmentFailures: refused[filterKey] ?? 0,
         avgMatchedPairs: frames > 1 ? 24.0 : 0.0,
         avgAlignmentResidual: frames > 1 ? 0.42 : 0.0,
         totalIntegrationSecs: frames * 60.0,
@@ -84,6 +95,7 @@ class _MultiFilterFakeStackingService implements LiveStackingService {
     final gate = startGate;
     if (gate != null) await gate.future;
     frameCounts[filterKey!] = 1;
+    active = filterKey;
     return _makeResult(filterKey, 1).stats;
   }
 
@@ -114,6 +126,15 @@ class _MultiFilterFakeStackingService implements LiveStackingService {
         await Future<void>.delayed(addDelay);
       }
       ingestedPaths.add(imagePath);
+      filterKey ??= active;
+      active = filterKey;
+      if (refusals[imagePath] case final reason?) {
+        refused[filterKey!] = (refused[filterKey] ?? 0) + 1;
+        throw LiveStackingFrameRejected(
+          reason: reason,
+          stats: _makeResult(filterKey, frameCounts[filterKey] ?? 0).stats,
+        );
+      }
       final next = (frameCounts[filterKey!] ?? 0) + 1;
       frameCounts[filterKey] = next;
       return _makeResult(filterKey, next);
@@ -543,6 +564,118 @@ void main() {
         expect(container.read(liveStackingProvider).availableFilters, ['L']);
       },
     );
+
+    // A count of stacked frames alone hides refusals. The Ha stack takes 14
+    // frames: 8 stacked, 5 refused by the stacker and 1 skipped by the HFR
+    // gate.
+    test(
+      'each filter stack counts what it stacked and left out, and why',
+      () async {
+        final fakeService = _MultiFilterFakeStackingService();
+        final container = ProviderContainer(
+          overrides: [
+            liveStackingServiceProvider.overrideWithValue(fakeService),
+          ],
+        );
+        addTearDown(container.dispose);
+        final notifier = container.read(liveStackingProvider.notifier);
+        await notifier.arm();
+        await notifier.applyConfig(const LiveStackingConfig(maxHfrPx: 8.0));
+
+        Future<void> add(int i, {double hfr = 3.0}) =>
+            notifier.addFrameFromFile(
+              '/subs/Ha_${i.toString().padLeft(4, '0')}.fits',
+              filter: 'Ha',
+              hfr: hfr,
+            );
+        fakeService.refusals['/subs/Ha_0008.fits'] =
+            'Alignment residual too high: 2.56px (max 2.00px)';
+        for (var i = 11; i <= 14; i++) {
+          fakeService.refusals['/subs/Ha_00$i.fits'] =
+              'Insufficient star matches for alignment: 2 matched, 5 required';
+        }
+        for (var i = 1; i <= 9; i++) {
+          await add(i);
+        }
+        await add(10, hfr: 9.5);
+        for (var i = 11; i <= 14; i++) {
+          await add(i);
+        }
+
+        final ha = container.read(liveStackingProvider).filterStacks['Ha']!;
+        expect(ha.stackedFrames, 8);
+        expect(ha.skippedFrames, 1);
+        expect(ha.rejectedFrames, 6);
+        expect(ha.offeredFrames, 14);
+        expect(
+          ha.lastRejectReason,
+          'Insufficient star matches for alignment: 2 matched, 5 required',
+        );
+        // The stats carry the reason and its time, for whatever reads them.
+        expect(ha.stats.lastRejectReason, ha.lastRejectReason);
+        expect(ha.stats.lastRejectedAt, isNotNull);
+        expect(ha.stats.lastRejectedAt!.isUtc, isTrue);
+        expect(
+          container.read(liveStackingProvider).stats.lastRejectReason,
+          ha.lastRejectReason,
+        );
+
+        // A linked client reads the same from the host's slot summary.
+        final wire = LiveStackSummary.fromJson(
+          LiveStackSummary.of(container.read(liveStackingProvider))!.toJson(),
+        );
+        final slot = wire.slots.single;
+        expect(slot.stats.stackedFrameCount, 8);
+        expect(slot.skippedFrames, 1);
+        expect(slot.rejectedFrames, 6);
+        expect(slot.stats.lastRejectReason, ha.lastRejectReason);
+        expect(slot.stats.lastRejectedAt, ha.stats.lastRejectedAt);
+
+        // A frame stacked afterwards keeps the reason the last one left out.
+        await add(15);
+        final after = container.read(liveStackingProvider).filterStacks['Ha']!;
+        expect(after.stackedFrames, 9);
+        expect(after.stats.lastRejectReason, ha.lastRejectReason);
+        expect(after.stats.lastRejectedAt, ha.stats.lastRejectedAt);
+
+        // A reset starts the count again.
+        await notifier.resetFilter('Ha');
+        final reset = container.read(liveStackingProvider).filterStacks['Ha']!;
+        expect(reset.skippedFrames, 0);
+        expect(reset.lastRejectReason, isNull);
+        expect(reset.stats.lastRejectReason, isNull);
+        expect(reset.stats.lastRejectedAt, isNull);
+      },
+    );
+
+    // A frame with no filter named goes to the stack the stacker has open,
+    // so its refusal is counted there, not on the filter the screen shows.
+    test('a refusal is counted on the stack that refused it', () async {
+      final fakeService = _MultiFilterFakeStackingService();
+      final container = ProviderContainer(
+        overrides: [liveStackingServiceProvider.overrideWithValue(fakeService)],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(liveStackingProvider.notifier);
+      await notifier.arm();
+
+      await notifier.addFrameFromFile('/subs/Ha_0001.fits', filter: 'Ha');
+      await notifier.addFrameFromFile('/subs/OIII_0001.fits', filter: 'OIII');
+      await notifier.addFrameFromFile('/subs/OIII_0002.fits', filter: 'OIII');
+      notifier.selectFilter('Ha');
+      fakeService.refusals['/subs/unnamed.fits'] =
+          'Alignment residual too high: 3.84px (max 2.00px)';
+      await notifier.addFrameFromFile('/subs/unnamed.fits');
+
+      final stacks = container.read(liveStackingProvider).filterStacks;
+      expect(stacks['Ha']!.lastRejectReason, isNull);
+      expect(stacks['Ha']!.stats.stackedFrameCount, 1);
+      expect(
+        stacks['OIII']!.lastRejectReason,
+        'Alignment residual too high: 3.84px (max 2.00px)',
+      );
+      expect(stacks['OIII']!.rejectedFrames, 1);
+    });
   });
 }
 

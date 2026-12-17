@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../utils/logging_service.dart';
 import '../backend/network_backend.dart';
+import '../models/calibration/flat_reference.dart';
 import '../models/imaging/live_stacking_models.dart';
 
 typedef LiveStackColorRenderer =
@@ -133,9 +134,9 @@ class LocalLiveStackingService implements LiveStackingService {
   final LoggingService _logger;
   final SaveStackMasterFits _saveFitsMaster;
 
-  final Future<String?> Function(String path, String? filter)?
+  final Future<FlatReference?> Function(String path, String? filter)?
   _findFlatForLight;
-  final Future<String?> Function(int width, int height, String? filter)?
+  final Future<FlatReference?> Function(int width, int height, String? filter)?
   _findFlatForCapture;
   final Future<String?> Function(String path)? _findDarkForLight;
   final _lastDark = <String?, String?>{};
@@ -143,28 +144,40 @@ class LocalLiveStackingService implements LiveStackingService {
   String? _activeSlot;
   final _lastReference = <String?, String?>{};
 
+  /// The flat each slot's latest frame was corrected with, by the keys of
+  /// [_temporalEnabled].
+  final _appliedFlat = <String?, FlatReference?>{};
+
+  /// [stats] of [slot] with the flat its latest frame was corrected with.
+  LiveStackingStats _withFlat(String? slot, LiveStackingStats stats) =>
+      stats.withFlat(_appliedFlat[slot]);
   bool _enabledFor(String? filterKey) =>
       _temporalEnabled[explicitLiveStackFilterKey(filterKey) ?? _activeSlot] ??
       _temporalEnabled[null] ??
       false;
 
-  String? _recordReference(String? filter, String? path) {
+  FlatReference? _recordReference(String? filter, FlatReference? flat) {
+    final path = flat?.path;
     if (!_lastReference.containsKey(filter) || _lastReference[filter] != path) {
       _lastReference[filter] = path;
+      final age = flat?.ageAtLight;
       _logger.info(
-        path == null
+        flat == null
             ? 'Temporal Flats found no compatible flat for ${filter ?? "this stack"}.'
-            : 'Temporal Flats reference: $path',
+            : 'Temporal Flats reference: $path, flats taken '
+                  '${flat.takenTo.toIso8601String()}'
+                  '${age == null ? '' : ', ${age.inDays} days before the light'}',
         source: 'LiveStackingService',
       );
     }
-    return path;
+    return flat;
   }
 
   LocalLiveStackingService(
     this._logger, {
-    Future<String?> Function(String path, String? filter)? findFlatForLight,
-    Future<String?> Function(int width, int height, String? filter)?
+    Future<FlatReference?> Function(String path, String? filter)?
+    findFlatForLight,
+    Future<FlatReference?> Function(int width, int height, String? filter)?
     findFlatForCapture,
     Future<String?> Function(String path)? findDarkForLight,
     SaveStackMasterFits? saveFitsMaster,
@@ -173,7 +186,7 @@ class LocalLiveStackingService implements LiveStackingService {
        _findDarkForLight = findDarkForLight,
        _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
 
-  Future<String?> _flatForLight(
+  Future<FlatReference?> _flatForLight(
     String path,
     String? filter,
     bool enabled,
@@ -218,7 +231,7 @@ class LocalLiveStackingService implements LiveStackingService {
     }
   }
 
-  Future<String?> _flatForCapture(
+  Future<FlatReference?> _flatForCapture(
     int width,
     int height,
     String? filter,
@@ -266,16 +279,19 @@ class LocalLiveStackingService implements LiveStackingService {
     final result = await bridge.apiStackingStart(
       filterKey: _startSlot(filterKey),
       referenceImagePath: referenceImagePath,
-      config: config.toBridge(temporalFlatReference: flat),
+      config: config.toBridge(temporalFlatReference: flat?.path),
       temporalDarkReference: await _darkForLight(
         referenceImagePath,
         filterKey,
-        flat,
+        flat?.path,
       ),
     );
     _activeSlot = _startSlot(filterKey);
     _temporalEnabled[_activeSlot] = config.temporalFlatsEnabled;
-    return LiveStackingStats.fromBridge(result);
+    // A start without a filter fills the slot of the reference's own one.
+    _appliedFlat[_activeSlot] = flat;
+    _appliedFlat[normalizeLiveStackFilterKey(result.filter)] = flat;
+    return _withFlat(_activeSlot, LiveStackingStats.fromBridge(result));
   }
 
   /// Start live stacking from raw pixel data in memory.
@@ -294,24 +310,26 @@ class LocalLiveStackingService implements LiveStackingService {
       'Starting live stacking from data: ${width}x$height',
       source: 'LiveStackingService',
     );
+    final flat = await _flatForCapture(
+      width,
+      height,
+      filterKey,
+      config.temporalFlatsEnabled,
+    );
     final result = await bridge.apiStackingStartFromData(
       filterKey: _startSlot(filterKey),
       width: width,
       height: height,
       data: data,
       pedestal: pedestal,
-      config: config.toBridge(
-        temporalFlatReference: await _flatForCapture(
-          width,
-          height,
-          filterKey,
-          config.temporalFlatsEnabled,
-        ),
-      ),
+      config: config.toBridge(temporalFlatReference: flat?.path),
     );
     _activeSlot = _startSlot(filterKey);
     _temporalEnabled[_activeSlot] = config.temporalFlatsEnabled;
-    return LiveStackingStats.fromBridge(result);
+    // A start without a filter fills the slot of the reference's own one.
+    _appliedFlat[_activeSlot] = flat;
+    _appliedFlat[normalizeLiveStackFilterKey(result.filter)] = flat;
+    return _withFlat(_activeSlot, LiveStackingStats.fromBridge(result));
   }
 
   @override
@@ -326,12 +344,14 @@ class LocalLiveStackingService implements LiveStackingService {
       final result = await bridge.apiStackingAddFrame(
         filterKey: explicitLiveStackFilterKey(filterKey),
         imagePath: imagePath,
-        temporalFlatReference: flat,
-        temporalDarkReference: await _darkForLight(imagePath, filterKey, flat),
+        temporalFlatReference: flat?.path,
+        temporalDarkReference: await _darkForLight(
+          imagePath,
+          filterKey,
+          flat?.path,
+        ),
       );
-      _activeSlot = result.filterKey;
-      _temporalEnabled[_activeSlot] = enabled;
-      return LiveStackingResult.fromBridge(result);
+      return _added(result, enabled, flat);
     }, () => getStats(filterKey: filterKey));
   }
 
@@ -345,31 +365,61 @@ class LocalLiveStackingService implements LiveStackingService {
   }) {
     return _asCountedRejection(() async {
       final enabled = _enabledFor(filterKey);
+      final flat = await _flatForCapture(width, height, filterKey, enabled);
       final result = await bridge.apiStackingAddFrameFromData(
         filterKey: explicitLiveStackFilterKey(filterKey),
         width: width,
         height: height,
         data: data,
         pedestal: pedestal,
-        temporalFlatReference: await _flatForCapture(
-          width,
-          height,
-          filterKey,
-          enabled,
-        ),
+        temporalFlatReference: flat?.path,
       );
-      _activeSlot = result.filterKey;
-      _temporalEnabled[_activeSlot] = enabled;
-      return LiveStackingResult.fromBridge(result);
+      return _added(result, enabled, flat);
     }, () => getStats(filterKey: filterKey));
   }
 
+  /// [result] of a frame that joined its slot, corrected with [flat].
+  LiveStackingResult _added(
+    bridge.ApiLiveStackingResult result,
+    bool enabled,
+    FlatReference? flat,
+  ) {
+    _activeSlot = result.filterKey;
+    _temporalEnabled[_activeSlot] = enabled;
+    _appliedFlat[_activeSlot] = flat;
+    return _withSlotFlat(LiveStackingResult.fromBridge(result));
+  }
+
+  /// [result] with the flat of its slot in its stats.
+  LiveStackingResult _withSlotFlat(LiveStackingResult result) =>
+      LiveStackingResult(
+        width: result.width,
+        height: result.height,
+        originX: result.originX,
+        originY: result.originY,
+        referenceWidth: result.referenceWidth,
+        referenceHeight: result.referenceHeight,
+        channels: result.channels,
+        data: result.data,
+        stats: _withFlat(result.filterKey, result.stats),
+        filterKey: result.filterKey,
+        revision: result.revision,
+        lastEvent: result.lastEvent,
+        binning: result.binning,
+      );
+
+  /// With [maxDimension] the pixels are binned by a whole factor until
+  /// neither side exceeds it ([LiveStackingResult.binning]).
   @override
-  Future<LiveStackingResult> getCurrentResult({String? filterKey}) async {
+  Future<LiveStackingResult> getCurrentResult({
+    String? filterKey,
+    int? maxDimension,
+  }) async {
     final result = await bridge.apiStackingGetResult(
       filterKey: explicitLiveStackFilterKey(filterKey),
+      maxDimension: maxDimension,
     );
-    return LiveStackingResult.fromBridge(result);
+    return _withSlotFlat(LiveStackingResult.fromBridge(result));
   }
 
   /// Render a downscaled, progressive-STF-stretched RGBA8 preview directly from
@@ -456,10 +506,9 @@ class LocalLiveStackingService implements LiveStackingService {
 
   @override
   Future<LiveStackingStats> getStats({String? filterKey}) async {
-    final result = await bridge.apiStackingGetStats(
-      filterKey: explicitLiveStackFilterKey(filterKey),
-    );
-    return LiveStackingStats.fromBridge(result);
+    final key = explicitLiveStackFilterKey(filterKey);
+    final result = await bridge.apiStackingGetStats(filterKey: key);
+    return _withFlat(key ?? _activeSlot, LiveStackingStats.fromBridge(result));
   }
 
   @override
@@ -489,10 +538,12 @@ class LocalLiveStackingService implements LiveStackingService {
     if (filterKey == null) {
       _temporalEnabled.clear();
       _lastReference.clear();
+      _appliedFlat.clear();
       _activeSlot = null;
     } else {
       _temporalEnabled.remove(filterKey);
       _lastReference.remove(filterKey);
+      _appliedFlat.remove(filterKey);
       if (_activeSlot == filterKey) {
         _activeSlot = _temporalEnabled.keys.firstOrNull;
       }
@@ -551,7 +602,10 @@ class LinkedLiveStackingService implements LiveStackingService {
   }) {
     _logAdd(_logger, imagePath, filterKey);
     return _asCountedRejection(
-      () => _host.stackingAddFrame(imagePath),
+      () => _host.stackingAddFrame(
+        imagePath,
+        filterKey: explicitLiveStackFilterKey(filterKey),
+      ),
       () => getStats(filterKey: filterKey),
     );
   }

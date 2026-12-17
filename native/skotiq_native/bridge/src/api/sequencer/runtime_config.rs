@@ -455,7 +455,7 @@ mod tests {
         let before = skotiq_sequencer::executor_handle().run_config();
 
         let refused = api_sequencer_apply_run_config(
-            r#"{"autofocus_interval_frames": 0, "dither": {"pixels": 9.0,
+            r#"{"safety_check_interval_secs": 4, "dither": {"pixels": 9.0,
                 "settle_pixels": 1.0, "settle_time": 5.0, "settle_timeout": 60.0,
                 "ra_only": false}}"#
                 .to_string(),
@@ -467,7 +467,7 @@ mod tests {
                 message: reason,
                 ..
             }) => {
-                assert!(reason.contains("autofocus interval"), "{reason}")
+                assert!(reason.contains("safety check interval"), "{reason}")
             }
             other => panic!("expected a refusal, got {other:?}"),
         }

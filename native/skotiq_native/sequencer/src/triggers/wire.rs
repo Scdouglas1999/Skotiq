@@ -54,8 +54,13 @@ pub enum TriggerType {
     FilterChange,
     /// Trigger when dawn is approaching (astronomical twilight)
     DawnApproaching { minutes_before: f64 },
-    /// Trigger autofocus every N exposures
-    AutofocusInterval { every_n_frames: u32 },
+    /// Autofocus every N exposures, or every so many minutes, whichever comes
+    /// first. 0 turns that cadence off; both 0 turns the trigger off.
+    AutofocusInterval {
+        every_n_frames: u32,
+        #[serde(default)]
+        every_minutes: u32,
+    },
     /// Trigger dither every N exposures
     DitherInterval { every_n_frames: u32 },
     /// Mount tracking was lost during exposure

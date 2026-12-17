@@ -687,6 +687,7 @@ impl AscomCameraWrapper {
             can_stop_exposure: caps.can_stop_exposure,
             can_asymmetric_bin: caps.can_asymmetric_bin,
             sensor_type: caps.sensor_name.clone(),
+            usb3_on_usb2_port: false,
         }
     }
 

@@ -510,6 +510,17 @@ void overlayTests() {
     );
     await tester.pump();
     expect(find.text('No plate solver set up'), findsOneWidget);
+
+    // Finding 5: a frame with 1 star is not handed to the solver.
+    container.read(solve.notifier).state = FrameSolveVm(
+      frameCapturedAt: image.capturedAt,
+      status: FrameSolveStatus.skipped,
+      message:
+          'Not solved: this frame shows 1 star, and a solve needs at least 4.',
+    );
+    await tester.pump();
+    expect(find.text('This frame was not solved'), findsOneWidget);
+    expect(find.textContaining('a solve needs at least 4'), findsOneWidget);
   });
 
   test('a background solve is the stage solve of its frame', () {

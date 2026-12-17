@@ -38,10 +38,16 @@ pub const FRAME_SOLVE_REACH_DEG: f64 = 30.0;
 
 impl FrameSolve {
     /// How to solve a frame of the target at `target` (degrees) that the
-    /// mount reported pointed at `mount` (degrees), each when known.
+    /// mount reported pointed at `mount` (degrees), each when known. A blind
+    /// solve is only the backup: without a target the frame is solved near
+    /// where the mount points, and blind only when neither is known (or the
+    /// hinted rungs fail, which the solver's ladder handles).
     pub fn for_frame(target: Option<(f64, f64)>, mount: Option<(f64, f64)>) -> Self {
         let Some((ra_deg, dec_deg)) = target else {
-            return Self::Blind;
+            return match mount {
+                Some((ra_deg, dec_deg)) => Self::Near { ra_deg, dec_deg },
+                None => Self::Blind,
+            };
         };
         let far = mount.is_some_and(|(mount_ra, mount_dec)| {
             skotiq_astro_math::angular_separation(mount_ra, mount_dec, ra_deg, dec_deg)
@@ -179,6 +185,29 @@ pub fn sky_background(data: &[u16]) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A blind solve is only the backup: a frame with no target is solved
+    /// near where the mount points, and blind only when nothing is known.
+    #[test]
+    fn a_frame_is_solved_near_the_best_known_position_before_blind() {
+        let m42 = (83.7144, -5.4759);
+        assert_eq!(
+            FrameSolve::for_frame(Some(m42), Some(m42)),
+            FrameSolve::Near {
+                ra_deg: m42.0,
+                dec_deg: m42.1
+            }
+        );
+        assert_eq!(
+            FrameSolve::for_frame(None, Some(m42)),
+            FrameSolve::Near {
+                ra_deg: m42.0,
+                dec_deg: m42.1
+            },
+            "no target: near the mount's position"
+        );
+        assert_eq!(FrameSolve::for_frame(None, None), FrameSolve::Blind);
+    }
 
     #[test]
     fn the_background_is_the_sky_level_not_the_stars() {

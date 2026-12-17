@@ -65,6 +65,11 @@ pub struct FrameAssessed {
     /// Why the frame no longer counts as integration; starts with
     /// [`super::OFF_TARGET_PREFIX`] or [`super::OBSTRUCTED_PREFIX`].
     pub exclusion_reason: Option<String>,
+    /// Where an excluded frame was moved: the run's reject folder, where the
+    /// grader saves its rejects. `None` when it was not moved (it counts, it
+    /// is already a reject, or the move failed and it stays at `save_path`).
+    #[serde(default)]
+    pub moved_to: Option<String>,
 }
 
 /// A confirmed obstruction: where it began and what the run did about it.

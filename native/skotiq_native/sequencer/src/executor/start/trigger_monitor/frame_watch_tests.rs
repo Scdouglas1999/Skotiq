@@ -55,6 +55,8 @@ struct Harness {
     mount_pointing: Option<(f64, f64)>,
     /// The guide RMS the guider showed as each frame was saved.
     guide_rms: Option<crate::GuideRmsPx>,
+    /// The folder the frames are saved in; empty for a bare file name.
+    frame_dir: String,
 }
 
 impl Harness {
@@ -68,16 +70,27 @@ impl Harness {
             .into_iter()
             .map(|r| (format!("row-{}.fits", r.id), r))
             .collect();
-        let measurer: Measurer = Arc::new(move |path: String, _| {
-            let row = solves.get(&path).cloned();
+        // A frame measured without a solve gets none, as the real measurer
+        // does.
+        let measurer: Measurer = Arc::new(move |path: String, solve| {
+            let name = std::path::Path::new(&path)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let row = solves.get(&name).cloned();
             Box::pin(async move {
                 let row = row.ok_or_else(|| format!("no such frame {path}"))?;
-                let solved = matches!(row.solve, crate::frame_watch::SolveOutcome::Solved { .. });
+                let outcome = if solve == crate::frame_watch::assess::FrameSolve::Skip {
+                    crate::frame_watch::SolveOutcome::NotAttempted
+                } else {
+                    row.solve
+                };
+                let solved = matches!(outcome, crate::frame_watch::SolveOutcome::Solved { .. });
                 Ok(MeasuredFrame {
                     width: 4656,
                     height: 3520,
                     background_adu: None,
-                    solve: row.solve,
+                    solve: outcome,
                     field_short_side_arcmin: solved.then_some(FIELD_SHORT_SIDE_ARCMIN),
                 })
             })
@@ -138,6 +151,7 @@ impl Harness {
             target_id: None,
             mount_pointing: None,
             guide_rms: None,
+            frame_dir: String::new(),
         }
     }
 
@@ -164,7 +178,7 @@ impl Harness {
             guide_rms: self.guide_rms,
             ..Default::default()
         };
-        let path = format!("row-{}.fits", row.id);
+        let path = format!("{}row-{}.fits", self.frame_dir, row.id);
         let detail = if row.db_accepted {
             ProgressDetail::FrameAccepted {
                 frame: 1,
@@ -392,7 +406,10 @@ async fn autofocus_is_held_on_trailed_and_starless_frames_and_runs_once_they_rec
             crate::triggers::Trigger::new(
                 "autofocus_interval",
                 "Autofocus Interval",
-                crate::TriggerType::AutofocusInterval { every_n_frames: 1 },
+                crate::TriggerType::AutofocusInterval {
+                    every_n_frames: 1,
+                    every_minutes: 0,
+                },
                 RecoveryAction::Autofocus,
             )
             .with_cooldown(0),
@@ -539,6 +556,50 @@ async fn drift_from_first_frame_runs_centering_to_that_reference() {
     assert!(warnings(&log)
         .iter()
         .any(|w| w.contains("from the first frame (limit 0.5 arcmin)")));
+}
+
+/// Finding 40 of 2026-12-16: a frame marked Off target after it was saved
+/// stayed in the capture folder while the grader's rejects went to Reject.
+/// An accepted frame the watch excludes now moves there; a grader reject,
+/// already there, does not.
+#[tokio::test(start_paused = true)]
+async fn an_excluded_frame_moves_to_the_reject_folder() {
+    let dir = std::env::temp_dir().join(format!("skotiq-fw-move-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut first = rows().remove(0);
+    first.solve = crate::frame_watch::SolveOutcome::Solved {
+        ra_deg: TARGET_RA_DEG,
+        dec_deg: TARGET_DEC_DEG,
+        pixel_scale_arcsec: 0.79,
+        rotation_deg: 0.0,
+    };
+    let mut drifted = first.clone();
+    drifted.id += 1;
+    drifted.solve = crate::frame_watch::SolveOutcome::Solved {
+        ra_deg: TARGET_RA_DEG,
+        dec_deg: TARGET_DEC_DEG + 72.0 / 3600.0,
+        pixel_scale_arcsec: 0.79,
+        rotation_deg: 0.0,
+    };
+    let mut h = Harness::with_plan_and_rows(plan(), vec![first.clone(), drifted.clone()]).await;
+    h.frame_dir = format!("{}/", dir.display());
+    let mut log = Vec::new();
+    for row in [&first, &drifted] {
+        let path = format!("{}row-{}.fits", h.frame_dir, row.id);
+        std::fs::write(&path, b"frame").unwrap();
+        h.save(row).await;
+        assert!(h.tick_until_reported(&path, &mut log).await.is_none());
+    }
+    let frames: Vec<_> = log.iter().filter_map(assessed).collect();
+    assert_eq!(frames[0].moved_to, None);
+    assert!(frames[1].exclusion_reason.is_some());
+    let moved = dir.join("Reject").join(format!("row-{}.fits", drifted.id));
+    assert_eq!(frames[1].moved_to.as_deref(), moved.to_str());
+    assert!(moved.is_file());
+    assert!(!dir.join(format!("row-{}.fits", drifted.id)).exists());
+    assert!(dir.join(format!("row-{}.fits", first.id)).is_file());
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A frame's guide RMS is the one the guider showed as it was saved (the
@@ -727,6 +788,66 @@ async fn a_frame_the_mount_pointed_far_from_its_target_is_not_solved() {
                 dec_deg: TARGET_DEC_DEG
             },
         ]
+    );
+}
+
+/// Finding 43: the drift check judged OIII_0025 (shot 22:57) at 23:00:49,
+/// with the field already 8.7' off, because each frame waited its turn at the
+/// solver. Frames that queued while one was measured are still judged in
+/// order, but only the newest is solved.
+#[tokio::test(start_paused = true)]
+async fn frames_queued_behind_a_solve_are_judged_in_order_and_only_the_newest_is_solved() {
+    use crate::frame_watch::assess::FrameSolve;
+    let asked: Arc<std::sync::Mutex<Vec<(String, FrameSolve)>>> = Arc::default();
+    let record = asked.clone();
+    let measurer: Measurer = Arc::new(move |path: String, solve| {
+        record.lock().unwrap().push((path, solve));
+        Box::pin(async move {
+            Ok(MeasuredFrame {
+                width: 4656,
+                height: 3520,
+                background_adu: Some(900.0),
+                solve: crate::frame_watch::SolveOutcome::NotAttempted,
+                field_short_side_arcmin: None,
+            })
+        })
+    });
+    let mut h = Harness::with_plan_and_measurer(plan(), measurer).await;
+    let frames: Vec<Row> = rows().into_iter().take(3).collect();
+    h.mount_pointing = Some((TARGET_RA_DEG, TARGET_DEC_DEG));
+    for row in &frames {
+        h.save(row).await;
+    }
+    let mut log = Vec::new();
+    let newest = format!("row-{}.fits", frames[2].id);
+    assert!(h.tick_until_reported(&newest, &mut log).await.is_none());
+
+    let near = FrameSolve::Near {
+        ra_deg: TARGET_RA_DEG,
+        dec_deg: TARGET_DEC_DEG,
+    };
+    let asked = asked.lock().unwrap().clone();
+    assert_eq!(
+        asked,
+        vec![
+            (format!("row-{}.fits", frames[0].id), FrameSolve::Skip),
+            (format!("row-{}.fits", frames[1].id), FrameSolve::Skip),
+            (newest.clone(), near),
+        ],
+        "the two stale frames are measured without a solve"
+    );
+    let reported: Vec<_> = log
+        .iter()
+        .filter_map(assessed)
+        .map(|frame| frame.save_path.clone())
+        .collect();
+    assert_eq!(
+        reported,
+        frames
+            .iter()
+            .map(|row| format!("row-{}.fits", row.id))
+            .collect::<Vec<_>>(),
+        "every frame is judged, in the order it was saved"
     );
 }
 
@@ -1032,4 +1153,232 @@ async fn a_confirmed_obstruction_only_notifies_unless_the_operator_chose_to_move
         .iter()
         .any(|e| obstruction(e).is_some_and(|o| o.action == "end_of_night")));
     assert!(h.ops.calls().iter().any(|c| c.starts_with("mount_park")));
+}
+
+/// Finding 42 (2026-12-16): the main camera's field slid 2.3' in 13 min while
+/// PHD2 held its star. The watch tells the operator once that the main and
+/// guide scopes are moving relative to each other, as a notice the app
+/// notifies from, and the run carries on without moving the mount.
+#[tokio::test(start_paused = true)]
+async fn a_field_sliding_under_held_guiding_is_told_once_and_the_run_carries_on() {
+    let mut wide_limit = plan();
+    wide_limit
+        .metadata
+        .insert("frame_watch".into(), r#"{"drift_limit_arcsec":900}"#.into());
+    // One 30 s frame a minute, sliding 0.18'/min toward the south.
+    let frames: Vec<Row> = (0..15u32)
+        .map(|i| {
+            let mut row = rows()[0].clone();
+            row.id = 9000 + i;
+            row.db_accepted = true;
+            row.exposure_secs = 30.0;
+            row.solve = crate::frame_watch::SolveOutcome::Solved {
+                ra_deg: TARGET_RA_DEG,
+                dec_deg: TARGET_DEC_DEG - 0.18 * f64::from(i) / 60.0,
+                pixel_scale_arcsec: 0.79,
+                rotation_deg: 0.0,
+            };
+            row
+        })
+        .collect();
+    let mut h = Harness::with_plan_and_rows(wide_limit, frames.clone()).await;
+    h.guide_rms = Some(crate::GuideRmsPx {
+        ra: 3.0,
+        dec: 2.8,
+        total: 4.1,
+    });
+    let mut log = Vec::new();
+    for row in &frames {
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        h.save(row).await;
+        assert!(h
+            .tick_until_reported(&format!("row-{}.fits", row.id), &mut log)
+            .await
+            .is_none());
+    }
+    let notices: Vec<_> = log
+        .iter()
+        .filter_map(|e| match e {
+            ExecutorEvent::NoticedWarning {
+                notice: crate::decision::RunNotice::ProblemNoticed { source, problem },
+                ..
+            } if source == "Main and guide scopes" => Some(problem.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(notices.len(), 1, "{:?}", warnings(&log));
+    assert!(
+        notices[0].contains("moving relative to each other"),
+        "{}",
+        notices[0]
+    );
+    assert!(notices[0].contains("south"), "{}", notices[0]);
+    assert_eq!(fired(&log, TARGET_DRIFT_TRIGGER_ID), 0);
+    let calls = h.ops.calls();
+    assert!(
+        !calls.iter().any(|c| c.starts_with("mount_slew")
+            || c.starts_with("mount_sync")
+            || c.starts_with("guider_stop")),
+        "{calls:?}"
+    );
+}
+
+/// Guided frames that hold still, a deliberate move of the field when
+/// `between` is sent after the sixth, and guided frames that hold still 2'
+/// south of the first ones. Returns the "Main and guide scopes" notices.
+async fn slide_notices_across(between: Option<ExecutorEvent>) -> Vec<String> {
+    let mut wide_limit = plan();
+    wide_limit
+        .metadata
+        .insert("frame_watch".into(), r#"{"drift_limit_arcsec":900}"#.into());
+    let frames: Vec<Row> = (0..12u32)
+        .map(|i| {
+            let mut row = rows()[0].clone();
+            row.id = 9100 + i;
+            row.db_accepted = true;
+            row.exposure_secs = 30.0;
+            let shift = if i < 6 { 0.0 } else { 2.0 / 60.0 };
+            row.solve = crate::frame_watch::SolveOutcome::Solved {
+                ra_deg: TARGET_RA_DEG,
+                dec_deg: TARGET_DEC_DEG - shift,
+                pixel_scale_arcsec: 0.79,
+                rotation_deg: 0.0,
+            };
+            row
+        })
+        .collect();
+    let mut h = Harness::with_plan_and_rows(wide_limit, frames.clone()).await;
+    h.guide_rms = Some(crate::GuideRmsPx {
+        ra: 3.0,
+        dec: 2.8,
+        total: 4.1,
+    });
+    let mut log = Vec::new();
+    for (i, row) in frames.iter().enumerate() {
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        if i == 6 {
+            if let Some(event) = between.clone() {
+                let _ = h.events.send(event);
+                // The move takes a while; the next frame starts after it.
+                assert!(h
+                    .stage
+                    .tick(&mut h.dispatcher, RunMode::Running)
+                    .await
+                    .is_none());
+                tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+            }
+        }
+        h.save(row).await;
+        assert!(h
+            .tick_until_reported(&format!("row-{}.fits", row.id), &mut log)
+            .await
+            .is_none());
+    }
+    log.iter()
+        .filter_map(|e| match e {
+            ExecutorEvent::NoticedWarning {
+                notice: crate::decision::RunNotice::ProblemNoticed { source, problem },
+                ..
+            } if source == "Main and guide scopes" => Some(problem.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The field slide (guiding insights) against the moves recenter and
+/// autofocus make: a recenter fired by a trigger, a weather hold and an
+/// autofocus whose focuser shifts the image each move the field once on
+/// purpose. Frames on either side of one are not compared, so a single 2'
+/// step is not told as the main and guide scopes moving apart; the same step
+/// with nothing in between still is.
+#[tokio::test(start_paused = true)]
+async fn a_deliberate_move_of_the_field_is_not_told_as_the_scopes_moving_apart() {
+    let unexplained = slide_notices_across(None).await;
+    assert_eq!(unexplained.len(), 1, "an unexplained 2' step is a slide");
+
+    let fired = |action| ExecutorEvent::TriggerFired {
+        trigger_id: "t".to_string(),
+        trigger_name: "t".to_string(),
+        action,
+    };
+    for between in [
+        fired(TriggerFiredAction::Recenter),
+        fired(TriggerFiredAction::PauseAndWaitForClear),
+        ExecutorEvent::AutofocusProgress {
+            focuser_id: "focuser".to_string(),
+            detail: "{}".to_string(),
+        },
+    ] {
+        let told = slide_notices_across(Some(between.clone())).await;
+        assert!(told.is_empty(), "{between:?} was told as a slide: {told:?}");
+    }
+}
+
+/// The grader's move of an off-target frame to Reject against recenter's
+/// stale-frame skipping (finding 43): frames queued behind a solve are
+/// measured without one, so nothing says where they pointed and they stay
+/// where they were saved; the newest, solved off target, moves.
+#[tokio::test(start_paused = true)]
+async fn a_frame_measured_without_a_solve_is_never_moved_to_reject() {
+    let dir = std::env::temp_dir().join(format!("skotiq-fw-stale-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut first = rows().remove(0);
+    first.solve = crate::frame_watch::SolveOutcome::Solved {
+        ra_deg: TARGET_RA_DEG,
+        dec_deg: TARGET_DEC_DEG,
+        pixel_scale_arcsec: 0.79,
+        rotation_deg: 0.0,
+    };
+    let drifted: Vec<Row> = (1..=3u32)
+        .map(|i| {
+            let mut row = first.clone();
+            row.id += i;
+            row.solve = crate::frame_watch::SolveOutcome::Solved {
+                ra_deg: TARGET_RA_DEG,
+                dec_deg: TARGET_DEC_DEG + 72.0 / 3600.0,
+                pixel_scale_arcsec: 0.79,
+                rotation_deg: 0.0,
+            };
+            row
+        })
+        .collect();
+    let mut all = vec![first.clone()];
+    all.extend(drifted.iter().cloned());
+    let mut h = Harness::with_plan_and_rows(plan(), all.clone()).await;
+    h.frame_dir = format!("{}/", dir.display());
+    for row in &all {
+        std::fs::write(format!("{}row-{}.fits", h.frame_dir, row.id), b"frame").unwrap();
+    }
+    let frame_dir = h.frame_dir.clone();
+    let path = |row: &Row| format!("{frame_dir}row-{}.fits", row.id);
+    let mut log = Vec::new();
+    h.save(&first).await;
+    assert!(h
+        .tick_until_reported(&path(&first), &mut log)
+        .await
+        .is_none());
+    // Three frames saved while the watch was busy: one batch.
+    for row in &drifted {
+        h.save(row).await;
+    }
+    assert!(h
+        .tick_until_reported(&path(&drifted[2]), &mut log)
+        .await
+        .is_none());
+
+    let frames: Vec<_> = log.iter().filter_map(assessed).collect();
+    assert_eq!(frames.len(), 4);
+    for stale in &frames[1..3] {
+        assert!(!stale.solve_attempted, "{}", stale.save_path);
+        assert_eq!(stale.exclusion_reason, None, "{}", stale.save_path);
+        assert_eq!(stale.moved_to, None, "{}", stale.save_path);
+        assert!(std::path::Path::new(&stale.save_path).is_file());
+    }
+    assert!(frames[3].exclusion_reason.is_some());
+    let moved = dir
+        .join("Reject")
+        .join(format!("row-{}.fits", drifted[2].id));
+    assert_eq!(frames[3].moved_to.as_deref(), moved.to_str());
+    let _ = std::fs::remove_dir_all(&dir);
 }

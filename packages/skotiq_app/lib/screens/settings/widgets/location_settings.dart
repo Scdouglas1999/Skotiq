@@ -279,6 +279,17 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                         _editor.target.store(elevation: value),
                   ),
                 ),
+                SettingRow(
+                  key: const ValueKey('site-new-site-prompt-row'),
+                  title: LocationRows.newSitePrompt.title,
+                  subtitle: LocationRows.newSitePrompt.subtitle,
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.newSitePromptKm,
+                    settings: settings,
+                    authorityKey: authority,
+                    suffix: 'km',
+                  ),
+                ),
                 // Only a remote session HAS a server to read from: over a local
                 // backend `profileSettingsBackendProvider` reads this app's own
                 // settings store, so the row wrote the values back unchanged

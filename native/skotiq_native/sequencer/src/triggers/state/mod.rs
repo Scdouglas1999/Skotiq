@@ -351,6 +351,7 @@ impl TriggerState {
     pub fn mark_autofocus_performed(&mut self) {
         self.latches.autofocus_hfr_seq = Some(self.latches.hfr_sample_seq);
         self.latches.last_autofocus_frame = self.latches.completed_exposures;
+        self.latches.last_autofocus_at = Some(Instant::now());
         self.latches.autofocus_invalidated = false;
         self.latches.autofocus_invalidation_reason = None;
         self.reset_baseline_temperature();
@@ -378,6 +379,7 @@ impl TriggerState {
     pub fn mark_autofocus_attempted(&mut self) {
         self.latches.autofocus_hfr_seq = Some(self.latches.hfr_sample_seq);
         self.latches.last_autofocus_frame = self.latches.completed_exposures;
+        self.latches.last_autofocus_at = Some(Instant::now());
         self.clear_autofocus_invalidation();
         self.reset_baseline_temperature();
     }
@@ -419,6 +421,7 @@ impl TriggerState {
             // dither walk carries on where the last run left it.
             hfr_sample_seq: self.latches.hfr_sample_seq,
             grid_dither_index: self.latches.grid_dither_index,
+            last_autofocus_at: Some(Instant::now()),
             ..RunLatches::default()
         };
         self.focus = FocusCompensationState::default();

@@ -10,8 +10,13 @@ import '../models/plate_solver.dart' as ps_model;
 import '../settings/app_settings_state.g.dart';
 import '../utils/async_scope.dart';
 import '../utils/logging_service.dart';
+import 'unattended_solve_gate.dart';
 
 final _kEmptyCoeffs = Float64List(0);
+
+/// Frame outcomes [PlateSolveService] remembers for a late request of the
+/// same frame.
+const int _rememberedFrameOutcomes = 4;
 
 /// Thrown by `PlateSolveService.solveWithFallback()` when no plate solver
 /// is reachable on disk. The settings UI catches this to render the
@@ -22,6 +27,18 @@ class SolverNotAvailableError implements Exception {
 
   @override
   String toString() => 'SolverNotAvailableError: $message';
+}
+
+/// Thrown by the solves the app makes on its own ([PlateSolveService.solveInBackground],
+/// [PlateSolveService.solveForAnnotation]) for a frame it chose not to solve:
+/// too few stars, or recent frames failed and this one is skipped. [reason]
+/// is the sentence the frame shows.
+class PlateSolveSkipped implements Exception {
+  const PlateSolveSkipped(this.reason);
+  final String reason;
+
+  @override
+  String toString() => 'PlateSolveSkipped: $reason';
 }
 
 /// What one solve is told. Which solver runs, and where it is installed, is the
@@ -49,6 +66,7 @@ class PlateSolveReaders {
     required this.clearState,
     required this.logger,
     required this.appSettings,
+    this.knownPosition,
   });
 
   final PlateSolveState Function() state;
@@ -61,6 +79,11 @@ class PlateSolveReaders {
 
   /// The app settings, or null while they load.
   final AppSettingsState? Function() appSettings;
+
+  /// The best known position of the field, as (RA hours, Dec degrees): the
+  /// mount's report, else the target's, else the last solve's. Null when
+  /// none is known.
+  final (double, double)? Function()? knownPosition;
 }
 
 class PlateSolveService {
@@ -77,6 +100,13 @@ class PlateSolveService {
 
   /// The newest background-lane solve of each frame, waiting or running.
   final Map<String, _LaneSolve> _laneByFrame = {};
+
+  /// Outcomes of the last few frame-keyed lane solves, so a request for the
+  /// same frame that arrives after its solve ended takes that outcome.
+  final Map<(String, Object), _LaneSolve> _finishedByFrame = {};
+
+  /// Which frames the background and annotation solves skip.
+  final UnattendedSolveGate _gate = UnattendedSolveGate();
 
   /// [keepWithFrame] writes a successful solve to the record of the frame it
   /// solved; the provider passes the frame-record writer.
@@ -174,14 +204,22 @@ class PlateSolveService {
     String imagePath,
     PlateSolverConfig config,
   ) async {
+    // A blind solve is only the backup: a solve with no position of its own
+    // searches around the best known one first, and the native solver goes
+    // blind only when that search fails.
+    var (hintRa, hintDec) = (config.hintRa, config.hintDec);
+    if (hintRa == null || hintDec == null) {
+      final known = _io.knownPosition?.call();
+      (hintRa, hintDec) = (known?.$1, known?.$2);
+    }
     try {
       // Use backend's plateSolve - works for both local (FFI) and remote (Network)
       return await _host.value.plateSolve(
         imagePath: imagePath,
         // PlateSolverConfig is app-canonical HOURS; the native bridge and
         // sequencer DeviceOps contract take solver hints in DEGREES.
-        ra: config.hintRa == null ? null : config.hintRa! * 15.0,
-        dec: config.hintDec,
+        ra: hintRa == null ? null : hintRa * 15.0,
+        dec: hintDec,
         searchRadiusDegrees: config.searchRadius,
         timeoutSeconds: config.timeoutSeconds,
       );
@@ -237,7 +275,13 @@ class PlateSolveService {
     _logSolveResult(result);
   }
 
-  void _logSolveResult(PlateSolveResult result, {String prefix = ''}) {
+  /// [quiet] logs a failure at debug level: the gate already said, once, that
+  /// frames keep failing.
+  void _logSolveResult(
+    PlateSolveResult result, {
+    String prefix = '',
+    bool quiet = false,
+  }) {
     final logging = _io.logger();
     if (result.success) {
       // `PlateSolveResult.ra` is in DEGREES on every solve path (FFI and
@@ -248,6 +292,11 @@ class PlateSolveService {
         'scale ${result.pixelScale.toStringAsFixed(2)}"/px · '
         'rot ${result.rotation.toStringAsFixed(1)}° · '
         '${result.solveTimeSecs.toStringAsFixed(1)}s',
+        source: 'PlateSolveService',
+      );
+    } else if (quiet) {
+      logging.debug(
+        '${prefix}Plate solve failed: ${result.error ?? 'unknown error'}',
         source: 'PlateSolveService',
       );
     } else {
@@ -360,17 +409,48 @@ class PlateSolveService {
     }
   }
 
-  /// Background annotations wait for interactive solves and keep only the
-  /// current frame. File paths alone cannot identify an image: live-view FITS
-  /// files are reused, so an older result must not be reused by path.
+  /// Solve a frame for its catalog annotation, as part of the background
+  /// solve of the same frame: one solve answers both, whichever asks first,
+  /// and the frame is skipped as [solveInBackground] skips it. [frame]
+  /// identifies the frame (its capture time): live-view frames reuse one
+  /// file, so a path alone cannot. Returns null when [isCurrent] says the
+  /// frame was replaced before the solve could start.
+  ///
+  /// Throws [PlateSolveSkipped] for a frame that is not solved, and
+  /// [SolverNotAvailableError] when no solver is set up.
   Future<PlateSolveResult?> solveForAnnotation({
+    required String imagePath,
+    required Object frame,
+    required bool Function() isCurrent,
+    int? starCount,
+    double? hintRaHours,
+    double? hintDecDegrees,
+  }) => _solveInLane(
+    _LaneSolve(
+      imagePath,
+      forScience: false,
+      frame: frame,
+      starCount: starCount,
+      hintRaHours: hintRaHours,
+      hintDecDegrees: hintDecDegrees,
+    ),
+    isCurrent: isCurrent,
+  );
+
+  /// Solve once every other solve has finished, instead of being turned away
+  /// as [solveWithFallback] turns away a second solve. The result shows as the
+  /// latest solve and is kept with the frame's record, as an operator's is.
+  /// Returns null when [isCurrent] says the request is no longer wanted.
+  Future<PlateSolveResult?> solveWhenIdle({
     required String imagePath,
     required bool Function() isCurrent,
     double? hintRaHours,
     double? hintDecDegrees,
   }) async {
-    while (_solveInFlight) {
-      await _solveFinished!.future;
+    // Both gates are checked again after each wait, and the solve is claimed
+    // before the next await, so two waiters woken together never collide.
+    while (_solveInFlight || _backgroundFinished != null) {
+      await (_solveInFlight ? _solveFinished : _backgroundFinished)?.future;
       if (!_hasAuthority || !isCurrent()) return null;
     }
     if (!_hasAuthority || !isCurrent()) return null;
@@ -393,18 +473,28 @@ class PlateSolveService {
   /// the frame was replaced before the solve could start.
   ///
   /// A science solve of the same frame waiting or running at the same time
-  /// is the same solve (see [solveForScience]).
+  /// is the same solve (see [solveForScience]), and so is the annotation
+  /// solve of the same [frame] (see [solveForAnnotation]).
+  ///
+  /// A frame whose [starCount] is below [kMinStarsToSolve] is not solved, and
+  /// after [kFailuresBeforeBackoff] failed frames in a row only every few
+  /// frames is tried until one solves; each is said once in the log, and the
+  /// skipped frame throws [PlateSolveSkipped].
   ///
   /// Throws [SolverNotAvailableError] when no solver is set up.
   Future<PlateSolveResult?> solveInBackground({
     required String imagePath,
     required bool Function() isCurrent,
+    Object? frame,
+    int? starCount,
     double? hintRaHours,
     double? hintDecDegrees,
   }) => _solveInLane(
     _LaneSolve(
       imagePath,
       forScience: false,
+      frame: frame,
+      starCount: starCount,
       hintRaHours: hintRaHours,
       hintDecDegrees: hintDecDegrees,
     ),
@@ -444,29 +534,55 @@ class PlateSolveService {
     String? logPrefix,
   }) async {
     final frame = request.imagePath;
+    final finished = request.frameKey == null
+        ? null
+        : _finishedByFrame[request.frameKey!];
+    if (finished != null) {
+      final result = await finished.result;
+      if (result != null) return result;
+      if (!_hasAuthority || !isCurrent()) return null;
+    }
     final other = _laneByFrame[frame];
-    // Two background solves of one path are two frames: a looping capture
-    // writes each frame to the same file.
-    if (other != null && (other.forScience || request.forScience)) {
+    // Two background solves of one path are two frames, unless both name the
+    // same frame: a looping capture writes each frame to the same file.
+    if (other != null &&
+        (other.forScience || request.forScience || other.sameFrame(request))) {
       other.lendHint(request);
       if (!request.forScience && other.forScience) {
         await ensureSolverAvailable();
       }
-      final result = await other.result;
-      if (result != null) {
-        if (_hasAuthority && logPrefix != null && other.forScience) {
-          _logSolveResult(result, prefix: logPrefix);
+      try {
+        final result = await other.result;
+        if (result != null) {
+          if (_hasAuthority && logPrefix != null && other.forScience) {
+            _logSolveResult(result, prefix: logPrefix);
+          }
+          return result;
         }
-        return result;
+      } on PlateSolveSkipped {
+        // A science solve is never skipped: it solves the frame itself.
+        if (!request.forScience) rethrow;
       }
       if (!_hasAuthority || !isCurrent()) return null;
     }
     _laneByFrame[frame] = request;
     request.result = _runInLane(request, isCurrent: isCurrent);
+    final key = request.frameKey;
+    if (key != null) {
+      _finishedByFrame.remove(key);
+      _finishedByFrame[key] = request;
+      while (_finishedByFrame.length > _rememberedFrameOutcomes) {
+        _finishedByFrame.remove(_finishedByFrame.keys.first);
+      }
+    }
     try {
       final result = await request.result;
       if (result != null && _hasAuthority && logPrefix != null) {
-        _logSolveResult(result, prefix: logPrefix);
+        _logSolveResult(
+          result,
+          prefix: logPrefix,
+          quiet: !result.success && _gate.failedInARow > kFailuresBeforeBackoff,
+        );
       }
       return result;
     } finally {
@@ -483,6 +599,28 @@ class PlateSolveService {
       if (!_hasAuthority || !isCurrent()) return null;
     }
     if (!_hasAuthority || !isCurrent()) return null;
+    if (!request.forScience) {
+      final decision = _gate.decide(
+        request.starCount,
+        onTransition: _logGateTransition,
+      );
+      switch (decision) {
+        case SolveTheFrame():
+          break;
+        case TooFewStarsToSolve(:final starCount):
+          throw PlateSolveSkipped(
+            'Not solved: this frame shows $starCount '
+            '${starCount == 1 ? 'star' : 'stars'}, and a solve needs at least '
+            '$kMinStarsToSolve.',
+          );
+        case BackingOff(:final failedInARow, :final framesUntilNextTry):
+          throw PlateSolveSkipped(
+            'Not solved: the last $failedInARow frames did not solve, so only '
+            'some frames are tried. The next try is in $framesUntilNextTry '
+            '${framesUntilNextTry == 1 ? 'frame' : 'frames'}.',
+          );
+      }
+    }
     final run = () async {
       if (!request.forScience) await ensureSolverAvailable();
       request.started = true;
@@ -497,10 +635,49 @@ class PlateSolveService {
     }();
     final finished = _backgroundFinished = Completer<void>();
     try {
-      return await run;
+      final result = await run;
+      if (!request.forScience && _hasAuthority) {
+        _lastGateFailure = result.error;
+        _gate.record(result.success, onTransition: _logGateTransition);
+      }
+      return result;
     } finally {
       if (identical(_backgroundFinished, finished)) _backgroundFinished = null;
       finished.complete();
+    }
+  }
+
+  /// The reason the last frame the gate let through failed, for the line that
+  /// says solves are backing off.
+  String? _lastGateFailure;
+
+  void _logGateTransition(UnattendedSolveTransition transition) {
+    final logging = _io.logger();
+    switch (transition) {
+      case UnattendedSolveTransition.tooFewStarsBegan:
+        logging.warning(
+          'Background plate solves paused: frames show fewer than '
+          '$kMinStarsToSolve stars, too few to solve. Solving resumes on the '
+          'first frame that shows enough.',
+          source: 'PlateSolveService',
+        );
+      case UnattendedSolveTransition.tooFewStarsEnded:
+        logging.info(
+          'Background plate solves resumed: the frame shows enough stars.',
+          source: 'PlateSolveService',
+        );
+      case UnattendedSolveTransition.backoffBegan:
+        logging.warning(
+          'Background plate solves failed on $kFailuresBeforeBackoff frames in '
+          'a row (${_lastGateFailure ?? 'no solution'}). Only some frames are '
+          'tried, up to one in ${kMaxFramesBetweenTries + 1}, until one solves.',
+          source: 'PlateSolveService',
+        );
+      case UnattendedSolveTransition.backoffEnded:
+        logging.info(
+          'Background plate solves succeeded again; every frame is solved.',
+          source: 'PlateSolveService',
+        );
     }
   }
 
@@ -555,9 +732,6 @@ class PlateSolveService {
     final effectiveRadius = radiusFromSettings
         ? searchRadiusDegrees ?? appSettings?.plateSolveSearchRadius
         : searchRadiusDegrees;
-    final forceBlind = appSettings?.blindSolve ?? false;
-    final effectiveHintRa = forceBlind ? null : hintRaHours;
-    final effectiveHintDec = forceBlind ? null : hintDecDegrees;
 
     // One backend solve, against the host's persisted solver choice: the
     // native host runs Auto's ASTAP -> astrometry.net ladder itself.
@@ -566,8 +740,8 @@ class PlateSolveService {
       PlateSolverConfig(
         timeoutSeconds: effectiveTimeout,
         searchRadius: effectiveRadius,
-        hintRa: effectiveHintRa,
-        hintDec: effectiveHintDec,
+        hintRa: hintRaHours,
+        hintDec: hintDecDegrees,
       ),
     );
   }
@@ -579,12 +753,29 @@ class _LaneSolve {
   _LaneSolve(
     this.imagePath, {
     required this.forScience,
+    this.frame,
+    this.starCount,
     this.hintRaHours,
     this.hintDecDegrees,
     this.searchRadiusDegrees,
   });
 
   final String imagePath;
+
+  /// Which frame at [imagePath] this is (its capture time); null when the
+  /// caller cannot say.
+  final Object? frame;
+
+  /// Stars counted in the frame; null when they were not counted.
+  final int? starCount;
+
+  (String, Object)? get frameKey {
+    final f = frame;
+    return f == null ? null : (imagePath, f);
+  }
+
+  bool sameFrame(_LaneSolve other) =>
+      frame != null && other.frame != null && frame == other.frame;
 
   /// A science solve keeps its own search radius and does not check for a
   /// solver first.

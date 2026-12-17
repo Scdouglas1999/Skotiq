@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/database.dart' show SkotiqDatabase;
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show GuideCalibrationRecord;
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_desktop/headless_api/handlers/guiding_handlers.dart';
@@ -170,6 +173,55 @@ void main() {
       expect(await scaleFor(null), isNull);
     });
 
+    // Field test 2026-12-16: RMS 4.3 px with pixelScale 1.41439 and no unit
+    // on either field. The pixel fields stay; arcsecond fields join them.
+    test('status gives guide RMS in arcseconds beside the pixels', () async {
+      Future<Map> statusWith(double? pixelScale) async {
+        final backend = _MockBackend();
+        when(
+          () => backend.eventStream,
+        ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
+        when(() => backend.guiderGetStatus()).thenAnswer(
+          (_) async => Phd2Status(
+            state: 'Guiding',
+            connected: true,
+            rmsRa: 3.0,
+            rmsDec: 2.81,
+            rmsTotal: 4.3,
+            pixelScale: pixelScale,
+          ),
+        );
+        final hostContainer = ProviderContainer(
+          overrides: [
+            backendProvider.overrideWith(
+              (ref) => _FixedBackendNotifier(ref, backend),
+            ),
+          ],
+        );
+        addTearDown(hostContainer.dispose);
+        final response =
+            await GuidingHandlers(
+              hostContainer,
+              savedSettle: () async => _savedSettle,
+            ).handleGuiderGetStatus(
+              Request('GET', Uri.parse('http://localhost/api/guider/status')),
+            );
+        return jsonDecode(await response.readAsString()) as Map;
+      }
+
+      final scaled = await statusWith(1.41439);
+      expect(scaled['rmsTotal'], 4.3);
+      expect(scaled['rmsUnit'], 'guidePixels');
+      expect(scaled['rmsTotalArcsec'], closeTo(6.082, 0.001));
+      expect(scaled['rmsRaArcsec'], closeTo(4.243, 0.001));
+      expect(scaled['rmsDecArcsec'], closeTo(3.974, 0.001));
+
+      final unscaled = await statusWith(null);
+      expect(unscaled['rmsTotal'], 4.3);
+      expect(unscaled.containsKey('rmsTotalArcsec'), isTrue);
+      expect(unscaled['rmsTotalArcsec'], isNull);
+    });
+
     // An autofocus guiding stop is not a lost star: the status says why guiding
     // is stopped.
     test('status says why the guider is stopped', () async {
@@ -228,11 +280,15 @@ void main() {
           decRate: 12.0,
         ),
       );
+      // The calibration reply reads the host's calibration record and site.
+      final database = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
       final hostContainer = ProviderContainer(
         overrides: [
           backendProvider.overrideWith(
             (ref) => _FixedBackendNotifier(ref, backend),
           ),
+          databaseProvider.overrideWithValue(database),
         ],
       );
       addTearDown(hostContainer.dispose);
@@ -269,6 +325,42 @@ void main() {
       expect(calibration['isCalibrated'], isTrue);
       expect(calibration['raAngle'], 10.2);
       expect(calibration['raRate'], 16.0);
+      // A calibration Skotiq never saw made has no age.
+      expect(calibration['standing'], {
+        'recorded': false,
+        'ageSeconds': null,
+        'differences': <String>[],
+      });
+
+      // One it saw made has its age, and what changed since.
+      await hostContainer
+          .read(guideCalibrationRecordProvider.notifier)
+          .write(
+            GuideCalibrationRecord(
+              at: DateTime.now().subtract(const Duration(days: 57)),
+              raRate: 16.0,
+              decRate: 12.0,
+              rotationAngle: 10.2,
+              pixelScale: 1.414,
+            ),
+          );
+      await hostContainer
+          .read(siteMarkedNewAtProvider.notifier)
+          .write(DateTime.now().subtract(const Duration(days: 1)));
+      final standing =
+          (jsonDecode(
+                    await (await handlers.handleGuiderGetCalibration(
+                      Request(
+                        'GET',
+                        Uri.parse('http://localhost/api/guider/calibration'),
+                      ),
+                    )).readAsString(),
+                  )
+                  as Map)['standing']
+              as Map;
+      expect(standing['recorded'], isTrue);
+      expect(standing['ageSeconds'] ~/ 86400, 57);
+      expect(standing['differences'], ['the site was marked as new']);
     });
 
     test(

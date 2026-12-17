@@ -12,6 +12,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
 import 'package:skotiq_core/backend.dart' show HostPointing;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/utils.dart' show LoggingService;
 import 'package:skotiq_remote_protocol/wire_models.dart' show RemoteJob;
 
 import '../harness/in_memory_database.dart';
@@ -82,13 +83,35 @@ class _Host implements HostPointing {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Keeps the warnings the service logs.
+class _RecordingLogger extends LoggingService {
+  final warnings = <String>[];
+
+  @override
+  void debug(String message, {String? source, Map<String, Object?>? fields}) {}
+  @override
+  void info(String message, {String? source, Map<String, Object?>? fields}) {}
+  @override
+  void warning(
+    String message, {
+    String? source,
+    Map<String, Object?>? fields,
+  }) => warnings.add(message);
+  @override
+  void error(String message, {String? source, Map<String, Object?>? fields}) {}
+}
+
 void main() {
   late ProviderContainer container;
 
-  ProviderContainer containerFor(CenteringRunner runner) {
+  ProviderContainer containerFor(
+    CenteringRunner runner, {
+    LoggingService? logger,
+  }) {
     container = ProviderContainer(
       overrides: [
         inMemoryDatabaseOverride(),
+        if (logger != null) loggingServiceProvider.overrideWithValue(logger),
         centeringRunnerProvider.overrideWithValue(runner),
         cameraStateProvider.overrideWith((ref) {
           final notifier = CameraStateNotifier(ref);
@@ -209,6 +232,40 @@ void main() {
     expect(result.success, isFalse);
     expect(result.errorMessage, contains('Failed to center'));
     expect(result.iterationHistory, hasLength(1));
+  });
+
+  // Field test 2026-12-16 (finding 13): five attempts on M42, the last
+  // solve on attempt 3. The warning said both "after 3 attempts" and "after
+  // 5 attempts"; the host's reason alone counts them.
+  test('a failed centering names its attempt count once', () async {
+    final runner = _ScriptedRunner(const [
+      ApiCenteringStep.solved(
+        attempt: 3,
+        raHours: 5.58,
+        decDegrees: -5.27,
+        separationArcsec: 961.9,
+      ),
+      ApiCenteringStep.finished(
+        centered: false,
+        canceled: false,
+        message:
+            'Failed to center within 15.0" after 5 attempts, 2 of which solved',
+      ),
+    ]);
+    final logger = _RecordingLogger();
+    await containerFor(runner, logger: logger)
+        .read(centeringServiceProvider)
+        .centerOnTarget(
+          targetRa: 5.58,
+          targetDec: -5.48,
+          config: const CenteringConfig(),
+        );
+
+    final warning = logger.warnings.singleWhere(
+      (w) => w.contains('Failed to center'),
+    );
+    expect(warning, isNot(contains('after 3 attempts')));
+    expect('attempts'.allMatches(warning), hasLength(1), reason: warning);
   });
 
   test('Stop cancels the step and the run ends as aborted', () async {

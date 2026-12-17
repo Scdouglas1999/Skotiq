@@ -134,44 +134,47 @@ void main() {
     },
   );
 
-  test('science solve honors forced blind mode', () async {
-    final backend = _Backend();
-    when(
-      () => backend.plateSolve(
-        imagePath: any(named: 'imagePath'),
-        ra: any(named: 'ra'),
-        dec: any(named: 'dec'),
-        searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
-        timeoutSeconds: any(named: 'timeoutSeconds'),
-      ),
-    ).thenAnswer((_) async => _result());
-    final container = ProviderContainer(
-      overrides: [
-        inMemoryDatabaseOverride(),
-        backendProvider.overrideWith((ref) => _BackendNotifier(ref, backend)),
-        appSettingsProvider.overrideWith(_BlindSettings.new),
-      ],
-    );
-    addTearDown(container.dispose);
-    await container.read(appSettingsProvider.future);
+  test(
+    'with Blind solve on, a science solve still sends its hint first',
+    () async {
+      final backend = _Backend();
+      when(
+        () => backend.plateSolve(
+          imagePath: any(named: 'imagePath'),
+          ra: any(named: 'ra'),
+          dec: any(named: 'dec'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
+          timeoutSeconds: any(named: 'timeoutSeconds'),
+        ),
+      ).thenAnswer((_) async => _result());
+      final container = ProviderContainer(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          backendProvider.overrideWith((ref) => _BackendNotifier(ref, backend)),
+          appSettingsProvider.overrideWith(_BlindSettings.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(appSettingsProvider.future);
 
-    await container
-        .read(scienceBackendProvider)
-        .solveForScience(
-          '/tmp/science-blind.fits',
-          const SolveOptions(raHintHours: 10.5, decHintDegrees: 42),
-        );
+      await container
+          .read(scienceBackendProvider)
+          .solveForScience(
+            '/tmp/science-blind.fits',
+            const SolveOptions(raHintHours: 10.5, decHintDegrees: 42),
+          );
 
-    verify(
-      () => backend.plateSolve(
-        imagePath: '/tmp/science-blind.fits',
-        ra: null,
-        dec: null,
-        searchRadiusDegrees: null,
-        timeoutSeconds: 123,
-      ),
-    ).called(1);
-  });
+      verify(
+        () => backend.plateSolve(
+          imagePath: '/tmp/science-blind.fits',
+          ra: 10.5 * 15,
+          dec: 42,
+          searchRadiusDegrees: null,
+          timeoutSeconds: 123,
+        ),
+      ).called(1);
+    },
+  );
 
   test(
     'a solve whose .wcs names no size takes the field from the frame',

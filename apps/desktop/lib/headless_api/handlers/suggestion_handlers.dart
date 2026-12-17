@@ -24,7 +24,48 @@ class SuggestionHandlers implements RouteSource {
 
   final ProviderContainer container;
 
-  SuggestionHandlers(this.container);
+  SuggestionHandlers(
+    this.container, {
+    this.rankingKeptFor = _rankingKeptFor,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  /// How long a ranking served over the API is reused for the same filters.
+  /// A night's ranking takes seconds on a rig's host (14.2 s in the field
+  /// test of 2026-12-16), and a client pages through it or polls it. Nothing
+  /// is kept alive in between, so a run's database writes rank nothing in
+  /// the background; a site or catalog change shows within this time.
+  final Duration rankingKeptFor;
+  static const _rankingKeptFor = Duration(minutes: 5);
+  final DateTime Function() _now;
+
+  ({
+    TargetSuggestionConfig config,
+    DateTime at,
+    List<TargetSuggestion> ranking,
+  })?
+  _lastRanking;
+
+  Future<List<TargetSuggestion>> _ranking(TargetSuggestionConfig config) async {
+    final now = _now();
+    final last = _lastRanking;
+    if (last != null &&
+        last.config == config &&
+        now.difference(last.at) < rankingKeptFor) {
+      return last.ranking;
+    }
+    final subscription = container.listen(
+      localTonightSuggestionsProvider(config).future,
+      (_, _) {},
+    );
+    try {
+      final ranking = await subscription.read();
+      _lastRanking = (config: config, at: now, ranking: ranking);
+      return ranking;
+    } finally {
+      subscription.close();
+    }
+  }
 
   /// Upper bound for the `maxResults` page size. Suggestions are computed over
   /// the user's own targets and sliced with `take(maxResults)`; 1000 is far more
@@ -207,21 +248,21 @@ class SuggestionHandlers implements RouteSource {
       preferredObjectTypes: _parseObjectTypes(query['objectTypes']),
     );
 
+    // A page of the ranking; the whole of it when neither is given.
+    final offset = optionalQueryInt(query, 'offset', min: 0) ?? 0;
+    final limit = optionalQueryInt(query, 'limit', min: 1, max: 100000);
+
     // The ranking reads the observer location from the settings.
     await container.read(appSettingsProvider.future);
-    final subscription = container.listen(
-      localTonightSuggestionsProvider(config).future,
-      (_, _) {},
-    );
-    try {
-      final suggestions = await subscription.read();
-      return jsonOk({
-        'suggestions': suggestions.map((s) => s.toJson()).toList(),
-        'totalMatching': suggestions.length,
-      });
-    } finally {
-      subscription.close();
-    }
+    final suggestions = await _ranking(config);
+    final page = suggestions.skip(offset);
+    return jsonOk({
+      'suggestions': [
+        for (final s in limit == null ? page : page.take(limit)) s.toJson(),
+      ],
+      'totalMatching': suggestions.length,
+      'offset': offset,
+    });
   }
 
   Future<Response> handleGetConfig(Request request) async {

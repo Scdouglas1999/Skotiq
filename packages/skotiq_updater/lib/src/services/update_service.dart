@@ -346,71 +346,99 @@ class UpdateService {
     }
 
     final markerWritten = await pendingFile.lastModified();
+    final String? targetVersion;
+    final int? targetBuild;
+    final String? previousVersion;
+    final int? previousBuild;
+    final String? backupDirPath;
     try {
       final payload =
           jsonDecode(await pendingFile.readAsString()) as Map<String, dynamic>;
-      final targetVersion = payload['targetVersion'] as String?;
-      final targetBuild = payload['targetBuildNumber'] as int?;
-      final previousVersion = payload['previousVersion'] as String?;
-      final previousBuild = payload['previousBuildNumber'] as int?;
-      final backupDirPath = payload['backupDir'] as String?;
+      targetVersion = payload['targetVersion'] as String?;
+      targetBuild = payload['targetBuildNumber'] as int?;
+      previousVersion = payload['previousVersion'] as String?;
+      previousBuild = payload['previousBuildNumber'] as int?;
+      backupDirPath = payload['backupDir'] as String?;
+    } on Object catch (e) {
+      await _consumeMarker(pendingFile);
+      return PendingInstallStatus.requiresAttention(
+        'Discarded unreadable pending update marker: $e',
+      );
+    }
 
-      // The marker is the only record of what was being installed. When it does
-      // not name a build, say so — rendering "+0" would put a build number the
-      // operator can compare against their running build into a message where
-      // no build number was ever recorded.
-      final targetLabel = switch ((targetVersion, targetBuild)) {
-        (final String v, final int b) => '$v+$b',
-        (final String v, null) => '$v (build not recorded)',
-        (null, final int b) => 'an unnamed version+$b',
-        _ => 'an unrecorded version',
-      };
+    // The marker is the only record of what was being installed. When it does
+    // not name a build, say so — rendering "+0" would put a build number the
+    // operator can compare against their running build into a message where
+    // no build number was ever recorded.
+    final targetLabel = switch ((targetVersion, targetBuild)) {
+      (final String v, final int b) => '$v+$b',
+      (final String v, null) => '$v (build not recorded)',
+      (null, final int b) => 'an unnamed version+$b',
+      _ => 'an unrecorded version',
+    };
 
-      if (targetVersion == _currentVersion &&
-          targetBuild == _currentBuildNumber) {
-        await pendingFile.delete();
-        if (backupDirPath != null) {
+    if (targetVersion == _currentVersion &&
+        targetBuild == _currentBuildNumber) {
+      await _consumeMarker(pendingFile);
+      // The verdict is already known. On Windows a freshly moved executable
+      // can stay locked by a scanner for a while; the next verified update
+      // replaces the directory anyway.
+      if (backupDirPath != null) {
+        try {
           final backupDir = Directory(backupDirPath);
           if (await backupDir.exists()) {
             await backupDir.delete(recursive: true);
           }
+        } on FileSystemException catch (e) {
+          _updateServiceLog.warning(
+            'Verified update $targetVersion+$targetBuild, but its backup '
+            'directory could not be removed: $e',
+          );
         }
-        return PendingInstallStatus.verified(
-          'Verified update $targetVersion+$targetBuild on startup.',
-        );
       }
+      return PendingInstallStatus.verified(
+        'Verified update $targetVersion+$targetBuild on startup.',
+      );
+    }
 
-      if (previousVersion == _currentVersion &&
-          previousBuild == _currentBuildNumber) {
-        await pendingFile.delete();
-        // The staged copy of the update that was just rolled back is either
-        // gone (the updater removes the extracted tree once the swap
-        // succeeds) or the tree that failed the updater's checks. Offering it
-        // as ready to install could only fail the same way; a fresh check
-        // offers the release again with a new download.
-        final staged = await getStagedUpdate();
-        if (staged != null &&
-            staged.version == targetVersion &&
-            staged.buildNumber == targetBuild) {
-          await clearStagedUpdate();
-        }
-        return PendingInstallStatus.rolledBack(
-          'Rollback restored build $_currentVersion+$_currentBuildNumber '
-          'after update to $targetLabel.'
-          '${await _updaterErrorSince(markerWritten)}',
-        );
+    if (previousVersion == _currentVersion &&
+        previousBuild == _currentBuildNumber) {
+      await _consumeMarker(pendingFile);
+      // The staged copy of the update that was just rolled back is either
+      // gone (the updater removes the extracted tree once the swap
+      // succeeds) or the tree that failed the updater's checks. Offering it
+      // as ready to install could only fail the same way; a fresh check
+      // offers the release again with a new download.
+      final staged = await getStagedUpdate();
+      if (staged != null &&
+          staged.version == targetVersion &&
+          staged.buildNumber == targetBuild) {
+        await clearStagedUpdate();
       }
-
-      return PendingInstallStatus.requiresAttention(
-        'Pending update marker targets $targetLabel, but the running build is '
-        '$_currentVersion+$_currentBuildNumber.'
+      return PendingInstallStatus.rolledBack(
+        'Rollback restored build $_currentVersion+$_currentBuildNumber '
+        'after update to $targetLabel.'
         '${await _updaterErrorSince(markerWritten)}',
       );
-    } catch (e) {
-      await pendingFile.delete();
-      return PendingInstallStatus.requiresAttention(
-        'Discarded unreadable pending update marker: $e',
-      );
+    }
+
+    return PendingInstallStatus.requiresAttention(
+      'Pending update marker targets $targetLabel, but the running build is '
+      '$_currentVersion+$_currentBuildNumber.'
+      '${await _updaterErrorSince(markerWritten)}',
+    );
+  }
+
+  /// Removes the pending marker once its verdict is known. A marker that is
+  /// already gone leaves the same verdict; one that cannot be removed is
+  /// logged, and the next launch reads it again.
+  Future<void> _consumeMarker(File marker) async {
+    try {
+      await marker.delete();
+    } on PathNotFoundException {
+      return;
+    } on FileSystemException catch (e) {
+      _updateServiceLog.warning('The pending update marker stays: $e');
     }
   }
 

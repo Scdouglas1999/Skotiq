@@ -4,8 +4,10 @@
 //! Reference: https://github.com/OpenPHDGuiding/phd2/wiki/EventMonitoring
 
 mod graph_rms;
+mod guide_trace;
 
 pub use graph_rms::{GraphRms, GuideRmsWindow, PHD2_DEFAULT_GRAPH_LENGTH};
+pub use guide_trace::{GuideTrace, GuideTraceStep, GUIDE_TRACE_CAPACITY};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
@@ -309,6 +311,9 @@ struct GuideStatSinks {
     rolling: Arc<Mutex<RollingGuideStats>>,
     /// The RMS PHD2 shows, for display and frame records.
     graph: Arc<Mutex<GuideRmsWindow>>,
+    /// Every step with the time it arrived, for the error during one
+    /// exposure.
+    trace: Arc<Mutex<GuideTrace>>,
 }
 
 /// Connection configuration for auto-reconnect
@@ -764,6 +769,14 @@ impl Phd2Client {
         }
     }
 
+    /// The guide steps that arrived from `from_unix_ms` to `to_unix_ms`.
+    pub fn guide_trace_between(&self, from_unix_ms: i64, to_unix_ms: i64) -> Vec<GuideTraceStep> {
+        match self.stats.trace.lock() {
+            Ok(trace) => trace.between(from_unix_ms, to_unix_ms),
+            Err(poison) => poison.into_inner().between(from_unix_ms, to_unix_ms),
+        }
+    }
+
     pub fn reset_stats(&self) {
         if let Ok(mut stats) = self.stats.rolling.lock() {
             stats.reset();
@@ -1176,6 +1189,9 @@ impl Phd2Client {
                         }
                         if let Ok(mut graph) = stats.graph.lock() {
                             graph.guide_step(frame.ra_distance, frame.dec_distance);
+                        }
+                        if let Ok(mut trace) = stats.trace.lock() {
+                            trace.record_now(frame.ra_distance, frame.dec_distance);
                         }
                     }
 

@@ -158,6 +158,7 @@ CapturedImageData capturedImageDataFromResult({
   FramePurpose purpose = FramePurpose.capture,
   int? purposeStep,
   int? purposeSteps,
+  bool starsCounted = false,
 }) {
   return CapturedImageData(
     width: capturedImage.width,
@@ -170,7 +171,10 @@ CapturedImageData capturedImageDataFromResult({
       final other => Uint8List.fromList(other),
     },
     histogram: capturedImage.histogram,
-    stats: imageStatsFromResult(capturedImage.stats),
+    stats: imageStatsFromResult(
+      capturedImage.stats,
+      starsCounted: starsCounted,
+    ),
     capturedAt: capturedAt,
     settings: settings,
     targetName: targetName,
@@ -186,7 +190,14 @@ CapturedImageData capturedImageDataFromResult({
 /// A frame's statistics as the native decoder measured them. The decoder
 /// measures no sky background, background noise or signal-to-noise ratio, so
 /// those stay empty.
-ImageStats imageStatsFromResult(ImageStatsResult stats) {
+///
+/// [starsCounted] says the star detector ran on the frame, as it does on every
+/// camera capture, so a count of 0 means no stars. A frame read from a file
+/// reports 0 without counting, which leaves the count unknown.
+ImageStats imageStatsFromResult(
+  ImageStatsResult stats, {
+  bool starsCounted = false,
+}) {
   return ImageStats(
     min: stats.min,
     max: stats.max,
@@ -196,6 +207,6 @@ ImageStats imageStatsFromResult(ImageStatsResult stats) {
     hfr: stats.hfr,
     fwhm: stats.fwhm,
     eccentricity: stats.eccentricity,
-    starCount: stats.starCount > 0 ? stats.starCount : null,
+    starCount: starsCounted || stats.starCount > 0 ? stats.starCount : null,
   );
 }

@@ -228,6 +228,20 @@ class Phd2Status {
     ];
   }
 
+  /// [rmsRa], [rmsDec] and [rmsTotal] in arcseconds; null without a
+  /// [pixelScale], never a guess.
+  double? get rmsRaArcsec => _arcsec(rmsRa);
+  double? get rmsDecArcsec => _arcsec(rmsDec);
+  double? get rmsTotalArcsec => _arcsec(rmsTotal);
+
+  double? _arcsec(double pixels) {
+    final scale = pixelScale;
+    return scale == null ? null : pixels * scale;
+  }
+
+  /// The wire body. `rmsRa`, `rmsDec` and `rmsTotal` keep their pixels for
+  /// clients that read them; `rmsUnit` names that unit, and the `...Arcsec`
+  /// fields carry the same RMS in arcseconds.
   Map<String, dynamic> toJson() => {
     'deviceId': deviceId,
     'state': state,
@@ -235,6 +249,10 @@ class Phd2Status {
     'rmsRa': rmsRa,
     'rmsDec': rmsDec,
     'rmsTotal': rmsTotal,
+    'rmsUnit': 'guidePixels',
+    'rmsRaArcsec': rmsRaArcsec,
+    'rmsDecArcsec': rmsDecArcsec,
+    'rmsTotalArcsec': rmsTotalArcsec,
     'snr': snr,
     'starMass': starMass,
     'avgDistance': avgDistance,

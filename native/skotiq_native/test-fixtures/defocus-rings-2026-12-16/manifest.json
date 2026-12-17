@@ -1,0 +1,8 @@
+{
+  "description": "Defocused stars from the owner's frame test02_parked_8s.jpg of 2026-12-16 (ASI1600MM, 3.8 um pixels, 1016 mm f/4.1 Newtonian with a central obstruction, focuser at 50000, 8 s, gain 200), as exported by the host: an 8-bit stretched JPEG at full resolution (4656 x 3520). Each crop is 640 x 640 px, copied pixel for pixel, around one defocused star. Focus that night was about 69970 (autofocus 69967, manual 69982).",
+  "independent_measurement": "The owner's visual estimate of the ring at 50000 was about 256 px (FINDINGS.md, focus log). A separate prototype (Python, 4x binned, tile-median sky) measured the bright ring at 248 px by the half-level edge and 235 px by the radius holding 90% of the light, and the same ring in the 2 s frame test01_parked_2s.jpg at 252 px; the faint ring at 254 px and 260 px. Accepted range: 230 to 270 px, the spread of those methods.",
+  "crops": [
+    { "file": "ring_bright_50000.png", "crop_origin": [35, 837], "ring_center_in_frame": [355, 1157], "accept_diameter_px": [230, 270] },
+    { "file": "ring_faint_50000.png", "crop_origin": [1995, 1237], "ring_center_in_frame": [2315, 1557], "accept_diameter_px": [230, 270] }
+  ]
+}

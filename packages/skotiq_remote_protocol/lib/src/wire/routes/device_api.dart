@@ -23,6 +23,32 @@ enum DeviceApi implements ApiEndpoint {
       resource: ApiResource.camera,
       rate: ApiRateTier.control,
       sessionOwner: true,
+      body: [
+        ApiField('deviceId', ApiFieldType.string, required: true),
+        ApiField(
+          'exposureTime',
+          ApiFieldType.number,
+          required: true,
+          description: 'Seconds, 0.001 to 86400.',
+        ),
+        ApiField(
+          'frameType',
+          ApiFieldType.string,
+          description: 'Default light.',
+        ),
+        ApiField('binX', ApiFieldType.integer, description: '1 to 16.'),
+        ApiField('binY', ApiFieldType.integer, description: '1 to 16.'),
+        ApiField('gain', ApiFieldType.integer),
+        ApiField('offset', ApiFieldType.integer),
+        ApiField(
+          'x',
+          ApiFieldType.integer,
+          description: 'Subframe: give x, y, width and height, or none.',
+        ),
+        ApiField('y', ApiFieldType.integer),
+        ApiField('width', ApiFieldType.integer),
+        ApiField('height', ApiFieldType.integer),
+      ],
     ),
   ),
   cameraAbort(
@@ -34,10 +60,42 @@ enum DeviceApi implements ApiEndpoint {
     ),
   ),
   cameraGetLastImage(
-    ApiRoute.get('/api/camera/last-image', resource: ApiResource.camera),
+    ApiRoute.get(
+      '/api/camera/last-image',
+      resource: ApiResource.camera,
+      query: [
+        ApiField('deviceId', ApiFieldType.string, required: true),
+        ApiField(
+          'format',
+          ApiFieldType.string,
+          description:
+              'jpeg answers as /api/camera/last-image/jpeg. Without it the '
+              'answer is JSON with the RGBA display buffer, refused with 413 '
+              'above 16 MiB (a full frame of most cooled cameras); the saved '
+              'FITS of a frame is GET /api/images/{imageId}/download.',
+          values: ['jpeg'],
+        ),
+      ],
+    ),
   ),
   cameraGetLastImageJpeg(
-    ApiRoute.get('/api/camera/last-image/jpeg', resource: ApiResource.camera),
+    ApiRoute.get(
+      '/api/camera/last-image/jpeg',
+      resource: ApiResource.camera,
+      query: [
+        ApiField('deviceId', ApiFieldType.string, required: true),
+        ApiField(
+          'maxWidth',
+          ApiFieldType.integer,
+          description: 'Pixels, 1 to 16384; the full width when left out.',
+        ),
+        ApiField(
+          'quality',
+          ApiFieldType.integer,
+          description: 'JPEG quality 1 to 100, default 85.',
+        ),
+      ],
+    ),
   ),
   cameraLiveViewFrame(
     ApiRoute.get(

@@ -17,6 +17,7 @@ const _config = LiveStackingConfig(
   matchFluxTolerance: 0.55,
   minMatchedPairs: 7,
   maxAlignmentResidualPx: 1.25,
+  maxAlignmentResidualHfr: 0.6,
   starDetectionSigma: 3.5,
   starDetectionMinSnr: 6.5,
   separateByFilter: false,
@@ -44,6 +45,7 @@ void main() {
         matchFluxTolerance: 0.55,
         minMatchedPairs: 7,
         maxAlignmentResidualPx: 1.25,
+        maxAlignmentResidualHfr: 0.6,
         starDetectionSigma: 3.5,
         starDetectionMinSnr: 6.5,
         sensorMode: SensorMode.osc,
@@ -97,12 +99,33 @@ void main() {
       'filter': 'Ha',
       'otherFilterFrames': 1,
       'lastOtherFilter': 'OIII',
+      'flat': null,
+      'lastRejectReason': null,
+      'lastRejectedAt': null,
     };
     expect(stats.toJson(), json);
     expect(LiveStackingStats.fromJson(json).toJson(), json);
+    // The flat and the latest frame left out are the host's own records,
+    // added beside the engine's tally.
     expect(
       frbFields('api/live_stacking.dart', 'ApiLiveStackingStats'),
-      json.keys.toSet(),
+      json.keys.toSet().difference({
+        'flat',
+        'lastRejectReason',
+        'lastRejectedAt',
+      }),
     );
+    final rejected = stats.withLastReject(
+      'Alignment residual too high: 2.77px (max 2.00px)',
+      DateTime.utc(2026, 12, 17, 3, 28, 41),
+    );
+    expect(rejected.toJson(), {
+      ...json,
+      'lastRejectReason': 'Alignment residual too high: 2.77px (max 2.00px)',
+      'lastRejectedAt': '2026-12-17T03:28:41.000Z',
+    });
+    final read = LiveStackingStats.fromJson(rejected.toJson());
+    expect(read.lastRejectReason, rejected.lastRejectReason);
+    expect(read.lastRejectedAt, DateTime.utc(2026, 12, 17, 3, 28, 41));
   });
 }

@@ -103,6 +103,13 @@ pub enum SequencerNotice {
         /// What it found.
         problem: String,
     },
+    /// Something the rig could do better; told more quietly than a problem.
+    Suggestion {
+        /// What it is about.
+        source: String,
+        /// What it suggests, and why.
+        suggestion: String,
+    },
 }
 
 impl From<skotiq_sequencer::RunNotice> for SequencerNotice {
@@ -119,6 +126,9 @@ impl From<skotiq_sequencer::RunNotice> for SequencerNotice {
             },
             skotiq_sequencer::RunNotice::ProblemNoticed { source, problem } => {
                 Self::ProblemNoticed { source, problem }
+            }
+            skotiq_sequencer::RunNotice::Suggestion { source, suggestion } => {
+                Self::Suggestion { source, suggestion }
             }
         }
     }
@@ -1105,6 +1115,14 @@ pub struct FrameCaptureMetadata {
     pub focuser_position: Option<i32>,
     pub focuser_temperature_c: Option<f64>,
     pub rotator_angle_deg: Option<f64>,
+    /// The guide RMS the guider showed when the frame was saved, per axis and
+    /// total, in guide-camera pixels: the frame's `guiding_rms_*` columns.
+    #[serde(default)]
+    pub guide_rms_ra_px: Option<f64>,
+    #[serde(default)]
+    pub guide_rms_dec_px: Option<f64>,
+    #[serde(default)]
+    pub guide_rms_total_px: Option<f64>,
     pub exposure_secs: f64,
     pub bin_x: u32,
     pub bin_y: u32,
@@ -1129,6 +1147,9 @@ impl From<&skotiq_sequencer::scheduling::FrameCaptureMetadata> for FrameCaptureM
             focuser_position: m.focuser_position,
             focuser_temperature_c: m.focuser_temperature_c,
             rotator_angle_deg: m.rotator_angle_deg,
+            guide_rms_ra_px: m.guide_rms.map(|rms| rms.ra),
+            guide_rms_dec_px: m.guide_rms.map(|rms| rms.dec),
+            guide_rms_total_px: m.guide_rms.map(|rms| rms.total),
             exposure_secs: m.exposure_secs,
             bin_x: m.bin_x,
             bin_y: m.bin_y,

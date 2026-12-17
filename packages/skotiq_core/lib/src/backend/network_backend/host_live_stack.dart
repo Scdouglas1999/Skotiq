@@ -35,14 +35,18 @@ class HostLiveStack extends _HostDomain {
         path: {'masterId': masterId},
       );
 
-  /// Add a host-side frame to the running stack and return the refreshed
-  /// result (dimensions + stats + stacked pixels).
-  Future<LiveStackingResult> stackingAddFrame(String imagePath) async {
+  /// Add a host-side frame to the stack of [filterKey] (the one that took the
+  /// last frame when null) and return the refreshed result (dimensions +
+  /// stats + stacked pixels).
+  Future<LiveStackingResult> stackingAddFrame(
+    String imagePath, {
+    String? filterKey,
+  }) async {
     await _post(
       StackingApi.addFrame,
-      body: LiveStackAddFrameRequest(imagePath).toJson(),
+      body: LiveStackAddFrameRequest(imagePath, filterKey: filterKey).toJson(),
     );
-    return stackingGetResult();
+    return stackingGetResult(filterKey: filterKey);
   }
 
   /// Have the host add [imagePaths] (host paths, oldest first) to its
@@ -75,6 +79,8 @@ class HostLiveStack extends _HostDomain {
       path: path,
     );
     final stats = _requireStackingStats(meta, metaEndpoint);
+    // The host bins the pixels to its default preview size and says the
+    // factor; the views scale the preview back onto the reference frame.
     final downloaded = await _downloadBytesWithHeaders(
       key == null ? StackingApi.preview : StackingApi.previewFilter,
       path: path,
@@ -137,7 +143,22 @@ class HostLiveStack extends _HostDomain {
       data: samples,
       filterKey: key ?? kDefaultLiveStackFilterKey,
       stats: stats,
+      binning: _previewBinning(
+        downloaded.headers[LiveStackPreviewQuery.binningHeader],
+        previewEndpoint,
+      ),
     );
+  }
+
+  /// The [LiveStackPreviewQuery.binningHeader] factor: 1 from a host that
+  /// does not send it, which sends every pixel.
+  static int _previewBinning(String? word, String endpoint) {
+    if (word == null) return 1;
+    final value = int.tryParse(word);
+    if (value == null || value < 1) {
+      throw FormatException('Invalid binning on $endpoint');
+    }
+    return value;
   }
 
   Future<StretchedPreviewFrame> renderColorPreview({
