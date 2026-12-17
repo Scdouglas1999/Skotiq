@@ -82,9 +82,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
             state.status == LiveStackingStatus.idle &&
             state.config.maxAlignmentResidualHfr != residualHfr) {
           state = state.copyWith(
-            config: state.config.copyWith(
-              maxAlignmentResidualHfr: residualHfr,
-            ),
+            config: state.config.copyWith(maxAlignmentResidualHfr: residualHfr),
           );
         }
       },

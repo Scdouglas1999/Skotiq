@@ -463,7 +463,9 @@ void main() {
         currentNodeId: 'l',
         nodeStatuses: {'l': NodeStatus.running},
       ),
-      extra: [appSettingsProvider.overrideWith(_AppAutofocusEvery45Minutes.new)],
+      extra: [
+        appSettingsProvider.overrideWith(_AppAutofocusEvery45Minutes.new)
+      ],
     );
     addTearDown(container.dispose);
     await container.read(appSettingsProvider.future);

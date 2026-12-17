@@ -366,6 +366,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     inputMax: 180,
     seeded: true,
   ),
+
   /// Blind backup allowed. On: a solve searches around the best known
   /// position first and searches the whole sky when that fails or no position
   /// is known. Off: only the searches around a position run. The native

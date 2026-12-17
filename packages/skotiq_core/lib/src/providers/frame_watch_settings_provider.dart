@@ -192,7 +192,9 @@ class FrameWatchSettingsNotifier extends AsyncNotifier<FrameWatchSettings> {
         .read(settingsDaoProvider)
         .write(StoreSettings.frameWatchRebaselineAfterAutofocus, enabled);
     state = AsyncData(
-      (state.valueOrNull ?? current).copyWith(rebaselineAfterAutofocus: enabled),
+      (state.valueOrNull ?? current).copyWith(
+        rebaselineAfterAutofocus: enabled,
+      ),
     );
   }
 

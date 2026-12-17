@@ -77,18 +77,17 @@ class _RecordingStackingService extends LocalLiveStackingService {
   Future<LiveStackingResult> getCurrentResult({
     String? filterKey,
     int? maxDimension,
-  }) async =>
-      LiveStackingResult(
-        width: framing == LiveStackFraming.intersection ? 2 : 3,
-        height: 1,
-        originX: framing == LiveStackFraming.intersection ? 1 : 0,
-        referenceWidth: 3,
-        referenceHeight: 1,
-        data: framing == LiveStackFraming.intersection ? [1, 2] : [0, 1, 2],
-        stats: const LiveStackingStats(stackedFrameCount: 1),
-        filterKey: filterKey ?? kDefaultLiveStackFilterKey,
-        revision: framing == LiveStackFraming.intersection ? 1 : 2,
-      );
+  }) async => LiveStackingResult(
+    width: framing == LiveStackFraming.intersection ? 2 : 3,
+    height: 1,
+    originX: framing == LiveStackFraming.intersection ? 1 : 0,
+    referenceWidth: 3,
+    referenceHeight: 1,
+    data: framing == LiveStackFraming.intersection ? [1, 2] : [0, 1, 2],
+    stats: const LiveStackingStats(stackedFrameCount: 1),
+    filterKey: filterKey ?? kDefaultLiveStackFilterKey,
+    revision: framing == LiveStackFraming.intersection ? 1 : 2,
+  );
 
   @override
   Future<void> stop({String? filterKey}) async {

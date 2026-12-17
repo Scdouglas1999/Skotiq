@@ -157,8 +157,12 @@ void main() {
     final stack = night.copyWith(
       filterStacks: {
         ...night.filterStacks,
-        'Ha': _slot('Ha', stacked: 56, attempted: 56, skipped: 3,
-            reason: gate, rejectedAt: DateTime.utc(2026, 12, 17, 4)),
+        'Ha': _slot('Ha',
+            stacked: 56,
+            attempted: 56,
+            skipped: 3,
+            reason: gate,
+            rejectedAt: DateTime.utc(2026, 12, 17, 4)),
       },
     );
     final tally = LiveStackTally.of(stack, const LiveStackColorChoice());
@@ -178,10 +182,18 @@ void main() {
   test('a color view shows the newest reason of its stacks', () {
     final night = _night();
     final stacks = Map<String, FilterStackSnapshot>.of(night.filterStacks)
-      ..['R'] = _slot('R', stacked: 4, attempted: 5, seconds: 15,
-          reason: 'older', rejectedAt: DateTime.utc(2026, 12, 17, 2))
-      ..['G'] = _slot('G', stacked: 4, attempted: 5, seconds: 15,
-          reason: 'newer', rejectedAt: DateTime.utc(2026, 12, 17, 3));
+      ..['R'] = _slot('R',
+          stacked: 4,
+          attempted: 5,
+          seconds: 15,
+          reason: 'older',
+          rejectedAt: DateTime.utc(2026, 12, 17, 2))
+      ..['G'] = _slot('G',
+          stacked: 4,
+          attempted: 5,
+          seconds: 15,
+          reason: 'newer',
+          rejectedAt: DateTime.utc(2026, 12, 17, 3));
     final tally = LiveStackTally.of(
       night.copyWith(filterStacks: stacks),
       const LiveStackColorChoice(mode: LiveStackViewMode.rgb),

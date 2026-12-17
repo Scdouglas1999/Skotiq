@@ -83,7 +83,8 @@ class LiveStackTally {
       if (s.lastRejectReason == null) continue;
       final at = s.lastRejectedAt;
       final best = rejected?.lastRejectedAt;
-      if (rejected == null || (at != null && (best == null || at.isAfter(best)))) {
+      if (rejected == null ||
+          (at != null && (best == null || at.isAfter(best)))) {
         rejected = s;
       }
     }
@@ -300,7 +301,8 @@ class NightLiveStackBar extends ConsumerWidget {
           'Color channels…',
           icon: SkotiqIcons.palette,
         ),
-        if (tally.flatText case final flatText?) ...<SkotiqMenuEntry<_BarAction>>[
+        if (tally.flatText
+            case final flatText?) ...<SkotiqMenuEntry<_BarAction>>[
           const SkotiqMenuDivider(),
           SkotiqMenuChoice(
             _BarAction.flat,

@@ -40,12 +40,14 @@ void main() {
     return db;
   }
 
-  Future<String?> blindSolve(SkotiqDatabase db) async => (await db
-      .customSelect(
-        'SELECT value FROM app_settings WHERE key = ?',
-        variables: [Variable.withString('blind_solve')],
-      )
-      .getSingleOrNull())?.read<String>('value');
+  Future<String?> blindSolve(SkotiqDatabase db) async =>
+      (await db
+              .customSelect(
+                'SELECT value FROM app_settings WHERE key = ?',
+                variables: [Variable.withString('blind_solve')],
+              )
+              .getSingleOrNull())
+          ?.read<String>('value');
 
   test('a false the install seed wrote becomes the new default, on', () async {
     final db = await upgradeV80(

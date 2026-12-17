@@ -287,10 +287,10 @@ void main() {
 
       final bar = find.byKey(const ValueKey('night_live_stack_bar'));
       expect(bar, findsOneWidget);
-      expect(find.descendant(of: bar, matching: find.text('L')),
-          findsOneWidget);
-      expect(find.descendant(of: bar, matching: find.text('Ha')),
-          findsOneWidget);
+      expect(
+          find.descendant(of: bar, matching: find.text('L')), findsOneWidget);
+      expect(
+          find.descendant(of: bar, matching: find.text('Ha')), findsOneWidget);
       expect(find.textContaining('2 of 2 stacked'), findsOneWidget);
 
       await tester.tap(find.descendant(of: bar, matching: find.text('Ha')));

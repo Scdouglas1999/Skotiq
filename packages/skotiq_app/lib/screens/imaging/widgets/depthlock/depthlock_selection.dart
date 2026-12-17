@@ -329,8 +329,7 @@ final depthLockStackSelectionProvider = Provider<DepthLockSelection>((ref) {
       top + stack.previewStackHeight > referenceHeight) {
     return DepthLockSelection(
       imageSize: stackSize,
-      blocker:
-          'The stack is ${stack.previewStackWidth} × '
+      blocker: 'The stack is ${stack.previewStackWidth} × '
           '${stack.previewStackHeight} but its '
           'reference sub ${p.basename(referencePath)} is ${reference.width} × '
           '${reference.height}. A region drawn here would not land on the '

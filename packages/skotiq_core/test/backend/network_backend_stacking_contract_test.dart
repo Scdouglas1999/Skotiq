@@ -162,10 +162,7 @@ void main() {
     // the views scale the preview back onto the reference frame.
     test('a binned preview carries its factor to the stack', () async {
       final fake = FakeNetworkClient()
-        ..setResponse(
-          '/api/stacking/result',
-          body: jsonEncode(_meta()),
-        )
+        ..setResponse('/api/stacking/result', body: jsonEncode(_meta()))
         ..setBinaryResponse(
           '/api/stacking/preview',
           headers: {

@@ -434,11 +434,11 @@ class SkotiqTheme {
             (states) => SkotiqControlStyles.segmentForeground(colors, states),
           ),
           side: WidgetStateProperty.resolveWith(
-            (states) => switch (
-                SkotiqControlStyles.segmentOutline(colors, states)) {
-              final outline? => BorderSide(color: outline),
-              null => BorderSide.none,
-            },
+            (states) =>
+                switch (SkotiqControlStyles.segmentOutline(colors, states)) {
+                  final outline? => BorderSide(color: outline),
+                  null => BorderSide.none,
+                },
           ),
           shape: WidgetStatePropertyAll(shape),
           textStyle: const WidgetStatePropertyAll(SkotiqTypography.buttonSm),
